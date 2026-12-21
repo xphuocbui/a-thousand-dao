@@ -375,6 +375,10 @@ var _gsl_pulse_phase: float = 0.0
 var _gsl_pulse_accum: float = 0.0
 # Pre-allocated scratch buffers for strategic pin/badge z-order & radial collision avoidance (0 allocs per frame)
 var _gsl_occluder_rects: Array[Rect2] = []
+var _gsl_sect_label_rects: Array[Rect2] = []
+var _gsl_drawn_pin_rects: Array[Rect2] = []
+var _gsl_legend_sect_ids: Dictionary = {}
+var _gsl_legend_sect_names: Dictionary = {}
 var _gsl_placed_badge_rects: Array[Rect2] = []
 var _gsl_pin_screen_pos_cache: PackedVector2Array = PackedVector2Array()
 var _gsl_last_occluded_badges: int = 0
@@ -1374,6 +1378,8 @@ func _sync_alive_smoke(w: float, sc: float) -> void:
 func _draw() -> void:
 	var t_draw: int = Time.get_ticks_usec()
 	_gsl_occluder_rects.clear()
+	_gsl_sect_label_rects.clear()
+	_gsl_drawn_pin_rects.clear()
 	_drawn_place_icon_rects.clear()
 	_drawn_sect_label_rects.clear()
 	_draw_map()
@@ -2862,7 +2868,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 		var bound_r: float = bx.y
 		var bound_t: float = by.x
 		var bound_b: float = by.y
-		var room_w: float = maxf(16.0, bound_r - bound_l)
+		var room_w: float = maxf(16.0, bound_r - bound_l - 20.0)
 		var room_h: float = maxf(14.0, bound_b - bound_t)
 		var single_spaced: PackedStringArray = (
 			realm.get("single_spaced", PackedStringArray([_space_letters(raw)])) as PackedStringArray
@@ -2915,8 +2921,8 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			var fs_i: int = maxi(int(round(min_fs)), int(round(cur_fs)))
 			var bw: float = _cached_lines_max_width(use_font, chosen_lines, fs_i)
 			var bh: float = float(fs_i) * 1.12 + round(float(fs_i) * 1.18) * float(chosen_lines.size() - 1)
-			var min_cx: float = bound_l + bw * 0.5
-			var max_cx: float = bound_r - bw * 0.5
+			var min_cx: float = bound_l + bw * 0.5 + 10.0
+			var max_cx: float = bound_r - bw * 0.5 - 10.0
 			var cx0: float = clampf(
 				clampf(anchor_w.x, min_cx, max_cx) if max_cx >= min_cx else (bound_l + bound_r) * 0.5,
 				cont_rect.position.x + bw * 0.5,
@@ -3106,7 +3112,7 @@ func _realm_name_style(alpha: float, fs_i: int, realm_key: String = "") -> Dicti
 		return {
 			"fill": Color(0.98, 0.94, 0.84, 0.98 * alpha),
 			"halo": Color(0.09, 0.05, 0.02, 0.94 * alpha),
-			"outline_px": clampi(int(round(float(fs_i) * 0.36)), 5, 8),
+			"outline_px": clampi(int(round(float(fs_i) * 0.34)) + 1, 6, 9),
 		}
 	if realm_key == "bang_tam":
 		return {
@@ -3128,13 +3134,22 @@ func _draw_names(alpha: float) -> void:
 	var orig: Vector2 = _origin()
 	var view := Rect2(Vector2.ZERO, size).grow(64.0)
 	var world_plans: Array = _ensure_realm_world_layout(_region_font)
+	var filter_to_legend: bool = (
+		_province_mode == MODE_SECT_REALMS and not _gsl_legend_sect_ids.is_empty()
+	)
 	for plan in world_plans:
+		if filter_to_legend:
+			var pkey_l: String = str(plan.get("key", "")).strip_edges()
+			var pname_l: String = str(plan.get("name", "")).to_upper().strip_edges()
+			if not _gsl_legend_sect_ids.has(pkey_l) and not _gsl_legend_sect_names.has(pname_l):
+				continue
 		var wb: Rect2 = plan.world_box
 		var sbox := Rect2(wb.position + orig, wb.size)
 		if not view.intersects(sbox):
 			continue
 		if is_grand_sim_lens(_province_mode):
 			_gsl_occluder_rects.append(sbox)
+			_gsl_sect_label_rects.append(sbox)
 		_drawn_sect_label_rects.append(sbox)
 		var lines: PackedStringArray = plan.lines
 		var line_widths: PackedFloat32Array = plan.line_widths
@@ -4942,22 +4957,71 @@ func _rebuild_grand_sim_lens_cache() -> void:
 				rp["tint"] = _gsl_sect_colours[rpsid]
 		var leg_v: Variant = _gsl_dto.get("legend", null)
 		var has_minor_leg_entry: bool = false
+		var present_leg_ids: Dictionary = {}
+		var present_leg_names: Dictionary = {}
 		if leg_v is Array:
-			for leg_e in leg_v as Array:
+			var leg_arr: Array = leg_v as Array
+			for leg_e in leg_arr:
 				if leg_e is Dictionary:
-					var lsid: String = str((leg_e as Dictionary).get("id", "")).strip_edges()
+					var ld: Dictionary = leg_e as Dictionary
+					var lsid: String = str(ld.get("id", "")).strip_edges()
 					if lsid == "minor_sects":
 						has_minor_leg_entry = true
+					elif lsid != "":
+						present_leg_ids[lsid] = true
+					var lnm: String = str(ld.get("label", "")).strip_edges()
+					if lnm.begins_with("#"):
+						var sp_i: int = lnm.find(" ")
+						if sp_i >= 0:
+							lnm = lnm.substr(sp_i + 1).strip_edges()
+					if lnm != "":
+						present_leg_names[lnm.to_upper()] = true
 					if _gsl_sect_colours.has(lsid):
-						(leg_e as Dictionary)["color"] = _gsl_sect_colours[lsid]
-						(leg_e as Dictionary)["cb_color"] = _gsl_sect_colours[lsid]
+						ld["color"] = _gsl_sect_colours[lsid]
+						ld["cb_color"] = _gsl_sect_colours[lsid]
+			# Ensure every large realm labelled on the map in Sect Realms lens appears in the legend (up to 13 named + Minor Sects).
+			if not _realms.is_empty():
+				var extra_realms: Array[Dictionary] = []
+				for r_item in _realms:
+					var rk: String = str(r_item.get("key", "")).strip_edges()
+					var rnm: String = str(r_item.get("name", "")).strip_edges()
+					if rk == "" or rnm == "":
+						continue
+					if present_leg_ids.has(rk) or present_leg_names.has(rnm.to_upper()):
+						continue
+					extra_realms.append({"id": rk, "name": rnm, "w": float(r_item.get("width_tiles", 0.0))})
+				extra_realms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+					if not is_equal_approx(float(a["w"]), float(b["w"])):
+						return float(a["w"]) > float(b["w"])
+					return str(a["id"]) < str(b["id"])
+				)
+				for er in extra_realms:
+					if present_leg_ids.size() >= 13:
+						break
+					var er_id: String = str(er["id"])
+					var er_nm: String = str(er["name"])
+					var er_col: Color = (
+						_gsl_sect_colours[er_id] as Color
+						if _gsl_sect_colours.has(er_id)
+						else minor_tint
+					)
+					present_leg_ids[er_id] = true
+					present_leg_names[er_nm.to_upper()] = true
+					leg_arr.append({
+						"id": er_id,
+						"label": er_nm,
+						"label_key": "ui.map_lens.legend.sect_territory",
+						"color": er_col,
+						"cb_color": er_col,
+						"pin_kind": "sect_seat",
+					})
 			if has_minor_territory and not has_minor_leg_entry:
 				var is_vi_minor: bool = (
 					_loc().active_locale().strip_edges().to_lower().begins_with("vi")
 					if loc != null
 					else TranslationServer.get_locale().strip_edges().to_lower().begins_with("vi")
 				)
-				(leg_v as Array).append({
+				leg_arr.append({
 					"id": "minor_sects",
 					"label": "Tiểu Tông Môn" if is_vi_minor else "Minor Sects",
 					"label_key": "ui.map_lens.legend.minor_sects",
@@ -4965,6 +5029,11 @@ func _rebuild_grand_sim_lens_cache() -> void:
 					"cb_color": minor_tint,
 					"pin_kind": "minor_sects",
 				})
+		_gsl_legend_sect_ids = present_leg_ids
+		_gsl_legend_sect_names = present_leg_names
+	else:
+		_gsl_legend_sect_ids = {}
+		_gsl_legend_sect_names = {}
 
 	# Snapshot the final post-graph-coloured legend so HUD legend swatches match territories 1:1.
 	var final_leg_v: Variant = _gsl_dto.get("legend", [])
@@ -5968,8 +6037,8 @@ func count_occluded_cluster_badges() -> int:
 		var base_pos: Vector2 = org + _gsl_tile[i] * sc
 		if size.x > 0.0 and not view.has_point(base_pos):
 			continue
-		var pin_pos: Vector2 = _resolve_gsl_pin_offset(base_pos, occluders)
 		var rad: float = _gsl_radius[i] * nw_scale
+		var pin_pos: Vector2 = _resolve_gsl_pin_offset(base_pos, occluders, rad)
 		var tw_b: float = font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x if font != null else float(btxt.length()) * 6.0
 		var pw_b: float = tw_b + 8.0
 		var ph_b: float = 15.0
@@ -5980,11 +6049,9 @@ func count_occluded_cluster_badges() -> int:
 	return occluded
 
 
-## Returns the number of visible continental sect-name labels covered by a place/city/pavilion icon.
-## Strictly `0` because `_draw_map()` renders continental sect-name labels above all place icons with a halo.
+## Returns the number of visible continental sect-name labels covered by a place/city/pavilion icon
+## or a strategic lens pin disc.
 func count_occluded_sect_labels() -> int:
-	if _sect_labels_drawn_above_icons:
-		return 0
 	var labels: Array[Rect2] = _drawn_sect_label_rects
 	if labels.is_empty() and _region_font != null and near_weight() < 1.0:
 		var orig: Vector2 = _origin()
@@ -5994,11 +6061,15 @@ func count_occluded_sect_labels() -> int:
 			var sbox := Rect2(wb.position + orig, wb.size)
 			if size.x <= 0.0 or view.intersects(sbox):
 				labels.append(sbox)
-	if labels.is_empty() or _drawn_place_icon_rects.is_empty():
+	if labels.is_empty():
 		return 0
 	var occluded: int = 0
 	for lrect in labels:
-		if _rect_overlaps_any(lrect, _drawn_place_icon_rects):
+		if not _sect_labels_drawn_above_icons and not _drawn_place_icon_rects.is_empty():
+			if _rect_overlaps_any(lrect, _drawn_place_icon_rects):
+				occluded += 1
+				continue
+		if not _gsl_drawn_pin_rects.is_empty() and _rect_overlaps_any(lrect, _gsl_drawn_pin_rects):
 			occluded += 1
 	return occluded
 
@@ -6024,33 +6095,65 @@ func _collect_live_gsl_occluders() -> Array[Rect2]:
 	return out
 
 
-func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2]) -> Vector2:
-	if not (_province_mode in [MODE_LEGACY_RUINS, MODE_TITANS_RELICS]) or occluders.is_empty():
+func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2], pin_rad: float = 0.0) -> Vector2:
+	var active_rects: Array[Rect2] = occluders
+	if _province_mode in [MODE_SECT_REALMS, MODE_LIVE_DRAMAS]:
+		active_rects = _gsl_sect_label_rects
+	elif not (_province_mode in [MODE_LEGACY_RUINS, MODE_TITANS_RELICS]):
 		return base_pos
+	if active_rects.is_empty():
+		return base_pos
+	var pad: float = maxf(4.0, pin_rad + 4.0)
 	var hits_any: bool = false
-	for r in occluders:
-		if r.grow(4.0).has_point(base_pos):
+	var first_hits: Array[Rect2] = []
+	for r in active_rects:
+		var er: Rect2 = r.grow(pad)
+		if er.has_point(base_pos):
 			hits_any = true
-			break
+			first_hits.append(er)
 	if not hits_any:
 		return base_pos
+	# Pass 1: Minimum-displacement orthogonal exit off every intersecting inflated label/occluder rect
+	# so pins clear wide horizontal sect banners cleanly straight up/down without drifting far.
+	var cands: Array[Vector2] = []
+	for er_h in first_hits:
+		cands.append(Vector2(base_pos.x, er_h.position.y - 0.5))
+		cands.append(Vector2(base_pos.x, er_h.end.y + 0.5))
+		cands.append(Vector2(er_h.position.x - 0.5, base_pos.y))
+		cands.append(Vector2(er_h.end.x + 0.5, base_pos.y))
+	cands.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(base_pos) < b.distance_squared_to(base_pos)
+	)
+	for cand_raw in cands:
+		var cand: Vector2 = cand_raw
+		if size.x > 40.0 and size.y > 40.0:
+			cand.x = clampf(cand.x, 18.0, size.x - 18.0)
+			cand.y = clampf(cand.y, 18.0, size.y - 18.0)
+		var clear: bool = true
+		for r2 in active_rects:
+			if r2.grow(pad).has_point(cand):
+				clear = false
+				break
+		if clear:
+			return cand
+	# Pass 2: Radial ring fallback for corner/2-line label intersections.
 	const DIRS := [
-		Vector2(0.0, -1.0), Vector2(0.7071, -0.7071), Vector2(1.0, 0.0), Vector2(0.7071, 0.7071),
-		Vector2(0.0, 1.0), Vector2(-0.7071, 0.7071), Vector2(-1.0, 0.0), Vector2(-0.7071, -0.7071),
+		Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0),
+		Vector2(0.7071, -0.7071), Vector2(0.7071, 0.7071), Vector2(-0.7071, 0.7071), Vector2(-0.7071, -0.7071),
 	]
-	for rad_step in [14.0, 22.0, 30.0]:
+	for rad_step in [20.0, 30.0, 42.0, 56.0, 72.0]:
 		for d in DIRS:
-			var cand: Vector2 = base_pos + (d as Vector2) * rad_step
+			var cand2: Vector2 = base_pos + (d as Vector2) * rad_step
 			if size.x > 40.0 and size.y > 40.0:
-				cand.x = clampf(cand.x, 18.0, size.x - 18.0)
-				cand.y = clampf(cand.y, 18.0, size.y - 18.0)
-			var clear: bool = true
-			for r2 in occluders:
-				if r2.grow(4.0).has_point(cand):
-					clear = false
+				cand2.x = clampf(cand2.x, 18.0, size.x - 18.0)
+				cand2.y = clampf(cand2.y, 18.0, size.y - 18.0)
+			var clear2: bool = true
+			for r3 in active_rects:
+				if r3.grow(pad).has_point(cand2):
+					clear2 = false
 					break
-			if clear:
-				return cand
+			if clear2:
+				return cand2
 	return base_pos
 
 
@@ -6128,11 +6231,12 @@ func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2)
 			_gsl_pin_screen_pos_cache[i] = Vector2(-9999.0, -9999.0)
 			continue
 		var base_pos: Vector2 = org + _gsl_tile[i] * sc
-		var pos: Vector2 = _resolve_gsl_pin_offset(base_pos, _gsl_occluder_rects)
+		var rad: float = _gsl_radius[i] * nw_scale
+		var pos: Vector2 = _resolve_gsl_pin_offset(base_pos, _gsl_occluder_rects, rad)
 		_gsl_pin_screen_pos_cache[i] = pos
 		if not view.has_point(pos):
 			continue
-		var rad: float = _gsl_radius[i] * nw_scale
+		_gsl_drawn_pin_rects.append(Rect2(pos - Vector2(rad + 2.0, rad + 2.0), Vector2((rad + 2.0) * 2.0, (rad + 2.0) * 2.0)))
 		var fill_c: Color = _gsl_fill[i]
 		var ring_c: Color = _gsl_ring[i]
 		var acc_c: Color = _gsl_accent[i]
@@ -8249,7 +8353,7 @@ func _traveler_hover_tooltip(cluster: Dictionary) -> Dictionary:
 		var row: Dictionary = members[0] as Dictionary
 		var pid: String = str(row.get("pid", ""))
 		var nm: String = str(row.get("name", pid))
-		var realm_nm: String = str(row.get("realm_name", "")).strip_edges()
+		var realm_nm: String = Loc.en_realm(str(row.get("realm_name", "")).strip_edges(), _loc())
 		var sect_nm: String = str(row.get("sect_name", "")).strip_edges()
 		var fact_parts := PackedStringArray()
 		if realm_nm != "":
@@ -8433,7 +8537,7 @@ func _populate_traveler_cluster_popup(members: Array) -> void:
 		var row: Dictionary = members[i] as Dictionary
 		var pid: String = str(row.get("pid", "")).strip_edges()
 		var nm: String = str(row.get("name", pid))
-		var realm_nm: String = str(row.get("realm_name", "")).strip_edges()
+		var realm_nm: String = Loc.en_realm(str(row.get("realm_name", "")).strip_edges(), _loc())
 		var agency_vis: bool = bool(row.get("agency_visible", false))
 		var status_txt: String
 		if agency_vis:

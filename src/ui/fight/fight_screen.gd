@@ -2909,7 +2909,7 @@ func _build_fight_prep_enemy_intel_panel(parent: Control) -> void:
 		var foe_nm_a: String = str(intel.get("name", "")).strip_edges()
 		if foe_nm_a == "":
 			foe_nm_a = _tr_or("ui.fight.intel_unknown_foe", "Unknown Opponent")
-		var realm_a: String = str(intel.get("realm_label", "")).strip_edges()
+		var realm_a: String = Loc.en_realm(str(intel.get("realm_label", "")).strip_edges(), _loc())
 		var hdr_a: String = "%s · %s" % [foe_nm_a, realm_a] if realm_a != "" else foe_nm_a
 		var arow := _W.hbox(vbox, 6, "FightPrepIntelAmbush")
 		_W.lbl(arow, _tr_or("ui.fight.intel_heading", "OPPONENT INTEL"), 10, Color("#C9A25A"))
@@ -2927,7 +2927,7 @@ func _build_fight_prep_enemy_intel_panel(parent: Control) -> void:
 
 	# Case 3: Foreseen — full tactical scouting strip (style, threats, sustain risk, realm delta)
 	var foe_nm: String = str(intel.get("name", "")).strip_edges()
-	var realm_lbl: String = str(intel.get("realm_label", "")).strip_edges()
+	var realm_lbl: String = Loc.en_realm(str(intel.get("realm_label", "")).strip_edges(), _loc())
 	var top_row := _W.hbox(vbox, 8, "FightPrepIntelForeseen")
 	_W.lbl(top_row, _tr_or("ui.fight.intel_heading", "OPPONENT INTEL"), 10, Color("#C9A25A"))
 	_W.lbl(
@@ -3209,7 +3209,7 @@ func _build_fight_prep_companions_section(parent: Control) -> void:
 					else _tr_or("ui.fight.prep_beast_tip", "Toggle whether this Spirit Beast joins the upcoming battle.")
 				)
 			)
-			TooltipLayer.set_tip(btn, {"title": bname, "fact": str(b.get("realm_label", "")), "summary": tip_sum})
+			TooltipLayer.set_tip(btn, {"title": bname, "fact": Loc.en_realm(str(b.get("realm_label", "")), _loc()), "summary": tip_sum})
 			btn.toggled.connect(
 				func(next_on: bool):
 					if is_fight_prep_busy():

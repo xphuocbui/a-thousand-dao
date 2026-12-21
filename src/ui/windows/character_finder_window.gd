@@ -769,7 +769,7 @@ func _attach_persistent_chrome() -> void:
 
 
 func _apply_compact_layout_constraints() -> void:
-	var ctrl_h: float = 24.0 if compact else 32.0
+	var ctrl_h: float = 20.0 if compact else 32.0
 	var font_sz: int = 11 if compact else 13
 	header.add_theme_constant_override(&"separation", 2 if compact else 4)
 	if _controls_root != null and is_instance_valid(_controls_root):
@@ -1091,7 +1091,7 @@ func _render_table() -> void:
 	var g: VBoxContainer = Illustrated.ground(body, 2 if compact else 4)
 	_table_col = Illustrated.inset(g, "")
 	_table_col.name = "FinderTableInset"
-	_table_col.add_theme_constant_override(&"separation", 2 if compact else 3)
+	_table_col.add_theme_constant_override(&"separation", 1 if compact else 3)
 
 	_build_column_header(_table_col)
 
@@ -1215,7 +1215,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	if is_watched:
 		bg_col = Color("#E8D8AE")
 	var border_col: Color = Color(Illustrated.GILT, 0.55) if is_watched else Color(Illustrated.SEPIA, 0.25)
-	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 5.0 if compact else 6.0, 2.0 if compact else 3.0)
+	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 5.0 if compact else 6.0, 1.0 if compact else 3.0)
 	var row_panel := _UI.panel(null, row_sb, "FinderRow_" + pid, true)
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_panel.set_meta(&"person_id", pid)
@@ -1280,13 +1280,13 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		name_btn.custom_minimum_size = Vector2(0.0, 18.0)
 		info_col.add_child(name_btn)
 
-		var sub_row := _UI.hbox(info_col, 6, "CompactSubRow", true)
+		var sub_row := _UI.hbox(info_col, 4, "CompactSubRow", true)
 		var sub1_txt: String = _cf(
 			"compact_sub_fmt",
 			{"realm": realm_disp, "sect": sect_disp, "age": _fmt_int(age_i), "lifespan": _fmt_int(span_i)}
 		)
 		var sub1 := _UI.lbl(sub_row, sub1_txt, 10, Illustrated.GILT, false, &"RowLabel", "CompactSubPrimary", true)
-		sub1.size_flags_stretch_ratio = 1.65
+		sub1.size_flags_stretch_ratio = 2.8
 		sub1.clip_text = true
 		sub1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sub1.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1302,9 +1302,8 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		)
 
 		var compact_sec_lead: String = mom_reason if (_sort_by == "momentum" and mom_reason != "") else drama_text
-		var sub2_txt: String = _cf(
-			"compact_sub_arc_fmt",
-			{"arc": compact_sec_lead, "memories_lbl": _cf("col_memories"), "memories": _fmt_int(mem_cnt)}
+		var sub2_txt: String = (
+			("%s · %s" % [compact_sec_lead, _fmt_int(mem_cnt)]) if mem_cnt > 0 else compact_sec_lead
 		)
 		var sub2_col: Color = (
 			Color("#235D43")
@@ -1312,7 +1311,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			else (RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT)
 		)
 		var sub2 := _UI.lbl(sub_row, sub2_txt, 10, sub2_col, false, &"RowLabel", "CompactSubSecondary", true)
-		sub2.size_flags_stretch_ratio = 1.0
+		sub2.size_flags_stretch_ratio = 0.7
 		sub2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		sub2.clip_text = true
 		sub2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

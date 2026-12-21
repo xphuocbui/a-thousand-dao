@@ -3053,12 +3053,13 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	)
 	var pct: String = HudReadouts.cultivation_text(float(snap.tu_vi), req)
 	var rate_str: String = HudReadouts.change_text(0.0 if bool(res.held) else float(res.rate_pct), 1, "%", loc_inst)
+	var hud_rlbl: String = Loc.en_realm(str(snap.realm_label), loc_inst)
 	_box_cult.show_value(
-		str(snap.realm_label) + "  " + pct,
+		hud_rlbl + "  " + pct,
 		rate_str,
 		(
 			_t("ui.hud.box.cultivation")
-			+ " %s, %s" % [str(snap.realm_label), pct]
+			+ " %s, %s" % [hud_rlbl, pct]
 			+ ((", " + _t("ui.map.up_a_season_here", {"p0": rate_str.substr(3)})) if rate_str != "" else "")
 		)
 	)
@@ -5837,7 +5838,7 @@ func _update_mode_legend(mode: String) -> void:
 						active_pin_kinds["scarred_landmark"] = true
 					elif apk == "ruin" or apk == "permanent_ruin":
 						active_pin_kinds["ruin"] = true
-		var max_chips: int = 10
+		var max_chips: int = 14 if mode == MapView.MODE_SECT_REALMS else 10
 		var shown_c: int = 0
 		for raw_le in leg_src:
 			if shown_c >= max_chips:
@@ -16168,6 +16169,13 @@ func _refresh_guidance_hud(snap: Dictionary, is_locale_rebuild: bool = false) ->
 	if session == null or _busy():
 		return
 	var raw_alerts: Array = Advisor.alerts(session)
+	if Loc.is_en_locale(_loc()):
+		for raw_ai in raw_alerts:
+			if raw_ai is Dictionary:
+				var ad: Dictionary = raw_ai as Dictionary
+				for ak in ["text", "title", "summary", "action"]:
+					if ad.has(ak) and ad[ak] is String:
+						ad[ak] = Loc.en_inline_realms(str(ad[ak]), _loc())
 	if not _is_ended_playthrough() and not _needs_succession():
 		var pin_chk: Dictionary = GameQuery.is_pinnacle_ascension_ready(session)
 		var req_lv: int = int(pin_chk.get("required_level", 110))

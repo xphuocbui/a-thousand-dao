@@ -584,13 +584,13 @@ static func structured_breakdown_tip(
 	if steps_v is Array and not (steps_v as Array).is_empty():
 		var rows: Array[Dictionary] = fmt.format_pct_breakdown_steps(d) if is_prob else fmt.format_breakdown_steps(d)
 		for step_row in rows:
-			var lt: String = str(step_row.get("text", "")).strip_edges()
+			var lt: String = Loc.en_inline_realms(str(step_row.get("text", "")).strip_edges(), l)
 			if lt != "":
 				formatted_lines.append(lt)
 	elif d.has("lines") and d["lines"] is Array:
 		# Fallback only for synthetic test fixtures carrying pre-built lines without structured steps.
 		for raw_l in Array(d["lines"]):
-			var s_line: String = str(raw_l).strip_edges()
+			var s_line: String = Loc.en_inline_realms(str(raw_l).strip_edges(), l)
 			if s_line != "":
 				formatted_lines.append(s_line)
 	return {"title": title, "fact": fact_s, "summary": summary, "lines": formatted_lines}

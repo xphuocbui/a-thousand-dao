@@ -859,7 +859,7 @@ func _build_npcs_tab() -> void:
 		if pid == "":
 			continue
 		var nm: String = str(rec.get("name", pid))
-		var realm_txt: String = str(rec.get("realm_label", rec.get("realm", "")))
+		var realm_txt: String = Loc.en_realm(str(rec.get("realm_label", rec.get("realm", ""))), _loc())
 		var sect_txt: String = str(rec.get("sect_name", ""))
 		var place_txt: String = str(rec.get("place_name", rec.get("location_name", "")))
 		var activity_txt: String = str(rec.get("activity", rec.get("status", "")))
@@ -1541,7 +1541,7 @@ func _build_memorials_tab() -> void:
 		var nm: String = str(rec.get("name", pid))
 		var death_y: int = int(rec.get("death_year", 0))
 		var cause: String = str(rec.get("death_cause", ""))
-		var peak_realm: String = str(rec.get("peak_realm", rec.get("realm_label", "")))
+		var peak_realm: String = Loc.en_realm(str(rec.get("peak_realm", rec.get("realm_label", ""))), _loc())
 		var killer_id: String = str(rec.get("killer_id", ""))
 		var killer_name: String = str(rec.get("killer_name", ""))
 		if not _matches_search([nm, cause, peak_realm, killer_name]):
@@ -1710,7 +1710,7 @@ func _build_ones_to_watch_tab() -> void:
 			continue
 		var nm: String = str(rec.get("name", rec.get("pid", "")))
 		var reason: String = str(rec.get("reason", ""))
-		var realm_txt: String = str(rec.get("realm_label", rec.get("realm", "")))
+		var realm_txt: String = Loc.en_realm(str(rec.get("realm_label", rec.get("realm", ""))), _loc())
 		if not _matches_search([nm, reason, realm_txt, cat]):
 			continue
 		_append_one_to_watch_card(rec, "OnesRow")
@@ -1725,7 +1725,7 @@ func _append_one_to_watch_card(rec: Dictionary, prefix: String) -> void:
 	if pid == "":
 		return
 	var nm: String = str(rec.get("name", pid))
-	var realm_txt: String = str(rec.get("realm_label", rec.get("realm", "")))
+	var realm_txt: String = Loc.en_realm(str(rec.get("realm_label", rec.get("realm", ""))), _loc())
 	var reason: String = str(rec.get("reason", ""))
 	var already_watched: bool = bool(rec.get("watched", false))
 

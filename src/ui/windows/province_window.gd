@@ -1693,7 +1693,7 @@ func _populate_incoming_travelers_list(list_box: VBoxContainer, rows: Array) -> 
 		var nm: String = str(row.get("name", pid)).strip_edges()
 		if nm == "":
 			nm = pid
-		var realm_s: String = str(row.get("realm_name", "")).strip_edges()
+		var realm_s: String = Loc.en_realm(str(row.get("realm_name", "")).strip_edges(), _loc())
 		var origin_s: String = str(row.get("origin_name", row.get("origin_id", ""))).strip_edges()
 		var eta_i: int = int(row.get("eta_seasons", 0))
 		var goal_s: String = str(row.get("goal_label", "")).strip_edges()

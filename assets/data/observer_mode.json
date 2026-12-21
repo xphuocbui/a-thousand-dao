@@ -401,6 +401,49 @@
     "major_catastrophes_only": true,
     "real_era_shifts_only": true,
     "min_pause_gap_seasons": 4,
+    "watched_pacing": {
+      "zero": {
+        "max_watched": 1,
+        "min_pause_gap_seasons": 4,
+        "global_min_gap_seasons": 0,
+        "death_gap_seasons": 0,
+        "per_trigger_gap": {
+          "great_power_shift": 32,
+          "watched_npc_duel": 20,
+          "watched_milestone": 20,
+          "watched_npc_realm_breakthrough": 16,
+          "watched_betrayal": 12,
+          "watched_npc_arc_climax": 12
+        }
+      },
+      "small": {
+        "max_watched": 8,
+        "min_pause_gap_seasons": 11,
+        "global_min_gap_seasons": 0,
+        "death_gap_seasons": 0,
+        "per_trigger_gap": {
+          "great_power_shift": 38,
+          "watched_npc_duel": 30,
+          "watched_milestone": 34,
+          "watched_npc_realm_breakthrough": 24,
+          "watched_betrayal": 24,
+          "watched_npc_arc_climax": 24
+        }
+      },
+      "large": {
+        "min_pause_gap_seasons": 6,
+        "global_min_gap_seasons": 5,
+        "death_gap_seasons": 4,
+        "per_trigger_gap": {
+          "great_power_shift": 20,
+          "watched_npc_duel": 14,
+          "watched_milestone": 16,
+          "watched_npc_realm_breakthrough": 10,
+          "watched_betrayal": 10,
+          "watched_npc_arc_climax": 10
+        }
+      }
+    },
     "major_milestone_kinds": [
       "forge_signature_art_or_relic",
       "found_branch_clan",

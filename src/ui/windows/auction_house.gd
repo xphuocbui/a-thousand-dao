@@ -1756,7 +1756,7 @@ func _build_rival_bidder_row(
 	var leading: bool = nid != "" and nid == leader_id
 	var sect_sup: int = int(b_info.get("sect_support", 0))
 	var att: int = int(b_info.get("attitude", 0))
-	var realm_s: String = str(b_info.get("realm_label", b_info.get("sect_rank", "")))
+	var realm_s: String = Loc.en_realm(str(b_info.get("realm_label", b_info.get("sect_rank", ""))), _loc())
 	var sect_s: String = "" if is_sealed else str(b_info.get("sect_name", ""))
 	var has_feud: bool = bool(b_info.get("has_player_feud", false))
 	var is_spite: bool = bool(b_info.get("spite_bid", false))
@@ -2897,7 +2897,7 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"reserved_listing_fee": 0,
 			"status": "pending",
 			"icon": "res://assets/icons/items/artifact_nhan.png",
-			"text": "R4 storage ring (1,000 wt capacity) consigned by a Kết Đan elder.",
+			"text": "R4 storage ring (1,000 wt capacity) consigned by a Core Formation elder.",
 		},
 	]
 	var bidders: Array = [

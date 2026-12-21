@@ -1690,7 +1690,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 	npc_hero_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.lbl(
 		npc_hero_col,
-		str(v.get("realm_label", "")),
+		Loc.en_realm(str(v.get("realm_label", "")), _loc()),
 		0,
 		null,
 		false,
@@ -8578,7 +8578,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 		)
 		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var realm_lbl: String = str(v.get("realm_label", "")).strip_edges()
+	var realm_lbl: String = Loc.en_realm(str(v.get("realm_label", "")).strip_edges(), _loc())
 	var mile_txt: String = realm_lbl if realm_lbl != "" else str(REALM_LONGEVITY_MILESTONES[clampi(r_idx, 0, 4)].name)
 	_UI.wlbl(mile_row, mile_txt, 12, Color(Illustrated.INK, 0.78), &"", "LifespanMilestoneLabel", true)
 	var bd_lines: Array = Array(bd.get("lines", []))
@@ -8694,7 +8694,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 					lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				_UI.lbl(
 					lrow,
-					"%s: %sy" % [str(lm.short), HudReadouts.stones_text(float(lm.years), _loc())],
+					"%s: %sy" % [Loc.en_realm(str(lm.short), _loc()), HudReadouts.stones_text(float(lm.years), _loc())],
 					11,
 					Color(Illustrated.INK, 0.76)
 				)
@@ -9973,7 +9973,7 @@ func _add_lineage_stub_row(parent: Control, label: String, stubs: Array) -> void
 		)
 		_apply_paper_person_link(btn, "friendly")
 		var tip_parts: PackedStringArray = PackedStringArray()
-		var rlbl: String = str(st.get("realm_label", "")).strip_edges()
+		var rlbl: String = Loc.en_realm(str(st.get("realm_label", "")).strip_edges(), _loc())
 		if rlbl != "":
 			tip_parts.append(rlbl)
 		var sname: String = str(st.get("sect_name", "")).strip_edges()
@@ -10059,7 +10059,7 @@ func _build_biography_ties_section(parent: Control, all_ties: Array) -> void:
 			"BioTieLink_" + tid
 		)
 		_apply_paper_person_link(tbtn, _tie_link_variant(kinds))
-		var rlbl: String = str(t.get("partner_realm_label", "")).strip_edges()
+		var rlbl: String = Loc.en_realm(str(t.get("partner_realm_label", "")).strip_edges(), _loc())
 		if rlbl != "":
 			_UI.lbl(trow, rlbl, 11, Color(Illustrated.INK, 0.72), false, &"RowLabel")
 		TooltipLayer.set_tip(tbtn, {"title": tnm, "summary": ktxt})

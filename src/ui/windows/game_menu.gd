@@ -1577,7 +1577,7 @@ func _build_new_game() -> void:
 			true,
 			"on",
 			_t("ui.menu.tribulation_on_2step"),
-			_t("ui.menu.tribulation_on_2step_desc")
+			Loc.en_inline_realms(_t("ui.menu.tribulation_on_2step_desc"), _loc())
 		],
 		[
 			false,
@@ -1913,7 +1913,7 @@ func _build_detach_menu_section(parent: Control) -> void:
 				var ed: Dictionary = raw_entry as Dictionary
 				pid = str(ed.get("id", ed.get("pid", ""))).strip_edges()
 				pname = str(ed.get("name", pid)).strip_edges()
-				prealm = str(ed.get("realm_label", "")).strip_edges()
+				prealm = Loc.en_realm(str(ed.get("realm_label", "")).strip_edges(), _loc())
 			else:
 				pid = str(raw_entry).strip_edges()
 				pname = pid

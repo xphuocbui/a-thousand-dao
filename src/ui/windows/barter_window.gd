@@ -119,7 +119,7 @@ func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)) or not bool(v.get("ok", true)):
 		return _t("ui.barter.barter_read_only")
 	var nm: String = str(v.get("npc_name", _t("ui.barter.cultivator")))
-	var realm: String = str(v.get("npc_realm", ""))
+	var realm: String = Loc.en_realm(str(v.get("npc_realm", "")), _loc())
 	var arch: String = str(v.get("npc_archetype", ""))
 	var meta: String = ""
 	if realm != "" and arch != "":

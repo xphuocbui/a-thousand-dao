@@ -1532,7 +1532,7 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 			"id": "claim_item_" + iid,
 			"title": "%s (%s)" % [str(it.get("name", iid)), _rarity_word(int(it.get("rarity", 1)))],
 			"fact": "%d wt" % wt,
-			"summary": str(it.get("text", "")),
+			"summary": Loc.en_inline_realms(str(it.get("text", "")), _loc()),
 		}
 		var claim_lore: String = ItemCardView.resolve_item_lore(it, _loc())
 		if claim_lore != "":
@@ -2562,7 +2562,7 @@ func _add_item_card_details(box: Control, it: Dictionary) -> void:
 			body_col.add_child(footer)
 			has_content = true
 	if not has_content:
-		var summary_s: String = str(it.get("text", "")).strip_edges()
+		var summary_s: String = Loc.en_inline_realms(str(it.get("text", "")).strip_edges(), _loc())
 		if summary_s != "":
 			_UI.rtxt(
 				body_col,
@@ -3909,7 +3909,7 @@ func _build_item_tooltip(it: Dictionary, price: int, is_buy_channel: bool) -> Di
 				"item_card": cd
 			}
 		)
-	var summary_s: String = str(it.get("text", ""))
+	var summary_s: String = Loc.en_inline_realms(str(it.get("text", "")), _loc())
 	if bd_lines.is_empty():
 		bd_lines.append(_t("ui.dao_do.price", {"p0": HudReadouts.format_stones_tooltip(price)}))
 	var fallback_tip := {

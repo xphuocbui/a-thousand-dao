@@ -1549,3 +1549,150 @@ static func _pseudo_pad(count: int) -> String:
 	for i in count:
 		parts[i] = _PSEUDO_PAD_CYCLE[i % cycle_len]
 	return "".join(parts)
+
+
+const _EN_REALM_STAGES := [
+	["Hóa Thần Đại viên mãn", "Deity Transformation · Peak"],
+	["Hóa Thần Đại Viên Mãn", "Deity Transformation · Peak"],
+	["Hóa Thần Hậu kỳ", "Deity Transformation · Late"],
+	["Hóa Thần Hậu Kỳ", "Deity Transformation · Late"],
+	["Hóa Thần Trung kỳ", "Deity Transformation · Mid"],
+	["Hóa Thần Trung Kỳ", "Deity Transformation · Mid"],
+	["Hóa Thần Sơ kỳ", "Deity Transformation · Early"],
+	["Hóa Thần Sơ Kỳ", "Deity Transformation · Early"],
+	["Nguyên Anh Đại viên mãn", "Nascent Soul · Peak"],
+	["Nguyên Anh Đại Viên Mãn", "Nascent Soul · Peak"],
+	["Nguyên Anh Hậu kỳ", "Nascent Soul · Late"],
+	["Nguyên Anh Hậu Kỳ", "Nascent Soul · Late"],
+	["Nguyên Anh Trung kỳ", "Nascent Soul · Mid"],
+	["Nguyên Anh Trung Kỳ", "Nascent Soul · Mid"],
+	["Nguyên Anh Sơ kỳ", "Nascent Soul · Early"],
+	["Nguyên Anh Sơ Kỳ", "Nascent Soul · Early"],
+	["Kết Đan Đại viên mãn", "Core Formation · Peak"],
+	["Kết Đan Đại Viên Mãn", "Core Formation · Peak"],
+	["Kết Đan Hậu kỳ", "Core Formation · Late"],
+	["Kết Đan Hậu Kỳ", "Core Formation · Late"],
+	["Kết Đan Trung kỳ", "Core Formation · Mid"],
+	["Kết Đan Trung Kỳ", "Core Formation · Mid"],
+	["Kết Đan Sơ kỳ", "Core Formation · Early"],
+	["Kết Đan Sơ Kỳ", "Core Formation · Early"],
+	["Kim Đan Đại viên mãn", "Core Formation · Peak"],
+	["Kim Đan Hậu kỳ", "Core Formation · Late"],
+	["Kim Đan Trung kỳ", "Core Formation · Mid"],
+	["Kim Đan Sơ kỳ", "Core Formation · Early"],
+	["Trúc Cơ Đại viên mãn", "Foundation Establishment · Peak"],
+	["Trúc Cơ Đại Viên Mãn", "Foundation Establishment · Peak"],
+	["Trúc Cơ Hậu kỳ", "Foundation Establishment · Late"],
+	["Trúc Cơ Hậu Kỳ", "Foundation Establishment · Late"],
+	["Trúc Cơ Trung kỳ", "Foundation Establishment · Mid"],
+	["Trúc Cơ Trung Kỳ", "Foundation Establishment · Mid"],
+	["Trúc Cơ Sơ kỳ", "Foundation Establishment · Early"],
+	["Trúc Cơ Sơ Kỳ", "Foundation Establishment · Early"],
+	["Luyện Khí Đại viên mãn", "Qi Refining · Peak"],
+	["Luyện Khí Đại Viên Mãn", "Qi Refining · Peak"],
+	["Luyện Khí Hậu kỳ", "Qi Refining · Late"],
+	["Luyện Khí Hậu Kỳ", "Qi Refining · Late"],
+	["Luyện Khí Trung kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Trung Kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Sơ kỳ", "Qi Refining · Early"],
+	["Luyện Khí Sơ Kỳ", "Qi Refining · Early"],
+	["Luyện Khí Tầng 1", "Qi Refining · Layer 1"],
+]
+
+const _EN_BARE_REALMS := [
+	["Hóa Thần", "Deity Transformation"],
+	["Hoá Thần", "Deity Transformation"],
+	["Nguyên Anh", "Nascent Soul"],
+	["Kết Đan", "Core Formation"],
+	["Kim Đan", "Core Formation"],
+	["Trúc Cơ", "Foundation Establishment"],
+	["Luyện Khí", "Qi Refining"],
+]
+
+const _EN_PROTECTED_VI_PHRASES := [
+	"Hóa Thần Quả",
+	"Hóa Thần Đan",
+	"Trúc Cơ Đan",
+	"Kết Đan Đan",
+	"Luyện khí phòng",
+	"Luyện Khí Phòng",
+	"luyện khí sư",
+	"Luyện khí sư",
+]
+
+
+## Returns true when [param loc_obj] (or global [TranslationServer]) is active in English (`en*`).
+static func is_en_locale(loc_obj: Object = null) -> bool:
+	var code: String = ""
+	if loc_obj != null and loc_obj.has_method(&"active_locale"):
+		code = str(loc_obj.call(&"active_locale"))
+	else:
+		code = TranslationServer.get_locale()
+	code = code.strip_edges().to_lower()
+	return code.begins_with("en") and not code.begins_with("en_pseudo")
+
+
+## Translates a VI realm or realm+stage label (e.g. `"Kết Đan Sơ kỳ"`, `"Trúc Cơ · Rogue"`) into
+## clean English when [param loc_obj] (or active locale) is EN, preserving VI untouched in VI mode.
+static func en_realm(raw: String, loc_obj: Object = null) -> String:
+	if raw.is_empty() or not is_en_locale(loc_obj):
+		return raw
+	return en_inline_realms(raw, loc_obj)
+
+
+## Replaces bare Vietnamese realm/stage tokens in an English UI string while preserving intentional
+## `"English (Hán-Việt)"` parenthetical annotations and proper pill/herb/room names (e.g. `Hóa Thần Quả`).
+static func en_inline_realms(text: String, loc_obj: Object = null) -> String:
+	if text.is_empty() or not is_en_locale(loc_obj):
+		return text
+	if (
+		not text.contains("Thần")
+		and not text.contains("Anh")
+		and not text.contains("Đan")
+		and not text.contains("Cơ")
+		and not text.contains("Khí")
+		and not text.contains("thần")
+		and not text.contains("anh")
+		and not text.contains("đan")
+		and not text.contains("cơ")
+		and not text.contains("khí")
+		and not text.contains("Mạch")
+	):
+		return text
+	var out: String = text
+	# Mask intentional proper item/room names so they are never mangled.
+	var masks: Array[Array] = []
+	for pi in _EN_PROTECTED_VI_PHRASES.size():
+		var ph: String = _EN_PROTECTED_VI_PHRASES[pi]
+		if out.contains(ph):
+			var mk: String = "\u0001P%d\u0002" % pi
+			out = out.replace(ph, mk)
+			masks.append([mk, ph])
+	# Mask intentional parenthetical annotations like `(Hóa Thần)` or `(Kết Đan)`.
+	var re_paren := RegEx.new()
+	if re_paren.compile("\\([^()]*\\)") == OK:
+		var matches: Array[RegExMatch] = re_paren.search_all(out)
+		for mi in range(matches.size() - 1, -1, -1):
+			var m: RegExMatch = matches[mi]
+			var seg: String = m.get_string()
+			var mk2: String = "\u0001A%d\u0002" % mi
+			out = out.substr(0, m.get_start()) + mk2 + out.substr(m.get_end())
+			masks.append([mk2, seg])
+	# Replace stage-qualified realms first (case-insensitive variants), then bare realm names.
+	for pair in _EN_REALM_STAGES:
+		var vi_s: String = str(pair[0])
+		if out.contains(vi_s):
+			out = out.replace(vi_s, str(pair[1]))
+		var vi_low: String = vi_s.to_lower()
+		if out.to_lower().contains(vi_low):
+			out = out.replacen(vi_s, str(pair[1]))
+	for pair_b in _EN_BARE_REALMS:
+		var vi_b: String = str(pair_b[0])
+		if out.to_lower().contains(vi_b.to_lower()):
+			out = out.replacen(vi_b, str(pair_b[1]))
+	if out.contains("Nhất Mạch"):
+		out = out.replace(" Nhất Mạch", " Dao Lineage").replace("Nhất Mạch", "Dao Lineage")
+	# Restore masked proper names and parentheticals.
+	for kv in masks:
+		out = out.replace(str(kv[0]), str(kv[1]))
+	return out

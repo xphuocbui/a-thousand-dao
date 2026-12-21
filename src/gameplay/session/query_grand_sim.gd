@@ -3717,6 +3717,15 @@ static func _localized_lineage_name(
 			return resolved
 	var raw_nm: String = str(ld.get("name", "")).strip_edges()
 	if raw_nm != "":
+		if not is_vi:
+			if raw_nm.ends_with(" Nhất Mạch"):
+				return "%s Dao Lineage" % raw_nm.trim_suffix(" Nhất Mạch").strip_edges()
+			if raw_nm.ends_with(" nhất mạch"):
+				return "%s Dao Lineage" % raw_nm.trim_suffix(" nhất mạch").strip_edges()
+			if raw_nm.begins_with("Đạo Thống "):
+				return "%s Dao Lineage" % raw_nm.trim_prefix("Đạo Thống ").strip_edges()
+			if raw_nm.begins_with("Gia Tộc "):
+				return "House of %s" % raw_nm.trim_prefix("Gia Tộc ").strip_edges()
 		return raw_nm
 	if founder_name != "":
 		var kind_s: String = str(ld.get("kind", "blood")).strip_edges().to_lower()

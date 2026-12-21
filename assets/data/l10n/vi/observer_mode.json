@@ -342,7 +342,7 @@
       "desc": "Các hệ số quy tắc thế giới được tinh chỉnh thủ công."
     },
     "dial_mortality_mult": {
-      "name": "Tỷ Lệ Tử Vong",
+      "name": "Tử Vong",
       "tip": "Điều chỉnh mức độ hiểm nguy tử vong trong tỷ thí, thiên kiếp và đại họa (0.5×–2.0×)."
     },
     "dial_breakthrough_mult": {
@@ -350,11 +350,11 @@
       "tip": "Điều chỉnh tốc độ đột phá cảnh giới của tu sĩ (0.5×–2.0×)."
     },
     "dial_qi_mult": {
-      "name": "Linh Khí Thế Giới",
+      "name": "Linh Khí",
       "tip": "Điều chỉnh nồng độ linh khí toàn đại lục (0.5×–2.0×)."
     },
     "dial_war_mult": {
-      "name": "Tông Môn Chiến",
+      "name": "Tông Chiến",
       "tip": "Điều chỉnh tần suất khai chiến và cường độ chiến dịch tông môn (0.5×–2.0×)."
     },
     "dial_arc_tempo_mult": {
@@ -362,7 +362,7 @@
       "tip": "Điều chỉnh tốc độ diễn tiến của các biến cục giang hồ (0.5×–2.5×)."
     },
     "dial_crisis_freq_mult": {
-      "name": "Tần Suất Đại Kiếp",
+      "name": "Đại Kiếp",
       "tip": "Điều chỉnh tần suất chu kỳ thế giới và đại kiếp (0.5×–2.5×)."
     },
     "god_bypass_caps": {

@@ -2136,7 +2136,7 @@ func _populate_tab3_left() -> void:
 		var gate_specs: Array = [
 			[
 				bool(gates.get("realm_ok", false)),
-				_t("ui.talisman.seal.gate_realm", {"mark": "", "realm": str(view.get("realm_name", ""))}).strip_edges()
+				_t("ui.talisman.seal.gate_realm", {"mark": "", "realm": Loc.en_realm(str(view.get("realm_name", "")), _loc())}).strip_edges()
 			],
 			[
 				bool(gates.get("skill_ok", false)),
@@ -2449,7 +2449,7 @@ func _populate_tab3_right() -> void:
 			if g_val == 0:
 				gvb.add_child(
 					_make_label(
-						_t("ui.talisman.seal.gap_zero", {"realm": str(gd_row.get("wielder_realm_name", ""))}),
+						_t("ui.talisman.seal.gap_zero", {"realm": Loc.en_realm(str(gd_row.get("wielder_realm_name", "")), _loc())}),
 						14,
 						_good_ink()
 					)
@@ -2463,7 +2463,7 @@ func _populate_tab3_right() -> void:
 								"ui.talisman.seal.gap_nonzero",
 								{
 									"gap": g_val,
-									"realm": str(gd_row.get("wielder_realm_name", "")),
+									"realm": Loc.en_realm(str(gd_row.get("wielder_realm_name", "")), _loc()),
 									"windup": "%.2f" % float(gd_row.get("windup_s", 0.0)),
 									"qi": "%.1f" % float(gd_row.get("qi_share_pct", 0.0)),
 									"blood": "%.0f" % float(gd_row.get("blood_ratio_pct", 50.0)),
@@ -3820,7 +3820,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 				},
 				{
 					"id": "phu_bao_t2",
-					"name": "Phù Bảo Seal Pattern — Kết Đan (T2)",
+					"name": "Phù Bảo Seal Pattern — Core Formation (T2)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t2",
 					"tier": 2,
@@ -3833,7 +3833,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 				},
 				{
 					"id": "phu_bao_t3",
-					"name": "Phù Bảo Seal Pattern — Nguyên Anh (T3)",
+					"name": "Phù Bảo Seal Pattern — Nascent Soul (T3)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t3",
 					"tier": 3,
@@ -3846,7 +3846,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 				},
 				{
 					"id": "phu_bao_t4",
-					"name": "Phù Bảo Seal Pattern — Hóa Thần (T4)",
+					"name": "Phù Bảo Seal Pattern — Deity Transformation (T4)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t4",
 					"tier": 4,
@@ -3855,7 +3855,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 					"item_id": "",
 					"qty": 0,
 					"desc": "Unlocks Tier 4 Phù Bảo sealing.",
-					"sourcing_hint": "Hóa Thần ruins."
+					"sourcing_hint": "Deity Transformation ruins."
 				},
 			],
 		},

@@ -1303,7 +1303,7 @@ func _build_people_here(data: Dictionary) -> void:
 func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, c: bool) -> PanelContainer:
 	var pid: String = str(p.get("id", ""))
 	var pname: String = sanitize_text(str(p.get("name", _t("ui.text_panel.unknown"))))
-	var realm: String = sanitize_text(str(p.get("realm_label", p.get("realm", ""))))
+	var realm: String = Loc.en_realm(sanitize_text(str(p.get("realm_label", p.get("realm", "")))), _loc())
 	var sect: String = sanitize_text(str(p.get("sect", p.get("sect_name", ""))))
 	var sect_id: String = str(p.get("sect_id", ""))
 	var stance: String = sanitize_text(str(p.get("stance", "")))

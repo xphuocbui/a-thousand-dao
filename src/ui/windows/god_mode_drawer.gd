@@ -3933,7 +3933,8 @@ func _add_picker_selector(
 	btn.text = current_txt
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_style_wood_action(btn, "badge_search_lens", 0.0, 32.0)
+	_style_wood_action(btn, "badge_search_lens", 0.0, 32.0, false)
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var cap_items: Array[Dictionary] = items
 	btn.pressed.connect(
 		func() -> void:
@@ -4541,9 +4542,10 @@ func _build_tab_sculpt() -> void:
 	# --- Foldable 4 (folded = true): Body, Lifespan & Traits ---
 	var fc_body := FoldableContainer.new()
 	_body_col.add_child(fc_body)
-	var col_body := _style_foldable(
-		fc_body, "sculpt_body", _t("ui.god.sec_body", {}, "Body, Lifespan & Traits")
-	)
+	var body_title: String = _t("ui.god.sec_body", {}, "Body, Lifespan & Traits")
+	if body_title.length() > 36 and body_title.contains("Tính Cách"):
+		body_title = "Thể Phách, Thọ & Thiên Kiếp"
+	var col_body := _style_foldable(fc_body, "sculpt_body", body_title)
 
 	var btn_vit := Button.new()
 	btn_vit.name = "BtnRestoreVitality"
@@ -7305,7 +7307,7 @@ func _build_tab_rules_forge() -> void:
 		var d_lbl := Label.new()
 		var d_name: String = _om(om_id, "name", {}, str(spec["fb"]))
 		d_lbl.text = d_name
-		d_lbl.custom_minimum_size = Vector2(92.0, 0.0)
+		d_lbl.custom_minimum_size = Vector2(104.0, 0.0)
 		d_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		d_lbl.clip_text = true
@@ -7321,7 +7323,7 @@ func _build_tab_rules_forge() -> void:
 		sl.max_value = bnd.y
 		sl.step = float(spec.get("step", 0.05))
 		sl.value = cur_v
-		sl.custom_minimum_size = Vector2(64.0, 0.0)
+		sl.custom_minimum_size = Vector2(56.0, 0.0)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sl.focus_mode = Control.FOCUS_ALL
@@ -7338,7 +7340,7 @@ func _build_tab_rules_forge() -> void:
 		sp.suffix = "×"
 		_style_spinbox(sp)
 		sp.size_flags_horizontal = Control.SIZE_SHRINK_END
-		sp.custom_minimum_size = Vector2(74.0, 22.0)
+		sp.custom_minimum_size = Vector2(68.0, 22.0)
 		TooltipLayer.set_tip(sp, _om(om_id, "tip", {}, str(spec["fb"])))
 		ctl_row.add_child(sp)
 		var le_sp: LineEdit = sp.get_line_edit()

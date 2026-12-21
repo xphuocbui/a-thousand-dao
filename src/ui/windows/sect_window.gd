@@ -1285,7 +1285,7 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 	var head: Dictionary = (sc.get("head") as Dictionary) if sc.get("head") is Dictionary else {}
 	var head_id: String = str(head.get("id", ""))
 	var head_name: String = str(head.get("name", ""))
-	var head_realm: String = str(head.get("realm_label", ""))
+	var head_realm: String = Loc.en_realm(str(head.get("realm_label", "")), _loc())
 	var head_title: String = _leader_title_for(sc)
 	var head_ridx: int = _realm_index_from_dict(head)
 	var has_head: bool = head_id != ""
@@ -1768,7 +1768,7 @@ func _populate_roster_grid() -> void:
 		var m: Dictionary = raw_m as Dictionary
 		if q != "":
 			var hay: String = TextNorm.fold(
-				"%s %s %s" % [str(m.get("name", "")), str(m.get("rank", "")), str(m.get("realm_label", ""))]
+				"%s %s %s" % [str(m.get("name", "")), str(m.get("rank", "")), Loc.en_realm(str(m.get("realm_label", "")), _loc())]
 			)
 			if not hay.contains(q):
 				continue
@@ -1840,7 +1840,7 @@ func _populate_roster_grid() -> void:
 		_UI.lbl(
 			sub_row,
 			" · ".join(
-				[m_rank, str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")
+				[m_rank, Loc.en_realm(str(m.get("realm_label", "")), _loc())].filter(func(x): return str(x) != "")
 			),
 			0,
 			null,
@@ -3412,7 +3412,7 @@ func _resolve_succession_rival_preview(v: Dictionary, sc: Dictionary, pend_succ:
 		)
 	).strip_edges()
 	if r_realm == "":
-		r_realm = str(notable_match.get("realm_label", notable_match.get("realm", head_d.get("realm_label", "")))).strip_edges()
+		r_realm = Loc.en_realm(str(notable_match.get("realm_label", notable_match.get("realm", head_d.get("realm_label", "")))).strip_edges(), _loc())
 	var r_ridx: int = int(
 		pend_succ.get(
 			"rival_realm_index",
@@ -3840,7 +3840,7 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 				true
 			)
 			var rival_prev: Dictionary = _resolve_succession_rival_preview(v, sc, pend_succ)
-			var rp_realm: String = str(rival_prev.get("realm_label", "")).strip_edges()
+			var rp_realm: String = Loc.en_realm(str(rival_prev.get("realm_label", "")).strip_edges(), _loc())
 			var rp_ridx: int = int(rival_prev.get("realm_index", -1))
 			var rp_power: float = float(rival_prev.get("power", 0.0))
 			var rp_player_power: float = float(rival_prev.get("player_power", 0.0))

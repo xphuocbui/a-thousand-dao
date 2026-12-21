@@ -840,7 +840,7 @@ func _rebuild() -> void:
 	_mode_badge_lbl.text = "%s · %d %s" % [mode_lbl, count, _t("ui.perk.offered")]
 	var sub_parts: PackedStringArray = PackedStringArray()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
-	var rlabel: String = str(_view.get("realm_label", "")).strip_edges()
+	var rlabel: String = Loc.en_realm(str(_view.get("realm_label", "")).strip_edges(), _loc())
 	var orig: String = str(_view.get("origin", "")).strip_edges()
 	if pname != "":
 		sub_parts.append(pname)

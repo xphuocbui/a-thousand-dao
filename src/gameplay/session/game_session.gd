@@ -16891,6 +16891,8 @@ func _story_auto_pause_filters() -> Dictionary:
 				out["real_era_shift_only"] = bool(sf["real_era_shift_only"])
 			if sf.has("min_pause_gap_seasons") and typeof(sf["min_pause_gap_seasons"]) in [TYPE_INT, TYPE_FLOAT]:
 				out["min_pause_gap_seasons"] = maxi(0, int(sf["min_pause_gap_seasons"]))
+			if sf.has("watched_pacing") and sf["watched_pacing"] is Dictionary:
+				out["watched_pacing"] = (sf["watched_pacing"] as Dictionary).duplicate(true)
 			if sf.has("major_catastrophe_event_types") and sf["major_catastrophe_event_types"] is Array:
 				out["major_catastrophe_event_types"] = Array(sf["major_catastrophe_event_types"]).duplicate()
 			if sf.has("major_milestone_kinds") and sf["major_milestone_kinds"] is Array:
@@ -17303,30 +17305,69 @@ func _collect_observer_auto_pause(
 		)
 
 	if is_story_preset and not matches.is_empty():
-		var min_gap: int = maxi(0, int(story_filters.get("min_pause_gap_seasons", 4)))
+		var w_count: int = watched_npcs_star.size()
+		var wp_all: Dictionary = Dictionary(story_filters.get("watched_pacing", {}))
+		var tier_key: String = "zero"
+		var zero_max: int = 1
+		if wp_all.has("zero") and wp_all["zero"] is Dictionary:
+			zero_max = maxi(0, int((wp_all["zero"] as Dictionary).get("max_watched", 1)))
+		var small_max: int = 8
+		if wp_all.has("small") and wp_all["small"] is Dictionary:
+			small_max = maxi(zero_max + 1, int((wp_all["small"] as Dictionary).get("max_watched", 8)))
+		if w_count <= zero_max:
+			tier_key = "zero"
+		elif w_count <= small_max:
+			tier_key = "small"
+		else:
+			tier_key = "large"
+		var tier_cfg: Dictionary = Dictionary(wp_all.get(tier_key, {}))
+		var default_min_gap: int = 4 if tier_key == "zero" else (11 if tier_key == "small" else 6)
+		var min_gap: int = maxi(0, int(tier_cfg.get("min_pause_gap_seasons", story_filters.get("min_pause_gap_seasons", default_min_gap))))
+		var global_min_gap: int = maxi(0, int(tier_cfg.get("global_min_gap_seasons", 5 if tier_key == "large" else 0)))
+		var death_gap: int = maxi(0, int(tier_cfg.get("death_gap_seasons", 4 if tier_key == "large" else 0)))
+		var per_trig_cfg: Dictionary = Dictionary(tier_cfg.get("per_trigger_gap", {}))
 		var kept_story: Array = []
 		for raw_cm in matches:
 			var cm: Dictionary = raw_cm as Dictionary
 			var ck_m: String = str(cm.get("trigger_key", ""))
-			if ck_m in ["watched_npc_death", "run_until_target_reached", "era_shift", "world_era_change"]:
+			if ck_m in ["run_until_target_reached", "era_shift", "world_era_change"]:
 				kept_story.append(cm)
 				continue
+			if ck_m == "watched_npc_death":
+				if (
+					global_min_gap > 0
+					and _last_story_auto_pause_season >= 0
+					and abs_s > _last_story_auto_pause_season
+					and (abs_s - _last_story_auto_pause_season) < global_min_gap
+				):
+					continue
+				if death_gap > 0:
+					var last_d: int = int(_last_story_trigger_pause_season.get(ck_m, -99999))
+					if last_d >= 0 and abs_s > last_d and (abs_s - last_d) < death_gap:
+						continue
+				kept_story.append(cm)
+				continue
+			var eff_any_gap: int = maxi(min_gap, global_min_gap)
 			if (
-				min_gap > 0
+				eff_any_gap > 0
 				and _last_story_auto_pause_season >= 0
 				and abs_s > _last_story_auto_pause_season
-				and (abs_s - _last_story_auto_pause_season) < min_gap
+				and (abs_s - _last_story_auto_pause_season) < eff_any_gap
 			):
 				continue
 			var per_trig_gap: int = 0
-			if ck_m == "great_power_shift":
-				per_trig_gap = 32
-			elif ck_m == "watched_npc_duel" or ck_m == "watched_milestone":
-				per_trig_gap = 20
+			if per_trig_cfg.has(ck_m):
+				per_trig_gap = maxi(0, int(per_trig_cfg[ck_m]))
+			elif ck_m == "great_power_shift":
+				per_trig_gap = 32 if tier_key == "zero" else (38 if tier_key == "small" else 20)
+			elif ck_m == "watched_npc_duel":
+				per_trig_gap = 20 if tier_key == "zero" else (30 if tier_key == "small" else 14)
+			elif ck_m == "watched_milestone":
+				per_trig_gap = 20 if tier_key == "zero" else (34 if tier_key == "small" else 16)
 			elif ck_m == "watched_npc_realm_breakthrough":
-				per_trig_gap = 16
+				per_trig_gap = 16 if tier_key == "zero" else (24 if tier_key == "small" else 10)
 			elif ck_m == "watched_betrayal" or ck_m == "watched_npc_arc_climax":
-				per_trig_gap = 12
+				per_trig_gap = 12 if tier_key == "zero" else (24 if tier_key == "small" else 10)
 			if per_trig_gap > 0:
 				var last_t: int = int(_last_story_trigger_pause_season.get(ck_m, -99999))
 				if last_t >= 0 and abs_s > last_t and (abs_s - last_t) < per_trig_gap:

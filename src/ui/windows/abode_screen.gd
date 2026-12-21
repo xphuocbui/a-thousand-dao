@@ -1851,10 +1851,10 @@ func _build_rent(v: Dictionary) -> void:
 					"p3": HudReadouts.stones_text(float(r.price))
 				}
 			)
-			+ ("" if bool(r.realm_ok) else "  (" + _t("ui.abode.needs", {"p0": str(r.realm_need)}) + ")")
+			+ ("" if bool(r.realm_ok) else "  (" + _t("ui.abode.needs", {"p0": Loc.en_realm(str(r.realm_need), _loc())}) + ")")
 		)
 		_UI.wlbl(box, l_txt, 0, null, &"", "", true)
-		var why: String = "" if bool(r.realm_ok) else _t("ui.abode.needs", {"p0": str(r.realm_need)})
+		var why: String = "" if bool(r.realm_ok) else _t("ui.abode.needs", {"p0": Loc.en_realm(str(r.realm_need), _loc())})
 		if locked:
 			why = _t("ui.window.locked_event_waits")
 		var key: String = "rent:%d" % int(r.grade)

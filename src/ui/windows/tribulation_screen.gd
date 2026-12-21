@@ -900,7 +900,7 @@ static func _infer_step_realms(v: Dictionary, prev: Dictionary) -> Vector2i:
 		elif step_id.contains("nguyen_anh_to_hoa_than"):
 			fallback_from = 3
 		else:
-			var rlbl: String = str(setup.get("realm_label", ""))
+			var rlbl: String = Loc.en_realm(str(setup.get("realm_label", "")))
 			var rid_lbl: String = UiSymbols.realm_id_from_text(rlbl)
 			var idx_lbl: int = UiSymbols.REALM_IDS.find(rid_lbl) if rid_lbl != "" else -1
 			fallback_from = idx_lbl if idx_lbl >= 0 else 3
@@ -2515,7 +2515,7 @@ func _build_setup_inset(setup: Dictionary, parent: Control, realm_idx: int = 3) 
 	if setup.is_empty():
 		line(_t("ui.trib.current_character_build_and_equipment"), box)
 		return
-	var rlabel: String = str(setup.get("realm_label", ""))
+	var rlabel: String = Loc.en_realm(str(setup.get("realm_label", "")), _loc())
 	if rlabel != "":
 		_icon_kv_row(
 			box,

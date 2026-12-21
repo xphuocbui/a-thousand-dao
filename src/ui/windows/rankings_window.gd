@@ -1035,8 +1035,8 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 		)
 		info.add_child(name_btn)
 		var stage_parts: Array = []
-		var r_realm: String = str(r.get("realm", "")).strip_edges()
-		var r_stage: String = str(r.get("stage", "")).strip_edges()
+		var r_realm: String = Loc.en_realm(str(r.get("realm", "")).strip_edges(), _loc())
+		var r_stage: String = Loc.en_realm(str(r.get("stage", "")).strip_edges(), _loc())
 		var stage_has_realm: bool = (
 			r_realm != ""
 			and r_stage != ""
@@ -1284,7 +1284,7 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 	var rk_val: int = int(r.get("rank", 0))
 	var rname: String = str(r.get("name", ""))
 	var rsect: String = str(r.get("sect", ""))
-	var rstage: String = str(r.get("stage", ""))
+	var rstage: String = Loc.en_realm(str(r.get("stage", "")), _loc())
 	var rstate: String = str(r.get("state", ""))
 	var rpower: float = float(r.get("power", 0.0))
 	var rn: int = int(r.get("n", 0))
@@ -1358,7 +1358,7 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 	]
 	var is_top_board: bool = str(view.get("which", "")) == "top"
 	if is_top_board and separate_realm:
-		cells2.insert(1, ["realm", str(r.get("realm", "")), int(cw.realm), false])
+		cells2.insert(1, ["realm", Loc.en_realm(str(r.get("realm", "")), _loc()), int(cw.realm), false])
 	if compact:
 		cells2.remove_at(0)
 	for cell in cells2:
@@ -1468,7 +1468,7 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 		)
 	)
 	var tip_stage: String = rstage.strip_edges()
-	var tip_realm: String = str(r.get("realm", "")).strip_edges()
+	var tip_realm: String = Loc.en_realm(str(r.get("realm", "")).strip_edges(), _loc())
 	if (
 		tip_realm != ""
 		and tip_stage != ""
