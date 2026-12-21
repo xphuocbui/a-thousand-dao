@@ -1969,13 +1969,21 @@ static func _emit_chronicle_and_news(
 		return ""
 	var people_refs: Array = []
 	var seen_refs := {}
+	var named_primary: bool = false
 	if not pact_fallback_only:
+		var prose_chk_en: String = text_en
+		var prose_chk_vi: String = text_vi
+		var primary_pid: String = str(mut_res.get("primary_pid", ""))
 		for ck_v in _arr(chron, "people"):
 			var ck_s: String = str(ck_v).strip_edges()
 			var resolved_pid: String = str(remapped.get(ck_s, cast_by_key.get(ck_s, "")))
-			_add_unique_ref(people_refs, seen_refs, resolved_pid)
-		var primary_pid: String = str(mut_res.get("primary_pid", ""))
-		_add_unique_ref(people_refs, seen_refs, primary_pid)
+			if resolved_pid != "" and _person_named_in_chronicle(db, resolved_pid, prose_chk_en, prose_chk_vi):
+				_add_unique_ref(people_refs, seen_refs, resolved_pid)
+				if resolved_pid == primary_pid:
+					named_primary = true
+		if primary_pid != "" and _person_named_in_chronicle(db, primary_pid, prose_chk_en, prose_chk_vi):
+			_add_unique_ref(people_refs, seen_refs, primary_pid)
+			named_primary = true
 	for sk_v in _arr(chron, "sects"):
 		_add_unique_ref(people_refs, seen_refs, str(sect_by_key.get(str(sk_v).strip_edges(), "")))
 	var ev_sect: String = _str(ev, "sect")
@@ -2005,7 +2013,7 @@ static func _emit_chronicle_and_news(
 		"newsworthy": true,
 		"scripted_event_id": ev_id,
 		"branch_id": ("%s:pact_only" % branch_id) if pact_fallback_only else branch_id,
-		"cast_key": "" if pact_fallback_only else str(mut_res.get("primary_ck", "")),
+		"cast_key": "" if (pact_fallback_only or not named_primary) else str(mut_res.get("primary_ck", "")),
 		"text_vi": text_vi,
 		"text_en": text_en,
 		"headline_vi": headline_vi,
@@ -2037,6 +2045,20 @@ static func _emit_chronicle_and_news(
 	return db.log_event(
 		int(ctx.year), int(ctx.season), kind, body_text, people_refs, place_refs, Array(mut_res.get("items", [])), data
 	)
+
+
+static func _person_named_in_chronicle(db: WorldDB, pid: String, text_en: String, text_vi: String) -> bool:
+	if db == null or pid == "":
+		return false
+	var prec: Dictionary = db.peek_record("people", pid)
+	var pname: String = str(prec.get("name", "")).strip_edges()
+	if pname.length() < 2:
+		return false
+	# Require the subject's name to appear in every non-empty rendered chronicle text so
+	# sect-only scripted announcements never leak onto personal NPC biographies.
+	var ok_en: bool = text_en == "" or text_en.contains(pname)
+	var ok_vi: bool = text_vi == "" or text_vi.contains(pname)
+	return ok_en and ok_vi
 
 
 static func _first_sentence(text: String) -> String:

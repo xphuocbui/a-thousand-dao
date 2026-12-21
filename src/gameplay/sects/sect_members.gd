@@ -1145,10 +1145,28 @@ static func promote_to_head(
 	if live_sect.is_empty():
 		live_sect = sect
 	var old_lid: String = str(live_sect.get("leader_id", ""))
+	var eff_y_led: int = int(opts.get("year", 1200))
+	var eff_sn_led: int = int(opts.get("season", 0))
+	if not opts.has("year") and eff_season >= 0:
+		@warning_ignore("integer_division")
+		eff_y_led = int(eff_season / 4)
+		eff_sn_led = posmod(eff_season, 4)
 	if old_lid != "" and old_lid != c.id:
 		var old_rec: Dictionary = db.get_record("people", old_lid)
 		if not old_rec.is_empty() and bool(old_rec.get("alive", false)) and str(old_rec.get("sect_id", "")) == sid:
 			sync_rank_transition(old_rec, sid, "truong_lao", "retired_head")
+			NpcMemories.append_life_ledger_on_record(old_rec, {
+				"y": eff_y_led,
+				"sn": eff_sn_led,
+				"kind": "sect_elder",
+				"other_id": c.id,
+				"other_name": c.name,
+				"place_id": str(old_rec.get("location_id", "")),
+				"sect_id": sid,
+				"item_name": "",
+				"detail": "retired_head",
+				"ev_id": "retire_head:%s:%d:%d" % [old_lid, eff_y_led, eff_sn_led],
+			})
 			db.put("people", old_rec)
 	c.sect_rank = "tong_chu"
 	if "authored_rank" in c:
@@ -1156,6 +1174,18 @@ static func promote_to_head(
 	var prec: Dictionary = db.get_record("people", c.id)
 	if not prec.is_empty():
 		sync_rank_transition(prec, sid, "tong_chu", "")
+		NpcMemories.append_life_ledger_on_record(prec, {
+			"y": eff_y_led,
+			"sn": eff_sn_led,
+			"kind": "sect_elder",
+			"other_id": old_lid if old_lid != c.id else "",
+			"other_name": "",
+			"place_id": str(prec.get("location_id", "")),
+			"sect_id": sid,
+			"item_name": "",
+			"detail": "succeeded:tong_chu",
+			"ev_id": "tong_chu:%s:%d:%d" % [c.id, eff_y_led, eff_sn_led],
+		})
 		db.put("people", prec)
 	live_sect["leader_id"] = c.id
 	if live_sect.get("members") is Array and not (live_sect.members as Array).has(c.id):

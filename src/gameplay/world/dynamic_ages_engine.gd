@@ -808,61 +808,83 @@ static func evaluate_era_scores(
 			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.75)
 
 	# StorytellerRules preset steering (identity at standard 1.0x across all dials):
-	# dominates cleanly over seed tie-breakers so `peaceful_dao` -> `golden_trade` /
-	# `immortal_ascendance` / `great_compact`, `turbulent_jianghu` -> `warring_sects`,
-	# and `cataclysmic_chaos` -> `demon_tide` / `warring_sects` with distinct trajectories.
+	# uses soft thematic boosts + deterministic seed-hash variance across >= 3 eligible Era #2
+	# candidates per preset so neither `peaceful_dao` nor `cataclysmic_chaos` locks onto one
+	# repeating cycle across seeds while preserving clear thematic tone.
 	if not is_standard_st:
 		var is_cataclysmic_st: bool = (st_crisis >= 1.85 or st_war >= 1.75)
 		var is_turbulent_st: bool = (not is_cataclysmic_st and (st_war >= 1.25 or st_crisis >= 1.25))
+		var is_peaceful_st: bool = (not is_cataclysmic_st and not is_turbulent_st and st_war <= 0.75 and st_crisis <= 0.75)
 		raw_idx["warring_sects"] = clampf(
-			float(raw_idx["warring_sects"]) * (0.40 + 0.60 * st_war)
-			+ maxf(0.0, st_war - 1.0) * (0.95 if is_turbulent_st else 0.45)
-			- maxf(0.0, 1.0 - st_war) * 0.45
-			- (0.20 if (is_cataclysmic_st and exiting_compact) else 0.0),
+			float(raw_idx["warring_sects"]) * (0.95 if is_cataclysmic_st else (0.45 + 0.55 * st_war))
+			+ maxf(0.0, st_war - 1.0) * (0.85 if is_turbulent_st else 0.36)
+			- maxf(0.0, 1.0 - st_war) * 0.45,
 			0.0,
 			1.75
 		)
 		raw_idx["demon_tide"] = clampf(
-			float(raw_idx["demon_tide"]) * (1.35 if is_cataclysmic_st else (0.35 + 0.65 * st_crisis))
-			+ (1.20 if is_cataclysmic_st else (maxf(0.0, st_crisis - 1.0) * 0.28))
+			float(raw_idx["demon_tide"]) * (1.15 if is_cataclysmic_st else (0.40 + 0.60 * st_crisis))
+			+ (0.46 if is_cataclysmic_st else (maxf(0.0, st_crisis - 1.0) * 0.28))
 			- maxf(0.0, 1.0 - st_crisis) * 0.48,
 			0.0,
-			2.35
+			1.95
 		)
 		raw_idx["golden_trade"] = clampf(
-			float(raw_idx["golden_trade"]) * (1.0 + 0.70 * (1.0 - st_war))
-			+ maxf(0.0, 1.0 - st_war) * 0.68
-			+ maxf(0.0, 1.0 - st_crisis) * 0.36
+			float(raw_idx["golden_trade"]) * (0.95 if is_peaceful_st else (1.0 + 0.55 * (1.0 - st_war)))
+			+ (0.28 if is_peaceful_st else maxf(0.0, 1.0 - st_war) * 0.45)
+			+ (0.12 if is_peaceful_st else maxf(0.0, 1.0 - st_crisis) * 0.24)
 			- maxf(0.0, st_war - 1.0) * 0.45,
 			0.0,
-			1.95
+			1.75
 		)
 		raw_idx["immortal_ascendance"] = clampf(
-			float(raw_idx["immortal_ascendance"]) * (0.55 + 0.25 * st_qi + 0.20 * st_bt)
-			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.58
-			+ maxf(0.0, 1.0 - st_war) * 0.42
-			- maxf(0.0, st_crisis - 1.0) * 0.38,
+			float(raw_idx["immortal_ascendance"]) * (0.65 + 0.20 * st_qi + 0.15 * st_bt)
+			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.42
+			+ (0.28 if is_peaceful_st else maxf(0.0, 1.0 - st_war) * 0.36)
+			- maxf(0.0, st_crisis - 1.0) * 0.32,
 			0.0,
-			1.95
+			1.75
 		)
 		raw_idx["great_compact"] = clampf(
-			float(raw_idx["great_compact"]) * (1.0 + 0.45 * (1.0 - st_war) + 0.30 * (1.0 - st_crisis))
-			+ maxf(0.0, 1.0 - st_war) * 0.48
-			+ maxf(0.0, 1.0 - st_crisis) * 0.28
+			float(raw_idx["great_compact"]) * (1.0 + 0.30 * (1.0 - st_war) + 0.20 * (1.0 - st_crisis))
+			+ maxf(0.0, 1.0 - st_war) * 0.26
+			+ maxf(0.0, 1.0 - st_crisis) * 0.16
 			- maxf(0.0, st_war - 1.0) * 0.45,
 			0.0,
-			1.95
+			1.75
 		)
 		var wqi_base: float = float(raw_idx["waning_qi"])
-		if st_qi >= 1.10 and avg_qi_ratio >= 0.90:
-			wqi_base = maxf(0.0, wqi_base - qi_tide_ebb * 0.65 - 0.35)
+		if is_peaceful_st:
+			# Allow waning_qi as a valid soft Era #2/mid-run candidate on peaceful seeds via seed variance.
+			wqi_base = maxf(wqi_base, 0.42)
+		elif is_cataclysmic_st:
+			# Cataclysms can destabilize spirit veins into a Waning Qi era alongside Demon Tide / Warring Sects.
+			wqi_base += 0.22
+		elif st_qi >= 1.10 and avg_qi_ratio >= 0.90:
+			wqi_base = maxf(0.0, wqi_base - qi_tide_ebb * 0.45 - 0.15)
 		raw_idx["waning_qi"] = clampf(
-			wqi_base * (1.0 + 0.55 * (1.0 - st_qi))
-			+ maxf(0.0, 1.0 - st_qi) * 0.50
-			- maxf(0.0, st_qi - 1.0) * 0.65,
+			wqi_base * (1.0 if is_peaceful_st else (1.0 + 0.40 * (1.0 - st_qi)))
+			+ (0.08 if is_peaceful_st else maxf(0.0, 1.0 - st_qi) * 0.42)
+			- (0.0 if (is_peaceful_st or is_cataclysmic_st) else maxf(0.0, st_qi - 1.0) * 0.45),
 			0.0,
-			1.95
+			1.75
 		)
+		# Preset-scoped deterministic seed variance across >= 3 thematic Era #2+ candidates
+		# so different seeds diverge cleanly instead of locking onto one preset sequence.
+		if world_seed != "":
+			var epoch_p: int = int(telemetry.get("epoch_bucket", 0))
+			var preset_pool: Array = (
+				["golden_trade", "immortal_ascendance", "waning_qi"]
+				if is_peaceful_st
+				else (["demon_tide", "warring_sects", "waning_qi"] if is_cataclysmic_st else [])
+			)
+			if not preset_pool.is_empty():
+				var p_pick: String = str(preset_pool[int(RngUtils.stable_hash("era_preset_pri:%s:%d:%s" % [world_seed, epoch_p, cur_era_in]) % preset_pool.size())])
+				var p_boost: float = 0.42 if exiting_compact else 0.38
+				raw_idx[p_pick] = clampf(float(raw_idx[p_pick]) + p_boost, 0.0, 2.25)
+				for cand_p in preset_pool:
+					var cj: int = int(RngUtils.stable_hash("era_preset_jit:%s:%d:%s" % [world_seed, epoch_p, str(cand_p)]) % 1000)
+					raw_idx[cand_p] = clampf(float(raw_idx[cand_p]) + (float(cj) / 999.0 - 0.5) * 0.24, 0.0, 2.25)
 
 	var scores: Dictionary = {}
 	for aid in ARCHETYPE_IDS:
@@ -1826,15 +1848,30 @@ static func _step_dynamic_age(
 	}
 
 	var scores: Dictionary = evaluate_era_scores(telemetry, prev_closed, gd)
-	# Apply mild recent-century diversity damping so all 6 eras surface across centuries.
+	# Stronger recency-weighted history decay across the last 3 closed eras + occurrence-count
+	# damping so `400y` runs and extreme presets cannot loop the same 2–4 eras back-to-back.
 	var recent_pen: float = clampf(float(cfg.get("era_recent_penalty", 0.85)), 0.50, 1.0)
-	var recent_eras: Dictionary = {}
+	var closed_seq: Array[String] = []
+	var occ_counts: Dictionary = {}
 	for raw_re in dyn_eras:
 		if raw_re is Dictionary:
 			var rd: Dictionary = raw_re as Dictionary
 			var re_end: int = int(rd.get("end_year", -1))
-			if re_end >= 0 and year - re_end <= 100:
-				recent_eras[str(rd.get("archetype_id", ""))] = true
+			if re_end >= 0:
+				var raid: String = str(rd.get("archetype_id", ""))
+				if raid != "":
+					closed_seq.append(raid)
+					occ_counts[raid] = int(occ_counts.get(raid, 0)) + 1
+	var rec_mult_by_aid: Dictionary = {}
+	var n_cl: int = closed_seq.size()
+	if n_cl >= 2:
+		rec_mult_by_aid[closed_seq[n_cl - 2]] = minf(recent_pen, 0.72)
+	if n_cl >= 3:
+		var aid_3: String = closed_seq[n_cl - 3]
+		rec_mult_by_aid[aid_3] = minf(float(rec_mult_by_aid.get(aid_3, 1.0)), minf(recent_pen, 0.82))
+	if n_cl >= 4:
+		var aid_4: String = closed_seq[n_cl - 4]
+		rec_mult_by_aid[aid_4] = minf(float(rec_mult_by_aid.get(aid_4, 1.0)), 0.90)
 	var best_aid: String = ""
 	var best_score: float = -INF
 	var best_tie: int = 0
@@ -1842,8 +1879,11 @@ static func _step_dynamic_age(
 		if aid == cur_era:
 			continue
 		var sc: float = float(scores.get(aid, 0.0))
-		if recent_eras.has(aid) and aid != prev_closed:
-			sc *= recent_pen
+		if rec_mult_by_aid.has(aid) and aid != prev_closed:
+			sc *= float(rec_mult_by_aid[aid])
+		var occ_n: int = int(occ_counts.get(aid, 0))
+		if occ_n > 0:
+			sc *= pow(0.84, float(occ_n))
 		var tie_h: int = int(RngUtils.stable_hash("era_tie:%s:%d:%s" % [seed_str, year, aid]) & 0x7FFFFFFFFFFFFFFF)
 		if best_aid == "" or sc > best_score + 1e-6 or (absf(sc - best_score) <= 1e-6 and tie_h > best_tie):
 			best_aid = aid

@@ -2453,6 +2453,20 @@ static func _compute_fatal_chance(
 	return clampf(base_p * (1.0 - escape_mit), fatal_floor, fatal_cap)
 
 
+static func _apply_major_realm_duel_guard(pa: Dictionary, pb: Dictionary, chance_a: float) -> float:
+	var ra: int = int(pa.get("realm_index", 0))
+	var rb: int = int(pb.get("realm_index", 0))
+	var rdiff: int = absi(ra - rb)
+	if rdiff < 2:
+		return chance_a
+	var underdog: Dictionary = pb if ra > rb else pa
+	if bool(underdog.get("is_player", false)) or bool(underdog.get("prior_player", false)):
+		return chance_a
+	if rdiff >= 3:
+		return 1.0 if ra > rb else 0.0
+	return maxf(chance_a, 0.96) if ra > rb else minf(chance_a, 0.04)
+
+
 static func _resolve_duel_encounter(
 	db: WorldDB,
 	gd: GameData,
@@ -2499,14 +2513,16 @@ static func _resolve_duel_encounter(
 			float(duel_ctx["min_c"]),
 			float(duel_ctx["max_c"])
 		)
+		raw_c = _apply_major_realm_duel_guard(pa, pb, raw_c)
 		roll_v = rng.randf()
 		a_won = roll_v < raw_c
 		chance_a = clampf(raw_c, 0.0, 1.0)
 	else:
 		var duel_res: Dictionary = _resolve_o1_duel(pa, pb, gd, ratings, rng, duel_ctx)
-		a_won = bool(duel_res.get("win", true))
-		chance_a = clampf(float(duel_res.get("chance", 0.5)), 0.0, 1.0)
+		var guarded_c: float = _apply_major_realm_duel_guard(pa, pb, clampf(float(duel_res.get("chance", 0.5)), 0.0, 1.0))
 		roll_v = float(duel_res.get("roll", 0.0))
+		a_won = roll_v < guarded_c
+		chance_a = clampf(guarded_c, 0.0, 1.0)
 
 	var winner: Dictionary = pa if a_won else pb
 	var loser: Dictionary = pb if a_won else pa

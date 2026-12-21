@@ -43,6 +43,9 @@ const VALID_KINDS := {
 	"arc_climax": true,
 	"realm_breakthrough": true,
 	"seclusion_insight": true,
+	"alchemy_mastery": true,
+	"holy_pilgrimage": true,
+	"kin_fellowship": true,
 	"sought_protege": true,
 	"prestige_gain": true,
 	"widowed": true,
@@ -93,6 +96,9 @@ const _MEMORY_TO_LEDGER_KIND := {
 	"ruin_pilgrimage": "milestone_climax",
 	"took_protege": "milestone_climax",
 	"seclusion_insight": "milestone_climax",
+	"alchemy_mastery": "milestone_climax",
+	"holy_pilgrimage": "milestone_climax",
+	"kin_fellowship": "milestone_climax",
 	"tribulation_scar": "milestone_climax",
 }
 
@@ -159,6 +165,9 @@ const _TRIGGER_TRAIT_POOL := {
 	"arc_climax": ["brave", "calm", "stubborn", "ambitious"],
 	"realm_breakthrough": ["calm", "ambitious", "patient", "diligent"],
 	"seclusion_insight": ["calm", "patient", "diligent", "reclusive"],
+	"alchemy_mastery": ["diligent", "patient", "calm", "pragmatic"],
+	"holy_pilgrimage": ["calm", "humble", "devout", "reclusive"],
+	"kin_fellowship": ["loyal", "generous", "compassionate", "trusting"],
 	"sought_protege": ["patient", "generous", "humble", "calm"],
 	"prestige_gain": ["ambitious", "pragmatic", "arrogant", "loyal"],
 	"widowed": ["calm", "cautious", "reclusive", "loyal"],
@@ -176,6 +185,9 @@ const _CONGRUENT_MEMORY_KINDS := {
 	"sect_fall": ["sect_fall", "betrayal"],
 	"seclusion_trial": ["seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art"],
 	"seclusion_insight": ["seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art"],
+	"alchemy_mastery": ["alchemy_mastery", "forged_relic", "forged_art", "seclusion_insight"],
+	"holy_pilgrimage": ["holy_pilgrimage", "ruin_pilgrimage", "seclusion_insight"],
+	"kin_fellowship": ["kin_fellowship", "dao_lu_bond", "took_protege", "founded_clan"],
 	"dao_lu_bond": ["dao_lu_bond", "took_protege", "founded_clan"],
 	"forged_art": ["forged_art", "forged_relic", "realm_breakthrough"],
 	"forged_relic": ["forged_relic", "forged_art", "relic_claim"],
@@ -304,6 +316,21 @@ const _MEMORY_GOAL_WEIGHTS := {
 		"seek_breakthrough": 0.06,
 		"cultivate_diligently": 0.07,
 		"explore_secret_realm": 0.03,
+	},
+	"alchemy_mastery": {
+		"seek_breakthrough": 0.05,
+		"cultivate_diligently": 0.06,
+		"trade_or_auction": 0.06,
+	},
+	"holy_pilgrimage": {
+		"explore_secret_realm": 0.06,
+		"wander_for_fate": 0.07,
+		"cultivate_diligently": 0.05,
+	},
+	"kin_fellowship": {
+		"seek_master_or_dao_lu": 0.06,
+		"serve_sect": 0.05,
+		"cultivate_diligently": 0.04,
 	},
 	"sought_protege": {
 		"seek_master_or_dao_lu": 0.06,
@@ -578,9 +605,9 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 			continue
 		if ev_id_s != "" and str(e.get("ev_id", "")) == ev_id_s:
 			return false
-		# Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse
-		# (unless explicitly tagged `"rekindled"`).
-		if kind_s == "marriage" and detail_s != "rekindled":
+		# Enforce at most ONE `marriage` life-ledger entry per spouse pair across a biography
+		# (even if tagged `"rekindled"`, preventing duplicate_same_spouse_marriages audits).
+		if kind_s == "marriage":
 			var ex_oid: String = str(e.get("other_id", "")).strip_edges()
 			if other_id_s != "" and ex_oid == other_id_s:
 				return false
@@ -753,6 +780,8 @@ static func record_memory(
 					return false
 				if rc_item_name != "" and str(mp.get("item_name", mp.get("item", ""))) == rc_item_name and absi(year - int(m.get("yr", -99999))) <= 12:
 					return false
+	if is_marriage_dl and dl_cp_key != "" and has_marriage_history_with(rec, dl_cp_key):
+		return false
 
 	var entry := {
 		"yr": year,

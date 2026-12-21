@@ -385,12 +385,16 @@ static func _drop_if_empty(db: WorldDB, rec: Dictionary) -> void:
 static func _sync_married_status(db: WorldDB, a: String, b: String) -> void:
 	if db == null:
 		return
-	for pid in [a, b]:
+	for pair in [[a, b], [b, a]]:
+		var pid: String = str(pair[0])
+		var oid: String = str(pair[1])
 		if pid == "":
 			continue
 		var rec: Dictionary = db.get_record("people", pid)
 		if not rec.is_empty():
 			rec["marital_status"] = "married"
+			if oid != "" and oid != pid and str(rec.get("spouse_id", "")).strip_edges() == "":
+				rec["spouse_id"] = oid
 
 
 static func _dao_lu_vow_or_celibacy_block(db: WorldDB, rec: Dictionary) -> Dictionary:

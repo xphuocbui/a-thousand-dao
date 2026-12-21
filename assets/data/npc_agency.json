@@ -35,14 +35,15 @@
   "milestone_dur_min": 3,
   "milestone_dur_max": 6,
   "max_forged_per_npc": 1,
-  "milestone_repeat_decay": 0.10,
+  "milestone_repeat_decay": 0.04,
   "milestone_max_per_kind": 2,
   "max_dynamic_techniques_global": 128,
   "milestone_cult_bonus_cap": 0.08,
   "milestone_kinds": [
     {
       "id": "forge_signature_art_or_relic",
-      "base_weight": 1.6,
+      "base_weight": 2.3,
+      "max_per_kind": 1,
       "min_realm": 0,
       "gate": "can_forge",
       "trait_weights": {
@@ -65,7 +66,8 @@
     },
     {
       "id": "take_protege",
-      "base_weight": 0.6,
+      "base_weight": 2.0,
+      "max_per_kind": 2,
       "min_realm": 1,
       "gate": "none",
       "trait_weights": {
@@ -88,7 +90,8 @@
     },
     {
       "id": "usurp_elder_seat",
-      "base_weight": 1.0,
+      "base_weight": 1.8,
+      "max_per_kind": 1,
       "min_realm": 1,
       "gate": "can_usurp",
       "trait_weights": {
@@ -111,7 +114,8 @@
     },
     {
       "id": "found_branch_clan",
-      "base_weight": 1.2,
+      "base_weight": 2.0,
+      "max_per_kind": 1,
       "min_realm": 1,
       "gate": "can_clan",
       "trait_weights": {
@@ -133,7 +137,8 @@
     },
     {
       "id": "seclusion_trial",
-      "base_weight": 1.5,
+      "base_weight": 0.65,
+      "max_per_kind": 1,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {
@@ -155,7 +160,8 @@
     },
     {
       "id": "ruin_pilgrimage",
-      "base_weight": 1.6,
+      "base_weight": 2.2,
+      "max_per_kind": 2,
       "min_realm": 0,
       "gate": "ruin_mult",
       "trait_weights": {
@@ -175,7 +181,8 @@
     },
     {
       "id": "avenge_fallen_kin",
-      "base_weight": 1.25,
+      "base_weight": 1.8,
+      "max_per_kind": 2,
       "min_realm": 0,
       "gate": "can_avenge",
       "trait_weights": {
@@ -200,7 +207,8 @@
     },
     {
       "id": "claim_sect_elder_seat",
-      "base_weight": 1.1,
+      "base_weight": 1.9,
+      "max_per_kind": 1,
       "min_realm": 1,
       "gate": "can_usurp",
       "trait_weights": {
@@ -224,7 +232,8 @@
     },
     {
       "id": "alchemy_grand_concoction",
-      "base_weight": 1.35,
+      "base_weight": 1.05,
+      "max_per_kind": 1,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {
@@ -248,7 +257,8 @@
     },
     {
       "id": "pilgrimage_holy_peak",
-      "base_weight": 1.35,
+      "base_weight": 1.05,
+      "max_per_kind": 1,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {

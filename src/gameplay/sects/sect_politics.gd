@@ -88,6 +88,7 @@ static var _fr: Dictionary = {}
 static var _site_v: Dictionary = {}
 static var _site_v_db: int = 0
 static var _site_v_nplaces: int = -1
+static var _site_v_places_ver: int = -1
 static var _mat_gd_id: int = 0
 static var _mat_db_id: int = 0
 static var _mat_holders := PackedStringArray()
@@ -136,6 +137,7 @@ static func evict_db_cache(db_id: int) -> void:
 	if _site_v_db == db_id:
 		_site_v_db = 0
 		_site_v_nplaces = -1
+		_site_v_places_ver = -1
 		_site_v = {}
 	if _mat_db_id == db_id:
 		_mat_db_id = 0
@@ -156,6 +158,7 @@ static func invalidate_site_v(db: WorldDB) -> void:
 	var did: int = db.get_instance_id()
 	if _site_v_db == did:
 		_site_v_nplaces = -1
+		_site_v_places_ver = -1
 	if _mat_db_id == did:
 		_mat_valid = false
 
@@ -255,6 +258,14 @@ static func organic_macro_tuning(
 		s_sch_lo,
 		s_sch_hi
 	)
+	var eff_sch_thr: float = _jitter_float(base_schism_thr * schism_thr_scale, maxf(jitter_pct, 0.32), "thr_sch:" + k_tag)
+	if st_schism_rate <= 0.70:
+		# Widen seed-sensitive variance under calm presets (`peaceful_dao`) so schism counts vary
+		# organically across seeds (e.g. 2..5) instead of locking at identically 4 while staying < Standard.
+		var calm_h: int = int(RngUtils.stable_hash("calm_schism_seed:%s" % game_seed) % 1001)
+		var calm_scale: float = 0.78 + (float(calm_h) / 1000.0) * 0.80 # [0.78, 1.58]
+		eff_g_sch_cd = maxi(16, int(roundf(float(eff_g_sch_cd) * calm_scale)))
+		eff_sch_thr = clampf(eff_sch_thr * lerpf(0.85, 1.45, float(calm_h) / 1000.0), 85.0, 260.0)
 	return {
 		"min_year": min_year,
 		"first_schism_min_year": first_schism_min_year,
@@ -270,7 +281,7 @@ static func organic_macro_tuning(
 		"overext_sect_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_sect_cd) * schism_cd_scale)), jitter_pct, "cd_ossch:" + k_tag),
 		"shatter_thr_small": _jitter_float(base_shatter_small * shatter_thr_scale, jitter_pct * 0.65, "thr_shs:" + k_tag),
 		"shatter_thr_large": _jitter_float(base_shatter_large * shatter_thr_scale, jitter_pct * 0.65, "thr_shl:" + k_tag),
-		"schism_thr": _jitter_float(base_schism_thr * schism_thr_scale, maxf(jitter_pct, 0.32), "thr_sch:" + k_tag),
+		"schism_thr": eff_sch_thr,
 		"grace_seasons": grace_seasons,
 		"shatter_min_members": shatter_min_members,
 		"shatter_min_greats": shatter_min_greats,
@@ -341,7 +352,8 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 				holders_changed = true
 				break
 	var n_pl: int = db.count("places")
-	var need_site_v: bool = _site_v_db != new_db or _site_v_nplaces != n_pl
+	var pl_ver: int = db.places_version()
+	var need_site_v: bool = _site_v_db != new_db or _site_v_nplaces != n_pl or _site_v_places_ver != pl_ver
 	if not holders_changed and not need_site_v:
 		return
 	var cid_of := {}
@@ -375,6 +387,7 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 			)
 		_site_v_db = new_db
 		_site_v_nplaces = n_pl
+		_site_v_places_ver = pl_ver
 	_fr = {}
 	var holder_ids: Array = []
 	for hk in _held:
@@ -1193,6 +1206,19 @@ static func _found_sects(
 		money.transfer("npc:%s" % founder.id, "sect:%s" % sid, float(c.found_treasury), "sect_founding")
 		founder["sect_id"] = sid
 		founder["sect_rank"] = str(gd.world_gen().sects.rank_ladder[-1])
+		founder["_sect_transfer_reason"] = "founded_vassal"
+		NpcMemories.append_life_ledger_on_record(founder, {
+			"y": year,
+			"sn": season_i,
+			"kind": "sect_elder",
+			"other_id": "",
+			"other_name": "",
+			"place_id": str(best_place.id),
+			"sect_id": sid,
+			"item_name": "",
+			"detail": "succeeded:tong_chu",
+			"ev_id": "tong_chu:%s:%d:%d" % [str(founder.id), year, season_i],
+		})
 		db.put("people", founder)
 		last_founded_founders.append(founder)
 		best_place["sect_id"] = sid
@@ -2871,6 +2897,21 @@ static func record_sect_succession_change(
 			"prev_end_reason": cause_clean,
 			"reign_cause_ref": cref,
 		})
+		var new_lrec: Dictionary = db.get_record("people", new_id)
+		if not new_lrec.is_empty():
+			NpcMemories.append_life_ledger_on_record(new_lrec, {
+				"y": y,
+				"sn": s,
+				"kind": "sect_elder",
+				"other_id": prev_id if prev_id != new_id else "",
+				"other_name": "",
+				"place_id": str(new_lrec.get("location_id", "")),
+				"sect_id": sid,
+				"item_name": "",
+				"detail": "succeeded:tong_chu",
+				"ev_id": "tong_chu:%s:%d:%d" % [new_id, y, s],
+			})
+			db.put("people", new_lrec)
 	var ppl: Array = []
 	if new_id != "":
 		ppl.append(new_id)
@@ -3284,11 +3325,24 @@ static func _resolve_wars(
 				"add_casualties": true,
 				"commanders": _war_commanders(a, d),
 			})
+		var st_war_mb: float = StorytellerRules.mult(db, "war_mult", gd)
+		var base_mb_cas: int = DynamicAgesEngine.megabattle_casualty_threshold(gd)
+		var mb_cas_thr: int = clampi(
+			int(roundf(float(base_mb_cas) / clampf(pow(maxf(0.25, st_war_mb), 0.65), 0.65, 1.85))),
+			8,
+			36
+		)
+		if st_war_mb <= 0.70:
+			var calm_mb_j: int = int(RngUtils.stable_hash("calm_mb_thr:%s:%s" % [_seed_s, str(w.get("id", ""))]) % 15) - 10
+			mb_cas_thr = clampi(mb_cas_thr + calm_mb_j, 15, 28)
+		var mb_hi_thr: int = DynamicAgesEngine.megabattle_high_realm_threshold(gd)
+		if st_war_mb >= 1.75:
+			mb_hi_thr = maxi(1, mb_hi_thr - 1)
 		if (
 			not bool(w.get("_mega_ruin_stamped", false))
 			and (
-				int(w.get("casualties", 0)) >= DynamicAgesEngine.megabattle_casualty_threshold(gd)
-				or int(w.get("high_realm_casualties", 0)) >= DynamicAgesEngine.megabattle_high_realm_threshold(gd)
+				int(w.get("casualties", 0)) >= mb_cas_thr
+				or int(w.get("high_realm_casualties", 0)) >= mb_hi_thr
 			)
 		):
 			var mb_place_id: String = _pick_megabattle_place_id(db, w, a, d)
@@ -4336,12 +4390,14 @@ static func tick_fallen_loyalist_drift(
 				if not dest_mems.has(pid):
 					dest_mems.append(pid)
 				db.put("sects", dest)
+				p["_sect_transfer_reason"] = "sect_fallen"
 				db.put("people", p)
 				db.mark_s2_dirty(pid)
 				db.note_inh_sect(p)
 				stats["transferred"] = int(stats["transferred"]) + 1
 			else:
 				SectMembers.sync_rank_transition(p, "", "", "")
+				p["_sect_transfer_reason"] = "sect_fallen"
 				db.put("people", p)
 				db.mark_s2_dirty(pid)
 				db.note_inh_sect(p)
@@ -4945,6 +5001,7 @@ static func organic_shatter_great_sect(
 				m_p["former_sect_id"] = sid
 				m_p["sect_id"] = ""
 				m_p["sect_rank"] = ""
+				m_p["_sect_transfer_reason"] = "sect_shattered"
 				last_released_player_sect_id = sid
 				db.put("people", m_p)
 				continue
@@ -4954,16 +5011,31 @@ static func organic_shatter_great_sect(
 				m_p["sect_rank"] = "tong_chu"
 				if m_p.has("authored_rank"):
 					m_p["authored_rank"] = ""
+				m_p["_sect_transfer_reason"] = "remnant_founded"
+				NpcMemories.append_life_ledger_on_record(m_p, {
+					"y": year,
+					"sn": season_i,
+					"kind": "sect_elder",
+					"other_id": "",
+					"other_name": "",
+					"place_id": succ_pl_id,
+					"sect_id": remnant_sid,
+					"item_name": "",
+					"detail": "succeeded:tong_chu",
+					"ev_id": "tong_chu:%s:%d:%d" % [mpid, year, season_i],
+				})
 				rem_members.append(mpid)
 				last_founded_founders.append(m_p)
 			elif rem_members.size() < keep_cap and (int(RngUtils.stable_hash("rem_keep:%s:%s" % [sid, mpid]) % 100) < 35):
 				m_p["sect_id"] = remnant_sid
+				m_p["_sect_transfer_reason"] = "remnant_founded"
 				rem_members.append(mpid)
 				last_founded_founders.append(m_p)
 			else:
 				m_p["former_sect_id"] = sid
 				m_p["sect_id"] = ""
 				m_p["sect_rank"] = ""
+				m_p["_sect_transfer_reason"] = "sect_shattered"
 			db.put("people", m_p)
 			db.mark_hook_dirty(mpid)
 			db.mark_s2_dirty(mpid)
@@ -5017,6 +5089,7 @@ static func organic_shatter_great_sect(
 			m_p2["former_sect_id"] = sid
 			m_p2["sect_id"] = ""
 			m_p2["sect_rank"] = ""
+			m_p2["_sect_transfer_reason"] = "sect_shattered"
 			if bool(m_p2.get("is_player", false)):
 				last_released_player_sect_id = sid
 			db.put("people", m_p2)
@@ -5287,6 +5360,19 @@ static func trigger_organic_great_schism(
 			m_p["sect_rank"] = "tong_chu"
 			if m_p.has("authored_rank"):
 				m_p["authored_rank"] = ""
+			m_p["_sect_transfer_reason"] = "schism"
+			NpcMemories.append_life_ledger_on_record(m_p, {
+				"y": year,
+				"sn": season_i,
+				"kind": "sect_elder",
+				"other_id": "",
+				"other_name": "",
+				"place_id": hq_place_id,
+				"sect_id": sp_id,
+				"item_name": "",
+				"detail": "succeeded:tong_chu",
+				"ev_id": "tong_chu:%s:%d:%d" % [mpid, year, season_i],
+			})
 			db.put("people", m_p)
 			db.mark_hook_dirty(mpid)
 			db.mark_s2_dirty(mpid)
@@ -5303,6 +5389,7 @@ static func trigger_organic_great_schism(
 			if split_h < split_cut:
 				db.sync_purse(mpid)
 				m_p["sect_id"] = sp_id
+				m_p["_sect_transfer_reason"] = "schism"
 				db.put("people", m_p)
 				db.mark_hook_dirty(mpid)
 				db.mark_s2_dirty(mpid)

@@ -281,7 +281,10 @@ static func _track_candidate_cached(
 			"lull_anchor_season": anchor0,
 		}
 		db.set_person_agent_raw(pid, ag_new, false, true)
-		_schedule_wait(cache["wait_buckets"] as Dictionary, anchor0 + eff_lull_start, pid)
+		var is_sc_na: bool = _is_special_cast_person(p)
+		var q_sc_na: int = _cast_quiet_seasons(p, season_abs) if is_sc_na else 0
+		var elig_na: int = _milestone_next_wait_season(anchor0, eff_lull_start, season_abs, is_sc_na, q_sc_na)
+		_schedule_wait(cache["wait_buckets"] as Dictionary, maxi(season_abs + 1, elig_na), pid)
 		return
 	var ag: Dictionary = ag_v as Dictionary
 	var ms_v: Variant = ag.get("milestone", null)
@@ -1070,7 +1073,10 @@ static func step_season(
 							"lull_anchor_season": anc_r,
 						}, false, true)
 						drop_ready.append(rpid)
-						_schedule_wait(wait_buckets, anc_r + b_lull_start, rpid)
+						var is_sc_rn: bool = _is_special_cast_person(rp)
+						var q_sc_rn: int = _cast_quiet_seasons(rp, season_abs) if is_sc_rn else 0
+						var elig_rn: int = _milestone_next_wait_season(anc_r, b_lull_start, season_abs, is_sc_rn, q_sc_rn)
+						_schedule_wait(wait_buckets, maxi(season_abs + 1, elig_rn), rpid)
 						continue
 					var rag: Dictionary = rag_v as Dictionary
 					if str(rag.get("arc_id", "")) != "":
@@ -1580,6 +1586,14 @@ static func step_season(
 							and not mem_counts_l.has("seclusion_insight")
 							and not mem_counts_l.has("tribulation_scar")
 						)
+						or (
+							ck_rel == KIND_ALCHEMY_GRAND_CONCOCTION
+							and not mem_counts_l.has("alchemy_mastery")
+						)
+						or (
+							ck_rel == KIND_PILGRIMAGE_HOLY_PEAK
+							and not mem_counts_l.has("holy_pilgrimage")
+						)
 					)
 				)
 				if not keep_for_distinct:
@@ -2014,14 +2028,15 @@ static func resolve_milestone(
 		KIND_FORGE_ART_OR_RELIC:
 			var forged_cnt: int = int(p.get("milestone_forged_count", 1 if bool(p.get("milestone_forged", false)) else 0))
 			if forged_cnt >= max_forged_npc:
-				# Per-NPC cap already reached: fall back cleanly to seclusion insight.
+				# Per-NPC cap already reached: diversify cleanly instead of repeating seclusion_insight.
 				kind = KIND_SECLUSION_TRIAL
 				creation_kind = ""
 				name_parts = {}
 				var bonus_fb: float = minf(cult_cap, float(p.get("milestone_cult_bonus", 0.0)) + 0.02)
 				p["milestone_cult_bonus"] = bonus_fb
-				mem_kind_recorded = "seclusion_insight"
-				outcome_tag = "seclusion_insight"
+				var fb_mems_f: Dictionary = _extract_person_mem_counts(p)
+				mem_kind_recorded = "seclusion_insight" if not fb_mems_f.has("seclusion_insight") else "prestige_gain"
+				outcome_tag = mem_kind_recorded
 			else:
 				var ledgers: Dictionary = (
 					season_cache["_w_led"] as Dictionary
@@ -2153,12 +2168,13 @@ static func resolve_milestone(
 
 		KIND_FOUND_BRANCH_CLAN:
 			if bool(p.get("milestone_founded_clan", false)):
-				# Per-NPC cap <= 1 already reached: fall back cleanly to seclusion insight.
+				# Per-NPC cap <= 1 already reached: diversify cleanly instead of repeating seclusion_insight.
 				kind = KIND_SECLUSION_TRIAL
 				lineage_parts = {}
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.02, 0.0, cult_cap)
-				mem_kind_recorded = "seclusion_insight"
-				outcome_tag = "seclusion_insight"
+				var fb_mems_c: Dictionary = _extract_person_mem_counts(p)
+				mem_kind_recorded = "seclusion_insight" if not fb_mems_c.has("seclusion_insight") else "prestige_gain"
+				outcome_tag = mem_kind_recorded
 			else:
 				burned_lt = _burn_milestone_cost(db, pid, planned_cost, money)
 				if lineage_parts.is_empty():
@@ -2312,7 +2328,7 @@ static func resolve_milestone(
 			burned_lt = _burn_milestone_cost(db, pid, planned_cost, money)
 			if rng.randf() < 0.78:
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.035, 0.0, cult_cap)
-				mem_kind_recorded = "seclusion_insight"
+				mem_kind_recorded = "alchemy_mastery"
 				outcome_tag = "alchemy_grand_concoction"
 			else:
 				mem_kind_recorded = "tribulation_scar"
@@ -2322,7 +2338,7 @@ static func resolve_milestone(
 		KIND_PILGRIMAGE_HOLY_PEAK:
 			if rng.randf() < 0.80:
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.03, 0.0, cult_cap)
-				mem_kind_recorded = "seclusion_insight"
+				mem_kind_recorded = "holy_pilgrimage"
 				outcome_tag = "pilgrimage_holy_peak"
 				_NpcMemories.maybe_evolve_trait(db, pid, "seclusion_trial", season_abs, gd, year, s_idx)
 			else:
@@ -2683,11 +2699,15 @@ static func _fire_relational_lull_beat(
 		})
 	# Record matching genuine memory (with `skip_ledger: true` since `milestone_climax` is already logged)
 	# so relational lull-breakers contribute real diversity without mislabeling unrelated kinds.
-	var rel_mem_kind: String = (
-		"duel_win"
-		if rel_kind == "rival_clash"
-		else ("prestige_gain" if rel_kind == "sect_drama" else "")
-	)
+	var rel_mem_kind: String = ""
+	if rel_kind == "rival_clash":
+		rel_mem_kind = "duel_win"
+	elif rel_kind == "disciple_guidance":
+		rel_mem_kind = "took_protege"
+	elif rel_kind == "kin_moment":
+		rel_mem_kind = "kin_fellowship"
+	elif rel_kind == "sect_drama":
+		rel_mem_kind = "prestige_gain"
 	if rel_mem_kind != "":
 		var rel_mp: Dictionary = {"skip_ledger": true}
 		if partner_id != "" and partner_id != pid and people_tbl.has(partner_id):
@@ -2832,7 +2852,7 @@ static func _pick_milestone_kind(
 	var def_max_per_kind: int = int(ms_cfg.get("max_per_kind", DEFAULT_MAX_PER_KIND))
 	var is_sc_pick: bool = _is_special_cast_person(p)
 	var quiet_sc_pick: int = _cast_quiet_seasons(p, season_abs) if is_sc_pick else 0
-	var needs_diversity_boost: bool = is_sc_pick and mem_counts.size() < 6
+	var needs_diversity_boost: bool = is_sc_pick and mem_counts.size() < 7
 
 	var n_k: int = kinds_cfg.size()
 	var weights := PackedFloat64Array()
@@ -2896,16 +2916,16 @@ static func _pick_milestone_kind(
 		w = maxf(0.05, w)
 		if done_cnt >= 1:
 			var rep_dec: float = float(kd.get("repeat_decay", def_repeat_decay))
-			w *= minf(rep_dec, 0.05) if needs_diversity_boost else rep_dec
+			w *= minf(rep_dec, 0.04) if needs_diversity_boost else rep_dec
 		elif needs_diversity_boost:
 			var mem_already_seen: bool = false
 			if has_mems:
 				if kid == KIND_SECLUSION_TRIAL:
 					mem_already_seen = mem_counts.has("seclusion_insight")
 				elif kid == KIND_ALCHEMY_GRAND_CONCOCTION:
-					mem_already_seen = mem_counts.has("seclusion_insight")
+					mem_already_seen = mem_counts.has("alchemy_mastery")
 				elif kid == KIND_PILGRIMAGE_HOLY_PEAK:
-					mem_already_seen = mem_counts.has("seclusion_insight")
+					mem_already_seen = mem_counts.has("holy_pilgrimage")
 				elif kid == KIND_FORGE_ART_OR_RELIC:
 					mem_already_seen = mem_counts.has("forged_art") or mem_counts.has("forged_relic")
 				elif kid == KIND_TAKE_PROTEGE:
@@ -2918,9 +2938,9 @@ static func _pick_milestone_kind(
 					mem_already_seen = mem_counts.has("ruin_pilgrimage")
 				elif kid == KIND_AVENGE_FALLEN_KIN:
 					mem_already_seen = mem_counts.has("duel_win") and mem_counts.has("duel_defeat")
-			# Boost unseen memory-kind milestones (`x6.0`) without damping `seclusion_trial` cultivation progression.
+			# Boost unseen memory-kind milestones (`x8.0`) so 100y+ cast NPCs clear AC-NA-19 (`>= 6` distinct kinds).
 			if not mem_already_seen:
-				w *= 6.0
+				w *= 8.0
 		elif quiet_sc_pick >= 56:
 			# Prioritize unseen milestone kinds during quiet-life triggers to lift distinct_kinds diversity.
 			w *= 2.0
@@ -2943,6 +2963,7 @@ static func _pick_milestone_kind(
 			KIND_PILGRIMAGE_HOLY_PEAK,
 			KIND_RUIN_PILGRIMAGE,
 			KIND_ALCHEMY_GRAND_CONCOCTION,
+			KIND_TAKE_PROTEGE,
 		]
 		var min_c: int = 999999
 		for qk in q_pool:
