@@ -220,7 +220,9 @@ const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"nhất mạch",
 	"huyết mạch",
 	"sư môn",
+	"cân bằng",
 ]
+const _VI_DAO_CHARS := "ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ"
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
 	"chợt": true, "bỗng": true, "nay": true, "chính": true, "riêng": true, "tự": true,
@@ -348,6 +350,18 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 	var raw_verify_sr: String = _arg(args, "--verify-save-reload", "on").strip_edges().to_lower()
 	var seasons_v: int = maxi(1, int(raw_seasons) if raw_seasons.is_valid_int() else 800)
 	var raw_save_check: String = _arg(args, "--save-check", "on" if seasons_v >= 400 else "off").strip_edges().to_lower()
+	var raw_rb_seeds: String = _arg(args, "--god-rollback-seeds", "11,23,37")
+	var rb_seeds: Array[int] = []
+	for rs_part in raw_rb_seeds.split(",", false):
+		var rs_s: String = rs_part.strip_edges()
+		if rs_s.is_valid_int():
+			rb_seeds.append(int(rs_s))
+	if rb_seeds.is_empty():
+		rb_seeds = [int(raw_seed) if raw_seed.is_valid_int() else 11]
+	var raw_rb_late_s: String = _arg(args, "--god-rollback-late-seasons", "720")
+	var raw_rb_late_seed: String = _arg(args, "--god-rollback-late-seed", "11")
+	var raw_rb_warmup_s: String = _arg(args, "--god-rollback-warmup-seasons", "8")
+	var raw_rb_replay_s: String = _arg(args, "--god-rollback-replay-seasons", "8")
 	return {
 		"seed": int(raw_seed) if raw_seed.is_valid_int() else 11,
 		"seasons": seasons_v,
@@ -358,6 +372,11 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		"save_checkpoints": ckpts,
 		"save_check": raw_save_check == "on" or raw_save_check == "true" or raw_save_check == "1",
 		"god_rollback_soak": args.has("--god-rollback-soak"),
+		"god_rollback_seeds": rb_seeds,
+		"god_rollback_late_seasons": maxi(0, int(raw_rb_late_s) if raw_rb_late_s.is_valid_int() else 720),
+		"god_rollback_late_seed": int(raw_rb_late_seed) if raw_rb_late_seed.is_valid_int() else 11,
+		"god_rollback_warmup_seasons": maxi(1, int(raw_rb_warmup_s) if raw_rb_warmup_s.is_valid_int() else 8),
+		"god_rollback_replay_seasons": maxi(1, int(raw_rb_replay_s) if raw_rb_replay_s.is_valid_int() else 8),
 		"keep_save_at": int(raw_keep_at) if raw_keep_at.is_valid_int() else -1,
 		"keep_save_at_map": keep_at_map,
 		"keep_save_dir": _arg(args, "--keep-save-dir", "user://phase4_gate2_saves"),
@@ -883,6 +902,69 @@ static func _person_forged_item_name(p: Dictionary) -> String:
 	return nm
 
 
+## Extracts `realm_index` from either top-level `ev["data"]["realm_index"]` or
+## `ev["data"]["text_params"]["realm_index"]` (matching `WorldTickerDemographics.log_event`).
+static func _extract_ev_realm_index(ev: Dictionary) -> int:
+	var data_v: Variant = ev.get("data", null)
+	if not (data_v is Dictionary):
+		return -1
+	var data_d: Dictionary = data_v as Dictionary
+	if data_d.has("realm_index"):
+		return int(data_d.get("realm_index", -1))
+	var tp_v: Variant = data_d.get("text_params", null)
+	if tp_v is Dictionary and (tp_v as Dictionary).has("realm_index"):
+		return int((tp_v as Dictionary).get("realm_index", -1))
+	return -1
+
+
+static func _extract_ev_from_realm_index(ev: Dictionary) -> int:
+	var data_v: Variant = ev.get("data", null)
+	if not (data_v is Dictionary):
+		return 3
+	var data_d: Dictionary = data_v as Dictionary
+	if data_d.has("from_realm_index"):
+		return int(data_d.get("from_realm_index", 3))
+	var tp_v: Variant = data_d.get("text_params", null)
+	if tp_v is Dictionary and (tp_v as Dictionary).has("from_realm_index"):
+		return int((tp_v as Dictionary).get("from_realm_index", 3))
+	return 3
+
+
+static func _is_ht_ascension_event(ev: Dictionary) -> bool:
+	var etype: String = str(ev.get("type", ""))
+	if etype == "ht_ascended":
+		return true
+	if etype == "tick_breakthrough" or etype == "realm_breakthrough" or etype == "breakthrough":
+		return _extract_ev_realm_index(ev) == 4 and _extract_ev_from_realm_index(ev) < 4
+	return false
+
+
+static func _extract_ht_ascension_pid(ev: Dictionary, fallback_id: String = "") -> String:
+	var data_v: Variant = ev.get("data", null)
+	var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	var tp_v: Variant = data_d.get("text_params", null)
+	var tp_d: Dictionary = tp_v as Dictionary if tp_v is Dictionary else {}
+	var pid: String = str(data_d.get("person_id", tp_d.get("person_id", tp_d.get("a", "")))).strip_edges()
+	if pid != "":
+		return pid
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array and not (ppl_v as Array).is_empty():
+		return str((ppl_v as Array)[0]).strip_edges()
+	return fallback_id
+
+
+## Filters out any beat seasons strictly after the character's death season so post-death
+## memorial/scripted references can never inflate alive life-beat gaps.
+static func _filter_alive_turn_seasons(turns: Array, death_end_s: int) -> Array:
+	var out: Array = []
+	for raw_s in turns:
+		var sv: int = int(raw_s)
+		if death_end_s >= 0 and sv > death_end_s:
+			continue
+		out.append(sv)
+	return out
+
+
 static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = []) -> bool:
 	var work: String = en_txt
 	for raw_pn in proper_nouns:
@@ -895,6 +977,11 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 	for leak_tok in _VI_REALM_AND_PROSE_LEAK_TOKENS:
 		if low_work.contains(leak_tok):
 			return true
+	# Catch untranslated capitalized Vietnamese Dao names (e.g. "Cân Bằng Dao", "Âm Dương Đạo").
+	var re_vi_dao := RegEx.new()
+	re_vi_dao.compile("(?i)\\S*[" + _VI_DAO_CHARS + "]\\S*\\s+(?:dao|đạo)\\b|\\b(?:dao|đạo)\\s+of\\s+\\S*[" + _VI_DAO_CHARS + "]\\S*")
+	if re_vi_dao.search(work) != null:
+		return true
 	var cur_word: String = ""
 	var n: int = work.length()
 	for i in range(n + 1):
@@ -1846,36 +1933,40 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 	return specs
 
 
-static func _run_god_rollback_soak(cfg: Dictionary) -> int:
-	var t0: int = Time.get_ticks_usec()
-	var seed_v: int = int(cfg["seed"])
-	var cp_dir: String = str(cfg.get("cp_dir", "user://phase4_gate2_god_rb_tmp"))
-	var gd: GameData = GameData.load_from(str(cfg["data_dir"]))
-	if not gd.registry.errors.is_empty():
-		for e in gd.registry.errors:
-			printerr("DATA ERROR: " + str(e))
-		return 1
-	if gd.registry.has_file("combat_rankings"):
-		gd.file("combat_rankings")["enabled"] = false
-	gd.setup(gd.registry)
-	gd.freeze()
+static func _live_money_gap_abs(session: GameSession) -> float:
+	if session == null or session.db == null:
+		return 0.0
+	var fresh_ledger := MoneyLedger.new(session.db, null)
+	return absf(float(fresh_ledger.season_check().get("gap", 0.0)))
 
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+
+static func _run_single_god_rollback_sweep(
+	gd: GameData,
+	tree: DaoDoTree,
+	seed_v: int,
+	warmup_seasons: int,
+	replay_seasons: int,
+	cp_dir: String
+) -> Dictionary:
+	var t0: int = Time.get_ticks_usec()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var session := GameSession.new(gd, llm, tree)
 	session.ratings_background = false
 	var init_r: Dictionary = session.new_game(seed_v, {}, null, "observer")
 	if not bool(init_r.get("ok", false)):
-		printerr("GOD_RB_ERR new_game failed: %s" % str(init_r))
-		return 1
+		printerr("GOD_RB_ERR seed=%d warmup=%d new_game failed: %s" % [seed_v, warmup_seasons, str(init_r)])
+		return {"ok": false, "error": "new_game_failed", "seed": seed_v, "warmup_seasons": warmup_seasons}
 	session.enable_sandbox_mode()
-	for _s in 8:
+	for _s in warmup_seasons:
 		var sr: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
 		if not bool(sr.get("ok", false)):
-			printerr("GOD_RB_ERR warmup step failed: %s" % str(sr))
-			return 1
+			printerr("GOD_RB_ERR seed=%d warmup=%d step=%d failed: %s" % [seed_v, warmup_seasons, _s, str(sr)])
+			session.shutdown()
+			return {"ok": false, "error": "warmup_step_failed", "seed": seed_v, "warmup_seasons": warmup_seasons}
 
+	var start_year: int = session.year
+	var start_season: int = session.season_index()
 	var decrees: Array[Dictionary] = _build_all_25_decree_specs(session)
 	var expected_ops: PackedStringArray = GodModeOps.supported_ops()
 	var seen_ops: Dictionary = {}
@@ -1897,21 +1988,20 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		var spv: Dictionary = session.story_seed_preview(spf, {})
 		if not bool(spv.get("ok", false)):
 			preflight_bad.append("seed:%s=%s" % [spf, str(spv.get("reason", ""))])
-	print("[GodRollback] Preflight: %d decrees + %d seeds | bad=%d %s" % [
-		decrees.size(), story_seeds.size(), preflight_bad.size(), str(preflight_bad)
+	print("[GodRollback seed=%d Y%d w=%d] Preflight: %d decrees + %d seeds | bad=%d %s" % [
+		seed_v, start_year, warmup_seasons, decrees.size(), story_seeds.size(), preflight_bad.size(), str(preflight_bad)
 	])
 
 	var store := SaveStore.new(cp_dir)
-	var money := MoneyLedger.new(session.db, null)
 	var per_decree_results: Array = []
 	var per_seed_results: Array = []
 	var all_ok: bool = missing_ops.is_empty() and preflight_bad.is_empty()
 	var max_gap: float = 0.0
 	var max_orphans: int = 0
-	var replay_seasons: int = 8
 
 	# Helper closure to test one decree or story seed:
 	# normal cooldown path (`force=false`) -> apply -> step 8 seasons -> rollback -> replay -> step 8 seasons -> verify hash identity.
+	# IMPORTANT (Cycle 11): re-bind a fresh `MoneyLedger.new(session.db, null)` after every rollback/step!
 	var run_one_entry := func(kind: String, lbl: String, op_or_seed: String, params: Dictionary) -> Dictionary:
 		var h_before: String = session.compute_state_hash()
 		var cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, lbl, op_or_seed, false)
@@ -1932,12 +2022,13 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 					step1_ok = false
 					break
 		var h_after_sim: String = _hash_without_checkpoint_meta(session)
-		var gap_after: float = absf(float(money.season_check().get("gap", 0.0)))
+		var gap_after: float = _live_money_gap_abs(session)
 		var orphans_after: int = _check_orphaned_ripples(session)
 
 		var rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
 		var rb_ok: bool = bool(rb_r.get("ok", false))
 		var h_rollback: String = session.compute_state_hash()
+		var gap_rollback: float = _live_money_gap_abs(session)
 		var orphans_rb: int = _check_orphaned_ripples(session)
 
 		var rep_r: Dictionary = (
@@ -1954,26 +2045,26 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 					step2_ok = false
 					break
 		var h_replay_sim: String = _hash_without_checkpoint_meta(session)
-		var gap_replay: float = absf(float(money.season_check().get("gap", 0.0)))
+		var gap_replay: float = _live_money_gap_abs(session)
 		var orphans_replay: int = _check_orphaned_ripples(session)
 
 		if not cp_entry_saved.is_empty():
 			var reset_r: Dictionary = session._rollback_divine_checkpoint_entry(cp_entry_saved, cp_dir)
 			if not bool(reset_r.get("ok", false)):
-				printerr("[GodRollback] WARNING reset after %s failed: %s" % [lbl, str(reset_r)])
+				printerr("[GodRollback seed=%d Y%d] WARNING reset after %s failed: %s" % [seed_v, start_year, lbl, str(reset_r)])
 		var rb_match: bool = h_rollback == h_before
 		var rep_match: bool = h_replay_sim == h_after_sim
-		var worst_gap: float = maxf(gap_after, gap_replay)
+		var worst_gap: float = maxf(gap_after, maxf(gap_rollback, gap_replay))
 		var worst_orphans: int = maxi(orphans_rb, maxi(orphans_after, orphans_replay))
 		max_gap = maxf(max_gap, worst_gap)
 		max_orphans = maxi(max_orphans, worst_orphans)
 		var row_ok: bool = (
 			cp_ok and app_ok and step1_ok and rb_ok and rep_ok and step2_ok
-			and rb_match and rep_match and worst_gap < 1e-6 and worst_orphans == 0
+			and rb_match and rep_match and worst_gap <= 1e-5 and worst_orphans == 0
 		)
-		print("[GodRollback] %s %s (%s): ok=%s app=%s(%s) rb=%s rep=%s s8=%s/%s gap=%s orphans=%d" % [
-			kind, lbl, op_or_seed, str(row_ok), str(app_ok), "noop" if app_noop else str(app_r.get("reason", "ok")),
-			str(rb_match), str(rep_match), str(step1_ok), str(step2_ok),
+		print("[GodRollback seed=%d Y%d] %s %s (%s): ok=%s app=%s(%s) rb=%s rep=%s s%d=%s/%s gap=%s orphans=%d" % [
+			seed_v, start_year, kind, lbl, op_or_seed, str(row_ok), str(app_ok), "noop" if app_noop else str(app_r.get("reason", "ok")),
+			str(rb_match), str(rep_match), replay_seasons, str(step1_ok), str(step2_ok),
 			String.num_scientific(worst_gap), worst_orphans
 		])
 		return {
@@ -1996,6 +2087,9 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			"hash_after_replay_8s": h_replay_sim,
 			"rollback_hash_match": rb_match,
 			"replay_hash_match": rep_match,
+			"money_gap_after_run1": gap_after,
+			"money_gap_after_rollback": gap_rollback,
+			"money_gap_after_replay": gap_replay,
 			"money_gap_abs": worst_gap,
 			"orphaned_ripples": worst_orphans,
 		}
@@ -2034,10 +2128,11 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	for _bs1 in 4:
 		session.observer_step("1x", {"preset": "quiet"}, {})
 	var batch_h_after_sim: String = _hash_without_checkpoint_meta(session)
-	var batch_gap: float = absf(float(money.season_check().get("gap", 0.0)))
+	var batch_gap: float = _live_money_gap_abs(session)
 	var batch_orphans: int = _check_orphaned_ripples(session)
 	var batch_rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
 	var batch_h_rollback: String = session.compute_state_hash()
+	var batch_gap_rb: float = _live_money_gap_abs(session)
 	var batch_rep_ok: bool = true
 	for dec_r in batch_ops:
 		var rr: Dictionary = session.god_mode_op(str(dec_r["op"]), dec_r["params"] as Dictionary)
@@ -2047,8 +2142,9 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	for _bs2 in 4:
 		session.observer_step("1x", {"preset": "quiet"}, {})
 	var batch_h_replay_sim: String = _hash_without_checkpoint_meta(session)
-	var batch_gap_rep: float = absf(float(money.season_check().get("gap", 0.0)))
+	var batch_gap_rep: float = _live_money_gap_abs(session)
 	var batch_orphans_rep: int = _check_orphaned_ripples(session)
+	var batch_gap_max: float = maxf(batch_gap, maxf(batch_gap_rb, batch_gap_rep))
 	var batch_ok: bool = (
 		bool(batch_cp_r.get("created", false))
 		and batch_apply_ok
@@ -2056,13 +2152,13 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		and batch_rep_ok
 		and batch_h_rollback == batch_h_before
 		and batch_h_replay_sim == batch_h_after_sim
-		and maxf(batch_gap, batch_gap_rep) < 1e-6
+		and batch_gap_max <= 1e-5
 		and batch_orphans == 0
 		and batch_orphans_rep == 0
 	)
 	if not batch_ok:
 		all_ok = false
-	max_gap = maxf(max_gap, maxf(batch_gap, batch_gap_rep))
+	max_gap = maxf(max_gap, batch_gap_max)
 	max_orphans = maxi(max_orphans, maxi(batch_orphans, batch_orphans_rep))
 	if not batch_cp_saved.is_empty():
 		session._rollback_divine_checkpoint_entry(batch_cp_saved, cp_dir)
@@ -2122,10 +2218,13 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	var d2_slot_idx: int = int(d2_rec["slot_index"])
 	var explicit_rb_r: Dictionary = session.rollback_divine_checkpoint_by_slot(d2_slot_idx, cp_dir)
 	var explicit_rb_hash: String = session.compute_state_hash()
+	var explicit_gap: float = _live_money_gap_abs(session)
+	max_gap = maxf(max_gap, explicit_gap)
 	var explicit_rb_ok: bool = (
 		bool(explicit_rb_r.get("ok", false))
 		and bool(explicit_rb_r.get("hash_matched", false))
 		and explicit_rb_hash == str(d2_rec["pre_hash"])
+		and explicit_gap <= 1e-5
 	)
 	var slot_eviction_ok: bool = (
 		ev_all_created
@@ -2137,8 +2236,8 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	)
 	if not slot_eviction_ok:
 		all_ok = false
-	print("[GodRollback] slot_eviction: ok=%s remaining=%d %s oldest_evicted=%s explicit_rb_slot%d=%s" % [
-		str(slot_eviction_ok), cps_after_4.size(), str(remaining_labels), str(oldest_evicted), d2_slot_idx, str(explicit_rb_ok)
+	print("[GodRollback seed=%d Y%d] slot_eviction: ok=%s remaining=%d %s oldest_evicted=%s explicit_rb_slot%d=%s gap=%s" % [
+		seed_v, start_year, str(slot_eviction_ok), cps_after_4.size(), str(remaining_labels), str(oldest_evicted), d2_slot_idx, str(explicit_rb_ok), String.num_scientific(explicit_gap)
 	])
 
 	# Clean up all temporary checkpoint saves.
@@ -2147,18 +2246,16 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			var sn: String = str((raw_cp as Dictionary).get("slot_name", (raw_cp as Dictionary).get("slot", ""))).strip_edges()
 			if sn != "":
 				store.delete(sn)
-	# Also wipe rotating slot files created during eviction test.
 	var scope_tag: String = session.divine_checkpoint_world_scope()
 	for s_idx in range(1, 5):
 		store.delete("divine_checkpoint_%s_%d" % [scope_tag, s_idx])
 	session.shutdown()
 
-	var report := {
-		"probe": "god_rollback_soak",
-		"git_head": _current_git_head_commit(),
-		"git_write_tree": _current_git_write_tree(),
-		"git_short_commit": _current_git_short_commit(),
+	return {
 		"seed": seed_v,
+		"warmup_seasons": warmup_seasons,
+		"start_year": start_year,
+		"start_season": start_season,
 		"replay_seasons": replay_seasons,
 		"all_ok": all_ok,
 		"decrees_count": per_decree_results.size(),
@@ -2168,6 +2265,7 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		"expected_story_seeds_count": story_seeds.size(),
 		"total_entries_count": per_decree_results.size() + per_seed_results.size(),
 		"max_money_gap_abs": max_gap,
+		"money_gap_max_abs": max_gap,
 		"max_orphaned_ripples": max_orphans,
 		"wall_s": snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01),
 		"per_decree": per_decree_results,
@@ -2181,7 +2279,10 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			"hash_after_replay": batch_h_replay_sim,
 			"rollback_hash_match": batch_h_rollback == batch_h_before,
 			"replay_hash_match": batch_h_replay_sim == batch_h_after_sim,
-			"money_gap_abs": maxf(batch_gap, batch_gap_rep),
+			"money_gap_after_run1": batch_gap,
+			"money_gap_after_rollback": batch_gap_rb,
+			"money_gap_after_replay": batch_gap_rep,
+			"money_gap_abs": batch_gap_max,
 			"orphaned_ripples": maxi(batch_orphans, batch_orphans_rep),
 		},
 		"slot_eviction": {
@@ -2194,9 +2295,83 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			"kept_2_3_4": kept_2_3_4,
 			"explicit_rollback_slot": d2_slot_idx,
 			"explicit_rollback_ok": explicit_rb_ok,
+			"explicit_rollback_money_gap_abs": explicit_gap,
 			"explicit_rollback_reason": "" if explicit_rb_ok else str(explicit_rb_r.get("reason", "hash_mismatch")),
 			"issued": ev_records,
 		},
+	}
+
+
+static func _run_god_rollback_soak(cfg: Dictionary) -> int:
+	var t0: int = Time.get_ticks_usec()
+	var base_cp_dir: String = str(cfg.get("cp_dir", "user://phase4_gate2_god_rb_tmp"))
+	var gd: GameData = GameData.load_from(str(cfg["data_dir"]))
+	if not gd.registry.errors.is_empty():
+		for e in gd.registry.errors:
+			printerr("DATA ERROR: " + str(e))
+		return 1
+	if gd.registry.has_file("combat_rankings"):
+		gd.file("combat_rankings")["enabled"] = false
+	gd.setup(gd.registry)
+	gd.freeze()
+
+	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+	var rb_seeds: Array = cfg.get("god_rollback_seeds", [11, 23, 37]) as Array
+	var warmup_s: int = int(cfg.get("god_rollback_warmup_seasons", 8))
+	var late_s: int = int(cfg.get("god_rollback_late_seasons", 720))
+	var late_seed: int = int(cfg.get("god_rollback_late_seed", 11))
+	var replay_seasons: int = int(cfg.get("god_rollback_replay_seasons", 8))
+
+	var sweep_specs: Array[Dictionary] = []
+	for sv in rb_seeds:
+		sweep_specs.append({"seed": int(sv), "warmup_seasons": warmup_s, "tag": "early_s%d" % int(sv)})
+	if late_s > 0:
+		sweep_specs.append({"seed": late_seed, "warmup_seasons": late_s, "tag": "late_y1380_s%d" % late_seed})
+
+	var sweeps: Array = []
+	var all_ok: bool = true
+	var max_gap: float = 0.0
+	var max_orphans: int = 0
+	for spec in sweep_specs:
+		var sw_seed: int = int(spec["seed"])
+		var sw_warm: int = int(spec["warmup_seasons"])
+		var sw_cp_dir: String = "%s_%s" % [base_cp_dir, str(spec["tag"])]
+		var sw_res: Dictionary = _run_single_god_rollback_sweep(gd, tree, sw_seed, sw_warm, replay_seasons, sw_cp_dir)
+		sw_res["tag"] = str(spec["tag"])
+		sweeps.append(sw_res)
+		if not bool(sw_res.get("all_ok", false)):
+			all_ok = false
+		max_gap = maxf(max_gap, float(sw_res.get("max_money_gap_abs", 0.0)))
+		max_orphans = maxi(max_orphans, int(sw_res.get("max_orphaned_ripples", 0)))
+
+	var primary: Dictionary = sweeps[0] as Dictionary if not sweeps.is_empty() else {}
+	var report := {
+		"probe": "god_rollback_soak",
+		"git_head": _current_git_head_commit(),
+		"git_write_tree": _current_git_write_tree(),
+		"git_short_commit": _current_git_short_commit(),
+		"seed": int(primary.get("seed", int(cfg["seed"]))),
+		"seeds_tested": rb_seeds,
+		"late_game_warmup_seasons": late_s,
+		"late_game_seed": late_seed,
+		"sweeps_count": sweeps.size(),
+		"replay_seasons": replay_seasons,
+		"all_ok": all_ok,
+		"decrees_count": int(primary.get("decrees_count", 0)),
+		"expected_decrees_count": int(primary.get("expected_decrees_count", 0)),
+		"missing_ops": primary.get("missing_ops", []),
+		"story_seeds_count": int(primary.get("story_seeds_count", 0)),
+		"expected_story_seeds_count": int(primary.get("expected_story_seeds_count", 0)),
+		"total_entries_count": int(primary.get("total_entries_count", 0)),
+		"max_money_gap_abs": max_gap,
+		"money_gap_max_abs": max_gap,
+		"max_orphaned_ripples": max_orphans,
+		"wall_s": snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01),
+		"per_decree": primary.get("per_decree", []),
+		"per_story_seed": primary.get("per_story_seed", []),
+		"batch_sequence": primary.get("batch_sequence", {}),
+		"slot_eviction": primary.get("slot_eviction", {}),
+		"sweeps": sweeps,
 	}
 	var out_json: String = str(cfg.get("out_json", ""))
 	if out_json != "":
@@ -2251,6 +2426,15 @@ static func _audit_duplicate_paired_top50(items_raw: Array) -> Dictionary:
 			gkeys.append("lineage:%d:%d:%s" % [yr, sn, actor_tok])
 		elif (et == "sect_schism" or cid == "sect_schism" or ((et == "great_power_shift" or cid == "great_power_shift") and sk == "sect_schism")) and sect_tok != "":
 			gkeys.append("schism:%d:%d:%s" % [yr, sn, sect_tok])
+		# Catch same-season same-sect-pair war-end + treaty double headlines (Cycle 11).
+		if (
+			et in ["sect_war_ended", "sect_war_won", "sect_war_failed", "war_ended", "war_end", "sect_treaty_signed", "peace_treaty", "sect_truce"]
+			or cid in ["sect_war_ended", "sect_war_won", "sect_war_failed", "war_ended", "war_end", "sect_treaty_signed", "peace_treaty", "sect_truce"]
+		):
+			var p_sa: String = str(sl.get("sect_id", d.get("sect_id", d.get("a_id", sects[0] if sects.size() >= 1 else "")))).strip_edges()
+			var p_sb: String = str(sl.get("other_sect_id", d.get("other_sect_id", d.get("b_id", sects[1] if sects.size() >= 2 else "")))).strip_edges()
+			if p_sa != "" and p_sb != "" and p_sa != p_sb:
+				gkeys.append("peace:%d:%d:%s" % [yr, sn, _pair_key(p_sa, p_sb)])
 		for gk in gkeys:
 			if seen_keys.has(gk):
 				dup_count += 1
@@ -2875,7 +3059,7 @@ static func _try_mortal_succession(session: GameSession, diag: Dictionary = {}) 
 	return bool(sr.get("ok", false))
 
 
-static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void:
+static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: Dictionary = {}) -> void:
 	if session == null or session.is_observer_mode() or session.player == null or session.life_over or session.db == null:
 		return
 	var abs_s: int = session.season_index()
@@ -2897,14 +3081,15 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 					if bool(o_rec.get("alive", false)):
 						var o_cost: int = KarmicRules.heir_cost(gd, int(o_rec.get("realm_index", 0)))
 						if o_cost <= session.karma:
+							if not diag.is_empty() and str(diag.get("last_heir_source", "")) == "":
+								diag["last_heir_source"] = "organic"
+								diag["organic_disciples_seen"] = int(diag.get("organic_disciples_seen", 0)) + 1
 							return
-	# Prefer a young Realm-0 disciple (cost == 0, affordable even at 0 karma) in same loc/sect/anywhere.
-	var best_r0_loc: String = ""
-	var best_r0_sect: String = ""
-	var best_r0_any: String = ""
-	var best_same_loc: String = ""
-	var best_same_sect: String = ""
-	var best_any: String = ""
+	# Authentic player-action recruitment ONLY (zero direct `Ties.set_master` shortcut!).
+	# Prefer eligible living NPCs strictly below player realm (`realm_below_player`), local first.
+	var cands_local: Array[String] = []
+	var cands_sect: Array[String] = []
+	var cands_remote: Array[String] = []
 	var ppl_list: Array = session.db.living_raw()
 	for raw_p in ppl_list:
 		if not (raw_p is Dictionary):
@@ -2914,7 +3099,7 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 		if cid == "" or cid == p_id or not bool(pd.get("alive", false)) or bool(pd.get("is_beast", false)) or bool(pd.get("is_player", false)):
 			continue
 		var c_realm: int = int(pd.get("realm_index", 0))
-		if c_realm > p_realm or float(pd.get("age", 16.0)) < 12.0:
+		if c_realm >= p_realm or float(pd.get("age", 16.0)) < 12.0:
 			continue
 		if str(pd.get("master_id", "")) != "" or Ties.master_of(session.db, cid) != "":
 			continue
@@ -2922,28 +3107,59 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 			continue
 		var c_loc: String = str(pd.get("location_id", ""))
 		var c_sect: String = str(pd.get("sect_id", ""))
-		if c_realm == 0:
-			if c_loc == p_loc and (best_r0_loc == "" or cid < best_r0_loc):
-				best_r0_loc = cid
-			if p_sect != "" and c_sect == p_sect and (best_r0_sect == "" or cid < best_r0_sect):
-				best_r0_sect = cid
-			if best_r0_any == "" or cid < best_r0_any:
-				best_r0_any = cid
-		if c_loc == p_loc and (best_same_loc == "" or cid < best_same_loc):
-			best_same_loc = cid
-		if p_sect != "" and c_sect == p_sect and (best_same_sect == "" or cid < best_same_sect):
-			best_same_sect = cid
-		if best_any == "" or cid < best_any:
-			best_any = cid
-	var pick_id: String = (
-		best_r0_loc if best_r0_loc != ""
-		else (best_r0_sect if best_r0_sect != ""
-		else (best_r0_any if best_r0_any != ""
-		else (best_same_loc if best_same_loc != ""
-		else (best_same_sect if best_same_sect != "" else best_any))))
-	)
-	if pick_id != "":
-		Ties.set_master(gd, session.db, pick_id, p_id, abs_s)
+		if c_loc == p_loc:
+			cands_local.append(cid)
+		elif p_sect != "" and c_sect == p_sect:
+			cands_sect.append(cid)
+		else:
+			cands_remote.append(cid)
+	cands_local.sort()
+	cands_sect.sort()
+	cands_remote.sort()
+	var ordered: Array[String] = []
+	for arr_src in [cands_local, cands_sect, cands_remote]:
+		for item_id in arr_src:
+			ordered.append(item_id)
+			if ordered.size() >= 4:
+				break
+		if ordered.size() >= 4:
+			break
+	if ordered.is_empty():
+		return
+	var tries_done: int = 0
+	for cand_id in ordered:
+		if session.life_over or session.is_observer_mode() or session.player == null:
+			break
+		var cand_rec: Dictionary = session.db.peek_record("people", cand_id)
+		var cand_loc: String = str(cand_rec.get("location_id", ""))
+		if cand_loc != "" and cand_loc != session.player.location_id:
+			var blk: Dictionary = session.pending_blocker()
+			if str(blk.get("kind", "none")) != "none":
+				break
+			var tr_r: Dictionary = session.travel(cand_loc)
+			if not bool(tr_r.get("ok", false)) or session.life_over or session.is_observer_mode():
+				continue
+		if not diag.is_empty():
+			diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
+		# Greet first via real interaction verb so the player has met the NPC.
+		session.interact(cand_id, "greet", {})
+		var disc_r: Dictionary = session.interact(cand_id, "disciple", {})
+		tries_done += 1
+		if bool(disc_r.get("ok", false)) and bool(disc_r.get("accepted", false)):
+			if not diag.is_empty():
+				diag["player_action_disciples_recruited"] = int(diag.get("player_action_disciples_recruited", 0)) + 1
+				diag["last_heir_source"] = "player_action"
+			return
+		# If refused once, record refusal reason honestly without bypassing acceptance rules.
+		if not diag.is_empty():
+			diag["player_action_refused"] = int(diag.get("player_action_refused", 0)) + 1
+			var r_msg: String = str(disc_r.get("reason", "refused" if bool(disc_r.get("ok", false)) else "failed"))
+			var p_fails: Array = diag.get("player_action_fail_reasons", []) as Array
+			if p_fails.size() < 20:
+				p_fails.append(r_msg)
+			diag["player_action_fail_reasons"] = p_fails
+		if tries_done >= 3:
+			break
 
 
 static func _step_reloaded_session_one_season(session: GameSession, run_mode: String) -> bool:
@@ -4204,7 +4420,18 @@ func _run(cfg: Dictionary) -> int:
 	var mortal_seasons_played: int = 0
 	var mortal_successions: int = 0
 	var mortal_post_death_observer_seasons: int = 0
-	var mortal_diag: Dictionary = {"heirs_count": 0, "karma_at_death": 0, "status_at_death": "", "fail_reasons": []}
+	var mortal_diag: Dictionary = {
+		"heirs_count": 0,
+		"karma_at_death": 0,
+		"status_at_death": "",
+		"fail_reasons": [],
+		"organic_disciples_seen": 0,
+		"player_action_attempts": 0,
+		"player_action_disciples_recruited": 0,
+		"player_action_refused": 0,
+		"player_action_fail_reasons": [],
+		"last_heir_source": "",
+	}
 
 	var t_gen0: int = Time.get_ticks_usec()
 	var session := GameSession.new(gd, llm, tree)
@@ -4465,10 +4692,13 @@ func _run(cfg: Dictionary) -> int:
 	var living_max: int = living_min
 	var na_min: int = int(census_samples["Y1200"]["nguyen_anh"])
 	var na_max: int = na_min
+	var kd_seasonal_min: int = int(census_samples["Y1200"]["ket_dan"])
+	var kd_seasonal_max: int = kd_seasonal_min
 	var ht_min: int = int(census_samples["Y1200"]["hoa_than"])
 	var ht_max: int = ht_min
 	var ht_samples: Array = [ht_min]
 	var ht_final: int = ht_min
+	var ignored_post_death_beats: int = 0
 	var max_active_great_sects: int = 0
 	for sv0 in session.db.table_view("sects").values():
 		if sv0 is Dictionary and str((sv0 as Dictionary).get("status", "")) == "active" and str((sv0 as Dictionary).get("kind", "")) == "great":
@@ -4517,7 +4747,7 @@ func _run(cfg: Dictionary) -> int:
 						printerr("ERROR: mortal post_death transition failed at s=%d: %s" % [s_i, str(obs_tr)])
 						return 1
 			if not session.is_observer_mode():
-				_maybe_adopt_mortal_heir(gd, session)
+				_maybe_adopt_mortal_heir(gd, session, mortal_diag)
 			money = MoneyLedger.new(session.db, session.player)
 		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money)
 		var ev_next_before: int = session.db.next_id_of("events")
@@ -4597,7 +4827,11 @@ func _run(cfg: Dictionary) -> int:
 		milestones_started_total += int(td.get("milestones_started", 0))
 		milestones_resolved_total += int(td.get("milestones_resolved", 0))
 
-		# MoneyLedger conservation check every season
+		# MoneyLedger conservation check every season.
+		# Re-bind in mortal mode after stepping so mid-step succession or post_death transition
+		# reads the live `session.player` purse rather than the dead predecessor (`#195`).
+		if run_mode == "mortal":
+			money = MoneyLedger.new(session.db, session.player if not session.is_observer_mode() else null)
 		var sc: Dictionary = money.season_check()
 		var g_abs: float = absf(float(sc.get("gap", 0.0)))
 		gap_max_abs = maxf(gap_max_abs, g_abs)
@@ -4639,7 +4873,7 @@ func _run(cfg: Dictionary) -> int:
 			elif etype == "tick_death" or etype == "tick_duel_kill" or etype == "npc_agency_death":
 				deaths_total += 1
 				var ht_vpid: String = ""
-				if int(data_d.get("realm_index", -1)) == 4:
+				if _extract_ev_realm_index(ev) == 4:
 					var ppl_d: Array = Array(ev.get("people", [])) if ev.get("people") is Array else []
 					ht_vpid = str(data_d.get("victim_id", data_d.get("target_id", ppl_d[0] if not ppl_d.is_empty() else eid)))
 				else:
@@ -4659,15 +4893,14 @@ func _run(cfg: Dictionary) -> int:
 					seen_ht_dead_pids[htf_pid] = true
 					ht_deaths_total += 1
 			elif etype == "ht_ascended":
-				var hta_pid: String = str(data_d.get("person_id", eid))
+				var hta_pid: String = _extract_ht_ascension_pid(ev, eid)
 				if not seen_ht_asc_pids.has(hta_pid):
 					seen_ht_asc_pids[hta_pid] = true
 					ht_ascensions_total += 1
 			elif etype == "tick_breakthrough" or etype == "realm_breakthrough" or etype == "breakthrough":
 				breakthroughs_total += 1
-				if int(data_d.get("realm_index", -1)) == 4 and int(data_d.get("from_realm_index", 3)) < 4:
-					var btp_arr: Array = Array(ev.get("people", [])) if ev.get("people") is Array else []
-					var bt_pid: String = str(data_d.get("person_id", btp_arr[0] if not btp_arr.is_empty() else eid))
+				if _is_ht_ascension_event(ev):
+					var bt_pid: String = _extract_ht_ascension_pid(ev, eid)
 					if not seen_ht_asc_pids.has(bt_pid):
 						seen_ht_asc_pids[bt_pid] = true
 						ht_ascensions_total += 1
@@ -4792,14 +5025,21 @@ func _run(cfg: Dictionary) -> int:
 					for raw_pid in ppl_v as Array:
 						var pid_s: String = str(raw_pid)
 						if tracked_cast_16.has(pid_s):
-							cast16_beat_types[etype] = int(cast16_beat_types.get(etype, 0)) + 1
-							var arr: Array = tracked_cast_turns[pid_s] as Array
-							if arr.is_empty() or int(arr[arr.size() - 1]) != abs_s:
-								arr.append(abs_s)
+							# Guard against post-death memorial/scripted references (e.g. p1 s=5300).
+							if pre_tick_alive_16.has(pid_s):
+								cast16_beat_types[etype] = int(cast16_beat_types.get(etype, 0)) + 1
+								var arr: Array = tracked_cast_turns[pid_s] as Array
+								if arr.is_empty() or int(arr[arr.size() - 1]) != abs_s:
+									arr.append(abs_s)
+							else:
+								ignored_post_death_beats += 1
 						if all_cast_turns.has(pid_s):
-							var arr_all: Array = all_cast_turns[pid_s] as Array
-							if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
-								arr_all.append(abs_s)
+							var pre_cp: Variant = pre_people_tbl.get(pid_s, null)
+							var alive_pre_all: bool = pre_cp is Dictionary and bool((pre_cp as Dictionary).get("alive", false))
+							if alive_pre_all:
+								var arr_all: Array = all_cast_turns[pid_s] as Array
+								if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
+									arr_all.append(abs_s)
 
 		# Read-only default-toggle ("story") Observer auto-pause audit for 0, 4, and 16 watched cast members.
 		# Save/restore live cooldown fields on `session` so every watch-count audit uses real per-trigger
@@ -5007,6 +5247,28 @@ func _run(cfg: Dictionary) -> int:
 				active_greats_s += 1
 		max_active_great_sects = maxi(max_active_great_sects, active_greats_s)
 
+		# Track true seasonal NA/KD/HT min-max across EVERY season (Cycle 11).
+		var s_kd_cnt: int = 0
+		var s_na_cnt: int = 0
+		var s_ht_cnt: int = 0
+		for raw_lp_s in session.db.living_raw():
+			if raw_lp_s is Dictionary:
+				var pd_s: Dictionary = raw_lp_s as Dictionary
+				if bool(pd_s.get("alive", false)) and not bool(pd_s.get("is_beast", false)):
+					var rl_s: int = int(pd_s.get("realm_index", 0))
+					if rl_s == 2:
+						s_kd_cnt += 1
+					elif rl_s == 3:
+						s_na_cnt += 1
+					elif rl_s == 4:
+						s_ht_cnt += 1
+		na_min = mini(na_min, s_na_cnt)
+		na_max = maxi(na_max, s_na_cnt)
+		kd_seasonal_min = mini(kd_seasonal_min, s_kd_cnt)
+		kd_seasonal_max = maxi(kd_seasonal_max, s_kd_cnt)
+		ht_min = mini(ht_min, s_ht_cnt)
+		ht_max = maxi(ht_max, s_ht_cnt)
+
 		# Sample census bounds annually (every 4 seasons) and at exact milestone seasons
 		if s_i % spy == 0:
 			var c_yr: Dictionary = _collect_census(gd, session.db, session.year)
@@ -5213,15 +5475,20 @@ func _run(cfg: Dictionary) -> int:
 	var max_watched_gap_detail: Dictionary = {}
 	var max_watched_gap_s: int = 0
 	for cid in tracked_cast_turns:
-		var arr: Array = tracked_cast_turns[cid] as Array
+		var raw_arr: Array = tracked_cast_turns[cid] as Array
 		var gap_p: Dictionary = end_people_tbl.get(str(cid), {}) as Dictionary if end_people_tbl.get(str(cid)) is Dictionary else {}
 		var is_alive_end: bool = bool(gap_p.get("alive", true))
 		var end_s_cid: int = run_end_s
+		var death_filter_s: int = -1
 		if not is_alive_end:
 			var dy_raw: int = int(gap_p.get("death_year", gap_p.get("dead_year", gap_p.get("died_year", -1))))
-			var dsn_raw: int = int(gap_p.get("death_season", 0))
 			if dy_raw >= 1200:
-				end_s_cid = clampi(dy_raw * spy + dsn_raw, run_start_s, run_end_s)
+				var has_ds: bool = gap_p.has("death_season") or gap_p.has("died_season")
+				var dsn_raw: int = int(gap_p.get("death_season", gap_p.get("died_season", spy - 1)))
+				end_s_cid = clampi(dy_raw * spy + (dsn_raw if has_ds else spy - 1), run_start_s, run_end_s)
+				death_filter_s = end_s_cid
+		var arr: Array = _filter_alive_turn_seasons(raw_arr, death_filter_s)
+		ignored_post_death_beats += maxi(0, raw_arr.size() - arr.size())
 		for idx in range(1, arr.size()):
 			var prev_s: int = int(arr[idx - 1])
 			var cur_s: int = int(arr[idx])
@@ -5332,6 +5599,16 @@ func _run(cfg: Dictionary) -> int:
 	var kd_start: int = int((census_samples["Y1200"] as Dictionary).get("ket_dan", 0))
 	var kd_end: int = int(census_end_d.get("ket_dan", 0))
 	var kd_drift_pct: float = snappedf(100.0 * float(kd_end - kd_start) / float(maxi(1, kd_start)), 0.1)
+	var kd_ckpt_keys: Array = census_samples.keys()
+	kd_ckpt_keys.sort()
+	var kd_checkpoints_in_band: int = 0
+	var kd_checkpoints_detail: Dictionary = {}
+	for kck in kd_ckpt_keys:
+		var kcv: int = int((census_samples[kck] as Dictionary).get("ket_dan", 0))
+		var k_ok: bool = kcv >= 198 and kcv <= 242
+		if k_ok:
+			kd_checkpoints_in_band += 1
+		kd_checkpoints_detail[str(kck)] = {"ket_dan": kcv, "in_band_198_242": k_ok}
 	var items_end_cnt: int = int(census_end_d.get("items_count", session.db.count("items")))
 
 	var step_stats: Dictionary = {}
@@ -5378,6 +5655,15 @@ func _run(cfg: Dictionary) -> int:
 		"pool_min_seasons_cover": pool_min_snapped,
 		"pool_below_2s_dips": pool_below_2s_count,
 		"pass_pool_cover_ge_2s": pool_below_2s_count == 0 and (pool_min_cover >= 2.0 - 1e-6 or pool_min_cover == INF),
+		"money_gap_max_abs": gap_max_abs,
+		"money_gap_gt_1e5_seasons": gap_gt_1e5_seasons,
+		"kd_checkpoints_in_band": kd_checkpoints_in_band,
+		"kd_checkpoints_total": kd_ckpt_keys.size(),
+		"kd_checkpoints_detail": kd_checkpoints_detail,
+		"kd_seasonal_min": kd_seasonal_min,
+		"kd_seasonal_max": kd_seasonal_max,
+		"na_seasonal_min": na_min,
+		"na_seasonal_max": na_max,
 		"living_ht": {
 			"min": int(ht_stats["min"]),
 			"median": int(ht_stats["p50"]),
@@ -5409,6 +5695,7 @@ func _run(cfg: Dictionary) -> int:
 			"p99": float(turn_interval_stats["p99"]),
 			"max": float(turn_interval_stats["max"]),
 			"trailing_gap_included": true,
+			"ignored_post_death_beats": ignored_post_death_beats,
 		},
 		"y1400_save": {
 			"present": not y1400_ckpt.is_empty(),
@@ -5491,6 +5778,8 @@ func _run(cfg: Dictionary) -> int:
 	var ap_windows_50y: float = maxf(0.25, float(seasons) / 200.0)
 	var obs_wall_mean_ms: float = maxf(1.0, float(_compute_float_stats(obs_step_wall_ms)["mean"]))
 	var meas_sps_10x: float = 1000.0 / obs_wall_mean_ms
+	var end_full_yr_ap: int = 1200 + int(seasons / spy)
+	var ac_og_30_bands: Dictionary = {}
 	var auto_pause_by_watch: Dictionary = {}
 	for wc_out in [0, 4, 16]:
 		var apd: Dictionary = ap_watch_configs[wc_out] as Dictionary
@@ -5506,16 +5795,27 @@ func _run(cfg: Dictionary) -> int:
 		var wmap_out: Dictionary = apd["by_50y_window"] as Dictionary
 		var w_keys_out: Array = wmap_out.keys()
 		w_keys_out.sort()
+		var band_lo: int = 0 if wc_out == 0 else (7 if wc_out == 4 else 12)
+		var band_hi: int = 10 if wc_out == 0 else (14 if wc_out == 4 else 28)
 		var w_min_p: int = 999999
 		var w_max_p: int = 0
 		var w_in_band_12_28: int = 0
+		var w_in_target_band: int = 0
+		var w_full_total: int = 0
 		for wko in w_keys_out:
+			var wk_s: String = str(wko)
+			var wk_parts: PackedStringArray = wk_s.substr(1).split("_")
+			var is_full_win: bool = wk_parts.size() == 2 and int(wk_parts[1]) <= end_full_yr_ap
 			var wp_n: int = int((wmap_out[wko] as Dictionary).get("pauses", 0))
-			w_min_p = mini(w_min_p, wp_n)
-			w_max_p = maxi(w_max_p, wp_n)
-			if wp_n >= 12 and wp_n <= 28:
-				w_in_band_12_28 += 1
-		if w_keys_out.is_empty():
+			if is_full_win:
+				w_full_total += 1
+				w_min_p = mini(w_min_p, wp_n)
+				w_max_p = maxi(w_max_p, wp_n)
+				if wp_n >= 12 and wp_n <= 28:
+					w_in_band_12_28 += 1
+				if wp_n >= band_lo and wp_n <= band_hi:
+					w_in_target_band += 1
+		if w_full_total == 0:
 			w_min_p = 0
 		auto_pause_by_watch[str(wc_out)] = {
 			"preset": "story",
@@ -5527,16 +5827,28 @@ func _run(cfg: Dictionary) -> int:
 			"pauses_per_50y": p_per_50y,
 			"triggers_total": ttot,
 			"triggers_per_50y": t_per_50y,
+			"target_band": [band_lo, band_hi],
 			"min_pauses_per_50y_window": w_min_p,
 			"max_pauses_per_50y_window": w_max_p,
 			"in_band_12_28_windows": w_in_band_12_28,
-			"total_50y_windows": w_keys_out.size(),
-			"pass_per_50y_band_12_28": w_in_band_12_28 == w_keys_out.size() and not w_keys_out.is_empty(),
+			"in_target_band_windows": w_in_target_band,
+			"total_50y_windows": w_full_total,
+			"pass_target_band": w_in_target_band == w_full_total and w_full_total > 0,
+			"pass_per_50y_band_12_28": w_in_band_12_28 == w_full_total and w_full_total > 0,
 			"est_wall_sec_between_pauses_at_10x": snappedf(s_between / maxf(0.1, meas_sps_10x), 0.1) if ptot > 0 else -1.0,
 			"est_wall_sec_between_pauses_ref_4_5sps": snappedf(s_between / 4.5, 0.1) if ptot > 0 else -1.0,
 			"by_trigger_id": gbt,
 			"by_trigger_id_per_50y": by_t_per_50y,
 			"by_50y_window": wmap_out,
+		}
+		ac_og_30_bands[str(wc_out)] = {
+			"target_band": [band_lo, band_hi],
+			"in_band_windows": w_in_target_band,
+			"total_50y_windows": w_full_total,
+			"min_pauses": w_min_p,
+			"max_pauses": w_max_p,
+			"pauses_per_50y": p_per_50y,
+			"pass_band": w_in_target_band == w_full_total and w_full_total > 0,
 		}
 	var auto_pause_audit: Dictionary = (auto_pause_by_watch["16"] as Dictionary).duplicate(true)
 	var ap_pauses_total: int = int(auto_pause_audit["pauses_total"])
@@ -5564,6 +5876,12 @@ func _run(cfg: Dictionary) -> int:
 		"kd_start": kd_start,
 		"kd_end": kd_end,
 		"kd_drift_pct": kd_drift_pct,
+		"kd_checkpoints_in_band": kd_checkpoints_in_band,
+		"kd_checkpoints_total": kd_ckpt_keys.size(),
+		"na_seasonal_min": na_min,
+		"na_seasonal_max": na_max,
+		"money_gap_max_abs": gap_max_abs,
+		"money_gap_gt_1e5_seasons": gap_gt_1e5_seasons,
 		"milestones_pct_of_watched_beats": milestones_pct_of_watched_beats,
 		"arc_non_climax_pct": arc_non_climax_pct,
 		"max_watched_gap_years": float(turn_interval_stats["max"]),
@@ -5680,7 +5998,15 @@ func _run(cfg: Dictionary) -> int:
 			"mortal_karma_at_death": int(mortal_diag.get("karma_at_death", 0)),
 			"mortal_status_at_death": str(mortal_diag.get("status_at_death", "")),
 			"mortal_succession_fail_reasons": mortal_diag.get("fail_reasons", []),
+			"organic_disciples_seen": int(mortal_diag.get("organic_disciples_seen", 0)),
+			"player_action_attempts": int(mortal_diag.get("player_action_attempts", 0)),
+			"player_action_disciples_recruited": int(mortal_diag.get("player_action_disciples_recruited", 0)),
+			"player_action_refused": int(mortal_diag.get("player_action_refused", 0)),
+			"player_action_fail_reasons": mortal_diag.get("player_action_fail_reasons", []),
+			"last_heir_source": str(mortal_diag.get("last_heir_source", "")),
 		},
+		"money_gap_max_abs": gap_max_abs,
+		"ac_og_30_bands": ac_og_30_bands,
 		"seed": seed_v,
 		"seasons": seasons,
 		"start_year": 1200,

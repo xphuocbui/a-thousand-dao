@@ -66,16 +66,23 @@ func test_fighter_compiler_cache_hits_on_unchanged_and_non_build_mutations() -> 
 	assert_eq(int(st2["cache_misses"]), 1, "cache_misses unchanged on hit")
 	assert_true(int(st2["sig_cache_hits"]) >= 1, "build_sig fast structural cache hit")
 
-	# Non-build mutations (vitality, khi_van, mastery) must NOT invalidate build_sig or profile cache.
+	# Non-build mutations (vitality without cap 4, mastery) must NOT invalidate build_sig or profile cache.
 	rec["vitality"] = 0.65
-	rec["thien_phu"]["khi_van"] = int(rec["thien_phu"].get("khi_van", 50)) + 15
 	for tk in rec.get("techniques", {}):
 		rec["techniques"][tk]["mastery"] = float(rec["techniques"][tk].get("mastery", 0.0)) + 25.0
 	var p3: RefCounted = rs.compile_profile_cached(rec)
-	assert_true(is_same(p1, p3), "vitality / khi_van / mastery mutations keep warm profile cache hit")
+	assert_true(is_same(p1, p3), "vitality / mastery mutations keep warm profile cache hit")
 	var st3: Dictionary = rs.cache_stats()
 	assert_eq(int(st3["cache_hits"]), 2, "non-build mutations still record profile cache hit")
 	assert_eq(int(st3["cache_invalidations"]), 0, "zero spurious invalidations on non-build mutations")
+
+	# `thien_phu.khi_van` intentionally enters RatingService's ephemeral key (`tp_kv_q`, commit 9edc91327)
+	# because it influences combat rating rolls; mutating it must invalidate the cached profile.
+	rec["thien_phu"]["khi_van"] = int(rec["thien_phu"].get("khi_van", 50)) + 15
+	var p4: RefCounted = rs.compile_profile_cached(rec)
+	assert_true(p4 != null and not is_same(p1, p4), "khi_van mutation invalidates ephemeral profile cache")
+	var st4: Dictionary = rs.cache_stats()
+	assert_eq(int(st4["cache_invalidations"]), 1, "single invalidation on khi_van mutation")
 
 
 func test_fighter_compiler_cache_invalidates_on_realm_build_equipment_and_ephemeral_mutations() -> void:

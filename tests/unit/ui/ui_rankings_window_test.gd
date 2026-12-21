@@ -187,15 +187,21 @@ func test_active_ranking_column_alignment_compact_sizing_and_player_frame() -> v
 func test_stage_column_fits_full_vietnamese_stage_on_one_line_at_1080p_and_720p() -> void:
 	var base_font: Font = load("res://assets/fonts/literata/literata_vf.ttf") as Font
 	var body_font: Font = RosewoodTheme.variation(base_font, 400, true)
+	var loc_vi: Loc = TestFixtures.test_loc("vi", game_data())
 	var stage_text: String = "Luyện Khí Đại viên mãn"
 	var needed_w: float = body_font.get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var v := _view()
 	v.rows[0].stage = stage_text
-	var w_1080 := _window(v)
+	var w_1080: RankingsWindow = auto_free(RankingsWindow.new())
+	w_1080.cfg = CFG
+	w_1080.realm_names = REALMS
+	w_1080.loc = loc_vi
+	add_child(w_1080)
+	w_1080.show_view(v, "", false)
 	var head_1080: HBoxContainer = _find(w_1080, "ColumnHead") as HBoxContainer
 	var stage_head_1080: Label = head_1080.get_child(4) as Label
 	var stage_cell_1080: Label = w_1080.row_of_rank(1).get_child(4) as Label
-	assert_eq(stage_head_1080.text, "Stage")
+	assert_eq(stage_head_1080.text, "Giai đoạn")
 	assert_eq(stage_cell_1080.text, stage_text)
 	assert_true(stage_head_1080.custom_minimum_size.x >= needed_w,
 		"1080p Stage width (%.1f) fits '%s' (%.1f px) on one line" % [stage_head_1080.custom_minimum_size.x, stage_text, needed_w])
@@ -203,13 +209,14 @@ func test_stage_column_fits_full_vietnamese_stage_on_one_line_at_1080p_and_720p(
 	var w_720: RankingsWindow = auto_free(RankingsWindow.new())
 	w_720.cfg = CFG
 	w_720.realm_names = REALMS
+	w_720.loc = loc_vi
 	w_720.compact = true
 	add_child(w_720)
 	w_720.show_view(v, "", false)
 	var head_720: HBoxContainer = _find(w_720, "ColumnHead") as HBoxContainer
 	var stage_head_720: Label = head_720.get_child(3) as Label
 	var stage_cell_720: Label = w_720.row_of_rank(1).get_child(3) as Label
-	assert_eq(stage_head_720.text, "Stage")
+	assert_eq(stage_head_720.text, "Giai đoạn")
 	assert_eq(stage_cell_720.text, stage_text)
 	assert_true(stage_head_720.custom_minimum_size.x >= needed_w,
 		"720p Stage width (%.1f) fits '%s' (%.1f px) on one line" % [stage_head_720.custom_minimum_size.x, stage_text, needed_w])
@@ -527,9 +534,9 @@ func test_compact_top_720p_no_realm_col_stale_power_podium_dedupe_jump_and_pagin
 		"row accessibility_name retains full power and stale wording: %s" % r2.accessibility_name)
 	var r1_tip: Dictionary = Dictionary(r1.get_meta(TooltipLayer.META, {}))
 	var r2_tip: Dictionary = Dictionary(r2.get_meta(TooltipLayer.META, {}))
-	assert_true(str(r1_tip.get("fact", "")).contains("Hóa Thần Trung kỳ"),
+	assert_true(str(r1_tip.get("fact", "")).contains("Deity Transformation · Mid"),
 		"row tooltip fact text includes full stage string: %s" % str(r1_tip))
-	assert_true(str(r2_tip.get("fact", "")).contains("11,900,000") and str(r2_tip.get("fact", "")).contains("stale") and str(r2_tip.get("fact", "")).contains("Nguyên Anh Đại viên mãn"),
+	assert_true(str(r2_tip.get("fact", "")).contains("11,900,000") and str(r2_tip.get("fact", "")).contains("stale") and str(r2_tip.get("fact", "")).contains("Nascent Soul · Peak"),
 		"row tooltip retains full stage, full power and stale wording: %s" % str(r2_tip))
 	# Table rows expose a single keyboard focus stop (row FOCUS_ALL, inner NameLink FOCUS_NONE)
 	for chk_row in [r1, r2, r3]:
@@ -548,8 +555,8 @@ func test_compact_top_720p_no_realm_col_stale_power_podium_dedupe_jump_and_pagin
 	for l in p1.find_children("*", "Label", true, false):
 		p1_labels.append((l as Label).text)
 	var p1_joined: String = "\n".join(p1_labels)
-	assert_false(p1_joined.contains("Hóa Thần · Hóa Thần"), "podium subtitle does not duplicate realm prefix: %s" % p1_joined)
-	assert_true(p1_joined.contains("Hóa Thần Trung kỳ"), "podium subtitle retains stage text: %s" % p1_joined)
+	assert_false(p1_joined.contains("Deity Transformation · Deity Transformation"), "podium subtitle does not duplicate realm prefix: %s" % p1_joined)
+	assert_true(p1_joined.contains("Deity Transformation · Mid"), "podium subtitle retains stage text: %s" % p1_joined)
 	assert_eq(w.first_focus(), w._search, "initial focus targets sticky search so podium stays scrolled at top")
 	assert_eq(w.scroll.scroll_vertical, 0, "initial open keeps scroll at y = 0 even when player is rank 55")
 
@@ -604,7 +611,7 @@ func test_compact_top_720p_no_realm_col_stale_power_podium_dedupe_jump_and_pagin
 		"newly revealed row NameLink has FOCUS_NONE (single focus stop)")
 	assert_true(first_new.has_focus(), "clicking Show more queues focus on the first newly revealed row")
 	var first_new_tip: Dictionary = Dictionary(first_new.get_meta(TooltipLayer.META, {}))
-	assert_true(str(first_new_tip.get("fact", "")).contains("Hóa Thần Trung kỳ"),
+	assert_true(str(first_new_tip.get("fact", "")).contains("Deity Transformation · Mid"),
 		"newly revealed row tooltip fact includes full stage string: %s" % str(first_new_tip))
 
 

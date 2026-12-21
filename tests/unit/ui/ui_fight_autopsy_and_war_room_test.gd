@@ -296,7 +296,7 @@ func test_b_foreseen_war_room_intel_secrecy_and_signal_emissions() -> void:
 	await get_tree().process_frame
 	assert_true(prep_ov.find_child("FightPrepIntelAmbush", true, false) != null, "Ambush renders name/realm-only intel panel")
 	var amb_txt: String = _collect_visible_text(prep_ov)
-	assert_true(amb_txt.contains("Huyết Sát Tu Sĩ") and amb_txt.contains("Trúc Cơ"), "Ambush shows foe name and realm")
+	assert_true(amb_txt.contains("Huyết Sát Tu Sĩ") and amb_txt.contains("Foundation Establishment"), "Ambush shows foe name and localized EN realm")
 	assert_false(amb_txt.contains("bleed"), "Ambush does not leak curse tags")
 	assert_true(prep_ov.find_child("FightPrepCompanionsPanel", true, false) == null, "Companion controls are Foreseen-only")
 	var amb_preset_btn: Button = prep_ov.find_child("PrepFormationPreset_seven_stars", true, false) as Button

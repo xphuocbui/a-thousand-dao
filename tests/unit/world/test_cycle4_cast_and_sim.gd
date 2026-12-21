@@ -1803,7 +1803,7 @@ func test_c8_helium_sim_cast_coherence_preset_authority_and_courtship_cfg() -> v
 	assert_false((p_sk_mems[0].get("params", {}) as Dictionary).has("skip_ledger"), "skip_ledger stripped from persisted memory params")
 	assert_eq(Array(db.peek_record("people", "p_sk").get("life_ledger", [])).size(), 0, "no duplicate betrayal ledger entry emitted")
 
-	# 7. Storyteller preset authority over seed-hash Era #2 bias across all 6 seeds (peaceful != turbulent != cataclysmic).
+	# 7. Storyteller preset authority & Cycle 11 Option (A) 3-candidate Era #2 diversity across 6 seeds.
 	var base_tel := {
 		"active_wars": 1, "recent_wars_5y": 2, "deaths_viol_4s": 14, "hegemony_ratio": 1.25,
 		"living_ht": 4, "living_na": 42, "high_bt_4s": 2, "gdp_turnover": 560000.0,
@@ -1812,6 +1812,8 @@ func test_c8_helium_sim_cast_coherence_preset_authority_and_courtship_cfg() -> v
 		"avg_qi_ratio": 0.96, "avg_price_idx": 1.04, "pact_count": 3, "commons_min_cover": 2.4,
 		"qi_tide_ebb": 0.25, "qi_tide_surge": 0.15, "epoch_bucket": 1, "cur_era_id": "great_compact",
 	}
+	var peace_era2_seen: Dictionary = {}
+	var cat_era2_seen: Dictionary = {}
 	for sd_p in ["11", "23", "37", "41", "53", "71"]:
 		var picks: Dictionary = {}
 		for pr_id in ["peaceful_dao", "turbulent_jianghu", "cataclysmic_chaos"]:
@@ -1828,10 +1830,13 @@ func test_c8_helium_sim_cast_coherence_preset_authority_and_courtship_cfg() -> v
 					bv_p = float(sc_p[aid_p])
 					w_p = aid_p
 			picks[pr_id] = w_p
-		assert_true(picks["peaceful_dao"] in ["golden_trade", "immortal_ascendance"], "seed %s peaceful_dao favors golden_trade/immortal_ascendance (got %s)" % [sd_p, picks["peaceful_dao"]])
+		peace_era2_seen[str(picks["peaceful_dao"])] = true
+		cat_era2_seen[str(picks["cataclysmic_chaos"])] = true
+		assert_true(picks["peaceful_dao"] in ["golden_trade", "immortal_ascendance", "waning_qi"], "seed %s peaceful_dao favors thematic Era #2 (got %s)" % [sd_p, picks["peaceful_dao"]])
 		assert_eq(str(picks["turbulent_jianghu"]), "warring_sects", "seed %s turbulent_jianghu selects warring_sects" % sd_p)
-		assert_eq(str(picks["cataclysmic_chaos"]), "demon_tide", "seed %s cataclysmic_chaos selects demon_tide" % sd_p)
-		assert_true(picks["turbulent_jianghu"] != picks["cataclysmic_chaos"], "seed %s turbulent != cataclysmic" % sd_p)
+		assert_true(picks["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi"], "seed %s cataclysmic_chaos favors thematic Era #2 (got %s)" % [sd_p, picks["cataclysmic_chaos"]])
+	assert_true(peace_era2_seen.size() >= 2, "peaceful_dao yields >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(peace_era2_seen.keys()))
+	assert_true(cat_era2_seen.size() >= 2, "cataclysmic_chaos yields >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(cat_era2_seen.keys()))
 
 	# 8. Unseen-kind milestone eligibility separates alchemy_grand_concoction & pilgrimage_holy_peak from seclusion_insight.
 	db.put("people", _make_person("p_div", {

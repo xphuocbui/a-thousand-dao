@@ -247,7 +247,7 @@ func test_sect_window_rule28_head_succession_rival_preview() -> void:
 	var prev_box := _find(w, "SectHeadRivalPreview") as Control
 	assert_true(prev_box != null, "renders Rule-28 Head Succession rival preview before War Room")
 	var txt: String = _texts(prev_box)
-	assert_true(txt.contains("Trần Vân") and txt.contains("Nguyên Anh"), "rival preview shows rival name and realm")
+	assert_true(txt.contains("Trần Vân") and txt.contains("Nascent Soul"), "rival preview shows rival name and localized EN realm")
 	assert_true(txt.contains("4,820") or txt.contains("4820"), "rival preview displays combat strength")
 	assert_true(_find(prev_box, "RivalRealmCrest") != null, "rival preview displays realm crest")
 

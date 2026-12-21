@@ -547,6 +547,8 @@ func test_c8_gate_6_sim_courtship_sect_transfer_betrayal_ket_nghia_and_era_prese
 		"turbulent_jianghu": {"war_mult": 1.50, "crisis_freq_mult": 1.35, "qi_mult": 1.0, "breakthrough_mult": 1.0},
 		"cataclysmic_chaos": {"war_mult": 2.00, "crisis_freq_mult": 2.00, "qi_mult": 0.90, "breakthrough_mult": 0.95},
 	}
+	var peace_era2_seen: Dictionary = {}
+	var cat_era2_seen: Dictionary = {}
 	for sd in [11, 23, 37, 41, 53, 71]:
 		var winners := {}
 		for pr_id in presets:
@@ -563,17 +565,26 @@ func test_c8_gate_6_sim_courtship_sect_transfer_betrayal_ket_nghia_and_era_prese
 					best_v = float(sc[aid])
 					win_aid = aid
 			winners[pr_id] = win_aid
+		peace_era2_seen[str(winners["peaceful_dao"])] = true
+		cat_era2_seen[str(winners["cataclysmic_chaos"])] = true
 		assert_true(
-			winners["peaceful_dao"] in ["golden_trade", "immortal_ascendance"],
-			"seed %d peaceful_dao favors prosperous Era #2 (got %s)" % [sd, str(winners["peaceful_dao"])]
+			winners["peaceful_dao"] in ["golden_trade", "immortal_ascendance", "waning_qi"],
+			"seed %d peaceful_dao favors thematic Era #2 (got %s)" % [sd, str(winners["peaceful_dao"])]
 		)
 		assert_eq(
 			str(winners["turbulent_jianghu"]),
 			"warring_sects",
 			"seed %d turbulent_jianghu produces warring_sects Era #2" % sd
 		)
-		assert_eq(
-			str(winners["cataclysmic_chaos"]),
-			"demon_tide",
-			"seed %d cataclysmic_chaos produces demon_tide Era #2" % sd
+		assert_true(
+			winners["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi"],
+			"seed %d cataclysmic_chaos favors thematic Era #2 (got %s)" % [sd, str(winners["cataclysmic_chaos"])]
 		)
+	assert_true(
+		peace_era2_seen.size() >= 2,
+		"peaceful_dao produces >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(peace_era2_seen.keys())
+	)
+	assert_true(
+		cat_era2_seen.size() >= 2,
+		"cataclysmic_chaos produces >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(cat_era2_seen.keys())
+	)

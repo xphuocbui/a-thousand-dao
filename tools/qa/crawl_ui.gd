@@ -35,6 +35,17 @@ const _EN_FORBIDDEN_VI_TOKENS: PackedStringArray = [
 	"hoá thần",
 	"nhất mạch",
 	"đạo lữ",
+	"cân bằng",
+	"đạo thống",
+]
+
+const _EN_ALLOWED_PROPER_NOUN_PHRASES: PackedStringArray = [
+	"hóa thần quả",
+	"hóa thần đan",
+	"trúc cơ đan",
+	"kết đan đan",
+	"luyện khí phòng",
+	"luyện khí sư",
 ]
 
 var _re_l10n_key: RegEx
@@ -46,6 +57,8 @@ var _re_unsub_token: RegEx
 
 var _screens_visited: Array[String] = []
 var _text_findings: Array[Dictionary] = []
+var _annotated_vi_findings: Array[Dictionary] = []
+var _truncated_labels: Array[Dictionary] = []
 var _layout_findings: Array[Dictionary] = []
 var _runtime_findings: Array[Dictionary] = []
 var _seen_finding_keys: Dictionary = {}
@@ -249,6 +262,33 @@ func _add_runtime_finding(ctx: String, detail: String) -> void:
 	})
 
 
+func _add_annotated_vi_finding(ctx: String, where: String, snippet: String) -> void:
+	var dedup := "ANN|%s|%s|%s" % [ctx, where, snippet.substr(0, 80)]
+	if _seen_finding_keys.has(dedup):
+		return
+	_seen_finding_keys[dedup] = true
+	_annotated_vi_findings.append({
+		"context": ctx,
+		"node": where,
+		"kind": "annotated_vi_in_en",
+		"snippet": snippet.substr(0, 140),
+	})
+
+
+func _add_truncated_label_finding(ctx: String, where: String, detail: String, text_s: String) -> void:
+	var dedup := "TRUNC|%s|%s|%s" % [ctx, where, text_s.substr(0, 80)]
+	if _seen_finding_keys.has(dedup):
+		return
+	_seen_finding_keys[dedup] = true
+	_truncated_labels.append({
+		"context": ctx,
+		"node": where,
+		"kind": "truncated_label",
+		"detail": detail,
+		"text": text_s.substr(0, 140),
+	})
+
+
 static func find_vi_token_in_en(txt: String) -> String:
 	if txt.is_empty():
 		return ""
@@ -257,6 +297,119 @@ static func find_vi_token_in_en(txt: String) -> String:
 		if low.contains(tok):
 			return tok
 	return ""
+
+
+static func _is_pos_inside_allowed_proper_noun(low: String, pos: int, tok_len: int) -> bool:
+	for phrase in _EN_ALLOWED_PROPER_NOUN_PHRASES:
+		var sf: int = 0
+		while sf < low.length():
+			var pidx: int = low.find(phrase, sf)
+			if pidx < 0:
+				break
+			if pos >= pidx and pos + tok_len <= pidx + phrase.length():
+				return true
+			sf = pidx + phrase.length()
+	return false
+
+
+## Classifies every VI token inside an EN string as either `"annotated_vi_in_en"` (inside
+## `(...)` immediately preceded by English/Latin text, e.g. `"Foundation (Trúc Cơ)"`, or an
+## intentional proper pill/herb/room/craft name like `"Trúc Cơ Đan"`) or
+## `"bare_vi_in_en"` (unannotated leak — target 0!). If ANY occurrence is bare, returns bare.
+static func classify_vi_token_in_en(txt: String) -> Dictionary:
+	if txt.is_empty():
+		return {"kind": "", "token": ""}
+	var low: String = txt.to_lower()
+	var first_ann_tok: String = ""
+	for tok in _EN_FORBIDDEN_VI_TOKENS:
+		var search_from: int = 0
+		while search_from < low.length():
+			var idx: int = low.find(tok, search_from)
+			if idx < 0:
+				break
+			var is_ann: bool = _is_pos_inside_english_paren(txt, idx, tok.length()) or _is_pos_inside_allowed_proper_noun(low, idx, tok.length())
+			if not is_ann:
+				return {"kind": "bare_vi_in_en", "token": tok}
+			if first_ann_tok == "":
+				first_ann_tok = tok
+			search_from = idx + tok.length()
+	if first_ann_tok != "":
+		return {"kind": "annotated_vi_in_en", "token": first_ann_tok}
+	return {"kind": "", "token": ""}
+
+
+static func _is_pos_inside_english_paren(txt: String, pos: int, tok_len: int) -> bool:
+	var open_p: int = txt.rfind("(", pos)
+	if open_p < 0:
+		return false
+	var close_between: int = txt.rfind(")", pos)
+	if close_between > open_p:
+		return false
+	var close_p: int = txt.find(")", pos + tok_len)
+	if close_p < 0:
+		return false
+	var prefix: String = txt.substr(0, open_p).strip_edges()
+	if prefix.is_empty():
+		return false
+	# Require at least one ASCII letter in the word immediately preceding `(`.
+	var tail_start: int = maxi(0, prefix.length() - 24)
+	var tail: String = prefix.substr(tail_start)
+	for i in range(tail.length() - 1, -1, -1):
+		var c: int = tail.unicode_at(i)
+		if (c >= 65 and c <= 90) or (c >= 97 and c <= 122):
+			return true
+		if tail[i] == "\n":
+			break
+	return false
+
+
+## Returns true if a visible Label is horizontally clipped or ellipsis-truncated at its current size.
+static func is_label_truncated(lbl: Label) -> bool:
+	if lbl == null or not is_instance_valid(lbl):
+		return false
+	var txt: String = lbl.text
+	if txt.strip_edges().is_empty():
+		return false
+	var sz: Vector2 = lbl.size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		return false
+	if lbl.max_lines_visible > 0 and lbl.get_line_count() > lbl.max_lines_visible:
+		return true
+	if lbl.get_visible_line_count() < lbl.get_line_count():
+		return true
+	if lbl.autowrap_mode == TextServer.AUTOWRAP_OFF and (lbl.clip_text or lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+		var font: Font = lbl.get_theme_font("font")
+		if font != null:
+			var fsize: int = lbl.get_theme_font_size("font_size")
+			var lines: PackedStringArray = txt.split("\n")
+			for ln in lines:
+				var measured_w: float = font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+				if measured_w > sz.x + 1.5:
+					return true
+	return false
+
+
+static func is_button_truncated(btn: Button) -> bool:
+	if btn == null or not is_instance_valid(btn):
+		return false
+	var txt: String = btn.text
+	if txt.strip_edges().is_empty():
+		return false
+	var sz: Vector2 = btn.size
+	if sz.x <= 1.0:
+		return false
+	if btn.clip_text or btn.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+		var font: Font = btn.get_theme_font("font")
+		if font != null:
+			var fsize: int = btn.get_theme_font_size("font_size")
+			var measured_w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+			var pad_w: float = 12.0 + (btn.get_theme_constant("h_separation") + 16.0 if btn.icon != null else 0.0)
+			var sb: StyleBox = btn.get_theme_stylebox("normal")
+			if sb != null:
+				pad_w = sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) + (btn.get_theme_constant("h_separation") + 16.0 if btn.icon != null else 0.0)
+			if measured_w + pad_w > sz.x + 1.5:
+				return true
+	return false
 
 
 func _check_text(txt: String, ctx: String, where: String, is_en: bool = false) -> void:
@@ -293,9 +446,13 @@ func _check_text(txt: String, ctx: String, where: String, is_en: bool = false) -
 		if not found:
 			_clean_text_cache[txt] = true
 	if is_en and not _clean_en_text_cache.has(txt):
-		var vi_tok: String = find_vi_token_in_en(txt)
-		if vi_tok != "":
-			_add_text_finding(ctx, where, "vi_token_in_en", "%s in: %s" % [vi_tok, txt.left(120)])
+		var cls: Dictionary = classify_vi_token_in_en(txt)
+		var vi_kind: String = str(cls.get("kind", ""))
+		var vi_tok: String = str(cls.get("token", ""))
+		if vi_kind == "bare_vi_in_en":
+			_add_text_finding(ctx, where, "bare_vi_in_en", "%s in: %s" % [vi_tok, txt.left(120)])
+		elif vi_kind == "annotated_vi_in_en":
+			_add_annotated_vi_finding(ctx, where, "%s in: %s" % [vi_tok, txt.left(120)])
 		else:
 			_clean_en_text_cache[txt] = true
 
@@ -417,11 +574,17 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 				_add_text_finding(ctx, _node_path_label(ctl, ms), "builtin_tooltip_text", ctl.tooltip_text)
 
 			if ctl is Label:
-				_check_text_lazy((ctl as Label).text, ctx, ctl, ms, "", is_en_ctx)
+				var lbl_c := ctl as Label
+				_check_text_lazy(lbl_c.text, ctx, ctl, ms, "", is_en_ctx)
+				if is_label_truncated(lbl_c):
+					_add_truncated_label_finding(ctx, _node_path_label(lbl_c, ms), "size=%.1fx%.1f overrun=%d lines=%d/%d" % [lbl_c.size.x, lbl_c.size.y, lbl_c.text_overrun_behavior, lbl_c.get_visible_line_count(), lbl_c.get_line_count()], lbl_c.text)
 			elif ctl is RichTextLabel:
 				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is Button:
-				_check_text_lazy((ctl as Button).text, ctx, ctl, ms, "", is_en_ctx)
+				var btn_c := ctl as Button
+				_check_text_lazy(btn_c.text, ctx, ctl, ms, "", is_en_ctx)
+				if is_button_truncated(btn_c):
+					_add_truncated_label_finding(ctx, _node_path_label(btn_c, ms), "button size=%.1fx%.1f overrun=%d clip=%s" % [btn_c.size.x, btn_c.size.y, btn_c.text_overrun_behavior, str(btn_c.clip_text)], btn_c.text)
 			elif ctl is LinkButton:
 				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is LineEdit:
@@ -1658,11 +1821,21 @@ func _run() -> void:
 	await _frames(8)
 	var orphans_end: int = _record_orphan("after_free_map_screen")
 
+	var bare_vi_cnt: int = 0
+	for tf_c in _text_findings:
+		if str(tf_c.get("kind", "")) == "bare_vi_in_en":
+			bare_vi_cnt += 1
 	var report := {
 		"screens_visited_count": _screens_visited.size(),
 		"screens_visited": _screens_visited,
 		"text_findings_count": _text_findings.size(),
 		"text_findings": _text_findings,
+		"bare_vi_in_en_count": bare_vi_cnt,
+		"annotated_vi_in_en_count": _annotated_vi_findings.size(),
+		"vi_token_in_en_total_count": bare_vi_cnt + _annotated_vi_findings.size(),
+		"annotated_vi_in_en_findings": _annotated_vi_findings,
+		"truncated_label_count": _truncated_labels.size(),
+		"truncated_labels": _truncated_labels,
 		"layout_findings_count": _layout_findings.size(),
 		"layout_findings": _layout_findings,
 		"runtime_findings_count": _runtime_findings.size(),
@@ -1689,10 +1862,12 @@ func _run() -> void:
 		else:
 			printerr("UI_CRAWL_REPORT_ERROR could not open %s for writing" % abs_json)
 
-	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d layout_findings=%d runtime_findings=%d orphan_delta=%d wall_ms=%d" % [
-		_screens_visited.size(), _text_findings.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
+	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d (bare_vi_in_en=%d annotated_vi_in_en=%d) truncated_labels=%d layout_findings=%d runtime_findings=%d orphan_delta=%d wall_ms=%d" % [
+		_screens_visited.size(), _text_findings.size(), bare_vi_cnt, _annotated_vi_findings.size(), _truncated_labels.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
 		_elapsed_ms()
 	])
+	for tl in _truncated_labels.slice(0, 20):
+		print("  [TRUNC] %s | %s | %s | %s" % [tl.context, tl.node, tl.detail, tl.text])
 	for tf in _text_findings.slice(0, 40):
 		print("  [TEXT] %s | %s | %s | %s" % [tf.context, tf.kind, tf.node, tf.snippet])
 	for lf in _layout_findings.slice(0, 40):

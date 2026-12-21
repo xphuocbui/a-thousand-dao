@@ -76,13 +76,56 @@ func _log_occluded_cluster_badges(ms: Control, tag: String) -> void:
 func _log_occluded_sect_labels(ms: Control, tag: String) -> void:
 	if ms._map == null:
 		return
+	var map_api_occ: int = -1
 	if ms._map.has_method(&"count_occluded_sect_labels"):
-		var occ: int = int(ms._map.call(&"count_occluded_sect_labels"))
-		if occ > 0:
-			printerr("P4_QA_ERR [%s] occluded_sect_labels=%d > 0" % [tag, occ])
-		print("P4_QA_INFO [%s] occluded_sect_labels=%d" % [tag, occ])
-	else:
-		print("P4_QA_INFO [%s] occluded_sect_labels=unimplemented" % tag)
+		map_api_occ = int(ms._map.call(&"count_occluded_sect_labels"))
+	var label_rects: Array = Array(ms._map._drawn_sect_label_rects) if "_drawn_sect_label_rects" in ms._map else []
+	var place_rects: Array = Array(ms._map._drawn_place_icon_rects) if "_drawn_place_icon_rects" in ms._map else []
+	var pin_rects: Array[Rect2] = []
+	if "_gsl_pin_screen_pos_cache" in ms._map and "_gsl_radius" in ms._map and "_gsl_has_tile" in ms._map:
+		var pos_arr: PackedVector2Array = ms._map._gsl_pin_screen_pos_cache
+		var rad_arr: PackedFloat32Array = ms._map._gsl_radius
+		var has_arr: PackedByteArray = ms._map._gsl_has_tile
+		var nw_s: float = lerpf(0.92, 1.16, float(ms._map.near_weight())) if ms._map.has_method(&"near_weight") else 1.0
+		var n_pins: int = mini(pos_arr.size(), mini(rad_arr.size(), has_arr.size()))
+		for pi in n_pins:
+			if has_arr[pi] == 0:
+				continue
+			var ppos: Vector2 = pos_arr[pi]
+			if ppos.x < -1000.0 or ppos.y < -1000.0:
+				continue
+			var r_px: float = maxf(6.0, float(rad_arr[pi]) * nw_s)
+			pin_rects.append(Rect2(ppos - Vector2(r_px, r_px), Vector2(r_px * 2.0, r_px * 2.0)))
+	var occ_pins: int = 0
+	var occ_places: int = 0
+	var occ_total: int = 0
+	for raw_lr in label_rects:
+		if not (raw_lr is Rect2):
+			continue
+		var lrect: Rect2 = raw_lr as Rect2
+		var hit_pin: bool = false
+		for pr in pin_rects:
+			if lrect.intersects(pr):
+				hit_pin = true
+				break
+		var hit_place: bool = false
+		for raw_plr in place_rects:
+			if raw_plr is Rect2 and lrect.intersects(raw_plr as Rect2):
+				hit_place = true
+				break
+		if hit_pin:
+			occ_pins += 1
+		if hit_place:
+			occ_places += 1
+		if hit_pin or hit_place:
+			occ_total += 1
+	if occ_pins > 0:
+		printerr("P4_QA_ERR [%s] occluded_sect_labels=%d (pin_discs=%d place_icons=%d map_api=%d)" % [tag, occ_total, occ_pins, occ_places, map_api_occ])
+	elif occ_total > 0:
+		print("P4_QA_WARN [%s] occluded_sect_labels=%d (pin_discs=%d place_icons=%d map_api=%d)" % [tag, occ_total, occ_pins, occ_places, map_api_occ])
+	print("P4_QA_INFO [%s] occluded_sect_labels=%d pin_discs=%d place_icons=%d labels=%d pins=%d map_api=%d" % [
+		tag, occ_total, occ_pins, occ_places, label_rects.size(), pin_rects.size(), map_api_occ
+	])
 
 
 func _dump_sect_rgb_by_id(ms: Control, tag: String) -> void:
@@ -756,18 +799,21 @@ func _run() -> void:
 			str(rb_btn.text if rb_btn != null else ""),
 		])
 		await _save_shot("p4-11-god-mode-rollback-and-cooldown-en-1080p.png")
-		# Shot 11b: p4-11b-god-mode-after-rollback-en-1080p.png — live post-rollback state + news/echo entry
+		# Shot 11b: p4-11b-god-mode-after-rollback-en-1080p.png — invoke the REAL MapScreen UI callback!
 		var rb_btn_live: Button = ms._god_drawer.get_rollback_button()
-		var rb_res_11b: Dictionary = ms.session.rollback_last_divine_checkpoint(ms._saves_dir())
-		ms._refresh()
-		ms._sync_observer_chrome()
-		ms._god_drawer.set_checkpoints(ms.session.list_divine_checkpoints())
-		ms._god_drawer.refresh_from_session(ms.session)
+		var rb_cb_ok: bool = ms.rollback_last_divine_checkpoint()
+		var rb_wait_end: int = Time.get_ticks_msec() + 15000
+		await _frames(2)
+		while Time.get_ticks_msec() < rb_wait_end and ms._is_any_job_busy():
+			await _frames(1)
 		await _frames(6)
-		print("P4_QA_INFO p4-11b rollback_ok=%s rb_btn_exists=%s hash_matched=%s year=%d" % [
-			str(rb_res_11b.get("ok", false)),
+		var warn_banner_after: Control = ms._god_drawer.find_child("CheckpointCooldownWarnBanner", true, false) as Control
+		var active_toasts_after: int = ms._toast_stack.get_child_count() if (ms._toast_stack != null and is_instance_valid(ms._toast_stack)) else -1
+		print("P4_QA_INFO p4-11b rollback_cb_ok=%s rb_btn_exists=%s warn_visible_after=%s active_toasts_after=%d year=%d" % [
+			str(rb_cb_ok),
 			str(rb_btn_live != null),
-			str(rb_res_11b.get("hash_matched", false)),
+			str(warn_banner_after.visible if warn_banner_after != null else false),
+			active_toasts_after,
 			ms.session.year,
 		])
 		await _save_shot("p4-11b-god-mode-after-rollback-en-1080p.png")
