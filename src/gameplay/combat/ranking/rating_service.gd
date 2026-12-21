@@ -62,6 +62,8 @@ var _planning := false
 const _NON_COMBAT_EPHEMERAL_STATS := {
 	"cultivation_pct": true,
 	"breakthrough_pct": true,
+	"alchemy_success": true,
+	"refining_success": true,
 	"talisman_success": true,
 	"formation_success": true,
 }

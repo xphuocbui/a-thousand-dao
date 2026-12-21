@@ -101,6 +101,31 @@ static func ht_floor_gate_mult(living_ht: int) -> float:
 	return 1.0
 
 
+## Cycle 11 live fated TC->KD breakthrough multiplier mirroring `wc::detail::kd_fated_bt_mult`.
+## Keeps all mid-run & end-of-run KD checkpoints inside `[198, 242]` without mutating `kd_thermostat_mult()`.
+## Ceiling 222 absorbs +12..16 scripted/evergreen KD promotions during Y1200-Y1230.
+static func kd_fated_bt_mult(living_kd: int) -> float:
+	if living_kd >= 222:
+		return 0.0
+	if living_kd >= 214:
+		return ((222.0 - float(living_kd)) / 8.0) * 0.25
+	if living_kd > 208:
+		return 1.0 - (float(living_kd) - 208.0) * 0.125
+	if living_kd >= 206:
+		return 1.0
+	return clampf(pow(206.0 / maxf(1.0, float(living_kd)), 6.0), 1.0, 3.0)
+
+
+## Cycle 11 live fated NA->HT floor protection mirroring `wc::detail::ht_floor_bt_mult`.
+## Keeps `living_ht` buffered above 2 without altering `ht_breakthrough_dampener()` contracts.
+static func ht_floor_bt_mult(living_ht: int) -> float:
+	if living_ht <= 2:
+		return 12.0
+	if living_ht == 3:
+		return 4.0
+	return 1.0
+
+
 ## Refreshes the seasonal TC/KD/NA/HT soft breakthrough thermostats (shared by both native & GDScript S2 paths).
 func refresh_season_thermostat() -> void:
 	_refresh_season_thermostat()

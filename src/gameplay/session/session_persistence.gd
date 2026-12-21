@@ -524,7 +524,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	if old_db_id != 0:
 		s.evict_db_caches(old_db_id)
 
-	Ties.migrate(s.gd, s.db, s.year * spy + s.season)
+	if s.db.get_record("world", "w_clock").is_empty():
+		Ties.migrate(s.gd, s.db, s.year * spy + s.season)
 	migrate_world_schema(s.gd, s.db)
 	var load_warnings: Array = []
 	var tree_baseline: String = DaoDoTree.BASELINE

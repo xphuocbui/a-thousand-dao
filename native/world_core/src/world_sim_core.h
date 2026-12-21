@@ -319,6 +319,10 @@ public:
 			const godot::Array &soa_recs,
 			const godot::PackedFloat64Array &final_purses,
 			const godot::PackedInt32Array &changed_indices);
+	void apply_econ_fields_batch(
+			const godot::Array &econ_recs,
+			const godot::PackedFloat64Array &econ_mult,
+			double prov_max);
 	godot::Dictionary gather_s2_post_arrays(
 			const godot::Array &slot_recs,
 			const godot::PackedInt32Array &soa_slot,

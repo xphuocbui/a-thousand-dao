@@ -797,6 +797,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		)
 		if living_ht_gd < 0:
 			living_ht_gd = _S2.count_living_ht(living_list)
+		var living_kd_gd: int = 0
+		var total_living_np_gd: int = 0
+		for raw_p_mc in living_list:
+			var pmc: Dictionary = raw_p_mc as Dictionary
+			if bool(pmc.get("alive", false)) and not bool(pmc.get("is_player", false)) and not bool(pmc.get("is_beast", false)):
+				total_living_np_gd += 1
+				if int(pmc.get("realm_index", 0)) == 2:
+					living_kd_gd += 1
+		var apply_live_macro_band_gd: bool = total_living_np_gd >= 2000 and not ht_bypass_gd
 		var mort_rng_gd := RandomNumberGenerator.new()
 		var mort_pfx_h_gd: int = (
 			RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if s2_mort_mult > 1.0 else 0
@@ -883,6 +892,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					if mort_rng_gd.randf() < haz_p:
 						should_die = true
 			if should_die:
+				if not is_beast and realm_index == 2 and living_kd_gd > 0:
+					living_kd_gd -= 1
 				if not is_beast and realm_index >= 4 and living_ht_gd > 0:
 					living_ht_gd -= 1
 				if inh_idx == null:
@@ -999,20 +1010,28 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					fate = fate_v as Dictionary
 				else:
 					var authored: Variant = null if is_beast else ProgressionEdges.authored_fate(p, realm_index)
+					var step_p_gd: float = _s2.npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus)
+					if not is_beast and realm_index == 3 and apply_live_macro_band_gd and living_ht_gd <= 3:
+						step_p_gd = clampf(step_p_gd * (4.0 if living_ht_gd <= 2 else 2.0), 0.0, 1.0)
 					fate = (
 						{"realm": realm_index, "ok": bool(authored), "authored": true}
 						if authored != null
 						else {
 							"realm": realm_index,
-							"ok": rng.randf() < _s2.npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus)
+							"ok": rng.randf() < step_p_gd
 						}
 					)
 					p["bt_fate"] = fate
-				var eff_bt_p_gd: float = (
-					eff_fated_bt_p_gd * _S2.ht_breakthrough_dampener(living_ht_gd, ht_bypass_gd, ht_damp5_gd, ht_damp6_gd)
-					if (not is_beast and realm_index == 3)
-					else eff_fated_bt_p_gd
-				)
+				var eff_bt_p_gd: float = eff_fated_bt_p_gd
+				if not is_beast and realm_index == 1 and apply_live_macro_band_gd:
+					eff_bt_p_gd = clampf(eff_fated_bt_p_gd * _S2.kd_fated_bt_mult(living_kd_gd), 0.0, 1.0)
+				elif not is_beast and realm_index == 3:
+					var ht_fl_gd: float = _S2.ht_floor_bt_mult(living_ht_gd) if apply_live_macro_band_gd else 1.0
+					eff_bt_p_gd = clampf(
+						eff_fated_bt_p_gd * _S2.ht_breakthrough_dampener(living_ht_gd, ht_bypass_gd, ht_damp5_gd, ht_damp6_gd) * ht_fl_gd,
+						0.0,
+						1.0
+					)
 				if bool(fate.ok) and rng.randf() < eff_bt_p_gd:
 					if not p.has("level_peak"):
 						p["level_peak"] = int(
@@ -1021,7 +1040,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							)
 						)
 					realm_index += 1
-					if not is_beast and realm_index == 4:
+					if not is_beast and realm_index == 2:
+						living_kd_gd += 1
+					elif not is_beast and realm_index == 3 and living_kd_gd > 0:
+						living_kd_gd -= 1
+					elif not is_beast and realm_index == 4:
 						living_ht_gd += 1
 					p["realm_index"] = realm_index
 					_db.mark_hook_dirty(pid_s)

@@ -1911,9 +1911,13 @@ static func prune_expired_event_state(db: WorldDB, abs_season: int, player_id: S
 				var last_s: int = int(lf[raw_k])
 				var stale_age: bool = abs_season - last_s > _EXPIRED_PACING_KEEP_SEASONS
 				var dead_pref: bool = false
-				if not stale_age and pp != "" and db.table_of(pp) == "people":
+				if not stale_age and pp != "":
 					var pv: Variant = people_tbl.get(pp, null)
-					dead_pref = not (pv is Dictionary) or (pv as Dictionary).get("alive") != true
+					if pv is Dictionary:
+						if (pv as Dictionary).get("alive") != true and db.table_of(pp) == "people":
+							dead_pref = true
+					elif db.table_of(pp) == "people":
+						dead_pref = true
 				if stale_age or dead_pref:
 					lf_drop.append(raw_k)
 			if not lf_drop.is_empty():
@@ -1930,9 +1934,12 @@ static func prune_expired_event_state(db: WorldDB, abs_season: int, player_id: S
 				var bar_i2: int = ks2.find("|")
 				if bar_i2 > 0:
 					var pp2: String = ks2.substr(0, bar_i2)
-					if not protected_pids.has(pp2) and db.table_of(pp2) == "people":
+					if not protected_pids.has(pp2):
 						var pv2: Variant = people_tbl.get(pp2, null)
-						if not (pv2 is Dictionary) or (pv2 as Dictionary).get("alive") != true:
+						if pv2 is Dictionary:
+							if (pv2 as Dictionary).get("alive") != true and db.table_of(pp2) == "people":
+								fl_drop.append(raw_k)
+						elif db.table_of(pp2) == "people":
 							fl_drop.append(raw_k)
 			if not fl_drop.is_empty():
 				for dk2 in fl_drop:
@@ -1969,10 +1976,10 @@ static func prune_expired_event_state(db: WorldDB, abs_season: int, player_id: S
 			var dead_sc: bool = false
 			if not expired:
 				var sc_id: String = str(fd.get("scope_id", "")).strip_edges()
-				if sc_id != "" and sc_id != "world" and not protected_pids.has(sc_id) and db.table_of(sc_id) == "people":
+				if sc_id != "" and sc_id != "world" and not protected_pids.has(sc_id):
 					var spv: Variant = people_tbl.get(sc_id, null)
 					if not (spv is Dictionary):
-						dead_sc = true
+						dead_sc = db.table_of(sc_id) == "people"
 					else:
 						var spd: Dictionary = spv as Dictionary
 						dead_sc = (
@@ -1981,6 +1988,7 @@ static func prune_expired_event_state(db: WorldDB, abs_season: int, player_id: S
 							and not bool(spd.get("prior_player", false))
 							and not bool(spd.get("prior_life", false))
 							and not bool(spd.get("divine_touched", false))
+							and db.table_of(sc_id) == "people"
 						)
 			if expired or dead_sc:
 				fl_rm.append(str(raw_flid))

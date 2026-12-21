@@ -100,6 +100,38 @@ inline double ht_breakthrough_dampener(int32_t living_ht, bool bypass_caps, doub
 	return v > floor_v ? v : floor_v;
 }
 
+// Cycle 11: live fated TC->KD breakthrough multiplier keeping all mid-run & end-of-run KD
+// checkpoints inside [198, 242] (220 +- 10%) without mutating kd_thermostat_mult().
+// Ceiling 222 absorbs +12..16 scripted/evergreen KD promotions during Y1200-Y1230.
+inline double kd_fated_bt_mult(int32_t living_kd) {
+	if (living_kd >= 222) {
+		return 0.0;
+	}
+	if (living_kd >= 214) {
+		return ((222.0 - static_cast<double>(living_kd)) / 8.0) * 0.25;
+	}
+	if (living_kd > 208) {
+		return 1.0 - (static_cast<double>(living_kd) - 208.0) * 0.125;
+	}
+	if (living_kd >= 206) {
+		return 1.0;
+	}
+	const double d = static_cast<double>(living_kd > 1 ? living_kd : 1);
+	return ppl_clamp_d(std::pow(206.0 / d, 6.0), 1.0, 3.0);
+}
+
+// Cycle 11: live fated NA->HT floor protection keeping living_ht buffered above 2 (>= 3)
+// without altering ht_breakthrough_dampener() unit contracts.
+inline double ht_floor_bt_mult(int32_t living_ht) {
+	if (living_ht <= 2) {
+		return 12.0;
+	}
+	if (living_ht == 3) {
+		return 4.0;
+	}
+	return 1.0;
+}
+
 } // namespace detail
 
 // =================================================================================================
@@ -405,8 +437,13 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	uint8_t *bt_ok_w = use_inplace ? in.inplace_bt_fate_ok : out.bt_fate_ok.data();
 
 	int32_t living_ht = in.living_ht;
-	if (living_ht < 0) {
-		living_ht = 0;
+	int32_t living_kd = 0;
+	int32_t total_living_np = 0;
+	{
+		const bool need_ht = (living_ht < 0);
+		if (need_ht) {
+			living_ht = 0;
+		}
 		for (int32_t hi = 0; hi < n_living; ++hi) {
 			const int32_t hsl = in.living_slots[hi];
 			if (hsl < 0 || hsl >= n_slots) {
@@ -414,11 +451,18 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			}
 			const uint8_t hfl = flags_w[hsl];
 			if ((hfl & PPL_FLAG_ALIVE) != 0u && (hfl & PPL_FLAG_IS_PLAYER) == 0u &&
-					(hfl & PPL_FLAG_IS_BEAST) == 0u && realm_w[hsl] >= 4) {
-				living_ht += 1;
+					(hfl & PPL_FLAG_IS_BEAST) == 0u) {
+				total_living_np += 1;
+				const int32_t hrl = realm_w[hsl];
+				if (hrl == 2) {
+					living_kd += 1;
+				} else if (need_ht && hrl >= 4) {
+					living_ht += 1;
+				}
 			}
 		}
 	}
+	const bool apply_live_macro_band = (total_living_np >= 2000 && !in.ht_bypass_caps);
 	out.out_living_ht = living_ht;
 
 	for (int32_t i = start; i < n_living; ++i) {
@@ -522,6 +566,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			const int32_t sub_idx = static_cast<int32_t>(out.death_slots.size());
 			out.death_slots.push_back(sl);
 			out.sparse_ops.push_back((sub_idx << 3) | 1);
+			if (!is_beast && realm_index == 2 && living_kd > 0) {
+				living_kd -= 1;
+			}
 			if (!is_beast && realm_index >= 4 && living_ht > 0) {
 				living_ht -= 1;
 			}
@@ -661,6 +708,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 						if (!bt_is_one) {
 							step_p = detail::ppl_clamp_d(step_p * in.bt_mult, 0.0, 1.0);
 						}
+						if (!is_beast && realm_index == 3 && apply_live_macro_band && living_ht <= 3) {
+							step_p = detail::ppl_clamp_d(step_p * (living_ht <= 2 ? 4.0 : 2.0), 0.0, 1.0);
+						}
 						// RNG draw site #2: fresh bt_fate roll.
 						fate_ok = (static_cast<double>(pcg.randf()) < step_p);
 					}
@@ -674,10 +724,17 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					out.sparse_ops.push_back((sub_idx << 3) | 4);
 				}
 				// RNG draw site #3: fated breakthrough attempt (short-circuited when !fate_ok).
-				// Living World Tick Rule 23 / Formula B2: asymptotic HT >= 5 NPC dampener (player-exempt).
-				const double eff_bt_p = (!is_beast && realm_index == 3)
-						? (eff_fated_bt_p * detail::ht_breakthrough_dampener(living_ht, in.ht_bypass_caps, in.ht_damp_at_5, in.ht_damp_at_6))
-						: eff_fated_bt_p;
+				// Living World Tick Rule 23 / Formula B2: asymptotic HT >= 5 NPC dampener + Cycle 11 live KD band / HT floor.
+				double eff_bt_p = eff_fated_bt_p;
+				if (!is_beast && realm_index == 1 && apply_live_macro_band) {
+					eff_bt_p = detail::ppl_clamp_d(eff_fated_bt_p * detail::kd_fated_bt_mult(living_kd), 0.0, 1.0);
+				} else if (!is_beast && realm_index == 3) {
+					const double ht_fl = apply_live_macro_band ? detail::ht_floor_bt_mult(living_ht) : 1.0;
+					eff_bt_p = detail::ppl_clamp_d(
+							eff_fated_bt_p * detail::ht_breakthrough_dampener(living_ht, in.ht_bypass_caps, in.ht_damp_at_5, in.ht_damp_at_6) * ht_fl,
+							0.0,
+							1.0);
+				}
 				if (fate_ok && static_cast<double>(pcg.randf()) < eff_bt_p) {
 					realm_index += 1;
 					realm_w[sl] = realm_index;
@@ -685,7 +742,11 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					const int32_t sub_idx = static_cast<int32_t>(out.breakthrough_slots.size());
 					out.breakthrough_slots.push_back(sl);
 					out.sparse_ops.push_back((sub_idx << 3) | 6);
-					if (!is_beast && realm_index == 4) {
+					if (!is_beast && realm_index == 2) {
+						living_kd += 1;
+					} else if (!is_beast && realm_index == 3 && living_kd > 0) {
+						living_kd -= 1;
+					} else if (!is_beast && realm_index == 4) {
 						living_ht += 1;
 					}
 				}

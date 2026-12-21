@@ -2307,6 +2307,11 @@ func flush_econ_for(rid: String) -> void:
 func flush_econ_fields() -> void:
 	if not _econ_dirty:
 		return
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core != null and core.has_method(&"apply_econ_fields_batch"):
+		core.call(&"apply_econ_fields_batch", _econ_recs, _econ_mult, _econ_prov_max)
+		_econ_dirty = false
+		return
 	var pmax: float = _econ_prov_max
 	var one_p: float = 1.0 + pmax
 	var inv_p: float = 1.0 / one_p if one_p > 0.0 else 1.0
@@ -2512,6 +2517,10 @@ static func _is_special_cast_only(rec: Dictionary) -> bool:
 
 
 func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
+	var xfer_reason: String = ""
+	if rec.has("_sect_transfer_reason"):
+		xfer_reason = _str_field(rec, "_sect_transfer_reason").strip_edges().to_lower()
+		rec.erase("_sect_transfer_reason")
 	if rec.get("alive") != true or bool(rec.get("is_beast", false)):
 		return
 	if not _is_special_cast_only(rec):
@@ -2535,19 +2544,27 @@ func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
 		var ev_sn: int = _sim_abs_season % 4
 		var pl_id: String = _str_field(rec, "location_id").strip_edges()
 		if prev_sid != cur_sid:
+			var is_peaceful_or_collapse_xfer: bool = xfer_reason in [
+				"founded_vassal",
+				"remnant_founded",
+				"schism",
+				"sect_shattered",
+				"sect_fallen",
+			]
 			if prev_sid != "" and cur_sid != "":
-				NpcMemories.append_life_ledger_on_record(rec, {
-					"y": ev_y,
-					"sn": ev_sn,
-					"kind": "sect_defect",
-					"other_id": "",
-					"other_name": "",
-					"place_id": pl_id,
-					"sect_id": prev_sid,
-					"item_name": "",
-					"detail": "transfer:%s->%s" % [prev_sid, cur_sid],
-					"ev_id": "xfer_out:%s:%d:%s" % [rid, _sim_abs_season, prev_sid],
-				})
+				if not is_peaceful_or_collapse_xfer:
+					NpcMemories.append_life_ledger_on_record(rec, {
+						"y": ev_y,
+						"sn": ev_sn,
+						"kind": "sect_defect",
+						"other_id": "",
+						"other_name": "",
+						"place_id": pl_id,
+						"sect_id": prev_sid,
+						"item_name": "",
+						"detail": "transfer:%s->%s" % [prev_sid, cur_sid],
+						"ev_id": "xfer_out:%s:%d:%s" % [rid, _sim_abs_season, prev_sid],
+					})
 				NpcMemories.append_life_ledger_on_record(rec, {
 					"y": ev_y,
 					"sn": ev_sn,
@@ -2557,23 +2574,33 @@ func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
 					"place_id": pl_id,
 					"sect_id": cur_sid,
 					"item_name": "",
-					"detail": "transfer:%s->%s" % [prev_sid, cur_sid],
+					"detail": xfer_reason if is_peaceful_or_collapse_xfer else ("transfer:%s->%s" % [prev_sid, cur_sid]),
 					"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
 				})
-			else:
-				var l_kind: String = "sect_join" if cur_sid != "" else "sect_defect"
-				var l_sid: String = cur_sid if cur_sid != "" else prev_sid
-				var l_det: String = "sect_joined" if cur_sid != "" else "sect_released"
+			elif cur_sid != "":
 				NpcMemories.append_life_ledger_on_record(rec, {
 					"y": ev_y,
 					"sn": ev_sn,
-					"kind": l_kind,
+					"kind": "sect_join",
 					"other_id": "",
 					"other_name": "",
 					"place_id": pl_id,
-					"sect_id": l_sid,
+					"sect_id": cur_sid,
 					"item_name": "",
-					"detail": l_det,
+					"detail": xfer_reason if xfer_reason != "" else "sect_joined",
+					"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
+				})
+			elif not (xfer_reason in ["sect_shattered", "sect_fallen"]):
+				NpcMemories.append_life_ledger_on_record(rec, {
+					"y": ev_y,
+					"sn": ev_sn,
+					"kind": "sect_defect",
+					"other_id": "",
+					"other_name": "",
+					"place_id": pl_id,
+					"sect_id": prev_sid,
+					"item_name": "",
+					"detail": "sect_released",
 					"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
 				})
 		elif cur_srk != prev_srk and cur_sid != "":
@@ -2606,7 +2633,7 @@ func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
 				NpcMemories.append_life_ledger_on_record(rec, {
 					"y": ev_y,
 					"sn": ev_sn,
-					"kind": "sect_defect",
+					"kind": "sect_elder",
 					"other_id": "",
 					"other_name": "",
 					"place_id": pl_id,

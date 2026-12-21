@@ -3382,6 +3382,9 @@ struct WorldSimCore::AgencyKeyPool {
 			{"arc_climax", {{wc::AG_GK_EXPLORE_SR, 0.06}, {wc::AG_GK_SEEK_BREAKTHROUGH, 0.05}, {wc::AG_GK_HUNT_RIVAL, 0.04}}},
 			{"realm_breakthrough", {{wc::AG_GK_SEEK_BREAKTHROUGH, 0.06}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.05}, {wc::AG_GK_EXPLORE_SR, 0.05}}},
 			{"seclusion_insight", {{wc::AG_GK_SEEK_BREAKTHROUGH, 0.06}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.07}, {wc::AG_GK_EXPLORE_SR, 0.03}}},
+			{"alchemy_mastery", {{wc::AG_GK_SEEK_BREAKTHROUGH, 0.05}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.06}, {wc::AG_GK_TRADE_OR_AUCTION, 0.06}}},
+			{"holy_pilgrimage", {{wc::AG_GK_EXPLORE_SR, 0.06}, {wc::AG_GK_WANDER_FOR_FATE, 0.07}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.05}}},
+			{"kin_fellowship", {{wc::AG_GK_SEEK_MASTER_OR_DAO_LU, 0.06}, {wc::AG_GK_SERVE_SECT, 0.05}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.04}}},
 			{"sought_protege", {{wc::AG_GK_SEEK_MASTER_OR_DAO_LU, 0.06}, {wc::AG_GK_WANDER_FOR_FATE, 0.05}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.03}}},
 			{"prestige_gain", {{wc::AG_GK_SERVE_SECT, 0.07}, {wc::AG_GK_SEEK_BREAKTHROUGH, 0.04}, {wc::AG_GK_HUNT_RIVAL, 0.03}}},
 			{"widowed", {{wc::AG_GK_CULTIVATE_DILIGENTLY, 0.06}, {wc::AG_GK_WANDER_FOR_FATE, 0.04}, {wc::AG_GK_SEEK_MASTER_OR_DAO_LU, -0.06}}},
@@ -8181,6 +8184,25 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 				const double p_bf = std::max(1.0, var_to_f64(pb.get(K.power, K.nil), 1.0));
 				chance_a = wc::ag_detail::clamp_d(p_af / (p_af + p_bf), 0.05, 0.95);
 			}
+			{
+				static const Variant k_prior_player_d(String("prior_player"));
+				const int32_t ra_d = static_cast<int32_t>(st.s2_realm[static_cast<size_t>(sl_a)]);
+				const int32_t rb_d = static_cast<int32_t>(st.s2_realm[static_cast<size_t>(sl_b)]);
+				const int32_t rdiff_d = (ra_d >= rb_d) ? (ra_d - rb_d) : (rb_d - ra_d);
+				if (rdiff_d >= 2) {
+					const int32_t under_sl = (ra_d < rb_d) ? sl_a : sl_b;
+					Dictionary &under_d = (ra_d < rb_d) ? pa : pb;
+					const bool under_exempt = ((st.s2_flags[static_cast<size_t>(under_sl)] & wc::AG_S2_IS_PLAYER) != 0u) ||
+							var_truthy(under_d.get(k_prior_player_d, K.nil));
+					if (!under_exempt) {
+						if (rdiff_d >= 3) {
+							chance_a = (ra_d > rb_d) ? 1.0 : 0.0;
+						} else {
+							chance_a = (ra_d > rb_d) ? std::max(chance_a, 0.96) : std::min(chance_a, 0.04);
+						}
+					}
+				}
+			}
 			const double roll_v = static_cast<double>(rng.randf());
 			const bool a_won = roll_v < chance_a;
 			const double chance_clamped = wc::ag_detail::clamp_d(chance_a, 0.0, 1.0);
@@ -9414,6 +9436,9 @@ void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(
 			D_METHOD("apply_purse_writes_batch", "soa_recs", "final_purses", "changed_indices"),
 			&WorldSimCore::apply_purse_writes_batch);
+	ClassDB::bind_method(
+			D_METHOD("apply_econ_fields_batch", "econ_recs", "econ_mult", "prov_max"),
+			&WorldSimCore::apply_econ_fields_batch);
 	ClassDB::bind_method(
 			D_METHOD("gather_s2_post_arrays", "slot_recs", "soa_slot", "multi_seg", "acc_loose_slots", "acc_beast_slots", "acc_fam_elig", "acc_fam_child", "acc_fam_parent", "track_families"),
 			&WorldSimCore::gather_s2_post_arrays);
@@ -11907,6 +11932,9 @@ inline int32_t wc_count_congruent_memories(const Dictionary &rec, const std::str
 		{ "sect_fall", { "sect_fall", "betrayal" } },
 		{ "seclusion_trial", { "seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art" } },
 		{ "seclusion_insight", { "seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art" } },
+		{ "alchemy_mastery", { "alchemy_mastery", "forged_relic", "forged_art", "seclusion_insight" } },
+		{ "holy_pilgrimage", { "holy_pilgrimage", "ruin_pilgrimage", "seclusion_insight" } },
+		{ "kin_fellowship", { "kin_fellowship", "dao_lu_bond", "took_protege", "founded_clan" } },
 		{ "dao_lu_bond", { "dao_lu_bond", "took_protege", "founded_clan" } },
 		{ "forged_art", { "forged_art", "forged_relic", "realm_breakthrough" } },
 		{ "forged_relic", { "forged_relic", "forged_art", "relic_claim" } },
@@ -12219,6 +12247,7 @@ inline String wc_memory_to_ledger_kind(const Variant &clean_kind) {
 	static const Variant m3(String("betrayal")), m4(String("arc_climax")), m5(String("forged_relic")), m6(String("forged_art"));
 	static const Variant m7(String("relic_claim")), m8(String("founded_clan")), m9(String("sect_fall"));
 	static const Variant m10(String("ruin_pilgrimage")), m11(String("took_protege")), m12(String("seclusion_insight")), m13(String("tribulation_scar")), m14(String("widowed")), m15(String("divorced"));
+	static const Variant m16(String("alchemy_mastery")), m17(String("holy_pilgrimage")), m18(String("kin_fellowship"));
 	if (clean_kind == m0) return String("breakthrough");
 	if (clean_kind == m1) return String("sect_elder");
 	if (clean_kind == m2) return String("marriage");
@@ -12229,7 +12258,7 @@ inline String wc_memory_to_ledger_kind(const Variant &clean_kind) {
 	if (clean_kind == m7) return String("relic_claimed");
 	if (clean_kind == m8) return String("lineage_founded");
 	if (clean_kind == m9) return String("great_war");
-	if (clean_kind == m10 || clean_kind == m11 || clean_kind == m12 || clean_kind == m13) return String("milestone_climax");
+	if (clean_kind == m10 || clean_kind == m11 || clean_kind == m12 || clean_kind == m13 || clean_kind == m16 || clean_kind == m17 || clean_kind == m18) return String("milestone_climax");
 	if (clean_kind == m14) return String("widowed");
 	if (clean_kind == m15) return String("divorced");
 	return String();
@@ -13112,6 +13141,9 @@ inline bool wc_trait_evolve_commit(
 		{"arc_climax", {"brave", "calm", "stubborn", "ambitious"}},
 		{"realm_breakthrough", {"calm", "ambitious", "patient", "diligent"}},
 		{"seclusion_insight", {"calm", "patient", "diligent", "reclusive"}},
+		{"alchemy_mastery", {"diligent", "patient", "calm", "pragmatic"}},
+		{"holy_pilgrimage", {"calm", "humble", "devout", "reclusive"}},
+		{"kin_fellowship", {"loyal", "generous", "compassionate", "trusting"}},
 		{"sought_protege", {"patient", "generous", "humble", "calm"}},
 		{"prestige_gain", {"ambitious", "pragmatic", "arrogant", "loyal"}},
 	};
@@ -14533,7 +14565,10 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				if (sl_hint >= 0) {
 					pending_agent_idx[sl_hint] = idx_na;
 				}
-				sched_bucket(wait_buckets, static_cast<int64_t>(anc0 + eff_lull_start), pid_v);
+				const bool is_sc_na = wc_is_special_cast(p);
+				const int32_t quiet_sc_na = is_sc_na ? wc_cast_quiet_seasons_known_cast(p, season_abs) : 0;
+				const int32_t elig_na = wc_milestone_next_wait_season(anc0, eff_lull_start, season_abs, is_sc_na, quiet_sc_na);
+				sched_bucket(wait_buckets, static_cast<int64_t>(std::max<int32_t>(season_abs + 1, elig_na)), pid_v);
 				return;
 			}
 			Dictionary ag = static_cast<Dictionary>(ag_v);
@@ -15153,7 +15188,10 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			need_agent_anchors.append(anc_r);
 			need_agent_tiers.append(0);
 			drop_ready.append(rpid_v);
-			sched_bucket(wait_buckets, static_cast<int64_t>(anc_r + b_lull_start), rpid_v);
+			const bool is_sc_rn = wc_is_special_cast(rp);
+			const int32_t quiet_sc_rn = is_sc_rn ? wc_cast_quiet_seasons_known_cast(rp, season_abs) : 0;
+			const int32_t next_wrn = wc_milestone_next_wait_season(anc_r, b_lull_start, season_abs, is_sc_rn, quiet_sc_rn);
+			sched_bucket(wait_buckets, static_cast<int64_t>(std::max<int32_t>(season_abs + 1, next_wrn)), rpid_v);
 			continue;
 		}
 		Dictionary rag = static_cast<Dictionary>(rag_v);
@@ -15212,15 +15250,9 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			sched_bucket(wait_buckets, static_cast<int64_t>(next_wr), rpid_v);
 			continue;
 		}
-		// Cache packed anchor_r on permanent ready entries for zero-FFI evaluation on subsequent quiet seasons!
-		// Only pack when SoA PPL_FLAG_IS_CAST agrees with wc_is_special_cast(rp) so fast & slow paths match 100%.
-		const bool fl_cast_ok = (use_soa && soa_sl >= 0 && soa_sl < n_soa_slots)
-				? ((((live_fl_p != nullptr && soa_sl < live_fl_n) ? live_fl_p[soa_sl] : soa_fl[soa_sl]) & wc::PPL_FLAG_IS_CAST) != 0u) == is_sc_r
-				: false;
-		if (use_soa && (tbits & 8) != 0 && fl_cast_ok && soa_sl >= 0 && soa_sl < 0xFFFFF &&
-				(ag_af_ev[soa_sl] & wc::AG_AF_HAS_ARC_ID) == 0u && live_arc_sl.count(soa_sl) == 0u) {
-			cur_ready[rpid_v] = make_ready_val(soa_sl, tbits, anchor_r);
-		}
+		// Cycle 11 (lvr determinism): do not cache anchor_r in cur_ready across seasons because
+		// external callers (e.g. NpcArcEngine._reset_agent_life_beat_rec) mutate/erase
+		// agent.lull_anchor_season directly without notifying the milestone scheduler cache.
 		const int32_t eff_lull_r = (quiet_elig_r && lull_r < b_lull_start) ? b_lull_start : lull_r;
 		double base_p = (static_cast<double>(eff_lull_r - b_lull_start + 1) / lull_denom) * 0.95;
 		if (base_p > 0.95) base_p = 0.95;
@@ -17072,11 +17104,12 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					}
 				}
 				if (static_cast<double>(rng.randf()) < 0.78) {
+					static const Variant v_alch_mem(String("alchemy_mastery"));
 					new_cb = prev_cb + 0.035;
 					if (new_cb < 0.0) new_cb = 0.0;
 					if (new_cb > cult_cap) new_cb = cult_cap;
 					write_cb = true;
-					mem_kind = v_secl_ins;
+					mem_kind = v_alch_mem;
 					outcome_tag = v_alchemy;
 				} else {
 					mem_kind = v_trib_scar;
@@ -17093,11 +17126,12 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				wc::Pcg32 rng;
 				rng.seed(static_cast<uint64_t>(h));
 				if (static_cast<double>(rng.randf()) < 0.80) {
+					static const Variant v_holy_mem(String("holy_pilgrimage"));
 					new_cb = prev_cb + 0.03;
 					if (new_cb < 0.0) new_cb = 0.0;
 					if (new_cb > cult_cap) new_cb = cult_cap;
 					write_cb = true;
-					mem_kind = v_secl_ins;
+					mem_kind = v_holy_mem;
 					outcome_tag = v_holy_peak;
 					trait_tr = "seclusion_trial";
 				} else {
@@ -18383,7 +18417,7 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 
 		const bool is_sc_pick = wc_is_special_cast(p);
 		const int32_t quiet_sc_pick = is_sc_pick ? wc_cast_quiet_seasons_known_cast(p, season_abs) : 0;
-		const bool needs_diversity_boost = is_sc_pick && (mem_order.size() < 6u);
+		const bool needs_diversity_boost = is_sc_pick && (mem_order.size() < 7u);
 		double total_w = 0.0;
 		Variant last_valid = k_empty;
 		for (size_t ki = 0; ki < specs.size(); ++ki) {
@@ -18435,14 +18469,18 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			}
 			if (w < 0.05) w = 0.05;
 			if (done_cnt >= 1) {
-				w *= needs_diversity_boost ? std::min(sp.repeat_decay, 0.05) : sp.repeat_decay;
+				w *= needs_diversity_boost ? std::min(sp.repeat_decay, 0.04) : sp.repeat_decay;
 			} else if (needs_diversity_boost) {
 				bool mem_already_seen = false;
 				if (!mem_pos.empty()) {
 					static const Variant v_forge_pk(String("forge_signature_art_or_relic")), v_clan_pk(String("found_branch_clan"));
 					static const Variant v_avenge_pk(String("avenge_fallen_kin")), v_alch_pk(String("alchemy_grand_concoction"));
-					if (sp.id_v == v_secl || sp.id_v == v_alch_pk || sp.id_v == v_holy_peak) {
+					if (sp.id_v == v_secl) {
 						mem_already_seen = mem_pos.count("seclusion_insight") != 0u;
+					} else if (sp.id_v == v_alch_pk) {
+						mem_already_seen = mem_pos.count("alchemy_mastery") != 0u;
+					} else if (sp.id_v == v_holy_peak) {
+						mem_already_seen = mem_pos.count("holy_pilgrimage") != 0u;
 					} else if (sp.id_v == v_forge_pk) {
 						mem_already_seen = (mem_pos.count("forged_art") != 0u) || (mem_pos.count("forged_relic") != 0u);
 					} else if (sp.id_v == v_protege) {
@@ -18458,7 +18496,7 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 					}
 				}
 				if (!mem_already_seen) {
-					w *= 6.0;
+					w *= 8.0;
 				}
 			} else if (quiet_sc_pick >= 56) {
 				w *= 2.0;
@@ -18488,16 +18526,16 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			}
 		} else if (quiet_sc_pick >= 56) {
 			static const Variant v_alchemy_pk(String("alchemy_grand_concoction"));
-			const Variant q_pool[4] = { v_secl, v_holy_peak, v_ruin, v_alchemy_pk };
+			const Variant q_pool[5] = { v_secl, v_holy_peak, v_ruin, v_alchemy_pk, v_protege };
 			int32_t min_c = 999999;
-			int32_t q_cnts[4] = { 0, 0, 0, 0 };
-			for (int qi = 0; qi < 4; ++qi) {
+			int32_t q_cnts[5] = { 0, 0, 0, 0, 0 };
+			for (int qi = 0; qi < 5; ++qi) {
 				q_cnts[qi] = has_ms_counts ? static_cast<int32_t>(static_cast<int64_t>(ms_counts_d.get(q_pool[qi], 0))) : 0;
 				if (q_cnts[qi] < min_c) min_c = q_cnts[qi];
 			}
-			Variant q_cands[4];
+			Variant q_cands[5];
 			int32_t q_nc = 0;
-			for (int qi = 0; qi < 4; ++qi) {
+			for (int qi = 0; qi < 5; ++qi) {
 				if (q_cnts[qi] == min_c) {
 					q_cands[q_nc++] = q_pool[qi];
 				}
@@ -18905,6 +18943,52 @@ void WorldSimCore::apply_purse_writes_batch(
 		if (ci >= 0 && ci < n_rec && ci < n_fp) {
 			Dictionary rec = static_cast<Dictionary>(soa_recs[ci]);
 			rec[k_lt] = fp[ci];
+		}
+	}
+}
+
+void WorldSimCore::apply_econ_fields_batch(
+		const Array &econ_recs,
+		const PackedFloat64Array &econ_mult,
+		double prov_max) {
+	const int64_t n = std::min<int64_t>(econ_recs.size(), econ_mult.size());
+	if (n <= 0) {
+		return;
+	}
+	const double one_p = 1.0 + prov_max;
+	const double inv_p = (one_p > 0.0) ? (1.0 / one_p) : 1.0;
+	const double *mp = econ_mult.ptr();
+	static const Variant k_prov(String("prov"));
+	static const Variant k_sb(String("stone_boost"));
+	static const Variant k_nil;
+	for (int64_t i = 0; i < n; ++i) {
+		const double m = mp[i];
+		if (m < 0.0) {
+			continue;
+		}
+		const Variant &rv = econ_recs[i];
+		if (rv.get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		double new_prov = 0.0;
+		double new_sb = 0.0;
+		if (m >= one_p - 1e-12) {
+			new_prov = prov_max;
+			const double sb = m * inv_p - 1.0;
+			new_sb = (sb > 1e-12) ? sb : 0.0;
+		} else {
+			const double pv = m - 1.0;
+			new_prov = (pv > 1e-12) ? pv : 0.0;
+			new_sb = 0.0;
+		}
+		Dictionary rec = static_cast<Dictionary>(rv);
+		const Variant cur_pv = rec.get(k_prov, k_nil);
+		if (cur_pv.get_type() != Variant::FLOAT || static_cast<double>(cur_pv) != new_prov) {
+			rec[k_prov] = new_prov;
+		}
+		const Variant cur_sb = rec.get(k_sb, k_nil);
+		if (cur_sb.get_type() != Variant::FLOAT || static_cast<double>(cur_sb) != new_sb) {
+			rec[k_sb] = new_sb;
 		}
 	}
 }
