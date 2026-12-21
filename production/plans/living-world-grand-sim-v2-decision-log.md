@@ -1,7 +1,7 @@
 # Living World Grand-Sim v2 — Architectural Decision Log, Feature Inventory, Plateau Analysis & Post-Merge Roadmap
 
 - **Branch:** `t3/living-world-grand-sim-depth` (branched from `origin/main` at `bc3ccf12a`)
-- **HEAD Covered:** `1669877b6` + Cycle 8 uncommitted working tree (`2026-12-21`)
+- **HEAD Covered:** `2d126c97c` (4 Cycle 8 commits over `1669877b6`: `d831e09fe`, `8ecc7c16a`, `54a268297`, `2d126c97c`; `2026-12-21`)
 - **Master Plan:** [living-world-grand-sim-v2.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/plans/living-world-grand-sim-v2.md)
 - **Latest Consolidated Gate Report:** [cycle8-final-gate-2026-12-21.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle8-final-gate-2026-12-21.md) (prior: [cycle7-final-gate-2026-12-21.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle7-final-gate-2026-12-21.md))
 
@@ -35,15 +35,15 @@ Between `2026-12-16` and `2026-12-21`, `t3/living-world-grand-sim-depth` accumul
 ## 2. Newly Implemented Features Inventory (Grouped by Domain)
 
 ### 2.1 Simulation Core & Performance
-- **`RatingService` & `FighterCompiler` Dirty Cache:** Stride-4 combat rating batches reuse dirty-invalidated fighter profiles across ticks, lifting release `10×` Observer `ratings=on` throughput from `~1.58–2.26 s/s` baseline to **`4.54 s/s`** (`tick = 158.1 ms` mean / `228.2 ms` p99; `AC-OG-25 = 46/50` overlap at `4.52 s/s`).
-- **SoA Marriages & Native C++17 `world_core` Fast-Paths:** `S2_people`, `S7b_auctions`, `S8b_ties`, `S8.3` (`agency_find_vowed_dao_bond_slots`, `agency_resolve_coloc_chunk`, `ms_cast_last_ll_s` monotonic life-ledger cache, `slot_escape_cautious_cnt`/`reckless_cnt` dirty cache) compiled into `world_core` with **`0` MinGW runtime DLL dependencies** (`KERNEL32.dll` + UCRT only), cutting early `S8.3` to `16.56 ms` and late-game Y1380 `S8.3` by `-6.56 ms` (`22.37 ms`, `3.90 s/s`).
+- **`RatingService` & `FighterCompiler` Dirty Cache:** Stride-4 combat rating batches reuse dirty-invalidated fighter profiles across ticks, lifting release `10×` Observer `ratings=on` throughput from `~1.58–2.26 s/s` baseline to **`4.72 s/s`** (`150.0 ms` mean / `220.9 ms` p99) and **`5.96 s/s`** (`ratings=off`), with `AC-OG-25 = 47/50` overlap at `4.54 s/s`.
+- **SoA Marriages & Native C++17 `world_core` Fast-Paths:** `S2_people`, `S7b_auctions`, `S8b_ties`, `S8.3` (`agency_find_vowed_dao_bond_slots`, `agency_resolve_coloc_chunk`, `ms_cast_last_ll_s` monotonic life-ledger cache, `slot_escape_cautious_cnt`/`reckless_cnt` dirty cache) compiled into `world_core` with **`0` MinGW runtime DLL dependencies** (`KERNEL32.dll` + UCRT only), verified at **`256/256` GdUnit4** cases (`20/20` suites) and **`sr/r2r = 25/30 T/T` (`30/30 r2r=T`)** across **`10/10` 200y soaks** (incl. held-out `seed71`).
 - **3-Part Commons-Pool Reserve Floor:**
   1. Persisted `m["pool_reserve_floor"] = reserve_mult * maxf(comm_actual, comm_pre_est)` in `WorldMoney.season()`.
   2. Raised `WorldEconomy._flows()` reserve floor to `(reserve_mult_f + 1.0) * maxf(comm_est, m.last_comm_paid)`.
-  3. Routed `EventResolver` and `QuestService` `pool:` debits through `MoneyLedger.transfer_above_floor()`. Result: **`0` pool dips across all 9/9 200y soaks** (`pool_min_seasons_cover >= 2.060 s`) and `MoneyLedger |gap| <= 3.48e-7`.
+  3. Routed `EventResolver` and `QuestService` `pool:` debits through `MoneyLedger.transfer_above_floor()`. Result: **`0` pool dips across all 10/10 200y soaks** (incl. held-out `seed71`).
 - **Monotone `HT >= 5` Dampener:** Asymptotic NPC breakthrough dampener when `living_ht >= 5` (`0.35×` at `5`, `0.10×` at `6`), **strictly exempting player mortal breakthroughs** (`ape5` `48/48` preserved) and bypassed only under explicit `bypass_caps` sandbox rules.
-- **Kết Đan Soft Thermostat:** `npc_gate_base_mult[1] = 1.445` keeps Y1400 Kết Đan population cleanly within `±5%` across all 5 standard seeds (`-1.8%, -1.8%, -0.9%, -0.5%, -4.5%`, mean `-1.9%`; `mortal-seed11 = +0.0%`).
-- **Lossless `SAVE_VERSION = 3` Compaction:** Slimmed dead NPC stubs, pruned non-news routine events, and columnar `annual_series` keep Y1400 `.sav` files at **`37.91–44.45 MiB` UTF-8 / `6.17–7.12 MiB` gz** (budget `<= 45 / <= 12 MiB`) with **`1.437 s`** mean release load time (`<= 2.0 s`).
+- **Power-Law Kết Đan & Nascent Soul Thermostats:** `npc_gate_base_mult = [1.18, 1.32, 0.88, 1.0]` paired with power-law KD/NA thermostats keeps `NA_min = 45–50` across all `10/10` runs and `7/10` runs within `-9.5%` to `+7.7%` KD drift (`3/10` late-game drift outliers noted in §5.3).
+- **Lossless `SAVE_VERSION = 3` Compaction:** Slimmed dead NPC stubs, pruned non-news routine events, and columnar `annual_series` keep Y1400 `.sav` files at **`37.91–44.45 MiB` UTF-8 / `6.17–7.12 MiB` gz** (budget `<= 45 / <= 12 MiB`) with **`1.447 s`** mean release load time (`3/3 ok`, `<= 2.0 s`).
 
 ### 2.2 Dynamic Ages, Organic Politics & Ruins
 - **6 State-Driven Dynamic Ages:** *Warring Sects*, *Immortal Ascendance*, *Golden Trade*, *Demon Tide*, *Waning Qi*, and *Great Compact*, running on `35–75y` cadences (`min 30y`, `0.0%` forced eras, `lt30 = 0`) with 14 real-consumer world modifiers (`±10–20%`).
@@ -54,9 +54,9 @@ Between `2026-12-16` and `2026-12-21`, `t3/living-world-grand-sim-depth` accumul
 ### 2.3 Special Cast Lives & Dao Lineages
 - **`NpcMemories` (`<= 16`), Trait Drift & Formula B Bias:** Compact `{yr, s, kind, ref_id, key, params}` tuples (S11-pruned on dead strangers) with bounded trait evolution (`<= 1` shift per `15y` per NPC) biasing `Formula B` ambitions.
 - **Permanent Compact `life_ledger` & 2-Beat Lull-Breakers:** Tracks `seasons_since_life_beat` and fires lightweight `Intent -> Outcome` mini-schemes inside `S8.3` (*Forge Signature Art/Relic*, *Take Protégé*, *Usurp Elder Seat*, *Found Branch Clan*, *Seclusion Trial*, *Ruin Pilgrimage*) plus `widowed` (`SAVE_VERSION = 3` code `14`).
-- **3-Way Mutual Exclusion:** Strict mutual exclusion across `su_do` ↔ `ket_nghia` ↔ `dao_lu` enforced in both GDScript and C++17 `tie_queue` resolution (`9/9` soaks at `0/0/0/0/0/0` relationship integrity violations).
+- **3-Way Mutual Exclusion:** Strict mutual exclusion across `su_do` ↔ `ket_nghia` ↔ `dao_lu` enforced in both GDScript and C++17 `tie_queue` resolution (`full_cast_rel = 4 / 16,380` hits, `0.024%`, across `10/10` soaks; `6/10` runs at `0/0/0/0/0/0`).
 - **24 Unified Compound Surnames & Locale-Aware `DaoLineages`:** Supports Blood & Master-Disciple (*Sư Môn*) lineages (cap `<= 128`, modest inheritable bonus `<= +8%` cult / `+3%` breakthrough, Dynasty Renown) with clean EN/VI formatting (`House of <Surname>` / `<Surname> Thị Thế Gia`).
-- **Pre-Y1200 Spouse Anchors & `<= 25y` Quiet-Gap Triggers:** Pre-era spouse anchors establish family context without leaking onto later remarriages, and `RB20 max_gap` across 20 random cast biographies is **`17–22y <= 25y`** across all `9/9` soaks.
+- **Pre-Y1200 Spouse Anchors & `<= 25y` Quiet-Gap Triggers:** Pre-era spouse anchors establish family context without leaking onto later remarriages; `RB20 max_gap` across 20 random cast biographies is **`17–21y <= 25y`** across all `10/10` soaks (`8/10` watched-cast max gap `<= 21.75y`).
 
 ### 2.4 World History & Bilingual Prose
 - **`ProseComposer` EN/VI Paired Banks (`src/gameplay/world/prose_composer.gd`):** Pure stateless resolver expanding persisted `{comp_id, slots}` tuples lazily at `GameQuery` time across EN and VI, enabling live locale switching (`159–163 ms`) with zero save bloat.
@@ -70,7 +70,7 @@ Between `2026-12-16` and `2026-12-21`, `t3/living-world-grand-sim-depth` accumul
 - **`CharacterWindow` Biography v2:** `<= 16` Memories timeline, live 2-Beat Ambition strip, painted portraits, and clickable 3-Gen `LineageTreeCanvas`.
 - **4 Strategic Map Lenses + `MapLensesPopover` + Colour-Blind Modes:** 10 total lenses (`sect_realms` Observer default, `live_dramas`, `titans_relics`, `legacy_ruins`, plus 6 existing) organized as 4 pinned Z4 buttons + `64 px` `[Lenses]` popover (`<= 480 px` at `720p`, hotkeys `1–0`), with live colour-blind toggle and fixed 4-way Titans priority (`Deity Transformation` > `Nascent Soul` > `Legendary Relic` > `Relic Lure`).
 - **`ObserverSpotlightStrip` & Calm `"story"` Auto-Pause:** 4-card unobstructed spotlight strip when Z6 is closed; `era_shift` & `great_power_shift` toggles in Z1 Auto-Pause popover (`0` `world_era_change` spam); Observer New Game modal includes the **Storyteller Preset picker** (*Standard*, *Peaceful Dao*, *Turbulent Jianghu*, *Cataclysmic Chaos*).
-- **`GodModeDrawer` (6 Tabs / 10 Story Seeds / Rules & Forge / 3-Slot Rollback):** Tab 6 `Rules & Forge` exposes 3 Storyteller presets, 6 clamped dials, 6 new `GodModeOps` (`set_storyteller_rules`, `create_cultivator`, `drop_relic_lure`, `found_sect`, `shatter_sect`, `bless_bloodline`), `10` Story Seeds (incl. *Spark Coalition*), map-click cursor mode (`province` / `tile_drop` / `sect` with `36 px` Z1a pill & `Esc` cancel), live action-cooldown banner, and **3-slot world-scoped Rollback** checkpoints.
+- **`GodModeDrawer` (6 Tabs / 10 Story Seeds / Rules & Forge / 3-Slot Rollback):** Tab 6 `Rules & Forge` exposes 3 Storyteller presets, 6 clamped dials, 6 new `GodModeOps` (`set_storyteller_rules`, `create_cultivator`, `drop_relic_lure`, `found_sect`, `shatter_sect`, `bless_bloodline`), `10` Story Seeds (incl. *Spark Coalition*), map-click cursor mode (`province` / `tile_drop` / `sect` with `36 px` Z1a pill & `Esc` cancel), live action-cooldown banner, and **3-slot world-scoped Rollback** checkpoints. Verified across **`1,105` headless UI crawl screens (`0/0/0/0`)**.
 
 ---
 
@@ -173,6 +173,31 @@ Cycle 8 executed across Waves 8A, 8B, and 8C using a **12-agent `Gemini Helium (
 2. **`full_cast_rel = 4 / 16,380` (`0.024%`):** 4 single-character edge hits (`mortal`: `dup_same_spouse=1`, `seed71`: `dup_same_spouse=1`, `seed23`: `unexplained_remarriage=1`, `seed37`: `unexplained_remarriage=1`; `6/10` runs `0/0/0/0/0/0`).
 3. **`KD` Drift Outside `±10%` (`3/10` Runs):** `seed11 -12.3%`, `seed53 -12.7%`, `seed23 -18.6%` (`7/10` runs inside `-9.5%` to `+7.7%`).
 4. **`watched_max_gap > 25y` (`2/10` Runs):** `seed41 36.75y`, `seed37 63.75y` (`8/10 <= 21.75y`; `RB20` bio max gap is `17–21y` across all `10/10` runs).
+
+### 5.4 Cycle 8 Blind Clean-Room Dual Audit Scorecard (`HEAD 2d126c97c`, `>= 98%` Bar)
+
+Both independent zero-context reviewers audited the Cycle 8 Wave 8C verified state (`HEAD 2d126c97c`) against the `>= 98%` bar:
+
+| Criterion | Gemini 4 Neon (`high`) | Cleared `>= 98%`? | Claude Opus 5.5 (`high`) | Cleared `>= 98%`? |
+|---|---:|:---:|---:|:---:|
+| **1. Detailed World Simulation** | `94.5%` | No | `87%` | No |
+| **2. Special Cast Character's Life** | `95.5%` | No | `86%` *(+4% vs C7 `82%`)* | No |
+| **3. World History** | `94.0%` | No | `83%` *(+5% vs C7 `78%`)* | No |
+| **4. Observer Mode** | **`98.0%`** | **YES!** | `90%` *(+4% vs C7 `86%`)* | No |
+| **5. God Mode** | **`98.5%`** | **YES!** | `87%` | No |
+| **6. Fun & Replayability** | `95.5%` | No | `83%` | No |
+| **Overall / Findings** | **`96.0%`** (`0` P0, `4` P1, `7` P2) | **2 / 6** | **`86.0%`** plain mean (`86.5%` reported; `0` P0, `6` P1, ~`15` P2) | **0 / 6** |
+
+### 5.5 Why We Stopped Here & Exact `>= 98%` Remaining Plateau List
+
+Both reviewers confirmed **zero P0 blockers**, with Observer Mode (`98.0%`) and God Mode (`98.5%`) clearing the `>= 98%` bar on Gemini 4 Neon and strong blind gains on Claude Opus 5.5 in Cast Life (`82% -> 86%`), World History (`78% -> 83%`), and Observer Mode (`86% -> 90%`). Six well-scoped cross-reviewer gaps separate `96.0% / 86.0%` from universal `>= 98%`:
+
+1. **Reload Parity & God Rollback Soak Coverage:** Remaining `5/30` live-vs-cold reload splits (`mortal s=200`, `peaceful s=500`, `turbulent s=784`, `seed23 s=200/500`) plus a soak-level God decree→rollback integration test.
+2. **Dedicated Performance & Memory Optimization Round:** Late-game Y1380 throughput/tail latency (`3.46 s/s` / `p99 369/556 ms`) and RSS growth (`1,408 -> 2,893 MB`) — already tracked as Roadmap Priority 1 (§6).
+3. **Late-Game KD Drift, GDD Sync & Residual Cast Edge Cases:** Y1230→Y1400 KD drift curve (`3/10` runs outside `±10%`), GDD Nascent Soul target doc sync (`~50` vs legacy `~27`), `4/16,380` residual relationship edge hits (`2` dup same-spouse, `2` unexplained remarriage), and `2/10` watched-gap outliers (`36.75y`, `63.75y`).
+4. **Prose Parity & Template Variety:** Non-`ProseComposer` bilingual parity (`#38` `e245907`), Top-6 demotion coda (`#12` `e248386`), cross-biography 5-gram template reuse, and quoted `npc_event` titles.
+5. **Quiet-Seed Macro Headline Floor & Mortal Succession:** Quiet-seed macro headline floor (`seed23` `3` macro / `4` wars, `seed37` `2` macro / `9` wars vs `>= 8` target) and mortal-mode soak succession (`mortal_successions = 0`).
+6. **Minor UI / God Mode Copy & Chart Polish:** `"Không thể hoàn tác"` above Undo, `"Thiên Đạo veiled"`, `R-2` `"✓"` glyph, Population chart flat-line/overlap, unlabelled `"(160 y)"`, `"Top 6"` 5 rows, `p3-01` duplicate value display, and World/Incarnate/Ripples PNG coverage.
 
 ---
 
