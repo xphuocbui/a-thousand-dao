@@ -1597,9 +1597,29 @@ func tick_procedural_marriages(
 							prev_fi = fi
 							fi = next_fi
 							continue
+					if Ties.is_past_or_current_spouse(_db, mid, fid):
+						prev_fi = fi
+						fi = next_fi
+						continue
+					var same_s_mourning: bool = false
+					for mrec_chk in [m, _db.peek_record("people", fid)]:
+						var ll_m_v: Variant = (mrec_chk as Dictionary).get("life_ledger", null)
+						if ll_m_v is Array:
+							for raw_lme in ll_m_v as Array:
+								if raw_lme is Dictionary:
+									var lmk: String = str((raw_lme as Dictionary).get("kind", "")).strip_edges().to_lower()
+									if (lmk == "widowed" or lmk == "divorced") and int((raw_lme as Dictionary).get("y", -1)) == year and int((raw_lme as Dictionary).get("sn", -1)) == season:
+										same_s_mourning = true
+										break
+						if same_s_mourning:
+							break
+					if same_s_mourning:
+						prev_fi = fi
+						fi = next_fi
+						continue
 					var b: Dictionary = s_females[fi] as Dictionary
 					var res: Dictionary = Ties.add_pinned(_gd, _db, mid, fid, "dao_lu", abs_season, true)
-					if not bool(res.get("ok", false)):
+					if not bool(res.get("ok", false)) or bool(res.get("already_spouses", false)):
 						prev_fi = fi
 						fi = next_fi
 						continue

@@ -491,9 +491,26 @@ static func _milestone_next_wait_season(
 	return next_w
 
 
+## Ledger kinds guaranteed to register as canonical watched biography life-beats (excluding
+## `sect_join`, `sect_defect`, `great_war`, `sworn_bond`, `marriage`, `divorced` which may emit
+## uncounted `tie_formed`/`war_declared` events and otherwise mask >25y silence voids).
+const _QUIET_RESET_LEDGER_KINDS := {
+	"breakthrough": true,
+	"milestone_climax": true,
+	"arc_climax": true,
+	"relic_forged": true,
+	"forged_art": true,
+	"relic_claimed": true,
+	"lineage_founded": true,
+	"betrayal": true,
+	"sect_elder": true,
+	"widowed": true,
+}
+
 ## Returns seasons elapsed since a living Special Cast member's last permanent `life_ledger` beat
-## (0 for non-cast NPCs). Grounded strictly in `life_ledger` so pruned routine non-ledger spars
-## never mask a biography silence gap (`random_cast_bios_max_gap_years <= 25y`).
+## (0 for non-cast NPCs). Grounded strictly in canonical life-beat `life_ledger` entries so pruned
+## routine spars and uncounted `tie_formed`/`sect_join`/`great_war` rows never mask a biography
+## silence gap (`random_cast_bios_max_gap_years <= 25y`).
 static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
 	if not _is_special_cast_person(p):
 		return 0
@@ -503,6 +520,9 @@ static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
 		for raw_e in ll_v as Array:
 			if raw_e is Dictionary:
 				var ed: Dictionary = raw_e as Dictionary
+				var ek: String = str(ed.get("kind", ""))
+				if not _QUIET_RESET_LEDGER_KINDS.has(ek):
+					continue
 				var es: int = int(ed.get("y", 0)) * 4 + int(ed.get("sn", 0))
 				if es > last_s:
 					last_s = es
@@ -1550,9 +1570,22 @@ static func step_season(
 			if in_arc_l and quiet_sc_l >= 72:
 				want_rel = true
 			elif not in_arc_l and is_generic_solo:
-				rel_rng.seed = RngUtils.stable_hash("rel_lull_gate:" + lpid_r + ":" + str(season_abs))
-				var rel_prob: float = 0.85 if quiet_sc_l >= 56 else 0.72
-				want_rel = rel_rng.randf() < rel_prob
+				var mem_counts_l: Dictionary = _extract_person_mem_counts(lp)
+				var keep_for_distinct: bool = (
+					quiet_sc_l < 72
+					and (
+						(ck_rel == KIND_RUIN_PILGRIMAGE and not mem_counts_l.has("ruin_pilgrimage"))
+						or (
+							ck_rel == KIND_SECLUSION_TRIAL
+							and not mem_counts_l.has("seclusion_insight")
+							and not mem_counts_l.has("tribulation_scar")
+						)
+					)
+				)
+				if not keep_for_distinct:
+					rel_rng.seed = RngUtils.stable_hash("rel_lull_gate:" + lpid_r + ":" + str(season_abs))
+					var rel_prob: float = 0.85 if quiet_sc_l >= 56 else 0.72
+					want_rel = rel_rng.randf() < rel_prob
 			if want_rel:
 				var rel_res: Dictionary = _fire_relational_lull_beat(
 					db, lp, lpid_r, season_abs, year, s_idx, people_tbl, sects_tbl_rel, rel_rng, in_arc_l
@@ -2593,6 +2626,7 @@ static func _fire_relational_lull_beat(
 	elif comp_id == "coloc_bond":
 		# Strictly `"friend"` / `"reconcile"` — NEVER `"dao_lu"` or `"sworn"` so zero duplicate ties!
 		slots["outcome"] = "reconcile" if rel_kind == "sect_drama" else "friend"
+		slots["renewed_bond"] = true
 	else:
 		slots["kind"] = KIND_SECLUSION_TRIAL
 		slots["outcome"] = "prestige_gain"
@@ -2600,6 +2634,7 @@ static func _fire_relational_lull_beat(
 	var ev_data := {
 		"person_id": pid,
 		"rel_lull_kind": rel_kind,
+		"renewed_bond": true,
 		"prose": {
 			"comp_id": comp_id,
 			"slots": slots,
@@ -2646,6 +2681,21 @@ static func _fire_relational_lull_beat(
 			"detail": rel_kind,
 			"ev_id": eid,
 		})
+	# Record matching genuine memory (with `skip_ledger: true` since `milestone_climax` is already logged)
+	# so relational lull-breakers contribute real diversity without mislabeling unrelated kinds.
+	var rel_mem_kind: String = (
+		"duel_win"
+		if rel_kind == "rival_clash"
+		else ("prestige_gain" if rel_kind == "sect_drama" else "")
+	)
+	if rel_mem_kind != "":
+		var rel_mp: Dictionary = {"skip_ledger": true}
+		if partner_id != "" and partner_id != pid and people_tbl.has(partner_id):
+			rel_mp["other_id"] = partner_id
+			if partner_name != "":
+				rel_mp["other_name"] = partner_name
+				rel_mp["target"] = partner_name
+		_NpcMemories.record_memory(db, pid, rel_mem_kind, eid, "mem." + rel_mem_kind, rel_mp, year, s_idx)
 	return {"fired": true, "event_id": eid, "rel_kind": rel_kind, "partner_id": partner_id}
 
 
@@ -2846,16 +2896,16 @@ static func _pick_milestone_kind(
 		w = maxf(0.05, w)
 		if done_cnt >= 1:
 			var rep_dec: float = float(kd.get("repeat_decay", def_repeat_decay))
-			w *= rep_dec
+			w *= minf(rep_dec, 0.05) if needs_diversity_boost else rep_dec
 		elif needs_diversity_boost:
 			var mem_already_seen: bool = false
 			if has_mems:
 				if kid == KIND_SECLUSION_TRIAL:
 					mem_already_seen = mem_counts.has("seclusion_insight")
 				elif kid == KIND_ALCHEMY_GRAND_CONCOCTION:
-					mem_already_seen = mem_counts.has("alchemy_grand_concoction")
+					mem_already_seen = mem_counts.has("seclusion_insight")
 				elif kid == KIND_PILGRIMAGE_HOLY_PEAK:
-					mem_already_seen = mem_counts.has("pilgrimage_holy_peak")
+					mem_already_seen = mem_counts.has("seclusion_insight")
 				elif kid == KIND_FORGE_ART_OR_RELIC:
 					mem_already_seen = mem_counts.has("forged_art") or mem_counts.has("forged_relic")
 				elif kid == KIND_TAKE_PROTEGE:
@@ -2867,10 +2917,10 @@ static func _pick_milestone_kind(
 				elif kid == KIND_RUIN_PILGRIMAGE:
 					mem_already_seen = mem_counts.has("ruin_pilgrimage")
 				elif kid == KIND_AVENGE_FALLEN_KIN:
-					mem_already_seen = mem_counts.has("avenge_fallen_kin")
-			# Boost unseen memory-kind milestones (`x4.5`) without damping `seclusion_trial` cultivation progression.
+					mem_already_seen = mem_counts.has("duel_win") and mem_counts.has("duel_defeat")
+			# Boost unseen memory-kind milestones (`x6.0`) without damping `seclusion_trial` cultivation progression.
 			if not mem_already_seen:
-				w *= 4.5
+				w *= 6.0
 		elif quiet_sc_pick >= 56:
 			# Prioritize unseen milestone kinds during quiet-life triggers to lift distinct_kinds diversity.
 			w *= 2.0

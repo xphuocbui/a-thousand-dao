@@ -76,8 +76,11 @@ const _EXPIRED_NON_NEWS_TICK_EVENT_TYPES := {
 	"tick_npc_marriage": true,
 	"tick_item_decay": true,
 }
-const _DEAD_CAST_RETAIN_YEARS := 30
-const _DEAD_CAST_MAX_MEMORIES := 16
+const _DEAD_CAST_RETAIN_YEARS := 20
+const _DEAD_CAST_MAX_MEMORIES := 8
+const _EXPIRED_FOLLOWUP_GRACE_SEASONS := 40
+const _EXPIRED_PACING_KEEP_SEASONS := 200
+const _EXPIRED_SEASON_COUNTS_KEEP := 8
 const _OBSERVER_ARCHIVED_EVENTS_CAP := 256
 const _LIVING_NPC_UNEQUIPPED_CAP := 1
 const _LIVING_CAST_UNEQUIPPED_CAP := 3
@@ -164,6 +167,9 @@ const _DEAD_CAST_STRIP_KEYS: PackedStringArray = [
 	"tam_ma",
 	"lifespan_bonus",
 	"home_id",
+	"secret",
+	"secrets",
+	"wants",
 ]
 const _EVENT_ACTOR_DATA_KEYS: PackedStringArray = [
 	"actor_id",
@@ -340,6 +346,7 @@ static func _is_event_chronicle_or_bio(ev: Dictionary, player_id: String) -> boo
 		_FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type)
 		or _EXPIRING_NEWS_EVENT_TYPES.has(ev_type)
 		or _EXPIRED_NON_NEWS_TICK_EVENT_TYPES.has(ev_type)
+		or _is_expiring_rel_lull_cast_life(ev_type, data)
 	):
 		if (
 			_is_truthy(data.get("chronicle", false))
@@ -943,7 +950,10 @@ static func compact_dead_cast_records(
 	var prot_d: Dictionary = prot_v as Dictionary if prot_v is Dictionary else {}
 	var pt_v: Variant = s11_ctx.get("past_ties", null)
 	var pt_a: Array = pt_v as Array if pt_v is Array else []
-	var exempt_ids: Dictionary = _get_s11_protected_entities(db, player_id, tick_met_d, pt_a, prot_d, s11_ctx)
+	# Do NOT exempt dead records from *slim* compaction solely for appearing in `w_world_ledgers`:
+	# `compact_dead_cast_records` preserves header, cast_key, lineage, forged relic name, life_ledger,
+	# and recent memories while stripping only dead combat/AI blobs (`tree_nodes`, `techniques`, `agent`).
+	var exempt_ids: Dictionary = _collect_protected_entities(db, player_id, tick_met_d, pt_a, prot_d, false)
 	var dead_player_exempt: Dictionary = {}
 	for pl_id in db.dead_players_view():
 		var spl: String = str(pl_id)
@@ -1134,6 +1144,9 @@ static func is_event_past_retention_and_unprotected_header(
 	elif _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
 		if ev_year >= agency_cutoff_year:
 			return false
+	elif _is_expiring_rel_lull_cast_life(ev_type, data):
+		if keep_years <= 0 or ev_year >= cutoff_year:
+			return false
 	else:
 		if keep_years <= 0 or ev_year >= cutoff_year:
 			return false
@@ -1141,6 +1154,8 @@ static func is_event_past_retention_and_unprotected_header(
 	var is_immortal_news: bool = _is_truthy(news_v)
 	if is_immortal_news:
 		if ev_type == "tie_end":
+			if bool(data.get("has_pin", false)) and str(data.get("tie_kind", "")) == "dao_lu":
+				return false
 			if keep_years > 0 and ev_year < cutoff_year:
 				is_immortal_news = false
 			elif news_v is String:
@@ -1201,6 +1216,7 @@ static func _is_event_exempt_without_watch(
 		_FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type)
 		or _EXPIRING_NEWS_EVENT_TYPES.has(ev_type)
 		or _EXPIRED_NON_NEWS_TICK_EVENT_TYPES.has(ev_type)
+		or _is_expiring_rel_lull_cast_life(ev_type, data)
 	):
 		var arc_id_v: Variant = data.get("arc_id", "")
 		var arc_id_s: String = arc_id_v as String if arc_id_v is String else str(arc_id_v)
@@ -1452,6 +1468,15 @@ static func prune_old_events(
 				if ev_year >= agency_cutoff_year:
 					continue
 				is_fast_ag = true
+			elif ev_type == "cast_life":
+				if keep_years <= 0 or ev_year >= cutoff_year:
+					continue
+				data_v = ev.get("data", null)
+				if typeof(data_v) == TYPE_DICTIONARY:
+					data = data_v as Dictionary
+				if not _is_expiring_rel_lull_cast_life(ev_type, data):
+					continue
+				is_fast_ag = true
 			else:
 				if keep_years <= 0 or ev_year >= cutoff_year or _PROTECTED_EVENT_TYPES.has(ev_type) or ev_type == "chronicle" or ev_type == "hidden" or ev_type == "divine_intervention":
 					continue
@@ -1464,6 +1489,8 @@ static func prune_old_events(
 				var is_immortal_news: bool = _is_truthy(news_v)
 				if is_immortal_news:
 					if ev_type == "tie_end":
+						if bool(data.get("has_pin", false)) and str(data.get("tie_kind", "")) == "dao_lu":
+							continue
 						if keep_years > 0 and ev_year < cutoff_year:
 							is_immortal_news = false
 						elif typeof(news_v) == TYPE_STRING:
@@ -1594,10 +1621,29 @@ const _PROTECTED_EVENT_TYPES := {
 }
 
 
+static func _is_expiring_rel_lull_cast_life(ev_type: String, data: Dictionary) -> bool:
+	if ev_type != "cast_life" or data.is_empty():
+		return false
+	if not _is_truthy(data.get("rel_lull_kind", "")):
+		return false
+	return not (
+		_is_truthy(data.get("tier", null))
+		or _is_truthy(data.get("authored", false))
+		or _is_truthy(data.get("scripted", false))
+		or _is_truthy(data.get("chronicle", false))
+		or _is_truthy(data.get("secret", false))
+		or _is_truthy(data.get("divine", false))
+		or _is_truthy(data.get("id", null))
+		or _is_truthy(data.get("milestone", false))
+		or _is_truthy(data.get("milestone_id", null))
+		or _is_truthy(data.get("fact", false))
+	)
+
+
 static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_id: String) -> bool:
 	var ev_type_v: Variant = ev.get("type", "")
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-	if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
+	if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type) or _is_expiring_rel_lull_cast_life(ev_type, data):
 		if (
 			_is_truthy(data.get("chronicle", false))
 			or _is_truthy(data.get("secret", false))
@@ -1729,7 +1775,12 @@ static func _mark_cause_event(out: Dictionary, node: Variant) -> void:
 
 
 static func _collect_protected_entities(
-	db: WorldDB, player_id: String, tick_met_set: Dictionary, past_ties: Array, protected_person_ids: Dictionary
+	db: WorldDB,
+	player_id: String,
+	tick_met_set: Dictionary,
+	past_ties: Array,
+	protected_person_ids: Dictionary,
+	include_world_ledgers: bool = true
 ) -> Dictionary:
 	var out: Dictionary = {}
 	if player_id != "":
@@ -1788,8 +1839,178 @@ static func _collect_protected_entities(
 		var sc_id: String = str((raw_fl as Dictionary).get("scope_id", ""))
 		if sc_id != "" and sc_id != "world":
 			out[sc_id] = true
-	_collect_world_ledger_person_ids(db, out)
+	if include_world_ledgers:
+		_collect_world_ledger_person_ids(db, out)
 	return out
+
+
+## S11 Spring-only cleanup for expired/dead-root `event_followups`, stale `event_meta["pacing"]`
+## entries, expired/dead-NPC `event_flags`, and dead-NPC `standing` rows (`ADR-0002` watchlist-invariant).
+static func prune_expired_event_state(db: WorldDB, abs_season: int, player_id: String = "") -> int:
+	if db == null or abs_season < 0:
+		return 0
+	var people_tbl: Dictionary = db.table_view("people")
+	var eff_player: String = player_id if player_id != "" else db.player_id()
+	var protected_pids: Dictionary = {}
+	if eff_player != "":
+		protected_pids[eff_player] = true
+	for pl_id in db.dead_players_view():
+		var spl: String = str(pl_id)
+		if spl != "":
+			protected_pids[spl] = true
+	var pruned_total: int = 0
+
+	# 1. Expired / dead-root NPC follow-ups (skip live player & prior-player roots).
+	var fu_tbl: Dictionary = db.table_view("event_followups")
+	if not fu_tbl.is_empty():
+		var fu_drop: Array[String] = []
+		for raw_fid in fu_tbl:
+			var rec_v: Variant = fu_tbl[raw_fid]
+			if not (rec_v is Dictionary):
+				continue
+			var fu: Dictionary = rec_v as Dictionary
+			var root_id: String = str(fu.get("root_id", "")).strip_edges()
+			if root_id != "" and protected_pids.has(root_id):
+				continue
+			var dead_root: bool = false
+			if root_id != "":
+				var rp_v: Variant = people_tbl.get(root_id, null)
+				if not (rp_v is Dictionary):
+					dead_root = db.table_of(root_id) == "people"
+				else:
+					var rp: Dictionary = rp_v as Dictionary
+					dead_root = (
+						rp.get("alive") != true
+						and not bool(rp.get("is_player", false))
+						and not bool(rp.get("prior_player", false))
+						and not bool(rp.get("prior_life", false))
+					)
+			var due_s: int = int(fu.get("due_season", -1))
+			var overdue: bool = due_s >= 0 and abs_season > due_s + _EXPIRED_FOLLOWUP_GRACE_SEASONS
+			if dead_root or overdue:
+				fu_drop.append(str(raw_fid))
+		for fid in fu_drop:
+			db.remove("event_followups", fid)
+		pruned_total += fu_drop.size()
+
+	# 2. Dead-NPC / stale `event_meta["pacing"]` entries.
+	var pacing_v: Variant = db.table_view("event_meta").get("pacing", null)
+	if pacing_v is Dictionary:
+		var pacing: Dictionary = pacing_v as Dictionary
+		var pacing_dirty: bool = false
+		var lf_v: Variant = pacing.get("last_fired", null)
+		if lf_v is Dictionary:
+			var lf: Dictionary = lf_v as Dictionary
+			var lf_drop: Array = []
+			for raw_k in lf:
+				var ks: String = raw_k as String if raw_k is String else str(raw_k)
+				var bar_i: int = ks.find("|")
+				var pp: String = ks.substr(0, bar_i) if bar_i > 0 else ""
+				if pp != "" and protected_pids.has(pp):
+					continue
+				var last_s: int = int(lf[raw_k])
+				var stale_age: bool = abs_season - last_s > _EXPIRED_PACING_KEEP_SEASONS
+				var dead_pref: bool = false
+				if not stale_age and pp != "" and db.table_of(pp) == "people":
+					var pv: Variant = people_tbl.get(pp, null)
+					dead_pref = not (pv is Dictionary) or (pv as Dictionary).get("alive") != true
+				if stale_age or dead_pref:
+					lf_drop.append(raw_k)
+			if not lf_drop.is_empty():
+				for dk in lf_drop:
+					lf.erase(dk)
+				pruned_total += lf_drop.size()
+				pacing_dirty = true
+		var fl_v: Variant = pacing.get("fired_life", null)
+		if fl_v is Dictionary:
+			var fl: Dictionary = fl_v as Dictionary
+			var fl_drop: Array = []
+			for raw_k in fl:
+				var ks2: String = raw_k as String if raw_k is String else str(raw_k)
+				var bar_i2: int = ks2.find("|")
+				if bar_i2 > 0:
+					var pp2: String = ks2.substr(0, bar_i2)
+					if not protected_pids.has(pp2) and db.table_of(pp2) == "people":
+						var pv2: Variant = people_tbl.get(pp2, null)
+						if not (pv2 is Dictionary) or (pv2 as Dictionary).get("alive") != true:
+							fl_drop.append(raw_k)
+			if not fl_drop.is_empty():
+				for dk2 in fl_drop:
+					fl.erase(dk2)
+				pruned_total += fl_drop.size()
+				pacing_dirty = true
+		var sc_v: Variant = pacing.get("season_counts", null)
+		if sc_v is Dictionary:
+			var sc: Dictionary = sc_v as Dictionary
+			var sc_drop: Array = []
+			for raw_sk in sc:
+				var sk_s: String = str(raw_sk)
+				if sk_s.is_valid_int() and int(sk_s) < abs_season - _EXPIRED_SEASON_COUNTS_KEEP:
+					sc_drop.append(raw_sk)
+			if not sc_drop.is_empty():
+				for sk_d in sc_drop:
+					sc.erase(sk_d)
+				pruned_total += sc_drop.size()
+				pacing_dirty = true
+		if pacing_dirty:
+			db.put("event_meta", pacing)
+
+	# 3. Expired `event_flags` and dead-NPC-scoped flags.
+	var flags_tbl: Dictionary = db.table_view("event_flags")
+	if not flags_tbl.is_empty():
+		var fl_rm: Array[String] = []
+		for raw_flid in flags_tbl:
+			var fv: Variant = flags_tbl[raw_flid]
+			if not (fv is Dictionary):
+				continue
+			var fd: Dictionary = fv as Dictionary
+			var exp_s: int = int(fd.get("expires_season", -1))
+			var expired: bool = str(fd.get("kind", "")) == "flag" and exp_s >= 0 and abs_season >= exp_s
+			var dead_sc: bool = false
+			if not expired:
+				var sc_id: String = str(fd.get("scope_id", "")).strip_edges()
+				if sc_id != "" and sc_id != "world" and not protected_pids.has(sc_id) and db.table_of(sc_id) == "people":
+					var spv: Variant = people_tbl.get(sc_id, null)
+					if not (spv is Dictionary):
+						dead_sc = true
+					else:
+						var spd: Dictionary = spv as Dictionary
+						dead_sc = (
+							spd.get("alive") != true
+							and not bool(spd.get("is_player", false))
+							and not bool(spd.get("prior_player", false))
+							and not bool(spd.get("prior_life", false))
+							and not bool(spd.get("divine_touched", false))
+						)
+			if expired or dead_sc:
+				fl_rm.append(str(raw_flid))
+		for flid in fl_rm:
+			db.remove("event_flags", flid)
+		pruned_total += fl_rm.size()
+
+	# 4. Dead-NPC `standing` rows (skip player / prior-player).
+	var st_tbl: Dictionary = db.table_view("standing")
+	if not st_tbl.is_empty():
+		var st_rm: Array[String] = []
+		for raw_stid in st_tbl:
+			var sv: Variant = st_tbl[raw_stid]
+			if not (sv is Dictionary):
+				continue
+			var pid_s: String = str((sv as Dictionary).get("person", "")).strip_edges()
+			if pid_s == "" or protected_pids.has(pid_s):
+				continue
+			var ppv: Variant = people_tbl.get(pid_s, null)
+			if not (ppv is Dictionary) or (
+				(ppv as Dictionary).get("alive") != true
+				and not bool((ppv as Dictionary).get("is_player", false))
+				and not bool((ppv as Dictionary).get("prior_player", false))
+				and not bool((ppv as Dictionary).get("prior_life", false))
+			):
+				st_rm.append(str(raw_stid))
+		for stid in st_rm:
+			db.remove("standing", stid)
+		pruned_total += st_rm.size()
+	return pruned_total
 
 
 const _LEDGER_PERSON_SCALAR_KEY_SET := {

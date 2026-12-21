@@ -1471,6 +1471,24 @@ static func _apply_v2_coloc_postpass(
 				"realm": int(pa.get("realm_index", 0)),
 				"outcome": soft_bond_outcome,
 			}
+			var existing_tie_b: Dictionary = db.tie_between(pid_a, pid_b) if db != null else {}
+			var is_known_pair_b: bool = bool(data.get("renewed_bond", false)) or not existing_tie_b.is_empty()
+			if not is_known_pair_b:
+				is_known_pair_b = _pair_has_prior_history(pa, pid_b) or _pair_has_prior_history(pb, pid_a)
+			if is_known_pair_b:
+				sb_slots["renewed_bond"] = true
+			if not existing_tie_b.is_empty():
+				var epin_v: Variant = existing_tie_b.get("pin", null)
+				if epin_v is Dictionary:
+					var epin: Dictionary = epin_v as Dictionary
+					if epin.has("dao_lu"):
+						sb_slots["existing_bond"] = "dao_lu"
+					elif epin.has("ket_nghia"):
+						sb_slots["existing_bond"] = "ket_nghia"
+					elif epin.has("su_do"):
+						sb_slots["existing_bond"] = "su_do"
+					elif epin.has("kin"):
+						sb_slots["existing_bond"] = "kin"
 			if place_id != "":
 				sb_slots["place_id"] = place_id
 			var pas_sid: String = str(pa.get("sect_id", ""))
@@ -3016,6 +3034,31 @@ static func _resolve_bond_encounter(
 
 		# Routine soft friendship tie gated strictly to Tier-0/1 or notable-vs-notable pairs (`CL-P1-3`),
 		# omitting `cause.event` so S11 does not pin routine `npc_agency` events past 10 years.
+		var is_renewed_fr: bool = (
+			has_dl
+			or has_kn
+			or has_sd
+			or has_fd
+			or pair_flags > 0
+			or not db.tie_between(pid_a, pid_b).is_empty()
+			or _pair_has_prior_history(pa, pid_b)
+			or _pair_has_prior_history(pb, pid_a)
+		)
+		var fr_data: Dictionary = {
+			"a": pid_a,
+			"b": pid_b,
+			"place": place_id,
+			"kind": "coloc_bond",
+			"hook_kind": hook_kind,
+			"text_key": "history.coloc_bond",
+			"text_params": {
+				"a": name_a,
+				"b": name_b,
+				"place": place_name,
+			},
+		}
+		if is_renewed_fr:
+			fr_data["renewed_bond"] = true
 		var eid_fr: String = db.log_event_owned(
 			year,
 			season,
@@ -3024,19 +3067,7 @@ static func _resolve_bond_encounter(
 			[pid_a, pid_b],
 			[place_id],
 			[],
-			{
-				"a": pid_a,
-				"b": pid_b,
-				"place": place_id,
-				"kind": "coloc_bond",
-				"hook_kind": hook_kind,
-				"text_key": "history.coloc_bond",
-				"text_params": {
-					"a": name_a,
-					"b": name_b,
-					"place": place_name,
-				},
-			}
+			fr_data
 		)
 		var can_soft_bond: bool = (
 			_agent_tier_fast(pa) < 2
@@ -3060,6 +3091,27 @@ static func _resolve_bond_encounter(
 		eids.append(eid_fr)
 		return {"tie_formed": formed, "event_ids": eids}
 
+	var is_renewed_rt: bool = (
+		pair_flags > 0
+		or not db.tie_between(pid_a, pid_b).is_empty()
+		or _pair_has_prior_history(pa, pid_b)
+		or _pair_has_prior_history(pb, pid_a)
+	)
+	var rt_data: Dictionary = {
+		"a": pid_a,
+		"b": pid_b,
+		"place": place_id,
+		"kind": "coloc_bond",
+		"hook_kind": hook_kind,
+		"text_key": "history.coloc_bond",
+		"text_params": {
+			"a": name_a,
+			"b": name_b,
+			"place": place_name,
+		},
+	}
+	if is_renewed_rt:
+		rt_data["renewed_bond"] = true
 	var eid_routine: String = db.log_event_owned(
 		year,
 		season,
@@ -3068,19 +3120,7 @@ static func _resolve_bond_encounter(
 		[pid_a, pid_b],
 		[place_id],
 		[],
-		{
-			"a": pid_a,
-			"b": pid_b,
-			"place": place_id,
-			"kind": "coloc_bond",
-			"hook_kind": hook_kind,
-			"text_key": "history.coloc_bond",
-			"text_params": {
-				"a": name_a,
-				"b": name_b,
-				"place": place_name,
-			},
-		}
+		rt_data
 	)
 	eids.append(eid_routine)
 	return {"tie_formed": false, "event_ids": eids}
@@ -3521,6 +3561,24 @@ static func betrayal_trait_weight(p: Dictionary, is_provoked: bool) -> float:
 	if has_loyal:
 		return 0.20 if is_provoked else 0.0
 	return clampf(mult, 0.0, 3.0)
+
+
+static func _pair_has_prior_history(rec: Dictionary, other_id: String) -> bool:
+	if rec.is_empty() or other_id == "":
+		return false
+	var ll_v: Variant = rec.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if raw_e is Dictionary and str((raw_e as Dictionary).get("other_id", "")).strip_edges() == other_id:
+				return true
+	var mems_v: Variant = rec.get("memories", null)
+	if mems_v is Array:
+		for raw_m in mems_v as Array:
+			if raw_m is Dictionary:
+				var mp_v: Variant = (raw_m as Dictionary).get("params", null)
+				if mp_v is Dictionary and _NpcMemories._memory_counterpart_key(mp_v as Dictionary) == other_id:
+					return true
+	return false
 
 
 static func _has_positive_trust_tie(db: WorldDB, pid_a: String, pid_b: String) -> bool:

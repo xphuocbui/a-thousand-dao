@@ -1079,7 +1079,7 @@ static func extract_surname(full_name: String) -> String:
 
 
 ## Formats a `su_mon` lineage display name with a locale-appropriate suffix:
-## `"en"` -> `"{founder_name} Dao Lineage"` (never `"Nhất Mạch"`),
+## `"en"` -> `"{founder_name} Inheritance"` (never `"Nhất Mạch"`),
 ## `"vi"` -> `"{founder_name} Nhất Mạch"`.
 static func format_su_mon_name(founder_name: String, locale: String = "vi") -> String:
 	var clean: String = founder_name.strip_edges()
@@ -1098,7 +1098,7 @@ static func format_su_mon_name(founder_name: String, locale: String = "vi") -> S
 		for en_suf in ["dao lineage", "lineage", "school", "teaching line", "inheritance"]:
 			if low.ends_with(en_suf):
 				return clean
-		return "%s Dao Lineage" % clean
+		return "%s Inheritance" % clean
 	for suf in _SU_MON_SUFFIXES_LOWER:
 		if low.ends_with(suf):
 			return clean

@@ -1351,9 +1351,12 @@ static func _apply_royal_marriages(
 		if sid_b == "" and pid_b != "":
 			sid_b = str(db.peek_record("people", pid_b).get("sect_id", "")).strip_edges()
 
-		if _is_royal_marriage_pair_eligible(db, gd, cast_by_key, entry, player_id, abs_season, claim_ref):
+		if (
+			_is_royal_marriage_pair_eligible(db, gd, cast_by_key, entry, player_id, abs_season, claim_ref)
+			and not Ties.is_past_or_current_spouse(db, pid_a, pid_b)
+		):
 			var pin_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
-			if bool(pin_res.get("ok", false)):
+			if bool(pin_res.get("ok", false)) and not bool(pin_res.get("already_spouses", false)):
 				_mark_pair_married(db, pid_a, pid_b)
 				marriages += 1
 

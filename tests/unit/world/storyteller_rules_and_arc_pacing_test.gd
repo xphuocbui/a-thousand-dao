@@ -140,21 +140,21 @@ func test_storyteller_presets_from_observer_mode_json() -> void:
 
 	assert_near(float(p_std["mortality_mult"]), 1.0, 1e-6, "standard mortality == 1.0")
 	assert_near(float(p_peace["mortality_mult"]), 0.7, 1e-6, "peaceful_dao mortality == 0.7")
-	assert_near(float(p_peace["war_mult"]), 0.6, 1e-6, "peaceful_dao war == 0.6")
-	assert_near(float(p_peace["crisis_freq_mult"]), 0.6, 1e-6, "peaceful_dao crisis == 0.6")
+	assert_near(float(p_peace["war_mult"]), 0.5, 1e-6, "peaceful_dao war == 0.5")
+	assert_near(float(p_peace["crisis_freq_mult"]), 0.5, 1e-6, "peaceful_dao crisis == 0.5")
 	assert_near(float(p_peace["breakthrough_mult"]), 1.15, 1e-6, "peaceful_dao breakthrough == 1.15")
 	assert_near(float(p_peace["qi_mult"]), 1.15, 1e-6, "peaceful_dao qi == 1.15")
 	assert_near(float(p_peace["arc_tempo_mult"]), 0.85, 1e-6, "peaceful_dao arc_tempo == 0.85")
 
 	assert_near(float(p_turb["mortality_mult"]), 1.25, 1e-6, "turbulent_jianghu mortality == 1.25")
-	assert_near(float(p_turb["war_mult"]), 1.4, 1e-6, "turbulent_jianghu war == 1.4")
+	assert_near(float(p_turb["war_mult"]), 1.45, 1e-6, "turbulent_jianghu war == 1.45")
 	assert_near(float(p_turb["arc_tempo_mult"]), 1.5, 1e-6, "turbulent_jianghu arc_tempo == 1.5")
-	assert_near(float(p_turb["crisis_freq_mult"]), 1.4, 1e-6, "turbulent_jianghu crisis == 1.4")
+	assert_near(float(p_turb["crisis_freq_mult"]), 1.45, 1e-6, "turbulent_jianghu crisis == 1.45")
 
 	assert_near(float(p_cat["mortality_mult"]), 1.75, 1e-6, "cataclysmic_chaos mortality == 1.75")
-	assert_near(float(p_cat["war_mult"]), 1.9, 1e-6, "cataclysmic_chaos war == 1.9")
+	assert_near(float(p_cat["war_mult"]), 2.0, 1e-6, "cataclysmic_chaos war == 2.0")
 	assert_near(float(p_cat["arc_tempo_mult"]), 2.2, 1e-6, "cataclysmic_chaos arc_tempo == 2.2")
-	assert_near(float(p_cat["crisis_freq_mult"]), 2.2, 1e-6, "cataclysmic_chaos crisis == 2.2")
+	assert_near(float(p_cat["crisis_freq_mult"]), 2.4, 1e-6, "cataclysmic_chaos crisis == 2.4")
 	assert_near(float(p_cat["breakthrough_mult"]), 1.35, 1e-6, "cataclysmic_chaos breakthrough == 1.35")
 	assert_near(float(p_cat["qi_mult"]), 1.3, 1e-6, "cataclysmic_chaos qi == 1.3")
 
@@ -197,7 +197,7 @@ func test_legacy_save_defaults_and_ensure_default() -> void:
 	StorytellerRules.apply_rules(legacy_db, {"preset": "peaceful_dao"}, gd)
 	var after_reensure: Dictionary = StorytellerRules.ensure_default(legacy_db, gd)
 	assert_eq(str(after_reensure["preset"]), "peaceful_dao", "ensure_default preserves existing custom preset")
-	assert_near(float(after_reensure["war_mult"]), 0.6, 1e-6, "ensure_default preserves existing war_mult")
+	assert_near(float(after_reensure["war_mult"]), 0.5, 1e-6, "ensure_default preserves existing war_mult")
 
 
 func test_npc_agency_json_v2_pacing_and_milestone_knobs() -> void:

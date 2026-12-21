@@ -2535,50 +2535,100 @@ func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
 		var ev_sn: int = _sim_abs_season % 4
 		var pl_id: String = _str_field(rec, "location_id").strip_edges()
 		if prev_sid != cur_sid:
-			var l_kind: String = "sect_join" if cur_sid != "" else "sect_defect"
-			var l_sid: String = cur_sid if cur_sid != "" else prev_sid
-			var l_det: String = (
-				("transfer:%s->%s" % [prev_sid, cur_sid])
-				if (prev_sid != "" and cur_sid != "")
-				else ("sect_joined" if cur_sid != "" else "sect_released")
-			)
-			NpcMemories.append_life_ledger_on_record(rec, {
-				"y": ev_y,
-				"sn": ev_sn,
-				"kind": l_kind,
-				"other_id": "",
-				"other_name": "",
-				"place_id": pl_id,
-				"sect_id": l_sid,
-				"item_name": "",
-				"detail": l_det,
-				"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
-			})
-		elif cur_srk != prev_srk and cur_srk in ["truong_lao", "tong_chu", "mon_chu"] and cur_sid != "":
-			var dup_elder: bool = false
-			var ll_v: Variant = rec.get("life_ledger", null)
-			if ll_v is Array:
-				for raw_le in ll_v as Array:
-					if raw_le is Dictionary:
-						var ld: Dictionary = raw_le as Dictionary
-						if str(ld.get("kind", "")) == "sect_elder" and int(ld.get("y", -1)) == ev_y and int(ld.get("sn", -1)) == ev_sn:
-							dup_elder = true
-							break
-			if not dup_elder:
+			if prev_sid != "" and cur_sid != "":
 				NpcMemories.append_life_ledger_on_record(rec, {
 					"y": ev_y,
 					"sn": ev_sn,
-					"kind": "sect_elder",
+					"kind": "sect_defect",
+					"other_id": "",
+					"other_name": "",
+					"place_id": pl_id,
+					"sect_id": prev_sid,
+					"item_name": "",
+					"detail": "transfer:%s->%s" % [prev_sid, cur_sid],
+					"ev_id": "xfer_out:%s:%d:%s" % [rid, _sim_abs_season, prev_sid],
+				})
+				NpcMemories.append_life_ledger_on_record(rec, {
+					"y": ev_y,
+					"sn": ev_sn,
+					"kind": "sect_join",
 					"other_id": "",
 					"other_name": "",
 					"place_id": pl_id,
 					"sect_id": cur_sid,
 					"item_name": "",
-					"detail": "promoted:" + cur_srk,
-					"ev_id": "rank:%s:%d:%s" % [rid, _sim_abs_season, cur_srk],
+					"detail": "transfer:%s->%s" % [prev_sid, cur_sid],
+					"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
+				})
+			else:
+				var l_kind: String = "sect_join" if cur_sid != "" else "sect_defect"
+				var l_sid: String = cur_sid if cur_sid != "" else prev_sid
+				var l_det: String = "sect_joined" if cur_sid != "" else "sect_released"
+				NpcMemories.append_life_ledger_on_record(rec, {
+					"y": ev_y,
+					"sn": ev_sn,
+					"kind": l_kind,
+					"other_id": "",
+					"other_name": "",
+					"place_id": pl_id,
+					"sect_id": l_sid,
+					"item_name": "",
+					"detail": l_det,
+					"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
+				})
+		elif cur_srk != prev_srk and cur_sid != "":
+			var prev_tier: int = _cast_sect_rank_tier(prev_srk)
+			var cur_tier: int = _cast_sect_rank_tier(cur_srk)
+			if cur_srk in ["truong_lao", "tong_chu", "mon_chu"] and cur_tier >= prev_tier:
+				var dup_elder: bool = false
+				var ll_v: Variant = rec.get("life_ledger", null)
+				if ll_v is Array:
+					for raw_le in ll_v as Array:
+						if raw_le is Dictionary:
+							var ld: Dictionary = raw_le as Dictionary
+							if str(ld.get("kind", "")) == "sect_elder" and int(ld.get("y", -1)) == ev_y and int(ld.get("sn", -1)) == ev_sn:
+								dup_elder = true
+								break
+				if not dup_elder:
+					NpcMemories.append_life_ledger_on_record(rec, {
+						"y": ev_y,
+						"sn": ev_sn,
+						"kind": "sect_elder",
+						"other_id": "",
+						"other_name": "",
+						"place_id": pl_id,
+						"sect_id": cur_sid,
+						"item_name": "",
+						"detail": "promoted:" + cur_srk,
+						"ev_id": "rank:%s:%d:%s" % [rid, _sim_abs_season, cur_srk],
+					})
+			elif prev_tier >= 2 and cur_tier < prev_tier:
+				NpcMemories.append_life_ledger_on_record(rec, {
+					"y": ev_y,
+					"sn": ev_sn,
+					"kind": "sect_defect",
+					"other_id": "",
+					"other_name": "",
+					"place_id": pl_id,
+					"sect_id": cur_sid,
+					"item_name": "",
+					"detail": "demoted:%s->%s" % [prev_srk, cur_srk],
+					"ev_id": "demote:%s:%d:%s" % [rid, _sim_abs_season, cur_srk],
 				})
 	rec["last_sect_id"] = cur_sid
 	rec["last_sect_rank"] = cur_srk
+
+
+static func _cast_sect_rank_tier(rk: String) -> int:
+	match rk:
+		"mon_chu", "tong_chu":
+			return 3
+		"truong_lao":
+			return 2
+		"chan_truyen", "chap_su":
+			return 1
+		_:
+			return 0
 
 
 ## Replaces a record (same id). Fails closed if the table is unknown or record lacks a non-empty id.

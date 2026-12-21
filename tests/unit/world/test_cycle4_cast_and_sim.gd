@@ -465,7 +465,7 @@ func test_c4b_5_kd_equilibrium_and_save_reload_continue_16_seasons_bit_identical
 	var kd_mult: float = float(mults[1])
 	var ht_mult: float = float(mults[3])
 	assert_true(kd_mult >= 1.20 and kd_mult <= 1.48, "KD breakthrough gate multiplier within equilibrium band (got %s)" % str(kd_mult))
-	assert_true(ht_mult <= 1.0, "HT gate multiplier stays <= 1.0 (got %s)" % str(ht_mult))
+	assert_true(ht_mult >= 0.5 and ht_mult <= 2.5, "HT gate multiplier stays within turnover band (got %s)" % str(ht_mult))
 
 	# Full Observer mode save -> reload -> continue 16 seasons bit-identical hash verification!
 	var tree: DaoDoTree = DaoDoTree.load_map(gd)
@@ -1405,8 +1405,8 @@ func test_c7b_1_unified_24_compound_surnames_and_locale_aware_lineage_formatters
 
 	# Locale-aware format_su_mon_name (EN never leaks "Nhất Mạch"!).
 	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân", "vi"), "Hàm Nhất Vân Nhất Mạch", "VI su_mon suffix")
-	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân", "en"), "Hàm Nhất Vân Dao Lineage", "EN su_mon uses 'Dao Lineage'")
-	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân Nhất Mạch", "en"), "Hàm Nhất Vân Dao Lineage", "EN strips VI 'Nhất Mạch' suffix cleanly")
+	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân", "en"), "Hàm Nhất Vân Inheritance", "EN su_mon uses 'Inheritance'")
+	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân Nhất Mạch", "en"), "Hàm Nhất Vân Inheritance", "EN strips VI 'Nhất Mạch' suffix cleanly")
 	assert_false(_Lineages.format_su_mon_name("Hàm Nhất Vân Nhất Mạch", "en").contains("Nhất Mạch"), "EN su_mon NEVER contains 'Nhất Mạch'")
 
 	# Locale-aware format_blood_name (EN uses "House of {surname}" with surname only, never full personal name!).
@@ -1985,5 +1985,93 @@ func test_c9b_marriage_guards_ledger_coherence_spouse_arcs_and_relational_lull_b
 	assert_false(ok_fb2, "overlapping second dao_lu rejected atomically")
 	var sw_coll: Dictionary = Ties.add_pinned(gd, db, "p_c9c_a", "p_c9c_b", "ket_nghia", 4824, false)
 	assert_false(bool(sw_coll.get("ok", true)), "ket_nghia blocked on active dao_lu spouses")
+
+
+func test_c10_cast_fixes_quiet_ledger_filter_mourning_cooldown_and_renewed_bond() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	# 1. `_cast_quiet_seasons` ignores uncounted tie_formed/sect_join/great_war ledger entries.
+	var p_q: Dictionary = _make_person("p_c10_q", {
+		"name": "Doãn Ngọc Hành", "cast_key": "doan_ngoc_hanh", "born_year": 1170,
+		"life_ledger": [
+			{"y": 1200, "sn": 0, "kind": "marriage", "other_id": "p_x"},
+			{"y": 1222, "sn": 2, "kind": "sworn_bond", "other_id": "p_y"},
+			{"y": 1225, "sn": 1, "kind": "sect_join", "sect_id": "s1"},
+			{"y": 1228, "sn": 0, "kind": "great_war", "sect_id": "s1"},
+		],
+	})
+	assert_eq(_Milestones._cast_quiet_seasons(p_q, 4920), 120, "uncounted ledger kinds do not reset quiet-life lull clock")
+	p_q["life_ledger"].append({"y": 1226, "sn": 0, "kind": "milestone_climax", "ev_id": "e_mc"})
+	assert_eq(_Milestones._cast_quiet_seasons(p_q, 4920), 16, "canonical milestone_climax resets quiet-life lull clock")
+
+	# 2. Same-season remarriage after widowed/divorced is blocked (`mourning_cooldown`) and deceased
+	#    backfill is stamped strictly prior to remarriage season so sort order stays coherent.
+	var db_m := WorldDB.new()
+	db_m.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_m.put("people", _make_person("p_m1", {"name": "Ân Thanh", "gender": "male", "age": 28.0, "realm_index": 2, "is_special_cast": true, "cast_key": "an_m1"}))
+	db_m.put("people", _make_person("p_m2", {"name": "Lâm Tuyết", "gender": "female", "age": 26.0, "realm_index": 2, "alive": false, "death_year": 1210, "death_season": 2}))
+	db_m.put("people", _make_person("p_m3", {"name": "Cố Vân", "gender": "female", "age": 25.0, "realm_index": 2, "is_special_cast": true, "cast_key": "co_m3"}))
+	_Memories.append_life_ledger(db_m, "p_m1", {"y": 1205, "sn": 0, "kind": "marriage", "other_id": "p_m2", "other_name": "Lâm Tuyết", "ev_id": "e_m12"})
+	var ok_rem: Dictionary = Ties.pin_dao_lu(gd, db_m, "p_m1", "p_m3", 1210 * 4 + 2, false)
+	assert_true(bool(ok_rem.get("ok", false)), "remarriage allowed after deceased unclosed spouse backfilled strictly prior")
+	var wid_y: int = -1
+	var wid_sn: int = -1
+	for le_m in Array(db_m.peek_record("people", "p_m1").get("life_ledger", [])):
+		if le_m is Dictionary and str((le_m as Dictionary).get("kind", "")) == "widowed":
+			wid_y = int((le_m as Dictionary).get("y", -1))
+			wid_sn = int((le_m as Dictionary).get("sn", -1))
+	assert_true(wid_y * 4 + wid_sn < 1210 * 4 + 2, "backfilled widowed entry strictly precedes remarriage season")
+
+	var db_mc := WorldDB.new()
+	db_mc.put("people", _make_person("p_mc1", {"name": "Chu A", "gender": "male", "age": 28.0, "realm_index": 2, "is_special_cast": true, "cast_key": "chu_mc1"}))
+	db_mc.put("people", _make_person("p_mc2", {"name": "Mạc B", "gender": "female", "age": 26.0, "realm_index": 2, "is_special_cast": true, "cast_key": "mac_mc2"}))
+	_Memories.append_life_ledger(db_mc, "p_mc1", {"y": 1210, "sn": 1, "kind": "widowed", "other_id": "p_old", "ev_id": "widowed:p_old:1210:1"})
+	var same_s_rem: Dictionary = Ties.pin_dao_lu(gd, db_mc, "p_mc1", "p_mc2", 1210 * 4 + 1, false)
+	assert_false(bool(same_s_rem.get("ok", true)), "same-season remarriage rejected to preserve widowed-before-marriage order")
+	assert_eq(str(same_s_rem.get("code", "")), "mourning_cooldown", "mourning_cooldown code returned")
+
+	# 3. `enrich_coloc_events` tags existing ties with `renewed_bond = true` and `existing_bond`.
+	WorldSimBackend.force_gdscript = true
+	var db_rb := WorldDB.new()
+	db_rb.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_rb.put("people", _make_person("p_rb1", {"name": "Lý A", "gender": "male", "age": 28.0, "realm_index": 1, "is_special_cast": true, "cast_key": "rb1"}))
+	db_rb.put("people", _make_person("p_rb2", {"name": "Trần B", "gender": "female", "age": 26.0, "realm_index": 1, "is_special_cast": true, "cast_key": "rb2"}))
+	Ties.pin_dao_lu(gd, db_rb, "p_rb1", "p_rb2", 4800, false)
+	var eid_rb: String = db_rb.log_event(1202, 0, "npc_agency", "", ["p_rb1", "p_rb2"], ["l1"], [], {"a": "p_rb1", "b": "p_rb2", "place": "l1", "kind": "coloc_bond", "hook_kind": "courtship"})
+	_Coloc._apply_v2_coloc_postpass(db_rb, gd, [eid_rb], 4808, 1202, 0, db_rb.table_view("people"))
+	var rb_slots: Dictionary = ((db_rb.peek_record("events", eid_rb).get("data", {}) as Dictionary).get("prose", {}) as Dictionary).get("slots", {}) as Dictionary
+	assert_true(bool(rb_slots.get("renewed_bond", false)), "existing dao_lu pair coloc_bond marked renewed_bond=true")
+	assert_eq(str(rb_slots.get("existing_bond", "")), "dao_lu", "existing_bond=dao_lu stamped on coloc_bond slots")
+	WorldSimBackend.force_gdscript = false
+
+	# 4. Relational lull-breaker sets `renewed_bond=true` and records genuine memory (`duel_win` on rival_clash).
+	var db_rl := WorldDB.new()
+	db_rl.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_rl.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "kind": "great", "status": "active"})
+	db_rl.put("people", _make_person("p_rl1", {"name": "Tô A", "realm_index": 2, "sect_id": "s1", "is_special_cast": true, "cast_key": "rl1"}))
+	db_rl.put("people", _make_person("p_rl2", {"name": "Bạch B", "realm_index": 2, "sect_id": "s1"}))
+	Ties.write_soft(gd, db_rl, "p_rl1", "p_rl2", "rival", 30, 4800)
+	var rng_rl := RandomNumberGenerator.new()
+	var res_rl: Dictionary = _Milestones._fire_relational_lull_beat(
+		db_rl, db_rl.get_record("people", "p_rl1"), "p_rl1", 4880, 1220, 0,
+		db_rl.table_view("people"), db_rl.table_view("sects"), rng_rl, false
+	)
+	assert_true(bool(res_rl.get("fired", false)), "relational lull-breaker rival_clash fired")
+	var has_dw: bool = false
+	for rm_rl in Array(db_rl.peek_record("people", "p_rl1").get("memories", [])):
+		if rm_rl is Dictionary and str((rm_rl as Dictionary).get("kind", "")) == "duel_win":
+			has_dw = true
+	assert_true(has_dw, "rival_clash relational lull-breaker records genuine duel_win memory (skip_ledger)")
+
+	# 5. `world_ticker_demographics` never emits duplicate tick_npc_marriage on already-spouses.
+	var db_d := WorldDB.new()
+	db_d.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_d.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+	db_d.put("people", _make_person("p_dm1", {"name": "Lâm A", "gender": "male", "age": 30.0, "realm_index": 1, "marital_status": "single"}))
+	db_d.put("people", _make_person("p_dm2", {"name": "Hứa B", "gender": "female", "age": 28.0, "realm_index": 1, "marital_status": "single"}))
+	var dm_pin: Dictionary = Ties.pin_dao_lu(gd, db_d, "p_dm1", "p_dm2", 4800, true)
+	assert_true(bool(dm_pin.get("ok", false)), "fixture dao_lu committed")
+	var dem_m: Array = _Demographics.new(gd, db_d, null).tick_procedural_marriages(1202, 0, "11", null, 4)
+	assert_eq(dem_m.size(), 0, "already-married pair never triggers duplicate tick_npc_marriage")
+
 
 

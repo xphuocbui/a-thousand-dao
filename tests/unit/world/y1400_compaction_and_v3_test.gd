@@ -443,8 +443,8 @@ func test_s11_dead_stranger_stub_cast_slimming_and_event_pruning() -> void:
 	}))
 	db.put("ratings", {"id": "p_stranger_sect_bt", "base": 950.0, "offset": 0.0, "n": 3})
 
-	# Dead cast legend past 30y retention with 20 memories: MUST be cast-slimmed (NOT compacted=true),
-	# preserving identity/portrait/lineage/realm/death and latest 16 memories, stripping heavy combat/build/agent blobs.
+	# Dead cast legend past 20y retention with 20 memories: MUST be cast-slimmed (NOT compacted=true),
+	# preserving identity/portrait/lineage/realm/death and latest 8 memories, stripping heavy combat/build/agent blobs.
 	var many_mems: Array = []
 	for i in range(20):
 		many_mems.append({"yr": 1100 + i, "s": 0, "kind": "duel_win", "ref_id": "em%d" % i})
@@ -456,8 +456,8 @@ func test_s11_dead_stranger_stub_cast_slimming_and_event_pruning() -> void:
 	}))
 	db.put("ratings", {"id": "p_cast_old", "base": 1500.0, "offset": 0.0, "n": 10})
 
-	# Dead cast at exact 30y boundary: MUST NOT be slimmed yet (preserves AC-LW-37 / 30y boundary).
-	db.put("people", _dead_npc("p_cast_30y", 1170, {
+	# Dead cast at exact 20y boundary (Cycle 10 _DEAD_CAST_RETAIN_YEARS = 20): MUST NOT be slimmed yet.
+	db.put("people", _dead_npc("p_cast_30y", 1180, {
 		"cast_key": "hero_recent",
 		"fixed": true,
 	}))
@@ -489,7 +489,7 @@ func test_s11_dead_stranger_stub_cast_slimming_and_event_pruning() -> void:
 		assert_false(stub.has(stripped_k), "dead stranger stripped '%s'" % stripped_k)
 	assert_false(db.has_record("ratings", "p_stranger_sect_bt"), "dead stranger rating removed")
 
-	# Verify dead cast > 30y slimmed cleanly.
+	# Verify dead cast > 20y slimmed cleanly.
 	var cast_rec: Dictionary = db.get_record("people", "p_cast_old")
 	assert_false(bool(cast_rec.get("compacted", false)), "dead cast NOT marked stranger compacted")
 	assert_true(bool(cast_rec.get("cast_compacted", false)), "dead cast marked cast_compacted=true")
@@ -499,15 +499,15 @@ func test_s11_dead_stranger_stub_cast_slimming_and_event_pruning() -> void:
 	assert_eq(int(cast_rec.get("death_year", -1)), 1160, "dead cast keeps death_year")
 	assert_true(cast_rec.get("memories", null) is Array, "dead cast keeps memories array")
 	var kept_mems: Array = cast_rec["memories"] as Array
-	assert_eq(kept_mems.size(), 16, "dead cast memories capped at 16 latest entries")
-	assert_eq(int((kept_mems[0] as Dictionary)["yr"]), 1104, "oldest retained cast memory is index 4 (latest 16)")
+	assert_eq(kept_mems.size(), 8, "dead cast memories capped at 8 latest entries")
+	assert_eq(int((kept_mems[0] as Dictionary)["yr"]), 1112, "oldest retained cast memory is index 12 (latest 8)")
 	for cast_stripped_k in ["techniques", "tree_nodes", "linh_can", "thien_phu", "diagram", "agent", "npc_traits", "skills", "equipped", "equip_slots"]:
 		assert_false(cast_rec.has(cast_stripped_k), "dead cast stripped heavy blob '%s'" % cast_stripped_k)
-	assert_false(db.has_record("ratings", "p_cast_old"), "dead cast >30y rating removed")
+	assert_false(db.has_record("ratings", "p_cast_old"), "dead cast >20y rating removed")
 
-	# Boundary 30y dead cast, prior player, and hoa_than milestone untouched.
-	assert_false(bool(db.get_record("people", "p_cast_30y").get("cast_compacted", false)), "30y boundary dead cast not slimmed yet")
-	assert_true(db.get_record("people", "p_cast_30y").has("tree_nodes"), "30y boundary dead cast retains tree_nodes")
+	# Boundary 20y dead cast, prior player, and hoa_than milestone untouched.
+	assert_false(bool(db.get_record("people", "p_cast_30y").get("cast_compacted", false)), "20y boundary dead cast not slimmed yet")
+	assert_true(db.get_record("people", "p_cast_30y").has("tree_nodes"), "20y boundary dead cast retains tree_nodes")
 	assert_true(db.get_record("people", "p_prior").has("tree_nodes"), "prior player never slimmed")
 	assert_false(bool(db.get_record("people", "p_ms_ht").get("compacted", false)), "hoa_than_root_tier > 0 not stranger-stubbed")
 

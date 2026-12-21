@@ -4735,22 +4735,75 @@ static func organic_shatter_great_sect(
 	# 2. Close active wars referencing this shattered sect.
 	_close_wars_for_fallen_sect(db, sid, year, season_i, "sect_shattered")
 
-	# 3. Transfer controlled regions & residual places to dest_sid and re-attach to active markets.
+	# 3. Transfer controlled regions & residual places. When `dest_sid` is already a runaway
+	#    hegemon (>= 40% of continent or hegemony_ratio >= 2.0), partition conquered regions across
+	#    smaller surviving Great Sects so a single empire cannot swallow four fallen sects unchecked.
 	var migrated_regions: Array[String] = []
+	var dest_regions_added: Array[String] = []
+	var total_regs_sh: int = maxi(1, db.count("regions"))
+	var reg_cnt_sh: Dictionary = {}
+	for raw_rsh in db.table_view("regions").values():
+		if raw_rsh is Dictionary:
+			var rh_sh: String = str((raw_rsh as Dictionary).get("holder", "")).strip_edges()
+			if rh_sh != "":
+				reg_cnt_sh[rh_sh] = int(reg_cnt_sh.get(rh_sh, 0)) + 1
+	var r1_sh: Dictionary = DynamicAgesEngine.rank1_info(db)
+	var dest_share_pre: float = float(int(reg_cnt_sh.get(dest_sid, 0))) / float(total_regs_sh)
+	var partition_spoils: bool = (
+		dest_share_pre >= 0.40
+		or (str(r1_sh.get("rank1_id", "")) == dest_sid and float(r1_sh.get("ratio", 1.0)) >= 2.0)
+	)
+	var spoil_pool: Array[String] = []
+	if partition_spoils:
+		for g_sp in _greats(db):
+			var gsp_id: String = str((g_sp as Dictionary).get("id", "")).strip_edges()
+			if gsp_id != "" and gsp_id != sid and gsp_id != dest_sid:
+				var gsp_share: float = float(int(reg_cnt_sh.get(gsp_id, 0))) / float(total_regs_sh)
+				if gsp_share < 0.40:
+					spoil_pool.append(gsp_id)
+		spoil_pool.sort_custom(func(a: String, b: String) -> bool:
+			var ca: int = int(reg_cnt_sh.get(a, 0))
+			var cb: int = int(reg_cnt_sh.get(b, 0))
+			return ca < cb if ca != cb else a < b
+		)
 	var reg_ids: Array = db.table_view("regions").keys()
 	reg_ids.sort()
+	var spoil_idx: int = 0
+	var region_owner_by_rid: Dictionary = {}
 	for raw_rid in reg_ids:
 		var rid: String = str(raw_rid)
 		var rpeek: Dictionary = db.peek_record("regions", rid)
 		if str(rpeek.get("holder", "")) != sid:
 			continue
-		MapChange.transfer(db, rid, dest_sid, year, season_i, MapChange.CAUSE_CONQUEST, gd)
+		var target_owner: String = dest_sid
+		if partition_spoils and not spoil_pool.is_empty():
+			# Pick the currently smallest eligible surviving Great Sect deterministically.
+			target_owner = spoil_pool[spoil_idx % spoil_pool.size()]
+			spoil_idx += 1
+			reg_cnt_sh[target_owner] = int(reg_cnt_sh.get(target_owner, 0)) + 1
+			spoil_pool.sort_custom(func(a: String, b: String) -> bool:
+				var ca: int = int(reg_cnt_sh.get(a, 0))
+				var cb: int = int(reg_cnt_sh.get(b, 0))
+				return ca < cb if ca != cb else a < b
+			)
+		MapChange.transfer(db, rid, target_owner, year, season_i, MapChange.CAUSE_CONQUEST, gd)
 		migrated_regions.append(rid)
+		region_owner_by_rid[rid] = target_owner
+		if target_owner == dest_sid:
+			dest_regions_added.append(rid)
+		else:
+			var sp_owner_rec: Dictionary = db.get_record("sects", target_owner)
+			if not sp_owner_rec.is_empty():
+				var sp_regs_o: Array = Array(sp_owner_rec.get("regions", [])).duplicate()
+				if not sp_regs_o.has(rid):
+					sp_regs_o.append(rid)
+				sp_owner_rec["regions"] = sp_regs_o
+				db.put("sects", sp_owner_rec)
 
 	var dest_rec: Dictionary = db.get_record("sects", dest_sid)
 	if not dest_rec.is_empty():
 		var d_regs: Array = Array(dest_rec.get("regions", [])).duplicate()
-		for mrid in migrated_regions:
+		for mrid in dest_regions_added:
 			if not d_regs.has(mrid):
 				d_regs.append(mrid)
 		dest_rec["regions"] = d_regs
@@ -4767,15 +4820,16 @@ static func organic_shatter_great_sect(
 		var ps: String = str(pl_peek.get("sect_id", ""))
 		if ph != sid and pt != sid and ps != sid:
 			continue
+		var pl_owner: String = str(region_owner_by_rid.get(str(pl_peek.get("region_id", "")), dest_sid))
 		if plid != hq_id and ph == sid:
-			MapChange.transfer(db, plid, dest_sid, year, season_i, MapChange.CAUSE_CONQUEST, gd)
+			MapChange.transfer(db, plid, pl_owner, year, season_i, MapChange.CAUSE_CONQUEST, gd)
 		var pl_rec: Dictionary = db.get_record("places", plid)
 		if str(pl_rec.get("sect_id", "")) == sid:
 			pl_rec["sect_id"] = ""
 		if str(pl_rec.get("holder", "")) == sid:
-			pl_rec["holder"] = dest_sid
+			pl_rec["holder"] = pl_owner
 		if str(pl_rec.get("territory", "")) == sid:
-			pl_rec["territory"] = dest_sid
+			pl_rec["territory"] = pl_owner
 		db.put("places", pl_rec)
 		if (
 			successor_place.is_empty()
@@ -4790,7 +4844,8 @@ static func organic_shatter_great_sect(
 
 	if db.count(WorldEconomy.TABLE) > 0:
 		for mrid2 in migrated_regions:
-			_attach_region_to_active_market_db(gd, db, mrid2, dest_sid)
+			var m_owner: String = str(region_owner_by_rid.get(mrid2, dest_sid))
+			_attach_region_to_active_market_db(gd, db, mrid2, m_owner)
 		if gd != null:
 			WorldEconomy._build_links(gd, db, null)
 		WorldEconomy.invalidate_wset(db)
@@ -5600,8 +5655,11 @@ static func _tick_organic_great_sect_politics(
 	var ho_upkeep_rate: float = maxf(0.0, float(ho_cfg.get("overreach_upkeep_rate_per_excess_region", 0.008)))
 	var ho_upkeep_max: float = clampf(float(ho_cfg.get("overreach_upkeep_max_share", 0.04)), 0.0, 0.15)
 	var ho_ten_upkeep_mult: float = maxf(1.0, float(ho_cfg.get("tenure_upkeep_mult", 1.5)))
-	var ho_schism_bonus: float = maxf(0.0, float(ho_cfg.get("schism_pressure_bonus", 2.2)))
-	var ho_succ_bonus: float = maxf(0.0, float(ho_cfg.get("succession_schism_bonus", 18.0)))
+	var ho_schism_bonus: float = maxf(0.0, float(ho_cfg.get("schism_pressure_bonus", 3.5)))
+	var ho_succ_bonus: float = maxf(0.0, float(ho_cfg.get("succession_schism_bonus", 26.0)))
+	var ho_steep_ratio_thr: float = float(ho_cfg.get("ratio_steep_threshold", 3.5))
+	var ho_steep_schism_bonus: float = maxf(0.0, float(ho_cfg.get("steep_schism_pressure_bonus", 6.5)))
+	var ho_steep_cd_y: int = maxi(4, int(ho_cfg.get("steep_schism_cooldown_years", 7)))
 	var df_cfg: Dictionary = DynamicAgesEngine.drama_floor_config(gd)
 	var df_min_st_war: float = float(df_cfg.get("min_storyteller_war_mult", 0.85))
 	var df_quiet_shatter_y: int = maxi(10, int(df_cfg.get("quiet_shatter_years", 28)))
@@ -5784,8 +5842,12 @@ static func _tick_organic_great_sect_politics(
 			succession_triggered = true
 		s["_last_schism_leader_id"] = cur_lead
 
+		var is_heg_steep: bool = (
+			reg_share >= 0.55
+			or (sid == r1_id and r1_ratio >= ho_steep_ratio_thr)
+		)
 		var is_cataclysmic_overext: bool = st_war > 1.3 and ((sid == r1_id and r1_tenure >= 10) or n_regs >= 5)
-		var min_schism_mems: int = 120 if (is_cataclysmic_overext or is_heg_overext) else 180
+		var min_schism_mems: int = 90 if is_heg_steep else (120 if (is_cataclysmic_overext or is_heg_overext) else 180)
 		var sp_delta: float = 0.0
 		if n_regs >= 3 and n_mems >= min_schism_mems:
 			# Gentle baseline internal factional drift scaled by per-seed `schism_seed_bias` (`0.65x..1.55x`)
@@ -5805,6 +5867,9 @@ static func _tick_organic_great_sect_politics(
 			if is_heg_overext:
 				var ten_factor: float = 1.4 if r1_overext_ten >= ho_ten_thr else (1.0 + clampf(float(r1_overext_ten) / float(ho_ten_thr), 0.0, 1.0) * 0.4)
 				sp_delta += ho_schism_bonus * ten_factor
+			# Steeper anti-monopoly fracture drag when a hegemon surpasses `ratio >= 3.5` or `>= 55%` regions.
+			if is_heg_steep:
+				sp_delta += ho_steep_schism_bonus
 			# Cataclysmic anti-monopoly overextension schism pressure (`war_mult > 1.3`):
 			# prevents any single hegemon from staying locked at #1 from Y1243 to Y1400!
 			if st_war > 1.3:
@@ -5832,6 +5897,9 @@ static func _tick_organic_great_sect_politics(
 		var eff_sect_schism_cd: int = (
 			int(sc_tuning["overext_sect_schism_cd"]) if overext_cd else int(sc_tuning["sect_schism_cd"])
 		)
+		if is_heg_steep:
+			eff_global_schism_cd = mini(eff_global_schism_cd, ho_steep_cd_y)
+			eff_sect_schism_cd = mini(eff_sect_schism_cd, ho_steep_cd_y)
 		var eff_schism_thr: float = float(sc_tuning["schism_thr"])
 		var first_open_ok: bool = last_global_schism_y >= 0 or year >= first_schism_min_year
 		if (

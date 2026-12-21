@@ -1745,7 +1745,7 @@ func test_cycle3_year_spread_headlines_varied_war_congress_venue_schism_bio_real
 			su_mon_en_txt = rtxt
 	assert_eq(succ_1375_cnt, 1, "adjacent same-year/season tick_succession + sect_succession must deduplicate to 1 row")
 	assert_true(su_mon_en_txt != "" and not su_mon_en_txt.to_lower().contains("blood"), "su_mon life_ledger lineage_founded EN must NOT read as blood clan: %s" % su_mon_en_txt)
-	assert_true(su_mon_en_txt.contains("Dao Lineage") or su_mon_en_txt.to_lower().contains("master-disciple") or su_mon_en_txt.to_lower().contains("dao"), "su_mon lineage EN renders Dao lineage: %s" % su_mon_en_txt)
+	assert_true(su_mon_en_txt.contains("Inheritance") or su_mon_en_txt.contains("Dao Lineage") or su_mon_en_txt.to_lower().contains("master-disciple") or su_mon_en_txt.to_lower().contains("dao"), "su_mon lineage EN renders standardized Inheritance/Dao lineage: %s" % su_mon_en_txt)
 
 	var su_mon_vi_txt: String = ""
 	for row_vi_v in Array(bio_vi.get("events", [])):
@@ -1876,4 +1876,67 @@ func test_c9_clustered_war_death_auto_pause_coalescing() -> void:
 	var s_rows: Array = Array(Dictionary(ap_single.get("pause_banner", {})).get("rows", []))
 	assert_eq(s_rows.size(), 1)
 	assert_false(bool((s_rows[0] as Dictionary).get("grouped_death", false)), "single death row is NOT marked grouped_death")
+
+
+func test_c10_auto_refill_auto_assigned_watched_slots_on_death_preserves_pinned_and_rng() -> void:
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	# Auto-assign npc_00000 (with living disciple npc_00010) and user-pin npc_00001 (with living rival npc_00011).
+	var r_auto: Dictionary = s.observer_set_watch("npc", "npc_00000", true, 2, true)
+	var r_pin: Dictionary = s.observer_set_watch("npc", "npc_00001", true, 2, false)
+	assert_true(bool(r_auto.get("ok", false)) and bool(r_pin.get("ok", false)), "both watched registrations succeed")
+	var st_init: Dictionary = s.observer_state_summary()
+	assert_true(Array(st_init.get("observer_watch_auto_ids", [])).has("npc_00000"), "npc_00000 tracked as auto-assigned")
+	assert_false(Array(st_init.get("observer_watch_auto_ids", [])).has("npc_00001"), "npc_00001 is user-pinned")
+
+	# Wire living disciple tie for npc_00000 -> npc_00010 and rival tie for npc_00001 -> npc_00011.
+	Ties.set_master(game_data(), s.db, "npc_00010", "npc_00000", s.season_index())
+	s.db.put("ties", {
+		"id": "tie_rival_test",
+		"a": "npc_00001",
+		"b": "npc_00011",
+		"kind": "rival",
+		"pin": {"rival": "feud"},
+	})
+	for dpid in ["npc_00000", "npc_00001"]:
+		var pr: Dictionary = s.db.get_record("people", dpid)
+		pr["alive"] = false
+		pr["death_year"] = s.year
+		pr["death_season"] = s.season
+		pr["death_cause"] = "duel"
+		s.db.put("people", pr)
+
+	var rng_state_before: int = s.rng.state
+	s._collect_observer_auto_pause([], {"preset": "story"}, {}, s.season_index())
+	assert_eq(s.rng.state, rng_state_before, "auto-refill performs zero RNG draws (ADR-0002)")
+
+	var st_after: Dictionary = s.observer_state_summary()
+	var watched_after: Array[String] = []
+	for raw_w in Array(st_after.get("watchlist_npcs", [])):
+		watched_after.append(str((raw_w as Dictionary).get("pid", "")))
+	assert_false(watched_after.has("npc_00000"), "dead auto-assigned npc_00000 migrated to memorials")
+	assert_false(watched_after.has("npc_00001"), "dead user-pinned npc_00001 migrated to memorials")
+	assert_true(watched_after.has("npc_00010"), "auto-assigned slot auto-refilled to living disciple npc_00010")
+	assert_false(watched_after.has("npc_00011"), "user-pinned slot is NOT auto-refilled")
+	assert_true(Array(st_after.get("observer_watch_auto_ids", [])).has("npc_00010"), "refilled slot remains marked auto-assigned")
+	assert_false(Array(st_after.get("observer_watch_auto_ids", [])).has("npc_00000"), "dead auto id removed")
+
+	# Verify save/reload preserves observer_watch_auto_ids cleanly.
+	var norm_rt: Dictionary = s._normalize_observer_state(s.observer_state())
+	assert_true(Array(norm_rt.get("observer_watch_auto_ids", [])).has("npc_00010"), "auto ids survive state normalization")
+
+	# Verify read-only `watchlist_override` audit mode performs ZERO DB mutations (Bug #2, sr/r2r safety).
+	var dead_ov: Dictionary = s.db.get_record("people", "npc_00002")
+	dead_ov["alive"] = false
+	dead_ov["death_year"] = s.year
+	dead_ov["death_season"] = s.season
+	s.db.put("people", dead_ov)
+	var obs_before_ov: String = JSON.stringify(s.observer_state(), "", false, true)
+	var ap_ov: Dictionary = s._collect_observer_auto_pause(
+		[], {"preset": "story"}, {}, s.season_index(), {"npc_00002": true}, {"watchlist_npcs": [{"pid": "npc_00002", "star_level": 2}]}
+	)
+	assert_true(bool(ap_ov.get("pause_triggered", false)), "override audit still reports watched_npc_death match")
+	assert_eq(JSON.stringify(s.observer_state(), "", false, true), obs_before_ov, "override audit leaves w_observer_state untouched")
+	assert_false(bool(s.db.peek_record("people", "npc_00002").get("observer_watched", false)), "override audit leaves observer_watched untouched")
+
 

@@ -2089,3 +2089,49 @@ func test_c9_y1201_opening_flashpoints_deterministic_no_rng() -> void:
 	SectPolitics.season(gd, db_a, m_a, 1201, 0, "11")
 	var fp_a2: Array = Array(db_a.peek_record("world", SectPolitics.WARS).get("opening_flashpoints", []))
 	assert_eq(fp_a2.size(), fp_a.size(), "Y1201 flashpoints are idempotent")
+
+
+func test_c10_ht_turnover_knob_and_steep_hegemon_overextension_partition() -> void:
+	var gd: GameData = game_data()
+	var da_cfg: Dictionary = _DynamicAges.config(gd)
+	var gate_mults: Array = Array(da_cfg.get("npc_gate_base_mult", []))
+	assert_true(gate_mults.size() >= 4, "npc_gate_base_mult defines all 4 realm gates")
+	assert_true(float(gate_mults[3]) > 1.2, "HT gate base multiplier boosted for organic turnover (got %.2f)" % float(gate_mults[3]))
+
+	var ho_cfg: Dictionary = _DynamicAges.hegemon_overextension_config(gd)
+	assert_near(float(ho_cfg.get("ratio_steep_threshold", 0.0)), 3.5, 1e-6, "steep threshold set at ratio 3.5")
+	assert_true(float(ho_cfg.get("steep_schism_pressure_bonus", 0.0)) >= 5.0, "steep overextension schism bonus active")
+
+	# Verify organic_shatter_great_sect partitions spoils away from a runaway >=40% hegemon.
+	var f: Dictionary = _make_world_fixture(6, true)
+	var db: WorldDB = f.db
+	var money: MoneyLedger = f.money
+	# s_great_1 holds 3/6 (50% >= 40%); s_great_2 falls holding r_2 (its HQ) and r_5; s_great_3 holds r_6.
+	for rid_h in ["r_1", "r_3", "r_4"]:
+		var rh: Dictionary = db.get_record("regions", rid_h)
+		rh["holder"] = "s_great_1"
+		db.put("regions", rh)
+	for rid_f in ["r_2", "r_5"]:
+		var rf: Dictionary = db.get_record("regions", rid_f)
+		rf["holder"] = "s_great_2"
+		db.put("regions", rf)
+	var r6: Dictionary = db.get_record("regions", "r_6")
+	r6["holder"] = "s_great_3"
+	db.put("regions", r6)
+	var led: Dictionary = WorldLedgers.ensure(db)
+	led["great_powers"]["ranked"] = [
+		{"sect_id": "s_great_1", "rank": 1, "power_score": 16000.0, "regions": 3, "members": 200, "treasury": 100000.0},
+		{"sect_id": "s_great_3", "rank": 2, "power_score": 4000.0, "regions": 1, "members": 80, "treasury": 20000.0},
+	]
+	led["great_powers"]["hegemony_ratio"] = 4.0
+	led["great_powers"]["rank1_id"] = "s_great_1"
+	db.put("world", led)
+
+	var sh_target: Dictionary = db.get_record("sects", "s_great_2")
+	var sh_res: Dictionary = SectPolitics.organic_shatter_great_sect(gd, db, money, sh_target, "s_great_1", 1280, 0, "11")
+	assert_true(bool(sh_res.get("ok", false)), "organic shatter succeeds")
+	var s1_regs_after: int = 0
+	for rv in db.table_view("regions").values():
+		if rv is Dictionary and str((rv as Dictionary).get("holder", "")) == "s_great_1":
+			s1_regs_after += 1
+	assert_eq(s1_regs_after, 3, "runaway hegemon does NOT absorb fallen sect regions when >= 40% share")

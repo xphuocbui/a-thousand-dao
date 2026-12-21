@@ -13900,6 +13900,7 @@ func _default_observer_state() -> Dictionary:
 			"applied_season": -1,
 		},
 		"watchlist_npcs": [],
+		"observer_watch_auto_ids": [],
 		"watchlist_sects": [],
 		"watchlist_arcs": [],
 		"memorials": [],
@@ -13932,6 +13933,7 @@ func _normalize_observer_state(raw: Dictionary) -> Dictionary:
 		rc["applied_season"] = int(rcd.get("applied_season", -1))
 	for ak in [
 		"watchlist_npcs",
+		"observer_watch_auto_ids",
 		"watchlist_sects",
 		"watchlist_arcs",
 		"memorials",
@@ -14035,6 +14037,7 @@ func observer_state_summary() -> Dictionary:
 			"applied_season": -1,
 		},
 		"watchlist_npcs": [],
+		"observer_watch_auto_ids": [],
 		"watchlist_sects": [],
 		"watchlist_arcs": [],
 		"memorials": [],
@@ -14063,7 +14066,7 @@ func observer_state_summary() -> Dictionary:
 		rc["planned_season"] = int(rcd.get("planned_season", -1))
 		rc["pending_season"] = int(rcd.get("pending_season", -1))
 		rc["applied_season"] = int(rcd.get("applied_season", -1))
-	for ak in ["watchlist_npcs", "watchlist_sects", "watchlist_arcs", "memorials", "spotlight_npcs"]:
+	for ak in ["watchlist_npcs", "observer_watch_auto_ids", "watchlist_sects", "watchlist_arcs", "memorials", "spotlight_npcs"]:
 		var av: Variant = raw.get(ak, null)
 		if av is Array:
 			out[ak] = (av as Array).duplicate(true)
@@ -15562,9 +15565,118 @@ func _migrate_watched_npc_to_memorial(
 	return mem
 
 
+## Picks a deterministic living successor for an expired auto-assigned watched slot without touching RNG or sim state (`ADR-0002`).
+## Priority: dead record `heir_id` -> top living disciple -> living rival -> living dao_lu/kin -> highest-realm same-sect member.
+func _pick_auto_watch_successor(dead_pid: String, dead_rec: Dictionary, st_mut: Dictionary) -> String:
+	if db == null or dead_pid == "":
+		return ""
+	var blocked: Dictionary = {dead_pid: true}
+	for raw_w in Array(st_mut.get("watchlist_npcs", [])):
+		var wp: String = str((raw_w as Dictionary).get("pid", "")) if raw_w is Dictionary else str(raw_w)
+		if wp != "":
+			blocked[wp] = true
+	for raw_m in Array(st_mut.get("memorials", [])):
+		var mp: String = str((raw_m as Dictionary).get("pid", "")) if raw_m is Dictionary else str(raw_m)
+		if mp != "":
+			blocked[mp] = true
+	var people_view: Dictionary = db.table_view("people")
+	var is_eligible := func(cid: String) -> bool:
+		if cid == "" or blocked.has(cid):
+			return false
+		var cv: Variant = people_view.get(cid, null)
+		if not (cv is Dictionary):
+			return false
+		var cd: Dictionary = cv as Dictionary
+		return (
+			bool(cd.get("alive", false))
+			and not bool(cd.get("is_beast", false))
+			and not bool(cd.get("is_player", false))
+		)
+	var better := func(cid: String, best_id: String) -> bool:
+		if best_id == "":
+			return true
+		var c: Dictionary = people_view[cid] as Dictionary
+		var b: Dictionary = people_view[best_id] as Dictionary
+		var cr: int = int(c.get("realm_index", 0))
+		var br: int = int(b.get("realm_index", 0))
+		if cr != br:
+			return cr > br
+		var cp: float = float(c.get("power", 0.0))
+		var bp: float = float(b.get("power", 0.0))
+		if not is_equal_approx(cp, bp):
+			return cp > bp
+		return cid < best_id
+
+	# Tier 1: explicit heir_id on the deceased record.
+	var explicit_heir: String = str(dead_rec.get("heir_id", "")).strip_edges()
+	if is_eligible.call(explicit_heir):
+		return explicit_heir
+
+	# Tiers 2-4: scan direct ties deterministically (top disciple -> rival -> dao_lu / kin).
+	var best_disciple: String = ""
+	var best_rival: String = ""
+	var best_family: String = ""
+	for raw_t in db.ties_of_any(dead_pid):
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		var ta: String = str(td.get("a", ""))
+		var tb: String = str(td.get("b", ""))
+		var oid: String = tb if ta == dead_pid else (ta if tb == dead_pid else "")
+		if not is_eligible.call(oid):
+			continue
+		var pin_v: Variant = td.get("pin", null)
+		var pin_d: Dictionary = pin_v as Dictionary if pin_v is Dictionary else {}
+		var su_do_master: String = str(pin_d.get("su_do", ""))
+		if su_do_master == dead_pid and oid != dead_pid:
+			if better.call(oid, best_disciple):
+				best_disciple = oid
+		if (
+			pin_d.has("rival")
+			or pin_d.has("nemesis")
+			or pin_d.has("grudge")
+			or str(td.get("kind", "")) in ["rival", "nemesis", "grudge"]
+		):
+			if better.call(oid, best_rival):
+				best_rival = oid
+		if pin_d.has("dao_lu") or pin_d.has("kin"):
+			if better.call(oid, best_family):
+				best_family = oid
+	if best_disciple == "":
+		for raw_kd in people_view.keys():
+			var cid_d: String = str(raw_kd)
+			if not is_eligible.call(cid_d):
+				continue
+			if str((people_view[cid_d] as Dictionary).get("master_id", "")).strip_edges() == dead_pid and better.call(cid_d, best_disciple):
+				best_disciple = cid_d
+	if best_disciple != "":
+		return best_disciple
+	if best_rival != "":
+		return best_rival
+	if best_family != "":
+		return best_family
+
+	# Tier 5: living same-sect highest-realm member so auto-assigned cohort stays populated across centuries.
+	var dead_sect: String = str(dead_rec.get("sect_id", "")).strip_edges()
+	var best_sect: String = ""
+	if dead_sect != "":
+		for raw_k in people_view.keys():
+			var cid_s: String = str(raw_k)
+			if not is_eligible.call(cid_s):
+				continue
+			var cd_s: Dictionary = people_view[cid_s] as Dictionary
+			if str(cd_s.get("sect_id", "")).strip_edges() == dead_sect and better.call(cid_s, best_sect):
+				best_sect = cid_s
+	return best_sect
+
+
 ## Action. Pins or unpins an NPC (`cap 32`, `star_level 1|2`, non-perturbing `WorldDB.set_person_flag_raw`),
 ## Sect (`cap 8`), Arc (`cap 16`), Spotlight (`cap 4`), or Memorial (`cap 64` FIFO) entry.
-func observer_set_watch(kind: String, entity_id: String, watched: bool, star_level: int = 2) -> Dictionary:
+## When [param is_auto] is `true` for an NPC, the slot is tracked in `observer_watch_auto_ids` so death
+## automatically hands that slot to a living heir, top disciple, or rival (user-pinned slots are never replaced).
+func observer_set_watch(
+	kind: String, entity_id: String, watched: bool, star_level: int = 2, is_auto: bool = false
+) -> Dictionary:
 	if db == null:
 		return _fail("No game in progress.", "no_game")
 	var norm_kind: String = kind.strip_edges().to_lower()
@@ -15577,12 +15689,15 @@ func observer_set_watch(kind: String, entity_id: String, watched: bool, star_lev
 		"npc":
 			var eff_star: int = clampi(star_level, 1, 2)
 			var w_npcs: Array = st.get("watchlist_npcs", []) as Array
+			var auto_ids: Array = Array(st.get("observer_watch_auto_ids", [])).duplicate()
 			if watched:
 				var prec_n: Dictionary = _table_rec_readonly("people", eid)
 				if prec_n.is_empty():
 					return _fail("Cultivator '%s' not found." % eid, "not_found")
 				if not bool(prec_n.get("alive", true)):
 					# Route already-dead NPC cleanly into memorials so it never enters active watchlist_npcs.
+					auto_ids.erase(eid)
+					st["observer_watch_auto_ids"] = auto_ids
 					_migrate_watched_npc_to_memorial(st, eid, season_index(), eff_star)
 					routed_from = "npc"
 					norm_kind = "memorial"
@@ -15601,10 +15716,18 @@ func observer_set_watch(kind: String, entity_id: String, watched: bool, star_lev
 						if w_npcs.size() >= cap_n:
 							return _fail("NPC watchlist is full (%d/%d)." % [w_npcs.size(), cap_n], "watchlist_full")
 						w_npcs.append({"pid": eid, "star": eff_star, "star_level": eff_star})
+					if is_auto:
+						if not auto_ids.has(eid):
+							auto_ids.append(eid)
+					else:
+						auto_ids.erase(eid)
 					st["watchlist_npcs"] = w_npcs
+					st["observer_watch_auto_ids"] = auto_ids
 					db.set_person_flag_raw(eid, "observer_watched", true)
 			else:
 				_remove_from_watchlist_npcs(st, eid)
+				auto_ids.erase(eid)
+				st["observer_watch_auto_ids"] = auto_ids
 				if not _is_in_memorials(st, eid):
 					db.set_person_flag_raw(eid, "observer_watched", false)
 		"memorial":
@@ -17067,6 +17190,8 @@ func _collect_observer_auto_pause(
 				break
 
 	# Post-tick <= 32-entry watchlist_npcs liveness sweep (ADR-0017 Decision 3.4 Row 1).
+	# Skip live DB mutations when called in read-only audit mode (`watchlist_override` non-empty).
+	var is_override_audit: bool = not watchlist_override.is_empty()
 	var st_dirty: bool = false
 	var st_mut: Dictionary = {}
 	var swept_dead_pids: Array = []
@@ -17084,10 +17209,26 @@ func _collect_observer_auto_pause(
 		var prec_v: Variant = people_view.get(w_pid, {})
 		var prec: Dictionary = prec_v as Dictionary if prec_v is Dictionary else {}
 		if not prec.is_empty() and not bool(prec.get("alive", true)):
-			if not st_dirty:
-				st_mut = _ensure_observer_state_shallow()
-				st_dirty = true
-			_migrate_watched_npc_to_memorial(st_mut, w_pid, abs_s, w_star)
+			if not is_override_audit:
+				if not st_dirty:
+					st_mut = _ensure_observer_state_shallow()
+					st_dirty = true
+				_migrate_watched_npc_to_memorial(st_mut, w_pid, abs_s, w_star)
+				# Auto-refill auto-assigned watch slots on death (pure UI/watchlist update, zero sim/RNG touch per ADR-0002).
+				var auto_ids_sw: Array = Array(st_mut.get("observer_watch_auto_ids", [])).duplicate()
+				if auto_ids_sw.has(w_pid):
+					auto_ids_sw.erase(w_pid)
+					var w_list_sw: Array = Array(st_mut.get("watchlist_npcs", [])).duplicate(true)
+					var cap_sw: int = _observer_cap("watchlist_npcs", 32)
+					if w_list_sw.size() < cap_sw:
+						var succ_pid: String = _pick_auto_watch_successor(w_pid, prec, st_mut)
+						if succ_pid != "":
+							w_list_sw.append({"pid": succ_pid, "star": w_star, "star_level": w_star})
+							if not auto_ids_sw.has(succ_pid):
+								auto_ids_sw.append(succ_pid)
+							st_mut["watchlist_npcs"] = w_list_sw
+							db.set_person_flag_raw(succ_pid, "observer_watched", true)
+					st_mut["observer_watch_auto_ids"] = auto_ids_sw
 			swept_dead_pids.append(w_pid)
 			var d_year_v: Variant = prec.get("death_year", prec.get("died_year", null))
 			var d_year: int = int(d_year_v) if (d_year_v is int or d_year_v is float) else year

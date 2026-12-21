@@ -1417,8 +1417,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			t0 = Time.get_ticks_usec()
 		last_money = WorldMoney.season(_gd, _db, money, year, season, shared_econ_idx)
 		if _db.is_econ_dirty():
-			# Detach WorldMoney's static scratch buffer so another WorldDB ticking in the same
-			# process cannot resize/mutate this DB's deferred `_econ_mult` PackedFloat64Array in place.
+			# Flush deferred prov/stone_boost immediately so mid-run to_dict()/save_to_store()/get_record()
+			# can never freeze stale values when an NPC later gets soa_mult == -1.0 (Cycle 10 sr/r2r fix).
+			_db.flush_econ_fields()
+			_db.clear_econ_mult()
 			WorldMoney._soa_mult_buf = PackedFloat64Array()
 		if _db.is_people_soa_ready():
 			if _db.is_econ_dirty():
@@ -1713,6 +1715,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			s11_ctx,
 			agency_keep_years
 		)
+		_Pruning.prune_expired_event_state(_db, abs_season, player_id)
 		_db.sweep_dead_kids_index()
 		_record_s11_watch_retained(
 			_db,

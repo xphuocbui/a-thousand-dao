@@ -838,3 +838,147 @@ func test_10_cycle9_thermostats_and_rating_refresh_fast_parity() -> void:
 		"mutated NPC marked STALE by native refresh"
 	)
 	_assert_snapshots_equal(db_gd.to_dict(true), db_nat.to_dict(true), "rating_refresh_fast_parity", 1e-12)
+
+
+func test_cycle10_save_pruning_and_cast_sect_ledger() -> void:
+	const _Pruning := preload("res://src/gameplay/world/world_ticker_pruning.gd")
+	# 1. Cross-sect transfer logs sect_defect (old) + sect_join (new), and demotion logs sect_defect (demoted:...).
+	var db := WorldDB.new()
+	db.set_sim_clock(1250, 1)
+	var rec := {
+		"id": "p_cast_1",
+		"name": "Elder Test",
+		"alive": true,
+		"is_special_cast": true,
+		"cast_key": "elder_test",
+		"sect_id": "s1",
+		"sect_rank": "tong_chu",
+		"location_id": "l1",
+		"life_ledger": [],
+	}
+	db.put("people", rec)
+	rec["sect_id"] = "s2"
+	rec["sect_rank"] = "truong_lao"
+	db.put("people", rec)
+	var ll1: Array = db.peek_record("people", "p_cast_1").get("life_ledger", []) as Array
+	var saw_defect_s1 := false
+	var saw_join_s2 := false
+	for e in ll1:
+		if e is Dictionary:
+			if str(e.get("kind", "")) == "sect_defect" and str(e.get("sect_id", "")) == "s1":
+				saw_defect_s1 = true
+			if str(e.get("kind", "")) == "sect_join" and str(e.get("sect_id", "")) == "s2":
+				saw_join_s2 = true
+	assert_true(saw_defect_s1, "cross-sect transfer records sect_defect on prev_sid")
+	assert_true(saw_join_s2, "cross-sect transfer records sect_join on cur_sid")
+	db.set_sim_clock(1251, 2)
+	rec["sect_rank"] = "noi_mon"
+	db.put("people", rec)
+	var ll2: Array = db.peek_record("people", "p_cast_1").get("life_ledger", []) as Array
+	var saw_demoted := false
+	for e in ll2:
+		if e is Dictionary and str(e.get("kind", "")) == "sect_defect" and str(e.get("detail", "")).begins_with("demoted:"):
+			saw_demoted = true
+	assert_true(saw_demoted, "rank demotion records sect_defect with demoted: detail")
+
+	# 2. Dead cast referenced in w_world_ledgers still gets slimmed (keeping life_ledger & header, capping memories at 8).
+	var db_gd := WorldDB.new()
+	var db_nat := WorldDB.new()
+	for dbi in [db_gd, db_nat]:
+		var dead_mems: Array = []
+		for mi in 14:
+			dead_mems.append({"yr": 1200 + mi, "s": 0, "kind": "duel_win"})
+		dbi.put("people", {
+			"id": "p10",
+			"name": "Ancient Elder",
+			"alive": false,
+			"death_year": 1220,
+			"cast_key": "ancient_elder",
+			"dao_lineage_id": "lin_1",
+			"signature_forged_item_name": "Sunblade",
+			"secret": "hidden_a",
+			"secrets": "hidden_a",
+			"wants": {"goal": "power"},
+			"tree_nodes": [1, 2, 3, 4, 5],
+			"techniques": {"t1": {"layer": 3}},
+			"life_ledger": [{"y": 1210, "sn": 0, "kind": "breakthrough", "detail": "kd"}],
+			"memories": dead_mems,
+		})
+		dbi.put("people", {"id": "p_pl", "name": "Player", "alive": true, "is_player": true})
+		dbi.put("world", {"id": "w_world_ledgers", "dynasties": {"s1": [{"leader_id": "p10"}]}})
+		dbi.put("event_followups", {"id": "u1", "root_id": "p10", "due_season": 4804})
+		dbi.put("event_followups", {"id": "u2", "root_id": "p_pl", "due_season": 4804})
+		dbi.put("event_followups", {"id": "u3", "root_id": "p_live", "due_season": 4804})
+		dbi.put("people", {"id": "p_live", "name": "Live NPC", "alive": true})
+		dbi.put("event_meta", {
+			"id": "pacing",
+			"last_fired": {"p10|ev": 5200, "p_live|ev": 5190, "p_live|old": 4800, "p_pl|ev": 4800},
+			"fired_life": {"p10|ev": true, "p_live|ev": true},
+			"season_counts": {"5190": 1, "5200": 2},
+		})
+		dbi.put("event_flags", {"id": "flag:p10|x", "kind": "flag", "scope_id": "p10", "expires_season": -1})
+		dbi.put("event_flags", {"id": "flag:world|exp", "kind": "flag", "scope_id": "world", "expires_season": 5000})
+		dbi.put("event_flags", {"id": "flag:p_live|ok", "kind": "flag", "scope_id": "p_live", "expires_season": 6000})
+		dbi.put("standing", {"id": "s1:p10", "sect": "s1", "person": "p10", "standing": 5.0})
+		dbi.put("standing", {"id": "s1:p_live", "sect": "s1", "person": "p_live", "standing": 5.0})
+		# Old routine rel_lull cast_life (must prune) vs authored annal cast_life (must keep).
+		dbi.put("events", {
+			"id": "e_lull_old",
+			"year": 1220,
+			"season": 0,
+			"type": "cast_life",
+			"people": ["p10"],
+			"data": {"person_id": "p10", "rel_lull_kind": "rival_clash"},
+		})
+		dbi.put("events", {
+			"id": "e_annal_old",
+			"year": 1220,
+			"season": 0,
+			"type": "cast_life",
+			"people": ["p10"],
+			"data": {"id": "CL-1", "tier": "annal", "authored": true, "rel_lull_kind": "rival_clash"},
+		})
+		dbi.put("events", {
+			"id": "e_lull_recent",
+			"year": 1270,
+			"season": 0,
+			"type": "cast_life",
+			"people": ["p10"],
+			"data": {"person_id": "p10", "rel_lull_kind": "rival_clash"},
+		})
+	_WorldSimBackend.force_gdscript = true
+	var p_gd: int = _Pruning.prune_old_events(db_gd, 1300, "p_pl", 50, {}, [], {}, {}, 10)
+	_Pruning.prune_expired_event_state(db_gd, 5200, "p_pl")
+	_Pruning.compact_dead_cast_records(db_gd, 1300, _Pruning._DEAD_CAST_RETAIN_YEARS, {})
+	_WorldSimBackend.force_gdscript = false
+	var p_nat: int = _Pruning.prune_old_events(db_nat, 1300, "p_pl", 50, {}, [], {}, {}, 10)
+	_Pruning.prune_expired_event_state(db_nat, 5200, "p_pl")
+	_Pruning.compact_dead_cast_records(db_nat, 1300, _Pruning._DEAD_CAST_RETAIN_YEARS, {})
+	assert_eq(p_nat, p_gd, "native & GD prune_old_events match on rel_lull cast_life")
+	assert_eq(p_nat, 1, "only expired non-authored rel_lull cast_life pruned")
+	assert_false(db_nat.has_record("events", "e_lull_old"), "expired rel_lull pruned")
+	assert_true(db_nat.has_record("events", "e_annal_old"), "authored annal preserved")
+	assert_true(db_nat.has_record("events", "e_lull_recent"), "recent rel_lull preserved")
+	var dc: Dictionary = db_nat.peek_record("people", "p10")
+	assert_true(bool(dc.get("cast_compacted", false)), "world_ledger-referenced dead elder still slimmed")
+	assert_false(dc.has("tree_nodes"), "tree_nodes stripped")
+	assert_false(dc.has("secret") or dc.has("secrets") or dc.has("wants"), "secret/secrets/wants stripped")
+	assert_eq((dc.get("memories", []) as Array).size(), 8, "dead cast memories capped at 8")
+	assert_eq((dc.get("life_ledger", []) as Array).size(), 1, "life_ledger preserved")
+	assert_eq(str(dc.get("signature_forged_item_name", "")), "Sunblade", "signature relic preserved")
+	assert_false(db_nat.has_record("event_followups", "u1"), "dead-root followup pruned")
+	assert_true(db_nat.has_record("event_followups", "u2"), "player followup preserved")
+	assert_false(db_nat.has_record("event_followups", "u3"), "overdue NPC followup pruned")
+	var pc: Dictionary = db_nat.peek_record("event_meta", "pacing")
+	assert_false((pc.get("last_fired", {}) as Dictionary).has("p10|ev"), "dead last_fired pruned")
+	assert_false((pc.get("last_fired", {}) as Dictionary).has("p_live|old"), "stale last_fired pruned")
+	assert_true((pc.get("last_fired", {}) as Dictionary).has("p_live|ev"), "fresh live last_fired kept")
+	assert_true((pc.get("last_fired", {}) as Dictionary).has("p_pl|ev"), "player last_fired kept")
+	assert_false((pc.get("season_counts", {}) as Dictionary).has("5190"), "old season_counts pruned")
+	assert_true((pc.get("season_counts", {}) as Dictionary).has("5200"), "recent season_counts kept")
+	assert_false(db_nat.has_record("event_flags", "flag:p10|x"), "dead-NPC flag pruned")
+	assert_false(db_nat.has_record("event_flags", "flag:world|exp"), "expired flag pruned")
+	assert_true(db_nat.has_record("event_flags", "flag:p_live|ok"), "active live flag kept")
+	assert_false(db_nat.has_record("standing", "s1:p10"), "dead standing pruned")
+	assert_true(db_nat.has_record("standing", "s1:p_live"), "live standing kept")
+	_assert_snapshots_equal(db_gd.to_dict(true), db_nat.to_dict(true), "cycle10_pruning_parity", 1e-12)

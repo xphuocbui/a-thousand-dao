@@ -533,7 +533,7 @@ static func _on_dao_lu_ended(
 				dy,
 				dsn
 			)
-			if NpcMemories.is_life_ledger_eligible(who_rec):
+			if NpcMemories.is_life_ledger_eligible(who_rec) or NpcMemories.has_marriage_history_with(who_rec, other_id, other_ck):
 				NpcMemories.append_life_ledger(db, who_id, {
 					"y": dy,
 					"sn": dsn,
@@ -567,7 +567,7 @@ static func _on_dao_lu_ended(
 				dy,
 				dsn
 			)
-			if NpcMemories.is_life_ledger_eligible(who_rec):
+			if NpcMemories.is_life_ledger_eligible(who_rec) or NpcMemories.has_marriage_history_with(who_rec, other_id, other_ck):
 				NpcMemories.append_life_ledger(db, who_id, {
 					"y": dy,
 					"sn": dsn,
@@ -691,6 +691,24 @@ static func pin_dao_lu(
 				}
 		# Ensure any prior marriage in `life_ledger` is closed by `widowed`/`divorced` before remarriage (`#3a`).
 		if _season > 4800 or not authored:
+			@warning_ignore("integer_division")
+			var now_y_m: int = int(_season / 4) if _season > 0 else 1200
+			var now_sn_m: int = posmod(_season, 4) if _season >= 0 else 0
+			# Refuse non-authored remarriage in the exact same `(year, season)` as a widowed/divorced beat
+			# so event-id sort order can never place the new marriage ahead of the prior closure.
+			if not authored:
+				var ll_chk_v: Variant = who_rec.get("life_ledger", null)
+				if ll_chk_v is Array:
+					for raw_lc in ll_chk_v as Array:
+						if raw_lc is Dictionary:
+							var lck: String = str((raw_lc as Dictionary).get("kind", "")).strip_edges().to_lower()
+							if (lck == "widowed" or lck == "divorced") and int((raw_lc as Dictionary).get("y", -1)) == now_y_m and int((raw_lc as Dictionary).get("sn", -1)) == now_sn_m:
+								return {
+									"ok": false,
+									"already_spouses": false,
+									"reason": "cannot remarry in the same season as a prior union ended",
+									"code": "mourning_cooldown",
+								}
 			var unclosed_sp: String = NpcMemories.unclosed_marriage_partner(who_rec)
 			if unclosed_sp != "" and unclosed_sp != other_target:
 				var prev_rec: Dictionary = db.peek_record("people", unclosed_sp)
@@ -702,19 +720,19 @@ static func pin_dao_lu(
 						"code": "married",
 					}
 				# Prior spouse is already deceased: backfill missing widowed ledger beat strictly prior to remarriage.
-				if NpcMemories.is_life_ledger_eligible(who_rec):
-					@warning_ignore("integer_division")
-					var now_y: int = int(_season / 4) if _season > 0 else 1200
-					var now_sn: int = posmod(_season, 4) if _season >= 0 else 0
-					var p_dy: int = int(prev_rec.get("death_year", prev_rec.get("died_year", now_y)))
-					var p_dsn: int = int(prev_rec.get("death_season", prev_rec.get("died_season", now_sn)))
-					if p_dy > now_y or (p_dy == now_y and p_dsn > now_sn):
-						p_dy = now_y
-						p_dsn = maxi(0, now_sn - 1)
+				if NpcMemories.is_life_ledger_eligible(who_rec) or NpcMemories.has_marriage_history_with(who_rec, unclosed_sp):
+					var p_dy: int = int(prev_rec.get("death_year", prev_rec.get("died_year", now_y_m)))
+					var p_dsn: int = clampi(int(prev_rec.get("death_season", prev_rec.get("died_season", now_sn_m))), 0, 3)
+					if p_dy > now_y_m or (p_dy == now_y_m and p_dsn >= now_sn_m):
+						p_dsn = now_sn_m - 1
+						p_dy = now_y_m
+						if p_dsn < 0:
+							p_dsn = 3
+							p_dy -= 1
 					var prev_nm: String = str(prev_rec.get("name", unclosed_sp)) if not prev_rec.is_empty() else unclosed_sp
 					NpcMemories.append_life_ledger(db, who, {
 						"y": p_dy,
-						"sn": clampi(p_dsn, 0, 3),
+						"sn": p_dsn,
 						"kind": "widowed",
 						"other_id": unclosed_sp,
 						"other_name": prev_nm,
@@ -722,7 +740,7 @@ static func pin_dao_lu(
 						"sect_id": str(who_rec.get("sect_id", "")),
 						"item_name": "",
 						"detail": "spouse_died",
-						"ev_id": "widowed:%s:%d:%d" % [unclosed_sp, p_dy, clampi(p_dsn, 0, 3)],
+						"ev_id": "widowed:%s:%d:%d" % [unclosed_sp, p_dy, p_dsn],
 					})
 	if not authored and not (notable(gd, db, a) or notable(gd, db, b)):
 		return {
