@@ -336,6 +336,7 @@ func test_demote_low_tier_peaceful_deaths_and_routine_tie_end_from_top50_headlin
 	s.db.put("people", {"id": "p_mundane_qi", "name": "Vương Tiểu Nhị", "alive": false, "realm_index": 0, "stage": 1, "sect_id": "s_minor"})
 	s.db.put("people", {"id": "p_mundane_fe", "name": "Lý Tứ", "alive": false, "realm_index": 1, "stage": 2, "sect_id": "s_minor"})
 	s.db.put("people", {"id": "p_cast_fe", "name": "Tô Tuyết", "alive": false, "realm_index": 1, "stage": 2, "cast_key": "cast_special_1"})
+	s.db.put("people", {"id": "p_cast_kd", "name": "Tô Hàn", "alive": false, "realm_index": 2, "stage": 1, "cast_key": "cast_special_2"})
 	s.db.put("people", {"id": "p_minor_leader", "name": "Triệu Chưởng Môn", "alive": false, "realm_index": 2, "stage": 3, "sect_id": "s_minor", "sect_rank": "leader"})
 	s.db.put("people", {"id": "p_na_titan", "name": "Lâm Lão Tổ", "alive": false, "realm_index": 3, "stage": 2, "sect_id": "s_great"})
 	s.db.put("people", {"id": "p_great_master", "name": "Từ Chưởng Môn", "alive": true, "realm_index": 3, "stage": 3, "sect_id": "s_great", "sect_rank": "leader"})
@@ -344,6 +345,7 @@ func test_demote_low_tier_peaceful_deaths_and_routine_tie_end_from_top50_headlin
 	var ev_qi_death := {"id": "e_d_qi", "year": 1380, "season": 0, "type": "tick_death", "people": ["p_mundane_qi"], "data": {"a": "p_mundane_qi", "realm_index": 0, "cause": "old_age"}}
 	var ev_fe_death := {"id": "e_d_fe", "year": 1381, "season": 0, "type": "tick_death", "people": ["p_mundane_fe"], "data": {"a": "p_mundane_fe", "realm_index": 1, "cause": "natural_death"}}
 	var ev_cast_death := {"id": "e_d_cast", "year": 1382, "season": 0, "type": "tick_death", "people": ["p_cast_fe"], "data": {"a": "p_cast_fe", "realm_index": 1, "cause": "old_age"}}
+	var ev_cast_kd_death := {"id": "e_d_cast_kd", "year": 1382, "season": 1, "type": "tick_death", "people": ["p_cast_kd"], "data": {"a": "p_cast_kd", "realm_index": 2, "cause": "old_age"}}
 	var ev_leader_death := {"id": "e_d_lead", "year": 1383, "season": 0, "type": "tick_death", "people": ["p_minor_leader"], "data": {"a": "p_minor_leader", "realm_index": 2, "cause": "old_age"}}
 	var ev_na_death := {"id": "e_d_na", "year": 1384, "season": 0, "type": "tick_death", "people": ["p_na_titan"], "data": {"a": "p_na_titan", "realm_index": 3, "cause": "old_age"}}
 	var ev_mundane_tie := {"id": "e_t_mun", "year": 1385, "season": 0, "type": "tie_end", "people": ["p_mundane_qi", "p_mundane_fe"], "data": {"reason": "partner_died"}}
@@ -351,7 +353,8 @@ func test_demote_low_tier_peaceful_deaths_and_routine_tie_end_from_top50_headlin
 
 	assert_eq(QueryChronicle.event_importance_tier(ev_qi_death, s.db), 1, "mundane Qi Refining peaceful death must be Tier 1 Routine")
 	assert_eq(QueryChronicle.event_importance_tier(ev_fe_death, s.db), 1, "mundane Foundation Establishment peaceful death must be Tier 1 Routine")
-	assert_eq(QueryChronicle.event_importance_tier(ev_cast_death, s.db), 2, "Special Cast death remains Tier 2")
+	assert_eq(QueryChronicle.event_importance_tier(ev_cast_death, s.db), 1, "sub-Core-Formation peaceful cast death demoted to Tier 1 (C6-C)")
+	assert_eq(QueryChronicle.event_importance_tier(ev_cast_kd_death, s.db), 2, "Core Formation Special Cast death remains Tier 2")
 	assert_eq(QueryChronicle.event_importance_tier(ev_leader_death, s.db), 2, "Sect Leader death remains Tier 2")
 	assert_eq(QueryChronicle.event_importance_tier(ev_na_death, s.db), 3, "Nascent Soul death is Tier 3")
 	assert_eq(QueryChronicle.event_importance_tier(ev_mundane_tie, s.db), 1, "routine mundane tie_end must be Tier 1 Routine")
@@ -1082,9 +1085,9 @@ func test_c5c_tie_end_death_excluded_rogue_bio_header_nonblank_and_no_rumour_bre
 		assert_false(txt.contains("ended with one's passing"), "death tie_end must be excluded from Top 50 headlines: %s" % txt)
 		if str(it.get("type", "")) == "tick_breakthrough":
 			saw_bt_en = true
-			assert_true(txt.contains("ascended to Nascent Soul"), "EN breakthrough uses elevated chronicle register: %s" % txt)
+			assert_true(txt.contains("Nascent Soul"), "EN breakthrough uses elevated realm-tiered register: %s" % txt)
 		if str(it.get("type", "")) == "tie_end":
-			assert_true(txt.contains("betrayal"), "only non-death titan tie_end enters Top 50 headlines: %s" % txt)
+			assert_false(txt.begins_with("The bond (") or txt.begins_with("All ties between "), "titan betrayal tie_end renders literary prose, not raw system string: %s" % txt)
 			saw_betray = true
 	assert_true(saw_bt_en, "Nascent Soul tick_breakthrough surfaced in Top 50 headlines")
 	assert_true(saw_betray, "betrayal titan tie_end surfaced in Top 50 headlines")
@@ -1135,3 +1138,444 @@ func test_c5c_tie_end_death_excluded_rogue_bio_header_nonblank_and_no_rumour_bre
 	assert_eq(int(res_dirty["sworn_and_spouse_violations"]), 1, "audit detects sworn_and_spouse violation")
 	assert_eq(int(res_dirty["duplicate_same_spouse_marriages"]), 1, "audit detects duplicate_same_spouse_marriage")
 	assert_eq(int(res_dirty["spouse_as_disciple_violations"]), 1, "audit detects spouse_as_disciple violation")
+
+
+# ---------------------------------------------------------------------------
+# Cycle 6 — Lane C6-C Verification Tests
+# ---------------------------------------------------------------------------
+
+
+func test_c6c_dedicated_cultivation_coda_bank_and_role_accurate_betrayal_causes() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var en_rec: Dictionary = loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary
+	var vi_rec: Dictionary = loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary
+
+	# 1. Verify expanded pool counts & strict 1:1 EN<->VI parity.
+	var en_codas: Dictionary = en_rec["codas"] as Dictionary
+	var vi_codas: Dictionary = vi_rec["codas"] as Dictionary
+	assert_true((en_codas["general"] as Array).size() >= 32, "codas.general >= 32")
+	assert_true((en_codas["martial"] as Array).size() >= 28, "codas.martial >= 28")
+	assert_true((en_codas["social"] as Array).size() >= 24, "codas.social >= 24")
+	assert_true((en_codas["bond"] as Array).size() >= 24, "codas.bond >= 24")
+	assert_true((en_codas["craft"] as Array).size() >= 24, "codas.craft >= 24")
+	assert_true((en_codas["cultivation"] as Array).size() >= 24, "codas.cultivation >= 24")
+	for ck in en_codas:
+		assert_eq((en_codas[ck] as Array).size(), (vi_codas[ck] as Array).size(), "codas.%s EN/VI parity" % str(ck))
+
+	var en_su: Dictionary = en_rec["cores_sect_succession"] as Dictionary
+	var vi_su: Dictionary = vi_rec["cores_sect_succession"] as Dictionary
+	for sk in ["natural", "violent", "coup", "vacant", "default"]:
+		assert_true((en_su[sk] as Array).size() >= 20, "cores_sect_succession.%s >= 20" % sk)
+		assert_eq((en_su[sk] as Array).size(), (vi_su[sk] as Array).size(), "cores_sect_succession.%s EN/VI parity" % sk)
+
+	# 2. Pilgrimages, seclusions, enlightenment, ruin delves, and realm breakthroughs MUST route to
+	#    "cultivation" and emit ZERO artisan/maker/workshop/furnace/cauldron wording!
+	var artisan_words_en: Array[String] = ["artisan", "maker", "workshop", "furnace", "crucible", "cauldron", "refiner", "smith"]
+	var artisan_words_vi: Array[String] = ["thợ rèn", "nghệ nhân", "lò luyện", "đan đỉnh", "phòng luyện", "chế tác"]
+	var cult_cases := [
+		["milestone_outcome", {"actor": "Tô Hàn Nguyệt", "place": "Thiên Xu Phong", "kind": "seclusion_trial", "outcome": "seclusion_insight"}],
+		["milestone_outcome", {"actor": "Tô Hàn Nguyệt", "place": "Thiên Xu Phong", "kind": "seclusion_trial", "outcome": "enlightened"}],
+		["milestone_outcome", {"actor": "Tô Hàn Nguyệt", "place": "Thiên Xu Phong", "kind": "pilgrimage_holy_peak", "outcome": "holy_pilgrimage"}],
+		["milestone_outcome", {"actor": "Tô Hàn Nguyệt", "place": "Cổ Chiến Trường", "kind": "ruin_pilgrimage", "outcome": "ruin_pilgrimage"}],
+		["memory_entry", {"actor": "Tô Hàn Nguyệt", "place": "Vân Tiêu Phong", "mem_kind": "realm_breakthrough", "realm": "ket_dan"}],
+	]
+	for ci in cult_cases.size():
+		var cid_c: String = str(cult_cases[ci][0])
+		var sl_c: Dictionary = cult_cases[ci][1] as Dictionary
+		for seed_i in 40:
+			var eid_c: String = "c6_cult_%d_%02d" % [ci, seed_i]
+			var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid_c, sl_c, eid_c, "en")
+			var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid_c, sl_c, eid_c, "vi")
+			assert_eq(str(en_m.get("coda_cat", "")), "cultivation", "case %d routes to cultivation coda bank" % ci)
+			assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "EN/VI echo_try parity on %s" % eid_c)
+			var en_s: String = str(en_m.get("text", ""))
+			var vi_s: String = str(vi_m.get("text", ""))
+			assert_false(_contains_any_ci(en_s, artisan_words_en), "cultivation EN must have zero artisan/workshop words: %s" % en_s)
+			assert_false(_contains_any_ci(vi_s, artisan_words_vi), "cultivation VI must have zero artisan/workshop words: %s" % vi_s)
+
+	# 3. Actual forging/alchemy still routes to "craft".
+	var craft_m: Dictionary = ProseComposer.compose_debug_indices(
+		loc_en, "milestone_outcome", {"actor": "Hàn Lập", "kind": "forge_signature_art_or_relic", "outcome": "forged_relic"}, "c6_craft_chk", "en"
+	)
+	assert_eq(str(craft_m.get("coda_cat", "")), "craft", "forged_relic stays in craft coda bank")
+
+	# 4. Betrayer causes NEVER emit victim's "demanding a life-for-life reckoning"!
+	var bet_cases := [
+		["coloc_betrayal", {"actor": "Lâm Mặc", "target": "Tô Thanh", "outcome": "betrayal"}],
+		["arc_climax", {"actor": "Lâm Mặc", "target": "Tô Thanh", "family": "mentor_betrayal", "beat": 4}],
+		["coloc_betrayal", {"actor": "Lâm Mặc", "target": "Tô Thanh", "outcome": "betrayed_by_ally", "cause_kind": "blood_feud"}],
+	]
+	for bi in bet_cases.size():
+		for seed_b in 40:
+			var eid_b: String = "c6_bet_%d_%02d" % [bi, seed_b]
+			var en_b: String = ProseComposer.compose_for_locale(loc_en, str(bet_cases[bi][0]), bet_cases[bi][1] as Dictionary, eid_b, "en")
+			var vi_b: String = ProseComposer.compose_for_locale(loc_vi, str(bet_cases[bi][0]), bet_cases[bi][1] as Dictionary, eid_b, "vi")
+			assert_false(en_b.to_lower().contains("life-for-life reckoning"), "betrayal EN must never use victim blood_feud motive: %s" % en_b)
+			assert_false(vi_b.to_lower().contains("máu trả bằng máu"), "betrayal VI must never use victim blood_feud motive: %s" % vi_b)
+
+
+func test_c6c_zero_summer_frost_zero_stacked_conjunctions_and_zero_ridge_echo() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var en_banks: Array = (loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary)["frame_banks"] as Array
+	var vi_banks: Array = (loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary)["frame_banks"] as Array
+
+	assert_eq(str((en_banks[2] as Dictionary)["parts"][1][8]), "valley mist", "EN frame_banks[2].parts[1][8] replaced frost-rime")
+	assert_eq(str((vi_banks[2] as Dictionary)["parts"][1][8]), "làn sương núi", "VI frame_banks[2].parts[1][8] replaced băng vụ")
+	assert_eq(str((en_banks[6] as Dictionary)["parts"][1][10]), "highland clouds", "EN frame_banks[6].parts[1][10] replaced frost-rime")
+	assert_eq(str((vi_banks[6] as Dictionary)["parts"][1][10]), "mây núi cao", "VI frame_banks[6].parts[1][10] replaced lớp băng giá")
+	assert_false(JSON.stringify(en_banks).to_lower().contains("frost-rime"), "zero frost-rime anywhere in EN frame_banks")
+	assert_false(JSON.stringify(vi_banks).to_lower().contains("băng giá"), "zero băng giá anywhere in VI frame_banks")
+
+	# Direct grammar guard unit assertions
+	assert_true(ProseComposer._has_frame_word_echo("As ridge mist shifted along the ridge,"), "catches ridge mist ... along the ridge echo")
+	assert_true(ProseComposer._has_frame_word_echo("As pine fragrance curled through the pines,"), "catches pine ... pines echo")
+	assert_true(
+		ProseComposer._has_stacked_conjunction_or_dangling_opener(
+			"Pale mountain haze lingered overhead while vowing to uphold the fallen master's legacy, Hàn Lập assumed the throne.",
+			"Pale mountain haze lingered overhead while ",
+			"vowing to uphold the fallen master's legacy, {actor} assumed the throne",
+			"{frame}{core}."
+		),
+		"blocks dangling 'while vowing ...' opener"
+	)
+	assert_true(
+		ProseComposer._has_stacked_conjunction_or_dangling_opener(
+			"As Spirit Qi stirred across the hills, conquering banners marched as the ancient sect perished.",
+			"As Spirit Qi stirred across the hills, ",
+			"conquering banners marched as the ancient sect perished",
+			"{frame}{core}."
+		),
+		"blocks stacked 'as ... as ...' clause opener"
+	)
+
+	# Sweep 200 seeds across succession, war, schism, and ruin to confirm 0 frost, 0 dangling while-vowing, 0 double while, 100% EN/VI parity!
+	var cids := ["sect_succession", "war_declared", "sect_schism", "sect_shattered", "coloc_duel"]
+	for i in 200:
+		var cid: String = cids[i % cids.size()]
+		var sl := {
+			"actor": "Hàn Lập",
+			"target": "Lệ Phi Vũ",
+			"sect": "Thiên Xu Tông",
+			"other_sect": "Lạc Hà Tông",
+			"place": "Thanh Hà Trấn",
+			"kind": ["violent", "relic", "doctrine", "war_defeat", "default"][i % 5],
+			"outcome": "lethal" if cid == "coloc_duel" else "",
+		}
+		var eid: String = "c6_gram_%03d" % i
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid, sl, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid, sl, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "EN/VI echo_try parity on %s" % eid)
+		var en_s: String = str(en_m.get("text", "")).to_lower()
+		assert_false(en_s.contains("frost-rime"), "zero frost-rime in composed prose: %s" % en_s)
+		assert_false(en_s.contains("while vowing") or en_s.contains("as vowing") or en_s.contains("while refusing"), "zero dangling conjunction+participle: %s" % en_s)
+		assert_false(en_s.contains("ridge mist shifted along the ridge"), "zero ridge echo: %s" % en_s)
+		assert_true(en_s.count(" while ") + (1 if en_s.begins_with("while ") else 0) <= 1, "zero stacked while...while: %s" % en_s)
+
+
+func test_c6c_mortal_hook_en_l10n_and_pruned_gia_toc_fallback() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1390
+	s.season = 1
+	s.db.put("places", {"id": "l_1", "name": "Thanh Hà Trấn"})
+	s.db.put("people", {
+		"id": "p_muc",
+		"name": "Mục Thanh Vân",
+		"alive": true,
+		"realm_index": 2,
+		"stage": 1,
+		"life_ledger": [
+			{"y": 1365, "sn": 1, "kind": "lineage_founded", "detail": "blood:Gia Tộc Mục", "place_id": "l_1"},
+			{"y": 1370, "sn": 2, "kind": "lineage_founded", "detail": "Gia Tộc Mục", "place_id": "l_1"},
+		],
+	})
+	s.db.put("people", {"id": "p_b", "name": "Lâm Tĩnh", "alive": true, "realm_index": 1, "stage": 0})
+
+	# 1a. Mortal hook event WITH l10n_domain/l10n_id metadata (`ev_ov_r09`).
+	var ev_hook_meta := {
+		"id": "e53244",
+		"year": 1382,
+		"season": 0,
+		"type": "story",
+		"text": "Mục Thanh Vân chăm sóc Lâm Tĩnh vượt qua cơn phản phệ tại Thanh Hà Trấn.",
+		"people": ["p_muc", "p_b"],
+		"places": ["l_1"],
+		"data": {
+			"template_id": "ev_ov_r09",
+			"l10n_domain": "events_hooks",
+			"l10n_id": "ev_ov_r09",
+			"l10n_field": "log",
+			"l10n_subs": {"root": "Mục Thanh Vân", "other": "Lâm Tĩnh", "place": "Thanh Hà Trấn"},
+		},
+	}
+	var hook_en: String = QueryChronicle._render_event_display_text(s.db, ev_hook_meta, {"loc": loc_en, "locale": "en"}, "en", true)
+	var hook_vi: String = QueryChronicle._render_event_display_text(s.db, ev_hook_meta, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_true(hook_en.contains("tended") and hook_en.contains("backlash"), "EN hook log resolves from en/events_hooks.json: %s" % hook_en)
+	assert_false(_Soak._has_vi_diacritic_leak_in_en(hook_en, ["Mục Thanh Vân", "Lâm Tĩnh", "Thanh Hà Trấn"]), "EN hook log has 0 vi_in_en leaks: %s" % hook_en)
+	assert_true(hook_vi.contains("chăm sóc") and hook_vi.contains("phản phệ"), "VI hook log stays Vietnamese: %s" % hook_vi)
+
+	# 1b. Legacy/pruned raw Vietnamese hook event WITHOUT l10n_domain metadata.
+	var ev_hook_raw := {
+		"id": "e53244_raw",
+		"year": 1383,
+		"season": 0,
+		"type": "story",
+		"text": "Mục Thanh Vân chăm sóc Lâm Tĩnh vượt qua cơn phản phệ tại Thanh Hà Trấn.",
+		"people": ["p_muc", "p_b"],
+		"places": ["l_1"],
+		"data": {},
+	}
+	var hook_raw_en: String = QueryChronicle._render_event_display_text(s.db, ev_hook_raw, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_true(hook_raw_en.contains("tended to Lâm Tĩnh through a cultivation backlash at Thanh Hà Trấn"), "raw EN fallback translates phan phe hook cleanly: %s" % hook_raw_en)
+	assert_false(_Soak._has_vi_diacritic_leak_in_en(hook_raw_en, ["Mục Thanh Vân", "Lâm Tĩnh", "Thanh Hà Trấn"]), "raw fallback has 0 vi_in_en leaks")
+
+	# 2. Pruned life_ledger `blood:Gia Tộc Mục` and `Gia Tộc Mục` render as English House/Clan (ZERO "Gia Tộc" in EN!).
+	var bio_en: Dictionary = QueryChronicle.biography(s, "p_muc", {"loc": loc_en, "locale": "en", "page_size": 50})
+	var evs_en: Array = Array(bio_en.get("events", []))
+	assert_eq(evs_en.size(), 2, "both pruned lineage_founded entries surfaced in biography")
+	for raw_e in evs_en:
+		var txt: String = str((raw_e as Dictionary).get("text", ""))
+		assert_false(txt.to_lower().contains("gia tộc"), "EN biography must have ZERO 'Gia Tộc' leak: %s" % txt)
+		assert_true(txt.contains("Mục"), "EN biography retains clan surname Mục: %s" % txt)
+		assert_true(txt.contains("House of") or txt.contains("Clan"), "EN biography renders House/Clan format: %s" % txt)
+		assert_false(_Soak._has_vi_diacritic_leak_in_en(txt, ["Mục Thanh Vân", "Mục", "Thanh Hà Trấn"]), "EN pruned lineage entry passes soak leak scan: %s" % txt)
+
+	# 3. Verify soak scanner catches raw "Gia Tộc" leak if it ever appeared in EN!
+	assert_true(_Soak._has_vi_diacritic_leak_in_en("Mục Thanh Vân founded Gia Tộc Mục.", ["Mục Thanh Vân", "Mục"]), "soak scanner flags 'Gia Tộc' in EN")
+
+
+func test_c6c_realm_tiered_breakthroughs_batch_dedupe_and_soak_audit_gates() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("places", {"id": "l_1", "name": "Vân Tiêu Phong"})
+	s.db.put("sects", {"id": "s_1", "name": "Thiên Xu Tông", "kind": "great", "leader_id": "p_lead"})
+	s.db.put("people", {"id": "p_lead", "name": "Hàn Lập", "alive": true, "realm_index": 3, "stage": 2, "sect_id": "s_1", "sect_rank": "leader"})
+	s.db.put("people", {"id": "p_low_cast", "name": "Tô Tuyết", "alive": false, "realm_index": 1, "stage": 2, "cast_key": "cast_low_1"})
+
+	# 1. Realm-tiered breakthroughs: realm_index < 3 NEVER emit "sending tremors" / "chấn động",
+	#    and 12 breakthroughs in the same tier produce high variety (not 1 repeated line!).
+	for r_i in 5:
+		var seen_en := {}
+		var seen_vi := {}
+		var tremor_cnt_en: int = 0
+		var tremor_cnt_vi: int = 0
+		for k in 24:
+			var ev_bt := {
+				"id": "e_c6_bt_%d_%02d" % [r_i, k],
+				"year": 1350 + k,
+				"season": k % 4,
+				"type": "tick_breakthrough",
+				"people": ["p_lead"],
+				"data": {"a": "p_lead", "realm_index": r_i, "text_key": "history.tick_breakthrough"},
+			}
+			var en_t: String = QueryChronicle._render_event_display_text(s.db, ev_bt, {"loc": loc_en, "locale": "en"}, "en", true)
+			var vi_t: String = QueryChronicle._render_event_display_text(s.db, ev_bt, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+			seen_en[en_t] = true
+			seen_vi[vi_t] = true
+			if en_t.to_lower().contains("sending tremors"):
+				tremor_cnt_en += 1
+			if vi_t.to_lower().contains("chấn động"):
+				tremor_cnt_vi += 1
+		assert_true(seen_en.size() >= 8, "tier %d EN breakthroughs are varied (got %d)" % [r_i, seen_en.size()])
+		assert_true(seen_vi.size() >= 8, "tier %d VI breakthroughs are varied (got %d)" % [r_i, seen_vi.size()])
+		if r_i < 3:
+			assert_eq(tremor_cnt_en, 0, "tier %d EN breakthrough must NEVER say 'sending tremors'" % r_i)
+			assert_eq(tremor_cnt_vi, 0, "tier %d VI breakthrough must NEVER say 'chấn động'" % r_i)
+		else:
+			assert_true(tremor_cnt_en <= 6, "tier %d EN breakthrough dilutes 'sending tremors' across 12 templates (got %d/24)" % [r_i, tremor_cnt_en])
+
+	# 2. Zero [MISSING:history.tick_death] when rendering tick_death via QueryChronicle + Loc!
+	var ev_td := {
+		"id": "e_c6_td_1",
+		"year": 1388,
+		"season": 2,
+		"type": "tick_death",
+		"people": ["p_low_cast"],
+		"data": {"a": "p_low_cast", "realm_index": 1, "cause": "old_age", "text_key": "history.tick_death", "text_params": {"a": "Tô Tuyết", "realm": "Trúc Cơ"}},
+	}
+	var td_en: String = QueryChronicle._render_event_display_text(s.db, ev_td, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_false(td_en.contains("[MISSING:"), "tick_death EN must not contain [MISSING:]: %s" % td_en)
+	assert_true(td_en.contains("Tô Tuyết") and td_en.contains("Foundation Establishment"), "tick_death EN resolves cleanly: %s" % td_en)
+
+	# 3. Biography-level coda deduplication (`max_repeat_in_bio == 1`) with 100% EN<->VI parity!
+	for bi in 14:
+		s.db.log_event(
+			1355 + bi * 2, bi % 4, "milestone_outcome", "", ["p_lead"], ["l_1"], [],
+			{
+				"prose": {
+					"comp_id": "milestone_outcome",
+					"slots": {"actor_id": "p_lead", "place_id": "l_1", "kind": "seclusion_trial", "outcome": "seclusion_insight"},
+				}
+			}
+		)
+	var bio_dedupe_en: Dictionary = QueryChronicle.biography(s, "p_lead", {"loc": loc_en, "locale": "en", "page_size": 50})
+	var bio_dedupe_vi: Dictionary = QueryChronicle.biography(s, "p_lead", {"loc": loc_vi, "locale": "vi", "page_size": 50})
+	var bio_en_texts: Array = []
+	for re in Array(bio_dedupe_en.get("events", [])):
+		bio_en_texts.append(str((re as Dictionary).get("text", "")))
+	assert_eq(bio_en_texts.size(), Array(bio_dedupe_vi.get("events", [])).size(), "EN/VI biography event count parity")
+	var bio_cl: Dictionary = _Soak._audit_clause_repetition(bio_en_texts)
+	assert_true(int(bio_cl["max_coda_repeat"]) <= 1, "single biography must have max_coda_repeat <= 1 (got %d: %s)" % [int(bio_cl["max_coda_repeat"]), str(bio_cl["top_repeated_clause"])])
+
+	# 4. Top-50 exclusion of low-realm cast peaceful death + raw system strings + batch coda dedupe <= 2!
+	s.db.log_event(1385, 1, "tick_death", "", ["p_low_cast"], [], [], {"a": "p_low_cast", "realm_index": 1, "cause": "old_age"})
+	s.db.log_event(1392, 0, "story", "Unformatted Title — Choice: thành công", ["p_lead"], [], [], {})
+	s.db.log_event(1393, 0, "history", "Bare Title", ["p_lead"], [], [], {})
+	var hl_c6: Dictionary = GameQuery.world_headlines(s, {"limit": 50, "locale": "en", "loc": loc_en})
+	var hl_texts: Array = []
+	for raw_h in Array(hl_c6.get("items", [])):
+		var hd: Dictionary = raw_h as Dictionary
+		var ht: String = str(hd.get("text", ""))
+		hl_texts.append(ht)
+		assert_false(str(hd.get("type", "")) == "tick_death" and Array(hd.get("people", [])).has("p_low_cast"), "sub-KD peaceful cast death excluded from Top 50")
+		assert_false(str(hd.get("type", "")) == "story", "player story choice stub excluded from Top 50")
+		assert_false(ht == "Bare Title", "bare unformatted title excluded from Top 50")
+	var hl_cl: Dictionary = _Soak._audit_clause_repetition(hl_texts)
+	assert_true(int(hl_cl["max_coda_repeat"]) <= 2, "Top 50 headlines must have max_coda_repeat <= 2 (got %d)" % int(hl_cl["max_coda_repeat"]))
+
+	# 5. Soak upgraded relationship integrity gates: sworn_and_disciple, overlapping_marriage, unexplained_remarriage!
+	var db_rel := WorldDB.new()
+	db_rel.put("people", {"id": "p_main", "name": "Chủ Nhân", "alive": true})
+	db_rel.put("people", {"id": "p_sp1", "name": "Phu Nhân Một", "alive": true})
+	db_rel.put("people", {"id": "p_sp2", "name": "Phu Nhân Hai", "alive": true})
+	db_rel.put("people", {"id": "p_swd", "name": "Nghĩa Đệ", "alive": true})
+	var bad_rel_bio := {
+		"events": [
+			{"id": "e1", "year": 1220, "season": 0, "type": "sworn_bond", "people": ["p_main", "p_swd"], "data": {}},
+			{"id": "e2", "year": 1222, "season": 0, "type": "disciple", "people": ["p_main", "p_swd"], "data": {}},
+			{"id": "e3", "year": 1230, "season": 0, "type": "tick_npc_marriage", "people": ["p_main", "p_sp1"], "data": {}},
+			{"id": "e4", "year": 1245, "season": 0, "type": "tick_npc_marriage", "people": ["p_main", "p_sp2"], "data": {}},
+		],
+		"ties": [],
+	}
+	var bad_rel_res: Dictionary = _Soak._audit_biography_relationship_integrity(db_rel, bad_rel_bio, "p_main")
+	assert_eq(int(bad_rel_res["sworn_and_disciple_violations"]), 1, "detects sworn_and_disciple_violations")
+	assert_eq(int(bad_rel_res["overlapping_marriage_violations"]), 1, "detects overlapping_marriage_violations")
+	assert_eq(int(bad_rel_res["unexplained_remarriage_violations"]), 1, "detects unexplained_remarriage_violations")
+
+	# Valid widowed remarriage passes with 0 overlapping & 0 unexplained remarriages!
+	db_rel.put("people", {"id": "p_sp1_dead", "name": "Cố Phu Nhân", "alive": false, "death_year": 1240})
+	var good_remar_bio := {
+		"events": [
+			{"id": "e10", "year": 1220, "season": 0, "type": "tick_npc_marriage", "people": ["p_main", "p_sp1_dead"], "data": {}},
+			{"id": "e11", "year": 1240, "season": 2, "type": "bereavement", "people": ["p_main", "p_sp1_dead"], "data": {"mem_kind": "bereavement"}},
+			{"id": "e12", "year": 1250, "season": 1, "type": "tick_npc_marriage", "people": ["p_main", "p_sp2"], "data": {}},
+		],
+		"ties": [],
+	}
+	var good_rel_res: Dictionary = _Soak._audit_biography_relationship_integrity(db_rel, good_remar_bio, "p_main")
+	assert_eq(int(good_rel_res["overlapping_marriage_violations"]), 0, "widowed remarriage has 0 overlapping_marriage_violations")
+	assert_eq(int(good_rel_res["unexplained_remarriage_violations"]), 0, "widowed remarriage has 0 unexplained_remarriage_violations")
+
+
+func test_c6c_h_stem_ge_089_en_and_vi_after_coda_and_succession_expansion() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var actors := ["Hàn Lập", "Mạc Vũ Hiên", "Tô Hàn Nguyệt", "Lâm Thanh Hư", "Diệp Cô Thành", "Thẩm Uyên"]
+	var targets := ["Lệ Phi Vũ", "Công Tôn Nga", "Bạch Diệc Phong", "Trần Mặc Vân", "Ôn Độc Tâm", "Kỷ Vân Hạc"]
+	var sects := ["Thiên Xu Tông", "Lạc Hà Tông", "Huyền Minh Tông", "Xích Diễm Môn", "Băng Tâm Cung", "Sương Tùng Các"]
+	var places := ["Thanh Hà Trấn", "Cổ Chiến Trường", "Vân Tiêu Phong", "Ngọc Tuyền Cốc", "Hắc Phong Hạp", "Linh Vụ Sơn"]
+	var mix_cids := ["coloc_duel", "coloc_bond", "coloc_betrayal", "arc_stage", "milestone_outcome", "memory_entry", "war_declared", "war_ended", "ruin_formed", "great_power_shift", "sect_schism", "sect_succession"]
+
+	var en_lines: Array = []
+	var vi_lines: Array = []
+	var en_masked: Array = []
+	var vi_masked: Array = []
+	for j in 600:
+		var cid2: String = mix_cids[j % mix_cids.size()]
+		var eid2: String = "c6c_hstem_%04d" % j
+		var sl2: Dictionary = {
+			"actor": actors[j % actors.size()],
+			"target": targets[(j + 1) % targets.size()],
+			"sect": sects[j % sects.size()],
+			"other_sect": sects[(j + 2) % sects.size()],
+			"place": places[j % places.size()],
+			"outcome": "seclusion_insight" if cid2 == "milestone_outcome" else ("victory" if (j % 2 == 0) else "lethal"),
+			"kind": "default",
+		}
+		var e2: String = ProseComposer.compose_for_locale(loc_en, cid2, sl2, eid2, "en")
+		var v2: String = ProseComposer.compose_for_locale(loc_vi, cid2, sl2, eid2, "vi")
+		en_lines.append(e2)
+		vi_lines.append(v2)
+		en_masked.append(ProseComposer.mask_proper_names(e2, sl2, loc_en, "en"))
+		vi_masked.append(ProseComposer.mask_proper_names(v2, sl2, loc_vi, "vi"))
+	var st_en: Dictionary = _Soak._measure_prose_corpus(en_lines, en_masked)
+	var st_vi: Dictionary = _Soak._measure_prose_corpus(vi_lines, vi_masked)
+	print("[C6-C] 600-ev mixed corpus: EN H_stem=%.4f (uniq=%d) | VI H_stem=%.4f (uniq=%d)" % [
+		float(st_en["h_stem"]), int(st_en["unique_stems"]), float(st_vi["h_stem"]), int(st_vi["unique_stems"])
+	])
+	assert_true(float(st_en["h_stem"]) >= 0.890, "C6-C EN H_stem must be >= 0.890 (got %.4f)" % float(st_en["h_stem"]))
+	assert_true(float(st_vi["h_stem"]) >= 0.890, "C6-C VI H_stem must be >= 0.890 (got %.4f)" % float(st_vi["h_stem"]))
+
+
+func test_c6c_widowed_mourning_bank_and_sect_id_marriage_guard() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Dedicated 12-entry `cores_memory_entry.widowed` bank (1:1 EN<->VI parity, zero generic fallback).
+	var en_doc: Dictionary = loc_en.load_overlay_document("prose_composer")
+	var vi_doc: Dictionary = loc_vi.load_overlay_document("prose_composer")
+	var en_w: Array = Array(Dictionary(Dictionary(en_doc.get("records", {})).get("cores_memory_entry", {})).get("widowed", []))
+	var vi_w: Array = Array(Dictionary(Dictionary(vi_doc.get("records", {})).get("cores_memory_entry", {})).get("widowed", []))
+	assert_eq(en_w.size(), 12, "EN cores_memory_entry.widowed must have 12 templates")
+	assert_eq(vi_w.size(), 12, "VI cores_memory_entry.widowed must have 12 templates")
+
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Thanh Hà Trấn"})
+	db.put("sects", {"id": "s3", "name": "Phất Y Cốc"})
+	db.put("sects", {"id": "s9", "name": "Lạc Hà Tông"})
+	db.put("people", {"id": "p1116", "name": "Tang Kế Ti", "alive": true, "realm_index": 3, "cast_key": "ck_tkt", "location_id": "l1", "sect_id": "s3"})
+	db.put("people", {"id": "p38", "name": "Liễu Thanh Yên", "alive": false, "death_year": 1379, "realm_index": 2, "location_id": "l1", "sect_id": "s9"})
+
+	for mk_w in ["widowed", "spouse_died"]:
+		for k in 6:
+			var eid_w: String = "widow_c6c_%s_%d" % [mk_w, k]
+			var en_line: String = QueryChronicle.compose_life_ledger_entry(
+				db, db.peek_record("people", "p1116"), "p1116",
+				{"y": 1379, "sn": 0, "kind": mk_w, "other_id": "p38", "other_name": "Liễu Thanh Yên", "place_id": "l1", "ev_id": eid_w},
+				{"loc": loc_en, "locale": "en"}, "en"
+			)
+			var vi_line: String = QueryChronicle.compose_life_ledger_entry(
+				db, db.peek_record("people", "p1116"), "p1116",
+				{"y": 1379, "sn": 0, "kind": mk_w, "other_id": "p38", "other_name": "Liễu Thanh Yên", "place_id": "l1", "ev_id": eid_w},
+				{"loc": loc_vi, "locale": "vi"}, "vi"
+			)
+			assert_true(en_line.contains("Tang Kế Ti") and en_line.contains("Liễu Thanh Yên"), "EN widowed prose names both spouses: %s" % en_line)
+			assert_true(vi_line.contains("Tang Kế Ti") and vi_line.contains("Liễu Thanh Yên"), "VI widowed prose names both spouses: %s" % vi_line)
+			assert_false(en_line.contains("kept a sharp personal memory") or en_line.contains("formative turning point"), "EN widowed never falls back to default memory prose: %s" % en_line)
+			assert_false(vi_line.contains("lưu giữ một ký ức") or vi_line.contains("dấu mốc quan trọng"), "VI widowed never falls back to default memory prose: %s" % vi_line)
+
+	# 2. Sect IDs (`s3`, `s9`) MUST NEVER be recorded as `dao_lu_bond` / `marriage` spouses or trigger false overlaps.
+	assert_false(
+		NpcMemories.record_memory(db, "p1116", "dao_lu_bond", "ev_bad_sect", "mem.dao_lu_bond", {"other_id": "s3", "target": "Phất Y Cốc"}, 1350, 0),
+		"NpcMemories.record_memory rejects sect ID as dao_lu_bond partner"
+	)
+	assert_false(
+		NpcMemories.append_life_ledger(db, "p1116", {"y": 1350, "sn": 0, "kind": "marriage", "other_id": "s9", "other_name": "Lạc Hà Tông", "ev_id": "ev_bad_ll"}),
+		"NpcMemories.append_life_ledger rejects sect ID as marriage partner"
+	)
+	var court_bio := {
+		"events": [
+			{"id": "e_crt_1", "year": 1226, "season": 0, "type": "dao_lu", "people": ["p1116", "p38", "s3", "s9"], "data": {"outcome": "dao_lu"}},
+		],
+		"ties": [],
+	}
+	var rel_crt: Dictionary = _Soak._audit_biography_relationship_integrity(db, court_bio, "p1116")
+	assert_eq(int(rel_crt["overlapping_marriage_violations"]), 0, "mixed people+sect courtship event produces 0 overlapping_marriage_violations")
+	assert_eq(int(rel_crt["unexplained_remarriage_violations"]), 0, "mixed people+sect courtship event produces 0 unexplained_remarriage_violations")

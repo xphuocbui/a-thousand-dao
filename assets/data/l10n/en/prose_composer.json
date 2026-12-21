@@ -406,6 +406,22 @@
         "Beside a dry spirit-well ringed with blackened stones",
         "Beneath broken eaves where wild swallows nested",
         "Across a silent square split by old sword-marks"
+      ],
+      "cultivation": [
+        "Deep within a silent mountain grotto steeped in pure Spirit Qi",
+        "After seasons of motionless meditation atop a quiet peak",
+        "When ambient Spirit Qi drew inward like a rising tide",
+        "Under a high mountain sky untouched by mortal clamor",
+        "Beside an ancient pine crest washed in clear highland mist",
+        "Once lingering bottlenecks yielded to patient breathwork",
+        "Far above the dust and intrigue of provincial market halls",
+        "At the quiet summit where earth veins and sky clouds met",
+        "Through long solitary vigils dedicated solely to the Dao",
+        "When meridian currents settled into seamless harmony",
+        "Along a secluded cliff path frequented only by cranes",
+        "After shedding every worldly distraction in closed retreat",
+        "Beneath clear moonlight falling across an unmarked meditation stone",
+        "Within a tranquil sanctuary far from sect rivalry"
       ]
     },
     "inflections_motive": {
@@ -908,10 +924,10 @@
     },
     "codas": {
       "general": [
-        "leaving murmurs echoing through nearby teahouses",
+        "stirring quiet conversation along the provincial courier stations",
         "tilting quiet balances across the surrounding region",
         "adding another striking page to local chronicles",
-        "drawing curious glances from wandering scouts",
+        "drawing thoughtful notice from passing wayfarers",
         "reminding observers that no season passes truly still",
         "reshaping quiet expectations among regional elders",
         "setting subtle ripples in motion across nearby hubs",
@@ -927,7 +943,23 @@
         "opening a fresh chapter few had foreseen",
         "leaving witnesses uncertain what the next season would bring",
         "casting a long shadow over neighboring valleys",
-        "quietly rewriting old assumptions along the frontier"
+        "quietly rewriting old assumptions along the frontier",
+        "altering the subtle rhythm of seasonal affairs",
+        "giving frontier chroniclers fresh cause to dip their brushes",
+        "prompting cautious elders to revise their private estimates",
+        "lingering in memory well beyond the turn of the year",
+        "leaving rival houses to weigh what might follow next",
+        "nudging regional fortunes onto an unexpected heading",
+        "adding quiet weight to a reputation already on the rise",
+        "echoing faintly across distant mountain passes",
+        "proving that hidden currents run deeper than calm surfaces suggest",
+        "drawing measured appraisals from veteran stewards",
+        "planting seeds whose harvest would unfold over coming decades",
+        "turning a brief encounter into a lasting talking point",
+        "quietly shifting where local factions placed their caution",
+        "revealing how fragile old provincial arrangements had grown",
+        "marking a turn that observant elders noted without delay",
+        "leaving a clear imprint upon the annals of the province"
       ],
       "martial": [
         "sending shockwaves through nearby martial halls",
@@ -945,7 +977,19 @@
         "ensuring the clash would be recounted for decades",
         "tipping the regional balance of martial deterrence",
         "leaving a trail of broken stone and unspoken warnings",
-        "tightening tensions across the entire province"
+        "tightening tensions across the entire province",
+        "compelling nearby garrisons to double their night watches",
+        "making rival sword-halls rethink their frontier posture",
+        "carrying the iron scent of battle far down the valley",
+        "reminding ambitious youths how unforgiving true combat remains",
+        "leaving a sharp warning etched in shattered stone",
+        "forcing neighboring commanders to redraw border patrol lines",
+        "adding grim proof of how swiftly martial hierarchy shifts",
+        "quieting boastful challengers across surrounding counties",
+        "hardening the resolve of warriors watching from the hills",
+        "turning a local skirmish into a cautionary tale of steel",
+        "showing that decisive force still outweighs empty vows",
+        "sending cautious couriers racing back to distant sect halls"
       ],
       "bond": [
         "offering a rare note of warmth in a harsh world",
@@ -963,7 +1007,15 @@
         "deepening ties that promised to shape future decades",
         "bringing rare harmony to a turbulent season",
         "reminding the jianghu that trust still carries weight",
-        "leaving both spirits steadier for the road ahead"
+        "leaving both spirits steadier for the road ahead",
+        "giving both companions firmer footing against coming trials",
+        "showing that quiet fidelity still outlasts shifting alliances",
+        "adding rare steadiness to an otherwise turbulent decade",
+        "winning discreet approval from elders who valued true loyalty",
+        "turning shared hardship into a bond few rivals could pry apart",
+        "offering quiet reassurance along an unforgiving cultivation road",
+        "proving that genuine kinship needs neither fanfare nor decree",
+        "leaving a warm footnote amid chronicles heavy with strife"
       ],
       "craft": [
         "drawing admiring whispers from artisans and elders alike",
@@ -981,7 +1033,15 @@
         "marking a personal summit of skill and insight",
         "earning respectful nods from veteran refiners",
         "laying down a legacy sure to outlast a single lifetime",
-        "proving that true mastery blooms in patient silence"
+        "proving that true mastery blooms in patient silence",
+        "attesting to rare mastery of furnace flame and inscription",
+        "raising quiet acclaim across alchemy and forging halls alike",
+        "showing how disciplined handiwork turns raw ore into legend",
+        "adding a coveted piece to the annals of immortal craftsmanship",
+        "prompting master smiths and apothecaries to study its method",
+        "confirming that patient tempering yields treasures worthy of elders",
+        "leaving faint rune-light shimmering over the completed work",
+        "proving that true artifice endures long after noisy battles fade"
       ],
       "sect": [
         "reordering seats of influence across the mountain gate",
@@ -999,7 +1059,15 @@
         "winning wary respect from watching Great Sects",
         "setting fresh precedents for future successions",
         "turning quiet factional murmurs into open policy",
-        "anchoring a new chapter in the sect's long annals"
+        "anchoring a new chapter in the sect's long annals",
+        "prompting outer branches to reaffirm their vows of fealty",
+        "reshaping which elder factions held the ear of the mountain gate",
+        "sending discreet runners between allied halls before nightfall",
+        "confirming a new political center of gravity within the sect",
+        "leaving ambitious stewards quick to align with the prevailing tide",
+        "marking a turn that hall archivists recorded in careful ink",
+        "tightening bonds between the inner sanctum and frontier outposts",
+        "signaling a firmer hand over the sect's long-term decrees"
       ],
       "era": [
         "ushering the continent into a markedly different climate",
@@ -1017,7 +1085,11 @@
         "awakening dormant rivalries and fresh hopes alike",
         "reminding mortals and patriarchs alike that heaven never stands still",
         "setting the tone for decades of continental struggle",
-        "turning the grand wheel of the cultivation world once more"
+        "turning the grand wheel of the cultivation world once more",
+        "leaving no province untouched by the turning of the heavens",
+        "reshaping the horizon for mortal dynasties and immortal sects alike",
+        "marking a hinge that future chronicles would cite for centuries",
+        "setting continental ambitions along an unfamiliar course"
       ],
       "ruin": [
         "leaving a solemn scar etched permanently into the map",
@@ -1035,7 +1107,11 @@
         "tempting bold explorers to brave its lingering hazards",
         "standing as silent testimony to the cost of hubris and war",
         "marking where power peaked and broke apart",
-        "preserving only echoes of the voices that once ruled there"
+        "preserving only echoes of the voices that once ruled there",
+        "leaving broken steles as silent witnesses to vanished pride",
+        "turning once-crowded terraces into a perilous haunt for relic hunters",
+        "etching a stark reminder of impermanence into the mountainside",
+        "sealing old glories beneath layers of ash and fractured wards"
       ],
       "setback": [
         "reminding onlookers how unforgiving the cultivation road remains",
@@ -1049,7 +1125,13 @@
         "leaving behind hard lessons paid in pride and bruised spirit",
         "serving as a quiet warning against overreaching too soon",
         "drawing sympathetic murmurs from elders who knew similar trials",
-        "forcing allies to rethink their expectations for the coming season"
+        "forcing allies to rethink their expectations for the coming season",
+        "leaving pride bruised yet resolve quietly unbroken",
+        "forcing a patient retreat to rebuild depleted strength",
+        "offering a stinging lesson that hasty ambition rarely forgets",
+        "delaying grander hopes until foundation and timing aligned",
+        "reminding witnesses that even strong cultivators meet hard walls",
+        "turning a sharp reverse into fuel for quieter preparation"
       ],
       "somber": [
         "casting a chill of mourning across the mountain paths",
@@ -1067,7 +1149,13 @@
         "leaving a vacant seat and a trail of bitter remembrance",
         "turning old rivalries into something far colder and harder to mend",
         "hanging like frost over the courtyards that heard the news",
-        "closing a chapter in ash and quiet sorrow"
+        "closing a chapter in ash and quiet sorrow",
+        "leaving a cold hush across halls that once knew louder days",
+        "reminding onlookers how swiftly mortal breath yields to fate",
+        "casting a quiet pall over companions left behind",
+        "etching a grave warning into the memory of the province",
+        "ending a chapter that few witnesses spoke of without a sigh",
+        "leaving only faded incense and unanswered vows in its wake"
       ],
       "guarded": [
         "before withdrawing again into measured solitude",
@@ -1085,7 +1173,63 @@
         "turning inward to weigh every consequence with care",
         "offering neither boast nor explanation to curious onlookers",
         "holding fast to quiet vigilance as the season wore on",
-        "favoring silence and patience over hurried display"
+        "favoring silence and patience over hurried display",
+        "leaving little for curious outsiders to piece together",
+        "preserving careful distance from provincial factions and gossip",
+        "revealing no more than quiet necessity required",
+        "keeping true depth veiled behind unhurried restraint"
+      ],
+      "social": [
+        "reshaping quiet ties of courtesy across nearby pavilions",
+        "deepening unspoken mutual regard among regional peers",
+        "earning respectful notice across neighboring guest halls",
+        "turning a brief meeting into an enduring alliance of convenience",
+        "widening a circle of goodwill along the provincial trunk roads",
+        "smoothing old frictions that had lingered for seasons",
+        "strengthening quiet channels of correspondence between houses",
+        "showing how deft diplomacy achieves what blades cannot",
+        "leaving both parties better placed for seasons ahead",
+        "drawing appreciative nods from seasoned envoys",
+        "building quiet rapport that outlived a single gathering",
+        "opening fresh doors of hospitality across distant prefectures",
+        "adding warmth to formal ties once kept at arm's length",
+        "proving that patient courtesy still commands respect in the jianghu",
+        "nudging regional fellowship onto steadier ground",
+        "leaving an impression of poise that elders remembered fondly",
+        "binding disparate factions through shared etiquette and trust",
+        "creating goodwill that echoed quietly through formal banquets",
+        "turning guarded politeness into genuine cooperation",
+        "winning quiet backing from stewards watching the exchange",
+        "giving regional hosts fresh cause to speak well of both names",
+        "demonstrating rare tact amid delicate provincial politics",
+        "anchoring social standing without drawing jealous scrutiny",
+        "weaving fresh threads of mutual obligation across the province"
+      ],
+      "cultivation": [
+        "leaving a faint surge of clarified Spirit Qi lingering over the peak",
+        "deepening hard-won comprehension of the boundless Dao",
+        "confirming a steady ascent along the solitary cultivation path",
+        "earning quiet reverence from fellow seekers of immortality",
+        "steadying the Dao heart for higher realms still ahead",
+        "drawing subtle resonance from the surrounding mountain veins",
+        "proving how patient solitude tempers spiritual roots and resolve",
+        "adding quiet luster to a reputation for austere discipline",
+        "marking a luminous stride toward deeper spiritual clarity",
+        "settling turbulent meridians into serene, unhurried flow",
+        "turning long mountain vigils into unmistakable spiritual depth",
+        "inspiring younger cultivators to prize stillness over haste",
+        "echoing gently through secluded cloisters and meditation caves",
+        "affirming that true enlightenment blooms far from worldly noise",
+        "widening the gulf between disciplined practice and idle ambition",
+        "leaving a calm spiritual aura that lingered until dusk",
+        "rewarding seasons of quiet contemplation with clear insight",
+        "marking an enduring milestone in personal Dao comprehension",
+        "tempering inner breath until mind and Spirit Qi moved as one",
+        "proving that steadfast devotion reshapes destiny from within",
+        "earning measured respect from senior elders watching from afar",
+        "anchoring a firmer foundation for tribulations yet to come",
+        "illuminating a subtler principle hidden within ancient scripture",
+        "turning solitary pilgrimage and reflection into lasting spiritual stature"
       ]
     },
     "coda_leads": {
@@ -1102,8 +1246,8 @@
         "Before the season's end, news broke",
         "Far from idle gossip, a real shift unfolded",
         "By dusk, word had already reached neighboring towns",
-        "Alert scouts quickly passed along the news",
-        "Local teahouses buzzed with fresh accounts",
+        "Provincial couriers quickly carried word across the pass",
+        "Waystations along the road soon hummed with quiet comment",
         "Sharp-eyed stewards recorded the outcome",
         "Unexpectedly altering the season's rhythm",
         "Seasoned wanderers paused to weigh the tidings",
@@ -1113,7 +1257,11 @@
         "Tea-house chroniclers inked a fresh page",
         "Border wardens sent swift talisman reports",
         "Elder stewards adjusted their tallies in silence",
-        "Market brokers took immediate note of the shift"
+        "Market brokers took immediate note of the shift",
+        "Word traveled quietly from valley to valley",
+        "Observant elders noted the shift without delay",
+        "Regional chroniclers added a pointed line to the season's ledger",
+        "Quiet murmurs followed well past the turn of the season"
       ],
       "martial": [
         "Steel answered tension without delay",
@@ -1149,7 +1297,13 @@
         "A memorable covenant took shape",
         "Kindred spirits recognized one another",
         "Fellowship shone bright against uncertain skies",
-        "An unexpected alliance warmed the courtyard"
+        "An unexpected alliance warmed the courtyard",
+        "A rare vow of trust brightened an austere season",
+        "Quiet fidelity won admiration from sympathetic witnesses",
+        "Two cultivation paths drew closer against coming storms",
+        "Sincere fellowship left a warm mark on local memory",
+        "Shared trials forged a bond that rumor could not shake",
+        "Gentle loyalty stood out starkly in an unforgiving age"
       ],
       "craft": [
         "A luminous breakthrough crowned long vigils",
@@ -1161,7 +1315,13 @@
         "A milestone of personal craft took form",
         "The hum of balanced arrays hailed a fresh achievement",
         "Insight and discipline converged cleanly",
-        "Refiners spoke with respect of a bold endeavor"
+        "Refiners spoke with respect of a bold endeavor",
+        "The scent of spirit-fire marked a rare masterwork",
+        "Veteran refiners spoke with quiet respect of the technique",
+        "Inscribed runes testified to tireless workshop discipline",
+        "Apprentices lingered to study the finished creation",
+        "Rare harmony of crucible and hand drew measured praise",
+        "A fresh standard of artifice rippled through craft halls"
       ],
       "sect": [
         "Council halls buzzed with sudden consequence",
@@ -1260,6 +1420,42 @@
         "Without seeking praise or witness",
         "In unhurried solitude",
         "With disciplined reserve"
+      ],
+      "cultivation": [
+        "Clear spiritual resonance lingered over the mountain",
+        "Quiet awe settled across the secluded sanctuary",
+        "Senior elders noted the steady maturation of the Dao heart",
+        "Ambient Spirit Qi answered in calm, unmistakable ripples",
+        "Solitary discipline bore unmistakable fruit",
+        "A luminous step along the immortal path unfolded",
+        "Mountain stillness deepened around the breakthrough",
+        "Seekers of the Dao spoke softly of the insight",
+        "Long vigils in quiet retreat yielded clear illumination",
+        "Meridian and mind aligned in tranquil harmony",
+        "Word of heightened spiritual clarity spread gently through the hills",
+        "Patient contemplation revealed its quiet reward",
+        "An austere milestone was etched into personal cultivation lore",
+        "The mountain air seemed crisper in the wake of the insight",
+        "Steadfast practice quietly raised a new benchmark of resolve",
+        "Calm spiritual poise marked a lasting inward ascent"
+      ],
+      "social": [
+        "Quiet goodwill traveled swiftly between neighboring halls",
+        "Regional stewards took appreciative note of the exchange",
+        "Warm courtesy reshaped unspoken ties across the province",
+        "Measured diplomacy yielded lasting dividends",
+        "Guest pavilions echoed with favorable remark",
+        "Old stiffness gave way to genuine rapport",
+        "Envoys reported an unexpectedly cordial turn",
+        "Mutual regard deepened without noisy display",
+        "Fellowship quietly strengthened along the trunk roads",
+        "Discreet respect followed the meeting for seasons to come",
+        "Hospitality bridged gaps long left uncrossed",
+        "Courteous restraint won quiet backing from local elders",
+        "Provincial circles noted a welcome thaw in relations",
+        "Quiet trust took root amid formal proceedings",
+        "Thoughtful grace left a favorable imprint on onlookers",
+        "Cordial ties drew two distant spheres closer together"
       ]
     },
     "cores_arc_stage": {
@@ -2498,6 +2694,20 @@
         "{actor} kept the memory of departed {target} close through lonely years",
         "{actor} felt the long ache left behind when {target} departed the world",
         "{actor} honored the silent absence of {target} with steadfast bearing"
+      ],
+      "widowed": [
+        "{actor} mourned the passing of Dao companion {target}",
+        "{actor} lit quiet funerary incense beside the empty jade seat of late spouse {target}",
+        "{actor} stood long in rain-washed silence after bidding farewell to Dao companion {target}",
+        "{actor} sealed away the paired cultivation jade left behind by departed spouse {target}",
+        "{actor} walked onward alone after the spirit lamp of Dao companion {target} went dark",
+        "{actor} kept a solemn vigil beneath quiet temple eaves to honor departed spouse {target}",
+        "{actor} laid a carved spirit tablet for late Dao companion {target} within the ancestral hall",
+        "{actor} carried the quiet ache of widowhood after losing cherished companion {target}",
+        "{actor} poured a solitary cup of spirit wine to the sky in memory of late spouse {target}",
+        "{actor} bore serene grief while setting the affairs of departed Dao companion {target} to rest",
+        "{actor} untied the crimson sash of marriage in hushed sorrow after {target} passed from the mortal realm",
+        "{actor} folded the parting verse of late Dao companion {target} into their sleeve for the solitary years ahead"
       ],
       "arc_climax": [
         "{actor} remembered the defining climax that reshaped their destiny",
@@ -3938,7 +4148,7 @@
             "Daoists",
             "formation masters",
             "spirit herbalists",
-            "talisman artisans"
+            "talisman adepts"
           ],
           [
             "noted that",
@@ -4044,7 +4254,7 @@
             "evening clouds",
             "incense smoke",
             "cloud-mist",
-            "frost-rime",
+            "valley mist",
             "pine-mist",
             "hearth smoke",
             "spirit vapor",
@@ -4217,7 +4427,7 @@
           ],
           [
             "Spirit Qi",
-            "ridge mist",
+            "hilltop mist",
             "incense smoke",
             "cool mountain mist",
             "dusk clouds",
@@ -4226,7 +4436,7 @@
             "highland wind",
             "cold dew",
             "mountain air",
-            "frost-rime",
+            "highland clouds",
             "tidal qi",
             "pine fragrance",
             "starlight glow",
@@ -4637,6 +4847,20 @@
         "determined to seize a fleeting turn of fate",
         "following weeks of veiled maneuvering behind the scenes",
         "responding to shifting fortunes across the local jianghu"
+      ],
+      "betrayal_motive": [
+        "driven by cold ambition long concealed behind courtesy",
+        "choosing personal advancement over a sworn alliance",
+        "selling out a former confidant for a rival faction's favor",
+        "acting on quiet resentment that had simmered for seasons",
+        "grasping at power while an ally's guard was lowered",
+        "trading old loyalty for coveted standing and spoils",
+        "seizing a ruthless opening to climb above former peers",
+        "turning bitter envy into calculated treachery",
+        "breaking faith in pursuit of unchecked authority",
+        "sacrificing shared vows on the altar of self-interest",
+        "striking first out of paranoid hunger for dominance",
+        "bartering a trusted companion's secrets for private gain"
       ]
     },
     "cause_phrases_with_item": [
@@ -5294,7 +5518,15 @@
         "heir to a quiet passing of eras, {actor} accepted the jade headship token of {sect}",
         "{actor} rose cleanly to the sovereign chair of {sect} once the aging patriarch departed the mortal coil",
         "inner and outer halls pledged loyalty as {actor} succeeded to the headship of {sect}",
-        "following traditional rites of mourning, {actor} assumed full command of {sect}'s mountain gate"
+        "following traditional rites of mourning, {actor} assumed full command of {sect}'s mountain gate",
+        "{actor} accepted the ancestral headship robe of {sect} after the elderly master's peaceful departure",
+        "elders of {sect} bowed in unison as {actor} assumed stewardship following a tranquil passing of the torch",
+        "{actor} took charge of {sect}'s grand formation array once the retiring patriarch passed into stillness",
+        "the inner sanctuary of {sect} ratified {actor} as Sect Head after the former master completed their lifespan",
+        "{actor} received the chronicle seal of {sect} amid solemn incense honoring the departed leader",
+        "peak-masters across {sect} confirmed {actor}'s succession after their longtime head passed quietly",
+        "{actor} ascended to {sect}'s sovereign hall, carrying forward the late patriarch's measured legacy",
+        "quiet chimes signaled {actor}'s formal elevation as Sect Head of {sect} after an era closed peacefully"
       ],
       "violent": [
         "{actor} seized the mantle of {sect} in solemn urgency after the former head fell in battle",
@@ -5303,12 +5535,20 @@
         "with blood and thunder still fresh in memory, {actor} ascended as {sect}'s new Sect Head",
         "elders rallied behind {actor} to lead {sect} after the former master perished violently",
         "{actor} took command of {sect}'s shaken halls following the untimely death of the previous head",
-        "vowing to uphold the fallen master's legacy, {actor} assumed the headship throne of {sect}",
+        "{actor} vowed to uphold the fallen master's legacy and assumed the headship throne of {sect}",
         "an emergency conclave elevated {actor} to lead {sect} after sudden catastrophe claimed the prior leader",
         "{actor} raised the ancestral banner of {sect} from the shadow of the former head's fatal fall",
         "grim resolve marked {actor}'s rise to Sect Head of {sect} after the previous leader's violent end",
         "stepping into a perilous breach, {actor} inherited the sovereign seal of {sect}",
-        "war-ready elders swore fealty to {actor} as the new Sect Head of {sect} after tragedy struck"
+        "war-ready elders swore fealty to {actor} as the new Sect Head of {sect} after tragedy struck",
+        "{actor} rallied {sect}'s shaken disciples and assumed the headship after the former master fell",
+        "in the stark aftermath of fatal combat, {actor} took up the sovereign banner of {sect}",
+        "{actor} stepped swiftly to the helm of {sect} before rival sects could exploit the fallen leader's death",
+        "senior hall-masters entrusted {sect}'s headship seal to {actor} after sudden violence claimed their chief",
+        "{actor} steadied {sect}'s outer wards and claimed leadership following the former head's tragic fall",
+        "martial elders closed ranks behind {actor} as the new Sect Head of {sect} after catastrophe struck",
+        "{actor} shouldered the sovereign mantle of {sect} amid urgent calls to avenge the slain leader",
+        "banners of mourning flew high over {sect} while {actor} took command after the previous head perished"
       ],
       "coup": [
         "{actor} ascended to the headship dais of {sect} after a turbulent internal upheaval reshaped the council",
@@ -5322,7 +5562,15 @@
         "banners shifted swiftly inside {sect} as {actor} rose to supreme authority through internal revolt",
         "decisive maneuvering within the Hall of Law handed {actor} the Sect Head's seal of {sect}",
         "{actor} established a stern new regime as Sect Head of {sect} after toppling the prior order",
-        "the council chambers fell silent as {actor} ascended to rule {sect} following factional upheaval"
+        "the council chambers fell silent as {actor} ascended to rule {sect} following factional upheaval",
+        "{actor} outmaneuvered rival elder blocs and claimed the headship seal of {sect}",
+        "backing from insurgent hall-masters carried {actor} onto the sovereign dais of {sect}",
+        "{actor} seized command of {sect}'s inner sanctum after a sudden upheaval in council ranks",
+        "{actor} swept aside entrenched opposition and declared a new order as Sect Head of {sect}",
+        "{actor} captured the decisive majority in {sect}'s Hall of Law and assumed supreme leadership",
+        "factional pressure inside {sect} culminated in {actor} taking the sovereign seat by bold coup",
+        "{actor} imposed stern authority over {sect} once the deposed leadership faction yielded",
+        "the high council of {sect} bent to reality and recognized {actor} as Sect Head after the internal revolt"
       ],
       "vacant": [
         "the headship dais of {sect} fell vacant, leaving elders to govern without a sovereign master",
@@ -5336,7 +5584,15 @@
         "uncertainty rippled through {sect}'s ranks as the headship succession ended without an heir",
         "{sect}'s council convened in somber silence over a newly vacant Sect Head's throne",
         "without a named successor, {sect} entered a delicate interregnum under elder stewardship",
-        "chroniclers noted a stark pause in {sect}'s dynasty as the headship seat fell vacant"
+        "chroniclers noted a stark pause in {sect}'s dynasty as the headship seat fell vacant",
+        "{sect}'s inner council governed in caretaker silence after no heir claimed the sovereign seal",
+        "the ancestral throne of {sect} remained unseated as senior elders split stewardship for the season",
+        "without a confirmed master, {sect} sealed its headship archives under collective elder ward",
+        "{sect} weathered a tense interregnum with its highest chair left conspicuously empty",
+        "no claimant secured the unanimous tally needed to assume {sect}'s vacant headship",
+        "hall stewards kept {sect}'s headship seal locked within the ancestral vault pending a worthy heir",
+        "delegates of {sect}'s outer peaks held provisional sway while the Sect Head's seat stayed bare",
+        "an unbroken chain of Sect Heads paused at {sect}, leaving elders to guard the mountain gate together"
       ],
       "default": [
         "{actor} formally ascended as Sect Head of {sect} before the assembled inner and outer halls",
@@ -5350,7 +5606,15 @@
         "the lineage banner of {sect} passed cleanly into {actor}'s hands during solemn rites",
         "{actor} rose to the sovereign chair of {sect}, binding their fate to the mountain gate",
         "tributary envoys offered congratulations as {actor} ascended to lead {sect}",
-        "turning a fresh chapter in the sect's annals, {actor} became the new Sect Head of {sect}"
+        "turning a fresh chapter in the sect's annals, {actor} became the new Sect Head of {sect}",
+        "{actor} assumed stewardship of {sect} before an assembly of inner and outer elders",
+        "the ancestral hall of {sect} rang with formal salutes as {actor} took the headship seal",
+        "{actor} entered the sovereign chamber of {sect}, inheriting command of its mountain gate",
+        "senior peak-masters ratified {actor} as Sect Head of {sect} beneath unfurled banners",
+        "{actor} signed the succession charter of {sect} and took charge of the sect's destiny",
+        "disciples across {sect}'s peaks acknowledged {actor} as their newly confirmed Sect Head",
+        "{actor} lifted the jade authority tally of {sect}, opening a fresh tenure at the helm",
+        "envoys from neighboring valleys bore witness as {actor} formally became Sect Head of {sect}"
       ]
     }
   }

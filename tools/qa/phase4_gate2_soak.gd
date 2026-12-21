@@ -62,6 +62,9 @@ const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"thiên kiếp",
 	"phế động phủ",
 	"động phủ của",
+	"gia tộc",
+	"chi tộc",
+	"phản phệ",
 ]
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
@@ -828,6 +831,10 @@ static func _collect_cast_memories_and_bios(
 	var top_rel_sworn_spouse: int = 0
 	var top_rel_dup_marriages: int = 0
 	var top_rel_spouse_disciple: int = 0
+	var top_rel_sworn_disciple: int = 0
+	var top_rel_overlapping_marriages: int = 0
+	var top_rel_unexplained_remarriages: int = 0
+	var top_max_coda_repeat_in_bio: int = 0
 	var top_rel_samples: Array = []
 	for bi in mini(3, bio_cands.size()):
 		var bpid: String = str((bio_cands[bi] as Dictionary)["pid"])
@@ -871,6 +878,9 @@ static func _collect_cast_memories_and_bios(
 			top_rel_sworn_spouse += int(rel_chk_top["sworn_and_spouse_violations"])
 			top_rel_dup_marriages += int(rel_chk_top["duplicate_same_spouse_marriages"])
 			top_rel_spouse_disciple += int(rel_chk_top["spouse_as_disciple_violations"])
+			top_rel_sworn_disciple += int(rel_chk_top["sworn_and_disciple_violations"])
+			top_rel_overlapping_marriages += int(rel_chk_top["overlapping_marriage_violations"])
+			top_rel_unexplained_remarriages += int(rel_chk_top["unexplained_remarriage_violations"])
 			for rs_t in Array(rel_chk_top.get("samples", [])):
 				if top_rel_samples.size() < 12:
 					top_rel_samples.append(rs_t)
@@ -884,6 +894,7 @@ static func _collect_cast_memories_and_bios(
 					if vid != "":
 						vi_map[vid] = vd
 			var sim_years: Array[int] = []
+			var bio_en_texts_top: Array = []
 			for ei in evs_en.size():
 				var ev_e: Dictionary = evs_en[ei] as Dictionary
 				var eid_c: String = str(ev_e.get("id", ev_e.get("event_id", "")))
@@ -895,6 +906,8 @@ static func _collect_cast_memories_and_bios(
 				var vi_c: String = str(ev_v.get("text", "")).strip_edges()
 				if ey_c >= bp_sim_start and ey_c <= bp_sim_end:
 					sim_years.append(ey_c)
+				if not en_c.is_empty():
+					bio_en_texts_top.append(en_c)
 				if en_c.is_empty() and vi_c.is_empty():
 					continue
 				if bio_chronicle.size() < 28:
@@ -907,10 +920,14 @@ static func _collect_cast_memories_and_bios(
 						"en": en_c,
 						"vi": vi_c,
 					})
+			var bio_cl_top: Dictionary = _audit_clause_repetition(bio_en_texts_top)
+			top_max_coda_repeat_in_bio = maxi(top_max_coda_repeat_in_bio, int(bio_cl_top["max_coda_repeat"]))
 			sim_years.sort()
 			for yi in range(1, sim_years.size()):
 				bio_max_gap = maxi(bio_max_gap, sim_years[yi] - sim_years[yi - 1])
-			if sim_years.size() < 2 and bp_sim_end > bp_sim_start:
+			if not sim_years.is_empty():
+				bio_max_gap = maxi(bio_max_gap, maxi(0, bp_sim_end - sim_years[sim_years.size() - 1]))
+			elif bp_sim_end > bp_sim_start:
 				bio_max_gap = bp_sim_end - bp_sim_start
 		elif loc_en != null and loc_vi != null:
 			var pev_list: Array = db.events_of(bpid)
@@ -960,7 +977,9 @@ static func _collect_cast_memories_and_bios(
 			sim_years_fb.sort()
 			for yi in range(1, sim_years_fb.size()):
 				bio_max_gap = maxi(bio_max_gap, sim_years_fb[yi] - sim_years_fb[yi - 1])
-			if sim_years_fb.size() < 2 and bp_sim_end > bp_sim_start:
+			if not sim_years_fb.is_empty():
+				bio_max_gap = maxi(bio_max_gap, maxi(0, bp_sim_end - sim_years_fb[sim_years_fb.size() - 1]))
+			elif bp_sim_end > bp_sim_start:
 				bio_max_gap = bp_sim_end - bp_sim_start
 		var bp_forged_nm: String = _person_forged_item_name(bp)
 		sample_bios.append({
@@ -990,17 +1009,22 @@ static func _collect_cast_memories_and_bios(
 
 	var mem_stats: Dictionary = _compute_float_stats(mem_counts)
 	var kind_stats: Dictionary = _compute_float_stats(kind_counts)
+	var has_100y: bool = mem_counts.size() > 0
 	return {
 		"cast_100y_count": mem_counts.size(),
 		"memories_per_npc": mem_stats,
 		"distinct_kinds_per_npc": kind_stats,
-		"pass_memories_p50_ge_6": float(mem_stats["p50"]) >= 6.0,
-		"pass_memories_mean_ge_6": float(mem_stats["mean"]) >= 6.0,
-		"pass_distinct_kinds_p50_ge_6": float(kind_stats["p50"]) >= 6.0,
-		"pass_distinct_kinds_mean_ge_6": float(kind_stats["mean"]) >= 6.0,
+		"pass_memories_p50_ge_6": has_100y and float(mem_stats["p50"]) >= 6.0,
+		"pass_memories_mean_ge_6": has_100y and float(mem_stats["mean"]) >= 6.0,
+		"pass_distinct_kinds_p50_ge_6": has_100y and float(kind_stats["p50"]) >= 6.0,
+		"pass_distinct_kinds_mean_ge_6": has_100y and float(kind_stats["mean"]) >= 6.0,
 		"sworn_and_spouse_violations": top_rel_sworn_spouse,
 		"duplicate_same_spouse_marriages": top_rel_dup_marriages,
 		"spouse_as_disciple_violations": top_rel_spouse_disciple,
+		"sworn_and_disciple_violations": top_rel_sworn_disciple,
+		"overlapping_marriage_violations": top_rel_overlapping_marriages,
+		"unexplained_remarriage_violations": top_rel_unexplained_remarriages,
+		"max_coda_repeat_in_bio": top_max_coda_repeat_in_bio,
 		"relationship_violation_samples": top_rel_samples,
 		"sample_biographies": sample_bios,
 	}
@@ -1319,6 +1343,66 @@ static func _normalize_headline_core(text: String) -> String:
 	return s.to_lower()
 
 
+## Pure read-only clause-level repetition audit (Cycle 6 C6-C): extracts trailing coda/clause
+## segments (`>= 4` words after `; `, ` — `, or final `, `) across a batch of rendered sentences
+## and reports the maximum repeat count + top repeated clauses.
+static func _extract_trailing_clause(text: String) -> String:
+	var s: String = text.strip_edges()
+	if s.is_empty():
+		return ""
+	while s.ends_with(".") or s.ends_with("!") or s.ends_with("?"):
+		s = s.substr(0, s.length() - 1).strip_edges()
+	var best_tail: String = ""
+	var semi_i: int = s.rfind("; ")
+	var dash_i: int = s.rfind(" — ")
+	var split_i: int = maxi(semi_i, dash_i)
+	if split_i >= 0:
+		var step: int = 2 if split_i == semi_i else 3
+		best_tail = s.substr(split_i + step).strip_edges()
+	else:
+		var comma_i: int = s.rfind(", ")
+		if comma_i > 0:
+			best_tail = s.substr(comma_i + 2).strip_edges()
+	if best_tail.is_empty():
+		return ""
+	var low: String = best_tail.to_lower()
+	var words: PackedStringArray = low.split(" ", false)
+	if words.size() < 4:
+		return ""
+	return low
+
+
+static func _audit_clause_repetition(texts: Array) -> Dictionary:
+	var counts: Dictionary = {}
+	for raw_t in texts:
+		var cl: String = _extract_trailing_clause(str(raw_t))
+		if cl.is_empty():
+			continue
+		counts[cl] = int(counts.get(cl, 0)) + 1
+	var pairs: Array = []
+	for ck in counts:
+		pairs.append({"clause": str(ck), "count": int(counts[ck])})
+	pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ca: int = int(a["count"])
+		var cb: int = int(b["count"])
+		if ca != cb:
+			return ca > cb
+		return str(a["clause"]) < str(b["clause"])
+	)
+	var max_rep: int = int((pairs[0] as Dictionary)["count"]) if not pairs.is_empty() else 0
+	var top_cl: String = str((pairs[0] as Dictionary)["clause"]) if not pairs.is_empty() else ""
+	var top5: Array = []
+	for i in mini(5, pairs.size()):
+		top5.append(pairs[i])
+	return {
+		"max_coda_repeat": max_rep,
+		"top_repeated_clause": top_cl,
+		"top_repeated_clause_count": max_rep,
+		"top_clauses": top5,
+		"unique_clauses": counts.size(),
+	}
+
+
 static func _audit_world_headlines_y1350_1400(
 	session: GameSession, loc_en: RefCounted, loc_vi: RefCounted, limit: int = 50
 ) -> Dictionary:
@@ -1468,6 +1552,10 @@ static func _audit_world_headlines_y1350_1400(
 	var macro_n: int = int(hl_en.get("macro_count", 0))
 	var routine_n: int = int(hl_en.get("routine_count", 0))
 	var routine_pct: float = snappedf(100.0 * float(routine_n) / float(maxi(1, n_total)), 0.1)
+	var hl_en_texts: Array = []
+	for p_item in paired:
+		hl_en_texts.append(str((p_item as Dictionary).get("en", "")))
+	var clause_audit: Dictionary = _audit_clause_repetition(hl_en_texts)
 	return {
 		"total": n_total,
 		"tier_counts": (hl_en.get("tier_counts", {}) as Dictionary).duplicate(true),
@@ -1478,15 +1566,23 @@ static func _audit_world_headlines_y1350_1400(
 		"headlines_en_vi_scene_mismatch": en_vi_mismatch,
 		"headlines_vi_in_en_leaks": vi_in_en_leaks,
 		"headlines_vi_en_item_leaks": vi_en_item_leaks,
+		"max_coda_repeat_in_top50": int(clause_audit["max_coda_repeat"]),
+		"top_repeated_clause": str(clause_audit["top_repeated_clause"]),
+		"top_repeated_clause_count": int(clause_audit["top_repeated_clause_count"]),
+		"top_repeated_clauses": clause_audit["top_clauses"],
 		"items": paired,
 	}
+
+
+static func _is_person_id_ref(s: String) -> bool:
+	return s.length() >= 2 and s[0] == "p" and (s[1] == "_" or s.substr(1).is_valid_int())
 
 
 static func _extract_other_partner_ids_from_event(ev: Dictionary, pid: String) -> Array[String]:
 	var out: Array[String] = []
 	for raw_p in Array(ev.get("people", [])):
 		var ps: String = str(raw_p).strip_edges()
-		if ps != "" and ps != pid and not out.has(ps):
+		if ps != "" and ps != pid and _is_person_id_ref(ps) and not out.has(ps):
 			out.append(ps)
 	var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 	var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
@@ -1495,16 +1591,17 @@ static func _extract_other_partner_ids_from_event(ev: Dictionary, pid: String) -
 	for src in [d, sl, tp]:
 		for k in ["a", "b", "actor_id", "target_id", "partner_id", "other_id", "protege_id", "disciple_id", "master_id", "spouse_id"]:
 			var v: String = str((src as Dictionary).get(k, "")).strip_edges()
-			if v != "" and v != pid and v.length() >= 2 and v[0] == "p" and v.substr(1).is_valid_int():
+			if v != "" and v != pid and _is_person_id_ref(v):
 				if not out.has(v):
 					out.append(v)
 	return out
 
 
-## Pure read-only biography relationship integrity audit (Cycle 5 C5-C):
-## Detects (1) sworn-bond + spouse overlap on the same partner, (2) duplicate marriages to the
-## exact same spouse, and (3) spouse + master/disciple overlap on the same partner across BOTH
-## biography chronicle events and live WorldDB ties.
+## Pure read-only biography relationship integrity audit (Cycle 5 C5-C, Cycle 6 C6-C):
+## Detects (1) sworn-bond + spouse overlap, (2) duplicate marriages to the exact same spouse,
+## (3) spouse + master/disciple overlap, (4) sworn-bond + master/disciple overlap,
+## (5) overlapping concurrent marriages while a prior spouse is still alive, and
+## (6) unexplained 2nd+ remarriages lacking a preceding widowed / spouse-death beat.
 static func _audit_biography_relationship_integrity(
 	db: WorldDB, bio_en: Dictionary, pid: String
 ) -> Dictionary:
@@ -1514,15 +1611,38 @@ static func _audit_biography_relationship_integrity(
 	var disciple_partners: Dictionary = {}
 	var seen_eids: Dictionary = {}
 
+	var sorted_evs: Array = []
 	for raw_ev in Array(bio_en.get("events", [])):
-		if not (raw_ev is Dictionary):
-			continue
+		if raw_ev is Dictionary:
+			sorted_evs.append(raw_ev)
+	sorted_evs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ya: int = int(a.get("year", 0))
+		var yb: int = int(b.get("year", 0))
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(a.get("season", 0))
+		var sb: int = int(b.get("season", 0))
+		if sa != sb:
+			return sa < sb
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+
+	var active_spouses: Dictionary = {} # partner_id -> marriage_year
+	var last_spouse_id: String = ""
+	var total_marriages_seen: int = 0
+	var widowed_since_last_marriage: bool = false
+	var overlapping_marriages: int = 0
+	var unexplained_remarriages: int = 0
+	var samples: Array = []
+
+	for raw_ev in sorted_evs:
 		var ev: Dictionary = raw_ev as Dictionary
 		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
 		if eid != "":
 			if seen_eids.has(eid):
 				continue
 			seen_eids[eid] = true
+		var ev_year: int = int(ev.get("year", 0))
 		var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
 		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 		var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
@@ -1530,6 +1650,43 @@ static func _audit_biography_relationship_integrity(
 		var sl: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
 		var tk: String = str(sl.get("tie_kind", d.get("tie_kind", ""))).strip_edges().to_lower()
 		var oc: String = str(sl.get("outcome", d.get("outcome", sl.get("kind", d.get("kind", ""))))).strip_edges().to_lower()
+		var mk: String = str(sl.get("mem_kind", d.get("mem_kind", d.get("ledger_kind", "")))).strip_edges().to_lower()
+		var rsn: String = str(d.get("reason", sl.get("reason", ""))).strip_edges().to_lower()
+		var ev_txt_low: String = str(ev.get("text", "")).to_lower()
+		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+
+		# Detect widowed / spouse-death / bereavement beats before checking new marriages.
+		var is_widow_or_loss: bool = (
+			etype in ["widowed", "spouse_died", "bereavement"]
+			or mk in ["widowed", "spouse_died", "bereavement"]
+			or (etype == "tie_end" and rsn in ["death", "partner_died", "target_died", "holder_died", "died", "natural_death", "divorced", "dissolved", "betrayed"])
+			or (etype in ["tick_death", "death", "npc_agency_death", "tick_duel_kill"] and not others.is_empty())
+			or ev_txt_low.contains("widow")
+			or ev_txt_low.contains("late spouse")
+			or ev_txt_low.contains("dao companion passed")
+			or ev_txt_low.contains("spouse passed")
+			or ev_txt_low.contains("mourned")
+		)
+		if is_widow_or_loss and not active_spouses.is_empty():
+			var cleared_any: bool = false
+			for oid_l in others:
+				if active_spouses.has(oid_l):
+					active_spouses.erase(oid_l)
+					widowed_since_last_marriage = true
+					cleared_any = true
+			if not cleared_any and (etype in ["widowed", "spouse_died", "bereavement"] or mk in ["widowed", "spouse_died", "bereavement"] or ev_txt_low.contains("widow") or ev_txt_low.contains("mourned")):
+				widowed_since_last_marriage = true
+				# Clear any active spouse whose DB record is deceased (or all active spouses when db is null).
+				var to_erase: Array = []
+				for sp_k in active_spouses:
+					if db == null:
+						to_erase.append(sp_k)
+					else:
+						var srec_d: Dictionary = db.peek_record("people", str(sp_k))
+						if srec_d.is_empty() or not bool(srec_d.get("alive", true)):
+							to_erase.append(sp_k)
+				for ek in to_erase:
+					active_spouses.erase(ek)
 
 		var is_sworn: bool = (
 			etype == "sworn_bond"
@@ -1550,17 +1707,60 @@ static func _audit_biography_relationship_integrity(
 		)
 		if not (is_sworn or is_marriage or is_disciple):
 			continue
-		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
 		for other_id in others:
 			if is_sworn:
 				sworn_partners[other_id] = true
 			if is_marriage:
 				spouse_partners[other_id] = true
 				marriage_counts[other_id] = int(marriage_counts.get(other_id, 0)) + 1
+				if other_id != last_spouse_id:
+					# Check if any previously married spouse is still alive at `ev_year` -> overlapping marriage!
+					var still_alive_prior: Array = []
+					var expired_prior: Array = []
+					for prev_sp in active_spouses:
+						var psp_s: String = str(prev_sp)
+						if psp_s == other_id:
+							continue
+						var prior_alive: bool = true
+						if db != null:
+							var sp_rec: Dictionary = db.peek_record("people", psp_s)
+							if not sp_rec.is_empty():
+								var sp_alive_now: bool = bool(sp_rec.get("alive", true))
+								var sp_dy: int = int(sp_rec.get("death_year", sp_rec.get("died_year", -1)))
+								if not sp_alive_now and (sp_dy < 0 or sp_dy <= ev_year):
+									prior_alive = false
+						if prior_alive:
+							still_alive_prior.append(psp_s)
+						else:
+							expired_prior.append(psp_s)
+					for exp_sp in expired_prior:
+						active_spouses.erase(exp_sp)
+					if not still_alive_prior.is_empty():
+						overlapping_marriages += 1
+						samples.append({
+							"pid": pid,
+							"partner_id": other_id,
+							"prior_spouse_id": str(still_alive_prior[0]),
+							"year": ev_year,
+							"kind": "overlapping_marriage",
+						})
+					if total_marriages_seen >= 1 and not widowed_since_last_marriage:
+						unexplained_remarriages += 1
+						samples.append({
+							"pid": pid,
+							"partner_id": other_id,
+							"year": ev_year,
+							"kind": "unexplained_remarriage",
+						})
+					active_spouses[other_id] = ev_year
+					last_spouse_id = other_id
+					total_marriages_seen += 1
+					widowed_since_last_marriage = false
 			if is_disciple:
 				disciple_partners[other_id] = true
 
 	# Also inspect live biography ties and live WorldDB ties for active pin overlaps.
+	var live_living_spouses: Dictionary = {}
 	for raw_t in Array(bio_en.get("ties", [])):
 		if not (raw_t is Dictionary):
 			continue
@@ -1574,6 +1774,8 @@ static func _audit_biography_relationship_integrity(
 				sworn_partners[other_t] = true
 			elif ks in ["dao_lu", "spouse"]:
 				spouse_partners[other_t] = true
+				if bool(t.get("partner_alive", false)):
+					live_living_spouses[other_t] = true
 			elif ks in ["su_do", "master", "disciple", "master_disciple"]:
 				disciple_partners[other_t] = true
 	if db != null:
@@ -1591,13 +1793,20 @@ static func _audit_biography_relationship_integrity(
 				sworn_partners[other_d] = true
 			if bool(pin_d.get("dao_lu", false)):
 				spouse_partners[other_d] = true
+				var orec_s: Dictionary = db.peek_record("people", other_d)
+				if not orec_s.is_empty() and bool(orec_s.get("alive", false)):
+					live_living_spouses[other_d] = true
 			if str(pin_d.get("su_do", "")).strip_edges() != "":
 				disciple_partners[other_d] = true
+
+	if live_living_spouses.size() > 1 and overlapping_marriages == 0:
+		overlapping_marriages += live_living_spouses.size() - 1
+		samples.append({"pid": pid, "live_spouses": live_living_spouses.keys(), "kind": "overlapping_live_spouses"})
 
 	var sworn_and_spouse: int = 0
 	var dup_marriages: int = 0
 	var spouse_as_disciple: int = 0
-	var samples: Array = []
+	var sworn_and_disciple: int = 0
 	for other_id in spouse_partners:
 		if sworn_partners.has(other_id):
 			sworn_and_spouse += 1
@@ -1605,6 +1814,10 @@ static func _audit_biography_relationship_integrity(
 		if disciple_partners.has(other_id):
 			spouse_as_disciple += 1
 			samples.append({"pid": pid, "partner_id": str(other_id), "kind": "spouse_as_disciple"})
+	for other_sw in sworn_partners:
+		if disciple_partners.has(other_sw):
+			sworn_and_disciple += 1
+			samples.append({"pid": pid, "partner_id": str(other_sw), "kind": "sworn_and_disciple"})
 	for other_m in marriage_counts:
 		var mc: int = int(marriage_counts[other_m])
 		if mc > 1:
@@ -1614,6 +1827,9 @@ static func _audit_biography_relationship_integrity(
 		"sworn_and_spouse_violations": sworn_and_spouse,
 		"duplicate_same_spouse_marriages": dup_marriages,
 		"spouse_as_disciple_violations": spouse_as_disciple,
+		"sworn_and_disciple_violations": sworn_and_disciple,
+		"overlapping_marriage_violations": overlapping_marriages,
+		"unexplained_remarriage_violations": unexplained_remarriages,
 		"samples": samples,
 	}
 
@@ -1692,6 +1908,10 @@ static func _audit_random_cast_biographies(
 	var rel_sworn_spouse_hits: int = 0
 	var rel_dup_marriage_hits: int = 0
 	var rel_spouse_disciple_hits: int = 0
+	var rel_sworn_disciple_hits: int = 0
+	var rel_overlapping_marriage_hits: int = 0
+	var rel_unexplained_remarriage_hits: int = 0
+	var max_coda_repeat_in_bio: int = 0
 	var rel_violation_samples: Array = []
 	var issue_samples: Array = []
 	var per_bio_summary: Array = []
@@ -1710,6 +1930,9 @@ static func _audit_random_cast_biographies(
 		rel_sworn_spouse_hits += int(rel_chk["sworn_and_spouse_violations"])
 		rel_dup_marriage_hits += int(rel_chk["duplicate_same_spouse_marriages"])
 		rel_spouse_disciple_hits += int(rel_chk["spouse_as_disciple_violations"])
+		rel_sworn_disciple_hits += int(rel_chk["sworn_and_disciple_violations"])
+		rel_overlapping_marriage_hits += int(rel_chk["overlapping_marriage_violations"])
+		rel_unexplained_remarriage_hits += int(rel_chk["unexplained_remarriage_violations"])
 		for rvs in Array(rel_chk.get("samples", [])):
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs)
@@ -1724,6 +1947,7 @@ static func _audit_random_cast_biographies(
 					vi_map[vid] = vd
 
 		var sim_years: Array[int] = []
+		var bio_en_texts: Array = []
 		var bio_born_y: int = int(p.get("born_year", end_year - int(floorf(float(p.get("age", 16.0))))))
 		var bio_death_y: int = int(p.get("death_year", p.get("died_year", end_year))) if not bool(p.get("alive", true)) else end_year
 		var bio_sim_start: int = maxi(1200, bio_born_y)
@@ -1740,6 +1964,8 @@ static func _audit_random_cast_biographies(
 			var vi_t: String = str(ev_v.get("text", "")).strip_edges()
 			if ey >= bio_sim_start and ey <= bio_sim_end:
 				sim_years.append(ey)
+			if not en_t.is_empty():
+				bio_en_texts.append(en_t)
 
 			# Check raw reason / token leaks
 			if (
@@ -1790,10 +2016,16 @@ static func _audit_random_cast_biographies(
 					"vi": vi_t,
 				})
 
+		var bio_cl_audit: Dictionary = _audit_clause_repetition(bio_en_texts)
+		max_coda_repeat_in_bio = maxi(max_coda_repeat_in_bio, int(bio_cl_audit["max_coda_repeat"]))
 		sim_years.sort()
 		var bio_max_gap: int = 0
 		for yi in range(1, sim_years.size()):
 			bio_max_gap = maxi(bio_max_gap, sim_years[yi] - sim_years[yi - 1])
+		if not sim_years.is_empty():
+			bio_max_gap = maxi(bio_max_gap, maxi(0, bio_sim_end - sim_years[sim_years.size() - 1]))
+		elif bio_sim_end > bio_sim_start:
+			bio_max_gap = bio_sim_end - bio_sim_start
 		max_gap_overall = maxi(max_gap_overall, bio_max_gap)
 		per_bio_summary.append({
 			"pid": pid,
@@ -1850,6 +2082,10 @@ static func _audit_random_cast_biographies(
 		"sworn_and_spouse_violations": rel_sworn_spouse_hits,
 		"duplicate_same_spouse_marriages": rel_dup_marriage_hits,
 		"spouse_as_disciple_violations": rel_spouse_disciple_hits,
+		"sworn_and_disciple_violations": rel_sworn_disciple_hits,
+		"overlapping_marriage_violations": rel_overlapping_marriage_hits,
+		"unexplained_remarriage_violations": rel_unexplained_remarriage_hits,
+		"max_coda_repeat_in_bio": max_coda_repeat_in_bio,
 		"relationship_violation_samples": rel_violation_samples,
 		"issue_samples": issue_samples,
 		"per_bio_summary": per_bio_summary,
@@ -1875,18 +2111,21 @@ static func _write_samples_markdown(
 	lines.append("- **Generated From:** `tools/qa/phase4_gate2_soak.gd` (Observer Mode, Seed `%d`, `%d` seasons `Y1200–Y1400`, `ratings=%s`, `native` backend)" % [seed_v, seasons, "on" if ratings_on else "off"])
 	lines.append("- **Sim Projection Hash (Seed %d):** `%s`" % [seed_v, sim_hash])
 	lines.append("- **Headline Sampling Method:** Importance-ranked continental feed (`QueryChronicle.world_headlines(limit=50, year_min=1350, year_max=1400, sort=\"importance\")`), rendered live in both EN and VI.")
-	lines.append("- **Headline Audit:** `macro=%d` (target `>= 8`), `routine=%.1f%%` (target `<= 30%%`), `duplicate_core=%d` (target `0`), `en_vi_mismatch=%d` (target `0`), `vi_in_en_leaks=%d` (target `0`), `vi_en_item_leaks=%d` (target `0`)." % [
+	lines.append("- **Headline Audit:** `macro=%d` (target `>= 8`), `routine=%.1f%%` (target `<= 30%%`), `duplicate_core=%d` (target `0`), `en_vi_mismatch=%d` (target `0`), `vi_in_en_leaks=%d` (target `0`), `vi_en_item_leaks=%d` (target `0`), `max_coda_repeat_in_top50=%d`, `top_repeated_clause_count=%d`." % [
 		int(hl_audit.get("headlines_macro_count", 0)),
 		float(hl_audit.get("headlines_routine_pct", 0.0)),
 		int(hl_audit.get("headlines_duplicate_core_count", 0)),
 		int(hl_audit.get("headlines_en_vi_scene_mismatch", 0)),
 		int(hl_audit.get("headlines_vi_in_en_leaks", 0)),
 		int(hl_audit.get("headlines_vi_en_item_leaks", 0)),
+		int(hl_audit.get("max_coda_repeat_in_top50", 0)),
+		int(hl_audit.get("top_repeated_clause_count", 0)),
 	])
-	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse_violations=%d`, `duplicate_same_spouse_marriages=%d`, `spouse_as_disciple_violations=%d`." % [
+	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `max_coda_repeat_in_bio=%d`, `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse=%d`, `dup_marriages=%d`, `spouse_as_disciple=%d`, `sworn_and_disciple=%d`, `overlapping_marriages=%d`, `unexplained_remarriages=%d`." % [
 		int(rand_bio_audit.get("audited_count", 0)),
 		int(rand_bio_audit.get("eligible_pool", 0)),
 		int(rand_bio_audit.get("max_gap_years", 0)),
+		int(rand_bio_audit.get("max_coda_repeat_in_bio", 0)),
 		int(rand_bio_audit.get("raw_reason_tokens", 0)),
 		int(rand_bio_audit.get("vi_in_en_leaks", 0)),
 		int(rand_bio_audit.get("vi_en_item_leaks", 0)),
@@ -1894,6 +2133,9 @@ static func _write_samples_markdown(
 		int(rand_bio_audit.get("sworn_and_spouse_violations", 0)),
 		int(rand_bio_audit.get("duplicate_same_spouse_marriages", 0)),
 		int(rand_bio_audit.get("spouse_as_disciple_violations", 0)),
+		int(rand_bio_audit.get("sworn_and_disciple_violations", 0)),
+		int(rand_bio_audit.get("overlapping_marriage_violations", 0)),
+		int(rand_bio_audit.get("unexplained_remarriage_violations", 0)),
 	])
 	lines.append("")
 	lines.append("---")
@@ -3055,6 +3297,10 @@ func _run(cfg: Dictionary) -> int:
 		"headlines_en_vi_scene_mismatch": int(headlines_audit["headlines_en_vi_scene_mismatch"]),
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
+		"max_coda_repeat_in_top50": int(headlines_audit.get("max_coda_repeat_in_top50", 0)),
+		"top_repeated_clause_count": int(headlines_audit.get("top_repeated_clause_count", 0)),
+		"top_repeated_clause": str(headlines_audit.get("top_repeated_clause", "")),
+		"max_coda_repeat_in_bio": maxi(int(random_bios_audit.get("max_coda_repeat_in_bio", 0)), int(cast_mem_report.get("max_coda_repeat_in_bio", 0))),
 		"random_cast_bios_audited": int(random_bios_audit["audited_count"]),
 		"random_cast_bios_max_gap_years": int(random_bios_audit["max_gap_years"]),
 		"random_cast_bios_raw_reason_tokens": int(random_bios_audit["raw_reason_tokens"]),
@@ -3064,20 +3310,32 @@ func _run(cfg: Dictionary) -> int:
 		"sworn_and_spouse_violations": int(random_bios_audit["sworn_and_spouse_violations"]) + int(cast_mem_report.get("sworn_and_spouse_violations", 0)),
 		"duplicate_same_spouse_marriages": int(random_bios_audit["duplicate_same_spouse_marriages"]) + int(cast_mem_report.get("duplicate_same_spouse_marriages", 0)),
 		"spouse_as_disciple_violations": int(random_bios_audit["spouse_as_disciple_violations"]) + int(cast_mem_report.get("spouse_as_disciple_violations", 0)),
+		"sworn_and_disciple_violations": int(random_bios_audit["sworn_and_disciple_violations"]) + int(cast_mem_report.get("sworn_and_disciple_violations", 0)),
+		"overlapping_marriage_violations": int(random_bios_audit["overlapping_marriage_violations"]) + int(cast_mem_report.get("overlapping_marriage_violations", 0)),
+		"unexplained_remarriage_violations": int(random_bios_audit["unexplained_remarriage_violations"]) + int(cast_mem_report.get("unexplained_remarriage_violations", 0)),
 	}
 
 	var bio_rel_sworn_spouse: int = int(cycle2_kpis["sworn_and_spouse_violations"])
 	var bio_rel_dup_marriages: int = int(cycle2_kpis["duplicate_same_spouse_marriages"])
 	var bio_rel_spouse_disciple: int = int(cycle2_kpis["spouse_as_disciple_violations"])
+	var bio_rel_sworn_disciple: int = int(cycle2_kpis["sworn_and_disciple_violations"])
+	var bio_rel_overlapping_mar: int = int(cycle2_kpis["overlapping_marriage_violations"])
+	var bio_rel_unexplained_remar: int = int(cycle2_kpis["unexplained_remarriage_violations"])
 	var biography_relationship_integrity := {
 		"sampled_bios_count": int(random_bios_audit["audited_count"]) + Array(cast_mem_report.get("sample_biographies", [])).size(),
 		"sworn_and_spouse_violations": bio_rel_sworn_spouse,
 		"duplicate_same_spouse_marriages": bio_rel_dup_marriages,
 		"spouse_as_disciple_violations": bio_rel_spouse_disciple,
+		"sworn_and_disciple_violations": bio_rel_sworn_disciple,
+		"overlapping_marriage_violations": bio_rel_overlapping_mar,
+		"unexplained_remarriage_violations": bio_rel_unexplained_remar,
 		"pass_zero_relationship_violations": (
 			bio_rel_sworn_spouse == 0
 			and bio_rel_dup_marriages == 0
 			and bio_rel_spouse_disciple == 0
+			and bio_rel_sworn_disciple == 0
+			and bio_rel_overlapping_mar == 0
+			and bio_rel_unexplained_remar == 0
 		),
 	}
 
@@ -3316,7 +3574,7 @@ func _run(cfg: Dictionary) -> int:
 		float(tick_tot_stats["p99"]),
 	])
 
-	print("[Gate2 Cycle2] seed=%d preset=%s | heg=%d shatters=%d schisms=%d r6_lt10y=%d | eras_forced=%.1f%% distinct=%d | max_ruins_pl=%d lin=%d | KD=%d->%d (%.1f%%) | ms_pct=%.1f%% non_climax=%.1f%% max_gap=%.1fy | items=%d sav=%.2fMiB | sr_identical=%s r2r_identical=%s | hl(macro=%d rout=%.1f%% dup=%d mis=%d vi_in_en=%d) | bios20(gap=%dy raw=%d vi_in_en=%d vi_en=%d faded=%d rel_sworn_sp=%d rel_dup_mar=%d rel_sp_disc=%d)" % [
+	print("[Gate2 Cycle2] seed=%d preset=%s | heg=%d shatters=%d schisms=%d r6_lt10y=%d | eras_forced=%.1f%% distinct=%d | max_ruins_pl=%d lin=%d | KD=%d->%d (%.1f%%) | ms_pct=%.1f%% non_climax=%.1f%% max_gap=%.1fy | items=%d sav=%.2fMiB | sr_identical=%s r2r_identical=%s | hl(macro=%d rout=%.1f%% dup=%d mis=%d vi_in_en=%d top50_coda_rep=%d) | bios20(gap=%dy bio_coda_rep=%d raw=%d vi_in_en=%d vi_en=%d faded=%d rel=%d/%d/%d/%d/%d/%d)" % [
 		seed_v,
 		preset_name,
 		int(cycle2_kpis["hegemon_changes"]),
@@ -3342,7 +3600,9 @@ func _run(cfg: Dictionary) -> int:
 		int(headlines_audit["headlines_duplicate_core_count"]),
 		int(headlines_audit["headlines_en_vi_scene_mismatch"]),
 		int(headlines_audit["headlines_vi_in_en_leaks"]),
+		int(cycle2_kpis["max_coda_repeat_in_top50"]),
 		int(random_bios_audit["max_gap_years"]),
+		int(cycle2_kpis["max_coda_repeat_in_bio"]),
 		int(random_bios_audit["raw_reason_tokens"]),
 		int(random_bios_audit["vi_in_en_leaks"]),
 		int(random_bios_audit["vi_en_item_leaks"]),
@@ -3350,6 +3610,9 @@ func _run(cfg: Dictionary) -> int:
 		bio_rel_sworn_spouse,
 		bio_rel_dup_marriages,
 		bio_rel_spouse_disciple,
+		bio_rel_sworn_disciple,
+		bio_rel_overlapping_mar,
+		bio_rel_unexplained_remar,
 	])
 
 	var samples_md: String = str(cfg.get("samples_md", ""))

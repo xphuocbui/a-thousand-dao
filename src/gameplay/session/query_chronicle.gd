@@ -54,6 +54,7 @@ const _HISTORY_KIND_LABELS := {
 	"burial": {"en": "Ancient Burial", "vi": "Lập Mộ An Táng"},
 	"birth": {"en": "Birth of a Prodigy", "vi": "Thiên Kiêu Giáng Thế"},
 	"marriage": {"en": "Dao Union", "vi": "Đạo Lữ Kết Duyên"},
+	"widowed": {"en": "Dao Mourning", "vi": "Đạo Lữ Vẫn Lạc"},
 	"headship": {"en": "Sect Succession", "vi": "Chưởng Môn Kế Vị"},
 	"appointment": {"en": "High Appointment", "vi": "Sắc Phong Trọng Nhiệm"},
 	"seat_moved": {"en": "Sect Seat Relocated", "vi": "Thiên Di Sơn Môn"},
@@ -345,6 +346,86 @@ static func _event_involves_notable_figure(
 	return false
 
 
+## Returns true when a peaceful old-age death is notable enough for Continental Top-50 headlines
+## (Cycle 6 C6-C): excludes peaceful deaths below Core Formation (`realm_index < 2`) even when
+## `cast_key` is set, UNLESS the deceased was a Sect Leader or Nascent Soul+ (`realm_index >= 3`).
+## Personal biographies always retain the death regardless of this filter.
+static func _peaceful_death_is_continental_notable(
+	ev: Dictionary, ev_data: Dictionary, p_slots: Dictionary, db: WorldDB
+) -> bool:
+	var eff_realm: int = _extract_any_realm_index(ev_data, p_slots)
+	var is_leader: bool = (
+		bool(ev_data.get("is_great_sect_leader", false))
+		or bool(ev_data.get("is_sect_leader", false))
+		or str(ev_data.get("sect_rank", "")).strip_edges().to_lower() in ["leader", "head", "sect_head"]
+	)
+	var is_cast: bool = (
+		bool(ev_data.get("is_cast", false))
+		or not str(ev_data.get("cast_key", "")).strip_edges().is_empty()
+	)
+	if db != null:
+		var pids: Array[String] = []
+		for raw_p in Array(ev.get("people", [])):
+			var ps: String = str(raw_p).strip_edges()
+			if ps != "" and not pids.has(ps):
+				pids.append(ps)
+		for pk in ["a", "person_id", "actor_id"]:
+			var pv: String = str(ev_data.get(pk, p_slots.get(pk, ""))).strip_edges()
+			if pv != "" and not pids.has(pv):
+				pids.append(pv)
+		for pid in pids:
+			var prec: Dictionary = db.peek_record("people", pid)
+			if prec.is_empty():
+				continue
+			if eff_realm < 0:
+				eff_realm = int(prec.get("realm_index", 0))
+			else:
+				eff_realm = maxi(eff_realm, int(prec.get("realm_index", 0)))
+			var sid: String = str(prec.get("sect_id", "")).strip_edges()
+			var srank: String = str(prec.get("sect_rank", "")).strip_edges().to_lower()
+			var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+			if srank in ["leader", "head", "sect_head"] or (not srec.is_empty() and str(srec.get("leader_id", "")) == pid):
+				is_leader = true
+			if not str(prec.get("cast_key", "")).strip_edges().is_empty() or bool(prec.get("fixed", false)):
+				is_cast = true
+	if eff_realm >= 3 or is_leader:
+		return true
+	if eff_realm < 2:
+		return false
+	return is_cast or eff_realm >= 2
+
+
+static func _is_raw_system_headline_text(text: String) -> bool:
+	var s: String = text.strip_edges()
+	if s.is_empty() or s.length() < 18:
+		return true
+	if s.contains("[MISSING:"):
+		return true
+	if (
+		s.begins_with("The bond (")
+		or s.begins_with("All ties between ")
+		or s.begins_with("Mối nhân duyên (")
+		or s.begins_with("Mọi nhân duyên giữa ")
+	):
+		return true
+	# Reject raw unformatted event-choice stubs ("Title — Choice: thành công/thất bại/succeeded/failed").
+	if s.contains(" — ") and (
+		s.ends_with(": thành công")
+		or s.ends_with(": thất bại")
+		or s.ends_with(": thành công.")
+		or s.ends_with(": thất bại.")
+		or s.ends_with(": succeeded")
+		or s.ends_with(": failed")
+		or s.ends_with(": succeeded.")
+		or s.ends_with(": failed.")
+	):
+		return true
+	# Reject bare unformatted single-title strings with no sentence verb/punctuation structure ("Title Name").
+	if not s.contains(" ") or (s.count(" ") <= 4 and not s.ends_with(".") and not s.ends_with("!") and not s.ends_with("?")):
+		return true
+	return false
+
+
 static func _is_excluded_from_continental_headlines(ev: Dictionary, db: WorldDB = null) -> bool:
 	if ev.is_empty():
 		return true
@@ -354,14 +435,18 @@ static func _is_excluded_from_continental_headlines(ev: Dictionary, db: WorldDB 
 	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
 	var p_slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	if ev_type == "story":
+		return true
 	if ev_type == "tie_end":
 		var tp_te: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
 		var rsn_te: String = str(ev_data.get("reason", tp_te.get("reason", ""))).strip_edges().to_lower()
 		if _DEATH_TIE_END_REASONS.has(rsn_te):
 			return true
+		if not (rsn_te in ["betrayed", "oath_broken"]):
+			return true
 		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, true)
 	if _is_peaceful_old_age_death(ev, ev_type, ev_data):
-		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, false)
+		return not _peaceful_death_is_continental_notable(ev, ev_data, p_slots, db)
 	return false
 
 
@@ -441,7 +526,7 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 	if ev_type in ["tick_death", "npc_agency_death", "death"]:
 		if not _is_peaceful_old_age_death(ev, ev_type, ev_data):
 			return 2
-		if _event_involves_notable_figure(ev, ev_data, p_slots, db, false):
+		if _peaceful_death_is_continental_notable(ev, ev_data, p_slots, db):
 			return 2
 		return 1
 	if ev_type in [
@@ -463,7 +548,7 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 		var rsn: String = str(ev_data.get("reason", tp.get("reason", ""))).strip_edges().to_lower()
 		if _DEATH_TIE_END_REASONS.has(rsn):
 			return 1
-		if _MEANINGFUL_TIE_END_REASONS.has(rsn) and _event_involves_notable_figure(ev, ev_data, p_slots, db, true):
+		if rsn in ["betrayed", "oath_broken"] and _event_involves_notable_figure(ev, ev_data, p_slots, db, true):
 			return 2
 		return 1
 
@@ -809,14 +894,24 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 	candidates = _dedupe_paired_killing_events(candidates)
 	var rank_opts: Dictionary = opts.duplicate()
 	rank_opts["db"] = db
-	var ranked: Array = rank_chronicle_events(candidates, limit, rank_opts)
+	var ranked: Array = rank_chronicle_events(candidates, mini(MAX_PAGE_SIZE, limit + 16), rank_opts)
 	var tier_counts: Dictionary = {4: 0, 3: 0, 2: 0, 1: 0}
 	var items_out: Array = []
+	var hl_render_opts: Dictionary = opts.duplicate()
+	hl_render_opts["_dedupe_ctx"] = {
+		"max_coda_repeat": 2,
+		"max_core_repeat": 2,
+		"max_bt_repeat": 2,
+	}
 	for raw_r in ranked:
+		if items_out.size() >= limit:
+			break
 		var ev: Dictionary = raw_r as Dictionary
+		var rendered: String = _render_event_display_text(db, ev, hl_render_opts, locale, is_en)
+		if _is_raw_system_headline_text(rendered):
+			continue
 		var t: int = int(ev.get("importance_tier", event_importance_tier(ev, db)))
 		tier_counts[t] = int(tier_counts.get(t, 0)) + 1
-		var rendered: String = _render_event_display_text(db, ev, opts, locale, is_en)
 		ev["text"] = rendered
 		items_out.append(ev)
 	var n: int = items_out.size()
@@ -1045,6 +1140,12 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 	var inferred_killer_id: String = str(p.get("killer_id", "")).strip_edges()
 	var inferred_death_year: int = int(p.get("death_year", -1))
 	var inferred_death_cause: String = str(p.get("death_cause", "")).strip_edges()
+	var bio_render_opts: Dictionary = opts.duplicate()
+	bio_render_opts["_dedupe_ctx"] = {
+		"max_coda_repeat": 1,
+		"max_core_repeat": 1,
+		"max_bt_repeat": 1,
+	}
 
 	for ev_v in raw_events:
 		var ev: Dictionary = ev_v as Dictionary
@@ -1086,7 +1187,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var chapter_label: String = _chapter_label(chapter_id, is_en)
 		var text_vi: String = str(ev.get("text", ""))
 		var text_en: String = str(ev_data.get("text_en", ""))
-		var display_text: String = _render_event_display_text(db, ev, opts, locale, is_en)
+		var display_text: String = _render_event_display_text(db, ev, bio_render_opts, locale, is_en)
 		if display_text != "":
 			if is_en:
 				text_en = display_text
@@ -1770,6 +1871,19 @@ static func _loc_try(provider: Object, key: String, params: Dictionary = {}, is_
 			var raw_pt: String = str(eff_params.get("part", "")).strip_edges()
 			if raw_pt != "":
 				eff_params["part"] = GameQuery._localize_tie_part_ro(provider, raw_pt, is_en)
+	if provider.has_method(&"has_key"):
+		if bool(provider.call(&"has_key", eff_key)):
+			var hit_k: String = str(provider.call(&"t", eff_key, eff_params))
+			if not hit_k.is_empty() and hit_k != eff_key and not hit_k.begins_with("[MISSING:"):
+				return hit_k
+		if eff_key.begins_with("history."):
+			var backing_loc: String = "en" if is_en else "vi"
+			var wg_tpl: String = _lookup_overlay_field_ro(provider, "world_generation", eff_key, "text", backing_loc)
+			if wg_tpl.is_empty():
+				wg_tpl = _lookup_overlay_field_ro(provider, "world_generation", eff_key.trim_prefix("history."), "text", backing_loc)
+			if not wg_tpl.is_empty():
+				return ProseComposer._substitute_once(wg_tpl, eff_params)
+		return ""
 	var hit: String = str(provider.call(&"t", eff_key, eff_params))
 	if hit.is_empty() or hit == eff_key or hit.begins_with("[MISSING:"):
 		return ""
@@ -2528,6 +2642,51 @@ static func _parse_historical_realm_index(detail: String, fallback: int) -> int:
 	return clampi(fallback, 0, 4)
 
 
+static func _parse_vi_lineage_prefix_to_parts(
+	clean_lin_name: String, actor_name: String, resolved_lk: String, pid: String
+) -> Dictionary:
+	var trimmed: String = clean_lin_name.strip_edges()
+	if trimmed.is_empty():
+		return {}
+	var low: String = trimmed.to_lower()
+	const BLOOD_PREFIXES: PackedStringArray = ["gia tộc ", "chi tộc ", "thế gia ", "tông tộc "]
+	for bp in BLOOD_PREFIXES:
+		if low.begins_with(bp) and trimmed.length() > bp.length():
+			var tail: String = trimmed.substr(bp.length()).strip_edges()
+			if not tail.is_empty():
+				var surname: String = tail.split(" ", false)[0]
+				var style_i: int = RngUtils.keyed_index("lin_fb:%s:%s" % [pid, tail], 4)
+				return {
+					"founder": tail,
+					"surname": surname,
+					"kind": "blood",
+					"style": style_i,
+				}
+	const SUMON_PREFIXES: PackedStringArray = ["đạo thống ", "sư môn ", "nhất mạch ", "truyền thừa "]
+	for sp in SUMON_PREFIXES:
+		if low.begins_with(sp) and trimmed.length() > sp.length():
+			var tail_s: String = trimmed.substr(sp.length()).strip_edges()
+			if not tail_s.is_empty():
+				var style_s: int = RngUtils.keyed_index("lin_fb:%s:%s" % [pid, tail_s], 4)
+				return {
+					"founder": tail_s,
+					"surname": tail_s.split(" ", false)[0],
+					"kind": "su_mon",
+					"style": style_s,
+				}
+	if low.ends_with(" gia tộc") or low.ends_with(" thế gia") or low.ends_with(" chi tộc"):
+		var parts_w: PackedStringArray = trimmed.split(" ", false)
+		if parts_w.size() >= 3:
+			var sname: String = str(parts_w[0])
+			return {
+				"founder": actor_name if not actor_name.is_empty() else sname,
+				"surname": sname,
+				"kind": resolved_lk,
+				"style": RngUtils.keyed_index("lin_fb:%s:%s" % [pid, sname], 4),
+			}
+	return {}
+
+
 static func _life_ledger_to_prose_descriptor(
 	entry: Dictionary,
 	pid: String,
@@ -2630,10 +2789,15 @@ static func _life_ledger_to_prose_descriptor(
 			elif det_low.begins_with("blood:") or det_low.begins_with("blood|"):
 				clean_lin_name = det_trim.substr(6).strip_edges()
 			var clean_lin_low: String = clean_lin_name.to_lower()
+			var vi_lin_synth: Dictionary = _parse_vi_lineage_prefix_to_parts(clean_lin_name, actor_name, resolved_lk, pid)
 			if clean_lin_low in ["", "su_mon", "sumon", "blood", "dao", "dao_lineage", "master_disciple", "founded_clan", "found_branch_clan", "lineage_founded"]:
 				slots.erase("title")
 				if not slots.has("lineage_parts"):
 					slots["lineage_parts"] = {"founder": actor_name, "kind": resolved_lk, "style": 0}
+			elif not slots.has("lineage_parts") and not vi_lin_synth.is_empty():
+				slots.erase("title")
+				slots.erase("lineage_name")
+				slots["lineage_parts"] = vi_lin_synth
 			elif not slots.has("lineage_parts"):
 				slots["lineage_name"] = clean_lin_name
 			return {"comp_id": "lineage_founded", "slots": slots}
@@ -2722,6 +2886,9 @@ static func _life_ledger_to_prose_descriptor(
 			if detail != "":
 				slots["new_trait"] = detail
 			return {"comp_id": "trait_shift", "slots": slots}
+		"widowed", "spouse_died":
+			slots["mem_kind"] = "widowed"
+			return {"comp_id": "memory_entry", "slots": slots}
 		"bereavement":
 			slots["mem_kind"] = "bereavement"
 			return {"comp_id": "memory_entry", "slots": slots}
@@ -2749,7 +2916,7 @@ static func compose_life_ledger_entry(
 				var oppl: Array = oev.get("people", []) as Array if oev.get("people") is Array else []
 				for opp in oppl:
 					var opps: String = str(opp).strip_edges()
-					if opps != "" and opps != pid:
+					if opps != "" and opps != pid and db.has_record("people", opps):
 						other_id = opps
 						break
 	if other_name == "" and other_id != "" and db != null:
@@ -3036,11 +3203,42 @@ static func _render_event_display_text_core(
 				tp_mutated = true
 			eff_tp["realm"] = r_loc
 
-	# Upgrade legacy `tick_breakthrough` chronicle register ahead of legacy `.po` `"Rumour:"` strings (Cycle 5 C5-C).
+	# Upgrade legacy `tick_breakthrough` chronicle register ahead of legacy `.po` `"Rumour:"` strings (Cycle 5 C5-C, Cycle 6 C6-C).
 	if ev_type == "tick_breakthrough" or eff_tk == "history.tick_breakthrough":
-		var bt_up: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en)
+		var bt_up: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en, opts)
 		if bt_up != "":
 			return bt_up
+
+	# Elevate meaningful betrayal `tie_end` into literary `ProseComposer` prose instead of raw system strings (Cycle 6 C6-C).
+	if ev_type == "tie_end":
+		var rsn_lit: String = str(ev_data.get("reason", eff_tp.get("reason", ""))).strip_edges().to_lower()
+		if rsn_lit in ["betrayed", "oath_broken"]:
+			var ppl_te: Array = Array(ev.get("people", []))
+			var a_te: String = _resolve_person_name_ro(db, str(eff_tp.get("a", ppl_te[0] if ppl_te.size() >= 1 else "")), str(eff_tp.get("a_name", "")))
+			var b_te: String = _resolve_person_name_ro(db, str(eff_tp.get("b", ppl_te[1] if ppl_te.size() >= 2 else "")), str(eff_tp.get("b_name", "")))
+			if a_te != "" and b_te != "":
+				var syn_te := {
+					"id": str(ev.get("id", "tie_end:%s:%s:%d" % [a_te, b_te, int(ev.get("year", 0))])),
+					"year": int(ev.get("year", 0)),
+					"season": int(ev.get("season", 0)),
+					"type": "coloc_betrayal",
+					"people": ppl_te,
+					"places": Array(ev.get("places", [])),
+					"items": [],
+					"data": {
+						"prose": {
+							"comp_id": "coloc_betrayal",
+							"slots": {
+								"actor": a_te,
+								"target": b_te,
+								"outcome": "betrayal",
+							},
+						}
+					},
+				}
+				var te_composed: String = _compose_prose_event_ro(syn_te, db, opts, locale)
+				if te_composed != "":
+					return te_composed
 
 	if eff_tk != "":
 		var opt_loc2: Variant = opts.get("loc", null)
@@ -3048,6 +3246,21 @@ static func _render_event_display_text_core(
 		var loc_hit: String = _loc_try(prov2, eff_tk, eff_tp, is_en)
 		if loc_hit != "":
 			return _strip_redundant_tournament_host_place(loc_hit, ev_type, eff_tk, eff_tp, is_en)
+
+	# Event Engine authored hook / template / story chronicle logs (`l10n_domain` + `l10n_id` + `l10n_field`)
+	# (Cycle 6 C6-C: fixes Mortal Mode VI-in-EN hook log leaks like `ev_ov_r09` / `e53244`!).
+	var l10n_dom_ev: String = str(ev.get("l10n_domain", ev_data.get("l10n_domain", ""))).strip_edges()
+	var l10n_id_ev: String = str(ev.get("l10n_id", ev_data.get("l10n_id", ev_data.get("template_id", "")))).strip_edges()
+	var l10n_fld_ev: String = str(ev.get("l10n_field", ev_data.get("l10n_field", ""))).strip_edges()
+	if not l10n_id_ev.is_empty() and (not l10n_dom_ev.is_empty() or ev_type == "story"):
+		var opt_loc_h: Variant = opts.get("loc", null)
+		var prov_h: Object = _QCommon._active_l10n_provider(opt_loc_h if opt_loc_h is Object else null)
+		var hook_rendered: String = _render_event_l10n_domain_ro(
+			db, ev, ev_data, prov_h, l10n_dom_ev, l10n_id_ev, l10n_fld_ev if not l10n_fld_ev.is_empty() else "log", is_en
+		)
+		if not hook_rendered.is_empty():
+			return hook_rendered
+
 	if ev_type == "era_dao_congress":
 		var cong_txt: String = _format_era_dao_congress_text(db, ev, ev_data, eff_tp, is_en)
 		if cong_txt != "":
@@ -3077,7 +3290,7 @@ static func _render_event_display_text_core(
 		if dk_txt != "":
 			return dk_txt
 	if ev_type == "tick_breakthrough":
-		var bt_txt: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en)
+		var bt_txt: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en, opts)
 		if bt_txt != "":
 			return bt_txt
 
@@ -3089,6 +3302,9 @@ static func _render_event_display_text_core(
 		var en_fb: String = _format_generic_event_en_fallback(db, ev, ev_type, ev_data, eff_tp)
 		if en_fb != "":
 			return en_fb
+		var hook_pat_en: String = _translate_raw_vi_hook_log_en(text_vi)
+		if hook_pat_en != "":
+			return hook_pat_en
 		return _strip_redundant_tournament_host_place(text_vi, ev_type, eff_tk, eff_tp, true)
 	var out_vi: String = text_vi if text_vi != "" else text_en
 	return _strip_redundant_tournament_host_place(out_vi, ev_type, eff_tk, eff_tp, false)
@@ -3314,8 +3530,173 @@ static func _format_tick_duel_kill_text(
 	return "%s chém chết %s trong trận chiến." % [a_nm, b_nm]
 
 
+const _BT_FALLBACK_TIERS_EN := {
+	"0": [
+		"{a} drew the first clear breath of {realm}, opening their meridians to the Dao.",
+		"{a} crossed the threshold into {realm}, taking a steady first stride on the immortal road.",
+		"After patient breathing exercises, {a} stabilized their fledgling {realm} foundation.",
+		"{a} awakened true spiritual circulation and entered {realm}.",
+		"Quietly refining ambient Spirit Qi, {a} broke through into {realm}.",
+		"{a} cleared their initial meridian channels and stepped cleanly into {realm}.",
+		"A faint ripple of Spirit Qi marked {a}'s entry into {realm}.",
+		"{a} left mortal frailty behind and established a firm footing in {realm}.",
+		"With unhurried discipline, {a} condensed their first strands of Spirit Qi in {realm}.",
+		"{a} sensed the pulse of heaven and earth and attained {realm}.",
+		"Emerging from quiet study, {a} demonstrated the nascent poise of {realm}.",
+		"{a} opened the gate of cultivation at last, stepping into {realm}.",
+	],
+	"1": [
+		"{a} cast a firm Dao pillar and advanced to {realm}.",
+		"Turning gaseous qi into liquid essence, {a} broke through to {realm}.",
+		"{a} shattered their early bottleneck and rose into {realm}, earning notice among local peers.",
+		"After seasons of measured refinement, {a} solidified their {realm} cultivation base.",
+		"{a} emerged from closed meditation with the unmistakable aura of {realm}.",
+		"A clean surge of condensed Spirit Qi announced {a}'s ascent to {realm}.",
+		"{a} forged a resilient spiritual foundation and entered {realm}.",
+		"Leaving outer-disciple ranks behind, {a} stepped confidently into {realm}.",
+		"{a} harmonized meridian and breath to cross cleanly into {realm}.",
+		"Word spread through nearby halls that {a} had attained {realm}.",
+		"{a} weathered a stubborn barrier and stabilized in {realm}.",
+		"With quiet determination, {a} elevated their standing to {realm}.",
+	],
+	"2": [
+		"{a} condensed a radiant Golden Core and ascended to {realm}, drawing awe across the region.",
+		"Golden light briefly crowned the mountain as {a} broke through to {realm}.",
+		"{a} completed core condensation and stepped into {realm}, joining the ranks of regional masters.",
+		"Ambient Spirit Qi spiraled inward for miles as {a} attained {realm}.",
+		"After years of austere seclusion, {a} emerged in full command of {realm}.",
+		"{a} overcame a perilous bottleneck and forged a lustrous core in {realm}.",
+		"Elders across neighboring valleys took grave notice as {a} reached {realm}.",
+		"With a resonant chime of condensed qi, {a} established a formidable {realm} stature.",
+		"{a} refined their Dao foundation to perfection and ascended cleanly to {realm}.",
+		"Provincial chronicles marked the season {a} stepped into {realm}.",
+		"{a} tempered spirit and essence into a single core, rising into {realm}.",
+		"From secluded peak to frontier hall, word spread of {a}'s breakthrough to {realm}.",
+	],
+	"3": [
+		"{a} birthed an immortal soul and ascended to {realm}, sending tremors across the cultivation world.",
+		"Heavenly clouds parted for leagues as {a} broke through to {realm}, heralding a new patriarch.",
+		"{a} shattered the Core Formation ceiling and stepped into {realm}, reshaping regional balances.",
+		"Spirit veins hummed across surrounding provinces when {a} attained {realm}.",
+		"After decades of profound contemplation, {a} emerged with the sovereign majesty of {realm}.",
+		"Great Sects dispatched envoys to confirm word that {a} had ascended to {realm}.",
+		"{a} weathered celestial pressure and claimed an apex seat in {realm}.",
+		"A vast spiritual tide swept the highlands as {a} crossed into {realm}.",
+		"{a} forged a transcendent {realm} presence that commanded respect across the Nine Provinces.",
+		"Old powers recalibrated their treaties upon learning {a} had reached {realm}.",
+		"In a luminous burst of Dao resonance, {a} broke through to {realm}.",
+		"{a} stepped beyond ordinary mastery and took their place among the titans of {realm}.",
+	],
+	"4": [
+		"{a} harmonized divine spirit with heaven and earth, ascending to {realm} and sending tremors across the cultivation world.",
+		"Celestial omens blazed across the Nine Provinces as {a} stepped into the mythic realm of {realm}.",
+		"{a} bent ambient law to their will and ascended to {realm}, entering the supreme pantheon of the age.",
+		"From northern crags to southern seas, spirit veins answered as {a} attained {realm}.",
+		"{a} shattered mortal limits and crossed into {realm}, altering the destiny of the entire continent.",
+		"Ancient sect bells tolled in solemn awe as {a} broke through to {realm}.",
+		"{a} emerged from tribulation clothed in the transcendent authority of {realm}.",
+		"Sky and mountain stilled for half a watch when {a} claimed the apex stature of {realm}.",
+		"{a} inscribed their name into continental legend by ascending to {realm}.",
+		"Hegemons and patriarchs alike bowed toward the horizon as {a} attained {realm}.",
+		"Through fathomless Dao comprehension, {a} stepped cleanly into {realm}.",
+		"A sovereign aura shook distant spirit peaks as {a} reached the pinnacle of {realm}.",
+	],
+}
+
+const _BT_FALLBACK_TIERS_VI := {
+	"0": [
+		"{a} dẫn nhập luồng linh khí đầu tiên, khai mở kinh mạch bước vào cảnh giới {realm}.",
+		"{a} vượt qua ngưỡng cửa phàm trần, đặt bước chân vững vàng đầu tiên vào {realm}.",
+		"Sau những ngày thổ nạp kiên nhẫn, {a} ổn định căn cơ sơ khai của cảnh giới {realm}.",
+		"{a} thức tỉnh chu thiên linh khí và chính thức bước vào {realm}.",
+		"Âm thầm luyện hóa linh khí thiên địa, {a} đột phá lên cảnh giới {realm}.",
+		"{a} khai thông những đường kinh mạch đầu tiên, tiến thẳng vào {realm}.",
+		"Một gợn linh khí thanh nhẹ đánh dấu ngày {a} bước chân vào {realm}.",
+		"{a} rũ bỏ thân phàm yếu ớt, dựng nên chỗ đứng vững vàng tại {realm}.",
+		"Bằng kỷ luật điềm tĩnh, {a} ngưng tụ những sợi linh khí đầu tiên nơi cảnh giới {realm}.",
+		"{a} cảm ứng được nhịp đập thiên địa và thành công tiến nhập {realm}.",
+		"Bước ra từ chuỗi ngày khổ học, {a} bộc lộ khí tượng sơ thành của bậc {realm}.",
+		"{a} chính thức mở cánh cửa tiên đồ, đặt chân vào cảnh giới {realm}.",
+	],
+	"1": [
+		"{a} đúc thành đạo cơ vững chắc, chính thức tấn cấp lên {realm}.",
+		"Hóa khí thành dịch tinh thuần, {a} đột phá thành công cảnh giới {realm}.",
+		"{a} phá vỡ bình cảnh ban đầu để bước vào {realm}, bắt đầu được đồng đạo quanh vùng chú ý.",
+		"Sau nhiều mùa tinh luyện chừng mực, {a} củng cố vững chắc tu vi {realm}.",
+		"{a} xuất quan với khí tức không thể nhầm lẫn của một vị tu sĩ {realm}.",
+		"Luồng linh khí ngưng đọng dâng lên báo hiệu bước tiến của {a} vào {realm}.",
+		"{a} dựng nên nền móng tu đạo kiên cố và bước sang cảnh giới {realm}.",
+		"Rời khỏi hàng ngũ đệ tử sơ cấp, {a} tự tin bước vào hàng ngũ {realm}.",
+		"{a} điều hòa kinh mạch và chân nguyên, vượt ngưỡng tiến vào {realm}.",
+		"Tin tức {a} đạt tới cảnh giới {realm} nhanh chóng lan qua các điện đường quanh vùng.",
+		"{a} vượt qua cửa ải ngoan cố và đứng vững nơi cảnh giới {realm}.",
+		"Với quyết tâm trầm tĩnh, {a} nâng tầm địa vị tu hành lên {realm}.",
+	],
+	"2": [
+		"{a} ngưng tụ Kim Đan rực sáng, tấn cấp lên {realm} khiến cả một vùng kính nể.",
+		"Ánh đan quang bừng lên trên đỉnh núi trong ngày {a} đột phá cảnh giới {realm}.",
+		"{a} hoàn thành bước kết đan để tiến vào {realm}, chính thức đứng vào hàng ngũ cao thủ địa phương.",
+		"Linh khí hàng chục dặm xoay vần hội tụ khi {a} chứng đắc cảnh giới {realm}.",
+		"Sau nhiều năm bế quan khổ tu, {a} xuất quan với thực lực trọn vẹn của bậc {realm}.",
+		"{a} vượt qua bình cảnh hiểm trở, luyện thành viên kim đan sáng trong nơi cảnh giới {realm}.",
+		"Chư vị trưởng lão khắp các thung lũng lân cận đều phải chú mục khi {a} đạt tới {realm}.",
+		"Giữa tiếng linh khí ngân vang ngưng tụ, {a} xác lập tầm vóc đáng gờm của cảnh giới {realm}.",
+		"{a} tôi luyện đạo cơ tới độ viên mãn rồi ung dung bước lên {realm}.",
+		"Sử ký địa phương trang trọng ghi nhận mùa {a} tiến nhập cảnh giới {realm}.",
+		"{a} quy tụ tinh khí thần về một mối kim đan, vươn mình lên hàng ngũ {realm}.",
+		"Từ linh phong thanh vắng tới biên ải xa xôi, tiếng lành {a} đột phá {realm} lan truyền khắp nơi.",
+	],
+	"3": [
+		"{a} phá đan thành anh, đột phá lên cảnh giới {realm}, chấn động giới tu tiên.",
+		"Mây trời rẽ lối hàng trăm dặm trong ngày {a} bước vào {realm}, báo hiệu một vị lão tổ mới xuất thế.",
+		"{a} phá tan trần cảnh Kết Đan để tấn cấp {realm}, làm xoay chuyển cán cân quyền lực địa phương.",
+		"Linh mạch khắp các châu lân cận đồng loạt ngân vang khi {a} chứng đắc {realm}.",
+		"Sau hàng thập niên trầm tư ngộ đạo, {a} xuất quan mang theo uy nghi bậc tôn sư {realm}.",
+		"Các đại tông lập tức phái sứ giả dò xét khi hay tin {a} đã đột phá lên {realm}.",
+		"{a} vượt qua uy áp thiên địa, chiếm lấy một vị trí đỉnh cao tại cảnh giới {realm}.",
+		"Một cơn linh triều hùng vĩ quét qua vùng cao nguyên trong khoảnh khắc {a} bước sang {realm}.",
+		"{a} đúc nên khí tượng siêu phàm của bậc {realm}, giành lấy sự kính úy khắp Cửu Châu.",
+		"Các thế lực lâu đời vội cân nhắc lại minh ước cũ khi biết {a} đã chạm tới {realm}.",
+		"Trong luồng đạo vận rực sáng, {a} chính thức đột phá cảnh giới {realm}.",
+		"{a} vượt thoát khỏi tầm mức thông thường để sánh vai cùng chư vị cự phách {realm}.",
+	],
+	"4": [
+		"{a} hợp thần cùng thiên địa, đột phá lên cảnh giới {realm}, chấn động giới tu tiên.",
+		"Thiên tượng rực sáng khắp Cửu Châu trong ngày {a} bước vào cảnh giới huyền thoại {realm}.",
+		"{a} nắm giữ pháp tắc thiên địa, tấn cấp {realm} để bước vào hàng ngũ chí tôn của thời đại.",
+		"Từ núi bắc tới biển nam, linh mạch đồng thanh hưởng ứng khoảnh khắc {a} chứng đắc {realm}.",
+		"{a} phá vỡ giới hạn phàm tục để tiến vào {realm}, làm đổi thay vận số của cả đại lục.",
+		"Đại chung các cổ tông đồng loạt ngân vang trong niềm kính sợ khi {a} đột phá {realm}.",
+		"{a} bước ra khỏi thiên kiếp mang theo uy quyền siêu việt của bậc đại năng {realm}.",
+		"Trời đất và núi non lặng phắc suốt nửa canh giờ khi {a} chạm tới đỉnh cao {realm}.",
+		"{a} khắc tên mình vào truyền thuyết đại lục bằng bước đột phá lên {realm}.",
+		"Từ bá chủ đại tông tới lão tổ ẩn thế đều hướng về chân trời bái vọng ngày {a} chứng đắc {realm}.",
+		"Nhờ ngộ tính thâm sâu khôn lường, {a} ung dung bước vào cảnh giới {realm}.",
+		"Uy áp chí tôn rung chuyển những đỉnh linh sơn xa xôi khi {a} đạt tới đỉnh phong {realm}.",
+	],
+}
+
+
+static func _lookup_breakthrough_tier_pool(opts: Dictionary, r_idx: int, is_en: bool) -> Array:
+	var tier_key: String = str(clampi(r_idx, 0, 4))
+	var backing_loc: String = "en" if is_en else "vi"
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	if provider != null and provider.has_method(&"load_overlay_document"):
+		var doc_v: Variant = provider.call(&"load_overlay_document", "world_generation", backing_loc)
+		if doc_v is Dictionary and (doc_v as Dictionary).get("records") is Dictionary:
+			var recs: Dictionary = (doc_v as Dictionary)["records"] as Dictionary
+			var tiers_v: Variant = recs.get("tick_breakthrough_tiers", null)
+			if tiers_v is Dictionary and (tiers_v as Dictionary).get(tier_key) is Array:
+				var arr: Array = (tiers_v as Dictionary)[tier_key] as Array
+				if not arr.is_empty():
+					return arr
+	var fb_map: Dictionary = _BT_FALLBACK_TIERS_EN if is_en else _BT_FALLBACK_TIERS_VI
+	return Array(fb_map.get(tier_key, []))
+
+
 static func _format_tick_breakthrough_text(
-	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool, opts: Dictionary = {}
 ) -> String:
 	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
 	var ppl: Array = Array(ev.get("people", []))
@@ -3324,15 +3705,149 @@ static func _format_tick_breakthrough_text(
 	if a_nm == "":
 		return ""
 	var r_raw: String = str(eff_tp.get("realm", refs.get("realm", ""))).strip_edges()
-	var r_idx: int = _parse_historical_realm_index(r_raw, int(eff_tp.get("realm_index", refs.get("realm_index", 0))))
+	var fallback_ri: int = int(ev_data.get("realm_index", eff_tp.get("realm_index", refs.get("realm_index", 0))))
+	var r_idx: int = _parse_historical_realm_index(r_raw, fallback_ri)
 	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
 	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
 	var r_lbl: String = REALM_EN[r_idx] if is_en else REALM_VI[r_idx]
-	return (
-		"%s ascended to %s, sending tremors across the cultivation world." % [a_nm, r_lbl]
-		if is_en
-		else "%s đột phá lên cảnh giới %s, chấn động giới tu tiên." % [a_nm, r_lbl]
-	)
+	var pool: Array = _lookup_breakthrough_tier_pool(opts, r_idx, is_en)
+	if pool.is_empty():
+		return ("%s broke through to %s." % [a_nm, r_lbl]) if is_en else ("%s đột phá lên cảnh giới %s." % [a_nm, r_lbl])
+	var eid: String = str(ev.get("id", "bt:%s:%d:%d" % [a_raw, int(ev.get("year", 0)), r_idx])).strip_edges()
+	var base_idx: int = RngUtils.keyed_index("bt_tpl:%s:%d" % [eid, r_idx], pool.size())
+	var chosen_idx: int = clampi(base_idx, 0, pool.size() - 1)
+	var dedupe_v: Variant = opts.get("_dedupe_ctx", null)
+	if dedupe_v is Dictionary and not (dedupe_v as Dictionary).is_empty():
+		var dctx: Dictionary = dedupe_v as Dictionary
+		var max_bt: int = int(dctx.get("max_bt_repeat", 0))
+		if max_bt > 0:
+			if not (dctx.get("bt_counts") is Dictionary):
+				dctx["bt_counts"] = {}
+			var btc: Dictionary = dctx["bt_counts"] as Dictionary
+			var best_min: int = 999999
+			for offset in pool.size():
+				var cand: int = (base_idx + offset) % pool.size()
+				var bk: String = "%d:%d" % [r_idx, cand]
+				var uc: int = int(btc.get(bk, 0))
+				if uc < max_bt:
+					chosen_idx = cand
+					break
+				if uc < best_min:
+					best_min = uc
+					chosen_idx = cand
+			var win_k: String = "%d:%d" % [r_idx, chosen_idx]
+			btc[win_k] = int(btc.get(win_k, 0)) + 1
+	var tpl: String = str(pool[chosen_idx])
+	return ProseComposer._substitute_once(tpl, {"a": a_nm, "realm": r_lbl})
+
+
+## Pure read-only resolver for Event Engine authored hook/template/story chronicle logs
+## (`events_hooks`, `events_templates`, `events_stories`) in the target locale (Cycle 6 C6-C).
+static func _render_event_l10n_domain_ro(
+	db: WorldDB,
+	ev: Dictionary,
+	ev_data: Dictionary,
+	provider: Object,
+	l10n_dom: String,
+	l10n_id: String,
+	l10n_field: String,
+	is_en: bool
+) -> String:
+	var backing_loc: String = "en" if is_en else "vi"
+	var try_doms: Array[String] = []
+	if not l10n_dom.is_empty():
+		try_doms.append(l10n_dom)
+	for fb_d in ["events_hooks", "events_templates", "events_stories"]:
+		if not try_doms.has(fb_d):
+			try_doms.append(fb_d)
+	var var_idx: int = int(ev.get("l10n_variant", ev_data.get("l10n_variant", 0)))
+	var tpl: String = ""
+	for dom in try_doms:
+		var rec: Dictionary = _lookup_overlay_record_ro(provider, dom, l10n_id, backing_loc)
+		if rec.is_empty() or not rec.has(l10n_field):
+			continue
+		var raw_f: Variant = rec.get(l10n_field)
+		if raw_f is String:
+			tpl = str(raw_f).strip_edges()
+		elif raw_f is Array and not (raw_f as Array).is_empty():
+			var arr_f: Array = raw_f as Array
+			tpl = str(arr_f[clampi(var_idx, 0, arr_f.size() - 1)]).strip_edges()
+		if not tpl.is_empty():
+			break
+	if tpl.is_empty():
+		return ""
+	var raw_subs: Variant = ev.get("l10n_subs", ev_data.get("l10n_subs", {}))
+	var subs: Dictionary = (raw_subs as Dictionary).duplicate(true) if raw_subs is Dictionary else {}
+	var ppl: Array = Array(ev.get("people", []))
+	var pls: Array = Array(ev.get("places", []))
+	if str(subs.get("root", "")).strip_edges().is_empty() and ppl.size() >= 1:
+		var rn: String = _resolve_person_name_ro(db, str(ppl[0]))
+		subs["root"] = rn
+		subs["player"] = rn
+	if str(subs.get("other", "")).strip_edges().is_empty() and ppl.size() >= 2:
+		var on: String = _resolve_person_name_ro(db, str(ppl[1]))
+		subs["other"] = on
+		subs["npc"] = on
+	if str(subs.get("place", "")).strip_edges().is_empty() and pls.size() >= 1:
+		subs["place"] = _resolve_place_name_ro(db, str(pls[0]), "", is_en)
+	elif is_en and not str(subs.get("place", "")).strip_edges().is_empty():
+		subs["place"] = ProseComposer.localize_dynamic_place_name(str(subs["place"]), true)
+	return ProseComposer._substitute_once(tpl, subs).strip_edges()
+
+
+static func _lookup_overlay_record_ro(
+	provider: Object, domain: String, rec_id: String, backing_loc: String
+) -> Dictionary:
+	if domain.is_empty() or rec_id.is_empty():
+		return {}
+	if provider != null and provider.has_method(&"load_overlay_document"):
+		var doc_v: Variant = provider.call(&"load_overlay_document", domain, backing_loc)
+		if doc_v is Dictionary and (doc_v as Dictionary).get("records") is Dictionary:
+			var recs: Dictionary = (doc_v as Dictionary)["records"] as Dictionary
+			if recs.has(rec_id) and recs[rec_id] is Dictionary:
+				return recs[rec_id] as Dictionary
+	var path: String = "res://assets/data/l10n/%s/%s.json" % [backing_loc, domain]
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary and (parsed as Dictionary).get("records") is Dictionary:
+			var recs2: Dictionary = (parsed as Dictionary)["records"] as Dictionary
+			if recs2.has(rec_id) and recs2[rec_id] is Dictionary:
+				return recs2[rec_id] as Dictionary
+	return {}
+
+
+## Pure EN fallback translator for legacy/pruned raw Vietnamese hook logs lacking `l10n_domain`
+## metadata (e.g. `e53244`: `"<A> chăm sóc <B> vượt qua cơn phản phệ tại <P>."`) (Cycle 6 C6-C).
+static func _translate_raw_vi_hook_log_en(text_vi: String) -> String:
+	var s: String = text_vi.strip_edges()
+	if s.is_empty():
+		return ""
+	var low: String = s.to_lower()
+	var idx_cs: int = low.find(" chăm sóc ")
+	if idx_cs > 0:
+		var idx_pp: int = low.find(" vượt qua cơn phản phệ", idx_cs)
+		if idx_pp > idx_cs:
+			var actor_p: String = s.substr(0, idx_cs).strip_edges()
+			var other_p: String = s.substr(idx_cs + " chăm sóc ".length(), idx_pp - (idx_cs + " chăm sóc ".length())).strip_edges()
+			var after_pp: String = s.substr(idx_pp + " vượt qua cơn phản phệ".length()).strip_edges().trim_suffix(".")
+			var idx_tai: int = after_pp.to_lower().find("tại ")
+			if idx_tai >= 0:
+				var place_p: String = ProseComposer.localize_dynamic_place_name(
+					after_pp.substr(idx_tai + "tại ".length()).strip_edges(), true
+				)
+				return "%s tended to %s through a cultivation backlash at %s." % [actor_p, other_p, place_p]
+			return "%s tended to %s through a cultivation backlash." % [actor_p, other_p]
+		var idx_lh: int = low.find(" linh hạc bị thương", idx_cs)
+		if idx_lh > idx_cs:
+			var actor_lh: String = s.substr(0, idx_cs).strip_edges().replace(" cùng ", " and ")
+			var idx_gan: int = low.find("gần ", idx_lh)
+			if idx_gan >= 0:
+				var pl_lh: String = ProseComposer.localize_dynamic_place_name(
+					s.substr(idx_gan + "gần ".length()).strip_edges().trim_suffix("."), true
+				)
+				return "%s tended an injured spirit-crane near %s." % [actor_lh, pl_lh]
+			return "%s tended an injured spirit-crane." % actor_lh
+	return ""
 
 
 static func _format_generic_event_en_fallback(
@@ -5180,7 +5695,9 @@ static func _compose_prose_event_ro(
 	var loc_override: String = explicit_loc
 	if loc_override == "" and provider == null and resolved_locale != "":
 		loc_override = resolved_locale
-	return ProseComposer.compose_event(provider, ev, db, loc_override)
+	var dedupe_v: Variant = opts.get("_dedupe_ctx", null)
+	var dedupe_ctx: Dictionary = dedupe_v as Dictionary if dedupe_v is Dictionary else {}
+	return ProseComposer.compose_event(provider, ev, db, loc_override, dedupe_ctx)
 
 
 static func _resolve_locale(opts: Dictionary) -> String:

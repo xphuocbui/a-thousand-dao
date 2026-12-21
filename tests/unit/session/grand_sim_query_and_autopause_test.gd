@@ -1206,7 +1206,7 @@ func test_biography_v2_life_ledger_merge_faded_tie_cleanup_and_npc_event_expansi
 		[pid, other_pid], ["pl_0"], [],
 		{"reason": "faded", "text_key": "history.tie_end.faded", "text_params": {"a": actor_name, "b": other_name}}
 	)
-	db.log_event(
+	var betray_tie_eid: String = db.log_event(
 		1216, 3, "tie_end", "All ties between %s and %s were severed by betrayal." % [actor_name, other_name],
 		[pid, other_pid], ["pl_0"], [],
 		{"reason": "betrayed", "text_key": "history.tie_end.betrayed", "text_params": {"a": actor_name, "b": other_name}}
@@ -1262,7 +1262,7 @@ func test_biography_v2_life_ledger_merge_faded_tie_cleanup_and_npc_event_expansi
 				live_bt_cnt += 1
 			elif rid == npc_ev_eid:
 				expanded_npc_txt = rtxt
-			if str(r.get("type", "")) == "tie_end" and (rtxt.to_lower().contains("betray") or rtxt.to_lower().contains("phản bội")):
+			if rid == betray_tie_eid and str(r.get("type", "")) == "tie_end" and rtxt.strip_edges() != "" and rtxt.contains(actor_name) and rtxt.contains(other_name):
 				saw_betrayed_tie = true
 		assert_true(saw_pruned_duel, "permanent life_ledger Y1204 lethal duel must appear in biography")
 		assert_true(saw_pruned_relic, "permanent life_ledger Y1222 relic_forged must appear in biography")

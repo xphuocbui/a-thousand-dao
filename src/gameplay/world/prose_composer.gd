@@ -110,6 +110,7 @@ const _SOMBER_MEM_KINDS := {
 	"master_slain": true,
 	"disciple_slain": true,
 	"spouse_died": true,
+	"widowed": true,
 	"sect_fall": true,
 	"sect_shattered": true,
 	"death": true,
@@ -293,15 +294,19 @@ static func has_composer_payload(ev: Dictionary) -> bool:
 ## Pure read-time expansion of a compact `(comp_id, slots)` descriptor into localized prose
 ## using [param loc]'s cached `prose_composer` Tier-2 overlay bank, seeded deterministically
 ## by [param event_id] (ADR-0002, ADR-0010, ADR-0017).
-static func compose(loc, comp_id: String, slots: Dictionary, event_id: String) -> String:
-	return compose_for_locale(loc, comp_id, slots, event_id, "")
+static func compose(
+	loc, comp_id: String, slots: Dictionary, event_id: String, dedupe_ctx: Dictionary = {}
+) -> String:
+	return compose_for_locale(loc, comp_id, slots, event_id, "", dedupe_ctx)
 
 
 ## Pure read-time event wrapper: extracts `ev["data"]["prose"]`, resolves entity IDs
 ## (`actor_id`, `target_id`, `place_id`, `sect_id`, `other_sect_id`, `relic_id`/`item_id`)
 ## via read-only `db.peek_record(...)` lookups, and delegates to [method compose_for_locale].
 ## Never mutates [param ev] or [param db].
-static func compose_event(loc, ev: Dictionary, db = null, locale_override: String = "") -> String:
+static func compose_event(
+	loc, ev: Dictionary, db = null, locale_override: String = "", dedupe_ctx: Dictionary = {}
+) -> String:
 	if ev.is_empty():
 		return ""
 	var prose: Dictionary = _extract_prose_payload(ev)
@@ -312,7 +317,7 @@ static func compose_event(loc, ev: Dictionary, db = null, locale_override: Strin
 		return ""
 	var slots: Dictionary = _prepare_event_slots(ev, db)
 	var eid: String = str(ev.get("id", prose.get("event_id", ""))).strip_edges()
-	return compose_for_locale(loc, comp_id, slots, eid, locale_override)
+	return compose_for_locale(loc, comp_id, slots, eid, locale_override, dedupe_ctx)
 
 
 ## Pure read-only helper translating runtime-generated Vietnamese ruin/abode/remnant place names
@@ -339,17 +344,40 @@ static func localize_dynamic_place_name(raw_name: String, is_en: bool) -> String
 static func localize_inline_vi_terms_en(text: String) -> String:
 	if text.is_empty():
 		return text
-	if not text.contains("Tán Tu"):
-		return text
 	var out: String = text
-	if out.contains("Tán Tu Liên Minh"):
-		out = out.replace("Tán Tu Liên Minh", "Rogue Cultivator League")
-	if out.contains("(Tán Tu)"):
-		out = out.replace("(Tán Tu)", "(Rogue Cultivator)")
-	if out.contains(", Tán Tu)"):
-		out = out.replace(", Tán Tu)", ", Rogue Cultivator)")
-	if out.strip_edges() == "Tán Tu":
-		out = "Rogue Cultivator"
+	if out.contains("Tán Tu"):
+		if out.contains("Tán Tu Liên Minh"):
+			out = out.replace("Tán Tu Liên Minh", "Rogue Cultivator League")
+		if out.contains("(Tán Tu)"):
+			out = out.replace("(Tán Tu)", "(Rogue Cultivator)")
+		if out.contains(", Tán Tu)"):
+			out = out.replace(", Tán Tu)", ", Rogue Cultivator)")
+		if out.strip_edges() == "Tán Tu":
+			out = "Rogue Cultivator"
+	var low_probe: String = out.to_lower()
+	if low_probe.contains("gia tộc ") or low_probe.contains("chi tộc "):
+		for vi_clan_pref in ["gia tộc ", "chi tộc "]:
+			var plen: int = vi_clan_pref.length()
+			var search_from: int = 0
+			while search_from < out.length():
+				var idx: int = out.to_lower().find(vi_clan_pref, search_from)
+				if idx < 0:
+					break
+				var prev_ok: bool = true
+				if idx > 0:
+					var prev_ch: String = out.substr(idx - 1, 1)
+					prev_ok = prev_ch in [" ", "\t", "\n", "(", "\"", "'", ":", ",", ";", "-", "—", "/"]
+				var after_pos: int = idx + plen
+				var next_ok: bool = after_pos < out.length()
+				if next_ok:
+					var next_ch: String = out.substr(after_pos, 1)
+					next_ok = not (next_ch in [" ", "\t", "\n", ")", ".", ",", ";", ":", "!", "?", "—"])
+				if prev_ok and next_ok:
+					var en_pref: String = "House of "
+					out = out.substr(0, idx) + en_pref + out.substr(after_pos)
+					search_from = idx + en_pref.length()
+				else:
+					search_from = idx + 1
 	return out
 
 
@@ -526,22 +554,61 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 ## Pure read-time composition with optional explicit [param locale_override] (used by read-only
 ## queries when caller requests a specific locale without mutating the active `Loc` singleton).
 static func compose_for_locale(
-	loc, comp_id: String, slots: Dictionary, event_id: String, locale_override: String = ""
+	loc,
+	comp_id: String,
+	slots: Dictionary,
+	event_id: String,
+	locale_override: String = "",
+	dedupe_ctx: Dictionary = {}
 ) -> String:
-	var res: Dictionary = _compose_with_meta(loc, comp_id, slots, event_id, locale_override)
+	var res: Dictionary = _compose_with_meta(loc, comp_id, slots, event_id, locale_override, dedupe_ctx)
 	return str(res.get("text", ""))
 
 
 ## Pure read-only composition diagnostic returning the rendered prose together with the winning
 ## locale-invariant `echo_try` index, `seed_eid`, selected core/grammar templates, and wrap flags.
 static func compose_debug_indices(
-	loc, comp_id: String, slots: Dictionary, event_id: String, locale_override: String = ""
+	loc,
+	comp_id: String,
+	slots: Dictionary,
+	event_id: String,
+	locale_override: String = "",
+	dedupe_ctx: Dictionary = {}
 ) -> Dictionary:
-	return _compose_with_meta(loc, comp_id, slots, event_id, locale_override)
+	return _compose_with_meta(loc, comp_id, slots, event_id, locale_override, dedupe_ctx)
+
+
+static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) -> void:
+	if dedupe_ctx.is_empty() or res.is_empty():
+		return
+	var g_tpl: String = str(res.get("grammar_tpl", ""))
+	var ck: String = str(res.get("coda_dedupe_key", ""))
+	if ck != "" and g_tpl.contains("{coda}"):
+		if not (dedupe_ctx.get("coda_counts") is Dictionary):
+			dedupe_ctx["coda_counts"] = {}
+		var cc: Dictionary = dedupe_ctx["coda_counts"] as Dictionary
+		cc[ck] = int(cc.get(ck, 0)) + 1
+	var clk: String = str(res.get("coda_lead_dedupe_key", ""))
+	if clk != "" and g_tpl.contains("{coda_lead}"):
+		if not (dedupe_ctx.get("coda_lead_counts") is Dictionary):
+			dedupe_ctx["coda_lead_counts"] = {}
+		var clc: Dictionary = dedupe_ctx["coda_lead_counts"] as Dictionary
+		clc[clk] = int(clc.get(clk, 0)) + 1
+	var core_k: String = str(res.get("core_dedupe_key", ""))
+	if core_k != "":
+		if not (dedupe_ctx.get("core_counts") is Dictionary):
+			dedupe_ctx["core_counts"] = {}
+		var crc: Dictionary = dedupe_ctx["core_counts"] as Dictionary
+		crc[core_k] = int(crc.get(core_k, 0)) + 1
 
 
 static func _compose_with_meta(
-	loc, comp_id: String, slots: Dictionary, event_id: String, locale_override: String = ""
+	loc,
+	comp_id: String,
+	slots: Dictionary,
+	event_id: String,
+	locale_override: String = "",
+	dedupe_ctx: Dictionary = {}
 ) -> Dictionary:
 	var cid: String = comp_id.strip_edges().to_lower()
 	if cid.is_empty():
@@ -564,11 +631,16 @@ static func _compose_with_meta(
 	var cat: String = _theme_category(cid, base_tokens)
 
 	if is_pseudo:
-		return _compose_single_try(loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, 0, true)
+		var pseudo_res: Dictionary = _compose_single_try(
+			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, 0, true, {}, {}, dedupe_ctx
+		)
+		_commit_dedupe_selection(dedupe_ctx, pseudo_res)
+		return pseudo_res
 
-	# Locale-invariant word-echo gate (P0-3): check BOTH EN and VI for every candidate `echo_try`,
-	# advancing `echo_try` whenever EITHER locale triggers `has_word_echo` so EN and VI ALWAYS lock
-	# onto the exact same winning `echo_try` index (identical scene, opening, core, location, and coda).
+	# Locale-invariant word-echo & opener-grammar gate (P0-3, Cycle 6 C6-C): check BOTH EN and VI
+	# for every candidate `echo_try`, advancing `echo_try` whenever EITHER locale triggers
+	# `has_word_echo`, frame noun echo, stacked `as...as`/`while...while`, or dangling `while vowing...`
+	# so EN and VI ALWAYS lock onto the exact same winning `echo_try` index.
 	var peer_lang: String = "vi" if req_lang == "en" else ("en" if req_lang == "vi" else "")
 	var peer_records: Dictionary = {}
 	var peer_defaults: Dictionary = {}
@@ -583,23 +655,39 @@ static func _compose_with_meta(
 				peer_tokens = _build_resolved_tokens(loc_obj, peer_records, peer_defaults, slots, peer_lang, peer_lang == "en")
 
 	var best_res: Dictionary = {}
-	for echo_try in 5:
+	for echo_try in 8:
 		var req_res: Dictionary = _compose_single_try(
-			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false, peer_records, peer_tokens
+			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false, peer_records, peer_tokens, dedupe_ctx
 		)
 		if req_res.is_empty():
 			return {}
 		if echo_try == 0:
 			best_res = req_res
-		if has_word_echo(str(req_res.get("text", ""))):
+		var req_txt: String = str(req_res.get("text", ""))
+		var req_frame: String = str(req_res.get("frame_str", ""))
+		var req_core: String = str(req_res.get("core_tpl", ""))
+		if (
+			has_word_echo(req_txt)
+			or _has_frame_word_echo(req_frame)
+			or _has_stacked_conjunction_or_dangling_opener(req_txt, req_frame, req_core, str(req_res.get("grammar_tpl", "")))
+		):
 			continue
 		if not peer_records.is_empty():
 			var peer_res: Dictionary = _compose_single_try(
-				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false, records, base_tokens
+				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false, records, base_tokens, dedupe_ctx
 			)
-			if has_word_echo(str(peer_res.get("text", ""))):
+			var peer_txt: String = str(peer_res.get("text", ""))
+			var peer_frame: String = str(peer_res.get("frame_str", ""))
+			var peer_core: String = str(peer_res.get("core_tpl", ""))
+			if (
+				has_word_echo(peer_txt)
+				or _has_frame_word_echo(peer_frame)
+				or _has_stacked_conjunction_or_dangling_opener(peer_txt, peer_frame, peer_core, str(peer_res.get("grammar_tpl", "")))
+			):
 				continue
+		_commit_dedupe_selection(dedupe_ctx, req_res)
 		return req_res
+	_commit_dedupe_selection(dedupe_ctx, best_res)
 	return best_res
 
 
@@ -636,13 +724,16 @@ static func _compose_single_try(
 	echo_try: int,
 	is_pseudo: bool,
 	peer_records: Dictionary = {},
-	peer_tokens: Dictionary = {}
+	peer_tokens: Dictionary = {},
+	dedupe_ctx: Dictionary = {}
 ) -> Dictionary:
 	var seed_eid: String = eff_eid if echo_try == 0 else ("%s:ec%d" % [eff_eid, echo_try])
 	var tokens: Dictionary = base_tokens if echo_try == 0 else base_tokens.duplicate(false)
 
 	# Dimension 3: Action Core (picked first so grammar knows whether {place}/{sect} are already embedded).
-	var core_tpl: String = _select_core(records, cid, tokens, seed_eid)
+	var core_pick: Dictionary = _select_core_with_meta(records, cid, tokens, seed_eid, dedupe_ctx)
+	var core_tpl: String = str(core_pick.get("text", ""))
+	var core_dedupe_key: String = str(core_pick.get("dedupe_key", ""))
 	if core_tpl.is_empty():
 		return {}
 
@@ -672,7 +763,7 @@ static func _compose_single_try(
 		or str(tokens["kind"]) == "pilgrimage_holy_peak"
 		or str(tokens["mem_kind"]) == "holy_pilgrimage"
 	)
-	var open_cat: String = "general" if cat == "setback" else cat
+	var open_cat: String = "bond" if cat == "social" else ("general" if cat == "setback" else cat)
 	var open_pool: Array = _merged_opening_pools(_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat)
 	var open_str: String = _pick_str(open_pool, seed_eid, cid, "open")
 	var open_low: String = _lowercase_first(open_str)
@@ -702,23 +793,38 @@ static func _compose_single_try(
 	var coda_cat: String = "general" if (cat == "ruin" and not _RUIN_CODA_ALLOWED_COMP_IDS.has(cid)) else cat
 	var codas_bank: Dictionary = _dict(records.get("codas"))
 	var coda_leads_bank: Dictionary = _dict(records.get("coda_leads"))
+	var coda_pool_tag: String = mood_cat if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty()) else coda_cat
 	var coda_pool: Array = (
 		_arr(codas_bank.get(mood_cat))
 		if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty())
 		else _merged_pools(codas_bank, coda_cat, "general")
 	)
-	# Block participle codas ("leaving ..." / "để lại ...") whenever the chosen core or inflection
-	# already carries a participle clause in EITHER EN or VI, preserving 100% EN<->VI index parity (Cycle 5 C5-C).
-	var body_has_leaving: bool = _has_participle_leaving(core_tpl) or _has_participle_leaving(inflect_str)
+	var coda_orig_indices: Array[int] = []
+	for ci_init in coda_pool.size():
+		coda_orig_indices.append(ci_init)
+	# Block participle codas ("leaving ..." / "để lại ...") whenever the chosen opener, frame, core, or inflection
+	# already carries a participle clause in EITHER EN or VI, preserving 100% EN<->VI index parity (Cycle 5 C5-C + Cycle 6 Wave 6B).
+	var body_has_leaving: bool = (
+		_has_participle_leaving(core_tpl)
+		or _has_participle_leaving(inflect_str)
+		or _has_participle_leaving(open_str)
+		or _has_participle_leaving(frame_str)
+	)
 	if not body_has_leaving and not peer_records.is_empty():
-		var peer_core_tpl: String = _select_core(peer_records, cid, peer_tokens, seed_eid)
-		if _has_participle_leaving(peer_core_tpl):
+		var peer_open_pool: Array = _merged_opening_pools(_dict(peer_records.get("openings")), open_cat, cid, is_sky_or_peak_beat)
+		var peer_open_str: String = _pick_str(peer_open_pool, seed_eid, cid, "open")
+		var peer_frame_str: String = _build_frame_lead(peer_records, seed_eid, cid)
+		if _has_participle_leaving(peer_open_str) or _has_participle_leaving(peer_frame_str):
 			body_has_leaving = true
-		elif not is_impersonal_macro:
-			var peer_inf_pool: Array = _build_inflection_pool(peer_records, peer_tokens, cid)
-			var peer_inf_str: String = _pick_str(peer_inf_pool, seed_eid, cid, "inflect")
-			if _has_participle_leaving(peer_inf_str):
+		else:
+			var peer_core_tpl: String = str(_select_core_with_meta(peer_records, cid, peer_tokens, seed_eid, dedupe_ctx).get("text", ""))
+			if _has_participle_leaving(peer_core_tpl):
 				body_has_leaving = true
+			elif not is_impersonal_macro:
+				var peer_inf_pool: Array = _build_inflection_pool(peer_records, peer_tokens, cid)
+				var peer_inf_str: String = _pick_str(peer_inf_pool, seed_eid, cid, "inflect")
+				if _has_participle_leaving(peer_inf_str):
+					body_has_leaving = true
 	if body_has_leaving and coda_pool.size() > 1:
 		var peer_coda_pool: Array = []
 		if not peer_records.is_empty():
@@ -729,19 +835,32 @@ static func _compose_single_try(
 				else _merged_pools(peer_codas_bank, coda_cat, "general")
 			)
 		var filtered_codas: Array = []
+		var filtered_coda_indices: Array[int] = []
 		for ci in coda_pool.size():
 			var c_req: String = str(coda_pool[ci])
 			var c_peer: String = str(peer_coda_pool[ci]) if ci < peer_coda_pool.size() else ""
 			if not _has_participle_leaving(c_req) and not _has_participle_leaving(c_peer):
 				filtered_codas.append(coda_pool[ci])
+				filtered_coda_indices.append(ci)
 		if not filtered_codas.is_empty():
 			coda_pool = filtered_codas
-	var coda_str: String = _pick_str(coda_pool, seed_eid, cid, "coda")
+			coda_orig_indices = filtered_coda_indices
+	var max_coda_rep: int = int(dedupe_ctx.get("max_coda_repeat", 0)) if not dedupe_ctx.is_empty() else 0
+	var coda_pick: Dictionary = _pick_str_deduped(
+		coda_pool, seed_eid, cid, "coda", dedupe_ctx, "coda_counts", coda_pool_tag, max_coda_rep, coda_orig_indices
+	)
+	var coda_str: String = str(coda_pick.get("text", ""))
+	var coda_dedupe_key: String = str(coda_pick.get("dedupe_key", ""))
+
+	var coda_lead_pool_tag: String = mood_cat if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty()) else coda_cat
 	var coda_lead_pool: Array = (
 		_arr(coda_leads_bank.get(mood_cat))
 		if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty())
 		else _merged_pools(coda_leads_bank, coda_cat, "general")
 	)
+	var coda_lead_orig_indices: Array[int] = []
+	for cli_init in coda_lead_pool.size():
+		coda_lead_orig_indices.append(cli_init)
 	if body_has_leaving and coda_lead_pool.size() > 1:
 		var peer_cl_pool: Array = []
 		if not peer_records.is_empty():
@@ -752,14 +871,21 @@ static func _compose_single_try(
 				else _merged_pools(peer_cl_bank, coda_cat, "general")
 			)
 		var filtered_cl: Array = []
+		var filtered_cl_indices: Array[int] = []
 		for cli in coda_lead_pool.size():
 			var cl_req: String = str(coda_lead_pool[cli])
 			var cl_peer: String = str(peer_cl_pool[cli]) if cli < peer_cl_pool.size() else ""
 			if not _has_participle_leaving(cl_req) and not _has_participle_leaving(cl_peer):
 				filtered_cl.append(coda_lead_pool[cli])
+				filtered_cl_indices.append(cli)
 		if not filtered_cl.is_empty():
 			coda_lead_pool = filtered_cl
-	var coda_lead_str: String = _pick_str(coda_lead_pool, seed_eid, cid, "coda_lead")
+			coda_lead_orig_indices = filtered_cl_indices
+	var coda_lead_pick: Dictionary = _pick_str_deduped(
+		coda_lead_pool, seed_eid, cid, "coda_lead", dedupe_ctx, "coda_lead_counts", coda_lead_pool_tag, max_coda_rep, coda_lead_orig_indices
+	)
+	var coda_lead_str: String = str(coda_lead_pick.get("text", ""))
+	var coda_lead_dedupe_key: String = str(coda_lead_pick.get("dedupe_key", ""))
 
 	# Strict max-1 location/sect wrapper invariant (P1-6):
 	# If core_tpl already mentions {place}, {sect}, or {other_sect}, NEVER wrap a second location/sect.
@@ -907,12 +1033,17 @@ static func _compose_single_try(
 		"text": cleaned_out,
 		"echo_try": echo_try,
 		"seed_eid": seed_eid,
+		"frame_str": frame_str,
 		"core_tpl": core_tpl,
 		"grammar_tpl": grammar_tpl,
 		"use_place_wrap": use_place_wrap,
 		"use_sect_wrap": use_sect_wrap,
 		"mood_cat": mood_cat,
+		"coda_cat": coda_cat,
 		"has_cause": has_cause,
+		"coda_dedupe_key": coda_dedupe_key,
+		"coda_lead_dedupe_key": coda_lead_dedupe_key,
+		"core_dedupe_key": core_dedupe_key,
 	}
 
 
@@ -1209,8 +1340,10 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 				return "martial"
 			if fam == "forbidden_bond":
 				return "bond"
-			if fam in ["relic_scramble", "hermit_inheritance"]:
+			if fam == "relic_scramble":
 				return "craft"
+			if fam == "hermit_inheritance":
+				return "cultivation"
 			if fam in ["sect_schism", "fallen_sect_revival"]:
 				return "sect"
 			return "general"
@@ -1218,8 +1351,10 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			return "general"
 		"milestone_intent":
 			var mk: String = str(tokens["kind"])
-			if mk in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction", "ruin_pilgrimage", "pilgrimage_holy_peak"]:
+			if mk in ["forge_signature_art_or_relic", "alchemy_grand_concoction"]:
 				return "craft"
+			if mk in ["seclusion_trial", "seclusion_insight", "ruin_pilgrimage", "pilgrimage_holy_peak"]:
+				return "cultivation"
 			if mk == "take_protege":
 				return "bond"
 			if mk in ["usurp_elder_seat", "found_branch_clan", "claim_sect_elder_seat"]:
@@ -1231,8 +1366,10 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			var oc: String = str(tokens["outcome"])
 			if _SETBACK_OUTCOMES.has(oc):
 				return "setback"
-			if oc in ["forged_art", "forged_relic", "seclusion_insight", "enlightened", "grand_concoction", "ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage"]:
+			if oc in ["forged_art", "forged_relic", "grand_concoction", "alchemy_grand_concoction", "relic_claim"]:
 				return "craft"
+			if oc in ["seclusion_insight", "seclusion_trial", "enlightened", "ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage", "pilgrimage_holy_peak", "realm_breakthrough"]:
+				return "cultivation"
 			if oc == "took_protege":
 				return "bond"
 			if oc in ["usurped_elder", "usurped", "prestige_gain", "founded_clan", "claimed_elder_seat"]:
@@ -1240,8 +1377,10 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			if oc == "avenged_kin":
 				return "martial"
 			var mk2: String = str(tokens["kind"])
-			if mk2 in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction", "ruin_pilgrimage", "pilgrimage_holy_peak"]:
+			if mk2 in ["forge_signature_art_or_relic", "alchemy_grand_concoction"]:
 				return "craft"
+			if mk2 in ["seclusion_trial", "seclusion_insight", "enlightened", "ruin_pilgrimage", "pilgrimage_holy_peak", "holy_pilgrimage", "realm_breakthrough"]:
+				return "cultivation"
 			if mk2 == "take_protege":
 				return "bond"
 			if mk2 in ["usurp_elder_seat", "found_branch_clan", "claim_sect_elder_seat"]:
@@ -1257,10 +1396,12 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 				return "setback"
 			if mkind in ["betrayal", "duel_win", "duel_loss", "duel_defeat", "tribulation_scar", "avenged_kin", "great_war", "death_duel"]:
 				return "martial"
-			if mkind in ["bond_formed", "dao_lu_bond", "bereavement", "took_protege"]:
+			if mkind in ["bond_formed", "dao_lu_bond", "bereavement", "widowed", "spouse_died", "took_protege"]:
 				return "bond"
-			if mkind in ["forged_art", "forged_relic", "relic_claim", "seclusion_insight", "realm_breakthrough", "grand_concoction", "ruin_pilgrimage", "holy_pilgrimage"]:
+			if mkind in ["forged_art", "forged_relic", "relic_claim", "grand_concoction", "alchemy_grand_concoction"]:
 				return "craft"
+			if mkind in ["seclusion_insight", "seclusion_trial", "enlightened", "realm_breakthrough", "ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage", "pilgrimage_holy_peak"]:
+				return "cultivation"
 			if mkind in ["sect_fall", "founded_clan", "usurped_elder", "prestige_gain", "claimed_elder_seat", "sect_join", "sect_defect"]:
 				return "sect"
 			if mkind == "death":
@@ -1273,6 +1414,11 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 		"coloc_duel", "duel_win", "duel_spar", "duel_lethal", "coloc_betrayal", "betrayal", "war_declared", "war_ended":
 			return "martial"
 		"coloc_bond", "bond_formed":
+			var bk_s: String = str(tokens["outcome"])
+			if bk_s.is_empty():
+				bk_s = str(tokens["tie_kind"])
+			if bk_s in ["friend", "friendship", "reconcile", "reconciliation"]:
+				return "social"
 			return "bond"
 		"dynamic_era_shift", "ht_ascended", "ht_fallen":
 			return "era"
@@ -1398,6 +1544,31 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 	if cid in ["breakthrough", "memory_entry"]:
 		return ""
 
+	# Role-accurate betrayer causes (Cycle 6 C6-C): check BEFORE `explicit` / `hook_kind` so betrayer events
+	# ALWAYS draw ambition / resentment / opportunism / standing / relic motives and NEVER draw the victim's
+	# `blood_feud` ("demanding a life-for-life reckoning") or `forbidden_bond`!
+	var memk_pre: String = str(tokens["mem_kind"])
+	var oc_pre: String = str(tokens["outcome"])
+	var is_betrayal_ev: bool = (
+		cid in ["coloc_betrayal", "betrayal"]
+		or fam == "mentor_betrayal"
+		or memk_pre == "betrayal"
+		or oc_pre in ["betrayal", "betrayed_by_ally"]
+	)
+	if is_betrayal_ev:
+		if oc_pre == "theft":
+			var t_opts: Array[String] = ["relic_claim", "trade_dispute", "betrayal_motive"]
+			return t_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], t_opts.size())]
+		var x_opts_pre: Array[String] = [
+			"betrayal_motive",
+			"betrayal_motive",
+			"betrayal_motive",
+			"sect_standing",
+			"relic_claim",
+			"trade_dispute",
+		]
+		return x_opts_pre[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], x_opts_pre.size())]
+
 	var explicit: String = str(tokens.get("cause_kind", ""))
 	if explicit != "":
 		if explicit.contains("blood") or explicit.contains("vendetta") or explicit.contains("feud") or explicit.contains("revenge") or explicit.contains("kin"):
@@ -1417,12 +1588,6 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 		if explicit.contains("rival"):
 			return "rivalry"
 
-	# Resolve explicit betrayal causes BEFORE `hook_kind == "courtship"` so betrayals NEVER claim forbidden love!
-	var memk_pre: String = str(tokens["mem_kind"])
-	if cid in ["coloc_betrayal", "betrayal"] or memk_pre == "betrayal" or str(tokens["outcome"]) == "betrayal":
-		var x_opts_pre: Array[String] = ["broken_oath", "sect_standing", "relic_claim", "blood_feud", "trade_dispute"]
-		return x_opts_pre[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], x_opts_pre.size())]
-
 	match fam:
 		"blood_vendetta":
 			return "blood_feud"
@@ -1431,7 +1596,7 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 		"relic_scramble":
 			return "relic_claim"
 		"mentor_betrayal":
-			return "broken_oath"
+			return "betrayal_motive"
 		"prodigy_rivalry":
 			return "rivalry"
 		"sect_schism":
@@ -1489,7 +1654,14 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 
 
 static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, eff_eid: String) -> String:
+	return str(_select_core_with_meta(records, cid, tokens, eff_eid, {}).get("text", ""))
+
+
+static func _select_core_with_meta(
+	records: Dictionary, cid: String, tokens: Dictionary, eff_eid: String, dedupe_ctx: Dictionary
+) -> Dictionary:
 	var pool: Array = []
+	var pool_subkey: String = cid
 	match cid:
 		"arc_stage", "arc_climax":
 			var bank: Dictionary = _dict(records.get("cores_arc_stage"))
@@ -1591,6 +1763,8 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 				mkind = "duel_loss"
 			elif mkind == "dao_lu_bond" and not bank_me.has("dao_lu_bond"):
 				mkind = "bond_formed"
+			elif mkind == "spouse_died" and bank_me.has("widowed"):
+				mkind = "widowed"
 			pool = _arr(bank_me.get(mkind)) if (mkind != "" and bank_me.has(mkind)) else _arr(bank_me.get("default"))
 		"trait_shift", "trait_drift":
 			var bank_ts: Dictionary = _dict(records.get("cores_trait_shift"))
@@ -1705,6 +1879,7 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 			var suk: String = _normalize_succession_kind(
 				str(tokens["kind"]), str(tokens["outcome"]), str(tokens.get("actor", ""))
 			)
+			pool_subkey = "sect_succession:" + suk
 			pool = _arr(bank_su.get(suk)) if (suk != "" and bank_su.has(suk)) else _arr(bank_su.get("default"))
 		"war_declared":
 			var bank_wd: Dictionary = _dict(records.get("cores_war_declared"))
@@ -1736,19 +1911,27 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 			pool = _arr(bank_def.get("default"))
 
 	if pool.is_empty():
-		return ""
+		return {"text": "", "dedupe_key": ""}
+
+	var orig_indices: Array[int] = []
+	for pi_all in pool.size():
+		orig_indices.append(pi_all)
 
 	# If target is empty, prefer solo templates that don't require {target} whenever available.
 	if str(tokens["target"]).is_empty():
 		var solo_pool: Array = []
-		for item_v in pool:
-			var s: String = str(item_v)
+		var solo_indices: Array[int] = []
+		for si in pool.size():
+			var s: String = str(pool[si])
 			if not s.contains("{target}"):
 				solo_pool.append(s)
+				solo_indices.append(si)
 		if not solo_pool.is_empty():
 			pool = solo_pool
+			orig_indices = solo_indices
 
-	return _pick_str(pool, eff_eid, cid, "core")
+	var max_core_rep: int = int(dedupe_ctx.get("max_core_repeat", 0)) if not dedupe_ctx.is_empty() else 0
+	return _pick_str_deduped(pool, eff_eid, cid, "core", dedupe_ctx, "core_counts", pool_subkey, max_core_rep, orig_indices)
 
 
 static func _normalize_schism_kind(kind_s: String, cause_s: String) -> String:
@@ -1925,6 +2108,8 @@ const _POSITIVE_BOND_KINDS := {
 	"friend": true,
 	"reconcile": true,
 	"bereavement": true,
+	"widowed": true,
+	"spouse_died": true,
 }
 
 const _HOSTILE_TARGET_KINDS := {
@@ -2084,6 +2269,62 @@ static func _pick_str(pool: Array, eff_eid: String, cid: String, slot_name: Stri
 	return str(pool[idx]).strip_edges()
 
 
+## Locale-invariant deduped picker keyed purely by structural `(pool_tag, orig_idx)` integer index
+## so EN and VI always pick the exact same clause index while preventing coda/core repetition inside
+## a biography (`max_repeat == 1`) or Top-50 headline batch (`max_repeat <= 2`) (Cycle 6 C6-C).
+static func _pick_str_deduped(
+	pool: Array,
+	eff_eid: String,
+	cid: String,
+	slot_name: String,
+	dedupe_ctx: Dictionary,
+	bucket_name: String,
+	pool_tag: String,
+	max_repeat: int,
+	orig_indices: Array[int]
+) -> Dictionary:
+	if pool.is_empty():
+		return {"text": "", "dedupe_key": "", "idx": -1}
+	var key: String = "prose:%s:%s:%s" % [eff_eid, cid, slot_name]
+	var base_idx: int = RngUtils.keyed_index(key, pool.size())
+	if base_idx < 0 or base_idx >= pool.size():
+		base_idx = 0
+	if dedupe_ctx.is_empty() or max_repeat <= 0 or pool.size() <= 1:
+		var o_i0: int = orig_indices[base_idx] if base_idx < orig_indices.size() else base_idx
+		return {
+			"text": str(pool[base_idx]).strip_edges(),
+			"dedupe_key": "%s:%d" % [pool_tag, o_i0],
+			"idx": base_idx,
+		}
+	var counts: Dictionary = dedupe_ctx.get(bucket_name, {}) as Dictionary if dedupe_ctx.get(bucket_name) is Dictionary else {}
+	var chosen_idx: int = base_idx
+	var chosen_key: String = ""
+	var found_under: bool = false
+	var best_min_cnt: int = 999999
+	for offset in pool.size():
+		var cand_i: int = (base_idx + offset) % pool.size()
+		var orig_i: int = orig_indices[cand_i] if cand_i < orig_indices.size() else cand_i
+		var dkey: String = "%s:%d" % [pool_tag, orig_i]
+		var used_cnt: int = int(counts.get(dkey, 0))
+		if used_cnt < max_repeat:
+			chosen_idx = cand_i
+			chosen_key = dkey
+			found_under = true
+			break
+		if used_cnt < best_min_cnt:
+			best_min_cnt = used_cnt
+			chosen_idx = cand_i
+			chosen_key = dkey
+	if not found_under and chosen_key.is_empty():
+		var oi_fb: int = orig_indices[chosen_idx] if chosen_idx < orig_indices.size() else chosen_idx
+		chosen_key = "%s:%d" % [pool_tag, oi_fb]
+	return {
+		"text": str(pool[chosen_idx]).strip_edges(),
+		"dedupe_key": chosen_key,
+		"idx": chosen_idx,
+	}
+
+
 # --- WorldDB Read-Only Resolution Helpers -------------------------------------
 
 
@@ -2137,6 +2378,135 @@ static func _resolve_db_item_into(
 		if not _is_raw_id(raw) and str(slots.get("item", "")).strip_edges() == "":
 			slots["item"] = raw
 			return
+
+
+## Frame-only lexical echo detector catching noun/stem echoes inside combinatorial `frame_banks`
+## (e.g., `"ridge mist shifted along the ridge"`, `"pine fragrance curled through the pines"`)
+## without any false positives on entity proper names (Cycle 6 C6-C).
+static func _has_frame_word_echo(frame_str: String) -> bool:
+	var s: String = frame_str.strip_edges()
+	if s.is_empty():
+		return false
+	var cleaned: String = (
+		s.to_lower()
+		.replace(",", " ")
+		.replace(".", " ")
+		.replace(";", " ")
+		.replace(":", " ")
+		.replace("—", " ")
+		.replace("-", " ")
+	)
+	var words: PackedStringArray = cleaned.split(" ", false)
+	var seen_stems: Dictionary = {}
+	for w in words:
+		var ws: String = str(w)
+		if ws.length() < 4:
+			continue
+		if ws in [
+			"that", "with", "from", "into", "over", "when", "this", "their", "they", "them",
+			"were", "have", "been", "will", "would", "could", "after", "before", "under",
+			"across", "along", "while", "where", "about", "above", "below", "through", "past",
+			"near", "around", "amid", "beside", "behind", "beyond", "between", "outside", "inside",
+			"just", "even", "soon", "right", "shortly", "moment", "hour", "turn",
+			"trong", "những", "người", "không", "chẳng", "trước", "giữa", "ngay", "đúng", "khi",
+			"lúc", "khắp", "quanh", "ngoài", "trên", "dưới", "theo", "từng",
+		]:
+			continue
+		var st: String = _word_echo_stem(ws)
+		if st.length() >= 4:
+			if seen_stems.has(st):
+				return true
+			seen_stems[st] = true
+	return false
+
+
+## Detects stacked `"as ... as ..."` / `"while ... while ..."` subordinating conjunctions and
+## dangling conjunction+participle/preposition joins such as `"while vowing ..."` or `"as after ..."`
+## (Cycle 6 C6-C). Evaluated symmetrically across EN and peer locale so EN<->VI index parity holds.
+static func _has_stacked_conjunction_or_dangling_opener(
+	rendered_text: String, frame_str: String, core_tpl: String, grammar_tpl: String
+) -> bool:
+	var g_uses_frame: bool = grammar_tpl.contains("{frame}")
+	if g_uses_frame and not frame_str.is_empty() and not core_tpl.is_empty():
+		var f_low: String = frame_str.strip_edges().to_lower()
+		var ends_conj: String = ""
+		if f_low.ends_with(" as"):
+			ends_conj = "as"
+		elif f_low.ends_with(" while"):
+			ends_conj = "while"
+		elif f_low.ends_with(" when"):
+			ends_conj = "when"
+		if ends_conj != "":
+			var c_low: String = core_tpl.strip_edges().to_lower()
+			var c_words: PackedStringArray = c_low.replace(",", " ").split(" ", false)
+			if not c_words.is_empty():
+				var fw: String = str(c_words[0])
+				if fw in [
+					"after", "before", "with", "amid", "under", "beneath", "within", "without",
+					"during", "through", "following", "despite", "while", "as", "when", "once",
+					"until", "in", "on", "at", "by", "from", "behind", "beside", "beyond",
+					"vowing", "refusing", "claiming", "stepping", "turning", "emerging", "citing",
+					"proclaiming", "contesting", "seeking", "honoring", "bearing", "sweeping",
+				]:
+					return true
+				if fw.ends_with("ing") and c_low.substr(0, mini(72, c_low.length())).contains(","):
+					return true
+			if ends_conj == "while" and c_low.contains(" while "):
+				return true
+			if ends_conj == "as" and _count_subordinating_as(c_low) >= 1:
+				return true
+
+	if rendered_text.is_empty():
+		return false
+	var low: String = (
+		rendered_text.to_lower()
+		.replace(",", " , ")
+		.replace(";", " ; ")
+		.replace(":", " : ")
+		.replace("—", " — ")
+		.replace(".", " . ")
+	)
+	var toks: PackedStringArray = low.split(" ", false)
+	var while_cnt: int = 0
+	for tok in toks:
+		if str(tok) == "while":
+			while_cnt += 1
+			if while_cnt >= 2:
+				return true
+	if _count_subordinating_as(rendered_text.to_lower()) >= 2:
+		return true
+	return false
+
+
+static func _count_subordinating_as(low_text: String) -> int:
+	var padded: String = " " + (
+		low_text
+		.replace(",", " , ")
+		.replace(";", " ; ")
+		.replace(":", " : ")
+		.replace("—", " — ")
+		.replace(".", " . ")
+	) + " "
+	var toks: PackedStringArray = padded.split(" ", false)
+	var cnt: int = 0
+	for i in toks.size():
+		if str(toks[i]) != "as":
+			continue
+		var prev_w: String = str(toks[i - 1]) if i > 0 else ""
+		var next_w: String = str(toks[i + 1]) if i + 1 < toks.size() else ""
+		var next2: String = str(toks[i + 2]) if i + 2 < toks.size() else ""
+		# Exclude non-subordinating / predicative / idiomatic "as" (e.g. "as Sect Head", "as a ruin", "as one", "known as").
+		if prev_w in ["known", "marked", "crowned", "served", "regarded", "treated", "confirmed", "ratified", "proclaimed", "elevated", "ascended", "rose", "stepped", "recognized", "acknowledged", "named", "hailed", "chosen", "installed", "such", "well", "far", "long", "much", "soon", "same"]:
+			continue
+		if next_w in ["a", "an", "one", "well", "if", "though", "sect", "new", "their", "his", "her", "its", "the"]:
+			# Distinguish "as the new Sect Head" / "as the rightful" vs temporal "as the era..." / "as the bells..."
+			if next_w == "the":
+				if next2 in ["new", "rightful", "sole", "undisputed", "supreme", "confirmed", "first", "last", "next", "acting", "paramount"]:
+					continue
+			else:
+				continue
+		cnt += 1
+	return cnt
 
 
 ## Pure static word-echo detector: catches lexical echoes like `"Echoing chimes echoed"` or
@@ -2207,6 +2577,8 @@ static func _word_echo_stem(w: String) -> String:
 		if s.length() >= suf.length() + 4 and s.ends_with(suf):
 			s = s.substr(0, s.length() - suf.length())
 			break
+	if s.length() >= 5 and s.ends_with("s") and not s.ends_with("ss"):
+		s = s.substr(0, s.length() - 1)
 	return s.substr(0, mini(5, s.length()))
 
 

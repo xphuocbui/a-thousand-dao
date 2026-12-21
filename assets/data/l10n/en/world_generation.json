@@ -94,10 +94,10 @@
       "text": "{a} contributed Spirit Stones to construct a sect hall."
     },
     "tick_breakthrough": {
-      "text": "{a} ascended to {realm}, sending tremors across the cultivation world."
+      "text": "{a} broke through to {realm}."
     },
     "history.tick_breakthrough": {
-      "text": "{a} ascended to {realm}, sending tremors across the cultivation world."
+      "text": "{a} broke through to {realm}."
     },
     "tick_death": {
       "text": "{a} ({realm}) passed away peacefully."
@@ -254,6 +254,78 @@
     },
     "history.story_end": {
       "text": "Story '{story_name}' concluded ({status})."
+    },
+    "tick_breakthrough_tiers": {
+      "0": [
+        "{a} drew the first clear breath of {realm}, opening their meridians to the Dao.",
+        "{a} crossed the threshold into {realm}, taking a steady first stride on the immortal road.",
+        "After patient breathing exercises, {a} stabilized their fledgling {realm} foundation.",
+        "{a} awakened true spiritual circulation and entered {realm}.",
+        "Quietly refining ambient Spirit Qi, {a} broke through into {realm}.",
+        "{a} cleared their initial meridian channels and stepped cleanly into {realm}.",
+        "A faint ripple of Spirit Qi marked {a}'s entry into {realm}.",
+        "{a} left mortal frailty behind and established a firm footing in {realm}.",
+        "With unhurried discipline, {a} condensed their first strands of Spirit Qi in {realm}.",
+        "{a} sensed the pulse of heaven and earth and attained {realm}.",
+        "Emerging from quiet study, {a} demonstrated the nascent poise of {realm}.",
+        "{a} opened the gate of cultivation at last, stepping into {realm}."
+      ],
+      "1": [
+        "{a} cast a firm Dao pillar and advanced to {realm}.",
+        "Turning gaseous qi into liquid essence, {a} broke through to {realm}.",
+        "{a} shattered their early bottleneck and rose into {realm}, earning notice among local peers.",
+        "After seasons of measured refinement, {a} solidified their {realm} cultivation base.",
+        "{a} emerged from closed meditation with the unmistakable aura of {realm}.",
+        "A clean surge of condensed Spirit Qi announced {a}'s ascent to {realm}.",
+        "{a} forged a resilient spiritual foundation and entered {realm}.",
+        "Leaving outer-disciple ranks behind, {a} stepped confidently into {realm}.",
+        "{a} harmonized meridian and breath to cross cleanly into {realm}.",
+        "Word spread through nearby halls that {a} had attained {realm}.",
+        "{a} weathered a stubborn barrier and stabilized in {realm}.",
+        "With quiet determination, {a} elevated their standing to {realm}."
+      ],
+      "2": [
+        "{a} condensed a radiant Golden Core and ascended to {realm}, drawing awe across the region.",
+        "Golden light briefly crowned the mountain as {a} broke through to {realm}.",
+        "{a} completed core condensation and stepped into {realm}, joining the ranks of regional masters.",
+        "Ambient Spirit Qi spiraled inward for miles as {a} attained {realm}.",
+        "After years of austere seclusion, {a} emerged in full command of {realm}.",
+        "{a} overcame a perilous bottleneck and forged a lustrous core in {realm}.",
+        "Elders across neighboring valleys took grave notice as {a} reached {realm}.",
+        "With a resonant chime of condensed qi, {a} established a formidable {realm} stature.",
+        "{a} refined their Dao foundation to perfection and ascended cleanly to {realm}.",
+        "Provincial chronicles marked the season {a} stepped into {realm}.",
+        "{a} tempered spirit and essence into a single core, rising into {realm}.",
+        "From secluded peak to frontier hall, word spread of {a}'s breakthrough to {realm}."
+      ],
+      "3": [
+        "{a} birthed an immortal soul and ascended to {realm}, sending tremors across the cultivation world.",
+        "Heavenly clouds parted for leagues as {a} broke through to {realm}, heralding a new patriarch.",
+        "{a} shattered the Core Formation ceiling and stepped into {realm}, reshaping regional balances.",
+        "Spirit veins hummed across surrounding provinces when {a} attained {realm}.",
+        "After decades of profound contemplation, {a} emerged with the sovereign majesty of {realm}.",
+        "Great Sects dispatched envoys to confirm word that {a} had ascended to {realm}.",
+        "{a} weathered celestial pressure and claimed an apex seat in {realm}.",
+        "A vast spiritual tide swept the highlands as {a} crossed into {realm}.",
+        "{a} forged a transcendent {realm} presence that commanded respect across the Nine Provinces.",
+        "Old powers recalibrated their treaties upon learning {a} had reached {realm}.",
+        "In a luminous burst of Dao resonance, {a} broke through to {realm}.",
+        "{a} stepped beyond ordinary mastery and took their place among the titans of {realm}."
+      ],
+      "4": [
+        "{a} harmonized divine spirit with heaven and earth, ascending to {realm} and sending tremors across the cultivation world.",
+        "Celestial omens blazed across the Nine Provinces as {a} stepped into the mythic realm of {realm}.",
+        "{a} bent ambient law to their will and ascended to {realm}, entering the supreme pantheon of the age.",
+        "From northern crags to southern seas, spirit veins answered as {a} attained {realm}.",
+        "{a} shattered mortal limits and crossed into {realm}, altering the destiny of the entire continent.",
+        "Ancient sect bells tolled in solemn awe as {a} broke through to {realm}.",
+        "{a} emerged from tribulation clothed in the transcendent authority of {realm}.",
+        "Sky and mountain stilled for half a watch when {a} claimed the apex stature of {realm}.",
+        "{a} inscribed their name into continental legend by ascending to {realm}.",
+        "Hegemons and patriarchs alike bowed toward the horizon as {a} attained {realm}.",
+        "Through fathomless Dao comprehension, {a} stepped cleanly into {realm}.",
+        "A sovereign aura shook distant spirit peaks as {a} reached the pinnacle of {realm}."
+      ]
     }
   }
 }

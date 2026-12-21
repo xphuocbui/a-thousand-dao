@@ -94,10 +94,10 @@
       "text": "{a} góp linh thạch xây công trình cho tông môn."
     },
     "tick_breakthrough": {
-      "text": "{a} đột phá lên cảnh giới {realm}, chấn động giới tu tiên."
+      "text": "{a} đột phá lên cảnh giới {realm}."
     },
     "history.tick_breakthrough": {
-      "text": "{a} đột phá lên cảnh giới {realm}, chấn động giới tu tiên."
+      "text": "{a} đột phá lên cảnh giới {realm}."
     },
     "tick_death": {
       "text": "{a} ({realm}) đã tọa hóa."
@@ -254,6 +254,78 @@
     },
     "history.story_end": {
       "text": "Câu chuyện '{story_name}' kết thúc ({status})."
+    },
+    "tick_breakthrough_tiers": {
+      "0": [
+        "{a} dẫn nhập luồng linh khí đầu tiên, khai mở kinh mạch bước vào cảnh giới {realm}.",
+        "{a} vượt qua ngưỡng cửa phàm trần, đặt bước chân vững vàng đầu tiên vào {realm}.",
+        "Sau những ngày thổ nạp kiên nhẫn, {a} ổn định căn cơ sơ khai của cảnh giới {realm}.",
+        "{a} thức tỉnh chu thiên linh khí và chính thức bước vào {realm}.",
+        "Âm thầm luyện hóa linh khí thiên địa, {a} đột phá lên cảnh giới {realm}.",
+        "{a} khai thông những đường kinh mạch đầu tiên, tiến thẳng vào {realm}.",
+        "Một gợn linh khí thanh nhẹ đánh dấu ngày {a} bước chân vào {realm}.",
+        "{a} rũ bỏ thân phàm yếu ớt, dựng nên chỗ đứng vững vàng tại {realm}.",
+        "Bằng kỷ luật điềm tĩnh, {a} ngưng tụ những sợi linh khí đầu tiên nơi cảnh giới {realm}.",
+        "{a} cảm ứng được nhịp đập thiên địa và thành công tiến nhập {realm}.",
+        "Bước ra từ chuỗi ngày khổ học, {a} bộc lộ khí tượng sơ thành của bậc {realm}.",
+        "{a} chính thức mở cánh cửa tiên đồ, đặt chân vào cảnh giới {realm}."
+      ],
+      "1": [
+        "{a} đúc thành đạo cơ vững chắc, chính thức tấn cấp lên {realm}.",
+        "Hóa khí thành dịch tinh thuần, {a} đột phá thành công cảnh giới {realm}.",
+        "{a} phá vỡ bình cảnh ban đầu để bước vào {realm}, bắt đầu được đồng đạo quanh vùng chú ý.",
+        "Sau nhiều mùa tinh luyện chừng mực, {a} củng cố vững chắc tu vi {realm}.",
+        "{a} xuất quan với khí tức không thể nhầm lẫn của một vị tu sĩ {realm}.",
+        "Luồng linh khí ngưng đọng dâng lên báo hiệu bước tiến của {a} vào {realm}.",
+        "{a} dựng nên nền móng tu đạo kiên cố và bước sang cảnh giới {realm}.",
+        "Rời khỏi hàng ngũ đệ tử sơ cấp, {a} tự tin bước vào hàng ngũ {realm}.",
+        "{a} điều hòa kinh mạch và chân nguyên, vượt ngưỡng tiến vào {realm}.",
+        "Tin tức {a} đạt tới cảnh giới {realm} nhanh chóng lan qua các điện đường quanh vùng.",
+        "{a} vượt qua cửa ải ngoan cố và đứng vững nơi cảnh giới {realm}.",
+        "Với quyết tâm trầm tĩnh, {a} nâng tầm địa vị tu hành lên {realm}."
+      ],
+      "2": [
+        "{a} ngưng tụ Kim Đan rực sáng, tấn cấp lên {realm} khiến cả một vùng kính nể.",
+        "Ánh đan quang bừng lên trên đỉnh núi trong ngày {a} đột phá cảnh giới {realm}.",
+        "{a} hoàn thành bước kết đan để tiến vào {realm}, chính thức đứng vào hàng ngũ cao thủ địa phương.",
+        "Linh khí hàng chục dặm xoay vần hội tụ khi {a} chứng đắc cảnh giới {realm}.",
+        "Sau nhiều năm bế quan khổ tu, {a} xuất quan với thực lực trọn vẹn của bậc {realm}.",
+        "{a} vượt qua bình cảnh hiểm trở, luyện thành viên kim đan sáng trong nơi cảnh giới {realm}.",
+        "Chư vị trưởng lão khắp các thung lũng lân cận đều phải chú mục khi {a} đạt tới {realm}.",
+        "Giữa tiếng linh khí ngân vang ngưng tụ, {a} xác lập tầm vóc đáng gờm của cảnh giới {realm}.",
+        "{a} tôi luyện đạo cơ tới độ viên mãn rồi ung dung bước lên {realm}.",
+        "Sử ký địa phương trang trọng ghi nhận mùa {a} tiến nhập cảnh giới {realm}.",
+        "{a} quy tụ tinh khí thần về một mối kim đan, vươn mình lên hàng ngũ {realm}.",
+        "Từ linh phong thanh vắng tới biên ải xa xôi, tiếng lành {a} đột phá {realm} lan truyền khắp nơi."
+      ],
+      "3": [
+        "{a} phá đan thành anh, đột phá lên cảnh giới {realm}, chấn động giới tu tiên.",
+        "Mây trời rẽ lối hàng trăm dặm trong ngày {a} bước vào {realm}, báo hiệu một vị lão tổ mới xuất thế.",
+        "{a} phá tan trần cảnh Kết Đan để tấn cấp {realm}, làm xoay chuyển cán cân quyền lực địa phương.",
+        "Linh mạch khắp các châu lân cận đồng loạt ngân vang khi {a} chứng đắc {realm}.",
+        "Sau hàng thập niên trầm tư ngộ đạo, {a} xuất quan mang theo uy nghi bậc tôn sư {realm}.",
+        "Các đại tông lập tức phái sứ giả dò xét khi hay tin {a} đã đột phá lên {realm}.",
+        "{a} vượt qua uy áp thiên địa, chiếm lấy một vị trí đỉnh cao tại cảnh giới {realm}.",
+        "Một cơn linh triều hùng vĩ quét qua vùng cao nguyên trong khoảnh khắc {a} bước sang {realm}.",
+        "{a} đúc nên khí tượng siêu phàm của bậc {realm}, giành lấy sự kính úy khắp Cửu Châu.",
+        "Các thế lực lâu đời vội cân nhắc lại minh ước cũ khi biết {a} đã chạm tới {realm}.",
+        "Trong luồng đạo vận rực sáng, {a} chính thức đột phá cảnh giới {realm}.",
+        "{a} vượt thoát khỏi tầm mức thông thường để sánh vai cùng chư vị cự phách {realm}."
+      ],
+      "4": [
+        "{a} hợp thần cùng thiên địa, đột phá lên cảnh giới {realm}, chấn động giới tu tiên.",
+        "Thiên tượng rực sáng khắp Cửu Châu trong ngày {a} bước vào cảnh giới huyền thoại {realm}.",
+        "{a} nắm giữ pháp tắc thiên địa, tấn cấp {realm} để bước vào hàng ngũ chí tôn của thời đại.",
+        "Từ núi bắc tới biển nam, linh mạch đồng thanh hưởng ứng khoảnh khắc {a} chứng đắc {realm}.",
+        "{a} phá vỡ giới hạn phàm tục để tiến vào {realm}, làm đổi thay vận số của cả đại lục.",
+        "Đại chung các cổ tông đồng loạt ngân vang trong niềm kính sợ khi {a} đột phá {realm}.",
+        "{a} bước ra khỏi thiên kiếp mang theo uy quyền siêu việt của bậc đại năng {realm}.",
+        "Trời đất và núi non lặng phắc suốt nửa canh giờ khi {a} chạm tới đỉnh cao {realm}.",
+        "{a} khắc tên mình vào truyền thuyết đại lục bằng bước đột phá lên {realm}.",
+        "Từ bá chủ đại tông tới lão tổ ẩn thế đều hướng về chân trời bái vọng ngày {a} chứng đắc {realm}.",
+        "Nhờ ngộ tính thâm sâu khôn lường, {a} ung dung bước vào cảnh giới {realm}.",
+        "Uy áp chí tôn rung chuyển những đỉnh linh sơn xa xôi khi {a} đạt tới đỉnh phong {realm}."
+      ]
     }
   }
 }
