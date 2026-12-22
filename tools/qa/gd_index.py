@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Zero-RAM Python GDScript symbol & dependency index (`tools/qa/gd_index.py`).
+"""Zero-RAM Python GDScript & Native C++ symbol & dependency index (`tools/qa/gd_index.py`).
 
-Fast disk-cached static analysis and navigation for large Godot 4 GDScript codebases
+Fast disk-cached static analysis and navigation for large Godot 4 GDScript + native C++ codebases
 using Python stdlib only — zero external dependencies, zero resident daemon.
 
 Usage:
   python -I tools/qa/gd_index.py stats [--json]
-  python -I tools/qa/gd_index.py outline <file.gd> [--funcs-only] [--filter <substr>] [--json]
-  python -I tools/qa/gd_index.py def <symbol> [--kind func|class|signal|const|enum|var|all] [--scope src|tests|tools|all] [--exact] [--json]
-  python -I tools/qa/gd_index.py refs <symbol> [--scope src|tests|tools|all] [--limit N] [--json]
+  python -I tools/qa/gd_index.py outline <file> [--funcs-only] [--filter <substr>] [--json]
+  python -I tools/qa/gd_index.py slice <file> <symbol> [--kind func|class|struct|signal|const|enum|var|all] [--context N] [--max-lines N] [--index N] [--json]
+  python -I tools/qa/gd_index.py def <symbol> [--kind func|class|struct|signal|const|enum|var|all] [--scope src|tests|tools|native|all] [--exact] [--json]
+  python -I tools/qa/gd_index.py refs <symbol> [--scope src|tests|tools|native|all] [--limit N] [--json]
   python -I tools/qa/gd_index.py signals <class_or_file_or_signal> [--json]
-  python -I tools/qa/gd_index.py deps <file.gd> [--depth N] [--json]
-  python -I tools/qa/gd_index.py rdeps <file.gd> [--depth N] [--json]
+  python -I tools/qa/gd_index.py deps <file> [--depth N] [--json]
+  python -I tools/qa/gd_index.py rdeps <file> [--depth N] [--json]
   python -I tools/qa/gd_index.py affected [--since REF] [--files path1 ...] [--depth N] [--json]
 """
 
@@ -20,18 +21,25 @@ from __future__ import annotations
 import argparse
 import bisect
 from collections import deque
+import difflib
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import subprocess
 import sys
 import time
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 CACHE_REL_PATH = "reports/cache/gd_index.json"
 GD_SCOPES: tuple[str, ...] = ("src", "tests", "tools")
+ALL_SCOPES: tuple[str, ...] = ("src", "tests", "tools", "native")
+NATIVE_INDEXED_SUBDIRS: tuple[str, ...] = ("world_core", "fight_core", "sim_cli")
+CPP_EXTENSIONS: tuple[str, ...] = (".h", ".hpp", ".c", ".cc", ".cpp")
+SLICE_MAX_MATCHES = 10
+SLICE_DEFAULT_MAX_LINES = 200
 
 # Excluded directories during repo scanning.
 # Top-level exclusions skip non-scene asset/docs/vendor/tooling folders so warm scandir stays <20 ms.
@@ -77,6 +85,19 @@ NESTED_EXCLUDED_DIRS: frozenset[str] = frozenset(
         ".git",
         "__pycache__",
         "node_modules",
+    }
+)
+
+NATIVE_EXCLUDED_DIRS: frozenset[str] = NESTED_EXCLUDED_DIRS | frozenset(
+    {
+        "godot-cpp",
+        "build",
+        "builds",
+        "bin",
+        "obj",
+        "out",
+        "cmake-build-debug",
+        "cmake-build-release",
     }
 )
 
@@ -156,11 +177,17 @@ def normalize_rel_path(raw: str, root: Path | None = None) -> str:
 
 
 def classify_scope(rel_path: str) -> str:
-    """Return top-level scope ('src', 'tests', 'tools', or 'other') for a repo-relative POSIX path."""
+    """Return top-level scope ('src', 'tests', 'tools', 'native', or 'other') for a repo-relative POSIX path."""
     head = rel_path.split("/", 1)[0] if "/" in rel_path else ""
-    if head in GD_SCOPES:
+    if head in ALL_SCOPES:
         return head
     return "other"
+
+
+def is_cpp_path(rel_path: str) -> bool:
+    """Return True if `rel_path` has a C/C++ source or header extension."""
+    low = rel_path.lower()
+    return low.endswith(CPP_EXTENSIONS)
 
 
 def _normalize_newlines(text: str) -> str:
@@ -879,6 +906,852 @@ def parse_tscn_source(text: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Native C++ lexer & parser (stdlib-only, comment/string/raw-string aware)
+# ---------------------------------------------------------------------------
+
+_CPP_LEX_FULL_RE = re.compile(
+    r"(?P<lcmt>//[^\r\n]*)"
+    r"|(?P<bcmt>/\*[\s\S]*?\*/)"
+    r'|(?P<rstr>(?<![A-Za-z0-9_])(?:u8|[uUL])?R"(?P<rdelim>[^()\s\\]{0,16})\([\s\S]*?\)(?P=rdelim)")'
+    r'|(?P<str>"(?:\\[\s\S]|[^"\\\r\n])*")'
+    r"|(?P<num>(?:\b[0-9]|\.[0-9])(?:[eEpP][+-]|[0-9A-Za-z_.])*'[0-9A-Za-z_](?:[eEpP][+-]|'[0-9A-Za-z_]|[0-9A-Za-z_.])*)"
+    r"|(?P<chr>(?:\b(?:u8|[uUL]))?'(?:\\.|[^'\\\r\n])*')"
+)
+
+_CPP_LEX_FAST_RE = re.compile(
+    r"(?P<lcmt>//[^\r\n]*)"
+    r"|(?P<bcmt>/\*[\s\S]*?\*/)"
+    r'|(?P<str>"(?:\\[\s\S]|[^"\\\r\n])*")'
+    r"|(?P<num>(?:\b[0-9]|\.[0-9])(?:[eEpP][+-]|[0-9A-Za-z_.])*'[0-9A-Za-z_](?:[eEpP][+-]|'[0-9A-Za-z_]|[0-9A-Za-z_.])*)"
+    r"|(?P<chr>(?:\b(?:u8|[uUL]))?'(?:\\.|[^'\\\r\n])*')"
+)
+
+_CPP_INCLUDE_QUOTED_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+_CPP_DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?")
+_CPP_STRUCT_TOKEN_RE = re.compile(r"[{};()\[\]]")
+_CPP_BRACE_RE = re.compile(r"[{}]")
+_CPP_NL_RE = re.compile(r"\n")
+_CPP_ACCESS_SPEC_RE = re.compile(r"^(?:public|private|protected)\s*:\s*")
+_CPP_LEADING_ATTR_RE = re.compile(r"^\[\[[^\]]*\]\]\s*")
+_CPP_LEADING_MACRO_CALL_RE = re.compile(r"^[A-Z_][A-Z0-9_]{2,}\s*\([^;{}()]*\)\s+(?=\S)")
+_CPP_NAMESPACE_RE = re.compile(
+    r"^(?:inline\s+)?namespace(?:\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*::\s*[A-Za-z_][A-Za-z0-9_]*)*))?\s*$"
+)
+_CPP_EXTERN_BLOCK_RE = re.compile(r'^extern\s+"[^"]*"\s*$')
+_CPP_ENUM_HDR_RE = re.compile(
+    r"^(?:typedef\s+)?enum(?:\s+(?:class|struct))?(?:\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*::\s*[A-Za-z_][A-Za-z0-9_]*)*))?(?:\s*:\s*[^;{]+)?\s*$"
+)
+_CPP_TYPE_HDR_RE = re.compile(r"^(?:typedef\s+)?(?P<kind>class|struct|union)\b(?P<rest>[\s\S]*)$")
+_CPP_QUAL_IDENT_RE = re.compile(
+    r"(?P<qual>(?:[A-Za-z_][A-Za-z0-9_]*(?:\s*<[^;{}()]*>)?\s*::\s*)*)(?P<name>~?[A-Za-z_][A-Za-z0-9_]*)\s*$"
+)
+_CPP_OPERATOR_RE = re.compile(
+    r"(?P<qual>(?:[A-Za-z_][A-Za-z0-9_]*(?:\s*<[^;{}()]*>)?\s*::\s*)*)"
+    r"(?P<name>operator\s*(?:\(\s*\)|\[\s*\]|<<=|>>=|->\*|<=>|==|!=|<=|>=|&&|\|\||\+\+|--|<<|>>|->|[+\-*/%^&|]=|[+\-*/%^&|~!=<>?,]|new\s*\[\s*\]|delete\s*\[\s*\]|new|delete))\s*$"
+)
+_CPP_TRAILING_OK_RE = re.compile(
+    r"^(?:$|const\b|volatile\b|mutable\b|noexcept\b|override\b|final\b|requires\b|throw\b|->|:|&&|&|\[\[|__attribute__)"
+)
+_CPP_CONTROL_KEYWORDS: frozenset[str] = frozenset(
+    {
+        "if",
+        "for",
+        "while",
+        "switch",
+        "catch",
+        "else",
+        "do",
+        "try",
+        "return",
+        "sizeof",
+        "alignof",
+        "decltype",
+        "static_assert",
+        "requires",
+        "throw",
+        "co_return",
+        "co_await",
+        "co_yield",
+        "new",
+        "delete",
+        "case",
+        "goto",
+        "alignas",
+    }
+)
+_CPP_SKIP_BEFORE_PAREN: frozenset[str] = frozenset(
+    {"alignas", "decltype", "__attribute__", "__declspec", "noexcept", "sizeof", "alignof", "typeof"}
+)
+
+
+def strip_cpp_strings_and_comments(text: str) -> str:
+    """Replace C/C++ comments, strings, char literals, and raw strings while preserving exact offsets & line numbers."""
+    rx = _CPP_LEX_FULL_RE if 'R"' in text else _CPP_LEX_FAST_RE
+
+    def _repl(match: re.Match[str]) -> str:
+        kind = match.lastgroup
+        raw = match.group(0)
+        if kind == "num":
+            return raw
+        if kind == "lcmt":
+            return " " * len(raw)
+        if kind == "bcmt":
+            if "\n" in raw:
+                return "\n".join(" " * len(part) for part in raw.split("\n"))
+            return " " * len(raw)
+        if kind == "chr":
+            return "'" + (" " * (len(raw) - 2)) + "'"
+        if "\n" in raw:
+            inner = "\n".join(" " * len(part) for part in raw[1:-1].split("\n"))
+            return '"' + inner + '"'
+        return '"' + (" " * (len(raw) - 2)) + '"'
+
+    return rx.sub(_repl, text)
+
+
+def strip_cpp_comments_only(text: str) -> str:
+    """Strip C/C++ `//` and `/* */` comments while preserving strings and line numbers."""
+    if "//" not in text and "/*" not in text:
+        return text
+    rx = _CPP_LEX_FULL_RE if 'R"' in text else _CPP_LEX_FAST_RE
+
+    def _repl(match: re.Match[str]) -> str:
+        kind = match.lastgroup
+        if kind == "lcmt":
+            return ""
+        if kind == "bcmt":
+            raw = match.group(0)
+            return " " + ("\n" * raw.count("\n")) if "\n" in raw else " "
+        return match.group(0)
+
+    return rx.sub(_repl, text)
+
+
+def _cpp_skip_template_prefix(s: str) -> tuple[str, int]:
+    """Strip one or more leading `template <...>` prefixes from `s`. Returns `(rest, consumed_offset)`."""
+    pos = 0
+    n = len(s)
+    while True:
+        while pos < n and s[pos].isspace():
+            pos += 1
+        if not s.startswith("template", pos):
+            break
+        after = pos + 8
+        if after < n and (s[after].isalnum() or s[after] == "_"):
+            break
+        while after < n and s[after].isspace():
+            after += 1
+        if after >= n or s[after] != "<":
+            break
+        depth = 0
+        i = after
+        while i < n:
+            ch = s[i]
+            if ch == "<":
+                depth += 1
+            elif ch == ">":
+                depth -= 1
+                if depth == 0:
+                    pos = i + 1
+                    break
+            i += 1
+        else:
+            break
+    while pos < n and s[pos].isspace():
+        pos += 1
+    return s[pos:], pos
+
+
+def _cpp_strip_leading_noise(s: str) -> tuple[str, int]:
+    """Strip leading whitespace, `public:`/`private:`/`protected:`, `[[...]]`, and macro calls like `GDCLASS(...)`."""
+    pos = 0
+    n = len(s)
+    while pos < n:
+        while pos < n and s[pos].isspace():
+            pos += 1
+        if pos >= n:
+            break
+        m = _CPP_ACCESS_SPEC_RE.match(s, pos)
+        if m:
+            pos = m.end()
+            continue
+        m = _CPP_LEADING_ATTR_RE.match(s, pos)
+        if m:
+            pos = m.end()
+            continue
+        m = _CPP_LEADING_MACRO_CALL_RE.match(s, pos)
+        if m:
+            # Ensure we do not strip a macro that is followed directly by trailing qualifiers (i.e. a function)
+            tail = s[m.end() :]
+            if tail and not tail.startswith((":", "->", "const", "noexcept", "override", "final")):
+                pos = m.end()
+                continue
+        break
+    return s[pos:], pos
+
+
+def _cpp_has_top_level_equals(s: str) -> bool:
+    """Return True if `s` contains an assignment `=` at paren/bracket/angle depth 0 (ignoring `operator=`, `==`, `!=`, `<=`, `>=`)."""
+    p_depth = 0
+    a_depth = 0
+    n = len(s)
+    i = 0
+    while i < n:
+        ch = s[i]
+        if ch in "([":
+            p_depth += 1
+        elif ch in ")]":
+            p_depth = max(0, p_depth - 1)
+        elif p_depth == 0:
+            if ch == "<":
+                a_depth += 1
+            elif ch == ">" and a_depth > 0:
+                a_depth -= 1
+            elif ch == "=" and a_depth == 0:
+                prev_ch = s[i - 1] if i > 0 else ""
+                next_ch = s[i + 1] if i + 1 < n else ""
+                if next_ch == "=" or prev_ch in ("!", "<", ">", "=", "+", "-", "*", "/", "%", "&", "|", "^"):
+                    i += 2 if next_ch == "=" else 1
+                    continue
+                # Ignore `operator=`
+                prefix = s[:i].rstrip()
+                if prefix.endswith("operator") and (len(prefix) == 8 or not (prefix[-9].isalnum() or prefix[-9] == "_")):
+                    i += 1
+                    continue
+                return True
+        i += 1
+    return False
+
+
+def _cpp_strip_template_args(qual: str) -> str:
+    """Strip `<...>` template arguments and extra whitespace from a C++ qualifier like `Foo<T>::Bar`."""
+    out: list[str] = []
+    depth = 0
+    for ch in qual:
+        if ch == "<":
+            depth += 1
+        elif ch == ">":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            out.append(ch)
+    cleaned = "".join(out)
+    parts = [p.strip() for p in cleaned.split("::") if p.strip()]
+    return "::".join(parts)
+
+
+def _cpp_join_owner(scope_owner: str | None, extra_qual: str | None) -> str | None:
+    parts: list[str] = []
+    if scope_owner:
+        parts.extend(p for p in scope_owner.split("::") if p)
+    if extra_qual:
+        cleaned = _cpp_strip_template_args(extra_qual)
+        if cleaned:
+            parts.extend(p for p in cleaned.split("::") if p)
+    return "::".join(parts) if parts else None
+
+
+def _cpp_parse_type_header(hdr_body: str) -> tuple[str, str, str | None, str | None, int] | None:
+    """Parse a `class`/`struct`/`union` header (already stripped of `template <...>`).
+
+    Returns ``(kind, name, extra_qual, extends, name_offset)`` or ``None`` if not a type definition.
+    """
+    m = _CPP_TYPE_HDR_RE.match(hdr_body)
+    if not m:
+        return None
+    kind = m.group("kind")
+    rest_start = m.start("rest")
+    rest_raw = hdr_body[rest_start:]
+    ws_lead = len(rest_raw) - len(rest_raw.lstrip())
+    rest_start += ws_lead
+    rest = rest_raw[ws_lead:].rstrip()
+    if not rest:
+        return None
+    # Strip alignas(...) or __attribute__((...)) immediately after class/struct/union
+    attr_m = re.match(r"^(?:alignas|__attribute__|__declspec)\s*\([^)]*\)\s*", rest)
+    if attr_m:
+        rest_start += attr_m.end()
+        rest = rest[attr_m.end() :]
+    # Split off inheritance `: public Base, ...` at angle/paren depth 0
+    colon_idx = -1
+    a_depth = 0
+    p_depth = 0
+    n = len(rest)
+    i = 0
+    while i < n:
+        ch = rest[i]
+        if ch == "<":
+            a_depth += 1
+        elif ch == ">":
+            a_depth = max(0, a_depth - 1)
+        elif ch == "(":
+            p_depth += 1
+        elif ch == ")":
+            p_depth = max(0, p_depth - 1)
+        elif ch == ":" and a_depth == 0 and p_depth == 0:
+            if i + 1 < n and rest[i + 1] == ":":
+                i += 2
+                continue
+            colon_idx = i
+            break
+        i += 1
+
+    head = rest[:colon_idx].rstrip() if colon_idx >= 0 else rest
+    extends_raw = rest[colon_idx + 1 :].strip() if colon_idx >= 0 else None
+
+    # Reject elaborated function return types like `struct Foo *make_foo(...)`
+    if "(" in head or ")" in head or "*" in head or "&" in head:
+        return None
+
+    # Strip trailing `final`
+    head = re.sub(r"\bfinal\b\s*$", "", head).rstrip()
+    if not head:
+        return None
+
+    # Extract last qualified identifier (handles export macros like `FC_API MyClass`)
+    qm = _CPP_QUAL_IDENT_RE.search(head)
+    if not qm:
+        return None
+    name = qm.group("name")
+    if name.startswith("~") or name in _CPP_CONTROL_KEYWORDS:
+        return None
+    extra_qual = _cpp_strip_template_args(qm.group("qual") or "") or None
+    name_offset = rest_start + qm.start("name")
+
+    extends: str | None = None
+    if extends_raw:
+        # Clean `public godot::RefCounted` -> `godot::RefCounted`
+        cleaned_bases: list[str] = []
+        for base in extends_raw.split(","):
+            b = re.sub(r"\b(?:public|private|protected|virtual)\b", "", base).strip()
+            if b:
+                cleaned_bases.append(re.sub(r"\s+", " ", b))
+        extends = ", ".join(cleaned_bases) if cleaned_bases else None
+
+    return kind, name, extra_qual, extends, name_offset
+
+
+def _cpp_parse_func_header(hdr_body: str) -> tuple[str, str | None, bool, int] | None:
+    """Parse a C++ function/method definition header (after stripping `template <...>`).
+
+    Returns ``(name, extra_qual, is_static, name_offset)`` or ``None`` if not a function definition.
+    """
+    n = len(hdr_body)
+    # Scan left-to-right to locate the function parameter list `(...)`
+    pos = 0
+    angle_depth = 0
+    param_open = -1
+    param_close = -1
+    is_op_call = False
+
+    while pos < n:
+        ch = hdr_body[pos]
+        if angle_depth == 0 and ch in ("<", ">"):
+            # Skip `operator<`, `operator<=`, `operator<<`, `operator<<=`, `operator<=>`, `operator>`, `operator>=`, `operator>>`, `operator>>=`
+            prefix = hdr_body[:pos].rstrip()
+            if prefix.endswith("operator") and (len(prefix) == 8 or not (prefix[-9].isalnum() or prefix[-9] == "_")):
+                if hdr_body.startswith(("<<=", ">>=", "<=>"), pos):
+                    pos += 3
+                elif hdr_body.startswith(("<<", ">>", "<=", ">="), pos):
+                    pos += 2
+                else:
+                    pos += 1
+                continue
+        if ch == "<":
+            angle_depth += 1
+        elif ch == ">" and angle_depth > 0:
+            angle_depth -= 1
+        elif ch == "(" and angle_depth == 0:
+            # Find matching `)`
+            depth = 0
+            j = pos
+            while j < n:
+                if hdr_body[j] == "(":
+                    depth += 1
+                elif hdr_body[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            if j >= n:
+                return None
+
+            before = hdr_body[:pos].rstrip()
+            # Check if this `(...)` belongs to `alignas(...)`, `decltype(...)`, etc.
+            tok_m = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*$", before)
+            if tok_m and tok_m.group(1) in _CPP_SKIP_BEFORE_PAREN:
+                pos = j + 1
+                continue
+            # Check `operator()` where `()` is part of the function name and the NEXT `(` is the param list
+            if tok_m and tok_m.group(1) == "operator" and hdr_body[pos + 1 : j].strip() == "":
+                is_op_call = True
+                pos = j + 1
+                # Next non-whitespace must be `(`
+                while pos < n and hdr_body[pos].isspace():
+                    pos += 1
+                if pos < n and hdr_body[pos] == "(":
+                    d2 = 0
+                    k = pos
+                    while k < n:
+                        if hdr_body[k] == "(":
+                            d2 += 1
+                        elif hdr_body[k] == ")":
+                            d2 -= 1
+                            if d2 == 0:
+                                break
+                        k += 1
+                    if k >= n:
+                        return None
+                    param_open = pos
+                    param_close = k
+                break
+
+            param_open = pos
+            param_close = j
+            break
+        pos += 1
+
+    if param_open < 0 or param_close < 0:
+        return None
+
+    before_paren = hdr_body[:param_open].rstrip()
+    after_paren = hdr_body[param_close + 1 :].strip()
+
+    if not before_paren:
+        return None
+    if not _CPP_TRAILING_OK_RE.match(after_paren):
+        return None
+
+    # Extract name & qualifier
+    op_m = _CPP_OPERATOR_RE.search(before_paren)
+    if op_m:
+        raw_op = re.sub(r"\s+", "", op_m.group("name"))
+        # Preserve space for `operator new` / `operator delete`
+        if raw_op in ("operatornew", "operatordelete", "operatornew[]", "operatordelete[]"):
+            raw_op = "operator " + raw_op[8:]
+        name = raw_op
+        extra_qual = _cpp_strip_template_args(op_m.group("qual") or "") or None
+        name_offset = op_m.start("name")
+    else:
+        if is_op_call:
+            return None
+        qm = _CPP_QUAL_IDENT_RE.search(before_paren)
+        if not qm:
+            return None
+        name = qm.group("name")
+        if name in _CPP_CONTROL_KEYWORDS:
+            return None
+        extra_qual = _cpp_strip_template_args(qm.group("qual") or "") or None
+        name_offset = qm.start("name")
+
+    is_static = bool(re.search(r"\bstatic\b", before_paren))
+    return name, extra_qual, is_static, name_offset
+
+
+def _cpp_parse_const_stmt(stmt_clean: str, in_class: bool) -> str | None:
+    """If a `;`-terminated C++ statement is a `constexpr` or `const` constant definition, return its name."""
+    if "constexpr" not in stmt_clean and "const" not in stmt_clean:
+        return None
+    if re.match(r"^(?:typedef|using|friend|return|static_assert|class|struct|enum|namespace)\b", stmt_clean):
+        return None
+    # Split on first top-level `=`
+    p_depth = 0
+    a_depth = 0
+    eq_idx = -1
+    for i, ch in enumerate(stmt_clean):
+        if ch in "([":
+            p_depth += 1
+        elif ch in ")]":
+            p_depth = max(0, p_depth - 1)
+        elif p_depth == 0:
+            if ch == "<":
+                a_depth += 1
+            elif ch == ">" and a_depth > 0:
+                a_depth -= 1
+            elif ch == "=" and a_depth == 0:
+                eq_idx = i
+                break
+    if eq_idx < 0:
+        return None
+    lhs = stmt_clean[:eq_idx].strip()
+    if "(" in lhs or ")" in lhs:
+        return None
+    has_constexpr = bool(re.search(r"\bconstexpr\b|\bconstinit\b", lhs))
+    has_const = bool(re.search(r"\bconst\b", lhs))
+    if not has_constexpr and not has_const:
+        return None
+    # Inside a class/struct, require `constexpr` or `static` to avoid indexing non-static member fields
+    if in_class and not has_constexpr and not re.search(r"\bstatic\b", lhs):
+        return None
+    # Ignore reference aliases (`const Foo &ref = ...`)
+    if "&" in lhs and not has_constexpr:
+        return None
+    # Strip trailing array brackets `[...]`
+    lhs_no_arr = re.sub(r"(\s*\[[^\]]*\])+\s*$", "", lhs).strip()
+    m = re.search(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*$", lhs_no_arr)
+    if not m:
+        return None
+    name = m.group(1)
+    if name in _CPP_CONTROL_KEYWORDS:
+        return None
+    return name
+
+
+def _find_matching_brace(code_text: str, open_pos: int) -> int:
+    """Fast C-speed scan from an opening `{` at `open_pos` to its matching `}`. Returns index or `-1`."""
+    depth = 0
+    for m in _CPP_BRACE_RE.finditer(code_text, open_pos):
+        if m.group(0) == "{":
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0:
+                return m.start()
+    return -1
+
+
+def _find_enclosing_cpp_func(
+    functions: list[dict[str, Any]],
+    func_starts: list[int],
+    lineno: int,
+) -> str | None:
+    """Return enclosing C++ function name (`Owner::func` when qualified) for `lineno`."""
+    if not functions:
+        return None
+    idx = bisect.bisect_right(func_starts, lineno) - 1
+    if idx < 0:
+        return None
+    fn = functions[idx]
+    if fn["line"] <= lineno <= fn["end_line"]:
+        owner = fn.get("owner_class")
+        return f"{owner}::{fn['name']}" if owner else fn["name"]
+    return None
+
+
+def parse_cpp_source(
+    text: str,
+    rel_path: str,
+    *,
+    collect_idents: bool = True,
+) -> tuple[dict[str, Any], set[str]]:
+    """Parse one C/C++ source or header file into a structured symbol record plus code identifiers."""
+    norm_text = _normalize_newlines(text)
+    stripped_text = strip_cpp_strings_and_comments(norm_text)
+
+    raw_lines = norm_text.split("\n")
+    stripped_lines = stripped_text.split("\n")
+    if len(raw_lines) > 1 and raw_lines[-1] == "":
+        raw_lines.pop()
+        stripped_lines.pop()
+    line_count = len(raw_lines)
+
+    includes: list[str] = []
+    seen_includes: set[str] = set()
+    consts: list[dict[str, Any]] = []
+    namespaces: list[dict[str, Any]] = []
+    classes: list[dict[str, Any]] = []
+    enums: list[dict[str, Any]] = []
+    functions: list[dict[str, Any]] = []
+
+    # Preprocessor pass: extract `#include "..."` and `#define` macros, and blank preprocessor lines
+    # from `code_lines` so macro bodies containing `{` or `}` never corrupt brace-depth tracking.
+    code_lines = list(stripped_lines)
+    idx = 0
+    while idx < line_count:
+        sline = stripped_lines[idx]
+        if sline.lstrip().startswith("#"):
+            start_idx = idx
+            end_idx = idx
+            while end_idx + 1 < line_count and stripped_lines[end_idx].rstrip().endswith("\\"):
+                end_idx += 1
+
+            # Active `#include "..."` (stripped string keeps quotes; raw line holds actual path)
+            if "include" in sline and '"' in sline:
+                im = _CPP_INCLUDE_QUOTED_RE.match(raw_lines[start_idx])
+                if im:
+                    inc_path = im.group(1).replace("\\", "/")
+                    if inc_path not in seen_includes:
+                        seen_includes.add(inc_path)
+                        includes.append(inc_path)
+            elif "define" in sline:
+                dm = _CPP_DEFINE_RE.match(sline)
+                if dm:
+                    mname = dm.group(1)
+                    mparams = dm.group(2) or ""
+                    consts.append(
+                        {
+                            "name": mname,
+                            "owner_class": None,
+                            "line": start_idx + 1,
+                            "end_line": end_idx + 1,
+                            "is_macro": True,
+                            "signature": f"#define {mname}{mparams}",
+                        }
+                    )
+
+            for k in range(start_idx, end_idx + 1):
+                code_lines[k] = " " * len(stripped_lines[k])
+            idx = end_idx + 1
+            continue
+        idx += 1
+
+    code_text = "\n".join(code_lines)
+    nl_offsets = [m.start() for m in _CPP_NL_RE.finditer(code_text)]
+
+    def _pos_to_line(pos: int) -> int:
+        return bisect.bisect_left(nl_offsets, pos) + 1
+
+    # Stack of open scopes:
+    # {kind: "namespace"|"extern"|"class"|"struct"|"union", owner_part: str|None, record: dict|None}
+    scope_stack: list[dict[str, Any]] = []
+
+    def _current_owner() -> str | None:
+        parts = [fr["owner_part"] for fr in scope_stack if fr["owner_part"]]
+        return "::".join(parts) if parts else None
+
+    def _in_class() -> bool:
+        return any(fr["kind"] in ("class", "struct", "union") for fr in scope_stack)
+
+    text_len = len(code_text)
+    stmt_start = 0
+    scan_pos = 0
+    paren_depth = 0
+
+    while scan_pos < text_len:
+        m = _CPP_STRUCT_TOKEN_RE.search(code_text, scan_pos)
+        if not m:
+            break
+        tok = m.group(0)
+        pos = m.start()
+
+        if tok in ("(", "["):
+            paren_depth += 1
+            scan_pos = pos + 1
+            continue
+        if tok in (")", "]"):
+            paren_depth = max(0, paren_depth - 1)
+            scan_pos = pos + 1
+            continue
+        if paren_depth > 0:
+            scan_pos = pos + 1
+            continue
+
+        if tok == ";":
+            raw_stmt = code_text[stmt_start:pos]
+            stmt_clean, off = _cpp_strip_leading_noise(raw_stmt)
+            if stmt_clean:
+                cname = _cpp_parse_const_stmt(stmt_clean, _in_class())
+                if cname is not None:
+                    abs_start = stmt_start + off
+                    start_ln = _pos_to_line(abs_start)
+                    end_ln = _pos_to_line(pos)
+                    # Build clean signature from raw lines
+                    sig_raw = strip_cpp_comments_only("\n".join(raw_lines[start_ln - 1 : end_ln]))
+                    sig_raw = re.sub(r"\s+", " ", sig_raw).strip()
+                    consts.append(
+                        {
+                            "name": cname,
+                            "owner_class": _current_owner(),
+                            "line": start_ln,
+                            "end_line": end_ln,
+                            "is_macro": False,
+                            "signature": sig_raw,
+                        }
+                    )
+            stmt_start = pos + 1
+            scan_pos = pos + 1
+            continue
+
+        if tok == "}":
+            if scope_stack:
+                frame = scope_stack.pop()
+                if frame["record"] is not None:
+                    frame["record"]["end_line"] = _pos_to_line(pos)
+            stmt_start = pos + 1
+            scan_pos = pos + 1
+            continue
+
+        # tok == "{" at paren_depth == 0
+        raw_hdr = code_text[stmt_start:pos]
+        hdr_clean, noise_off = _cpp_strip_leading_noise(raw_hdr)
+        hdr_abs_start = stmt_start + noise_off
+        hdr_no_tpl, tpl_off = _cpp_skip_template_prefix(hdr_clean)
+
+        # 1. Namespace block (`namespace foo { ... }`, `namespace a::b { ... }`, `namespace { ... }`)
+        ns_m = _CPP_NAMESPACE_RE.match(hdr_no_tpl)
+        if ns_m:
+            ns_name = re.sub(r"\s+", "", ns_m.group(1)) if ns_m.group(1) else None
+            ns_rec: dict[str, Any] | None = None
+            if ns_name:
+                start_ln = _pos_to_line(hdr_abs_start)
+                ns_rec = {
+                    "name": ns_name,
+                    "owner_class": _current_owner(),
+                    "start_line": start_ln,
+                    "end_line": start_ln,
+                    "signature": f"namespace {ns_name}",
+                }
+                namespaces.append(ns_rec)
+            scope_stack.append({"kind": "namespace", "owner_part": ns_name, "record": ns_rec})
+            stmt_start = pos + 1
+            scan_pos = pos + 1
+            continue
+
+        # 2. `extern "C" { ... }` linkage block (transparent scope)
+        if _CPP_EXTERN_BLOCK_RE.match(hdr_no_tpl):
+            scope_stack.append({"kind": "extern", "owner_part": None, "record": None})
+            stmt_start = pos + 1
+            scan_pos = pos + 1
+            continue
+
+        # 3. `enum` / `enum class` / `enum struct`
+        if hdr_no_tpl.startswith(("enum ", "enum\t", "enum\n", "typedef enum")) or hdr_no_tpl == "enum":
+            em = _CPP_ENUM_HDR_RE.match(hdr_no_tpl)
+            if em and not _cpp_has_top_level_equals(hdr_no_tpl):
+                close_pos = _find_matching_brace(code_text, pos)
+                if close_pos < 0:
+                    break
+                start_ln = _pos_to_line(hdr_abs_start)
+                end_ln = _pos_to_line(close_pos)
+                raw_ename = re.sub(r"\s+", "", em.group(1)) if em.group(1) else "(anonymous)"
+                extra_q: str | None = None
+                ename = raw_ename
+                if "::" in raw_ename:
+                    qpart, ename = raw_ename.rsplit("::", 1)
+                    extra_q = qpart
+                name_ln = (
+                    _pos_to_line(hdr_abs_start + tpl_off + em.end(1) - len(ename))
+                    if em.group(1)
+                    else start_ln
+                )
+                sig = re.sub(r"\s+", " ", hdr_no_tpl).strip()
+                enums.append(
+                    {
+                        "name": ename,
+                        "owner_class": _cpp_join_owner(_current_owner(), extra_q),
+                        "line": start_ln,
+                        "name_line": name_ln,
+                        "end_line": end_ln,
+                        "signature": sig,
+                    }
+                )
+                # Advance past optional trailing `;` or typedef name + `;`
+                after = close_pos + 1
+                while after < text_len and code_text[after].isspace():
+                    after += 1
+                if after < text_len and code_text[after] == ";":
+                    after += 1
+                stmt_start = after
+                scan_pos = after
+                continue
+
+        # 4. `class` / `struct` / `union` definition (not forward decl, not `=` initializer, not func return type)
+        if (
+            hdr_no_tpl.startswith(("class ", "class\t", "class\n", "struct ", "struct\t", "struct\n", "union ", "union\t", "union\n", "typedef "))
+            and not _cpp_has_top_level_equals(hdr_no_tpl)
+        ):
+            parsed_type = _cpp_parse_type_header(hdr_no_tpl)
+            if parsed_type is not None:
+                tkind, tname, extra_qual, extends, tname_off = parsed_type
+                start_ln = _pos_to_line(hdr_abs_start)
+                name_ln = _pos_to_line(hdr_abs_start + tpl_off + tname_off)
+                owner = _cpp_join_owner(_current_owner(), extra_qual)
+                ext_sfx = f" : {extends}" if extends else ""
+                rec = {
+                    "name": tname,
+                    "kind": tkind,
+                    "owner_class": owner,
+                    "start_line": start_ln,
+                    "name_line": name_ln,
+                    "end_line": start_ln,
+                    "extends": extends,
+                    "signature": f"{tkind} {tname}{ext_sfx}",
+                }
+                classes.append(rec)
+                owner_part = f"{extra_qual}::{tname}" if extra_qual else tname
+                scope_stack.append({"kind": tkind, "owner_part": owner_part, "record": rec})
+                stmt_start = pos + 1
+                scan_pos = pos + 1
+                continue
+
+        # 5. Brace-enclosed initializer / constructor member brace-init / function body
+        close_pos = _find_matching_brace(code_text, pos)
+        if close_pos < 0:
+            break
+
+        # 5a. Variable / constant brace-initializer (`int x = {1, 2};` or `std::vector<int> v{1, 2};`)
+        if _cpp_has_top_level_equals(hdr_no_tpl) or "(" not in hdr_no_tpl:
+            scan_pos = close_pos + 1
+            continue
+
+        # 5b. Constructor initializer list item using brace-init (`Foo(int x) : a{x}, b{2} { body }`):
+        # If the next non-whitespace char after `}` is `,` or `{`, this `{...}` is a member initializer, not the body!
+        nxt = close_pos + 1
+        while nxt < text_len and code_text[nxt].isspace():
+            nxt += 1
+        if nxt < text_len and code_text[nxt] in (",", "{"):
+            scan_pos = close_pos + 1
+            continue
+
+        # 5c. Function / method definition!
+        parsed_fn = _cpp_parse_func_header(hdr_no_tpl)
+        if parsed_fn is not None:
+            fn_name, extra_qual, is_static, name_off = parsed_fn
+            start_ln = _pos_to_line(hdr_abs_start)
+            name_ln = _pos_to_line(hdr_abs_start + tpl_off + name_off)
+            end_ln = _pos_to_line(close_pos)
+            # `code_text` preserves exact character offsets of `norm_text`, so slicing
+            # `norm_text[hdr_abs_start:pos]` extracts the exact raw header up to the body `{`
+            # without picking up enclosing single-line scopes or `{` inside default string args.
+            sig_raw = strip_cpp_comments_only(norm_text[hdr_abs_start:pos])
+            sig_raw, _ = _cpp_strip_leading_noise(sig_raw)
+            sig_clean = re.sub(r"\s+", " ", sig_raw).strip()
+            sig_clean = re.sub(r"\(\s+", "(", sig_clean)
+            sig_clean = re.sub(r"\s+\)", ")", sig_clean)
+
+            functions.append(
+                {
+                    "name": fn_name,
+                    "owner_class": _cpp_join_owner(_current_owner(), extra_qual),
+                    "is_static": is_static,
+                    "line": start_ln,
+                    "name_line": name_ln,
+                    "end_line": end_ln,
+                    "signature": sig_clean,
+                }
+            )
+
+        stmt_start = close_pos + 1
+        scan_pos = close_pos + 1
+
+    # Close any unclosed scopes gracefully at EOF
+    while scope_stack:
+        frame = scope_stack.pop()
+        if frame["record"] is not None:
+            frame["record"]["end_line"] = line_count
+
+    consts.sort(key=lambda c: c["line"])
+    functions.sort(key=lambda f: f["line"])
+    classes.sort(key=lambda c: c["start_line"])
+    enums.sort(key=lambda e: e["line"])
+    namespaces.sort(key=lambda ns: ns["start_line"])
+
+    code_idents = set(_IDENT_RE.findall(stripped_text)) if collect_idents else set()
+
+    entry: dict[str, Any] = {
+        "language": "cpp",
+        "scope": classify_scope(rel_path),
+        "line_count": line_count,
+        "namespaces": namespaces,
+        "classes": classes,
+        "functions": functions,
+        "enums": enums,
+        "consts": consts,
+        "includes": includes,
+    }
+    return entry, code_idents
+
+
+# ---------------------------------------------------------------------------
 # Fast repo scanner & incremental disk cache
 # ---------------------------------------------------------------------------
 
@@ -950,6 +1823,43 @@ def discover_files(root: Path) -> tuple[dict[str, tuple[int, int]], dict[str, tu
     return gd_stats, tscn_stats
 
 
+def _scan_cpp_dir_fast(
+    base_dir: str,
+    rel_prefix: str,
+    cpp_out: dict[str, tuple[int, int]],
+) -> None:
+    """Recursively scan an allowed native C++ subdirectory skipping build/vendor dirs."""
+    try:
+        with os.scandir(base_dir) as it:
+            for entry in it:
+                name = entry.name
+                if entry.is_dir(follow_symlinks=False):
+                    if name in NATIVE_EXCLUDED_DIRS:
+                        continue
+                    sub_rel = f"{rel_prefix}/{name}" if rel_prefix else name
+                    _scan_cpp_dir_fast(entry.path, sub_rel, cpp_out)
+                elif entry.is_file(follow_symlinks=False):
+                    if name.lower().endswith(CPP_EXTENSIONS):
+                        st = entry.stat(follow_symlinks=False)
+                        rel = f"{rel_prefix}/{name}" if rel_prefix else name
+                        cpp_out[rel] = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return
+
+
+def discover_cpp_files(root: Path) -> dict[str, tuple[int, int]]:
+    """Discover indexed C/C++ files under native/{world_core,fight_core,sim_cli}/ only (strictly skips native/godot-cpp/)."""
+    cpp_stats: dict[str, tuple[int, int]] = {}
+    native_dir = root / "native"
+    if not native_dir.is_dir():
+        return cpp_stats
+    for sub in NATIVE_INDEXED_SUBDIRS:
+        sub_dir = native_dir / sub
+        if sub_dir.is_dir():
+            _scan_cpp_dir_fast(str(sub_dir), f"native/{sub}", cpp_stats)
+    return cpp_stats
+
+
 def _read_cache_file(cache_path: Path) -> dict[str, Any] | None:
     if not cache_path.is_file():
         return None
@@ -960,7 +1870,11 @@ def _read_cache_file(cache_path: Path) -> dict[str, Any] | None:
         return None
     if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
         return None
-    if not isinstance(data.get("gd_files"), dict) or not isinstance(data.get("tscn_files"), dict):
+    if (
+        not isinstance(data.get("gd_files"), dict)
+        or not isinstance(data.get("tscn_files"), dict)
+        or not isinstance(data.get("cpp_files"), dict)
+    ):
         return None
     return data
 
@@ -1013,17 +1927,21 @@ def load_or_build_index(
         cached = _read_cache_file(cache_path)
 
     gd_stats, tscn_stats = discover_files(root)
+    cpp_stats = discover_cpp_files(root)
 
     cached_gd: dict[str, Any] = cached["gd_files"] if cached is not None else {}
     cached_tscn: dict[str, Any] = cached["tscn_files"] if cached is not None else {}
+    cached_cpp: dict[str, Any] = cached["cpp_files"] if cached is not None else {}
     prev_known_classes: set[str] = set(cached.get("known_class_names", [])) if cached is not None else set()
 
     new_gd: dict[str, Any] = {}
     new_tscn: dict[str, Any] = {}
+    new_cpp: dict[str, Any] = {}
     parsed_idents: dict[str, set[str]] = {}
 
     parsed_gd_count = 0
     parsed_tscn_count = 0
+    parsed_cpp_count = 0
 
     for rel, (mtime_ns, size) in gd_stats.items():
         prev = cached_gd.get(rel)
@@ -1058,8 +1976,25 @@ def load_or_build_index(
         new_tscn[rel] = entry
         parsed_tscn_count += 1
 
+    for rel, (mtime_ns, size) in cpp_stats.items():
+        prev = cached_cpp.get(rel)
+        if prev is not None and prev.get("mtime_ns") == mtime_ns and prev.get("size") == size:
+            new_cpp[rel] = prev
+            continue
+        abs_path = root / rel
+        try:
+            text = abs_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        entry, _idents = parse_cpp_source(text, rel, collect_idents=False)
+        entry["mtime_ns"] = mtime_ns
+        entry["size"] = size
+        new_cpp[rel] = entry
+        parsed_cpp_count += 1
+
     pruned_gd = len(set(cached_gd.keys()) - set(new_gd.keys())) if cached is not None else 0
     pruned_tscn = len(set(cached_tscn.keys()) - set(new_tscn.keys())) if cached is not None else 0
+    pruned_cpp = len(set(cached_cpp.keys()) - set(new_cpp.keys())) if cached is not None else 0
 
     # Compute exact class_name set and synchronize class_refs across newly parsed & unchanged files
     all_class_names: set[str] = {
@@ -1089,8 +2024,10 @@ def load_or_build_index(
         cached is None
         or parsed_gd_count > 0
         or parsed_tscn_count > 0
+        or parsed_cpp_count > 0
         or pruned_gd > 0
         or pruned_tscn > 0
+        or pruned_cpp > 0
         or bool(added_classes)
         or bool(removed_classes)
     )
@@ -1101,6 +2038,7 @@ def load_or_build_index(
         "known_class_names": sorted(all_class_names),
         "gd_files": new_gd,
         "tscn_files": new_tscn,
+        "cpp_files": new_cpp,
     }
 
     if not use_cache:
@@ -1121,25 +2059,29 @@ def load_or_build_index(
         "elapsed_ms": round(elapsed_ms, 2),
         "parsed_gd": parsed_gd_count,
         "parsed_tscn": parsed_tscn_count,
+        "parsed_cpp": parsed_cpp_count,
         "pruned_gd": pruned_gd,
         "pruned_tscn": pruned_tscn,
+        "pruned_cpp": pruned_cpp,
     }
     return index, meta
 
 
-def load_single_gd_entry(
+def load_single_entry(
     root: Path,
     rel_path: str,
     *,
     use_cache: bool = True,
     rebuild: bool = False,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
-    """Fast path for `outline <file.gd>`: stat one file and reuse its cached entry without full-repo walk."""
+    """Fast path for single-file `outline` / `slice` on `.gd` or C++ files without full-repo walk."""
     t0 = time.perf_counter()
     abs_path = root / rel_path
     if not abs_path.is_file():
         return None, {"elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2), "cache_status": "missing"}
 
+    cpp = is_cpp_path(rel_path)
+    bucket_key = "cpp_files" if cpp else "gd_files"
     st = abs_path.stat()
     mtime_ns, size = st.st_mtime_ns, st.st_size
     cache_path = root / CACHE_REL_PATH
@@ -1147,7 +2089,7 @@ def load_single_gd_entry(
     if use_cache and not rebuild:
         cached = _read_cache_file(cache_path)
         if cached is not None:
-            entry = cached["gd_files"].get(rel_path)
+            entry = cached.get(bucket_key, {}).get(rel_path)
             if entry is not None and entry.get("mtime_ns") == mtime_ns and entry.get("size") == size:
                 return entry, {
                     "cache_path": cache_path.as_posix(),
@@ -1157,12 +2099,12 @@ def load_single_gd_entry(
 
     if rebuild and use_cache:
         index, meta = load_or_build_index(root, use_cache=True, rebuild=True)
-        entry = index["gd_files"].get(rel_path)
+        entry = index.get(bucket_key, {}).get(rel_path)
         if entry is not None:
             return entry, meta
 
     text = abs_path.read_text(encoding="utf-8", errors="replace")
-    entry, _ = parse_gd_source(text, rel_path)
+    entry, _ = parse_cpp_source(text, rel_path, collect_idents=False) if cpp else parse_gd_source(text, rel_path)
     entry["mtime_ns"] = mtime_ns
     entry["size"] = size
     return entry, {
@@ -1172,9 +2114,64 @@ def load_single_gd_entry(
     }
 
 
+def load_single_gd_entry(
+    root: Path,
+    rel_path: str,
+    *,
+    use_cache: bool = True,
+    rebuild: bool = False,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Backwards-compatible alias for single-file entry loading."""
+    return load_single_entry(root, rel_path, use_cache=use_cache, rebuild=rebuild)
+
+
 # ---------------------------------------------------------------------------
 # Dependency graph & query implementations
 # ---------------------------------------------------------------------------
+
+
+def _native_module_of(rel_path: str) -> str | None:
+    parts = rel_path.split("/")
+    if len(parts) >= 2 and parts[0] == "native":
+        return parts[1]
+    return None
+
+
+def _resolve_cpp_include(
+    src_rel: str,
+    inc_str: str,
+    cpp_files: dict[str, Any],
+    preferred_mods: set[str],
+) -> str | None:
+    """Resolve `#include "..."` relative to `src_rel`, its module `src/`/`c_api/`, or other indexed native modules."""
+    src_dir = posixpath.dirname(src_rel)
+    rel_cand = posixpath.normpath(posixpath.join(src_dir, inc_str)) if src_dir else posixpath.normpath(inc_str)
+    if rel_cand in cpp_files:
+        return rel_cand
+
+    mod = _native_module_of(src_rel)
+    if mod:
+        for base in (f"native/{mod}/src", f"native/{mod}/c_api", f"native/{mod}"):
+            cand = posixpath.normpath(posixpath.join(base, inc_str))
+            if cand in cpp_files:
+                return cand
+
+    hits: list[tuple[str, str]] = []
+    for other_mod in NATIVE_INDEXED_SUBDIRS:
+        if other_mod == mod:
+            continue
+        for base in (f"native/{other_mod}/src", f"native/{other_mod}/c_api", f"native/{other_mod}"):
+            cand = posixpath.normpath(posixpath.join(base, inc_str))
+            if cand in cpp_files:
+                hits.append((other_mod, cand))
+                break
+    if len(hits) == 1:
+        return hits[0][1]
+    if len(hits) > 1 and preferred_mods:
+        pref_hits = [cand for m, cand in hits if m in preferred_mods]
+        if len(pref_hits) == 1:
+            return pref_hits[0]
+    return None
 
 
 def build_dependency_graph(
@@ -1183,6 +2180,7 @@ def build_dependency_graph(
     """Build outgoing (`deps`) and incoming (`rdeps`) adjacency maps with edge reasons."""
     gd_files: dict[str, Any] = index["gd_files"]
     tscn_files: dict[str, Any] = index["tscn_files"]
+    cpp_files: dict[str, Any] = index.get("cpp_files", {})
 
     class_to_files: dict[str, list[str]] = {}
     for rel, entry in gd_files.items():
@@ -1234,6 +2232,30 @@ def build_dependency_graph(
             if dst in gd_files or dst in tscn_files:
                 _add_edge(rel, dst, "ext_resource")
 
+    for rel, entry in cpp_files.items():
+        incs = entry.get("includes", [])
+        if not incs:
+            continue
+        own_mod = _native_module_of(rel)
+        resolved: dict[str, str] = {}
+        unresolved: list[str] = []
+        preferred_mods: set[str] = set()
+        for inc in incs:
+            dst = _resolve_cpp_include(rel, inc, cpp_files, set())
+            if dst is not None:
+                resolved[inc] = dst
+                dmod = _native_module_of(dst)
+                if dmod and dmod != own_mod:
+                    preferred_mods.add(dmod)
+            else:
+                unresolved.append(inc)
+        for inc in unresolved:
+            dst = _resolve_cpp_include(rel, inc, cpp_files, preferred_mods)
+            if dst is not None:
+                resolved[inc] = dst
+        for dst in resolved.values():
+            _add_edge(rel, dst, "include")
+
     outgoing = {src: {dst: sorted(reasons) for dst, reasons in dsts.items()} for src, dsts in outgoing_sets.items()}
     incoming = {dst: {src: sorted(reasons) for src, reasons in srcs.items()} for dst, srcs in incoming_sets.items()}
     return outgoing, incoming
@@ -1282,9 +2304,9 @@ def query_outline(
     use_cache: bool = True,
     rebuild: bool = False,
 ) -> dict[str, Any]:
-    """Return structured outline for a single `.gd` file."""
+    """Return structured outline for a single `.gd` or C++ file."""
     rel = normalize_rel_path(raw_file, root)
-    entry, meta = load_single_gd_entry(root, rel, use_cache=use_cache, rebuild=rebuild)
+    entry, meta = load_single_entry(root, rel, use_cache=use_cache, rebuild=rebuild)
     if entry is None:
         return {"ok": False, "error": f"File not found: {rel}", "file": rel}
 
@@ -1292,6 +2314,66 @@ def query_outline(
 
     def _keep(name: str) -> bool:
         return flt is None or flt in name.lower()
+
+    if entry.get("language") == "cpp" or is_cpp_path(rel):
+        functions = [f for f in entry.get("functions", []) if _keep(f["name"])]
+        classes = [] if funcs_only else [c for c in entry.get("classes", []) if _keep(c["name"])]
+        namespaces = [] if funcs_only else [ns for ns in entry.get("namespaces", []) if _keep(ns["name"])]
+        enums = [] if funcs_only else [e for e in entry.get("enums", []) if _keep(e["name"])]
+        consts = [] if funcs_only else [c for c in entry.get("consts", []) if _keep(c["name"])]
+        includes = [] if funcs_only else list(entry.get("includes", []))
+        all_classes = entry.get("classes", [])
+        n_struct = sum(1 for c in classes if c.get("kind") == "struct")
+        n_class = sum(1 for c in classes if c.get("kind") == "class")
+        tot_struct = sum(1 for c in all_classes if c.get("kind") == "struct")
+        tot_class = sum(1 for c in all_classes if c.get("kind") == "class")
+        return {
+            "ok": True,
+            "file": rel,
+            "language": "cpp",
+            "line_count": entry["line_count"],
+            "class_name": None,
+            "extends": None,
+            "funcs_only": funcs_only,
+            "filter": filter_substr,
+            "counts": {
+                "functions": len(functions),
+                "classes": n_class,
+                "structs": n_struct,
+                "namespaces": len(namespaces),
+                "enums": len(enums),
+                "consts": len(consts),
+                "includes": len(includes),
+                "signals": 0,
+                "vars": 0,
+                "inner_classes": len(classes),
+                "preloads": 0,
+            },
+            "total_counts": {
+                "functions": len(entry.get("functions", [])),
+                "classes": tot_class,
+                "structs": tot_struct,
+                "namespaces": len(entry.get("namespaces", [])),
+                "enums": len(entry.get("enums", [])),
+                "consts": len(entry.get("consts", [])),
+                "includes": len(entry.get("includes", [])),
+                "signals": 0,
+                "vars": 0,
+                "inner_classes": len(all_classes),
+                "preloads": 0,
+            },
+            "namespaces": namespaces,
+            "classes": classes,
+            "enums": enums,
+            "consts": consts,
+            "functions": functions,
+            "includes": includes,
+            "signals": [],
+            "vars": [],
+            "inner_classes": classes,
+            "preloads": [],
+            "meta": meta,
+        }
 
     functions = [f for f in entry["functions"] if _keep(f["name"])]
     signals = [] if funcs_only else [s for s in entry["signals"] if _keep(s["name"])]
@@ -1303,6 +2385,7 @@ def query_outline(
     return {
         "ok": True,
         "file": rel,
+        "language": "gd",
         "line_count": entry["line_count"],
         "class_name": entry["class_name"],
         "extends": entry["extends"],
@@ -1337,6 +2420,402 @@ def query_outline(
     }
 
 
+def _gd_symbol_end_line(
+    stripped_lines: list[str],
+    start_line: int,
+    kind: str,
+    tq_cont: set[int] | None = None,
+) -> int:
+    """Compute exact end line for single-line or multiline GDScript enum/const/var/signal declarations."""
+    n = len(stripped_lines)
+    if start_line < 1 or start_line > n:
+        return start_line
+    tq = tq_cont or set()
+    first = stripped_lines[start_line - 1]
+    base_indent = _indent_width(first)
+    depth = max(0, _paren_delta(first))
+    end_ln = start_line
+    while end_ln < n and (
+        depth > 0
+        or stripped_lines[end_ln - 1].rstrip().endswith("\\")
+        or (end_ln + 1) in tq
+    ):
+        end_ln += 1
+        depth = max(0, depth + _paren_delta(stripped_lines[end_ln - 1]))
+    if kind == "var" and stripped_lines[end_ln - 1].rstrip().endswith(":"):
+        idx = end_ln
+        last_code = end_ln
+        while idx < n:
+            ln_no = idx + 1
+            sline = stripped_lines[idx]
+            if ln_no in tq:
+                last_code = ln_no
+                idx += 1
+                continue
+            if not sline.strip():
+                idx += 1
+                continue
+            if _indent_width(sline) <= base_indent:
+                break
+            last_code = ln_no
+            idx += 1
+        return last_code
+    return end_ln
+
+
+def _split_symbol_parts(sym: str) -> list[str]:
+    return [p for p in re.split(r"::|\.", sym.strip()) if p]
+
+
+def _kind_matches(cand_kind: str, requested_kind: str) -> bool:
+    if requested_kind == "all":
+        return True
+    if requested_kind == "struct":
+        return cand_kind in ("struct", "union")
+    return cand_kind == requested_kind
+
+
+def _collect_slice_candidates(
+    entry: dict[str, Any],
+    stripped_lines: list[str] | None,
+    tq_cont: set[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Collect every sliceable symbol from a `.gd` or C++ file entry."""
+    cands: list[dict[str, Any]] = []
+    if entry.get("language") == "cpp":
+        for ns in entry.get("namespaces", []):
+            cands.append(
+                {
+                    "name": ns["name"],
+                    "kind": "namespace",
+                    "owner_class": ns.get("owner_class"),
+                    "start_line": ns["start_line"],
+                    "end_line": ns["end_line"],
+                    "signature": ns["signature"],
+                }
+            )
+        for cls in entry.get("classes", []):
+            cands.append(
+                {
+                    "name": cls["name"],
+                    "kind": cls.get("kind", "class"),
+                    "owner_class": cls.get("owner_class"),
+                    "start_line": cls["start_line"],
+                    "end_line": cls["end_line"],
+                    "signature": cls["signature"],
+                }
+            )
+        for fn in entry.get("functions", []):
+            cands.append(
+                {
+                    "name": fn["name"],
+                    "kind": "func",
+                    "owner_class": fn.get("owner_class"),
+                    "start_line": fn["line"],
+                    "end_line": fn["end_line"],
+                    "signature": fn["signature"],
+                }
+            )
+        for en in entry.get("enums", []):
+            cands.append(
+                {
+                    "name": en["name"],
+                    "kind": "enum",
+                    "owner_class": en.get("owner_class"),
+                    "start_line": en["line"],
+                    "end_line": en["end_line"],
+                    "signature": en["signature"],
+                }
+            )
+        for co in entry.get("consts", []):
+            cands.append(
+                {
+                    "name": co["name"],
+                    "kind": "const",
+                    "owner_class": co.get("owner_class"),
+                    "start_line": co["line"],
+                    "end_line": co["end_line"],
+                    "signature": co.get("signature", f"const {co['name']}"),
+                }
+            )
+        cands.sort(key=lambda c: (c["start_line"], c["name"]))
+        return cands
+
+    cn = entry.get("class_name")
+    if cn:
+        ext = f" extends {entry['extends']}" if entry.get("extends") else ""
+        cands.append(
+            {
+                "name": cn,
+                "kind": "class",
+                "owner_class": None,
+                "start_line": entry.get("class_name_line") or 1,
+                "end_line": entry.get("line_count") or 1,
+                "signature": f"class_name {cn}{ext}",
+            }
+        )
+    for ic in entry.get("inner_classes", []):
+        ext = f" extends {ic['extends']}" if ic.get("extends") else ""
+        cands.append(
+            {
+                "name": ic["name"],
+                "kind": "class",
+                "owner_class": cn,
+                "start_line": ic["start_line"],
+                "end_line": ic["end_line"],
+                "signature": f"class {ic['name']}{ext}",
+            }
+        )
+    for fn in entry.get("functions", []):
+        cands.append(
+            {
+                "name": fn["name"],
+                "kind": "func",
+                "owner_class": fn.get("owner_class"),
+                "start_line": fn["line"],
+                "end_line": fn["end_line"],
+                "signature": fn["signature"],
+            }
+        )
+    for sg in entry.get("signals", []):
+        end_ln = _gd_symbol_end_line(stripped_lines, sg["line"], "signal", tq_cont) if stripped_lines is not None else sg["line"]
+        cands.append(
+            {
+                "name": sg["name"],
+                "kind": "signal",
+                "owner_class": sg.get("owner_class"),
+                "start_line": sg["line"],
+                "end_line": end_ln,
+                "signature": sg["signature"],
+            }
+        )
+    for en in entry.get("enums", []):
+        end_ln = _gd_symbol_end_line(stripped_lines, en["line"], "enum", tq_cont) if stripped_lines is not None else en["line"]
+        cands.append(
+            {
+                "name": en["name"],
+                "kind": "enum",
+                "owner_class": en.get("owner_class"),
+                "start_line": en["line"],
+                "end_line": end_ln,
+                "signature": f"enum {en['name']}",
+            }
+        )
+    for co in entry.get("consts", []):
+        end_ln = _gd_symbol_end_line(stripped_lines, co["line"], "const", tq_cont) if stripped_lines is not None else co["line"]
+        cands.append(
+            {
+                "name": co["name"],
+                "kind": "const",
+                "owner_class": co.get("owner_class"),
+                "start_line": co["line"],
+                "end_line": end_ln,
+                "signature": f"const {co['name']}",
+            }
+        )
+    for v in entry.get("vars", []):
+        end_ln = _gd_symbol_end_line(stripped_lines, v["line"], "var", tq_cont) if stripped_lines is not None else v["line"]
+        pfx = "@export var " if v.get("exported") else "var "
+        cands.append(
+            {
+                "name": v["name"],
+                "kind": "var",
+                "owner_class": v.get("owner_class"),
+                "start_line": v["line"],
+                "end_line": end_ln,
+                "signature": f"{pfx}{v['name']}",
+            }
+        )
+    cands.sort(key=lambda c: (c["start_line"], c["name"]))
+    return cands
+
+
+def query_slice(
+    root: Path,
+    raw_file: str,
+    symbol: str,
+    *,
+    kind: str = "all",
+    context: int = 0,
+    max_lines: int = SLICE_DEFAULT_MAX_LINES,
+    match_index: int | None = None,
+    use_cache: bool = True,
+    rebuild: bool = False,
+) -> dict[str, Any]:
+    """Return exact line-numbered source slice(s) of a symbol in a `.gd` or C++ file."""
+    rel = normalize_rel_path(raw_file, root)
+    entry, meta = load_single_entry(root, rel, use_cache=use_cache, rebuild=rebuild)
+    if entry is None:
+        return {"ok": False, "error": f"File not found: {rel}", "file": rel, "symbol": symbol, "matches": []}
+
+    abs_path = root / rel
+    try:
+        raw_text = _normalize_newlines(abs_path.read_text(encoding="utf-8", errors="replace"))
+    except OSError as exc:
+        return {"ok": False, "error": f"Failed to read {rel}: {exc}", "file": rel, "symbol": symbol, "matches": []}
+
+    raw_lines = raw_text.split("\n")
+    if len(raw_lines) > 1 and raw_lines[-1] == "":
+        raw_lines.pop()
+    total_file_lines = len(raw_lines)
+
+    cpp = entry.get("language") == "cpp" or is_cpp_path(rel)
+    stripped_lines: list[str] | None = None
+    gd_tq_cont: set[int] | None = None
+    if not cpp:
+        gd_stripped, gd_tq_cont = strip_strings_and_comments(raw_text)
+        stripped_lines = gd_stripped.split("\n")
+        if len(stripped_lines) > 1 and stripped_lines[-1] == "":
+            stripped_lines.pop()
+
+    all_cands = _collect_slice_candidates(entry, stripped_lines, gd_tq_cont)
+    kind_cands = [c for c in all_cands if _kind_matches(c["kind"], kind)]
+
+    sep = "::" if cpp else "."
+    is_qualified = "::" in symbol or "." in symbol
+    q_parts = _split_symbol_parts(symbol)
+    q_parts_lower = [p.lower() for p in q_parts]
+    sym_lower = symbol.strip().lower()
+
+    def _cand_parts(c: dict[str, Any]) -> list[str]:
+        parts: list[str] = []
+        if c.get("owner_class"):
+            parts.extend(_split_symbol_parts(c["owner_class"]))
+        parts.append(c["name"])
+        return parts
+
+    matched: list[dict[str, Any]] = []
+    if is_qualified and q_parts:
+        exact_full = [c for c in kind_cands if _cand_parts(c) == q_parts]
+        exact_suffix = [
+            c for c in kind_cands if len(_cand_parts(c)) >= len(q_parts) and _cand_parts(c)[-len(q_parts) :] == q_parts
+        ]
+        if exact_full:
+            matched = exact_full
+        elif exact_suffix:
+            matched = exact_suffix
+        else:
+            matched = [
+                c
+                for c in kind_cands
+                if len(_cand_parts(c)) >= len(q_parts)
+                and [p.lower() for p in _cand_parts(c)[-len(q_parts) :]] == q_parts_lower
+            ]
+    else:
+        exact_bare = [c for c in kind_cands if c["name"] == symbol]
+        if exact_bare:
+            matched = exact_bare
+        else:
+            matched = [c for c in kind_cands if c["name"].lower() == sym_lower]
+
+    if not matched:
+        pool = kind_cands if kind_cands else all_cands
+        cand_labels: list[str] = []
+        seen_lbl: set[str] = set()
+        for c in pool:
+            lbl = f"{c['owner_class']}{sep}{c['name']}" if c.get("owner_class") else c["name"]
+            if lbl not in seen_lbl:
+                seen_lbl.add(lbl)
+                cand_labels.append(lbl)
+        sub_hits = [lbl for lbl in cand_labels if sym_lower in lbl.lower()][:10]
+        if not sub_hits:
+            bare_map: dict[str, str] = {}
+            for c in pool:
+                lbl = f"{c['owner_class']}{sep}{c['name']}" if c.get("owner_class") else c["name"]
+                bare_map.setdefault(c["name"], lbl)
+            close = difflib.get_close_matches(symbol, list(bare_map.keys()), n=8, cutoff=0.5)
+            sub_hits = [bare_map[k] for k in close]
+        kind_note = f" (kind={kind})" if kind != "all" else ""
+        return {
+            "ok": False,
+            "error": f"Symbol '{symbol}' not found in {rel}{kind_note}",
+            "file": rel,
+            "symbol": symbol,
+            "kind": kind,
+            "candidates": sub_hits,
+            "matches": [],
+            "meta": meta,
+        }
+
+    total_matches = len(matched)
+    matches_truncated = False
+
+    if match_index is not None:
+        if match_index < 1 or match_index > total_matches:
+            avail = [
+                f"[{i + 1}] {c['kind']} {(c['owner_class'] + sep) if c.get('owner_class') else ''}{c['name']} (L{c['start_line']}-L{c['end_line']})"
+                for i, c in enumerate(matched)
+            ]
+            return {
+                "ok": False,
+                "error": f"--index {match_index} out of range (1..{total_matches}) for '{symbol}' in {rel}",
+                "file": rel,
+                "symbol": symbol,
+                "kind": kind,
+                "candidates": avail,
+                "matches": [],
+                "meta": meta,
+            }
+        selected = [matched[match_index - 1]]
+    elif total_matches > SLICE_MAX_MATCHES:
+        selected = matched[:SLICE_MAX_MATCHES]
+        matches_truncated = True
+    else:
+        selected = matched
+
+    ctx = max(0, int(context))
+    cap = max(0, int(max_lines))
+
+    out_matches: list[dict[str, Any]] = []
+    for c in selected:
+        sym_start = max(1, min(total_file_lines, int(c["start_line"])))
+        sym_end = max(sym_start, min(total_file_lines, int(c["end_line"])))
+        slice_start = max(1, sym_start - ctx)
+        slice_end = min(total_file_lines, sym_end + ctx)
+
+        full_slice = raw_lines[slice_start - 1 : slice_end]
+        if cap > 0 and len(full_slice) > cap:
+            emitted = full_slice[:cap]
+            truncated = True
+            omitted = len(full_slice) - cap
+        else:
+            emitted = full_slice
+            truncated = False
+            omitted = 0
+
+        numbered_text = "\n".join(f"L{slice_start + i}: {ln}" for i, ln in enumerate(emitted))
+        out_matches.append(
+            {
+                "name": c["name"],
+                "kind": c["kind"],
+                "owner_class": c.get("owner_class"),
+                "start_line": slice_start,
+                "end_line": slice_end,
+                "symbol_start_line": sym_start,
+                "symbol_end_line": sym_end,
+                "signature": c["signature"],
+                "line_count": len(emitted),
+                "text": numbered_text,
+                "truncated": truncated,
+                "omitted_lines": omitted,
+            }
+        )
+
+    return {
+        "ok": True,
+        "file": rel,
+        "symbol": symbol,
+        "kind": kind,
+        "context": ctx,
+        "max_lines": cap,
+        "count": len(out_matches),
+        "total_matches": total_matches,
+        "matches_truncated": matches_truncated,
+        "matches": out_matches,
+        "meta": meta,
+    }
+
+
 def query_def(
     index: dict[str, Any],
     symbol: str,
@@ -1345,11 +2824,28 @@ def query_def(
     scope: str = "all",
     exact: bool = False,
 ) -> dict[str, Any]:
-    """Find every declaration matching `symbol` across indexed `.gd` files."""
+    """Find every declaration matching `symbol` across indexed `.gd` and native C++ files."""
     sym_lower = symbol.lower()
-    scope_order = {"src": 0, "tools": 1, "tests": 2, "other": 3}
+    is_qualified = "::" in symbol or "." in symbol
+    q_parts = _split_symbol_parts(symbol) if is_qualified else []
+    q_parts_lower = [p.lower() for p in q_parts]
+    scope_order = {"src": 0, "native": 1, "tools": 2, "tests": 3, "other": 4}
 
-    def _match_rank(name: str) -> int | None:
+    def _match_rank(name: str, owner: str | None = None) -> int | None:
+        if is_qualified and q_parts:
+            c_parts = (_split_symbol_parts(owner) if owner else []) + [name]
+            if len(c_parts) >= len(q_parts):
+                if c_parts[-len(q_parts) :] == q_parts:
+                    return 0
+                if not exact and [p.lower() for p in c_parts[-len(q_parts) :]] == q_parts_lower:
+                    return 1
+            if exact:
+                return None
+            full_str = ("::".join(c_parts)).lower()
+            q_joined = "::".join(q_parts_lower)
+            if q_joined in full_str:
+                return 3
+            return None
         if exact:
             return 0 if name == symbol else None
         if name == symbol:
@@ -1365,158 +2861,270 @@ def query_def(
 
     matches: list[tuple[tuple[int, int, str, int], dict[str, Any]]] = []
 
-    for rel, entry in index["gd_files"].items():
-        file_scope = entry.get("scope", classify_scope(rel))
-        if scope != "all" and file_scope != scope:
-            continue
+    if scope != "native":
+        for rel, entry in index["gd_files"].items():
+            file_scope = entry.get("scope", classify_scope(rel))
+            if scope != "all" and file_scope != scope:
+                continue
 
-        s_ord = scope_order.get(file_scope, 3)
+            s_ord = scope_order.get(file_scope, 4)
 
-        if kind in ("all", "class"):
-            cn = entry.get("class_name")
-            if cn:
-                rank = _match_rank(cn)
-                if rank is not None:
-                    ext = f" extends {entry['extends']}" if entry.get("extends") else ""
-                    line = entry.get("class_name_line") or 1
-                    end_line = entry.get("line_count") or line
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, line),
-                            {
-                                "kind": "class",
-                                "name": cn,
-                                "owner_class": None,
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": line,
-                                "end_line": end_line,
-                                "signature": f"class_name {cn}{ext}",
-                            },
+            if kind in ("all", "class"):
+                cn = entry.get("class_name")
+                if cn:
+                    rank = _match_rank(cn, None)
+                    if rank is not None:
+                        ext = f" extends {entry['extends']}" if entry.get("extends") else ""
+                        line = entry.get("class_name_line") or 1
+                        end_line = entry.get("line_count") or line
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, line),
+                                {
+                                    "kind": "class",
+                                    "name": cn,
+                                    "owner_class": None,
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": line,
+                                    "end_line": end_line,
+                                    "signature": f"class_name {cn}{ext}",
+                                },
+                            )
                         )
-                    )
-            for ic in entry.get("inner_classes", []):
-                rank = _match_rank(ic["name"])
-                if rank is not None:
-                    ext = f" extends {ic['extends']}" if ic.get("extends") else ""
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, ic["start_line"]),
-                            {
-                                "kind": "class",
-                                "name": ic["name"],
-                                "owner_class": entry.get("class_name"),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": ic["start_line"],
-                                "end_line": ic["end_line"],
-                                "signature": f"class {ic['name']}{ext}",
-                            },
+                for ic in entry.get("inner_classes", []):
+                    rank = _match_rank(ic["name"], entry.get("class_name"))
+                    if rank is not None:
+                        ext = f" extends {ic['extends']}" if ic.get("extends") else ""
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, ic["start_line"]),
+                                {
+                                    "kind": "class",
+                                    "name": ic["name"],
+                                    "owner_class": entry.get("class_name"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": ic["start_line"],
+                                    "end_line": ic["end_line"],
+                                    "signature": f"class {ic['name']}{ext}",
+                                },
+                            )
                         )
-                    )
 
-        if kind in ("all", "func"):
-            for fn in entry.get("functions", []):
-                rank = _match_rank(fn["name"])
-                if rank is not None:
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, fn["line"]),
-                            {
-                                "kind": "func",
-                                "name": fn["name"],
-                                "owner_class": fn.get("owner_class"),
-                                "is_static": fn.get("is_static", False),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": fn["line"],
-                                "end_line": fn["end_line"],
-                                "signature": fn["signature"],
-                            },
+            if kind in ("all", "func"):
+                for fn in entry.get("functions", []):
+                    rank = _match_rank(fn["name"], fn.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, fn["line"]),
+                                {
+                                    "kind": "func",
+                                    "name": fn["name"],
+                                    "owner_class": fn.get("owner_class"),
+                                    "is_static": fn.get("is_static", False),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": fn["line"],
+                                    "end_line": fn["end_line"],
+                                    "signature": fn["signature"],
+                                },
+                            )
                         )
-                    )
 
-        if kind in ("all", "signal"):
-            for sg in entry.get("signals", []):
-                rank = _match_rank(sg["name"])
-                if rank is not None:
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, sg["line"]),
-                            {
-                                "kind": "signal",
-                                "name": sg["name"],
-                                "owner_class": sg.get("owner_class"),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": sg["line"],
-                                "end_line": sg["line"],
-                                "signature": sg["signature"],
-                            },
+            if kind in ("all", "signal"):
+                for sg in entry.get("signals", []):
+                    rank = _match_rank(sg["name"], sg.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, sg["line"]),
+                                {
+                                    "kind": "signal",
+                                    "name": sg["name"],
+                                    "owner_class": sg.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": sg["line"],
+                                    "end_line": sg["line"],
+                                    "signature": sg["signature"],
+                                },
+                            )
                         )
-                    )
 
-        if kind in ("all", "const"):
-            for c in entry.get("consts", []):
-                rank = _match_rank(c["name"])
-                if rank is not None:
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, c["line"]),
-                            {
-                                "kind": "const",
-                                "name": c["name"],
-                                "owner_class": c.get("owner_class"),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": c["line"],
-                                "end_line": c["line"],
-                                "signature": f"const {c['name']}",
-                            },
+            if kind in ("all", "const"):
+                for c in entry.get("consts", []):
+                    rank = _match_rank(c["name"], c.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, c["line"]),
+                                {
+                                    "kind": "const",
+                                    "name": c["name"],
+                                    "owner_class": c.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": c["line"],
+                                    "end_line": c["line"],
+                                    "signature": f"const {c['name']}",
+                                },
+                            )
                         )
-                    )
 
-        if kind in ("all", "enum"):
-            for e in entry.get("enums", []):
-                rank = _match_rank(e["name"])
-                if rank is not None:
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, e["line"]),
-                            {
-                                "kind": "enum",
-                                "name": e["name"],
-                                "owner_class": e.get("owner_class"),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": e["line"],
-                                "end_line": e["line"],
-                                "signature": f"enum {e['name']}",
-                            },
+            if kind in ("all", "enum"):
+                for e in entry.get("enums", []):
+                    rank = _match_rank(e["name"], e.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, e["line"]),
+                                {
+                                    "kind": "enum",
+                                    "name": e["name"],
+                                    "owner_class": e.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": e["line"],
+                                    "end_line": e["line"],
+                                    "signature": f"enum {e['name']}",
+                                },
+                            )
                         )
-                    )
 
-        if kind in ("all", "var"):
-            for v in entry.get("vars", []):
-                rank = _match_rank(v["name"])
-                if rank is not None:
-                    prefix = "@export var " if v.get("exported") else "var "
-                    matches.append(
-                        (
-                            (rank, s_ord, rel, v["line"]),
-                            {
-                                "kind": "var",
-                                "name": v["name"],
-                                "owner_class": v.get("owner_class"),
-                                "exported": v.get("exported", False),
-                                "file": rel,
-                                "scope": file_scope,
-                                "line": v["line"],
-                                "end_line": v["line"],
-                                "signature": f"{prefix}{v['name']}",
-                            },
+            if kind in ("all", "var"):
+                for v in entry.get("vars", []):
+                    rank = _match_rank(v["name"], v.get("owner_class"))
+                    if rank is not None:
+                        prefix = "@export var " if v.get("exported") else "var "
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, v["line"]),
+                                {
+                                    "kind": "var",
+                                    "name": v["name"],
+                                    "owner_class": v.get("owner_class"),
+                                    "exported": v.get("exported", False),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": v["line"],
+                                    "end_line": v["line"],
+                                    "signature": f"{prefix}{v['name']}",
+                                },
+                            )
                         )
-                    )
+
+    if scope in ("all", "native"):
+        for rel, entry in index.get("cpp_files", {}).items():
+            file_scope = entry.get("scope", classify_scope(rel))
+            if scope != "all" and file_scope != scope:
+                continue
+            s_ord = scope_order.get(file_scope, 4)
+
+            if kind in ("all", "class", "struct"):
+                for cls in entry.get("classes", []):
+                    ckind = cls.get("kind", "class")
+                    if not _kind_matches(ckind, kind):
+                        continue
+                    rank = _match_rank(cls["name"], cls.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, cls["start_line"]),
+                                {
+                                    "kind": ckind,
+                                    "name": cls["name"],
+                                    "owner_class": cls.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": cls["start_line"],
+                                    "end_line": cls["end_line"],
+                                    "signature": cls["signature"],
+                                },
+                            )
+                        )
+
+            if kind == "all":
+                for ns in entry.get("namespaces", []):
+                    rank = _match_rank(ns["name"], ns.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, ns["start_line"]),
+                                {
+                                    "kind": "namespace",
+                                    "name": ns["name"],
+                                    "owner_class": ns.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": ns["start_line"],
+                                    "end_line": ns["end_line"],
+                                    "signature": ns["signature"],
+                                },
+                            )
+                        )
+
+            if kind in ("all", "func"):
+                for fn in entry.get("functions", []):
+                    rank = _match_rank(fn["name"], fn.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, fn["line"]),
+                                {
+                                    "kind": "func",
+                                    "name": fn["name"],
+                                    "owner_class": fn.get("owner_class"),
+                                    "is_static": fn.get("is_static", False),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": fn["line"],
+                                    "end_line": fn["end_line"],
+                                    "signature": fn["signature"],
+                                },
+                            )
+                        )
+
+            if kind in ("all", "enum"):
+                for e in entry.get("enums", []):
+                    rank = _match_rank(e["name"], e.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, e["line"]),
+                                {
+                                    "kind": "enum",
+                                    "name": e["name"],
+                                    "owner_class": e.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": e["line"],
+                                    "end_line": e["end_line"],
+                                    "signature": e.get("signature", f"enum {e['name']}"),
+                                },
+                            )
+                        )
+
+            if kind in ("all", "const"):
+                for c in entry.get("consts", []):
+                    rank = _match_rank(c["name"], c.get("owner_class"))
+                    if rank is not None:
+                        matches.append(
+                            (
+                                (rank, s_ord, rel, c["line"]),
+                                {
+                                    "kind": "const",
+                                    "name": c["name"],
+                                    "owner_class": c.get("owner_class"),
+                                    "file": rel,
+                                    "scope": file_scope,
+                                    "line": c["line"],
+                                    "end_line": c["end_line"],
+                                    "signature": c.get("signature", f"const {c['name']}"),
+                                },
+                            )
+                        )
 
     matches.sort(key=lambda pair: pair[0])
     results = [item for _, item in matches]
@@ -1539,22 +3147,27 @@ def query_refs(
     scope: str = "all",
     limit: int = 0,
 ) -> dict[str, Any]:
-    """Lexical token scan for `symbol` ignoring comments & string literals, with enclosing function."""
+    """Lexical token scan for `symbol` across `.gd` and C++ files ignoring comments & strings."""
     sym_bytes = symbol.encode("utf-8")
     tok_re = re.compile(rf"\b{re.escape(symbol)}\b")
-    scope_order = {"src": 0, "tools": 1, "tests": 2, "other": 3}
+    scope_order = {"src": 0, "native": 1, "tools": 2, "tests": 3, "other": 4}
 
-    candidates = [
-        (rel, entry)
-        for rel, entry in index["gd_files"].items()
-        if scope == "all" or entry.get("scope", classify_scope(rel)) == scope
-    ]
-    candidates.sort(key=lambda item: (scope_order.get(item[1].get("scope", "other"), 3), item[0]))
+    candidates: list[tuple[str, dict[str, Any], bool]] = []
+    if scope != "native":
+        for rel, entry in index["gd_files"].items():
+            if scope == "all" or entry.get("scope", classify_scope(rel)) == scope:
+                candidates.append((rel, entry, False))
+    if scope in ("all", "native"):
+        for rel, entry in index.get("cpp_files", {}).items():
+            if scope == "all" or entry.get("scope", classify_scope(rel)) == scope:
+                candidates.append((rel, entry, True))
+
+    candidates.sort(key=lambda item: (scope_order.get(item[1].get("scope", "other"), 4), item[0]))
 
     all_hits: list[dict[str, Any]] = []
     files_matched = 0
 
-    for rel, entry in candidates:
+    for rel, entry, is_cpp in candidates:
         abs_path = root / rel
         try:
             raw_bytes = abs_path.read_bytes()
@@ -1564,7 +3177,10 @@ def query_refs(
             continue
 
         text = _normalize_newlines(raw_bytes.decode("utf-8", errors="replace"))
-        stripped_text, _ = strip_strings_and_comments(text)
+        if is_cpp:
+            stripped_text = strip_cpp_strings_and_comments(text)
+        else:
+            stripped_text, _ = strip_strings_and_comments(text)
         raw_lines = text.split("\n")
         stripped_lines = stripped_text.split("\n")
 
@@ -1572,17 +3188,32 @@ def query_refs(
         func_starts = [fn["line"] for fn in functions]
         top_cn = entry.get("class_name")
 
-        # Build set of declaration lines for `symbol` in this file so callers can tell defs vs refs
         def_lines: set[int] = set()
-        if top_cn == symbol and entry.get("class_name_line"):
-            def_lines.add(entry["class_name_line"])
-        for ic in entry.get("inner_classes", []):
-            if ic["name"] == symbol:
-                def_lines.add(ic["start_line"])
-        for coll_key in ("functions", "signals", "consts", "enums", "vars"):
-            for item in entry.get(coll_key, []):
-                if item["name"] == symbol:
-                    def_lines.add(item["line"])
+        if is_cpp:
+            for cls in entry.get("classes", []):
+                if cls["name"] == symbol:
+                    def_lines.add(cls["start_line"])
+                    if cls.get("name_line"):
+                        def_lines.add(cls["name_line"])
+            for ns in entry.get("namespaces", []):
+                if ns["name"] == symbol:
+                    def_lines.add(ns["start_line"])
+            for coll_key in ("functions", "consts", "enums"):
+                for item in entry.get(coll_key, []):
+                    if item["name"] == symbol:
+                        def_lines.add(item["line"])
+                        if item.get("name_line"):
+                            def_lines.add(item["name_line"])
+        else:
+            if top_cn == symbol and entry.get("class_name_line"):
+                def_lines.add(entry["class_name_line"])
+            for ic in entry.get("inner_classes", []):
+                if ic["name"] == symbol:
+                    def_lines.add(ic["start_line"])
+            for coll_key in ("functions", "signals", "consts", "enums", "vars"):
+                for item in entry.get(coll_key, []):
+                    if item["name"] == symbol:
+                        def_lines.add(item["line"])
 
         file_hit = False
         for idx, sline in enumerate(stripped_lines):
@@ -1592,7 +3223,11 @@ def query_refs(
                 continue
             lineno = idx + 1
             file_hit = True
-            enclosing = _find_enclosing_func(functions, func_starts, lineno, top_cn)
+            enclosing = (
+                _find_enclosing_cpp_func(functions, func_starts, lineno)
+                if is_cpp
+                else _find_enclosing_func(functions, func_starts, lineno, top_cn)
+            )
             all_hits.append(
                 {
                     "file": rel,
@@ -1706,16 +3341,22 @@ def query_deps(
     reverse: bool = False,
     depth: int = 1,
 ) -> dict[str, Any]:
-    """Query outgoing (`deps`) or incoming (`rdeps`) dependencies for a `.gd` or `.tscn` file."""
+    """Query outgoing (`deps`) or incoming (`rdeps`) dependencies for a `.gd`, `.tscn`, or C++ file."""
     rel = normalize_rel_path(raw_file, root)
-    if rel not in index["gd_files"] and rel not in index["tscn_files"]:
+    cpp_files = index.get("cpp_files", {})
+    if rel not in index["gd_files"] and rel not in index["tscn_files"] and rel not in cpp_files:
         return {"ok": False, "error": f"File not in index: {rel}", "file": rel}
 
     outgoing, incoming = build_dependency_graph(index)
     adj = incoming if reverse else outgoing
     nodes = traverse_graph(adj, [rel], depth)
     for item in nodes:
-        item["type"] = "tscn" if item["file"].endswith(".tscn") else "gd"
+        if item["file"].endswith(".tscn"):
+            item["type"] = "tscn"
+        elif is_cpp_path(item["file"]):
+            item["type"] = "cpp"
+        else:
+            item["type"] = "gd"
         item["scope"] = classify_scope(item["file"])
 
     return {
@@ -1795,7 +3436,8 @@ def query_affected(
 
     gd_files = index["gd_files"]
     tscn_files = index["tscn_files"]
-    indexed_changed = [p for p in changed if p in gd_files or p in tscn_files]
+    cpp_files = index.get("cpp_files", {})
+    indexed_changed = [p for p in changed if p in gd_files or p in tscn_files or p in cpp_files]
 
     _, incoming = build_dependency_graph(index)
     rdep_nodes = traverse_graph(incoming, indexed_changed, depth)
@@ -1834,11 +3476,15 @@ def query_affected(
     affected_scenes: list[dict[str, Any]] = []
     affected_tests: list[dict[str, Any]] = []
     affected_test_helpers: list[dict[str, Any]] = []
+    affected_native: list[dict[str, Any]] = []
 
     for item in sorted(affected_map.values(), key=lambda r: (r["depth"], r["file"])):
         rel = item["file"]
         if rel.endswith(".tscn"):
             affected_scenes.append(item)
+            continue
+        if rel in cpp_files or is_cpp_path(rel) or classify_scope(rel) == "native":
+            affected_native.append(item)
             continue
         sc = classify_scope(rel)
         if sc == "src":
@@ -1865,12 +3511,14 @@ def query_affected(
             "affected_scenes": len(affected_scenes),
             "affected_tests": len(affected_tests),
             "affected_test_helpers": len(affected_test_helpers),
+            "affected_native": len(affected_native),
         },
         "affected_src": affected_src,
         "affected_tools": affected_tools,
         "affected_scenes": affected_scenes,
         "affected_tests": affected_tests,
         "affected_test_helpers": affected_test_helpers,
+        "affected_native": affected_native,
     }
 
 
@@ -1878,6 +3526,7 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
     """Compute summary counts and cache diagnostics for the index."""
     gd_files = index["gd_files"]
     tscn_files = index["tscn_files"]
+    cpp_files = index.get("cpp_files", {})
 
     scope_counts = {"src": 0, "tests": 0, "tools": 0, "other": 0}
     total_lines = 0
@@ -1906,6 +3555,27 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
         preloads += len(entry.get("preloads", []))
         signal_sites += len(entry.get("signal_sites", []))
 
+    total_cpp_lines = 0
+    cpp_classes = 0
+    cpp_structs = 0
+    cpp_namespaces = 0
+    cpp_functions = 0
+    cpp_enums = 0
+    cpp_consts = 0
+    cpp_includes = 0
+    for entry in cpp_files.values():
+        total_cpp_lines += entry.get("line_count", 0)
+        for c in entry.get("classes", []):
+            if c.get("kind") == "class":
+                cpp_classes += 1
+            else:
+                cpp_structs += 1
+        cpp_namespaces += len(entry.get("namespaces", []))
+        cpp_functions += len(entry.get("functions", []))
+        cpp_enums += len(entry.get("enums", []))
+        cpp_consts += len(entry.get("consts", []))
+        cpp_includes += len(entry.get("includes", []))
+
     cache_path = root / CACHE_REL_PATH
     cache_size_kb = round(cache_path.stat().st_size / 1024.0, 1) if cache_path.is_file() else 0.0
 
@@ -1920,8 +3590,10 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
         "incremental": {
             "parsed_gd": meta["parsed_gd"],
             "parsed_tscn": meta["parsed_tscn"],
+            "parsed_cpp": meta.get("parsed_cpp", 0),
             "pruned_gd": meta["pruned_gd"],
             "pruned_tscn": meta["pruned_tscn"],
+            "pruned_cpp": meta.get("pruned_cpp", 0),
         },
         "files": {
             "gd_total": len(gd_files),
@@ -1930,6 +3602,8 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
             "gd_tools": scope_counts["tools"],
             "tscn_total": len(tscn_files),
             "total_gd_lines": total_lines,
+            "cpp_total": len(cpp_files),
+            "total_cpp_lines": total_cpp_lines,
         },
         "symbols": {
             "class_names": class_names,
@@ -1942,6 +3616,15 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
             "preloads": preloads,
             "signal_sites": signal_sites,
         },
+        "cpp_symbols": {
+            "classes": cpp_classes,
+            "structs": cpp_structs,
+            "namespaces": cpp_namespaces,
+            "functions": cpp_functions,
+            "enums": cpp_enums,
+            "consts": cpp_consts,
+            "includes": cpp_includes,
+        },
     }
 
 
@@ -1953,6 +3636,53 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
 def _format_outline_text(res: dict[str, Any]) -> str:
     if not res["ok"]:
         return f"ERROR: {res['error']}"
+    if res.get("language") == "cpp":
+        c = res["total_counts"] if res["funcs_only"] else res["counts"]
+        lines = [
+            f"{res['file']}  (C++)",
+            (
+                f"Lines: {res['line_count']} | funcs: {c['functions']} | classes: {c['classes']} | "
+                f"structs: {c['structs']} | namespaces: {c['namespaces']} | enums: {c['enums']} | "
+                f"consts: {c['consts']} | includes: {c['includes']}"
+            ),
+        ]
+        if not res["funcs_only"]:
+            if res.get("includes"):
+                lines.append(f"\nINCLUDES ({len(res['includes'])}):")
+                for inc in res["includes"]:
+                    lines.append(f'  #include "{inc}"')
+            if res.get("namespaces"):
+                lines.append(f"\nNAMESPACES ({len(res['namespaces'])}):")
+                for ns in res["namespaces"]:
+                    owner_tag = f"[{ns['owner_class']}] " if ns.get("owner_class") else ""
+                    rng = f"L{ns['start_line']}-L{ns['end_line']}"
+                    lines.append(f"  {rng:<14} {owner_tag}{ns['signature']}")
+            if res.get("classes"):
+                lines.append(f"\nCLASSES / STRUCTS ({len(res['classes'])}):")
+                for cls in res["classes"]:
+                    owner_tag = f"[{cls['owner_class']}] " if cls.get("owner_class") else ""
+                    rng = f"L{cls['start_line']}-L{cls['end_line']}"
+                    lines.append(f"  {rng:<14} {owner_tag}{cls['signature']}")
+            if res.get("enums"):
+                lines.append(f"\nENUMS ({len(res['enums'])}):")
+                for e in res["enums"]:
+                    owner_tag = f"[{e['owner_class']}] " if e.get("owner_class") else ""
+                    rng = f"L{e['line']}-L{e['end_line']}"
+                    lines.append(f"  {rng:<14} {owner_tag}{e['signature']}")
+            if res.get("consts"):
+                lines.append(f"\nCONSTS ({len(res['consts'])}):")
+                for co in res["consts"]:
+                    owner_tag = f"[{co['owner_class']}] " if co.get("owner_class") else ""
+                    rng = f"L{co['line']}" if co["line"] == co["end_line"] else f"L{co['line']}-L{co['end_line']}"
+                    lines.append(f"  {rng:<14} {owner_tag}{co['signature']}")
+
+        lines.append(f"\nFUNCTIONS ({len(res['functions'])}):")
+        for fn in res["functions"]:
+            owner_tag = f"[{fn['owner_class']}] " if fn.get("owner_class") else ""
+            rng = f"L{fn['line']}-L{fn['end_line']}"
+            lines.append(f"  {rng:<14} {owner_tag}{fn['signature']}")
+        return "\n".join(lines)
+
     header_parts: list[str] = []
     if res.get("class_name"):
         header_parts.append(f"class_name {res['class_name']}")
@@ -2006,6 +3736,37 @@ def _format_outline_text(res: dict[str, Any]) -> str:
         lines.append(f"  {rng:<14} {owner_tag}{fn['signature']}")
 
     return "\n".join(lines)
+
+
+def _format_slice_text(res: dict[str, Any]) -> str:
+    if not res["ok"]:
+        lines = [f"ERROR: {res['error']}"]
+        cands = res.get("candidates") or []
+        if cands:
+            lines.append("Candidates:")
+            for c in cands:
+                lines.append(f"  {c}")
+        return "\n".join(lines)
+
+    out: list[str] = []
+    total = res.get("total_matches", len(res["matches"]))
+    for i, m in enumerate(res["matches"], 1):
+        owner = f"[{m['owner_class']}] " if m.get("owner_class") else ""
+        idx_tag = f" ({i}/{total})" if total > 1 else ""
+        out.append(
+            f"=== {res['file']}:L{m['start_line']}-L{m['end_line']} [{m['kind']}]{idx_tag} {owner}{m['signature']} ==="
+        )
+        out.append(m["text"])
+        if m.get("truncated"):
+            emitted_count = m.get("line_count", len(m["text"].splitlines()) if m["text"] else 0)
+            out.append(
+                f"... (truncated to {emitted_count} lines; {m['omitted_lines']} more lines through L{m['end_line']} — pass --max-lines 0 for full body)"
+            )
+    if res.get("matches_truncated"):
+        out.append(
+            f"\n(Showing first {len(res['matches'])} of {total} matches — qualify the name or pass --index 1..{total})"
+        )
+    return "\n".join(out)
 
 
 def _format_def_text(res: dict[str, Any]) -> str:
@@ -2081,7 +3842,8 @@ def _format_affected_text(res: dict[str, Any]) -> str:
     c = res["counts"]
     lines = [
         f"Affected analysis (changed={c['changed']}, src={c['affected_src']}, "
-        f"tools={c['affected_tools']}, scenes={c['affected_scenes']}, tests={c['affected_tests']}):"
+        f"native={c.get('affected_native', 0)}, tools={c['affected_tools']}, "
+        f"scenes={c['affected_scenes']}, tests={c['affected_tests']}):"
     ]
     if res["changed_files"]:
         lines.append("\nCHANGED FILES:")
@@ -2090,6 +3852,10 @@ def _format_affected_text(res: dict[str, Any]) -> str:
     if res["affected_src"]:
         lines.append(f"\nAFFECTED SRC ({len(res['affected_src'])}):")
         for item in res["affected_src"]:
+            lines.append(f"  [d{item['depth']}] {item['file']}  ({', '.join(item['reasons'])})")
+    if res.get("affected_native"):
+        lines.append(f"\nAFFECTED NATIVE ({len(res['affected_native'])}):")
+        for item in res["affected_native"]:
             lines.append(f"  [d{item['depth']}] {item['file']}  ({', '.join(item['reasons'])})")
     if res["affected_tools"]:
         lines.append(f"\nAFFECTED TOOLS ({len(res['affected_tools'])}):")
@@ -2114,21 +3880,35 @@ def _format_affected_text(res: dict[str, Any]) -> str:
 def _format_stats_text(res: dict[str, Any]) -> str:
     f = res["files"]
     s = res["symbols"]
+    cs = res.get("cpp_symbols", {})
     inc = res["incremental"]
-    return "\n".join(
-        [
-            f"GD Index Stats ({res['cache_status']}, {res['elapsed_ms']:.1f} ms)",
-            f"  Root:    {res['root']}",
-            f"  Cache:   {res['cache_path']} ({res['cache_size_kb']:.1f} KB, schema v{res['schema_version']})",
-            f"  Updated: parsed_gd={inc['parsed_gd']}, parsed_tscn={inc['parsed_tscn']}, pruned_gd={inc['pruned_gd']}, pruned_tscn={inc['pruned_tscn']}",
-            f"  Files:   {f['gd_total']} .gd (src={f['gd_src']}, tests={f['gd_tests']}, tools={f['gd_tools']}), {f['tscn_total']} .tscn, {f['total_gd_lines']:,} LOC",
-            (
-                f"  Symbols: {s['class_names']} class_names, {s['inner_classes']} inner_classes, "
-                f"{s['functions']} funcs, {s['signals']} signals, {s['consts']} consts, "
-                f"{s['enums']} enums, {s['vars']} vars, {s['preloads']} preloads, {s['signal_sites']} signal_sites"
-            ),
-        ]
-    )
+    lines = [
+        f"GD Index Stats ({res['cache_status']}, {res['elapsed_ms']:.1f} ms)",
+        f"  Root:    {res['root']}",
+        f"  Cache:   {res['cache_path']} ({res['cache_size_kb']:.1f} KB, schema v{res['schema_version']})",
+        (
+            f"  Updated: parsed_gd={inc['parsed_gd']}, parsed_tscn={inc['parsed_tscn']}, "
+            f"parsed_cpp={inc.get('parsed_cpp', 0)}, pruned_gd={inc['pruned_gd']}, "
+            f"pruned_tscn={inc['pruned_tscn']}, pruned_cpp={inc.get('pruned_cpp', 0)}"
+        ),
+        (
+            f"  Files:   {f['gd_total']} .gd (src={f['gd_src']}, tests={f['gd_tests']}, tools={f['gd_tools']}), "
+            f"{f['tscn_total']} .tscn, {f['total_gd_lines']:,} GD LOC | "
+            f"{f.get('cpp_total', 0)} C++ ({f.get('total_cpp_lines', 0):,} LOC)"
+        ),
+        (
+            f"  GD Sym:  {s['class_names']} class_names, {s['inner_classes']} inner_classes, "
+            f"{s['functions']} funcs, {s['signals']} signals, {s['consts']} consts, "
+            f"{s['enums']} enums, {s['vars']} vars, {s['preloads']} preloads, {s['signal_sites']} signal_sites"
+        ),
+    ]
+    if f.get("cpp_total", 0) > 0:
+        lines.append(
+            f"  C++ Sym: {cs.get('classes', 0)} classes, {cs.get('structs', 0)} structs, "
+            f"{cs.get('namespaces', 0)} namespaces, {cs.get('functions', 0)} funcs, "
+            f"{cs.get('enums', 0)} enums, {cs.get('consts', 0)} consts, {cs.get('includes', 0)} includes"
+        )
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -2155,23 +3935,42 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_outline = sub.add_parser("outline", help="Print structured outline with exact line ranges for one .gd file")
-    p_outline.add_argument("file", help="Path to .gd file (repo-relative, res://..., or absolute)")
+    p_outline = sub.add_parser("outline", help="Print structured outline with exact line ranges for one .gd or C++ file")
+    p_outline.add_argument("file", help="Path to .gd or C++ file (repo-relative, res://..., or absolute)")
     p_outline.add_argument("--funcs-only", action="store_true", help="Show functions only")
     p_outline.add_argument("--filter", type=str, default=None, help="Case-insensitive substring filter on symbol names")
     _add_shared_flags(p_outline, is_subparser=True)
 
-    p_def = sub.add_parser("def", help="Find matching symbol declarations across the repo")
+    p_slice = sub.add_parser("slice", help="Print exact line-numbered source body of a symbol in a .gd or C++ file")
+    p_slice.add_argument("file", help="Path to .gd or C++ file (repo-relative, res://..., or absolute)")
+    p_slice.add_argument("symbol", help="Symbol name (bare or qualified: InnerClass.foo / ClassName::method)")
+    p_slice.add_argument(
+        "--kind",
+        choices=("func", "class", "signal", "const", "enum", "var", "struct", "all"),
+        default="all",
+        help="Symbol kind filter (default: all)",
+    )
+    p_slice.add_argument("--context", type=int, default=0, help="Context lines before and after the symbol (default: 0)")
+    p_slice.add_argument(
+        "--max-lines",
+        type=int,
+        default=SLICE_DEFAULT_MAX_LINES,
+        help=f"Maximum lines per match (default: {SLICE_DEFAULT_MAX_LINES}; 0 = unlimited)",
+    )
+    p_slice.add_argument("--index", type=int, default=None, help="1-based match index to select when multiple overloads match")
+    _add_shared_flags(p_slice, is_subparser=True)
+
+    p_def = sub.add_parser("def", help="Find matching symbol declarations across the repo (.gd + native C++)")
     p_def.add_argument("symbol", help="Symbol name or substring")
     p_def.add_argument(
         "--kind",
-        choices=("func", "class", "signal", "const", "enum", "var", "all"),
+        choices=("func", "class", "struct", "signal", "const", "enum", "var", "all"),
         default="all",
         help="Symbol kind filter (default: all)",
     )
     p_def.add_argument(
         "--scope",
-        choices=("src", "tests", "tools", "all"),
+        choices=("src", "tests", "tools", "native", "all"),
         default="all",
         help="Directory scope filter (default: all)",
     )
@@ -2182,7 +3981,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_refs.add_argument("symbol", help="Exact identifier token to search for")
     p_refs.add_argument(
         "--scope",
-        choices=("src", "tests", "tools", "all"),
+        choices=("src", "tests", "tools", "native", "all"),
         default="all",
         help="Directory scope filter (default: all)",
     )
@@ -2193,17 +3992,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_sig.add_argument("target", help="Class name, .gd file path, or signal name")
     _add_shared_flags(p_sig, is_subparser=True)
 
-    p_deps = sub.add_parser("deps", help="Show outgoing dependencies of a .gd or .tscn file")
-    p_deps.add_argument("file", help="Path to .gd or .tscn file")
+    p_deps = sub.add_parser("deps", help="Show outgoing dependencies of a .gd, .tscn, or C++ file")
+    p_deps.add_argument("file", help="Path to .gd, .tscn, or C++ file")
     p_deps.add_argument("--depth", type=int, default=1, help="Traversal depth (default: 1; 0 = unlimited)")
     _add_shared_flags(p_deps, is_subparser=True)
 
-    p_rdeps = sub.add_parser("rdeps", help="Show reverse dependents (.gd and .tscn) of a file")
-    p_rdeps.add_argument("file", help="Path to .gd or .tscn file")
+    p_rdeps = sub.add_parser("rdeps", help="Show reverse dependents (.gd, .tscn, or C++) of a file")
+    p_rdeps.add_argument("file", help="Path to .gd, .tscn, or C++ file")
     p_rdeps.add_argument("--depth", type=int, default=1, help="Traversal depth (default: 1; 0 = unlimited)")
     _add_shared_flags(p_rdeps, is_subparser=True)
 
-    p_aff = sub.add_parser("affected", help="Compute transitively affected .gd files, .tscn scenes, and tests")
+    p_aff = sub.add_parser("affected", help="Compute transitively affected .gd files, .tscn scenes, native C++, and tests")
     p_aff.add_argument("--since", type=str, default=None, help="Git ref to diff against (plus untracked files)")
     p_aff.add_argument("--files", nargs="+", default=None, help="Explicit list of changed files")
     p_aff.add_argument("--depth", type=int, default=0, help="Reverse-dependency traversal depth (default: 0 = unlimited)")
@@ -2217,7 +4016,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def _emit(payload: dict[str, Any], text: str, *, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     else:
         print(text)
 
@@ -2243,6 +4042,21 @@ def main(argv: list[str] | None = None) -> int:
             rebuild=rebuild,
         )
         _emit(res, _format_outline_text(res), as_json=as_json)
+        return 0 if res["ok"] else 1
+
+    if cmd == "slice":
+        res = query_slice(
+            root,
+            args.file,
+            args.symbol,
+            kind=args.kind,
+            context=args.context,
+            max_lines=args.max_lines,
+            match_index=args.index,
+            use_cache=use_cache,
+            rebuild=rebuild,
+        )
+        _emit(res, _format_slice_text(res), as_json=as_json)
         return 0 if res["ok"] else 1
 
     index, meta = load_or_build_index(root, use_cache=use_cache, rebuild=rebuild)

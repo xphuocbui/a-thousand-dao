@@ -24,14 +24,28 @@ Use these tools instead of ad-hoc commands or raw Godot invocations.
 - Hardlinks native DLLs under `bin/`, junctions `.godot/imported` to the main checkout, and writes gitignored `override.cfg` isolating `user://` under `Ten Thousand Daos/worktrees/<slug>` so tests and captures never touch real player saves.
 - Before invoking Godot `--editor` or `--import` in a worktree, export the isolated env via `python -I tools/dev/setup_worktree.py --env`.
 
-## Fast GDScript Symbol & Dependency Index (`tools/qa/gd_index.py`)
-- Zero-RAM static index over `src/**/*.gd` for fast navigation without booting Godot or reading whole monoliths (`docs/gd-index.md`):
-  - `python -I tools/qa/gd_index.py outline <file.gd>` — list classes, signals, consts, vars, and functions with line ranges
-  - `python -I tools/qa/gd_index.py def <symbol>` — locate definitions across `src/`
-  - `python -I tools/qa/gd_index.py refs <symbol>` — find callers and references
-  - `python -I tools/qa/gd_index.py signals <name>` — trace signal declarations, emitters, and connections
-  - `python -I tools/qa/gd_index.py deps <file.gd>` / `rdeps <file.gd>` — inspect direct dependencies and reverse dependents
-  - `python -I tools/qa/gd_index.py affected <file.gd...>` — compute transitively affected scripts and tests
+## Fast GDScript & Native C++ Symbol Index (`tools/qa/gd_index.py`)
+- Zero-RAM static index over `src/**/*.gd`, `tests/**/*.gd`, `tools/**/*.gd`, `.tscn` scenes, and native C++ (`native/{world_core,fight_core,sim_cli}/`, skipping `godot-cpp`) for fast navigation without booting Godot or reading whole monoliths (`docs/gd-index.md`):
+  - `python -I tools/qa/gd_index.py outline <file>` — list classes/structs, signals, consts, vars, and functions with line ranges
+  - `python -I tools/qa/gd_index.py slice <file> <symbol>` — print exact line-numbered body of a bare or qualified symbol (`Inner.fn`, `Cls::method`)
+  - `python -I tools/qa/gd_index.py def <symbol>` / `refs <symbol>` — locate declarations and callers (`--scope src|tests|tools|native|all`)
+  - `python -I tools/qa/gd_index.py signals <name>` — trace signal declarations, emitters, and connections (GDScript)
+  - `python -I tools/qa/gd_index.py deps <file>` / `rdeps <file>` — inspect direct dependencies, reverse dependents, and C++ `#include` graphs
+  - `python -I tools/qa/gd_index.py affected --files <file...>` (or `--since main`) — compute transitively affected scripts, native files, and tests
+
+## Fast Data JSON Query CLI (`tools/qa/data_query.py`)
+- Pure-stdlib CLI for inspecting large `assets/data/*.json` files and `_shard_manifest.json` shard directories without loading multi-MB JSON into context (`docs/data-query.md`):
+  - `python -I tools/qa/data_query.py list` — list JSON files and sharded data directories under `assets/data` sorted by size
+  - `python -I tools/qa/data_query.py summary <target>` / `keys <target>` — inspect schema, counts, ID fields, and list record keys
+  - `python -I tools/qa/data_query.py get <target> <id> [...]` — fetch exact record(s) with optional `--fields` projection
+  - `python -I tools/qa/data_query.py find <target> --where <expr>` — filter records (`--contains`, `--has`, `--text`, `--count-only`, `--full`)
+
+## Fast Markdown Heading & Section Index (`tools/qa/doc_index.py`)
+- Pure-stdlib CLI enforcing `AGENTS.md` Rule #6 on >40 KB GDDs (`design/gdd/*.md`), UX specs (`design/ux/*.md`), and docs (`docs/**/*.md`) (`docs/doc-index.md`):
+  - `python -I tools/qa/doc_index.py toc <file.md>` — indented table of contents with exact `L<start>-L<end>` spans and `~tok` estimates
+  - `python -I tools/qa/doc_index.py section <file.md> <query>` — print the matched section with line numbers (`--shallow`, `--max-lines`)
+  - `python -I tools/qa/doc_index.py search <query>` — search headings across docs (`--scope gdd|ux|docs|design|all`, `--body`)
+  - `python -I tools/qa/doc_index.py stats --top 15` — doc counts, KB/lines/headings, and largest Markdown docs
 
 ## Headless Debug Terminal (`tools/qa/drive_terminal.py` / `src/debug_terminal/terminal_main.gd`)
 - **Recommended worktree-aware Python driver (`tools/qa/drive_terminal.py`):** auto-resolves the Godot 4.7.1 editor console binary, anchors `--path` to the active worktree, runs `--headless --no-header --json --stay-open --no-llm`, and emits a JSON summary (or `--compact` / `--ndjson` and `--log <path.jsonl>`):

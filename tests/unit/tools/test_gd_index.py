@@ -675,6 +675,912 @@ class RealRepoSmokeTest(unittest.TestCase):
         self.assertIn("src/debug_terminal/terminal_app.gd", {x["file"] for x in aff["affected_src"]})
         self.assertGreaterEqual(aff["counts"]["affected_tests"], 2)
 
+    def test_real_repo_native_cpp_parse_slice_and_rdeps(self) -> None:
+        # 1. Fast parse + accurate extraction on 1.06 MB world_sim_core.cpp
+        t0 = time.perf_counter()
+        rc, out, _ = _run_cli(
+            [
+                "outline",
+                "native/world_core/src/world_sim_core.cpp",
+                "--funcs-only",
+                "--no-cache",
+                "--root",
+                str(REPO_ROOT),
+                "--json",
+            ]
+        )
+        dt_world = time.perf_counter() - t0
+        self.assertEqual(rc, 0)
+        w = json.loads(out)
+        self.assertTrue(w["ok"])
+        self.assertEqual(w["language"], "cpp")
+        self.assertGreaterEqual(w["counts"]["functions"], 200)
+        self.assertLess(dt_world, 2.0)
+        fn_names = {f["name"] for f in w["functions"]}
+        self.assertIn("bake", fn_names)
+        self.assertIn("_bind_methods", fn_names)
+
+        # 2. Fast parse + slice on 196 KB fight_engine.hpp
+        t1 = time.perf_counter()
+        rc2, out2, _ = _run_cli(
+            [
+                "outline",
+                "native/fight_core/src/fight_engine.hpp",
+                "--no-cache",
+                "--root",
+                str(REPO_ROOT),
+                "--json",
+            ]
+        )
+        dt_fight = time.perf_counter() - t1
+        self.assertEqual(rc2, 0)
+        fe = json.loads(out2)
+        self.assertTrue(fe["ok"])
+        self.assertGreaterEqual(fe["counts"]["functions"], 100)
+        self.assertLess(dt_fight, 1.0)
+        self.assertIn("Fight", {c["name"] for c in fe["classes"]})
+
+        rc3, out3, _ = _run_cli(
+            [
+                "slice",
+                "native/fight_core/src/fight_engine.hpp",
+                "Fight::reset",
+                "--max-lines",
+                "25",
+                "--root",
+                str(REPO_ROOT),
+                "--json",
+            ]
+        )
+        self.assertEqual(rc3, 0)
+        sl = json.loads(out3)
+        self.assertTrue(sl["ok"])
+        self.assertEqual(len(sl["matches"]), 1)
+        m = sl["matches"][0]
+        self.assertEqual(m["name"], "reset")
+        self.assertEqual(m["owner_class"], "fc::Fight")
+        self.assertNotIn("lines", m)
+        self.assertEqual(m["line_count"], 25)
+        self.assertEqual(len(m["text"].splitlines()), 25)
+        self.assertTrue(m["truncated"])
+
+        # 3. Real rdeps on native/world_core/src/world_agency_solver.hpp & godot-cpp exclusion
+        rc4, out4, _ = _run_cli(
+            ["rdeps", "native/world_core/src/world_agency_solver.hpp", "--depth", "2", "--root", str(REPO_ROOT), "--json"]
+        )
+        self.assertEqual(rc4, 0)
+        rd = json.loads(out4)
+        dep_files = {d["file"] for d in rd["dependencies"]}
+        self.assertIn("native/world_core/src/world_sim_core.h", dep_files)
+        self.assertIn("native/world_core/src/world_sim_core.cpp", dep_files)
+        self.assertIn("native/sim_cli/world_runner.cpp", dep_files)
+
+        idx, _ = gdi.load_or_build_index(REPO_ROOT)
+        self.assertFalse(any(p.startswith("native/godot-cpp/") for p in idx["cpp_files"]))
+
+
+def _build_native_cpp_fixture(root: pathlib.Path) -> None:
+    """Add synthetic native C++ modules plus a vendored native/godot-cpp/ trap."""
+    _write(
+        root,
+        "native/world_core/src/math_util.hpp",
+        """#pragma once
+#include <cstdint>
+#include <string>
+
+#define WC_VERSION 2
+#define WC_ADD(a, b) \\
+    ((a) + (b))
+
+/*
+#include "commented_fake.hpp"
+void fake_in_block_comment() { }
+*/
+
+namespace wc {
+
+static constexpr double WC_EPS = 1e-6;
+const int WC_LIMIT = 42;
+
+enum class Mode : uint8_t {
+    FAST = 0,
+    EXACT = 1
+};
+
+class ForwardOnly;
+struct ForwardStruct;
+
+struct Vec2 {
+    double x = 0.0;
+    double y = 0.0;
+
+    explicit Vec2(double xx, double yy) noexcept : x{xx}, y{yy} {}
+
+    double norm_sq() const noexcept {
+        return x * x + y * y;
+    }
+};
+
+template <typename T>
+inline auto clamp_val(T v, T lo, T hi) -> T {
+    if (v < lo) {
+        return lo;
+    }
+    if (v > hi) {
+        return hi;
+    }
+    return v;
+}
+
+inline const char *raw_banner() {
+    // compute_total should be ignored in line comment
+    /* compute_total should be ignored in block comment */
+    const char *a = "compute_total { } in regular string";
+    const char *b = R"delim(
+void fake_inside_raw_string() {
+    compute_total(1, 2);
+}
+)delim";
+    return a[0] ? b : a;
+}
+
+} // namespace wc
+""",
+    )
+
+    _write(
+        root,
+        "native/world_core/src/sim_engine.h",
+        """#pragma once
+#include "math_util.hpp"
+#include <vector>
+
+namespace wc {
+
+class SimEngine {
+    GDCLASS(SimEngine, RefCounted)
+
+public:
+    SimEngine(int seed);
+    double tick(double dt) const;
+    int overload_fn(int x) { return x + 1; }
+    double overload_fn(double x) { return x * 2.0; }
+};
+
+} // namespace wc
+""",
+    )
+
+    _write(
+        root,
+        "native/world_core/src/sim_engine.cpp",
+        """#include "sim_engine.h"
+
+namespace wc {
+
+SimEngine::SimEngine(int seed) : _seed(seed) {
+    for (int i = 0; i < 3; ++i) {
+        if (i == 2) {
+            break;
+        }
+    }
+}
+
+double SimEngine::tick(double dt) const {
+    Vec2 v(dt, WC_EPS);
+    double total = compute_total(v.norm_sq(), WC_LIMIT);
+    return clamp_val<double>(total, 0.0, 100.0);
+}
+
+double compute_total(double a, double b) {
+    return a + b;
+}
+
+} // namespace wc
+""",
+    )
+
+    _write(
+        root,
+        "native/fight_core/c_api/c_bridge.cpp",
+        """#include "../src/fight_shim.hpp"
+
+extern "C" {
+
+int fc_bridge_ping(void) {
+    return 7;
+}
+
+}
+""",
+    )
+
+    _write(
+        root,
+        "native/fight_core/src/fight_shim.hpp",
+        """#pragma once
+inline int shim_helper(int x) { return x * 3; }
+""",
+    )
+
+    _write(
+        root,
+        "native/sim_cli/runner.cpp",
+        """#include "math_util.hpp"
+#include "fight_shim.hpp"
+
+int main() {
+    wc::Vec2 v(1.0, 2.0);
+    return shim_helper(static_cast<int>(v.norm_sq()));
+}
+""",
+    )
+
+    # MUST be strictly excluded!
+    _write(
+        root,
+        "native/godot-cpp/include/godot_cpp/core/class_db.hpp",
+        """#pragma once
+namespace godot {
+class IgnoredGodotCppClass {
+public:
+    void compute_total() {}
+};
+}
+""",
+    )
+    _write(
+        root,
+        "native/other_vendor/ignored.cpp",
+        """void ignored_vendor_fn() {}
+""",
+    )
+
+
+class SliceSubcommandTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self._tmp.name)
+        _build_fixture_repo(self.root)
+        _build_native_cpp_fixture(self.root)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_slice_gd_top_level_inner_context_max_lines_and_miss(self) -> None:
+        # 1. Multiline signature GDScript func + JSON schema contract
+        rc, out, _ = _run_cli(
+            ["slice", "src/core/base_entity.gd", "compute_damage", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc, 0)
+        data = json.loads(out)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["file"], "src/core/base_entity.gd")
+        self.assertEqual(len(data["matches"]), 1)
+        m = data["matches"][0]
+        for key in ("name", "kind", "owner_class", "start_line", "end_line", "signature", "line_count", "text", "truncated"):
+            self.assertIn(key, m)
+        self.assertNotIn("lines", m)
+        self.assertEqual(m["line_count"], len(m["text"].splitlines()))
+        self.assertEqual(m["name"], "compute_damage")
+        self.assertEqual(m["kind"], "func")
+        self.assertEqual(m["owner_class"], "BaseEntity")
+        self.assertFalse(m["truncated"])
+        self.assertIn("static func compute_damage(", m["text"])
+        self.assertIn("return int(round(", m["text"])
+        self.assertTrue(m["text"].startswith(f"L{m['start_line']}: "))
+
+        # 2. Inner class qualified name `InlineBadge.render_badge`
+        rc2, out2, _ = _run_cli(
+            ["slice", "src/core/base_entity.gd", "InlineBadge.render_badge", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc2, 0)
+        d2 = json.loads(out2)
+        self.assertEqual(len(d2["matches"]), 1)
+        self.assertEqual(d2["matches"][0]["owner_class"], "InlineBadge")
+        self.assertIn("func render_badge()", d2["matches"][0]["text"])
+
+        # 3. --context N and --max-lines N truncation in text & JSON modes
+        rc3, out3, _ = _run_cli(
+            [
+                "slice",
+                "src/core/base_entity.gd",
+                "compute_damage",
+                "--context",
+                "2",
+                "--max-lines",
+                "4",
+                "--root",
+                str(self.root),
+                "--json",
+            ]
+        )
+        self.assertEqual(rc3, 0)
+        d3 = json.loads(out3)
+        m3 = d3["matches"][0]
+        self.assertEqual(m3["start_line"], m["start_line"] - 2)
+        self.assertEqual(m3["end_line"], m["end_line"] + 2)
+        self.assertNotIn("lines", m3)
+        self.assertEqual(m3["line_count"], 4)
+        self.assertEqual(len(m3["text"].splitlines()), 4)
+        self.assertTrue(m3["truncated"])
+
+        rc3_txt, out3_txt, _ = _run_cli(
+            [
+                "slice",
+                "src/core/base_entity.gd",
+                "compute_damage",
+                "--max-lines",
+                "3",
+                "--root",
+                str(self.root),
+            ]
+        )
+        self.assertEqual(rc3_txt, 0)
+        self.assertIn("truncated to 3 lines", out3_txt)
+
+        # 4. Multiline GDScript enum slice
+        rc_enum, out_enum, _ = _run_cli(
+            ["slice", "src/core/base_entity.gd", "State", "--kind", "enum", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_enum, 0)
+        de = json.loads(out_enum)
+        self.assertEqual(de["matches"][0]["kind"], "enum")
+        self.assertIn("ACTIVE,", de["matches"][0]["text"])
+
+        # 5. Missing symbol returns exit code 1 + candidates
+        rc_miss, out_miss, _ = _run_cli(
+            ["slice", "src/core/base_entity.gd", "compute_damag", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_miss, 1)
+        dm = json.loads(out_miss)
+        self.assertFalse(dm["ok"])
+        self.assertTrue(any("compute_damage" in c for c in dm["candidates"]))
+
+    def test_slice_cpp_free_qualified_inline_overloads_and_raw_strings(self) -> None:
+        # 1. Free function with raw string & comments containing braces
+        rc, out, _ = _run_cli(
+            ["slice", "native/world_core/src/math_util.hpp", "raw_banner", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc, 0)
+        d = json.loads(out)
+        self.assertTrue(d["ok"])
+        self.assertEqual(len(d["matches"]), 1)
+        m = d["matches"][0]
+        self.assertEqual(m["owner_class"], "wc")
+        self.assertIn("return a[0] ? b : a;", m["text"])
+
+        # 2. Qualified out-of-line C++ method `SimEngine::tick`
+        rc2, out2, _ = _run_cli(
+            ["slice", "native/world_core/src/sim_engine.cpp", "SimEngine::tick", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc2, 0)
+        d2 = json.loads(out2)
+        self.assertEqual(len(d2["matches"]), 1)
+        self.assertEqual(d2["matches"][0]["owner_class"], "wc::SimEngine")
+        self.assertIn("clamp_val<double>", d2["matches"][0]["text"])
+
+        # 3. Inline struct method `Vec2::norm_sq` and `--kind struct`
+        rc3, out3, _ = _run_cli(
+            ["slice", "native/world_core/src/math_util.hpp", "Vec2::norm_sq", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc3, 0)
+        self.assertEqual(json.loads(out3)["matches"][0]["owner_class"], "wc::Vec2")
+
+        rc4, out4, _ = _run_cli(
+            ["slice", "native/world_core/src/math_util.hpp", "Vec2", "--kind", "struct", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc4, 0)
+        m4 = json.loads(out4)["matches"][0]
+        self.assertEqual(m4["kind"], "struct")
+        self.assertIn("double norm_sq()", m4["text"])
+
+        # 4. Overloaded methods + --index disambiguation
+        rc5, out5, _ = _run_cli(
+            ["slice", "native/world_core/src/sim_engine.h", "overload_fn", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc5, 0)
+        d5 = json.loads(out5)
+        self.assertEqual(len(d5["matches"]), 2)
+
+        rc6, out6, _ = _run_cli(
+            [
+                "slice",
+                "native/world_core/src/sim_engine.h",
+                "overload_fn",
+                "--index",
+                "2",
+                "--root",
+                str(self.root),
+                "--json",
+            ]
+        )
+        self.assertEqual(rc6, 0)
+        d6 = json.loads(out6)
+        self.assertEqual(len(d6["matches"]), 1)
+        self.assertIn("double x", d6["matches"][0]["text"])
+
+    def test_slice_default_max_lines_cap_override_and_compact_json(self) -> None:
+        # Build a 240-line GDScript function (1 header + 239 body lines) to test default 200-line cap.
+        body_lines = [f"\tacc += {i}" for i in range(1, 239)]
+        giant_src = (
+            "class_name GiantHolder\nextends RefCounted\n\n"
+            "func giant_fn() -> int:\n\tvar acc := 0\n"
+            + "\n".join(body_lines)
+            + "\n\treturn acc\n"
+        )
+        # Function spans L4..L244 -> 241 lines total.
+        _write(self.root, "src/gameplay/giant_holder.gd", giant_src)
+
+        # 1. Default slice caps at 200 lines and emits compact single-line JSON with no duplicate "lines" key.
+        rc_def, out_def, _ = _run_cli(
+            ["slice", "src/gameplay/giant_holder.gd", "giant_fn", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_def, 0)
+        self.assertNotIn("\n", out_def.strip())
+        d_def = json.loads(out_def)
+        self.assertEqual(d_def["max_lines"], 200)
+        m_def = d_def["matches"][0]
+        self.assertNotIn("lines", m_def)
+        self.assertTrue(m_def["truncated"])
+        self.assertEqual(m_def["line_count"], 200)
+        self.assertEqual(m_def["omitted_lines"], 41)
+        self.assertEqual(len(m_def["text"].splitlines()), 200)
+
+        # 2. Default text output includes the truncation footer referencing --max-lines 0.
+        rc_txt, out_txt, _ = _run_cli(
+            ["slice", "src/gameplay/giant_holder.gd", "giant_fn", "--root", str(self.root)]
+        )
+        self.assertEqual(rc_txt, 0)
+        self.assertIn(
+            "... (truncated to 200 lines; 41 more lines through L244 — pass --max-lines 0 for full body)",
+            out_txt,
+        )
+
+        # 3. Explicit --max-lines 0 overrides the cap and returns the full 241-line body.
+        rc_full, out_full, _ = _run_cli(
+            [
+                "slice",
+                "src/gameplay/giant_holder.gd",
+                "giant_fn",
+                "--max-lines",
+                "0",
+                "--root",
+                str(self.root),
+                "--json",
+            ]
+        )
+        self.assertEqual(rc_full, 0)
+        d_full = json.loads(out_full)
+        self.assertEqual(d_full["max_lines"], 0)
+        m_full = d_full["matches"][0]
+        self.assertNotIn("lines", m_full)
+        self.assertFalse(m_full["truncated"])
+        self.assertEqual(m_full["omitted_lines"], 0)
+        self.assertEqual(m_full["line_count"], 241)
+        self.assertEqual(len(m_full["text"].splitlines()), 241)
+        self.assertIn("return acc", m_full["text"])
+
+        # 4. Compact JSON applies across other subcommands too (e.g. outline).
+        rc_out, out_out, _ = _run_cli(
+            ["outline", "src/core/base_entity.gd", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_out, 0)
+        self.assertNotIn("\n", out_out.strip())
+        self.assertTrue(json.loads(out_out)["ok"])
+
+
+class NativeCppIndexingTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self._tmp.name)
+        _build_fixture_repo(self.root)
+        _build_native_cpp_fixture(self.root)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_cpp_parser_outline_def_refs_and_godot_cpp_exclusion(self) -> None:
+        # 1. Outline of math_util.hpp
+        rc, out, _ = _run_cli(
+            ["outline", "native/world_core/src/math_util.hpp", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc, 0)
+        o = json.loads(out)
+        self.assertEqual(o["language"], "cpp")
+        self.assertEqual([n["name"] for n in o["namespaces"]], ["wc"])
+        # Forward declarations ForwardOnly / ForwardStruct must be skipped
+        cls_names = [c["name"] for c in o["classes"]]
+        self.assertEqual(cls_names, ["Vec2"])
+        self.assertEqual(o["classes"][0]["kind"], "struct")
+        self.assertEqual([e["name"] for e in o["enums"]], ["Mode"])
+        const_names = {c["name"] for c in o["consts"]}
+        self.assertTrue({"WC_VERSION", "WC_ADD", "WC_EPS", "WC_LIMIT"}.issubset(const_names))
+        fn_names = {f["name"] for f in o["functions"]}
+        self.assertEqual(fn_names, {"Vec2", "norm_sq", "clamp_val", "raw_banner"})
+        # Fake functions inside block comments or raw strings must NOT be extracted
+        self.assertNotIn("fake_in_block_comment", fn_names)
+        self.assertNotIn("fake_inside_raw_string", fn_names)
+        # Commented-out #include must NOT be extracted
+        self.assertEqual(o["includes"], [])
+
+        # 2. `def` with `--scope native` and exclusion of `native/godot-cpp/` + `native/other_vendor/`
+        rc_def, out_def, _ = _run_cli(
+            ["def", "compute_total", "--scope", "native", "--exact", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_def, 0)
+        dd = json.loads(out_def)
+        self.assertEqual(dd["count"], 1)
+        self.assertEqual(dd["matches"][0]["file"], "native/world_core/src/sim_engine.cpp")
+
+        rc_ign, out_ign, _ = _run_cli(
+            ["def", "IgnoredGodotCppClass", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_ign, 0)
+        self.assertEqual(json.loads(out_ign)["count"], 0)
+
+        rc_ext, out_ext, _ = _run_cli(
+            ["def", "fc_bridge_ping", "--scope", "native", "--exact", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_ext, 0)
+        self.assertEqual(json.loads(out_ext)["count"], 1)
+
+        # 3. `refs` ignores //, /* */, "...", and R"delim(...)delim" in C++ files
+        rc_refs, out_refs, _ = _run_cli(
+            ["refs", "compute_total", "--scope", "native", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_refs, 0)
+        dr = json.loads(out_refs)
+        # Only sim_engine.cpp (call in wc::SimEngine::tick + def in wc::compute_total) — ZERO hits in math_util.hpp or godot-cpp!
+        self.assertEqual(dr["files_matched"], 1)
+        self.assertEqual(dr["total"], 2)
+        self.assertTrue(all(h["file"] == "native/world_core/src/sim_engine.cpp" for h in dr["refs"]))
+        enclosing_funcs = {h["enclosing_func"] for h in dr["refs"]}
+        self.assertEqual(enclosing_funcs, {"wc::SimEngine::tick", "wc::compute_total"})
+
+    def test_cpp_deps_rdeps_affected_isolation_stats_and_v1_cache_upgrade(self) -> None:
+        # 1. `deps` & `rdeps` across relative, module src/, and sim_cli cross-module includes
+        rc_d, out_d, _ = _run_cli(
+            ["deps", "native/fight_core/c_api/c_bridge.cpp", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_d, 0)
+        dep_files = {d["file"] for d in json.loads(out_d)["dependencies"]}
+        self.assertEqual(dep_files, {"native/fight_core/src/fight_shim.hpp"})
+
+        rc_r, out_r, _ = _run_cli(
+            ["rdeps", "native/world_core/src/math_util.hpp", "--depth", "2", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_r, 0)
+        rdep_files = {d["file"] for d in json.loads(out_r)["dependencies"]}
+        self.assertEqual(
+            rdep_files,
+            {
+                "native/world_core/src/sim_engine.h",
+                "native/world_core/src/sim_engine.cpp",
+                "native/sim_cli/runner.cpp",
+            },
+        )
+
+        # 2. `affected` places native C++ files in `affected_native` and NEVER pollutes `affected_src`/`affected_tools`/`affected_tests`
+        rc_a, out_a, _ = _run_cli(
+            ["affected", "--files", "native/world_core/src/math_util.hpp", "--root", str(self.root), "--json"]
+        )
+        self.assertEqual(rc_a, 0)
+        da = json.loads(out_a)
+        self.assertEqual(da["affected_src"], [])
+        self.assertEqual(da["affected_tools"], [])
+        self.assertEqual(da["affected_tests"], [])
+        native_files = {x["file"] for x in da["affected_native"]}
+        self.assertEqual(
+            native_files,
+            {
+                "native/world_core/src/math_util.hpp",
+                "native/world_core/src/sim_engine.h",
+                "native/world_core/src/sim_engine.cpp",
+                "native/sim_cli/runner.cpp",
+            },
+        )
+
+        # 3. `stats` reports C++ counts & symbols and excludes godot-cpp / other_vendor
+        rc_s, out_s, _ = _run_cli(["stats", "--root", str(self.root), "--json"])
+        self.assertEqual(rc_s, 0)
+        ds = json.loads(out_s)
+        self.assertEqual(ds["schema_version"], 2)
+        self.assertEqual(ds["files"]["cpp_total"], 6)
+        self.assertGreater(ds["files"]["total_cpp_lines"], 50)
+        self.assertGreaterEqual(ds["cpp_symbols"]["functions"], 8)
+
+        # 4. Schema v1 -> v2 cache auto-rebuild compatibility
+        cache_path = self.root / gdi.CACHE_REL_PATH
+        v1_payload = {
+            "schema_version": 1,
+            "generated_at": 0.0,
+            "known_class_names": [],
+            "gd_files": {},
+            "tscn_files": {},
+        }
+        cache_path.write_text(json.dumps(v1_payload), encoding="utf-8")
+        idx, meta = gdi.load_or_build_index(self.root)
+        self.assertEqual(meta["cache_status"], "rebuilt")
+        self.assertEqual(idx["schema_version"], 2)
+        self.assertEqual(len(idx["cpp_files"]), 6)
+        self.assertFalse(any("godot-cpp" in p for p in idx["cpp_files"]))
+
+
+class ReviewFixesRegressionTest(unittest.TestCase):
+    def test_slice_gd_triple_quoted_const_and_multiline_var_property(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "src/ui/shader_holder.gd",
+                '''class_name ShaderHolder
+extends Node
+
+const MULTI_SHADER := """shader_type canvas_item;
+uniform float alpha = 1.0;
+void fragment() {
+\tCOLOR = vec4(1.0, 1.0, 1.0, alpha);
+}
+"""
+
+var prop_paren: int = (
+\t1 + 2
+):
+\tget:
+\t\tvar s := """line0
+line1"""
+\t\treturn prop_paren if s != "" else 0
+\tset(v):
+\t\tprop_paren = v
+
+var prop_tq: String = """hello
+world""":
+\tget:
+\t\treturn prop_tq
+
+func after_props() -> int:
+\treturn prop_paren
+''',
+            )
+
+            # 1. Multiline triple-quoted const slices to closing `"""`
+            rc1, out1, _ = _run_cli(
+                ["slice", "src/ui/shader_holder.gd", "MULTI_SHADER", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc1, 0)
+            m1 = json.loads(out1)["matches"][0]
+            self.assertEqual(m1["start_line"], 4)
+            self.assertEqual(m1["end_line"], 9)
+            self.assertNotIn("lines", m1)
+            self.assertEqual(m1["line_count"], 6)
+            self.assertIn("COLOR = vec4", m1["text"])
+            self.assertEqual(m1["text"].splitlines()[-1], 'L9: """')
+
+            # 2. Multiline parenthesized var with get/set property block (including column-0 triple-quoted string)
+            rc2, out2, _ = _run_cli(
+                ["slice", "src/ui/shader_holder.gd", "prop_paren", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc2, 0)
+            m2 = json.loads(out2)["matches"][0]
+            self.assertEqual(m2["start_line"], 11)
+            self.assertEqual(m2["end_line"], 19)
+            self.assertIn("set(v):", m2["text"])
+            self.assertIn("prop_paren = v", m2["text"])
+
+            # 3. Multiline triple-quoted var with get block
+            rc3, out3, _ = _run_cli(
+                ["slice", "src/ui/shader_holder.gd", "prop_tq", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc3, 0)
+            m3 = json.loads(out3)["matches"][0]
+            self.assertEqual(m3["start_line"], 21)
+            self.assertEqual(m3["end_line"], 24)
+            self.assertIn("return prop_tq", m3["text"])
+
+        # 4. Real-repo regression check: border_mesh.gd SHADER spans L12-L54 (43 lines)
+        rc_real, out_real, _ = _run_cli(
+            ["slice", "src/ui/map/border_mesh.gd", "SHADER", "--no-cache", "--root", str(REPO_ROOT), "--json"]
+        )
+        self.assertEqual(rc_real, 0)
+        mr = json.loads(out_real)["matches"][0]
+        self.assertEqual(mr["start_line"], 12)
+        self.assertEqual(mr["end_line"], 54)
+        self.assertNotIn("lines", mr)
+        self.assertEqual(mr["line_count"], 43)
+        self.assertEqual(len(mr["text"].splitlines()), 43)
+
+    def test_cpp_templated_and_multiline_header_refs_is_def(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "native/world_core/src/tpl_defs.hpp",
+                """#pragma once
+
+namespace demo {
+
+template <typename T>
+struct TplBox {
+    T val;
+};
+
+template <typename T>
+inline T
+tpl_helper(T v) {
+    TplBox<T> box{v};
+    return box.val;
+}
+
+inline int use_helper() {
+    return tpl_helper(42);
+}
+
+} // namespace demo
+""",
+            )
+            rc1, out1, _ = _run_cli(
+                ["refs", "tpl_helper", "--scope", "native", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc1, 0)
+            refs1 = json.loads(out1)["refs"]
+            by_line1 = {r["line"]: r for r in refs1}
+            self.assertIn(12, by_line1)
+            self.assertTrue(by_line1[12]["is_def"])
+            self.assertIn(18, by_line1)
+            self.assertFalse(by_line1[18]["is_def"])
+
+            rc2, out2, _ = _run_cli(
+                ["refs", "TplBox", "--scope", "native", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc2, 0)
+            refs2 = json.loads(out2)["refs"]
+            by_line2 = {r["line"]: r for r in refs2}
+            self.assertIn(6, by_line2)
+            self.assertTrue(by_line2[6]["is_def"])
+            self.assertIn(13, by_line2)
+            self.assertFalse(by_line2[13]["is_def"])
+
+        # Real-repo regression check: pack_common.hpp:58 adapter_is_string must have is_def: True
+        rc_real, out_real, _ = _run_cli(
+            ["refs", "adapter_is_string", "--scope", "native", "--no-cache", "--root", str(REPO_ROOT), "--json"]
+        )
+        self.assertEqual(rc_real, 0)
+        real_refs = json.loads(out_real)["refs"]
+        pack_hits = [r for r in real_refs if r["file"] == "native/fight_core/src/pack_common.hpp" and r["line"] == 58]
+        self.assertEqual(len(pack_hits), 1)
+        self.assertTrue(pack_hits[0]["is_def"])
+
+    def test_cpp_operators_shift_and_compound_assignment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "native/world_core/src/ops.hpp",
+                """#pragma once
+#include <ostream>
+
+namespace ops {
+
+struct Bits {
+    unsigned v = 0;
+
+    Bits &operator+=(unsigned x) { v += x; return *this; }
+    Bits &operator-=(unsigned x) { v -= x; return *this; }
+    Bits &operator*=(unsigned x) { v *= x; return *this; }
+    Bits &operator/=(unsigned x) { v /= x; return *this; }
+    Bits &operator%=(unsigned x) { v %= x; return *this; }
+    Bits &operator&=(unsigned x) { v &= x; return *this; }
+    Bits &operator|=(unsigned x) { v |= x; return *this; }
+    Bits &operator^=(unsigned x) { v ^= x; return *this; }
+    Bits &operator<<=(unsigned n) { v <<= n; return *this; }
+    Bits &operator>>=(unsigned n) { v >>= n; return *this; }
+    int operator<=>(const Bits &o) const { return int(v) - int(o.v); }
+};
+
+inline std::ostream &operator<<(std::ostream &os, const Bits &b) {
+    return os << b.v;
+}
+
+inline std::istream &operator>>(std::istream &is, Bits &b) {
+    return is >> b.v;
+}
+
+} // namespace ops
+""",
+            )
+            rc, out, _ = _run_cli(
+                ["outline", "native/world_core/src/ops.hpp", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc, 0)
+            fn_names = {f["name"] for f in json.loads(out)["functions"]}
+            expected = {
+                "operator+=",
+                "operator-=",
+                "operator*=",
+                "operator/=",
+                "operator%=",
+                "operator&=",
+                "operator|=",
+                "operator^=",
+                "operator<<=",
+                "operator>>=",
+                "operator<=>",
+                "operator<<",
+                "operator>>",
+            }
+            self.assertTrue(expected.issubset(fn_names), f"Missing operators: {expected - fn_names}")
+
+            rc_sl, out_sl, _ = _run_cli(
+                ["slice", "native/world_core/src/ops.hpp", "operator<<", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc_sl, 0)
+            self.assertIn("os << b.v", json.loads(out_sl)["matches"][0]["text"])
+
+            rc_pe, out_pe, _ = _run_cli(
+                ["slice", "native/world_core/src/ops.hpp", "Bits::operator+=", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc_pe, 0)
+            self.assertIn("v += x", json.loads(out_pe)["matches"][0]["text"])
+
+    def test_cpp_single_line_nested_signature_and_default_string_brace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "native/world_core/src/sig_edge.hpp",
+                """#pragma once
+namespace ns { struct S { int get() const { return 1; } }; }
+
+inline int with_brace_default(const char *s = "hello { world", int n = 1) /* note */ {
+    return s[0] ? n : 0;
+}
+""",
+            )
+            rc, out, _ = _run_cli(
+                ["outline", "native/world_core/src/sig_edge.hpp", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc, 0)
+            fns = {f["name"]: f for f in json.loads(out)["functions"]}
+            self.assertEqual(fns["get"]["owner_class"], "ns::S")
+            self.assertEqual(fns["get"]["signature"], "int get() const")
+            self.assertEqual(
+                fns["with_brace_default"]["signature"],
+                'inline int with_brace_default(const char *s = "hello { world", int n = 1)',
+            )
+
+    def test_cpp_case_char_literal_and_digit_separators(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "native/world_core/src/lex_edge.cpp",
+                """int switch_and_sep(char c) {
+    int million = 1'000'000 + 0xFF'AA + 0b1010'0101;
+    double pi = 3.141'592e-1'0;
+    switch (c) {
+        case'{': return million;
+        case'}': return -million;
+        default: return pi > 0.0 ? 1 : 0;
+    }
+}
+
+int after_switch() {
+    return 7;
+}
+""",
+            )
+            rc, out, _ = _run_cli(
+                ["outline", "native/world_core/src/lex_edge.cpp", "--no-cache", "--root", str(root), "--json"]
+            )
+            self.assertEqual(rc, 0)
+            fns = {f["name"]: f for f in json.loads(out)["functions"]}
+            self.assertEqual(set(fns.keys()), {"switch_and_sep", "after_switch"})
+            self.assertEqual(fns["switch_and_sep"]["line"], 1)
+            self.assertEqual(fns["switch_and_sep"]["end_line"], 9)
+            self.assertEqual(fns["after_switch"]["line"], 11)
+            self.assertEqual(fns["after_switch"]["end_line"], 13)
+
 
 if __name__ == "__main__":
     unittest.main()
