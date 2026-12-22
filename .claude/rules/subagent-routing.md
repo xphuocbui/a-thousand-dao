@@ -25,7 +25,7 @@ paths:
 ## 2. Orchestration Mechanisms
 
 - **Delegation API:** Always call `orchestrator_capabilities` once per thread and delegate via **`delegate_task`** (on Windows when not directly bound as an MCP tool, pipe JSON to `& C:\Users\xphuo\.t3\userdata\acp\acp-mcp-call.cmd delegate_task -`) instead of native `invoke_subagent`, so model/effort options apply explicitly and T3 child threads settle cleanly.
-- **`delegate_task` (default spine):** Default coding and review spine — up to **6 parallel disjoint lanes** (`shared` workspace), or `worktree` for C++/DLL or overlapping refactors.
+- **`delegate_task` (default spine):** Default coding and review spine — up to **12 parallel disjoint lanes** (`shared` workspace), or `worktree` for C++/DLL or overlapping refactors.
 - **`/swarm` (user-invoked or user-approved ONLY, never unprompted):** Always `kill` workers at phase close (T3 Code does not render the desktop Swarm Overview pane). Choose composition by risk:
   - **Pure Helium (`helium-high`):** multi-wave content/lore campaigns (disjoint `production/staging/`, upfront validator + cross-link contract, early 25–50% QA, single `@qa-merger` for live `assets/data/`), fast 2–4 agent research / Proposer-Critic checks, and routine doc/rule audits.
   - **Mixed Neon + Helium (default for Councils & cross-model debates):** Major architecture / Phase 0 / Release Councils (`2× neon-high` invariant seats + `4× helium-high` breadth seats) — union recall at ~30–40% lower quota cost.
