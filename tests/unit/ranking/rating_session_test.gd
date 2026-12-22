@@ -281,3 +281,109 @@ func test_a_multi_season_command_shares_one_season_budget_user_decision() -> voi
 	assert_true(int(s.last_rating_batch.panel_fights) + int(s.last_rating_batch.pair_fights) <= BUDGET / 3, "and keep to it")
 	assert_eq(s._rating_batch.budget, BUDGET, "the season after the command is planned at the full budget")
 	assert_eq(s._bulk_left, -1, "the command's budget ends with it")
+
+
+func test_observer_full_stride_overlap_applies_at_x_plus_stride_and_matches_blocking() -> void:
+	# Verify observer_mode.json data key cannot accidentally activate full-stride overlap (strictly code opt-in).
+	var gd_data_flag: GameData = TestFixtures.mutable_game_data(
+		{"observer_mode": {"ratings": {"observer_rating_stride": 4, "observer_season_fight_budget": 120, "budget_min": 60, "observer_full_stride_overlap": true}}},
+		_gd_on()
+	)
+	var llm_d := LlmService.new(gd_data_flag)
+	llm_d.enabled = false
+	var sd := track_session(GameSession.new(gd_data_flag, llm_d, TestFixtures.tree()))
+	sd.ratings_background = false
+	assert_ok(sd.new_game_with_world(37, {}, TestFixtures.cached_world(37, gd_data_flag), "observer"), "default observer start")
+	assert_false(sd._use_full_stride_overlap(), "observer_mode.json key alone never activates full-stride overlap")
+	var default_snap: Dictionary = sd.to_dict()
+	assert_false(default_snap.has("rating_mirror_pending"), "default save omits rating_mirror_pending")
+	assert_false(default_snap.has("rating_mirror_current"), "default save omits rating_mirror_current")
+	assert_false(
+		Dictionary(sd.observer_state().get("rating_cursor", {})).has("observer_full_stride_overlap"),
+		"default save omits rating_cursor.observer_full_stride_overlap"
+	)
+	sd.shutdown()
+
+	var gd: GameData = TestFixtures.mutable_game_data(
+		{"observer_mode": {"ratings": {"observer_rating_stride": 4, "observer_season_fight_budget": 120, "budget_min": 60}}},
+		_gd_on()
+	)
+	var pre_a: WorldDB = TestFixtures.cached_world(37, gd)
+	var pre_b: WorldDB = TestFixtures.cached_world(37, gd)
+	var llm_a := LlmService.new(gd)
+	llm_a.enabled = false
+	var llm_b := LlmService.new(gd)
+	llm_b.enabled = false
+	var sa := track_session(GameSession.new(gd, llm_a, TestFixtures.tree()))
+	var sb := track_session(GameSession.new(gd, llm_b, TestFixtures.tree()))
+	sa.ratings_background = true
+	sb.ratings_background = false
+	sa.observer_full_stride_overlap = true
+	sb.observer_full_stride_overlap = true
+	assert_ok(sa.new_game_with_world(37, {}, pre_a, "observer"), "bg full-stride observer start")
+	assert_ok(sb.new_game_with_world(37, {}, pre_b, "observer"), "sync full-stride observer start")
+	var anchor: int = sa.season_index()
+	assert_true(sa._rating_batch != null and sa._rating_batch.season == anchor, "anchor stride planned")
+
+	# Steps 1..2: anchor batch stays overlapped in _rating_prev across X+1..X+2!
+	for step_i in range(1, 3):
+		assert_ok(sa.observer_step("10x", {"preset": "quiet"}, {}), "bg step %d" % step_i)
+		assert_ok(sb.observer_step("10x", {"preset": "quiet"}, {}), "sync step %d" % step_i)
+		assert_true(sa._rating_prev != null and sa._rating_prev.season == anchor, "anchor batch held in _rating_prev at anchor + %d" % step_i)
+		assert_eq(int(Dictionary(sa.observer_state().get("rating_cursor", {})).get("applied_season", -99)), -1, "not applied before anchor + 4")
+
+	# Save mid-stride at anchor + 2 and reload into a fresh session (default observer_full_stride_overlap == false)!
+	var mid_snap: Dictionary = sa.to_dict()
+	var llm_c := LlmService.new(gd)
+	llm_c.enabled = false
+	var sc := track_session(GameSession.new(gd, llm_c, TestFixtures.tree()))
+	sc.ratings_background = true
+	assert_false(sc.observer_full_stride_overlap, "fresh session starts with observer_full_stride_overlap == false")
+	assert_ok(sc.load_dict(mid_snap), "mid-stride save loads cleanly")
+	assert_true(sc.observer_full_stride_overlap, "load_dict restores observer_full_stride_overlap from rating_cursor")
+	assert_true(sc._rating_prev != null and sc._rating_prev.season == anchor, "mid-stride _rating_prev restored")
+	assert_true(sc._rating_batch == null, "mid-stride _rating_batch stays null on reload")
+
+	# Step 3 (anchor + 3): all 3 sessions still hold anchor in _rating_prev!
+	assert_ok(sa.observer_step("10x", {"preset": "quiet"}, {}), "bg step 3")
+	assert_ok(sb.observer_step("10x", {"preset": "quiet"}, {}), "sync step 3")
+	assert_ok(sc.observer_step("10x", {"preset": "quiet"}, {}), "reloaded step 3")
+	assert_true(sc._rating_prev != null and sc._rating_prev.season == anchor, "reloaded session holds anchor at anchor + 3")
+	assert_eq(int(Dictionary(sc.observer_state().get("rating_cursor", {})).get("applied_season", -99)), -1, "reloaded not applied before anchor + 4")
+
+	# Step 4 (anchor + 4): anchor batch joins and applies right before anchor + 4 plans!
+	assert_ok(sa.observer_step("10x", {"preset": "quiet"}, {}), "bg step 4")
+	assert_ok(sb.observer_step("10x", {"preset": "quiet"}, {}), "sync step 4")
+	assert_ok(sc.observer_step("10x", {"preset": "quiet"}, {}), "reloaded step 4")
+	assert_eq(int(Dictionary(sa.observer_state().get("rating_cursor", {})).get("applied_season", -99)), anchor, "anchor batch applied at anchor + 4")
+	assert_eq(int(Dictionary(sc.observer_state().get("rating_cursor", {})).get("applied_season", -99)), anchor, "reloaded anchor batch applied at anchor + 4")
+	assert_true(sa._rating_batch != null and sa._rating_batch.season == anchor + 4, "next stride planned at anchor + 4")
+	assert_true(sc._rating_batch != null and sc._rating_batch.season == anchor + 4, "reloaded next stride planned at anchor + 4")
+	assert_eq(_ratings(sa), _ratings(sb), "full-stride overlap background matches blocking bit-identically")
+	assert_eq(_ratings(sc), _ratings(sb), "mid-stride save/reload matches uninterrupted blocking bit-identically")
+	assert_eq(sa.rng.state, sb.rng.state, "full-stride overlap rng.state matches blocking")
+	assert_eq(sc.rng.state, sb.rng.state, "mid-stride save/reload rng.state matches blocking")
+
+	# Mirror-lane persistence & pre-mutation validation check
+	var mp := SeasonBatch.new(sc.ratings)
+	mp.game_seed = sc.seed_value
+	mp.season = anchor + 3
+	var mm: SeasonBatch.MirrorEval = mp.add_mirror("auc_test", "p1", "it_test", 0, 12345, false)
+	mm.result = ["A", 0.75, 0.0]
+	mp.mirror_fights = 1
+	mp.ran = true
+	sc._rating_mirror_prev = mp
+	var mirror_snap: Dictionary = sc.to_dict()
+	assert_true(mirror_snap.has("rating_mirror_pending"), "non-empty mirror_prev serialized additively")
+	var bad_snap: Dictionary = mirror_snap.duplicate(true)
+	bad_snap["rating_mirror_pending"] = {"season": "corrupt"}
+	var llm_bad := LlmService.new(gd)
+	llm_bad.enabled = false
+	var s_bad := track_session(GameSession.new(gd, llm_bad, TestFixtures.tree()))
+	assert_false(bool(s_bad.load_dict(bad_snap).ok), "corrupt rating_mirror_pending rejected pre-mutation")
+	assert_ok(s_bad.load_dict(mirror_snap), "valid rating_mirror_pending loads cleanly")
+	assert_true(s_bad._rating_mirror_prev != null and s_bad._rating_mirror_prev.mirrors.size() == 1, "rating_mirror_prev restored with mirrors")
+	s_bad.shutdown()
+	sa.shutdown()
+	sb.shutdown()
+	sc.shutdown()

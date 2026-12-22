@@ -141,6 +141,10 @@ var _rating_batch: SeasonBatch
 ## The batch planned at the previous season's start: it applies at the end of this season (power-rankings.md rule 13,
 ## one season late, user decision 2026-11-22), so End turn waits only if it is still running a whole season later.
 var _rating_prev: SeasonBatch
+## Opt-in full-stride Observer async overlap (`X -> X + stride` when `observer_rating_stride >= 4`); default false keeps ADR-0017 `X -> X + 2`.
+var observer_full_stride_overlap: bool = false
+var _rating_mirror_batch: SeasonBatch
+var _rating_mirror_prev: SeasonBatch
 ## A multi-season command in progress (user decision 2026-11-14): the seasons that begin and end inside it share one
 ## season_fight_budget, split evenly in order, so a command waits for about one season's batch however many seasons
 ## it passes. _bulk_left counts the command's seasons still to pass; -1 outside such a command.
@@ -1082,10 +1086,7 @@ func commit_perk(perk_id: String) -> Dictionary:
 	pending_perk_context = ""
 	_sync_and_rate()
 	if ratings_on():
-		if _rating_batch != null:
-			_rating_batch.cancel()
-			_rating_batch.finish()
-			_rating_batch = null
+		_finish_ratings(false)
 		_start_ratings()
 	_codex_note_player_variants()
 	_log("player_perk_committed", {"a": player.id, "perk": perk_id, "context": ctx})
@@ -12973,12 +12974,9 @@ func get_state_revision() -> int:
 ## Action. Signals any in-flight Power Rankings rating batches to stop early (thread-safe before joining worker jobs).
 func cancel_ratings() -> void:
 	_multi_stop_latched = true
-	var prev: SeasonBatch = _rating_prev
-	var curr: SeasonBatch = _rating_batch
-	if prev != null:
-		prev.cancel()
-	if curr != null:
-		curr.cancel()
+	for b in [_rating_prev, _rating_batch, _rating_mirror_prev, _rating_mirror_batch]:
+		if b != null:
+			b.cancel()
 
 
 ## Call before the program exits or the session is dropped: releases transient bulk handles and waits for a
@@ -13024,18 +13022,17 @@ func _notification(what: int) -> void:
 		_bulk_share = 0
 		_bulk_rem = 0
 		_bulk_overshoot = false
-		var prev: SeasonBatch = _rating_prev
-		var curr: SeasonBatch = _rating_batch
+		var bs: Array = [_rating_prev, _rating_batch, _rating_mirror_prev, _rating_mirror_batch]
 		_rating_prev = null
 		_rating_batch = null
-		if prev != null:
-			prev.cancel()
-		if curr != null:
-			curr.cancel()
-		if prev != null:
-			prev.finish()
-		if curr != null:
-			curr.finish()
+		_rating_mirror_prev = null
+		_rating_mirror_batch = null
+		for b in bs:
+			if b != null:
+				(b as SeasonBatch).cancel()
+		for b in bs:
+			if b != null:
+				(b as SeasonBatch).finish()
 		var dying_db: WorldDB = db
 		db = null
 		if dying_db != null:
@@ -13069,62 +13066,35 @@ func ratings_on() -> bool:
 	return ratings != null and ratings.enabled()
 
 
-## Plans this season's rating batch and, with [member ratings_background], starts it.
-## Preserves Formula I exact remainder distribution (`B mod M`) and mid-retreat overshoot protection.
-## In detached Observer Mode (`player == null`), runs Option A speed-invariant Formula J: stride-4 full
-## batches sized to `observer_season_fight_budget` (`observer_thread_cap = true`), non-stride `T-2`
-## auction mirror-only fast path via [method RatingService.plan_mirror_only_batch], else null.
+func _observer_rating_stride() -> int:
+	return maxi(1, int(Dictionary((gd.observer_mode() if gd != null else {}).get("ratings", {})).get("observer_rating_stride", 4)))
+
+
+func _use_full_stride_overlap() -> bool:
+	if player != null or not is_observer_mode() or _observer_rating_stride() < 4:
+		return false
+	return observer_full_stride_overlap
+
+
+## Plans this season's rating batch and, with [member ratings_background], starts it (Formula I & Formula J).
 func _start_ratings() -> void:
 	if not ratings_on() or (life_over and not is_observer_mode()):
 		return
-	if _rating_batch != null:
-		_rating_batch.cancel()
-		_rating_batch.finish()
-		_rating_batch = null
+	SeasonBatch.cancel_and_finish_all([_rating_batch, _rating_mirror_batch])
+	_rating_batch = null
+	_rating_mirror_batch = null
 	if player == null:
-		var abs_s: int = season_index()
-		var st: Dictionary = _ensure_observer_state_shallow()
-		var rc: Dictionary = Dictionary(st.get("rating_cursor", {})).duplicate(false)
-		var anchor: int = int(rc.get("observer_rating_anchor", -1))
-		if anchor < 0:
-			anchor = abs_s
-			rc["observer_rating_anchor"] = anchor
-		var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
-		var rat_cfg: Dictionary = Dictionary(obs_cfg.get("ratings", {}))
-		var stride: int = maxi(1, int(rat_cfg.get("observer_rating_stride", 4)))
-		var b_min: int = maxi(1, int(rat_cfg.get("budget_min", 2000)))
-		var b_max: int = maxi(b_min, int(rat_cfg.get("budget_max", 20000)))
-		var obs_budget: int = clampi(int(rat_cfg.get("observer_season_fight_budget", 6000)), b_min, b_max)
-		if posmod(abs_s - anchor, stride) == 0:
-			_rating_batch = ratings.plan_season(seed_value, abs_s, year, season, null, null, obs_budget, true)
-			rc["planned_season"] = abs_s
-			st["rating_cursor"] = rc
-			db.put("world", st)
-			if _rating_batch != null and ratings_background:
-				_rating_batch.start()
-		elif _has_t2_announced_auction(abs_s):
-			_rating_batch = ratings.plan_mirror_only_batch(seed_value, abs_s)
-			st["rating_cursor"] = rc
-			db.put("world", st)
-			if _rating_batch != null and ratings_background:
-				_rating_batch.start()
-		else:
-			_rating_batch = null
-			st["rating_cursor"] = rc
-			db.put("world", st)
+		SeasonBatch.start_observer_ratings(self, season_index(), _use_full_stride_overlap())
 		return
 	sync_player()
 	var budget: int = -1
 	if _bulk_left > 0:
-		budget = _bulk_share
-		if _bulk_rem > 0:
-			budget += 1
-			_bulk_rem -= 1
+		budget = _bulk_share + (1 if _bulk_rem > 0 else 0)
+		_bulk_rem = maxi(0, _bulk_rem - 1)
 	elif _bulk_overshoot:
 		budget = 0
 	_rating_batch = ratings.plan_season(seed_value, season_index(), year, season, player, sheet(), budget)
-	if ratings_background:
-		_rating_batch.start()
+	SeasonBatch.launch_if_bg(_rating_batch, ratings_background)
 
 
 ## Starts a command that passes [param seasons] seasons back to back: the `M = seasons - 1` internal seasons
@@ -13153,43 +13123,24 @@ func _rating_clock() -> Array:
 	return [seed_value, season_index()]
 
 
-## The season-end step of rule 13 (one season late, 2026-11-22): the previous season's batch completes and applies, in
-## the fixed order, and this season's batch becomes the previous one, to apply at the end of the next season.
+## The season-end step of rule 13 (one season late, or full-stride when opt-in Observer overlap is active).
 func _roll_ratings() -> void:
-	var prev: SeasonBatch = _rating_prev
-	_rating_prev = _rating_batch
-	_rating_batch = null
-	if db != null and db.has_record("world", OBSERVER_STATE_RECORD_ID):
-		var st: Dictionary = _ensure_observer_state_shallow()
-		var rc: Dictionary = Dictionary(st.get("rating_cursor", {})).duplicate(false)
-		rc["pending_season"] = _rating_prev.season if _rating_prev != null else -1
-		st["rating_cursor"] = rc
-		db.put("world", st)
-	if prev != null:
-		_apply_batch(prev)
+	SeasonBatch.roll_session_ratings(self, _use_full_stride_overlap(), _observer_rating_stride())
 
 
-## Completes every pending batch and applies them, oldest first ([param apply] false stops and drops them instead:
-## quitting, or a life or world being replaced). Tools and tests use it to flush the lag.
+## Completes every pending batch and applies them, oldest first ([param apply] false stops and drops them instead).
 func _finish_ratings(apply: bool = true) -> void:
-	var prev: SeasonBatch = _rating_prev
-	var curr: SeasonBatch = _rating_batch
+	var bs: Array = [_rating_mirror_prev, _rating_mirror_batch, _rating_prev, _rating_batch]
 	_rating_prev = null
 	_rating_batch = null
+	_rating_mirror_prev = null
+	_rating_mirror_batch = null
 	if not apply:
-		if prev != null:
-			prev.cancel()  # its results are dropped: a running batch stops at its next fight
-		if curr != null:
-			curr.cancel()
-		if prev != null:
-			prev.finish()
-		if curr != null:
-			curr.finish()
+		SeasonBatch.cancel_and_finish_all(bs)
 		return
-	if prev != null:
-		_apply_batch(prev)
-	if curr != null:
-		_apply_batch(curr)
+	for b in bs:
+		if b != null:
+			_apply_batch(b as SeasonBatch)
 
 
 ## Completes [param b] (waits for its background run, or runs it now) and applies it.
@@ -13877,6 +13828,8 @@ func _normalize_observer_state(raw: Dictionary) -> Dictionary:
 		rc["planned_season"] = int(rcd.get("planned_season", -1))
 		rc["pending_season"] = int(rcd.get("pending_season", -1))
 		rc["applied_season"] = int(rcd.get("applied_season", -1))
+		if bool(rcd.get("observer_full_stride_overlap", false)):
+			rc["observer_full_stride_overlap"] = true
 	for ak in [
 		"watchlist_npcs",
 		"watchlist_sects",
@@ -14005,6 +13958,8 @@ func observer_state_summary() -> Dictionary:
 		rc["planned_season"] = int(rcd.get("planned_season", -1))
 		rc["pending_season"] = int(rcd.get("pending_season", -1))
 		rc["applied_season"] = int(rcd.get("applied_season", -1))
+		if bool(rcd.get("observer_full_stride_overlap", false)):
+			rc["observer_full_stride_overlap"] = true
 	for ak in ["watchlist_npcs", "watchlist_sects", "watchlist_arcs", "memorials", "spotlight_npcs"]:
 		var av: Variant = raw.get(ak, null)
 		if av is Array:
@@ -14593,10 +14548,9 @@ func finalize_sandbox_death() -> Dictionary:
 			{"error": "purse_not_zero"}
 		)
 	# Join any running background rating threads while preserving in-flight batch objects (CL-P2-1).
-	if _rating_prev != null:
-		_rating_prev.finish()
-	if _rating_batch != null:
-		_rating_batch.finish()
+	for b in [_rating_prev, _rating_batch, _rating_mirror_prev, _rating_mirror_batch]:
+		if b != null:
+			(b as SeasonBatch).finish()
 
 	var prev_id: String = player.id if player != null else _last_death_player_id
 	if prev_id != "":

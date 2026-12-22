@@ -643,3 +643,295 @@ func test_fight_core_adversarial_bounds_and_invalid_knobs_fail_safely() -> void:
 			0, "run_panels_batch(broken profile in job) returns empty")
 	assert_eq((core.call(&"run_panels_batch", nk, lad_k_inv, [valid_job], base_knobs, 11, 1, 1, null) as Array).size(),
 			0, "run_panels_batch(broken ladder handle) returns empty")
+
+
+# ==============================================================================
+# 8. Persistent FighterRegistry + Handle-Based Batch Parity & Stale Recovery
+# ==============================================================================
+
+func test_fighter_registry_handles_parity_and_stale_recovery() -> void:
+	var rs := _rs()
+	var core: Object = FightBackend.get_core()
+	assert_true(core != null, "FightCore loaded")
+	assert_true(core.has_method(&"upsert_fighters_packed"), "upsert_fighters_packed bound")
+	assert_true(core.has_method(&"run_pairs_by_handle"), "run_pairs_by_handle bound")
+	assert_true(core.has_method(&"run_panels_by_handle"), "run_panels_by_handle bound")
+	assert_true(core.has_method(&"run_mirrors_by_handle"), "run_mirrors_by_handle bound")
+	assert_true(core.has_method(&"clear_fighter_registry"), "clear_fighter_registry bound")
+
+	var nk: RefCounted = NativeFightPack.pack_constants_cached(core, rs._k)
+	var nl: RefCounted = NativeFightPack.pack_ladder_cached(core, nk, rs._k, rs.ladder)
+	assert_true(nk != null and nl != null, "constants and ladder packed")
+
+	core.call(&"clear_fighter_registry", -1)
+	assert_eq(int(core.call(&"get_fighter_registry_size")), 0, "registry empty after global clear")
+
+	# Upsert 4 fighters across 2 isolated worlds (world 101 and world 202)
+	var fp_a: FighterProfile = rs.ladder.rung_profile(0, -4)
+	var fp_b: FighterProfile = rs.ladder.rung_profile(0, 6)
+	var np_a: RefCounted = NativeFightPack.pack_profile_cached(core, nk, rs._k, fp_a)["handle"]
+	var np_b: RefCounted = NativeFightPack.pack_profile_cached(core, nk, rs._k, fp_b)["handle"]
+
+	var h_w1: PackedInt32Array = core.call(&"upsert_fighters_packed", nk, 101, PackedInt64Array([1001, 1002]), [np_a, np_b])
+	var h_w2: PackedInt32Array = core.call(&"upsert_fighters_packed", nk, 202, PackedInt64Array([1001, 1002]), [np_a, np_b])
+	assert_eq(h_w1.size(), 2, "w1 upsert returned 2 handles")
+	assert_true(h_w1[0] > 0 and h_w1[1] > 0 and h_w1[0] != h_w1[1], "w1 handles distinct positive")
+	assert_true(h_w2[0] > 0 and h_w2[0] != h_w1[0], "w2 isolated from w1")
+	assert_eq(int(core.call(&"get_fighter_registry_size")), 4, "4 entries across 2 worlds")
+
+	# Probe-only upsert (null profile) returns exact same handle without duplicating
+	var probe_h: PackedInt32Array = core.call(&"upsert_fighters_packed", nk, 101, PackedInt64Array([1001, 9999]), [null, null])
+	assert_eq(probe_h[0], h_w1[0], "probe hit returns existing handle")
+	assert_eq(probe_h[1], 0, "probe miss returns 0")
+	assert_eq(int(core.call(&"get_fighter_registry_size")), 4, "probe does not grow registry")
+
+	# Pairs by handle bit-identical to run_pairs_batch across 1T & 4T
+	var a_hs := PackedInt32Array([h_w1[0], h_w1[1], h_w1[0], h_w1[1]])
+	var b_hs := PackedInt32Array([h_w1[1], h_w1[0], h_w1[1], h_w1[0]])
+	var p_seeds := PackedInt64Array([401, 402, 403, 404])
+	var p_asa := PackedByteArray([1, 0, 1, 0])
+	var want_pairs: PackedFloat64Array = FightBackend.run_pairs_batch([fp_a, fp_b, fp_a, fp_b], [fp_b, fp_a, fp_b, fp_a], p_seeds, p_asa, rs._k, 4)
+	for t in [1, 4]:
+		var got_pairs: PackedFloat64Array = core.call(&"run_pairs_by_handle", nk, a_hs, b_hs, p_seeds, p_asa, t, null)
+		assert_eq(got_pairs, want_pairs, "run_pairs_by_handle exact parity at threads=%d" % t)
+
+	# Mirrors by handle bit-identical to run_mirrors_batch across 1T & 4T
+	var want_mir: Dictionary = FightBackend.run_mirrors_batch([fp_a, fp_b], [fp_b, fp_a], PackedInt64Array([501, 502]), PackedByteArray([0, 1]), rs._k, 4)
+	var got_mir: Dictionary = core.call(&"run_mirrors_by_handle", nk, PackedInt32Array([h_w1[0], h_w1[1]]), PackedInt32Array([h_w1[1], h_w1[0]]), PackedInt64Array([501, 502]), PackedByteArray([0, 1]), 4, null)
+	assert_eq(got_mir["win_codes"], want_mir["win_codes"], "run_mirrors_by_handle win_codes exact")
+	assert_eq(got_mir["a_hp_frac"], want_mir["a_hp_frac"], "run_mirrors_by_handle a_hp_frac exact")
+	assert_eq(got_mir["b_hp_frac"], want_mir["b_hp_frac"], "run_mirrors_by_handle b_hp_frac exact")
+
+	# Panels by handle bit-identical to run_panels_batch across 1T & 4T
+	var want_pan: Array = FightBackend.run_panels_batch(
+		[
+			{"profile": fp_a, "id": "reg_a", "realm": 0, "warm": false, "start_k": 0, "coarse": true, "counts": {"0": 2}},
+			{"profile": fp_b, "id": "reg_b", "realm": 0, "warm": true, "start_k": 4, "coarse": false, "counts": {}},
+		],
+		rs.ladder, rs._knobs, 88, 5, rs._k, 4
+	)
+	for t in [1, 4]:
+		var got_pan: Array = core.call(
+			&"run_panels_by_handle", nk, nl,
+			PackedInt32Array([h_w1[0], h_w1[1]]),
+			PackedStringArray(["reg_a", "reg_b"]),
+			PackedInt32Array([0, 0]),
+			PackedByteArray([0, 1]),
+			PackedInt32Array([0, 4]),
+			PackedByteArray([1, 0]),
+			[{"0": 2}, {}],
+			rs._knobs, 88, 5, t, null
+		)
+		assert_eq(got_pan.size(), 2, "run_panels_by_handle count at threads=%d" % t)
+		for i in 2:
+			var wi: Dictionary = want_pan[i] as Dictionary
+			var gi: Dictionary = got_pan[i] as Dictionary
+			_assert_panel_equal(self, gi["result"], gi["counts"], wi["result"], wi["counts"], "panels_by_handle[%d] t=%d" % [i, t])
+
+	# Clearing world 202 leaves world 101 intact and rejects cleared world 202 handles cleanly
+	assert_eq(int(core.call(&"clear_fighter_registry", 202)), 2, "clear_fighter_registry(202) removed 2")
+	assert_eq(int(core.call(&"get_fighter_registry_size")), 2, "2 entries remain for world 101")
+	var stale_pairs: PackedFloat64Array = core.call(&"run_pairs_by_handle", nk, PackedInt32Array([h_w2[0]]), PackedInt32Array([h_w1[1]]), PackedInt64Array([401]), PackedByteArray([1]), 2, null)
+	assert_eq(stale_pairs.size(), 0, "cleared world 202 handle rejected cleanly")
+
+	# SeasonBatch end-to-end handle path + transparent recovery after mid-flight registry clear
+	var sb := SeasonBatch.new(rs)
+	sb.game_seed = 99
+	sb.season = 3
+	sb.budget = 200
+	sb.panel_budget = 100
+	sb.profiles["fa"] = fp_a
+	sb.profiles["fb"] = fp_b
+	var pf := SeasonBatch.PairFight.new()
+	pf.a = "fa"
+	pf.b = "fb"
+	pf.seed = 401
+	sb.pairs.append(pf)
+	var pj := SeasonBatch.PanelJob.new()
+	pj.id = "reg_a"
+	pj.realm = 0
+	pj.profile = fp_a
+	pj.coarse = true
+	pj.max_fights = 64
+	sb.panels.append(pj)
+	sb.bind_service_handles()
+	assert_true(int(sb.profile_handles.get("fa", 0)) > 0 and pj.profile_handle > 0, "bind_service_handles populated handles")
+	# Simulate LRU eviction / registry wipe right before run(): SeasonBatch must transparently re-upsert & succeed!
+	core.call(&"clear_fighter_registry", -1)
+	sb.run(true)
+	assert_eq(pf.score, want_pairs[0], "SeasonBatch recovered pair score after registry clear")
+	assert_true(not pj.result.is_empty() and int(pj.result.get("fights", 0)) > 0, "SeasonBatch recovered panel after registry clear")
+	rs.clear_caches()
+	assert_eq(int(core.call(&"get_fighter_registry_size")), 0, "RatingService.clear_caches() cleared its world entries")
+
+
+# ==============================================================================
+# 9. Streaming C++ pair_seeds_batch & Exact Natal-Delta Fast Patch Parity
+# ==============================================================================
+
+func test_pair_seeds_batch_exact_fnv1a_parity() -> void:
+	var core: Object = FightBackend.get_core()
+	assert_true(core != null and core.has_method(&"pair_seeds_batch"), "pair_seeds_batch bound")
+	var a_ids := PackedStringArray(["p1", "p9", "Thôi_Khinh_Hồng", "npc_001", "a"])
+	var b_ids := PackedStringArray(["p2", "p10", "tiểu_tiên_nữ_⚔", "npc_999", "b"])
+	var idxs := PackedInt32Array([0, 1, 2, 7, 42])
+	for pair_cfg in [[11, 5600], [-9876543210, 0], [0, 4800]]:
+		var gs: int = int(pair_cfg[0])
+		var sn: int = int(pair_cfg[1])
+		var got: PackedInt64Array = core.call(&"pair_seeds_batch", gs, sn, a_ids, b_ids, idxs)
+		assert_eq(got.size(), a_ids.size(), "pair_seeds_batch length exact")
+		for i in a_ids.size():
+			var want: int = RngUtils.stable_hash(SeasonBatch.PAIR_KEY % [gs, sn, a_ids[i], b_ids[i], idxs[i]])
+			assert_eq(got[i], want, "pair_seeds_batch[%d] matches stable_hash (gs=%d s=%d)" % [i, gs, sn])
+
+
+static func _assert_natal_fields_parity(
+	suite: Object, core: Object, patched_p: RefCounted, full_p: RefCounted, label: String
+) -> void:
+	var f_pat: Dictionary = core.call(&"inspect_profile_natal_fields", patched_p)
+	var f_full: Dictionary = core.call(&"inspect_profile_natal_fields", full_p)
+	for key in ["m", "ward_pts", "drain", "block", "bs_mult", "body_block", "reserved"]:
+		suite.assert_near(float(f_pat[key]), float(f_full[key]), 1e-12, "%s: %s parity <= 1e-12" % [label, key])
+	var lp: PackedFloat64Array = f_pat["layers"]
+	var lf: PackedFloat64Array = f_full["layers"]
+	for li in 5:
+		suite.assert_near(lp[li], lf[li], 1e-12, "%s: layers[%d] parity <= 1e-12" % [label, li])
+	var wp: Array = f_pat["wards"]
+	var wf: Array = f_full["wards"]
+	suite.assert_eq(wp.size(), wf.size(), "%s: extra wards count parity" % label)
+	for wi in wp.size():
+		var wpd: Dictionary = wp[wi] as Dictionary
+		var wfd: Dictionary = wf[wi] as Dictionary
+		suite.assert_eq(int(wpd["model"]), int(wfd["model"]), "%s: ward[%d].model" % [label, wi])
+		for wk in ["payload_all", "block", "shield", "cost", "drain"]:
+			suite.assert_near(float(wpd[wk]), float(wfd[wk]), 1e-12, "%s: ward[%d].%s parity <= 1e-12" % [label, wi, wk])
+		var pp: PackedFloat64Array = wpd["payload"]
+		var pf: PackedFloat64Array = wfd["payload"]
+		for dt in pp.size():
+			suite.assert_near(pp[dt], pf[dt], 1e-12, "%s: ward[%d].payload[%d]" % [label, wi, dt])
+
+
+func test_natal_fast_patch_profile_parity_all_cases_and_fallbacks() -> void:
+	var gd := game_data()
+	var rs := _rs()
+	var core: Object = FightBackend.get_core()
+	var nk: RefCounted = NativeFightPack.pack_constants_cached(core, rs._k)
+	var nlib: RefCounted = NativeFightPack.pack_library_cached(core, nk, gd)
+	assert_true(core != null and nk != null and nlib != null, "native compile handles ready")
+	var foe_np: RefCounted = NativeFightPack.pack_profile_cached(core, nk, rs._k, rs.ladder.rung_profile(2, 0))["handle"]
+
+	# 9a. Weapon natal + SM_DEFENSE + SM_WARD_EFF + extra drain ward + extra shield ward with shield_prep_pts > 0
+	var base_bf: Dictionary = {
+		"name": "natal_ward_extra",
+		"realm": 2,
+		"layers": [15.0, 20.0, 55.0, 10.0, 5.0],
+		"n_body": 1.1,
+		"n_qi": 1.2,
+		"ward": {
+			"ws_base": 40.0,
+			"we": 40.0,
+			"layers": [40.0, 35.0, 20.0, 10.0],
+			"block": 14.5,
+			"shield_prep_pts": 18.0,
+		},
+		"wards": [
+			{"own_slot": true, "fields": {"model": "drain", "payload": {"all": 25.0}, "drain_base": 1.2, "block": 8.0}},
+			{"own_slot": false, "fields": {"model": "cast", "payload": {"fire": 30.0, "phys": 12.0}, "shield": 45.0, "cost": 6.0, "cooldown": 5.0, "up": 3.0}},
+		],
+		"modifiers": [
+			{"key": "defense_pct", "value": 12.5},
+			{"key": "defense_pct", "value": 7.5},
+			{"key": "ward_efficiency_pct", "value": 15.0},
+			{"key": "ward_efficiency_pct", "value": -4.0},
+		],
+		"arts": [{"id": "strike", "c_art": 1.4, "cost_share": 0.08, "cooldown": 2.5, "element": "fire", "kind": "elem"}],
+	}
+	var cur_p: RefCounted = core.call(&"compile_build_file", nk, nlib, base_bf)
+	assert_eq(str(cur_p.call(&"get_error")), "", "base ward+extra_wards compiles")
+	assert_eq((core.call(&"inspect_profile_natal_fields", cur_p)["wards"] as Array).size(), 2, "both extra wards compiled")
+	# Chained patches: 3 consecutive natal increments verifying zero cumulative drift
+	for step_i in [1, 2, 3]:
+		var new_l3: float = 55.0 + float(step_i) * 7.25
+		var new_wl1: float = 35.0 + float(step_i) * 4.5
+		var new_ws: float = 40.0 + float(step_i) * 5.25
+		var new_blk: float = 14.5 + float(step_i) * 0.6
+		var patched_p: RefCounted = core.call(
+			&"patch_natal_profile", nk, nlib, cur_p, new_l3, true, new_wl1, new_ws, new_ws, new_blk, false, 0.0, 0.0
+		)
+		assert_eq(str(patched_p.call(&"get_error")), "", "chained ward patch step %d succeeds" % step_i)
+		var full_bf: Dictionary = base_bf.duplicate(true)
+		full_bf["layers"][2] = new_l3
+		full_bf["ward"]["layers"][1] = new_wl1
+		full_bf["ward"]["ws_base"] = new_ws
+		full_bf["ward"]["we"] = new_ws
+		full_bf["ward"]["block"] = new_blk
+		var full_p: RefCounted = core.call(&"compile_build_file", nk, nlib, full_bf)
+		_assert_natal_fields_parity(self, core, patched_p, full_p, "ward+extra_wards step %d" % step_i)
+		var r_pat: Dictionary = core.call(&"run", patched_p, foe_np, nk, 7700 + step_i, false, {}, false)
+		var r_ful: Dictionary = core.call(&"run", full_p, foe_np, nk, 7700 + step_i, false, {}, false)
+		assert_eq(int(r_pat["winner"]), int(r_ful["winner"]), "ward patch step %d winner identical" % step_i)
+		assert_eq(int(r_pat["t_ms"]), int(r_ful["t_ms"]), "ward patch step %d t_ms identical" % step_i)
+		assert_eq(float(r_pat["a_end"]["hp"]), float(r_ful["a_end"]["hp"]), "ward patch step %d a_hp identical" % step_i)
+		assert_eq(float(r_pat["b_end"]["hp"]), float(r_ful["b_end"]["hp"]), "ward patch step %d b_hp identical" % step_i)
+		cur_p = patched_p
+
+	# 9b. body_gear natal patch (updates layers[2], m, body.layers[1] -> bs_mult, body_block)
+	var body_bf: Dictionary = base_bf.duplicate(true)
+	body_bf["body"] = {"layers": [0.0, 42.0, 0.0, 0.0], "block": 9.5}
+	var body_base_p: RefCounted = core.call(&"compile_build_file", nk, nlib, body_bf)
+	assert_eq(str(body_base_p.call(&"get_error")), "", "body_gear build compiles")
+	var body_pat_p: RefCounted = core.call(
+		&"patch_natal_profile", nk, nlib, body_base_p, 68.75, false, 0.0, 0.0, 0.0, 0.0, true, 54.25, 12.1
+	)
+	assert_eq(str(body_pat_p.call(&"get_error")), "", "body_gear fast patch succeeds")
+	var body_full_bf: Dictionary = body_bf.duplicate(true)
+	body_full_bf["layers"][2] = 68.75
+	body_full_bf["body"]["layers"][1] = 54.25
+	body_full_bf["body"]["block"] = 12.1
+	var body_full_p: RefCounted = core.call(&"compile_build_file", nk, nlib, body_full_bf)
+	_assert_natal_fields_parity(self, core, body_pat_p, body_full_p, "body_gear natal")
+	var rb_pat: Dictionary = core.call(&"run", body_pat_p, foe_np, nk, 7799, false, {}, false)
+	var rb_ful: Dictionary = core.call(&"run", body_full_p, foe_np, nk, 7799, false, {}, false)
+	assert_eq(int(rb_pat["winner"]), int(rb_ful["winner"]), "body_gear patch winner identical")
+	assert_eq(int(rb_pat["t_ms"]), int(rb_ful["t_ms"]), "body_gear patch t_ms identical")
+	assert_eq(float(rb_pat["a_end"]["hp"]), float(rb_ful["a_end"]["hp"]), "body_gear patch a_hp identical")
+
+	# 9c. Fallback edge cases MUST mark can_patch_natal == false and reject patch_natal_profile cleanly
+	# (i) no_ward
+	var nw_bf: Dictionary = base_bf.duplicate(true)
+	nw_bf["no_ward"] = true
+	var nw_p: RefCounted = core.call(&"compile_build_file", nk, nlib, nw_bf)
+	assert_false(bool(core.call(&"inspect_profile_natal_fields", nw_p)["can_patch_natal"]), "no_ward disables fast-patch")
+	var nw_res: RefCounted = core.call(&"patch_natal_profile", nk, nlib, nw_p, 70.0, true, 40.0, 45.0, 45.0, 15.0, false, 0.0, 0.0)
+	assert_true(str(nw_res.call(&"get_error")) != "", "no_ward rejects patch_natal_profile cleanly")
+
+	# (ii) body_as_L3 (Flesh Made Saint)
+	var bl3_bf: Dictionary = base_bf.duplicate(true)
+	bl3_bf["tree_effects"] = ["Flesh Made Saint"]
+	var bl3_p: RefCounted = core.call(&"compile_build_file", nk, nlib, bl3_bf)
+	assert_eq(str(bl3_p.call(&"get_error")), "", "body_as_L3 build compiles")
+	assert_false(bool(core.call(&"inspect_profile_natal_fields", bl3_p)["can_patch_natal"]), "body_as_L3 disables fast-patch")
+	var bl3_res: RefCounted = core.call(&"patch_natal_profile", nk, nlib, bl3_p, 70.0, true, 40.0, 45.0, 45.0, 15.0, false, 0.0, 0.0)
+	assert_true(str(bl3_res.call(&"get_error")) != "", "body_as_L3 rejects patch_natal_profile cleanly")
+
+	# (iii) synthetic art with "x"
+	var xart_bf: Dictionary = base_bf.duplicate(true)
+	xart_bf["arts"] = [{"id": "x_strike", "c_art": 1.4, "cost_share": 0.08, "cooldown": 2.5, "element": "fire", "kind": "elem", "x": [0.0, 0.0, 25.0, 0.0, 0.0]}]
+	var xart_p: RefCounted = core.call(&"compile_build_file", nk, nlib, xart_bf)
+	assert_eq(str(xart_p.call(&"get_error")), "", "synthetic x-art build compiles")
+	assert_false(bool(core.call(&"inspect_profile_natal_fields", xart_p)["can_patch_natal"]), "x-art disables fast-patch")
+	var xart_res: RefCounted = core.call(&"patch_natal_profile", nk, nlib, xart_p, 70.0, true, 40.0, 45.0, 45.0, 15.0, false, 0.0, 0.0)
+	assert_true(str(xart_res.call(&"get_error")) != "", "x-art rejects patch_natal_profile cleanly")
+
+	# (iv) reserved extra ward (WM_RESERVED)
+	var resw_bf: Dictionary = base_bf.duplicate(true)
+	resw_bf["wards"] = [{"own_slot": true, "fields": {"model": "reserved", "payload": {"all": 20.0}, "reserve": 0.08}}]
+	var resw_p: RefCounted = core.call(&"compile_build_file", nk, nlib, resw_bf)
+	assert_eq(str(resw_p.call(&"get_error")), "", "reserved extra ward build compiles")
+	assert_false(bool(core.call(&"inspect_profile_natal_fields", resw_p)["can_patch_natal"]), "reserved extra ward disables fast-patch")
+	var resw_res: RefCounted = core.call(&"patch_natal_profile", nk, nlib, resw_p, 70.0, true, 40.0, 45.0, 45.0, 15.0, false, 0.0, 0.0)
+	assert_true(str(resw_res.call(&"get_error")) != "", "reserved extra ward rejects patch_natal_profile cleanly")
+
+	# (v) patch_body on profile without body layers
+	var nobody_res: RefCounted = core.call(&"patch_natal_profile", nk, nlib, cur_p, 70.0, false, 0.0, 0.0, 0.0, 0.0, true, 20.0, 5.0)
+	assert_true(str(nobody_res.call(&"get_error")) != "", "patch_body without body layers rejects cleanly")

@@ -384,3 +384,51 @@ func test_pair_generation_stops_at_the_budget_without_changing_the_pairs_it_keep
 	rs._kd_slice(short, kd, 300, 0, {})
 	assert_eq(short.pairs.size(), 50, "stops at the budget")
 	assert_eq(short.pairs.map(func(f): return f.seed), full.pairs.slice(0, 50).map(func(f): return f.seed), "the same first 50 pairs")
+
+
+func test_effective_native_threads_foreground_vs_background_and_env_override() -> void:
+	var rs := _rs()
+	var b := _batch(rs)
+	var cpus: int = maxi(1, OS.get_processor_count())
+	@warning_ignore("integer_division")
+	var expected_bg_gui: int = mini(4, maxi(1, cpus / 2))
+	var expected_fg: int = maxi(4, cpus - 2)
+	var expected_bg: int = expected_fg if DisplayServer.get_name() == "headless" else expected_bg_gui
+
+	var had_env: bool = OS.has_environment(SeasonBatch.THREADS_ENV_VAR)
+	var prev_env: String = OS.get_environment(SeasonBatch.THREADS_ENV_VAR) if had_env else ""
+	OS.unset_environment(SeasonBatch.THREADS_ENV_VAR)
+
+	# Non-threaded always 1
+	assert_eq(b._effective_native_threads(false), 1, "unthreaded run uses 1 thread")
+
+	# Foreground (ratings_background == false) lifts 4-thread clamp up to max(4, cpus - 2)
+	b.background_mode = false
+	b.batch_threads = 0
+	assert_eq(b._effective_native_threads(true), expected_fg, "foreground default cap is max(4, cpus - 2)")
+	b.batch_threads = expected_fg + 8
+	assert_eq(b._effective_native_threads(true), expected_fg, "foreground clamps oversized batch_threads to fg_cap")
+	b.batch_threads = 2
+	assert_eq(b._effective_native_threads(true), 2, "foreground honors smaller explicit batch_threads")
+
+	# Background mode lifts cap to max(4, cpus - 2) when headless with unset env, else mini(4, maxi(1, cpus / 2))
+	b.background_mode = true
+	b.batch_threads = 0
+	assert_eq(b._effective_native_threads(true), expected_bg, "background default cap matches headless vs GUI policy")
+	b.batch_threads = expected_bg + 8
+	assert_eq(b._effective_native_threads(true), expected_bg, "background clamps oversized batch_threads to bg_cap")
+	b.batch_threads = 1
+	assert_eq(b._effective_native_threads(true), 1, "background honors smaller explicit batch_threads")
+
+	# TTD_RATING_THREADS env override caps per-process threads cleanly in both modes
+	OS.set_environment(SeasonBatch.THREADS_ENV_VAR, "2")
+	b.batch_threads = 0
+	b.background_mode = false
+	assert_eq(b._effective_native_threads(true), mini(expected_fg, 2), "TTD_RATING_THREADS caps foreground threads")
+	b.background_mode = true
+	assert_eq(b._effective_native_threads(true), mini(expected_bg_gui, 2), "TTD_RATING_THREADS caps background threads")
+
+	if had_env:
+		OS.set_environment(SeasonBatch.THREADS_ENV_VAR, prev_env)
+	else:
+		OS.unset_environment(SeasonBatch.THREADS_ENV_VAR)

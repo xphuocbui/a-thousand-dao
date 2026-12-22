@@ -8,7 +8,7 @@ extends DaoTestSuite
 ## that explicit shutdown() followed by drop/NOTIFICATION_PREDELETE is idempotent.
 
 const BUDGET := 1200
-const WORLDGEN_BUDGET := 80
+const WORLDGEN_BUDGET := 10
 
 static var _gd_native: GameData
 static var _gd_workers: GameData
@@ -43,7 +43,11 @@ func _fresh_session(gd: GameData, seed_v: int, background: bool = true) -> GameS
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = background
-	var res: Dictionary = s.new_game(seed_v, {"mode": "roll", "name": "Hủy An Toàn", "gender": "male", "origin": "tan_tu"})
+	var res: Dictionary = s.new_game_with_world(
+		seed_v,
+		{"mode": "roll", "name": "Hủy An Toàn", "gender": "male", "origin": "tan_tu"},
+		TestFixtures.cached_small_world(4242)
+	)
 	assert_true(bool(res.get("ok", false)), "new_game succeeds")
 	return s
 
