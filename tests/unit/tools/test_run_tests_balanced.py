@@ -678,14 +678,6 @@ class RunTestsBalancedTest(unittest.TestCase):
             self.assertFalse(rel.startswith("tests/unit/ui/"), f"UI suite in fast-logic: {rel}")
             self.assertFalse(rel.startswith("tests/integration/"), f"integration suite in fast-logic: {rel}")
 
-        times = rtb.load_test_times(REPO_ROOT / rtb.TIMES_REL_PATH)
-        units = rtb.build_units(REPO_ROOT, entries, times)
-        buckets = rtb.plan_buckets(units, jobs=8)
-        ms, _ = rtb.simulate_makespan(buckets, 8)
-        total_cpu = sum(b.est_secs for b in buckets)
-        self.assertLessEqual(total_cpu, 150.0, f"fast-logic CPU budget exceeded: {total_cpu:.1f}s")
-        self.assertLessEqual(ms, 22.0, f"fast-logic wall budget exceeded: {ms:.1f}s")
-
         # Verify CLI --tier fast-logic --dry-run and domain intersection
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -699,6 +691,16 @@ class RunTestsBalancedTest(unittest.TestCase):
         self.assertEqual(rc_dom, 0)
         expected_combat = sum(1 for e in entries if e.startswith("tests/unit/combat/"))
         self.assertIn(f"== Plan: {expected_combat} units ->", out_dom.getvalue())
+
+        times = rtb.load_test_times(REPO_ROOT / rtb.TIMES_REL_PATH)
+        if not times:
+            self.skipTest("reports/test-times.tsv is gitignored and absent on clean checkouts")
+        units = rtb.build_units(REPO_ROOT, entries, times)
+        buckets = rtb.plan_buckets(units, jobs=8)
+        ms, _ = rtb.simulate_makespan(buckets, 8)
+        total_cpu = sum(b.est_secs for b in buckets)
+        self.assertLessEqual(total_cpu, 150.0, f"fast-logic CPU budget exceeded: {total_cpu:.1f}s")
+        self.assertLessEqual(ms, 22.0, f"fast-logic wall budget exceeded: {ms:.1f}s")
 
     def test_hybrid_changed_hub_cut_and_domain_mappings(self) -> None:
         # 1. Domain mappings for native/world_core, native/fight_core, assets/l10n, assets/data/l10n

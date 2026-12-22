@@ -2056,6 +2056,7 @@ func test_c10_cast_fixes_quiet_ledger_filter_mourning_cooldown_and_renewed_bond(
 	db_rl.put("people", _make_person("p_rl2", {"name": "Bạch B", "realm_index": 2, "sect_id": "s1"}))
 	Ties.write_soft(gd, db_rl, "p_rl1", "p_rl2", "rival", 30, 4800)
 	var rng_rl := RandomNumberGenerator.new()
+	rng_rl.seed = 4880
 	var res_rl: Dictionary = _Milestones._fire_relational_lull_beat(
 		db_rl, db_rl.get_record("people", "p_rl1"), "p_rl1", 4880, 1220, 0,
 		db_rl.table_view("people"), db_rl.table_view("sects"), rng_rl, false
