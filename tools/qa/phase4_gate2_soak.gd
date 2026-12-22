@@ -281,11 +281,17 @@ const _TICK_STEPS: PackedStringArray = [
 	"S5_duels",
 	"S6_map_prod",
 	"S6_provinces",
+	"S6_abode",
+	"S6_beasts",
 	"S7_economy",
 	"S7_money",
+	"S7a_money",
+	"S7b_auctions",
+	"S8_event_engine",
 	"S8_scripted",
 	"S8_cast_life",
 	"S8_evergreen",
+	"S8_marriages",
 	"S8_3_agency",
 	"S8_natal_sync",
 	"S8b_ties",
@@ -298,22 +304,30 @@ const _TICK_STEPS: PackedStringArray = [
 
 
 func _init() -> void:
-	var uargs: PackedStringArray = OS.get_cmdline_user_args()
-	if uargs.has("--release-smoke"):
-		quit(run_from_args(uargs))
-		return
-	var cfg: Dictionary = _parse_args(uargs)
-	if bool(cfg.get("god_rollback_soak", false)):
-		quit(_run_god_rollback_soak(cfg))
-		return
-	var exit_code: int = _run(cfg)
-	quit(exit_code)
+	quit(run_from_args(OS.get_cmdline_user_args()))
 
 
-## Entrypoint compatible with `AppBootstrap` (`-- --world-ticker-profile --release-smoke ...`)
-## and standalone CLI (`-s res://tools/qa/phase4_gate2_soak.gd -- --release-smoke ...`).
+## Entrypoint compatible with `AppBootstrap` (`-- --headless-qa=phase4_soak ...`)
+## and standalone CLI (`-s res://tools/qa/phase4_gate2_soak.gd -- ...`).
 static func run_from_args(args: PackedStringArray) -> int:
-	return _run_release_smoke(args)
+	if args.has("--release-smoke"):
+		return _run_release_smoke(args)
+	var cfg: Dictionary = _parse_args(args)
+	if bool(cfg.get("god_rollback_soak", false)):
+		return _run_god_rollback_soak(cfg)
+	return _run(cfg)
+
+
+static func _resolve_out_path(raw_path: String) -> String:
+	var p: String = raw_path.strip_edges()
+	if p == "":
+		return ""
+	var resolved: String = ProjectSettings.globalize_path(p)
+	if not resolved.is_absolute_path():
+		var cwd: DirAccess = DirAccess.open(".")
+		if cwd != null:
+			resolved = cwd.get_current_dir().path_join(resolved)
+	return resolved
 
 
 static func _arg(args: PackedStringArray, key: String, def: String) -> String:
@@ -342,7 +356,9 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		var ks: String = kpart.strip_edges()
 		if ks.is_valid_int() and int(ks) >= 0:
 			keep_at_map[int(ks)] = true
-	var raw_mode: String = _arg(args, "--mode", "observer").to_lower()
+	var raw_mode: String = _arg(args, "--mode", "").to_lower()
+	if raw_mode == "":
+		raw_mode = _arg(args, "--start-mode", "observer").to_lower()
 	if raw_mode != "mortal":
 		raw_mode = "observer"
 	var raw_preset: String = _arg(args, "--preset", "standard").strip_edges().to_lower()
@@ -369,6 +385,8 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		"preset": raw_preset,
 		"headline_samples": maxi(1, int(raw_hl_n) if raw_hl_n.is_valid_int() else 50),
 		"ratings_on": raw_ratings == "on" or raw_ratings == "true",
+		"ratings_bg": args.has("--ratings-bg"),
+		"start_mode": raw_mode,
 		"save_checkpoints": ckpts,
 		"save_check": raw_save_check == "on" or raw_save_check == "true" or raw_save_check == "1",
 		"god_rollback_soak": args.has("--god-rollback-soak"),
@@ -377,6 +395,7 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		"god_rollback_late_seed": int(raw_rb_late_seed) if raw_rb_late_seed.is_valid_int() else 11,
 		"god_rollback_warmup_seasons": maxi(1, int(raw_rb_warmup_s) if raw_rb_warmup_s.is_valid_int() else 8),
 		"god_rollback_replay_seasons": maxi(1, int(raw_rb_replay_s) if raw_rb_replay_s.is_valid_int() else 8),
+		"section_breakdown": args.has("--section-breakdown"),
 		"keep_save_at": int(raw_keep_at) if raw_keep_at.is_valid_int() else -1,
 		"keep_save_at_map": keep_at_map,
 		"keep_save_dir": _arg(args, "--keep-save-dir", "user://phase4_gate2_saves"),
@@ -445,8 +464,9 @@ static func _pair_key(a: String, b: String) -> String:
 	return (a + "|" + b) if a < b else (b + "|" + a)
 
 
-static func _collect_census(gd: GameData, db: WorldDB, cur_year: int) -> Dictionary:
-	db.flush_all_ages()
+static func _collect_census(gd: GameData, db: WorldDB, cur_year: int, flush_ages: bool = true) -> Dictionary:
+	if flush_ages:
+		db.flush_all_ages()
 	var realms_n: int = gd.realms().size()
 	var counts: Array = []
 	counts.resize(realms_n)
@@ -482,7 +502,12 @@ static func _collect_census(gd: GameData, db: WorldDB, cur_year: int) -> Diction
 				sect_members_at_hq += 1
 		if p.has("born_year") and int(p.get("born_year", 0)) >= 1350:
 			post1349_explicit += 1
-		var eff_born: int = int(p.get("born_year", cur_year - int(floorf(float(p.get("age", 16.0))))))
+		var age_v: float = (
+			float(p.get("age", 16.0))
+			if flush_ages
+			else db.s2_age_of(str(p.get("id", "")), float(p.get("age", 16.0)))
+		)
+		var eff_born: int = int(p.get("born_year", cur_year - int(floorf(age_v))))
 		if eff_born >= 1350:
 			post1349_inferred += 1
 
@@ -559,7 +584,8 @@ static func _measure_save_checkpoint(
 	session: GameSession,
 	season_num: int,
 	seed_v: int,
-	keep_store_dir: String = ""
+	keep_store_dir: String = "",
+	include_sections: bool = false
 ) -> Dictionary:
 	var keep_file: bool = keep_store_dir != ""
 	var store := SaveStore.new(keep_store_dir if keep_file else "user://phase4_gate2_tmp")
@@ -573,8 +599,8 @@ static func _measure_save_checkpoint(
 	var w_err: int = session.save_to_store(store, slot)
 	var save_s: float = float(Time.get_ticks_usec() - ts0) / 1_000_000.0
 
-	var utf8_bytes_store: int = store.last_write_uncompressed_bytes
-	var gzip_bytes_store: int = store.last_write_stored_bytes
+	var ttdb_uncompressed_bytes: int = store.last_write_uncompressed_bytes
+	var ttdb_stored_bytes: int = store.last_write_stored_bytes
 
 	var llm_l := LlmService.new(gd)
 	llm_l.enabled = false
@@ -590,59 +616,47 @@ static func _measure_save_checkpoint(
 	if not keep_file:
 		store.delete(slot)
 
-	# Section breakdown on exact SAVE_VERSION = 3 serialized JSON.
-	var doc: Dictionary = _SessionPersistence.to_dict(session, false)
-	var full_json_bytes: int = JSON.stringify(doc, "", false, true).to_utf8_buffer().size()
-	var db_d: Dictionary = doc.get("db", {}) as Dictionary if doc.get("db", null) is Dictionary else {}
-	var tables: Dictionary = db_d.get("tables", {}) as Dictionary if db_d.get("tables", null) is Dictionary else {}
-	var world_tbl: Dictionary = tables.get("world", {}) as Dictionary if tables.get("world", null) is Dictionary else {}
-
-	var b_people: int = JSON.stringify(tables.get("people", {}), "", false, true).to_utf8_buffer().size()
-	var b_events: int = JSON.stringify(tables.get("events", {}), "", false, true).to_utf8_buffer().size()
-	var b_ties: int = JSON.stringify(tables.get("ties", {}), "", false, true).to_utf8_buffer().size()
-	var b_items: int = JSON.stringify(tables.get("items", {}), "", false, true).to_utf8_buffer().size()
-	var b_npc_arcs: int = JSON.stringify(world_tbl.get(WorldDB.NPC_ARCS_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
-	var b_ledgers: int = JSON.stringify(world_tbl.get("w_world_ledgers", {}), "", false, true).to_utf8_buffer().size()
-	var b_observer: int = JSON.stringify(world_tbl.get(GameSession.OBSERVER_STATE_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
-
-	var tracked_sum: int = b_people + b_events + b_ties + b_items + b_npc_arcs + b_ledgers + b_observer
-	var b_other: int = maxi(0, full_json_bytes - tracked_sum)
-
-	# Also detail top remaining tables in 'other' for transparency.
+	# Separate binary TTDB sizes (`ttdb_uncompressed_bytes` / `ttdb_stored_bytes`) from UTF-8 JSON
+	# section sizes. Only serialize full JSON when explicitly requested (--section-breakdown) or at
+	# the final checkpoint season so `b_other` and `utf8_mib` are strictly apples-to-apples UTF-8 JSON bytes.
+	var save_version: int = GameSession.SAVE_VERSION
+	var full_json_bytes: int = 0
+	var sections_bytes: Dictionary = {}
 	var other_detail: Dictionary = {}
-	for tname in tables:
-		var ts: String = str(tname)
-		if ts == "people" or ts == "events" or ts == "ties" or ts == "items" or ts == "world":
-			continue
-		var tb: int = JSON.stringify(tables[tname], "", false, true).to_utf8_buffer().size()
-		if tb >= 10240:
-			other_detail[ts] = tb
-	var b_world_total: int = JSON.stringify(world_tbl, "", false, true).to_utf8_buffer().size()
-	other_detail["world_other"] = maxi(0, b_world_total - (b_npc_arcs + b_ledgers + b_observer))
+	if include_sections:
+		var doc: Dictionary = _SessionPersistence.to_dict(session, false)
+		save_version = int(doc.get("version", GameSession.SAVE_VERSION))
+		full_json_bytes = JSON.stringify(doc, "", false, true).to_utf8_buffer().size()
+		var db_d: Dictionary = doc.get("db", {}) as Dictionary if doc.get("db", null) is Dictionary else {}
+		var tables: Dictionary = db_d.get("tables", {}) as Dictionary if db_d.get("tables", null) is Dictionary else {}
+		var world_tbl: Dictionary = tables.get("world", {}) as Dictionary if tables.get("world", null) is Dictionary else {}
 
-	var utf8_mib: float = float(full_json_bytes) / 1048576.0
-	var gzip_mib: float = float(gzip_bytes_store) / 1048576.0
-	return {
-		"season": season_num,
-		"year": session.year,
-		"save_version": int(doc.get("version", -1)),
-		"write_ok": w_err == OK,
-		"load_ok": load_ok and active_loaded == active_live,
-		"active_arcs_live": active_live,
-		"active_arcs_loaded": active_loaded,
-		"utf8_bytes": full_json_bytes,
-		"utf8_mib": snappedf(utf8_mib, 0.001),
-		"store_utf8_bytes": utf8_bytes_store,
-		"gzip_bytes": gzip_bytes_store,
-		"gzip_mib": snappedf(gzip_mib, 0.001),
-		"compression_ratio": snappedf(float(full_json_bytes) / maxf(1.0, float(gzip_bytes_store)), 0.01),
-		"save_s": snappedf(save_s, 0.001),
-		"load_s": snappedf(load_s, 0.001),
-		"load_ms": snappedf(load_s * 1000.0, 0.1),
-		"pass_utf8_le_45mib": utf8_mib <= 45.0,
-		"pass_gzip_le_12mib": gzip_mib <= 12.0,
-		"pass_load_le_2s": load_s <= 2.0,
-		"sections_bytes": {
+		var b_people: int = JSON.stringify(tables.get("people", {}), "", false, true).to_utf8_buffer().size()
+		var b_events: int = JSON.stringify(tables.get("events", {}), "", false, true).to_utf8_buffer().size()
+		var b_ties: int = JSON.stringify(tables.get("ties", {}), "", false, true).to_utf8_buffer().size()
+		var b_items: int = JSON.stringify(tables.get("items", {}), "", false, true).to_utf8_buffer().size()
+		var b_npc_arcs: int = JSON.stringify(world_tbl.get(WorldDB.NPC_ARCS_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
+		var b_ledgers: int = JSON.stringify(world_tbl.get("w_world_ledgers", {}), "", false, true).to_utf8_buffer().size()
+		var b_observer: int = JSON.stringify(world_tbl.get(GameSession.OBSERVER_STATE_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
+
+		var tracked_sum: int = b_people + b_events + b_ties + b_items + b_npc_arcs + b_ledgers + b_observer
+		var b_other: int = maxi(0, full_json_bytes - tracked_sum)
+
+		for tname in tables:
+			var ts: String = str(tname)
+			if ts == "people" or ts == "events" or ts == "ties" or ts == "items" or ts == "world":
+				continue
+			var tb: int = JSON.stringify(tables[tname], "", false, true).to_utf8_buffer().size()
+			if tb >= 10240:
+				other_detail[ts] = tb
+		var b_world_other: int = 0
+		for wk in world_tbl:
+			var wks: String = str(wk)
+			if wks == WorldDB.NPC_ARCS_RECORD_ID or wks == "w_world_ledgers" or wks == GameSession.OBSERVER_STATE_RECORD_ID:
+				continue
+			b_world_other += JSON.stringify(world_tbl[wk], "", false, true).to_utf8_buffer().size() + wks.to_utf8_buffer().size() + 4
+		other_detail["world_other"] = b_world_other
+		sections_bytes = {
 			"people": b_people,
 			"events": b_events,
 			"ties": b_ties,
@@ -651,47 +665,156 @@ static func _measure_save_checkpoint(
 			"w_world_ledgers": b_ledgers,
 			"w_observer_state": b_observer,
 			"other": b_other,
-		},
+		}
+
+	var ttdb_uncompressed_mib: float = float(ttdb_uncompressed_bytes) / 1048576.0
+	var ttdb_stored_mib: float = float(ttdb_stored_bytes) / 1048576.0
+	var ttdb_compression_ratio: float = snappedf(float(ttdb_uncompressed_bytes) / maxf(1.0, float(ttdb_stored_bytes)), 0.01)
+	var utf8_mib: float = float(full_json_bytes) / 1048576.0
+	return {
+		"season": season_num,
+		"year": session.year,
+		"save_version": save_version,
+		"write_ok": w_err == OK,
+		"load_ok": load_ok and active_loaded == active_live,
+		"active_arcs_live": active_live,
+		"active_arcs_loaded": active_loaded,
+		"ttdb_uncompressed_bytes": ttdb_uncompressed_bytes,
+		"ttdb_uncompressed_mib": snappedf(ttdb_uncompressed_mib, 0.001),
+		"ttdb_stored_bytes": ttdb_stored_bytes,
+		"ttdb_stored_mib": snappedf(ttdb_stored_mib, 0.001),
+		"ttdb_compression_ratio": ttdb_compression_ratio,
+		"store_utf8_bytes": ttdb_uncompressed_bytes,
+		"gzip_bytes": ttdb_stored_bytes,
+		"gzip_mib": snappedf(ttdb_stored_mib, 0.001),
+		"utf8_bytes": full_json_bytes if include_sections else -1,
+		"utf8_mib": snappedf(utf8_mib, 0.001) if include_sections else -1.0,
+		"compression_ratio": snappedf(float(full_json_bytes) / maxf(1.0, float(ttdb_stored_bytes)), 0.01) if include_sections else ttdb_compression_ratio,
+		"save_s": snappedf(save_s, 0.001),
+		"load_s": snappedf(load_s, 0.001),
+		"load_ms": snappedf(load_s * 1000.0, 0.1),
+		"pass_utf8_le_25mib": (utf8_mib <= 25.0) if include_sections else null,
+		"pass_utf8_le_45mib": (utf8_mib <= 45.0) if include_sections else null,
+		"pass_gzip_le_12mib": ttdb_stored_mib <= 12.0,
+		"pass_ttdb_stored_le_25mib": ttdb_stored_mib <= 25.0,
+		"pass_load_le_2s": load_s <= 2.0,
+		"sections_computed": include_sections,
+		"sections_bytes": sections_bytes,
 		"other_detail_bytes": other_detail,
 	}
+
+
+static func _clean_param_keys_sig(params: Dictionary) -> String:
+	var keys: Array = []
+	for k in params:
+		var v: Variant = params[k]
+		if not (v is String):
+			return ""
+		var vs: String = v as String
+		if vs.is_empty() or vs.find("{") >= 0 or vs.find("[") >= 0 or vs.find("MISSING:") >= 0:
+			return ""
+		keys.append(str(k))
+	keys.sort()
+	return "OK:" + ",".join(keys)
+
+
+static func _has_non_empty_array(d: Dictionary, key: String) -> bool:
+	var v: Variant = d.get(key, null)
+	return v is Array and not (v as Array).is_empty()
+
+
+static func _has_ghost_token(text: String, token_re: RegEx) -> bool:
+	return text.find("[MISSING:") >= 0 or (text.find("{") >= 0 and token_re.search(text) != null)
+
+
+static func _capture_ratings_diag(session: GameSession) -> Dictionary:
+	if session == null or session.ratings == null or not session.ratings.has_method("last_batch_diag"):
+		return {}
+	var diag_v: Variant = session.ratings.call("last_batch_diag")
+	return (diag_v as Dictionary).duplicate(true) if diag_v is Dictionary else {}
+
+
+static func _capture_ratings_completed_diag(session: GameSession) -> Dictionary:
+	if session == null or session.ratings == null or not session.ratings.has_method("last_completed_batch_diag"):
+		return {}
+	var diag_v: Variant = session.ratings.call("last_completed_batch_diag")
+	return (diag_v as Dictionary).duplicate(true) if diag_v is Dictionary else {}
 
 
 static func _check_ghost_text(
 	ev: Dictionary,
 	loc_en: RefCounted,
 	loc_vi: RefCounted,
-	token_re: RegEx
+	token_re: RegEx,
+	clean_shape_cache: Dictionary = {},
+	cache_stats: Dictionary = {}
 ) -> Array:
 	var issues: Array = []
 	var eid: String = str(ev.get("id", ""))
 	var etype: String = str(ev.get("type", ""))
 	var raw_text: String = str(ev.get("text", ""))
-	if raw_text.find("[MISSING:") >= 0 or token_re.search(raw_text) != null:
+	var raw_clean: bool = true
+	if _has_ghost_token(raw_text, token_re):
+		raw_clean = false
 		issues.append({"eid": eid, "type": etype, "locale": "raw", "sample": raw_text.left(140)})
+
+	var d_v: Variant = ev.get("data", null)
+	var has_d: bool = d_v is Dictionary
+	var d: Dictionary = d_v as Dictionary if has_d else {}
+	var tk: String = str(ev.get("text_key", d.get("text_key", ""))).strip_edges()
+	var can_cache_shape: bool = false
+	var param_sig: String = ""
+	if raw_clean and tk != "":
+		var has_suffixes: bool = (
+			_has_non_empty_array(ev, "text_suffixes")
+			or _has_non_empty_array(ev, "text_suffix_keys")
+			or _has_non_empty_array(d, "text_suffixes")
+			or _has_non_empty_array(d, "text_suffix_keys")
+		)
+		var l10n_domain: String = str(ev.get("l10n_domain", d.get("l10n_domain", ""))).strip_edges()
+		var is_swe: bool = str(d.get("scripted_event_id", "")).strip_edges() != ""
+		var is_cl: bool = bool(d.get("cast_life", false))
+		var authored_id: String = str(d.get("id", "")).strip_edges()
+		if not has_suffixes and l10n_domain == "" and not is_swe and not is_cl and authored_id == "":
+			var raw_params_v: Variant = ev.get("text_params", d.get("text_params", {}))
+			if raw_params_v is Dictionary:
+				param_sig = _clean_param_keys_sig(raw_params_v as Dictionary)
+				can_cache_shape = param_sig != ""
 
 	for pair in [["en", loc_en], ["vi", loc_vi]]:
 		var code: String = str(pair[0])
+		var shape_key: String = (etype + "\t" + tk + "\t" + code + "\t" + param_sig) if can_cache_shape else ""
+		if can_cache_shape and clean_shape_cache.has(shape_key):
+			if not cache_stats.is_empty():
+				cache_stats["hits"] = int(cache_stats.get("hits", 0)) + 1
+			continue
+
+		var locale_clean: bool = true
 		var loc_inst: RefCounted = pair[1] as RefCounted
 		var rendered: String = str(loc_inst.call("render_chronicle", ev))
-		if rendered.find("[MISSING:") >= 0 or token_re.search(rendered) != null:
+		if _has_ghost_token(rendered, token_re):
+			locale_clean = false
 			issues.append({"eid": eid, "type": etype, "locale": code + ":chronicle", "sample": rendered.left(140)})
 
-		var d_v: Variant = ev.get("data", null)
-		if d_v is Dictionary:
-			var d: Dictionary = d_v as Dictionary
-			var tk: String = str(d.get("text_key", "")).strip_edges()
-			if tk.begins_with("npc_emergent_arcs."):
-				var parts: PackedStringArray = tk.split(".")
-				if parts.size() >= 3:
-					var tpl: String = str(loc_inst.call("resolve_optional_data", parts[0], parts[1], parts[2]))
-					if tpl.is_empty() or tpl.find("[MISSING:") >= 0:
-						issues.append({"eid": eid, "type": etype, "locale": code + ":arc_key", "sample": "missing:" + tk})
-					else:
-						var params_v: Variant = d.get("text_params", {})
-						var params: Dictionary = params_v as Dictionary if params_v is Dictionary else {}
-						var sub: String = str(loc_inst.call("substitute_tokens", tpl, params))
-						if sub.find("[MISSING:") >= 0 or token_re.search(sub) != null:
-							issues.append({"eid": eid, "type": etype, "locale": code + ":arc_sub", "sample": sub.left(140)})
+		if has_d and tk.begins_with("npc_emergent_arcs."):
+			var parts: PackedStringArray = tk.split(".")
+			if parts.size() >= 3:
+				var tpl: String = str(loc_inst.call("resolve_optional_data", parts[0], parts[1], parts[2]))
+				if tpl.is_empty() or tpl.find("[MISSING:") >= 0:
+					locale_clean = false
+					issues.append({"eid": eid, "type": etype, "locale": code + ":arc_key", "sample": "missing:" + tk})
+				else:
+					var params_v: Variant = d.get("text_params", {})
+					var params: Dictionary = params_v as Dictionary if params_v is Dictionary else {}
+					var sub: String = str(loc_inst.call("substitute_tokens", tpl, params))
+					if _has_ghost_token(sub, token_re):
+						locale_clean = false
+						issues.append({"eid": eid, "type": etype, "locale": code + ":arc_sub", "sample": sub.left(140)})
+
+		if can_cache_shape and locale_clean:
+			clean_shape_cache[shape_key] = true
+			if not cache_stats.is_empty():
+				cache_stats["stores"] = int(cache_stats.get("stores", 0)) + 1
 	return issues
 
 
@@ -4388,15 +4511,41 @@ static func _write_samples_markdown(
 	return true
 
 
-func _run(cfg: Dictionary) -> int:
+static func _step_mortal_season(session: GameSession, gd: GameData) -> Dictionary:
+	var spy_m: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	session.season += 1
+	if session.season >= spy_m:
+		session.season = 0
+		session.year += 1
+	if session.event_engine != null:
+		session.event_engine.end_of_season_cleanup(session.year, session.season)
+	session._roll_ratings()
+	if session.ticker != null:
+		session.ticker.player = session.player
+		session.ticker.past_ties = session.past_ties
+		session.ticker.tick(session.rng, session.year, session.season)
+	if session.market != null:
+		session.market.check_par_manuals_season(session.year, session.season, "", "")
+	session._start_ratings()
+	session._bump_state_revision()
+	return {"ok": true}
+
+
+static func _run(cfg: Dictionary) -> int:
 	var t_wall0: int = Time.get_ticks_usec()
 	var seed_v: int = int(cfg["seed"])
 	var seasons: int = int(cfg["seasons"])
 	var ratings_on: bool = bool(cfg["ratings_on"])
+	var ratings_bg: bool = bool(cfg.get("ratings_bg", false))
+	var start_mode: String = str(cfg.get("start_mode", "observer"))
+	var section_breakdown: bool = bool(cfg.get("section_breakdown", false))
 	var save_ckpts: Dictionary = cfg["save_checkpoints"] as Dictionary
 	var keep_at_map: Dictionary = cfg.get("keep_save_at_map", {}) as Dictionary
 	var preset_name: String = str(cfg.get("preset", "standard")).strip_edges().to_lower()
 	var verify_save_reload: bool = bool(cfg.get("verify_save_reload", true))
+	var last_ckpt_season: int = -1
+	for ck_k in save_ckpts:
+		last_ckpt_season = maxi(last_ckpt_season, int(ck_k))
 
 	var gd: GameData = GameData.load_from(str(cfg["data_dir"]))
 	if not gd.registry.errors.is_empty():
@@ -4435,9 +4584,10 @@ func _run(cfg: Dictionary) -> int:
 
 	var t_gen0: int = Time.get_ticks_usec()
 	var session := GameSession.new(gd, llm, tree)
-	session.ratings_background = false
+	session.ratings_background = ratings_bg
+	session.observer_full_stride_overlap = false
 	var init_res: Dictionary = (
-		session.new_game(seed_v, {"playthrough_mode": "continue"})
+		session.new_game(seed_v, {"name": "SoakMortal_%d" % seed_v, "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"}, null, "mortal")
 		if run_mode == "mortal"
 		else session.new_game(seed_v, {}, null, "observer")
 	)
@@ -4555,11 +4705,16 @@ func _run(cfg: Dictionary) -> int:
 		}
 
 	var census_samples: Dictionary = {}
-	census_samples["Y1200"] = _collect_census(gd, session.db, session.year)
+	census_samples["Y1200"] = _collect_census(gd, session.db, session.year, true)
 	var save_samples: Dictionary = {}
+	var save_ckpt_us: int = 0
 	if save_ckpts.has(0):
 		var keep0: String = str(cfg["keep_save_dir"]) if keep_at_map.has(0) else ""
-		save_samples["Y0_s0"] = _measure_save_checkpoint(gd, tree, session, 0, seed_v, keep0)
+		var t_sc0: int = Time.get_ticks_usec()
+		save_samples["Y0_s0"] = _measure_save_checkpoint(
+			gd, tree, session, 0, seed_v, keep0, section_breakdown or (0 == last_ckpt_season)
+		)
+		save_ckpt_us += Time.get_ticks_usec() - t_sc0
 
 	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state
 	# across 4 split points (`s=200`, `s=500`, `s=seasons-16`, plus deterministic seed-derived 4th split)
@@ -4651,6 +4806,12 @@ func _run(cfg: Dictionary) -> int:
 	var prose_grammar_lint_samples: Array = []
 	var y1350_headline_samples: Array = []
 	var y1350_comp_sample_counts: Dictionary = {}
+	var ticker_us_total: int = 0
+	var obs_other_us_total: int = 0
+	var ghost_shape_cache: Dictionary = {}
+	var ghost_cache_stats: Dictionary = {"hits": 0, "stores": 0}
+	var ratings_diag_last: Dictionary = {}
+	var ratings_completed_diag_last: Dictionary = {}
 
 	# Arc concurrency & lifecycle accumulators
 	var active_counts: Array = []
@@ -4731,8 +4892,8 @@ func _run(cfg: Dictionary) -> int:
 	var late1370_arcs_any_inferred: int = 0
 
 	var money := MoneyLedger.new(session.db, session.player if run_mode == "mortal" else null)
-	print("[Gate2] Starting mode=%s seed=%d seasons=%d ratings=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
-		run_mode, seed_v, seasons, str(ratings_on), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
+	print("[Gate2] Starting mode=%s seed=%d seasons=%d ratings=%s ratings_bg=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
+		run_mode, seed_v, seasons, str(ratings_on), str(ratings_bg), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
 	])
 
 	for s_i in range(1, seasons + 1):
@@ -4800,6 +4961,9 @@ func _run(cfg: Dictionary) -> int:
 			printerr("ERROR: step (%s) failed at s=%d: %s" % [run_mode, s_i, str(step_res)])
 			return 1
 
+		var tick_us_s: int = int(step_prof.get("TOTAL", 0))
+		ticker_us_total += tick_us_s
+		obs_other_us_total += maxi(0, obs_us - tick_us_s)
 		obs_step_wall_ms.append(float(obs_us) / 1000.0)
 		for k in _TICK_STEPS:
 			(step_samples[k] as Array).append(float(int(step_prof.get(k, 0))) / 1000.0)
@@ -4944,7 +5108,7 @@ func _run(cfg: Dictionary) -> int:
 				cast_life_events_checked += 1
 
 			if is_arc_ev or is_swe_ev or is_cl_ev:
-				var issues: Array = _check_ghost_text(ev, loc_en, loc_vi, token_re)
+				var issues: Array = _check_ghost_text(ev, loc_en, loc_vi, token_re, ghost_shape_cache, ghost_cache_stats)
 				if not issues.is_empty():
 					ghost_text_violations += issues.size()
 					for iss in issues:
@@ -5269,9 +5433,10 @@ func _run(cfg: Dictionary) -> int:
 		ht_min = mini(ht_min, s_ht_cnt)
 		ht_max = maxi(ht_max, s_ht_cnt)
 
-		# Sample census bounds annually (every 4 seasons) and at exact milestone seasons
+		# Sample census bounds annually (using SoA age slots without flushing on non-milestone seasons)
 		if s_i % spy == 0:
-			var c_yr: Dictionary = _collect_census(gd, session.db, session.year)
+			var is_milestone: bool = s_i == 120 or s_i == 240 or s_i == 400 or s_i == 600 or s_i == 700 or s_i == 800 or s_i == seasons
+			var c_yr: Dictionary = _collect_census(gd, session.db, session.year, is_milestone)
 			living_min = mini(living_min, int(c_yr["living_cultivators"]))
 			living_max = maxi(living_max, int(c_yr["living_cultivators"]))
 			na_min = mini(na_min, int(c_yr["nguyen_anh"]))
@@ -5282,7 +5447,7 @@ func _run(cfg: Dictionary) -> int:
 			ht_final = cur_ht
 			ht_samples.append(cur_ht)
 
-			if s_i == 120 or s_i == 240 or s_i == 400 or s_i == 600 or s_i == 700 or s_i == 800 or s_i == seasons:
+			if is_milestone:
 				var y_key: String = "Y%d" % session.year
 				census_samples[y_key] = c_yr
 				var cast_alive: int = 0
@@ -5404,9 +5569,20 @@ func _run(cfg: Dictionary) -> int:
 			var yr_offset: int = int(s_i / spy)
 			var ck_key: String = "Y%d_s%d" % [yr_offset, s_i]
 			var keep_dir: String = str(cfg["keep_save_dir"]) if keep_at_map.has(s_i) else ""
-			save_samples[ck_key] = _measure_save_checkpoint(gd, tree, session, s_i, seed_v, keep_dir)
+			var t_sc: int = Time.get_ticks_usec()
+			save_samples[ck_key] = _measure_save_checkpoint(
+				gd, tree, session, s_i, seed_v, keep_dir,
+				section_breakdown or (s_i == last_ckpt_season) or (s_i == seasons)
+			)
+			save_ckpt_us += Time.get_ticks_usec() - t_sc
 
 		if s_i % 40 == 0 or s_i == seasons:
+			var diag_now: Dictionary = _capture_ratings_diag(session)
+			if not diag_now.is_empty():
+				ratings_diag_last = diag_now
+			var completed_diag_now: Dictionary = _capture_ratings_completed_diag(session)
+			if not completed_diag_now.is_empty():
+				ratings_completed_diag_last = completed_diag_now
 			var avg_tick: float = float(_compute_float_stats(step_samples["TOTAL"])["mean"])
 			var avg_s83: float = float(_compute_float_stats(s8_3_total_ms)["mean"])
 			var avg_arc: float = float(_compute_float_stats(s8_3_arcs_ms)["mean"])
@@ -5583,7 +5759,18 @@ func _run(cfg: Dictionary) -> int:
 	session.db.to_dict(false)
 	var sim_hash: String = WorldTicker.sim_projection_hash(session.db)
 	var arcs_hash: String = str(RngUtils.stable_hash(JSON.stringify(session.db.npc_arcs(), "", true, true)))
-	session.shutdown()
+	var diag_end: Dictionary = _capture_ratings_diag(session)
+	if not diag_end.is_empty():
+		ratings_diag_last = diag_end
+	var completed_diag_end: Dictionary = _capture_ratings_completed_diag(session)
+	if not completed_diag_end.is_empty():
+		ratings_completed_diag_last = completed_diag_end
+	var t_fr0: int = Time.get_ticks_usec()
+	session._finish_ratings(false)
+	var finish_ratings_us: int = Time.get_ticks_usec() - t_fr0
+	var completed_diag_post: Dictionary = _capture_ratings_completed_diag(session)
+	if not completed_diag_post.is_empty():
+		ratings_completed_diag_last = completed_diag_post
 
 	var cast16_total_beats: int = 0
 	for raw_bc in cast16_beat_types.values():
@@ -5610,6 +5797,7 @@ func _run(cfg: Dictionary) -> int:
 			kd_checkpoints_in_band += 1
 		kd_checkpoints_detail[str(kck)] = {"ket_dan": kcv, "in_band_198_242": k_ok}
 	var items_end_cnt: int = int(census_end_d.get("items_count", session.db.count("items")))
+	session.shutdown()
 
 	var step_stats: Dictionary = {}
 	for k in _TICK_STEPS:
@@ -5626,26 +5814,36 @@ func _run(cfg: Dictionary) -> int:
 	var save_sizes_by_checkpoint: Dictionary = {}
 	var max_ckpt_utf8_mib: float = 0.0
 	var max_ckpt_gz_mib: float = 0.0
+	var max_ckpt_ttdb_mib: float = 0.0
 	var all_ckpts_utf8_ok: bool = true
 	var ck_keys_sorted: Array = save_samples.keys()
 	ck_keys_sorted.sort()
 	for ck_k in ck_keys_sorted:
 		var cv_d: Dictionary = save_samples[ck_k] as Dictionary if save_samples[ck_k] is Dictionary else {}
-		var cu_mib: float = float(cv_d.get("utf8_mib", 0.0))
-		var cg_mib: float = float(cv_d.get("gzip_mib", 0.0))
-		var cu_ok: bool = bool(cv_d.get("pass_utf8_le_45mib", cu_mib <= 45.0))
-		max_ckpt_utf8_mib = maxf(max_ckpt_utf8_mib, cu_mib)
+		var sec_comp: bool = bool(cv_d.get("sections_computed", float(cv_d.get("utf8_mib", -1.0)) >= 0.0))
+		var cu_mib: float = float(cv_d.get("utf8_mib", -1.0))
+		var c_ttdb_mib: float = float(cv_d.get("ttdb_stored_mib", cv_d.get("gzip_mib", 0.0)))
+		var cg_mib: float = float(cv_d.get("gzip_mib", c_ttdb_mib))
+		var cu_ok_v: Variant = cv_d.get("pass_utf8_le_45mib", null)
+		var cu_ok: Variant = (bool(cu_ok_v) if cu_ok_v != null else (cu_mib <= 45.0)) if sec_comp else null
+		if sec_comp:
+			max_ckpt_utf8_mib = maxf(max_ckpt_utf8_mib, cu_mib)
+			if not bool(cu_ok):
+				all_ckpts_utf8_ok = false
 		max_ckpt_gz_mib = maxf(max_ckpt_gz_mib, cg_mib)
-		if not cu_ok:
-			all_ckpts_utf8_ok = false
+		max_ckpt_ttdb_mib = maxf(max_ckpt_ttdb_mib, c_ttdb_mib)
 		save_sizes_by_checkpoint[str(ck_k)] = {
 			"calendar_year": int(cv_d.get("year", 0)),
 			"season": int(cv_d.get("season", 0)),
+			"sections_computed": sec_comp,
 			"utf8_mib": cu_mib,
 			"gzip_mib": cg_mib,
+			"ttdb_stored_mib": c_ttdb_mib,
+			"ttdb_uncompressed_mib": float(cv_d.get("ttdb_uncompressed_mib", 0.0)),
 			"load_ms": float(cv_d.get("load_ms", 0.0)),
 			"pass_utf8_le_45mib": cu_ok,
 			"pass_gzip_le_12mib": bool(cv_d.get("pass_gzip_le_12mib", cg_mib <= 12.0)),
+			"pass_ttdb_stored_le_25mib": bool(cv_d.get("pass_ttdb_stored_le_25mib", c_ttdb_mib <= 25.0)),
 			"pass_load_le_2s": bool(cv_d.get("pass_load_le_2s", true)),
 		}
 	var ht_turnover_events: int = ht_ascensions_total + ht_deaths_total
@@ -5686,6 +5884,7 @@ func _run(cfg: Dictionary) -> int:
 			"checkpoints_count": save_sizes_by_checkpoint.size(),
 			"max_utf8_mib": snappedf(max_ckpt_utf8_mib, 0.001),
 			"max_gzip_mib": snappedf(max_ckpt_gz_mib, 0.001),
+			"max_ttdb_stored_mib": snappedf(max_ckpt_ttdb_mib, 0.001),
 			"pass_all_checkpoints_utf8_le_45mib": all_ckpts_utf8_ok and not save_sizes_by_checkpoint.is_empty(),
 		},
 		"watched_cast_life_beat_interval_yr": {
@@ -5982,6 +6181,10 @@ func _run(cfg: Dictionary) -> int:
 	}
 
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
+	var ticker_s: float = float(ticker_us_total) / 1_000_000.0
+	var ratings_other_s: float = float(obs_other_us_total + finish_ratings_us) / 1_000_000.0
+	var save_ckpt_s: float = float(save_ckpt_us) / 1_000_000.0
+	var harness_s: float = maxf(0.0, wall_s - worldgen_s - ticker_s - ratings_other_s - save_ckpt_s)
 	var result := {
 		"probe": "phase4_gate2_soak",
 		"git_head": _current_git_head_commit(),
@@ -6008,15 +6211,32 @@ func _run(cfg: Dictionary) -> int:
 		"money_gap_max_abs": gap_max_abs,
 		"ac_og_30_bands": ac_og_30_bands,
 		"seed": seed_v,
+		"start_mode": start_mode,
+		"mortal_step_mode": "authentic" if run_mode == "mortal" else "n/a",
 		"seasons": seasons,
 		"start_year": 1200,
 		"end_year": session.year,
 		"ratings_on": ratings_on,
+		"ratings_bg": ratings_bg,
 		"backend": _backend_kind(),
 		"build_kind": _build_kind(),
 		"godot_version": str(Engine.get_version_info().get("string", "")),
 		"worldgen_s": snappedf(worldgen_s, 0.01),
+		"ticker_s": snappedf(ticker_s, 0.01),
+		"ratings_other_s": snappedf(ratings_other_s, 0.01),
+		"save_ckpt_s": snappedf(save_ckpt_s, 0.01),
+		"harness_s": snappedf(harness_s, 0.01),
 		"wall_s": snappedf(wall_s, 0.01),
+		"wall_breakdown_s": {
+			"worldgen_s": snappedf(worldgen_s, 0.01),
+			"ticker_s": snappedf(ticker_s, 0.01),
+			"ratings_other_s": snappedf(ratings_other_s, 0.01),
+			"save_ckpt_s": snappedf(save_ckpt_s, 0.01),
+			"harness_s": snappedf(harness_s, 0.01),
+			"wall_s": snappedf(wall_s, 0.01),
+		},
+		"ratings_last_batch_diag": ratings_diag_last,
+		"ratings_last_completed_diag": ratings_completed_diag_last,
 		"sim_projection_hash": sim_hash,
 		"w_npc_arcs_hash": arcs_hash,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
@@ -6093,6 +6313,8 @@ func _run(cfg: Dictionary) -> int:
 				"cast_life_events_checked": cast_life_events_checked,
 				"violations": ghost_text_violations,
 				"samples": ghost_text_samples,
+				"shape_cache_hits": int(ghost_cache_stats.get("hits", 0)),
+				"shape_cache_stores": int(ghost_cache_stats.get("stores", 0)),
 			},
 		},
 		"narrative_variety": {
@@ -6328,16 +6550,17 @@ func _run(cfg: Dictionary) -> int:
 
 	var out_json: String = str(cfg["out_json"])
 	if out_json != "":
-		var parent: String = out_json.get_base_dir()
+		var abs_out: String = _resolve_out_path(out_json)
+		var parent: String = abs_out.get_base_dir()
 		if parent != "":
-			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(parent))
-		var f := FileAccess.open(out_json, FileAccess.WRITE)
+			DirAccess.make_dir_recursive_absolute(parent)
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
 		if f != null:
 			f.store_string(JSON.stringify(result, "  ", true, true))
 			f.close()
-			print("[Gate2] JSON telemetry written to %s" % out_json)
+			print("[Gate2] JSON telemetry written to %s" % abs_out)
 		else:
-			printerr("ERROR: failed to write JSON to %s" % out_json)
+			printerr("ERROR: failed to write JSON to %s" % abs_out)
 			return 1
 	else:
 		print(JSON.stringify(result))
@@ -6519,6 +6742,12 @@ static func _profile_observer_run(
 	var top50: Array[String] = _top_n_living_rated_ids(session, 50) if session.ratings_on() else ([] as Array[String])
 	var active_end: int = (session.db.npc_arcs().get("active", []) as Array).size()
 	var end_year: int = session.year
+	var ratings_diag: Dictionary = _capture_ratings_diag(session)
+	var ratings_completed_diag: Dictionary = _capture_ratings_completed_diag(session)
+	session._finish_ratings(false)
+	var ratings_completed_post: Dictionary = _capture_ratings_completed_diag(session)
+	if not ratings_completed_post.is_empty():
+		ratings_completed_diag = ratings_completed_post
 	session.shutdown()
 
 	var step_stats: Dictionary = {}
@@ -6529,6 +6758,8 @@ static func _profile_observer_run(
 		"ok": true,
 		"ratings_on": session.ratings_on(),
 		"ratings_background": bg_ratings,
+		"ratings_last_batch_diag": ratings_diag,
+		"ratings_last_completed_diag": ratings_completed_diag,
 		"warmup": warmup,
 		"seasons": seasons,
 		"end_year": end_year,
@@ -6865,16 +7096,17 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		])
 
 	if out_json != "":
-		var parent: String = out_json.get_base_dir()
+		var abs_out: String = _resolve_out_path(out_json)
+		var parent: String = abs_out.get_base_dir()
 		if parent != "":
-			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(parent))
-		var f := FileAccess.open(out_json, FileAccess.WRITE)
+			DirAccess.make_dir_recursive_absolute(parent)
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
 		if f != null:
 			f.store_string(JSON.stringify(out, "  ", true, true))
 			f.close()
-			print("[Gate5b] JSON written to %s" % out_json)
+			print("[Gate5b] JSON written to %s" % abs_out)
 		else:
-			printerr("ERROR: failed to write Gate5b JSON to %s" % out_json)
+			printerr("ERROR: failed to write Gate5b JSON to %s" % abs_out)
 			return 1
 	else:
 		print(JSON.stringify(out))

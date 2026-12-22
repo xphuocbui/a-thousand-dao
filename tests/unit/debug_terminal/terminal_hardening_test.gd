@@ -55,7 +55,7 @@ func _make_app(gd: GameData = null) -> TerminalApp:
 
 
 func _start_session(app: TerminalApp, seed_v: int = 77, mode: String = "one_life") -> GameSession:
-	var use_seed: int = 77 if app.gd == TestFixtures.small_game_data(false) else seed_v
+	var use_seed: int = 4242 if app.gd == TestFixtures.small_game_data(false) else seed_v
 	var s := TestFixtures.cached_session(
 		use_seed,
 		{"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": KarmicRules.MODE_ONE_LIFE},
@@ -325,7 +325,15 @@ func test_readonly_purity_views_and_market() -> void:
 	var gd_rank := TestFixtures.small_game_data(true, 1, 1)
 
 	var app := _make_app(gd_rank)
-	var s := _start_session(app, 303)
+	var s := GameSession.new(gd_rank, app.llm, TestFixtures.tree(), app.codex_store)
+	s.ratings_background = false
+	s.new_game_with_world(
+		4242,
+		{"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": KarmicRules.MODE_ONE_LIFE},
+		TestFixtures.cached_small_world(4242)
+	)
+	app.session = s
+	_sessions.append(s)
 	assert_true(s.ratings_on(), "Power Rankings must be enabled for purity test")
 
 	# Ensure player is at a market place whose stock_year is unset (so ensure_stock WOULD mutate if called!).

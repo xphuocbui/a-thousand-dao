@@ -182,10 +182,9 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	else:
 		# Join any running background rating worker threads while preserving in-flight batch objects
 		# across split possessed-host death (`end_life()` -> `finalize_sandbox_death()`, CL-P2-1).
-		if s._rating_prev != null:
-			s._rating_prev.finish()
-		if s._rating_batch != null:
-			s._rating_batch.finish()
+		for b in [s._rating_prev, s._rating_batch, s._rating_mirror_prev, s._rating_mirror_batch]:
+			if b != null:
+				(b as SeasonBatch).finish()
 	s._last_death_player_id = s.player.id
 	s._last_death_killer = killer_id
 	s._last_death_sect_id = s.player.sect_id

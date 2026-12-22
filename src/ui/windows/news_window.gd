@@ -282,11 +282,17 @@ func _build() -> void:
 	var search_annals: Array = _filter_items_by_query(annals_list, q_fold) if q_fold != "" else annals_list
 
 	var eff_ps: int = maxi(1, int(v.get("page_size", page_size)))
-	_total_pages = maxi(1, int(ceili(float(search_news.size()) / float(eff_ps))))
+	var active_total: int = search_annals.size() if _filter == FILTER_CHRONICLES else search_news.size()
+	_total_pages = maxi(1, int(ceili(float(active_total) / float(eff_ps))))
 	_page = clampi(_page, 0, _total_pages - 1)
 	var start_i: int = _page * eff_ps
-	var end_i: int = mini(search_news.size(), start_i + eff_ps)
-	var page_news: Array = search_news.slice(start_i, end_i)
+	var end_i: int = mini(active_total, start_i + eff_ps)
+	var page_news: Array = search_news.slice(start_i, end_i) if _filter != FILTER_CHRONICLES else []
+	var page_annals: Array = (
+		search_annals.slice(start_i, end_i)
+		if _filter == FILTER_CHRONICLES
+		else (search_annals.slice(0, mini(search_annals.size(), eff_ps)) if _page == 0 else [])
+	)
 
 	_build_header(all_news.size(), annals_list.size(), cat_counts)
 	var ground: VBoxContainer = Illustrated.ground(body, 5 if compact else 8)
@@ -298,12 +304,12 @@ func _build() -> void:
 			cgsb.content_margin_top = 4.0
 			cgsb.content_margin_bottom = 4.0
 			gpanel.add_theme_stylebox_override(&"panel", cgsb)
-	if _filter in [FILTER_ALL, FILTER_CHRONICLES]:
-		_build_chronicles_section(ground, search_annals)
+	if _filter == FILTER_CHRONICLES or (_filter == FILTER_ALL and (_page == 0 or not page_annals.is_empty())):
+		_build_chronicles_section(ground, page_annals, search_annals.size())
 	if _filter != FILTER_CHRONICLES:
 		_build_news_section(ground, page_news, search_news.size())
 
-	_build_footer(search_news.size())
+	_build_footer(active_total)
 	_update_search_count(q_fold, search_news.size(), search_annals.size())
 	cards_rebuilt.emit()
 
@@ -434,8 +440,8 @@ func _build_header(news_n: int, annals_n: int, cat_counts: Dictionary) -> void:
 	search_row.add_child(_count)
 
 
-func _build_footer(total_news_in_tab: int) -> void:
-	if _filter != FILTER_CHRONICLES and _total_pages > 1:
+func _build_footer(total_items_in_tab: int) -> void:
+	if _total_pages > 1:
 		var pager := _UI.hbox(bar, 6, "NewsPaginationBar", false)
 		pager.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var btn_sz := Vector2(72.0, 26.0 if compact else 28.0)
@@ -454,7 +460,7 @@ func _build_footer(total_news_in_tab: int) -> void:
 		TooltipLayer.set_tip(prev_btn, prev_btn.text)
 		var page_lbl := _UI.lbl(
 			pager,
-			_t("ui.news.page_indicator", {"p0": _page + 1, "p1": _total_pages, "p2": total_news_in_tab}),
+			_t("ui.news.page_indicator", {"p0": _page + 1, "p1": _total_pages, "p2": total_items_in_tab}),
 			12,
 			null,
 			false,
@@ -539,14 +545,15 @@ func _make_season_divider(
 	return div
 
 
-func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
-	var chron_hdr: String = _t("ui.news.bi_su_a_khai_mo", {"p0": annals_list.size()})
+func _build_chronicles_section(parent: Control, annals_list: Array, total_annals: int = -1) -> void:
+	var shown_total: int = total_annals if total_annals >= 0 else annals_list.size()
+	var chron_hdr: String = _t("ui.news.bi_su_a_khai_mo", {"p0": shown_total})
 	var box: VBoxContainer = _make_chronicle_section(
 		parent,
 		"uncovered_chronicles",
 		chron_hdr,
 		_resolve_painted_tex("seal_jade"),
-		annals_list.size(),
+		shown_total,
 		"ChroniclesSection"
 	)
 	if annals_list.is_empty():

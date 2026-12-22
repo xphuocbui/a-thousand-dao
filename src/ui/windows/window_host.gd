@@ -57,7 +57,7 @@ var default_share: float = 0.33
 ## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
 var reduced_motion: bool = false
 
-const EXIT_FADE_SEC: float = 0.10
+const EXIT_FADE_SEC: float = UiMotion.EXIT_SEC
 ## Opt-out metadata key a [GameWindow] (or its [member GameWindow.scroll]) may set to `true`
 ## so [WindowHost] preserves its custom vertical scroll policy instead of enforcing `SCROLL_MODE_AUTO`.
 const META_KEEP_SCROLL_POLICY := &"window_host_keep_scroll_policy"
@@ -373,6 +373,9 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 		unknown_requested.emit(kind, subject, section)
 		return false
 	var was_visible: bool = visible and not _exiting
+	# Re-opened during the exit fade: resume from the current alpha instead of blinking back to 0 (motion review F3).
+	var was_exiting: bool = _exiting
+	var resume_alpha: float = modulate.a
 	if not _show(kind, subject, section):
 		return false
 	_stop_exit_fade()
@@ -399,7 +402,9 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 		_at = _history.size() - 1
 	_sync_arrows()
 	visible = true
-	if not was_visible:
+	if was_exiting:
+		_UI.resume_entrance_fade(self, resume_alpha, _is_reduced_motion())
+	elif not was_visible:
 		_UI.play_entrance_fade(self, _is_reduced_motion(), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(-8.0, 0.0))
 	else:
 		_UI.stop_entrance_fade(self)
@@ -514,9 +519,7 @@ func close_panel() -> void:
 	if not _exiting:
 		return
 	_exit_tween = create_tween()
-	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
-		Tween.EASE_IN
-	)
+	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_custom_interpolator(UiMotion.ease_out)
 	_exit_tween.tween_callback(_finish_exit_fade)
 
 

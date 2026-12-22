@@ -983,19 +983,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
 				)
 				if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
-					if not p.has("level_peak"):
-						p["level_peak"] = int(
-							p.get(
-								"level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)]
-							)
-						)
-					var next_st: int = stage + 1
-					p["stage"] = next_st
-					p["level"] = stage_first_lv[realm_index * stage_stride + clampi(next_st, 0, stage_stride - 1)]
-					if is_beast:
-						_builds.refresh_power(pid_s)
-					else:
-						_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, 0.0, p)
+					_s2.apply_stage_up_record(p, pid_s, realm_index, stage, seed_str, abs_season, update_power)
 			elif (
 				realm_index
 				< (
@@ -1464,6 +1452,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						and str((soa_recs[k] as Dictionary).get("sect_id", "")) == ""
 					):
 						_db.mark_s2_dirty_slot(soa_slot[k])
+		var t_s7b: int = Time.get_ticks_usec() if do_prof else 0
+		if do_prof:
+			prof["S7a_money"] = t_s7b - t0
 		var auc_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
 		news.append_array(
 			_MarketAuctions.tick_world_season(
@@ -1473,13 +1464,17 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		if do_trace:
 			trace.append("S7_money")
 		if do_prof:
-			prof["S7_money"] = Time.get_ticks_usec() - t0
-			t0 = Time.get_ticks_usec()
+			var t_s7_end: int = Time.get_ticks_usec()
+			prof["S7b_auctions"] = t_s7_end - t_s7b
+			prof["S7_money"] = t_s7_end - t0
+			t0 = t_s7_end
 	else:
 		if do_trace:
 			trace.append_array(["S7_economy", "S7_money"])
 		if do_prof:
 			prof["S7_economy"] = 0
+			prof["S7a_money"] = 0
+			prof["S7b_auctions"] = 0
 			prof["S7_money"] = 0
 			t0 = Time.get_ticks_usec()
 
@@ -1529,6 +1524,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var eg_ids: Array = _EvergreenWorldCycles.tick_season(_db, _gd, year, season, seed_str, news, _builds, player_id)
 	if not eg_ids.is_empty():
 		s8_events.append_array(eg_ids)
+	if do_prof:
+		prof["S8_evergreen"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	# Procedural annual marriages start on the first live gameplay Spring (Year 1201+);
 	# Year 1200 Season 0 already ran worldgen pair_worldgen_marriages and must keep Tick 0 S2 deferred ages intact.
 	if season == 0 and year > 1200:
@@ -1545,7 +1543,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			if is_pm_news:
 				news.append(peid)
 	if do_prof:
-		prof["S8_evergreen"] = Time.get_ticks_usec() - s8_t0
+		prof["S8_marriages"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
 
 	# --- S8.3: All-Agent NPC Agency, Travel & Co-Location Encounters (ADR-0017 Decision 5.1) ---

@@ -33,8 +33,26 @@ static func _drain_batch(s: Object, batch: SeasonBatch) -> Dictionary:
 static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 	s.sync_player(false)
 	s._release_transient_multi_run(false)
+	# Drain all in-flight rating and mirror batches strictly BEFORE db.to_dict() to prevent thread races.
+	var rating_pending: Dictionary = _drain_batch(s, s._rating_prev)
+	var rating_current: Dictionary = _drain_batch(s, s._rating_batch)
+	var mirror_pending: Dictionary = _drain_batch(s, s._rating_mirror_prev)
+	var mirror_current: Dictionary = _drain_batch(s, s._rating_mirror_batch)
+	if s.db != null and s.db.has_record("world", s.OBSERVER_STATE_RECORD_ID):
+		var raw_obs: Dictionary = s.db.observer_state()
+		var raw_rc: Dictionary = Dictionary(raw_obs.get("rating_cursor", {}))
+		var want_ov: bool = bool(s.observer_full_stride_overlap)
+		if want_ov != bool(raw_rc.get("observer_full_stride_overlap", false)) or (not want_ov and raw_rc.has("observer_full_stride_overlap")):
+			var st: Dictionary = s._ensure_observer_state_shallow()
+			var rc: Dictionary = Dictionary(st.get("rating_cursor", {})).duplicate(false)
+			if want_ov:
+				rc["observer_full_stride_overlap"] = true
+			else:
+				rc.erase("observer_full_stride_overlap")
+			st["rating_cursor"] = rc
+			s.db.put("world", st)
 	var is_sb: bool = s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode"))
-	return {
+	var doc: Dictionary = {
 		"version": SAVE_VERSION,
 		"seed": str(s.seed_value),
 		"rng_state": str(s.rng.state),
@@ -56,8 +74,8 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 		"co_duyen_used": s.co_duyen_used.duplicate(true),
 		"season_time_used": s.season_time_used,
 		"knowledge": s.knowledge.to_dict() if s.knowledge != null else {},
-		"rating_pending": _drain_batch(s, s._rating_prev),
-		"rating_current": _drain_batch(s, s._rating_batch),
+		"rating_pending": rating_pending,
+		"rating_current": rating_current,
 		"playthrough_mode": s.playthrough_mode,
 		"playthrough_id": s.playthrough_id,
 		"playthrough_status": s.playthrough_status,
@@ -88,35 +106,92 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 			"default_heir": s._last_death_default_heir,
 		},
 	}
+	if not mirror_pending.is_empty():
+		doc["rating_mirror_pending"] = mirror_pending
+	if not mirror_current.is_empty():
+		doc["rating_mirror_current"] = mirror_current
+	return doc
 
 
 ## Validates the serialized WorldDB structure before calling [method WorldDB.from_dict] (ADR-0011 Section 3).
 static func validate_db_dict(raw_db: Dictionary) -> String:
-	var nat_v: Variant = WorldSimBackend.validate_db_dict(raw_db, PackedStringArray(WorldDB.TABLES.keys()))
-	if typeof(nat_v) == TYPE_STRING:
-		return nat_v as String
+	var native_err: Variant = WorldSimBackend.validate_db_dict(raw_db, PackedStringArray(WorldDB.TABLES.keys()))
+	if native_err is String:
+		return native_err as String
 	var raw_tables_v: Variant = raw_db.get("tables", null)
 	if not (raw_tables_v is Dictionary):
 		return "Save database is missing a valid 'tables' object."
 	if raw_db.has("next_id") and not (raw_db["next_id"] is Dictionary):
 		return "Save database 'next_id' must be a Dictionary."
+	var has_tech_defs: bool = false
+	if raw_db.has("_tech_defs"):
+		if not (raw_db["_tech_defs"] is Dictionary):
+			return "Save database '_tech_defs' must be a Dictionary."
+		has_tech_defs = true
+	var tech_pool_size: int = 0
+	if raw_db.has("_tech_pool"):
+		var raw_pool_v: Variant = raw_db["_tech_pool"]
+		if not (raw_pool_v is Array):
+			return "Save database '_tech_pool' must be an Array."
+		var raw_pool: Array = raw_pool_v as Array
+		for raw_tp in raw_pool:
+			if not (raw_tp is Dictionary):
+				return "Save database '_tech_pool' entries must be Dictionaries."
+		tech_pool_size = raw_pool.size()
 	var raw_tables: Dictionary = raw_tables_v
 	for t in WorldDB.TABLES:
 		if not raw_tables.has(t):
 			continue
 		var tbl_v: Variant = raw_tables[t]
-		if typeof(tbl_v) != TYPE_DICTIONARY:
+		if not (tbl_v is Dictionary):
 			return "Save table '%s' must be a Dictionary." % t
 		var tbl: Dictionary = tbl_v as Dictionary
 		for k in tbl:
-			if typeof(k) != TYPE_STRING or (k as String).is_empty():
+			if not (k is String):
+				return "Save table '%s' contains an invalid record key." % t
+			var ks: String = k as String
+			if ks == "":
 				return "Save table '%s' contains an invalid record key." % t
 			var rec_v: Variant = tbl[k]
-			if typeof(rec_v) != TYPE_DICTIONARY:
-				return "Save record '%s' in table '%s' must be a Dictionary." % [k as String, t]
-			var rid_v: Variant = (rec_v as Dictionary).get("id")
-			if typeof(rid_v) != TYPE_STRING or rid_v != k:
-				return "Save record '%s' in table '%s' has mismatched or missing id." % [k as String, t]
+			if not (rec_v is Dictionary):
+				return "Save record '%s' in table '%s' must be a Dictionary." % [ks, t]
+			var rec_d: Dictionary = rec_v as Dictionary
+			var rid_v: Variant = rec_d.get("id", null)
+			if not (rid_v is String) or (rid_v as String) != ks:
+				return "Save record '%s' in table '%s' has mismatched or missing id." % [ks, t]
+			if t == "people":
+				var techs_v: Variant = rec_d.get("techniques", null)
+				if techs_v is Dictionary:
+					var techs: Dictionary = techs_v as Dictionary
+					for tk in techs:
+						var ev: Variant = techs[tk]
+						if not (ev is Dictionary):
+							continue
+						var dv: Variant = (ev as Dictionary).get("def", null)
+						if dv is Dictionary and (dv as Dictionary).has("_tref"):
+							var tref_v: Variant = (dv as Dictionary)["_tref"]
+							if not DataRegistry.is_json_int(tref_v):
+								return "Save person '%s' technique '%s' has non-integer '_tref'." % [ks, str(tk)]
+							var tidx: int = int(tref_v)
+							if tidx < 0 or tidx >= tech_pool_size:
+								return "Save person '%s' technique '%s' references out-of-range '_tref' %d (pool size %d)." % [ks, str(tk), tidx, tech_pool_size]
+			elif t == "items":
+				if rec_d.has("_tref"):
+					var itref_v: Variant = rec_d["_tref"]
+					if not (has_tech_defs and itref_v is String):
+						if not DataRegistry.is_json_int(itref_v):
+							return "Save item '%s' has non-integer '_tref'." % ks
+						var itidx: int = int(itref_v)
+						if itidx < 0 or itidx >= tech_pool_size:
+							return "Save item '%s' references out-of-range '_tref' %d (pool size %d)." % [ks, itidx, tech_pool_size]
+				var idv: Variant = rec_d.get("def", null)
+				if idv is Dictionary and (idv as Dictionary).has("_tref"):
+					var idref_v: Variant = (idv as Dictionary)["_tref"]
+					if not DataRegistry.is_json_int(idref_v):
+						return "Save item '%s' def has non-integer '_tref'." % ks
+					var ididx: int = int(idref_v)
+					if ididx < 0 or ididx >= tech_pool_size:
+						return "Save item '%s' def references out-of-range '_tref' %d (pool size %d)." % [ks, ididx, tech_pool_size]
 	return ""
 
 
@@ -132,6 +207,8 @@ static func save_to_store(s: Object, store: SaveStore, slot: String, extra_field
 	for k in extra_fields:
 		if str(k) != "db":
 			doc[k] = extra_fields[k]
+	if store.write_format == SaveStore.FORMAT_AUTO and store.compress_saves:
+		return store.write_binary(slot, doc)
 	return store.write(slot, doc)
 
 
@@ -243,8 +320,12 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 		]:
 			if raw_obs.has(obs_ak) and not (raw_obs[obs_ak] is Array):
 				return _err("Save 'w_observer_state.%s' must be an Array." % obs_ak)
-		if raw_obs.has("rating_cursor") and not (raw_obs["rating_cursor"] is Dictionary):
-			return _err("Save 'w_observer_state.rating_cursor' must be a Dictionary.")
+		if raw_obs.has("rating_cursor"):
+			if not (raw_obs["rating_cursor"] is Dictionary):
+				return _err("Save 'w_observer_state.rating_cursor' must be a Dictionary.")
+			var raw_rc_check: Dictionary = raw_obs["rating_cursor"] as Dictionary
+			if raw_rc_check.has("observer_full_stride_overlap") and not (raw_rc_check["observer_full_stride_overlap"] is bool):
+				return _err("Save 'w_observer_state.rating_cursor.observer_full_stride_overlap' must be a bool.")
 		if raw_obs.has("intervention_count") and not DataRegistry.is_json_int(raw_obs["intervention_count"]):
 			return _err("Save 'w_observer_state.intervention_count' must be an exact integer.")
 	var obs_is_detached: bool = obs_mode in ["OBSERVER_READONLY", "POST_DEATH_OBSERVER", "OBSERVER_GOD"]
@@ -336,6 +417,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 		"knowledge",
 		"rating_pending",
 		"rating_current",
+		"rating_mirror_pending",
+		"rating_mirror_current",
 		"co_duyen_used",
 		"heir_baselines",
 		"retreat_wake_prefs"
@@ -486,13 +569,22 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 
 	var pending_ratings_dict: Dictionary = Dictionary(data.get("rating_pending", {}))
 	var current_ratings_dict: Dictionary = Dictionary(data.get("rating_current", {}))
-	for pair in [["rating_pending", pending_ratings_dict], ["rating_current", current_ratings_dict]]:
+	var mirror_pending_dict: Dictionary = Dictionary(data.get("rating_mirror_pending", {}))
+	var mirror_current_dict: Dictionary = Dictionary(data.get("rating_mirror_current", {}))
+	for pair in [
+		["rating_pending", pending_ratings_dict],
+		["rating_current", current_ratings_dict],
+		["rating_mirror_pending", mirror_pending_dict],
+		["rating_mirror_current", mirror_current_dict],
+	]:
 		if not (pair[1] as Dictionary).is_empty():
 			var r_err: String = SeasonBatch.validate_results(pair[1] as Dictionary)
 			if r_err != "":
 				return _err("Save has invalid '%s': %s" % [pair[0], r_err])
 
 	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict, true)
+	if loaded_db == null:
+		return _err("Save database contains corrupt or dangling '_tech_pool' references.")
 	if not obs_is_detached and not loaded_db.has_record("people", pid):
 		return _err("Save references missing player '%s'." % pid)
 
@@ -641,12 +733,17 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	var migrated: bool = s._player_migrated
 
 	s.life_over = next_life_over
-	s.pending_event = Dictionary(data.get("pending_event", {})).duplicate(true)
-	s.pending_meta = Dictionary(data.get("pending_meta", {})).duplicate(true)
-	s.pending_mercy = Dictionary(data.get("pending_mercy", {})).duplicate(true)
-	s.pending_perk_offer = next_perk_offer.duplicate(true)
+	var raw_pe: Dictionary = Dictionary(data.get("pending_event", {}))
+	var raw_pm: Dictionary = Dictionary(data.get("pending_meta", {}))
+	var raw_pmc: Dictionary = Dictionary(data.get("pending_mercy", {}))
+	var raw_ptr: Dictionary = Dictionary(data.get("pending_tribulation_reward", {}))
+	var raw_pties: Array = Array(data.get("past_ties", []))
+	s.pending_event = raw_pe if owns_dict else raw_pe.duplicate(true)
+	s.pending_meta = raw_pm if owns_dict else raw_pm.duplicate(true)
+	s.pending_mercy = raw_pmc if owns_dict else raw_pmc.duplicate(true)
+	s.pending_perk_offer = next_perk_offer if owns_dict else next_perk_offer.duplicate(true)
 	s.pending_perk_context = next_perk_context
-	s.pending_way_glimpse = next_way_glimpse.duplicate(true)
+	s.pending_way_glimpse = next_way_glimpse if owns_dict else next_way_glimpse.duplicate(true)
 	s.cheated = bool(data.get("cheated", false)) or s.force_cheated or obs_sandbox_latched
 	s.edge = bool(data.get("edge", true))
 	if s.player != null:
@@ -673,10 +770,10 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	)
 	s.heir_baselines = normalize_heir_baselines(Dictionary(data.get("heir_baselines", {})))
 	s.death_reloaded = bool(data.get("death_reloaded", false))
-	s.past_ties = Array(data.get("past_ties", [])).duplicate(true)
+	s.past_ties = raw_pties if owns_dict else raw_pties.duplicate(true)
 	s.recognition_used = clampi(int(data.get("recognition_used", 0)), 0, maxi(0, KarmicRules.recognition_max(s.gd)))
 	s.tribulation_enabled = bool(data.get("tribulation_enabled", TribulationRules.is_enabled(s.gd)))
-	s.pending_tribulation_reward = Dictionary(data.get("pending_tribulation_reward", {})).duplicate(true)
+	s.pending_tribulation_reward = raw_ptr if owns_dict else raw_ptr.duplicate(true)
 	var loaded_wake: Dictionary = s.DEFAULT_RETREAT_WAKE_PREFS.duplicate()
 	if data.has("retreat_wake_prefs") and data["retreat_wake_prefs"] is Dictionary:
 		var raw_wp: Dictionary = data["retreat_wake_prefs"] as Dictionary
@@ -743,6 +840,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 			s.death_reloaded = true
 
 	s.knowledge = null if obs_is_detached else loaded_knowledge
+	var loaded_obs_rc: Dictionary = Dictionary(s.db.observer_state().get("rating_cursor", {})) if s.db != null else {}
+	s.observer_full_stride_overlap = bool(loaded_obs_rc.get("observer_full_stride_overlap", false))
 	s.ratings.normalise_loaded()
 	if not pending_ratings_dict.is_empty() and (not s.life_over or s.is_observer_mode()) and s.ratings_on():
 		s._rating_prev = SeasonBatch.from_results(s.ratings, pending_ratings_dict)
@@ -754,6 +853,10 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 			s._rating_batch = null
 		else:
 			s._start_ratings()
+	if not mirror_pending_dict.is_empty() and (not s.life_over or s.is_observer_mode()) and s.ratings_on():
+		s._rating_mirror_prev = SeasonBatch.from_results(s.ratings, mirror_pending_dict)
+	if not mirror_current_dict.is_empty() and (not s.life_over or s.is_observer_mode()) and s.ratings_on():
+		s._rating_mirror_batch = SeasonBatch.from_results(s.ratings, mirror_current_dict)
 	var out: Array = []
 	if s.player != null:
 		out.append(
@@ -1178,8 +1281,8 @@ static func migrate_world_schema(gd: GameData, db: WorldDB) -> bool:
 			if pk != "":
 				hist_people[pk] = raw_p as Dictionary
 
-	for rec in db.all("people"):
-		if bool(rec.get("is_beast", false)):
+	for rec in db.table_view("people").values():
+		if bool(rec.get("is_beast", false)) or bool(rec.get("compacted", false)):
 			continue
 		var pid: String = str(rec.get("id", ""))
 		var ck: String = str(rec.get("cast_key", "")).strip_edges()

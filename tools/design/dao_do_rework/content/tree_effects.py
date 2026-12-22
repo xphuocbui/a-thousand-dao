@@ -18,6 +18,10 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
 OUT = os.path.join(ROOT, "assets", "data", "combat_effects.json")
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 
 
 def R(name, on, do, **kw):
@@ -345,6 +349,7 @@ def dump(d):
 
 
 def main():
+    refuse_if_drifted(OUT)
     text = dump(merged())
     if "--check" in sys.argv:
         ok = open(OUT, encoding="utf-8").read() == text

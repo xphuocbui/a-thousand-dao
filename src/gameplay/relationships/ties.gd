@@ -27,15 +27,7 @@ const SOFT := ["friend", "rival", "enmity"]
 ## Shared Dao Companion invariant constants (kept local to avoid cyclic class_name dependency with InteractionRules).
 const DAO_LU_MIN_AGE := 18.0
 const DAO_LU_VOW_BLOCKS := ["vowed", "vowed_widow", "solitary"]
-const DAO_LU_CELIBATE_ELDER_RANKS := [
-	"tong_chu",
-	"truong_lao",
-	"thai_thuong",
-	"pho_tong",
-	"pho_tong_chu",
-	"retired_head",
-	"khach_khanh",
-]
+const DAO_LU_CELIBATE_ELDER_RANKS := ["tong_chu", "truong_lao", "thai_thuong", "pho_tong", "pho_tong_chu", "retired_head", "khach_khanh"]
 ## Rule 1b's table: the news kind of each end reason ("" for none).
 const NEWS := {
 	"avenged": "feud_end_avenged",
@@ -126,76 +118,49 @@ static func debt_s(c: Dictionary, rec: Dictionary, season: int) -> int:
 
 ## Whether [param rec] counts as pinned for caps and eviction (a pinned kind, a blood feud, or a favour owed, rule 7).
 static func is_pinned(rec: Dictionary) -> bool:
-	return (
-		not Dictionary(rec.get("pin", {})).is_empty()
-		or not Dictionary(rec.get("feud", {})).is_empty()
-		or str(rec.get("favour", "")) != ""
-	)
-
+	return not Dictionary(rec.get("pin", {})).is_empty() or not Dictionary(rec.get("feud", {})).is_empty() or str(rec.get("favour", "")) != ""
 
 ## Formula A: the tie term of [param a]'s opinion of [param b] at [param season]. The largest positive pinned weight,
 ## plus a blood feud a holds toward b, plus a's soft kind and the debt at their current strengths. 0 with no record.
-static func tie_value(gd: GameData, db: WorldDB, a: String, b: String, season: int) -> float:
-	return float(_parts(gd, db, a, b, season).total)
-
+static func tie_value(gd: GameData, db: WorldDB, a: String, b: String, season: int) -> float: return float(_parts(gd, db, a, b, season).total)
 
 static func _parts(gd: GameData, db: WorldDB, a: String, b: String, season: int) -> Dictionary:
 	var rec: Dictionary = db.tie_between(a, b)
-	if rec.is_empty():
-		return {"total": 0.0, "enmity": 0.0}
+	if rec.is_empty(): return {"total": 0.0, "enmity": 0.0}
 	var c: Dictionary = cfg(gd)
 	var best: float = 0.0
-	for k in rec.get("pin", {}):
-		best = maxf(best, float(c.pin.get(k, 0)))
+	for k in rec.get("pin", {}): best = maxf(best, float(c.pin.get(k, 0)))
 	var feud: float = float(c.feud) if Dictionary(rec.get("feud", {})).has(a) else 0.0
 	var soft: Dictionary = rec.get("soft", {})
-	var sv: float = (
-		float(c.soft.get(str(soft.kind), 0)) * float(soft_s(c, rec, a, season)) / 10000.0
-		if not soft.is_empty()
-		else 0.0
-	)
+	var sv: float = float(c.soft.get(str(soft.kind), 0)) * float(soft_s(c, rec, a, season)) / 10000.0 if not soft.is_empty() else 0.0
 	var debt: Dictionary = rec.get("debt", {})
 	var ds: int = debt_s(c, rec, season)
-	var dv: float = (
-		(float(c.debt.debtor if str(debt.debtor) == a else c.debt.creditor) * float(ds) / 10000.0) if ds > 0 else 0.0
-	)
+	var dv: float = (float(c.debt.debtor if str(debt.debtor) == a else c.debt.creditor) * float(ds) / 10000.0) if ds > 0 else 0.0
 	return {"total": best + feud + sv + dv, "enmity": feud + (sv if str(soft.get("kind", "")) == "enmity" else 0.0)}
 
-
 ## The feud plus soft enmity part of a -> b (F3 takes min(Grudge target, this) for the same person, Formula A).
-static func enmity_value(gd: GameData, db: WorldDB, a: String, b: String, season: int) -> float:
-	return float(_parts(gd, db, a, b, season).enmity)
-
+static func enmity_value(gd: GameData, db: WorldDB, a: String, b: String, season: int) -> float: return float(_parts(gd, db, a, b, season).enmity)
 
 ## Whether [param a] and [param b] hold pinned kind [param kind] (su_do in either direction).
-static func has_pin(db: WorldDB, a: String, b: String, kind: String) -> bool:
-	return Dictionary(db.tie_between(a, b).get("pin", {})).has(kind)
-
+static func has_pin(db: WorldDB, a: String, b: String, kind: String) -> bool: return Dictionary(db.tie_between(a, b).get("pin", {})).has(kind)
 
 ## Whether [param pid] currently holds at least one pinned tie of [param kind] in [param db]
 ## (defaulting to living partners only so ended/deceased spouses do not count as active).
 static func has_kind(db: WorldDB, pid: String, kind: String, living_only: bool = true) -> bool:
-	if db == null or pid == "" or kind == "":
-		return false
+	if db == null or pid == "" or kind == "": return false
 	for rec in db.ties_of(pid):
 		if Dictionary(rec.get("pin", {})).has(kind):
-			if not living_only:
-				return true
-			var other: String = _other(rec, pid)
-			if bool(db.peek_record("people", other).get("alive", false)):
-				return true
+			if not living_only: return true
+			if bool(db.peek_record("people", _other(rec, pid)).get("alive", false)): return true
 	return false
-
 
 ## The living đạo lữ partner id of [param pid] by the store, or "".
 static func dao_lu_of(db: WorldDB, pid: String) -> String:
-	if db == null or pid == "":
-		return ""
+	if db == null or pid == "": return ""
 	for rec in db.ties_of(pid):
 		if Dictionary(rec.get("pin", {})).has("dao_lu"):
 			var other: String = _other(rec, pid)
-			if other != "" and bool(db.peek_record("people", other).get("alive", false)):
-				return other
+			if other != "" and bool(db.peek_record("people", other).get("alive", false)): return other
 	return ""
 
 
@@ -1089,41 +1054,39 @@ static func write_debt(
 ## Rule 4: removes the faded parts (current strength 0) of every record of [param pid], and records left empty.
 ## Returns the number of parts removed.
 static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
-	var tie_ix: Dictionary = db.tie_index_view()
-	var bucket_v: Variant = tie_ix.get(pid, null)
-	if not (bucket_v is Dictionary) or (bucket_v as Dictionary).is_empty():
-		return 0
+	var raw: Array = db.ties_of_any(pid)
+	if raw.is_empty(): return 0
 	var c: Dictionary = cfg(gd)
-	var ties_tbl: Dictionary = db.table_view(TABLE)
-	var any_faded: bool = false
-	for rid in bucket_v as Dictionary:
-		var rv: Variant = ties_tbl.get(rid, null)
-		if not (rv is Dictionary):
-			continue
-		var r0: Dictionary = rv as Dictionary
-		var sv0: Variant = r0.get("soft", null)
-		if sv0 is Dictionary and not (sv0 as Dictionary).is_empty():
-			var s0: Dictionary = sv0 as Dictionary
-			if s0.get("kind", "") == "enmity":
-				var dir0_v: Variant = s0.get("dir", null)
-				if dir0_v is Dictionary:
-					for h0 in dir0_v as Dictionary:
-						if soft_s(c, r0, str(h0), season) <= 0:
-							any_faded = true
-							break
-					if any_faded:
-						break
-			elif soft_s(c, r0, str(r0["a"]), season) <= 0:
-				any_faded = true
-				break
-		var dv0: Variant = r0.get("debt", null)
-		if dv0 is Dictionary and not (dv0 as Dictionary).is_empty() and debt_s(c, r0, season) <= 0:
-			any_faded = true
-			break
-	if not any_faded:
-		return 0
+	var hit_recs: Array = []
+	for rec_v in raw:
+		var rec: Dictionary = rec_v as Dictionary
+		var has_fade: bool = false
+		var soft_v: Variant = rec.get("soft", null)
+		if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
+			var soft: Dictionary = soft_v as Dictionary
+			if str(soft.kind) == "enmity":
+				for h in Dictionary(soft.dir).keys():
+					if soft_s(c, rec, str(h), season) <= 0: has_fade = true; break
+			elif soft_s(c, rec, str(rec.a), season) <= 0:
+				has_fade = true
+		if not has_fade:
+			var debt_v: Variant = rec.get("debt", null)
+			if debt_v is Dictionary and not (debt_v as Dictionary).is_empty() and debt_s(c, rec, season) <= 0:
+				has_fade = true
+		if has_fade: hit_recs.append(rec)
+	if hit_recs.is_empty(): return 0
+	if hit_recs.size() > 1:
+		var keyed: Array = []; keyed.resize(hit_recs.size())
+		for i in hit_recs.size():
+			var r_k: Dictionary = hit_recs[i] as Dictionary
+			var sid: String = str(r_k.get("id", ""))
+			var sub: String = sid.substr(1) if sid.length() > 1 else ""
+			keyed[i] = [int(sub) if sub.is_valid_int() else 0, sid, r_k]
+		keyed.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]) if int(x[0]) != int(y[0]) else str(x[1]) < str(y[1]))
+		for i in keyed.size(): hit_recs[i] = keyed[i][2]
 	var n: int = 0
-	for rec in db.ties_of(pid):
+	for rec_v2 in hit_recs:
+		var rec: Dictionary = rec_v2 as Dictionary
 		var soft: Dictionary = rec.get("soft", {})
 		var faded: Array = []
 		if not soft.is_empty():
@@ -1132,8 +1095,7 @@ static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
 					if soft_s(c, rec, str(h), season) <= 0:
 						faded.append(["enmity:%s" % h, soft.dir[h].get("cause", {})])
 						soft.dir.erase(h)
-				if Dictionary(soft.dir).is_empty():
-					rec["soft"] = {}
+				if Dictionary(soft.dir).is_empty(): rec["soft"] = {}
 			elif soft_s(c, rec, str(rec.a), season) <= 0:
 				faded.append([str(soft.kind), soft.get("cause", {})])
 				rec["soft"] = {}
@@ -1141,13 +1103,10 @@ static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
 			faded.append(["debt", rec.debt.get("cause", {})])
 			rec["debt"] = {}
 		n += faded.size()
-		if faded.is_empty():
-			continue
-		if is_empty_record(rec):
-			end_record(gd, db, rec, "faded", season)
+		if faded.is_empty(): continue
+		if is_empty_record(rec): end_record(gd, db, rec, "faded", season)
 		else:
-			for f in faded:
-				end_part(db, rec, str(f[0]), "faded", season, f[1])
+			for f in faded: end_part(db, rec, str(f[0]), "faded", season, f[1])
 			db.put(TABLE, rec)
 	return n
 

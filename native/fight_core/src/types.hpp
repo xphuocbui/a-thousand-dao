@@ -3,6 +3,7 @@
 #include "effect_runner.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -294,8 +295,11 @@ struct Constants {
 	int sid_charmed = -1;
 	int sid_drunk = -1;
 	int sid_internal_injury = -1;
+	uint64_t instance_id = 0;
 
 	Constants() {
+		static std::atomic<uint64_t> next_id{ 1 };
+		instance_id = next_id.fetch_add(1, std::memory_order_relaxed);
 		for (int e = 0; e < MAXEL; e++) {
 			for (int j = 0; j < NBK; j++) {
 				buff_tab[e][j] = 0.0;
@@ -675,6 +679,36 @@ struct CompanionDef {
 	std::vector<int32_t> tags;
 };
 
+struct NatalPatchExtraWard {
+	int model = WM_DRAIN;
+	double payload_all = 0.0;
+	double payload[MAXDT];
+	double block = 0.0;
+	double shield = 0.0;
+	bool has_cost = false;
+	double cost = 0.0;
+	double drain_base = 0.0;
+
+	NatalPatchExtraWard() {
+		for (int i = 0; i < MAXDT; i++) {
+			payload[i] = 0.0;
+		}
+	}
+};
+
+struct NatalPatchState {
+	bool can_patch = false;
+	bool has_body_layers = false;
+	double ward_layers[4] = { 40.0, 40.0, 20.0, 10.0 };
+	double ward_shield_prep_pts = 0.0;
+	double ward_payload = 0.0;
+	double ward_drain_base = 0.0;
+	double body_layers[4] = { 0.0, 0.0, 0.0, 0.0 };
+	std::vector<double> sm_defense_vals;
+	std::vector<double> sm_ward_eff_vals;
+	std::vector<NatalPatchExtraWard> extra_wards;
+};
+
 struct Profile {
 	int realm = 0;
 	double m = 3.273;
@@ -778,6 +812,7 @@ struct Profile {
 	bool has_any_always = false;
 	std::vector<uint32_t> listeners[EV_COUNT];
 	uint64_t listener_mask = 0ULL;
+	NatalPatchState natal_patch;
 
 	Profile() {
 		for (int i = 0; i < MAXDT; i++) {
@@ -995,6 +1030,7 @@ struct Side {
 	int order[MAXST];
 	int n_order = 0;
 	int64_t lockouts[MAXST];
+	uint64_t lockout_mask = 0ULL;
 	double tam_ma = 0.0;
 	double ts_spent = 0.0;
 	int64_t soul_ready = 0;

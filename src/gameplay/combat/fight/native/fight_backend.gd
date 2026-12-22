@@ -42,8 +42,12 @@ static func reset_for_tests() -> void:
 	_resolved_cached = false
 	_resolved_kind = DEFAULT_KIND
 	_override_kind = -1
+	var old_core: Object = _core
 	_core = null
 	_state_mutex.unlock()
+	if old_core != null and old_core.has_method(&"clear_fighter_registry"):
+		old_core.call(&"clear_fighter_registry", -1)
+	SeasonBatch.bump_registry_epoch()
 	NativeFightPack.clear_caches()
 
 
@@ -319,9 +323,7 @@ static func run_pairs_batch(
 		a_idx[i] = ia
 		b_idx[i] = ib
 	var eff_threads: int = _effective_batch_threads(threads)
-	var res_v: Variant = core.call(
-		&"run_pairs_batch", nk, packed_profiles, a_idx, b_idx, seeds, as_a, eff_threads, cancel
-	)
+	var res_v: Variant = core.call(&"run_pairs_batch", nk, packed_profiles, a_idx, b_idx, seeds, as_a, eff_threads, cancel)
 	if res_v is PackedFloat64Array:
 		return res_v as PackedFloat64Array
 	push_error("FightBackend.run_pairs_batch: unexpected return type from FightCore")
@@ -390,9 +392,7 @@ static func run_panels_batch(
 			"counts": jd.get("counts", {}),
 		}
 	var eff_threads: int = _effective_batch_threads(threads)
-	var res_v: Variant = core.call(
-		&"run_panels_batch", nk, nl, native_jobs, knobs, game_seed, season, eff_threads, cancel
-	)
+	var res_v: Variant = core.call(&"run_panels_batch", nk, nl, native_jobs, knobs, game_seed, season, eff_threads, cancel)
 	if res_v is Array:
 		return res_v as Array
 	push_error("FightBackend.run_panels_batch: unexpected return type from FightCore")
@@ -439,9 +439,7 @@ static func run_mirrors_batch(
 		a_idx[i] = ia
 		b_idx[i] = ib
 	var eff_threads: int = _effective_batch_threads(threads)
-	var res_v: Variant = core.call(
-		&"run_mirrors_batch", nk, packed_profiles, a_idx, b_idx, seeds, swap_sides, eff_threads, cancel
-	)
+	var res_v: Variant = core.call(&"run_mirrors_batch", nk, packed_profiles, a_idx, b_idx, seeds, swap_sides, eff_threads, cancel)
 	if res_v is Dictionary:
 		return res_v as Dictionary
 	push_error("FightBackend.run_mirrors_batch: unexpected return type from FightCore")

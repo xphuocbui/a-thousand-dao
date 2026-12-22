@@ -443,20 +443,39 @@ const DEFAULT_TRAVEL_TINT := Color(0.26, 0.56, 0.45, 1.0)
 const DEFAULT_SEASON_TINT := Color(0.84, 0.68, 0.28, 1.0)
 
 ## Traveler overlay visual constants (`design/ux/observer-and-chronicle.md` §7.2, Art Bible §3/§4).
-## Godot 4.7 widened dashed-ink trail: 5.0 px soft parchment halo (`#E3D4AE` @ 70%) under 3.0 px iron-gall ink (`#2B2118`).
-const TRAVELER_TRAIL_HALO_COLOR := Color(0.890196, 0.831373, 0.682353, 0.70)
-const TRAVELER_TRAIL_HALO_WIDTH := 5.0
-const TRAVELER_TRAIL_CORE_COLOR := Color(0.168627, 0.129412, 0.094118, 0.96)
-const TRAVELER_TRAIL_CORE_WIDTH := 3.0
+## Smooth quadratic Bezier silk-gold travel arcs (0 idle lines at continental zoom; whisper-faint 1.1 px thread
+## when zoomed in; luminous category-tinted arc + animated spirit bead when hovered, focused, or watched).
+const TRAVELER_TRAIL_HALO_COLOR := Color(0.890196, 0.831373, 0.682353, 0.28)
+const TRAVELER_TRAIL_HALO_WIDTH := 4.5
+const TRAVELER_TRAIL_CORE_COLOR := Color(0.88, 0.72, 0.36, 0.88)
+const TRAVELER_TRAIL_CORE_WIDTH := 2.2
+const TRAVELER_IDLE_THREAD_COLOR := Color(0.68, 0.56, 0.34, 0.14)
+const TRAVELER_IDLE_THREAD_WIDTH := 1.1
+const TRAVELER_IDLE_MIN_NEAR_WEIGHT := 0.45
 const TRAVELER_DASH_ON_PX := 10.0
 const TRAVELER_DASH_OFF_PX := 6.0
 const TRAVELER_DISC_FILL := Color("#1E2227")
 const TRAVELER_DISC_OUTER_INK := Color("#2B2118")
 const TRAVELER_DISC_INNER_BRASS := Color("#C9A25A")
 const TRAVELER_DISC_BONE := Color("#E8D9B5")
+const TRAVELER_DISC_IMPERIAL_GOLD := Color("#F2C96B")
 const TRAVELER_DISC_RADIUS_SINGLE := 11.0  # 22 layout px visible diameter
 const TRAVELER_DISC_RADIUS_CLUSTER := 12.0  # 24 layout px visible diameter
 const TRAVELER_DISC_OUTER_CONTOUR_PX := 1.5
+const TRAVELER_REALM_JEWEL_COLORS: Array[Color] = [
+	Color("#5CC8A4"),  # 0: Luyện Khí — jade mist
+	Color("#4BA8E8"),  # 1: Trúc Cơ — azure spirit
+	Color("#F0C24A"),  # 2: Kết Đan — golden core
+	Color("#B678F5"),  # 3: Nguyên Anh — nascent amethyst
+	Color("#F26648"),  # 4: Hóa Thần — celestial vermilion-gold
+]
+const MEDALLION_MIN_DIAMETER_PX := 34.0
+const MEDALLION_DEFAULT_DIAMETER_PX := 40.0
+const MEDALLION_MAX_DIAMETER_PX := 48.0
+const CALLOUT_BG_COLOR := Color("#23150E", 0.94)
+const CALLOUT_BORDER_BRASS := Color("#C9A25A", 0.96)
+const CALLOUT_TEXT_BONE := Color("#F6E9C8", 1.0)
+const CALLOUT_SUBTEXT_COLOR := Color("#D6C098", 0.92)
 
 ## 10-element independent micro-mote specs: luminous jewel palette, drift character, curl sway, twinkle rate,
 ## lifecycle period (`3.5-7.5 s`), and facet style (`diamond` for sharp crystal/metal/light/thunder, `orb` for organic).
@@ -767,6 +786,18 @@ var _traveler_colourblind: bool = false
 var _traveler_hover_idx: int = -1
 var _traveler_focus_idx: int = -1
 
+## Prepared strategic lens links (animated trade flows, war frontlines, diplomatic arcs), large medallion markers,
+## persistent live world happenings beacons, and transient floating season event callouts pushed by MapView.
+var _strategic_links: Array = []
+var _strategic_markers: Array = []
+var _world_happenings: Array = []
+var _season_callouts: Array = []
+var _strategic_colourblind: bool = false
+var _strategic_hover_kind: String = ""
+var _strategic_hover_idx: int = -1
+var _strategic_active_sect_id: String = ""
+var _safe_rect_local: Rect2 = Rect2()
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -870,6 +901,60 @@ func traveler_cluster_count() -> int:
 ## Returns the currently focused traveler cluster index (`-1` when none is focused).
 func traveler_focus_idx() -> int:
 	return _traveler_focus_idx
+
+
+## Pushes prepared strategic lens curved links (trade flows, severed routes, war frontlines, diplomatic arcs)
+## and large painterly medallion markers from [MapView] in map-local coordinates for smooth animation.
+func set_strategic_overlay(links: Array, markers: Array, colourblind: bool = false) -> void:
+	_strategic_links = links
+	_strategic_markers = markers
+	_strategic_colourblind = colourblind
+	queue_redraw()
+
+
+## Clears all strategic lens links and medallion markers from the alive layer.
+func clear_strategic_overlay() -> void:
+	if _strategic_links.is_empty() and _strategic_markers.is_empty():
+		return
+	_strategic_links = []
+	_strategic_markers = []
+	if _strategic_hover_kind in ["lens_marker", "lens_link"]:
+		_strategic_hover_kind = ""
+		_strategic_hover_idx = -1
+	queue_redraw()
+
+
+## Pushes prepared live world happenings beacons (top non-overlapping painted medallions) in map-local coordinates.
+func set_world_happenings_overlay(happenings: Array, colourblind: bool = false) -> void:
+	_world_happenings = happenings
+	_strategic_colourblind = colourblind
+	queue_redraw()
+
+
+## Pushes prepared transient season event callout pills and shockwave anchors in map-local coordinates.
+func set_season_callouts_overlay(callouts: Array) -> void:
+	_season_callouts = callouts
+	queue_redraw()
+
+
+## Updates hovered strategic overlay item (`"callout"`, `"happening"`, `"lens_marker"`, `"lens_link"`, or `""`)
+## and optional active/hovered [param active_sect_id] for Sect Influence diplomatic arc filtering.
+func set_strategic_hover(kind: String, idx: int, active_sect_id: String = "") -> void:
+	var clean_sect: String = active_sect_id.strip_edges()
+	if _strategic_hover_kind == kind and _strategic_hover_idx == idx and _strategic_active_sect_id == clean_sect:
+		return
+	_strategic_hover_kind = kind
+	_strategic_hover_idx = idx
+	_strategic_active_sect_id = clean_sect
+	queue_redraw()
+
+
+## Updates the unobstructed map-local safe rect (above bottom mode/legend chrome) used to clamp long arcs.
+func set_safe_rect(safe_rect: Rect2) -> void:
+	if _safe_rect_local == safe_rect:
+		return
+	_safe_rect_local = safe_rect
+	queue_redraw()
 
 
 ## Whether the layer is moving now (enabled, and reduced motion off).
@@ -2824,12 +2909,28 @@ func _process(delta: float) -> void:
 					_ripple_age[i] = next_age
 					alive_n += 1
 		_active_ripple_count = alive_n
+	var has_active_traveler_anim: bool = false
+	if not _traveler_trails.is_empty() and not _traveler_reduced_motion:
+		if _traveler_hover_idx >= 0 or _traveler_focus_idx >= 0:
+			has_active_traveler_anim = true
+		else:
+			for raw_tr in _traveler_trails:
+				if raw_tr is Dictionary and bool((raw_tr as Dictionary).get("watched", false)):
+					has_active_traveler_anim = true
+					break
+	var has_strategic_anim: bool = (
+		not _strategic_links.is_empty()
+		or not _strategic_markers.is_empty()
+		or not _world_happenings.is_empty()
+		or not _season_callouts.is_empty()
+	)
 	if (
 		not _sources.is_empty()
 		or not _cloud_wisps.is_empty()
 		or not _world_markers.is_empty()
 		or had_ripples
-		or (not _traveler_trails.is_empty() and not _traveler_reduced_motion)
+		or has_active_traveler_anim
+		or has_strategic_anim
 	):
 		queue_redraw()
 	var ess_vis: bool = _is_essence_visible()
@@ -2846,24 +2947,38 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var enabled: bool = bool(_cfg.get("enabled", false))
 	var running: bool = is_running()
+	var eff_rm: bool = _reduced_motion or DisplayServer.accessibility_should_reduce_animation() == 1
+	var anim_t: float = 0.0 if (eff_rm or not running) else _time
 	var has_view: bool = _px_per_tile > 0.0 and size.x > 0.0 and size.y > 0.0
 	if running and has_view and not _cloud_wisps.is_empty():
 		_draw_continent_clouds()
 	if enabled and has_view and not _world_markers.is_empty():
 		_draw_world_state_rings(running)
+	if not _strategic_links.is_empty():
+		var link_hov: int = _strategic_hover_idx if _strategic_hover_kind == "lens_link" else -1
+		var mark_hov_for_links: int = _strategic_hover_idx if _strategic_hover_kind == "lens_marker" else -1
+		draw_strategic_links_on(
+			self,
+			_strategic_links,
+			anim_t,
+			eff_rm,
+			_strategic_colourblind,
+			_near_weight,
+			link_hov,
+			_strategic_markers,
+			mark_hov_for_links,
+			_strategic_active_sect_id,
+			_safe_rect_local
+		)
 	if running and not _sources.is_empty():
 		_draw_chimney_smoke()
 	if running and _active_ripple_count > 0:
 		_draw_ripples()
 	if not _traveler_trails.is_empty() or not _traveler_clusters.is_empty():
-		var eff_rm: bool = (
-			_reduced_motion
-			or _traveler_reduced_motion
-			or DisplayServer.accessibility_should_reduce_animation() == 1
-		)
+		var trav_rm: bool = eff_rm or _traveler_reduced_motion
 		var dash_phase: float = (
 			0.0
-			if (eff_rm or not running)
+			if (trav_rm or not running)
 			else fposmod(_time * 12.0, TRAVELER_DASH_ON_PX + TRAVELER_DASH_OFF_PX)
 		)
 		draw_traveler_overlay_on(
@@ -2873,8 +2988,21 @@ func _draw() -> void:
 			dash_phase,
 			_traveler_colourblind,
 			_traveler_hover_idx,
-			_traveler_focus_idx
+			_traveler_focus_idx,
+			_near_weight,
+			0.0 if (trav_rm or not running) else _time,
+			trav_rm,
+			_safe_rect_local
 		)
+	if not _strategic_markers.is_empty():
+		var mark_hov: int = _strategic_hover_idx if _strategic_hover_kind == "lens_marker" else -1
+		draw_medallion_markers_on(self, _strategic_markers, anim_t, eff_rm, _near_weight, mark_hov, _safe_rect_local)
+	if not _world_happenings.is_empty():
+		var hap_hov: int = _strategic_hover_idx if _strategic_hover_kind == "happening" else -1
+		draw_medallion_markers_on(self, _world_happenings, anim_t, eff_rm, _near_weight, hap_hov, _safe_rect_local)
+	if not _season_callouts.is_empty():
+		var call_hov: int = _strategic_hover_idx if _strategic_hover_kind == "callout" else -1
+		draw_season_callouts_on(self, _season_callouts, anim_t, eff_rm, call_hov)
 
 
 func _draw_continent_clouds() -> void:
@@ -3119,11 +3247,13 @@ func _draw_ripples() -> void:
 
 
 ## Shared static renderer for the Traveler Overlay (`design/ux/observer-and-chronicle.md` §7.2):
-## draws Godot 4.7 widened dashed-ink travel trails (`5.0 px` parchment halo under `3.0 px` iron-gall ink core,
-## `10 px` dash / `6 px` gap + destination arrowhead) strictly for `agency_visible == true` entries, then draws
-## Art Bible §3/§4 dark carved discs (`#1E2227`, `1.5 px` `#2B2118` outer contour, inset `#C9A25A` inner ring,
-## painted `UiSymbols` category pip, and `"×N"` tabular cluster count badge). Used both by [AliveLayer] and as
-## a direct fallback by [MapView] when [AliveLayer] is disabled.
+## - Idle trails (not hovered, not focused, not watched): 0 lines at continental zoom (`near_weight < 0.45`),
+##   and only a whisper-faint `1.1 px` smooth curved quadratic Bezier gold-sepia thread (`alpha <= 0.14`) when zoomed in.
+## - Hovered / Focused / Watched trails: sleek smooth curved quadratic Bezier arc (`2.2 px` luminous core + soft
+##   `4.5 px` warm glow at `alpha = 0.28`, category-tinted: imperial gold for watched, cinnabar-gold for arc lead,
+##   emerald-jade for elite) with an animated traveling golden-jade spirit bead along the curve (respecting `reduced_motion`).
+## - Carved traveler / cluster discs (`#1E2227`, `1.5 px` `#2B2118` contour, inset `#C9A25A` ring), gently enlarged
+##   when watched/hovered/focused with crisp imperial gold ring & realm-tinted jewel accent.
 static func draw_traveler_overlay_on(
 	canvas: Control,
 	trails: Array,
@@ -3131,7 +3261,11 @@ static func draw_traveler_overlay_on(
 	dash_phase: float = 0.0,
 	colourblind: bool = false,
 	hover_idx: int = -1,
-	focus_idx: int = -1
+	focus_idx: int = -1,
+	near_weight: float = 0.0,
+	anim_time: float = 0.0,
+	reduced_motion: bool = false,
+	safe_rect: Rect2 = Rect2()
 ) -> void:
 	if canvas == null:
 		return
@@ -3147,7 +3281,9 @@ static func draw_traveler_overlay_on(
 			for fpid in Array((fcl as Dictionary).get("pids", [])):
 				hovered_pids[str(fpid)] = true
 
-	# Pass 1: Widened dashed-ink travel trails (`agency_visible == true` ONLY).
+	# Pass 1: Smooth curved Bezier travel threads (`agency_visible == true` ONLY).
+	# Draw idle zoomed-in whisper threads first, then active (watched/hovered/focused) luminous arcs on top.
+	var active_trails: Array = []
 	for raw_tr in trails:
 		if not (raw_tr is Dictionary):
 			continue
@@ -3160,8 +3296,28 @@ static func draw_traveler_overlay_on(
 		var raw_pts: PackedVector2Array = pts_v as PackedVector2Array
 		if raw_pts.size() < 2:
 			continue
-		var is_hi: bool = hovered_pids.has(str(tr.get("pid", "")))
-		_draw_traveler_trail(canvas, raw_pts, dash_phase, is_hi)
+		var pid: String = str(tr.get("pid", ""))
+		var is_hi: bool = hovered_pids.has(pid)
+		var is_watched: bool = bool(tr.get("watched", false))
+		if is_hi or is_watched:
+			active_trails.append([tr, raw_pts, is_hi])
+		elif near_weight >= TRAVELER_IDLE_MIN_NEAR_WEIGHT:
+			_draw_traveler_trail(
+				canvas, raw_pts, dash_phase, false, tr, colourblind, near_weight, anim_time, reduced_motion, safe_rect
+			)
+	for entry in active_trails:
+		_draw_traveler_trail(
+			canvas,
+			entry[1] as PackedVector2Array,
+			dash_phase,
+			bool(entry[2]),
+			entry[0] as Dictionary,
+			colourblind,
+			near_weight,
+			anim_time,
+			reduced_motion,
+			safe_rect
+		)
 
 	# Pass 2: Carved traveler / cluster discs & painted UiSymbols category pips.
 	var font: Font = canvas.get_theme_default_font()
@@ -3175,35 +3331,52 @@ static func draw_traveler_overlay_on(
 		var is_cluster: bool = count > 1
 		var is_hov: bool = ci == hover_idx
 		var is_foc: bool = ci == focus_idx
-		var r: float = TRAVELER_DISC_RADIUS_CLUSTER if is_cluster else TRAVELER_DISC_RADIUS_SINGLE
+		var is_watched: bool = bool(cl.get("has_watched", false))
+		var base_r: float = TRAVELER_DISC_RADIUS_CLUSTER if is_cluster else TRAVELER_DISC_RADIUS_SINGLE
+		var r: float = base_r + (3.0 if (is_hov or is_foc) else (2.0 if is_watched else 0.0))
 		var icon_key: String = str(cl.get("icon_key", "badge_cat_travel"))
+		var realm_idx: int = int(cl.get("max_realm_index", -1))
 
 		# Ground drop shadow for legibility on both parchment and painted relief.
-		canvas.draw_circle(pos + Vector2(0.0, 1.5), r + 1.4, Color(0.11, 0.07, 0.04, 0.36), true, -1.0, true)
+		canvas.draw_circle(pos + Vector2(0.0, 1.8), r + 1.8, Color(0.11, 0.07, 0.04, 0.42), true, -1.0, true)
+
+		# Subtle luminous imperial-gold aura halo when watched, hovered, or focused.
+		if is_hov or is_foc or is_watched:
+			var halo_a: float = 0.34 if (is_hov or is_foc) else 0.22
+			canvas.draw_arc(pos, r + 3.4, 0.0, TAU, 36, Color(TRAVELER_DISC_IMPERIAL_GOLD, halo_a), 2.8, true)
 
 		# Art Bible §7.12 double focus ring (bone outside, iron-gall ink inside) when keyboard/gamepad focused.
 		if is_foc:
-			canvas.draw_arc(pos, r + 4.4, 0.0, TAU, 36, TRAVELER_DISC_BONE, 2.4, true)
-			canvas.draw_arc(pos, r + 2.4, 0.0, TAU, 36, TRAVELER_DISC_OUTER_INK, 2.0, true)
+			canvas.draw_arc(pos, r + 5.0, 0.0, TAU, 36, TRAVELER_DISC_BONE, 2.4, true)
+			canvas.draw_arc(pos, r + 2.8, 0.0, TAU, 36, TRAVELER_DISC_OUTER_INK, 2.0, true)
 
 		# 1.5 px iron-gall ink outer contour wrapping dark carved #1E2227 disc (NEVER brass directly on parchment).
 		canvas.draw_circle(pos, r + TRAVELER_DISC_OUTER_CONTOUR_PX, TRAVELER_DISC_OUTER_INK, true, -1.0, true)
 		canvas.draw_circle(pos, r, TRAVELER_DISC_FILL, true, -1.0, true)
 
-		# Antique brass (#C9A25A) strictly inset inside #1E2227 disc.
-		var ring_col: Color = TRAVELER_DISC_BONE if (is_hov or is_foc) else TRAVELER_DISC_INNER_BRASS
-		var ring_w: float = 1.8 if (is_hov or is_foc) else 1.4
-		canvas.draw_arc(pos, r - 2.2, 0.0, TAU, 32, ring_col, ring_w, true)
+		# Subtle realm-tinted jewel core glow behind the category crest when watched, hovered, or realm >= Trúc Cơ.
+		if realm_idx >= 0 and (is_hov or is_foc or is_watched or realm_idx >= 1):
+			var jcol: Color = TRAVELER_REALM_JEWEL_COLORS[clampi(realm_idx, 0, TRAVELER_REALM_JEWEL_COLORS.size() - 1)]
+			var ja: float = 0.42 if (is_hov or is_foc or is_watched) else 0.24
+			canvas.draw_circle(pos, r - 3.0, Color(jcol.r, jcol.g, jcol.b, ja), true, -1.0, true)
+
+		# Crisp gold / antique brass ring strictly inset inside #1E2227 disc.
+		var ring_col: Color = (
+			TRAVELER_DISC_BONE
+			if (is_hov or is_foc)
+			else (TRAVELER_DISC_IMPERIAL_GOLD if is_watched else TRAVELER_DISC_INNER_BRASS)
+		)
+		var ring_w: float = 2.0 if (is_hov or is_foc or is_watched) else 1.4
+		canvas.draw_arc(pos, r - 2.1, 0.0, TAU, 32, ring_col, ring_w, true)
 
 		# Painted 128x128 RGBA category pip from UiSymbols (zero raw Unicode dingbats/emojis).
 		var tex: Texture2D = UiSymbols.tex(icon_key, colourblind, false)
 		if tex != null:
-			var icon_side: float = (r - 3.0) * 1.65
+			var icon_side: float = (r - 2.8) * 1.62
 			var icon_rect := Rect2(pos - Vector2(icon_side * 0.5, icon_side * 0.5), Vector2(icon_side, icon_side))
 			canvas.draw_texture_rect(tex, icon_rect, false, Color.WHITE)
 		else:
-			# Geometric vector diamond fallback when texture asset is absent in minimal test fixtures.
-			var dr: float = 4.2
+			var dr: float = 4.4
 			var dpts := PackedVector2Array([
 				pos + Vector2(0.0, -dr),
 				pos + Vector2(dr, 0.0),
@@ -3229,69 +3402,178 @@ static func draw_traveler_overlay_on(
 			canvas.draw_string(font, Vector2(tx, ty), badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TRAVELER_DISC_BONE)
 
 
-## Draws a single widened dashed-ink traveler trail (`5.0 px` parchment halo under `3.0 px` iron-gall ink core,
-## `10 px` dash / `6 px` gap) with a crisp trimmed destination arrowhead.
+## Computes the quadratic Bezier control point arching gracefully between [param p_a] and [param p_b].
+static func bezier_control_point(
+	p_a: Vector2, p_b: Vector2, arch_ratio: float = 0.16, arch_sign: float = 0.0
+) -> Vector2:
+	var chord: Vector2 = p_b - p_a
+	var chord_len: float = chord.length()
+	if chord_len < 1e-3:
+		return (p_a + p_b) * 0.5
+	var perp := Vector2(-chord.y, chord.x) / chord_len
+	if arch_sign > 0.0:
+		pass
+	elif arch_sign < 0.0:
+		perp = -perp
+	elif perp.y > 0.0:
+		# Default gentle upward arch across the continent scroll so links read cleanly like cartographic arcs.
+		perp = -perp
+	var arch_px: float = clampf(chord_len * arch_ratio, 10.0, 64.0)
+	return (p_a + p_b) * 0.5 + perp * arch_px
+
+
+## Evaluates a quadratic Bezier curve at parameter [param t] in `0..1`.
+static func eval_quad_bezier(p0: Vector2, p1: Vector2, p2: Vector2, t: float) -> Vector2:
+	var u: float = 1.0 - t
+	return p0 * (u * u) + p1 * (2.0 * u * t) + p2 * (t * t)
+
+
+## Samples an arched quadratic Bezier curve from [param p_a] to [param p_b] into [param steps]+1 points.
+static func sample_arched_bezier(
+	p_a: Vector2, p_b: Vector2, arch_ratio: float = 0.16, arch_sign: float = 0.0, steps: int = 20
+) -> PackedVector2Array:
+	var ctrl: Vector2 = bezier_control_point(p_a, p_b, arch_ratio, arch_sign)
+	var n: int = maxi(4, steps)
+	var out := PackedVector2Array()
+	out.resize(n + 1)
+	for i in range(n + 1):
+		out[i] = eval_quad_bezier(p_a, ctrl, p_b, float(i) / float(n))
+	return out
+
+
+static func _arc_clamp_bounds(canvas: Control, safe_rect: Rect2) -> Rect2:
+	if safe_rect.size.x > 40.0 and safe_rect.size.y > 40.0:
+		return Rect2(
+			Vector2(safe_rect.position.x + 8.0, safe_rect.position.y + 8.0),
+			Vector2(maxf(32.0, safe_rect.size.x - 16.0), maxf(32.0, safe_rect.size.y - 16.0))
+		)
+	if canvas != null and canvas.size.x > 40.0 and canvas.size.y > 120.0:
+		return Rect2(Vector2(12.0, 56.0), Vector2(canvas.size.x - 24.0, maxf(48.0, canvas.size.y - 140.0)))
+	return Rect2()
+
+
+static func _clamp_bezier_control(p0: Vector2, ctrl: Vector2, p2: Vector2, bounds: Rect2) -> Vector2:
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return ctrl
+	var out: Vector2 = ctrl
+	var max_ctrl_y: float = bounds.end.y
+	var min_ctrl_y: float = bounds.position.y
+	# For quadratic Bezier, peak y at t=0.5 is 0.25*p0.y + 0.5*ctrl.y + 0.25*p2.y; keep both ctrl and midpoint inside bounds.
+	var mid_y: float = 0.25 * p0.y + 0.5 * out.y + 0.25 * p2.y
+	if mid_y > max_ctrl_y:
+		out.y -= (mid_y - max_ctrl_y) * 2.0
+	if out.y > max_ctrl_y:
+		out.y = max_ctrl_y
+	if out.y < min_ctrl_y:
+		out.y = min_ctrl_y
+	out.x = clampf(out.x, bounds.position.x, bounds.end.x)
+	return out
+
+
+static func _traveler_bezier_params(raw_pts: PackedVector2Array, bounds: Rect2 = Rect2()) -> Array:
+	var p0: Vector2 = raw_pts[0]
+	var p2: Vector2 = raw_pts[raw_pts.size() - 1]
+	var chord_len: float = p0.distance_to(p2)
+	if chord_len < 6.0:
+		return []
+	# Trim endpoint slightly so the arc meets the destination cleanly without colliding with the destination disc.
+	var dir_end: Vector2 = (p2 - p0) / chord_len
+	var trim_end: float = minf(10.0, chord_len * 0.20)
+	var p2_trimmed: Vector2 = p2 - dir_end * trim_end
+	var ctrl: Vector2 = bezier_control_point(p0, p2_trimmed, 0.15, 0.0)
+	if raw_pts.size() >= 3:
+		# Gently pull control point toward the middle waypoint so multi-leg paths respect geography while staying smooth.
+		var mid_wp: Vector2 = raw_pts[raw_pts.size() / 2]
+		ctrl = ctrl.lerp(mid_wp, 0.45)
+	if bounds.size.x > 0.0 and bounds.size.y > 0.0:
+		p0.y = minf(p0.y, bounds.end.y)
+		p2_trimmed.y = minf(p2_trimmed.y, bounds.end.y)
+		ctrl = _clamp_bezier_control(p0, ctrl, p2_trimmed, bounds)
+	return [p0, ctrl, p2_trimmed]
+
+
+## Draws a single sleek quadratic Bezier traveler arc:
+## - Idle (`not highlighted` and `not watched`): whisper-faint `1.1 px` gold-sepia thread (`alpha <= 0.14`) at near zoom only.
+## - Active (`highlighted` or `watched`): `4.5 px` warm glow (`alpha = 0.28`) + `2.2 px` category-tinted luminous core
+##   + animated traveling golden-jade spirit bead along the curve (respecting `reduced_motion`).
 static func _draw_traveler_trail(
-	canvas: Control, raw_pts: PackedVector2Array, dash_phase: float, highlighted: bool
+	canvas: Control,
+	raw_pts: PackedVector2Array,
+	_dash_phase: float,
+	highlighted: bool,
+	trail_meta: Dictionary = {},
+	colourblind: bool = false,
+	near_weight: float = 1.0,
+	anim_time: float = 0.0,
+	reduced_motion: bool = false,
+	safe_rect: Rect2 = Rect2()
 ) -> void:
-	var total_len: float = 0.0
-	for i in range(1, raw_pts.size()):
-		total_len += raw_pts[i - 1].distance_to(raw_pts[i])
-	if total_len < 6.0:
+	var is_watched: bool = bool(trail_meta.get("watched", false))
+	var is_active: bool = highlighted or is_watched
+	if not is_active and near_weight < TRAVELER_IDLE_MIN_NEAR_WEIGHT:
+		return
+	var clamp_r: Rect2 = _arc_clamp_bounds(canvas, safe_rect)
+	var bparams: Array = _traveler_bezier_params(raw_pts, clamp_r)
+	if bparams.size() != 3:
+		return
+	var p0: Vector2 = bparams[0] as Vector2
+	var ctrl: Vector2 = bparams[1] as Vector2
+	var p2: Vector2 = bparams[2] as Vector2
+
+	var steps: int = 18 if is_active else 12
+	var curve_pts := PackedVector2Array()
+	curve_pts.resize(steps + 1)
+	var has_clamp: bool = clamp_r.size.x > 0.0 and clamp_r.size.y > 0.0
+	for i in range(steps + 1):
+		var pt: Vector2 = eval_quad_bezier(p0, ctrl, p2, float(i) / float(steps))
+		if has_clamp:
+			pt.y = clampf(pt.y, clamp_r.position.y, clamp_r.end.y)
+		curve_pts[i] = pt
+
+	if not is_active:
+		var fade: float = smoothstep(TRAVELER_IDLE_MIN_NEAR_WEIGHT, 0.85, near_weight)
+		var idle_col := Color(
+			TRAVELER_IDLE_THREAD_COLOR.r,
+			TRAVELER_IDLE_THREAD_COLOR.g,
+			TRAVELER_IDLE_THREAD_COLOR.b,
+			TRAVELER_IDLE_THREAD_COLOR.a * maxf(0.35, fade)
+		)
+		canvas.draw_polyline(curve_pts, idle_col, TRAVELER_IDLE_THREAD_WIDTH, true)
 		return
 
-	var trim_px: float = minf(11.0, total_len * 0.28)
-	var tip_pt: Vector2 = raw_pts[raw_pts.size() - 1]
-	var tip_dir: Vector2 = (raw_pts[raw_pts.size() - 1] - raw_pts[raw_pts.size() - 2]).normalized()
-	var acc: float = 0.0
-	var cut_idx: int = raw_pts.size() - 1
-	for i in range(raw_pts.size() - 1, 0, -1):
-		var seg_len: float = raw_pts[i].distance_to(raw_pts[i - 1])
-		if acc + seg_len >= trim_px:
-			var frac: float = (trim_px - acc) / maxf(seg_len, 1e-4)
-			tip_pt = raw_pts[i].lerp(raw_pts[i - 1], frac)
-			var tan_v: Vector2 = raw_pts[i] - raw_pts[i - 1]
-			if tan_v.length_squared() > 1e-6:
-				tip_dir = tan_v.normalized()
-			cut_idx = i - 1
-			break
-		acc += seg_len
+	# Category tint: imperial gold for watched, cinnabar-gold for arc lead, emerald-jade for elite.
+	var is_arc_lead: bool = bool(trail_meta.get("is_arc_lead", false))
+	var is_elite: bool = bool(trail_meta.get("is_elite", false))
+	var core_rgb: Color = Color("#F2C96B")  # imperial gold (watched / default)
+	var glow_rgb: Color = Color("#D49B2A")
+	if not is_watched:
+		if is_arc_lead:
+			core_rgb = Color("#F5A623") if colourblind else Color("#F27C4A")
+			glow_rgb = Color("#CC6600") if colourblind else Color("#C83B28")
+		elif is_elite:
+			core_rgb = Color("#56B4E9") if colourblind else Color("#5CE0A8")
+			glow_rgb = Color("#0072B2") if colourblind else Color("#1D9B6C")
 
-	var pts := PackedVector2Array()
-	for i in range(cut_idx + 1):
-		pts.append(raw_pts[i])
-	if pts.is_empty() or pts[pts.size() - 1].distance_to(tip_pt) > 0.5:
-		pts.append(tip_pt)
-	if pts.size() < 2:
-		return
+	var glow_a: float = 0.36 if highlighted else 0.28
+	var core_a: float = 0.94 if highlighted else 0.84
+	canvas.draw_polyline(curve_pts, Color(glow_rgb.r, glow_rgb.g, glow_rgb.b, glow_a), TRAVELER_TRAIL_HALO_WIDTH, true)
+	canvas.draw_polyline(curve_pts, Color(core_rgb.r, core_rgb.g, core_rgb.b, core_a), TRAVELER_TRAIL_CORE_WIDTH, true)
 
-	var dashes: PackedVector2Array = _traveler_dash_segments(pts, TRAVELER_DASH_ON_PX, TRAVELER_DASH_OFF_PX, dash_phase)
-	if dashes.size() >= 2:
-		var halo_col: Color = Color(
-			TRAVELER_TRAIL_HALO_COLOR.r,
-			TRAVELER_TRAIL_HALO_COLOR.g,
-			TRAVELER_TRAIL_HALO_COLOR.b,
-			0.84 if highlighted else TRAVELER_TRAIL_HALO_COLOR.a
-		)
-		var core_col: Color = Color(
-			TRAVELER_TRAIL_CORE_COLOR.r,
-			TRAVELER_TRAIL_CORE_COLOR.g,
-			TRAVELER_TRAIL_CORE_COLOR.b,
-			1.0 if highlighted else TRAVELER_TRAIL_CORE_COLOR.a
-		)
-		canvas.draw_multiline(dashes, halo_col, TRAVELER_TRAIL_HALO_WIDTH, true)
-		canvas.draw_multiline(dashes, core_col, TRAVELER_TRAIL_CORE_WIDTH, true)
+	# Delicate destination jewel ring (replaces the old harsh 10 px black arrowhead).
+	canvas.draw_circle(p2, 4.2, Color(glow_rgb.r, glow_rgb.g, glow_rgb.b, 0.30), true, -1.0, true)
+	canvas.draw_arc(p2, 3.4, 0.0, TAU, 18, Color(core_rgb.r, core_rgb.g, core_rgb.b, 0.90), 1.4, true)
+	canvas.draw_circle(p2, 1.5, Color("#FFF6DC", 0.92), true, -1.0, true)
 
-	# Crisp destination arrowhead with parchment halo backing + iron-gall ink fill.
-	if tip_dir.length_squared() > 1e-6:
-		var side_v := Vector2(-tip_dir.y, tip_dir.x)
-		var head_len: float = 9.5
-		var head_half_w: float = 5.0
-		var base_l: Vector2 = tip_pt - tip_dir * head_len + side_v * head_half_w
-		var base_r: Vector2 = tip_pt - tip_dir * head_len - side_v * head_half_w
-		var halo_poly := PackedVector2Array([base_l, tip_pt, base_r, base_l])
-		canvas.draw_polyline(halo_poly, TRAVELER_TRAIL_HALO_COLOR, 3.0, true)
-		canvas.draw_colored_polygon(PackedVector2Array([tip_pt, base_l, base_r]), TRAVELER_TRAIL_CORE_COLOR)
+	# Gentle animated traveling golden-jade spirit bead along the curve (respects reduced_motion).
+	var pid_seed: float = fposmod(float(absi(hash(str(trail_meta.get("pid", ""))))) * 0.00137, 1.0)
+	var bead_t: float = 0.65 if reduced_motion else fposmod(anim_time * 0.34 + pid_seed, 1.0)
+	var bead_pos: Vector2 = eval_quad_bezier(p0, ctrl, p2, bead_t)
+	if has_clamp:
+		bead_pos.y = clampf(bead_pos.y, clamp_r.position.y, clamp_r.end.y)
+	var bead_col: Color = core_rgb.lerp(Color("#76F2C8"), 0.28)
+	canvas.draw_circle(bead_pos, 5.6, Color(bead_col.r, bead_col.g, bead_col.b, 0.30), true, -1.0, true)
+	canvas.draw_circle(bead_pos, 3.1, Color(bead_col.r, bead_col.g, bead_col.b, 0.94), true, -1.0, true)
+	canvas.draw_circle(bead_pos, 1.5, Color("#FFFBE8", 0.98), true, -1.0, true)
 
 
 ## Generates explicit dash segment pairs (`[a0, b0, a1, b1, ...]`) along polyline [param pts] using
@@ -3324,3 +3606,617 @@ static func _traveler_dash_segments(
 				is_on = not is_on
 				left = dash_on if is_on else maxf(0.1, dash_off)
 	return out
+
+
+static func _format_flow_lt(flow_lt: float) -> String:
+	if flow_lt >= 10000.0:
+		return "%.0fk LT" % (flow_lt / 1000.0)
+	if flow_lt >= 1000.0:
+		return "%.1fk LT" % (flow_lt / 1000.0)
+	return "%d LT" % roundi(flow_lt)
+
+
+static func _measure_brass_pill_rect(font: Font, center: Vector2, text: String) -> Rect2:
+	var fs: int = 11
+	var tsz: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs) if font != null else Vector2(float(text.length()) * 6.5, 12.0)
+	var pw: float = tsz.x + 12.0
+	var ph: float = 18.0
+	return Rect2(center - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph))
+
+
+static func _clean_count_badge_text(val: Variant) -> String:
+	if val == null:
+		return ""
+	if val is int:
+		return str(int(val)) if int(val) > 1 else ""
+	if val is float:
+		var iv: int = int(val)
+		return str(iv) if iv > 1 else ""
+	var s: String = str(val).strip_edges()
+	if s == "" or s == "0" or s == "1":
+		return ""
+	if s.is_valid_int() and int(s) <= 1:
+		return ""
+	return s
+
+
+static func _clean_badge_text(val: Variant) -> String:
+	if val == null:
+		return ""
+	if val is int:
+		return str(int(val)) if int(val) > 1 else ""
+	if val is float:
+		var iv: int = int(val)
+		return str(iv) if iv > 1 else ""
+	var s: String = str(val).strip_edges()
+	if s == "" or s == "0":
+		return ""
+	return s
+
+
+## Draws animated curved strategic links:
+## - Trade flows (`kind == "trade"` or `flow_lt > 0`): arched quadratic Bezier curves scaled in thickness and opacity
+##   by `flow_lt` with warm antique gold glow (caravans) or luminous cyan-jade glow (`is_array == true`), animated
+##   streaming pearl beads in net trade direction, and hover/non-overlapping primary corridor pills (max 3 idle).
+## - Severed routes (`severed == true`): dashed crimson warning arc + brass-rimmed crimson break badge at midpoint.
+## - War frontlines (`kind == "war_front"`): pulsing blazing crimson-gold clash arc + large `medallion_battle_clash`
+##   emblem (`36..44 px`) at the midpoint (muted on Sect Influence when unhovered).
+## - Diplomatic arcs (`kind == "ally" | "rival" | "vassal"`): filtered to hovered/selected sect (or max 6-8 muted
+##   war fronts + Great-Seat alliances when idle), with edge label pills revealed strictly on hover.
+static func draw_strategic_links_on(
+	canvas: Control,
+	links: Array,
+	anim_time: float,
+	reduced_motion: bool,
+	colourblind: bool,
+	near_weight: float,
+	hover_idx: int = -1,
+	markers: Array = [],
+	hover_marker_idx: int = -1,
+	active_sect_id: String = "",
+	safe_rect: Rect2 = Rect2()
+) -> void:
+	if canvas == null or links.is_empty():
+		return
+	var font: Font = canvas.get_theme_default_font()
+	var view := Rect2(Vector2(-140.0, -80.0), canvas.size + Vector2(280.0, 160.0))
+	var has_vp: bool = canvas.size.x > 0.0 and canvas.size.y > 0.0
+	var clamp_r: Rect2 = _arc_clamp_bounds(canvas, safe_rect)
+	var has_clamp: bool = clamp_r.size.x > 0.0 and clamp_r.size.y > 0.0
+
+	# Pre-scan max trade flow for clean relative thickness/opacity scaling, and gather marker/hub collision rects.
+	var max_trade_flow: float = 1.0
+	for raw_f in links:
+		if raw_f is Dictionary:
+			var lf: Dictionary = raw_f as Dictionary
+			var fl: float = float(lf.get("flow_lt", 0.0))
+			if fl > max_trade_flow:
+				max_trade_flow = fl
+	var occupied_rects: Array[Rect2] = []
+	var hov_hub_pos := Vector2(-10000.0, -10000.0)
+	var hov_hub_pid: String = ""
+	for mi in markers.size():
+		var raw_mk: Variant = markers[mi]
+		if not (raw_mk is Dictionary):
+			continue
+		var mk: Dictionary = raw_mk as Dictionary
+		var mpos: Vector2 = mk.get("pos", Vector2(-10000.0, -10000.0)) as Vector2
+		if mpos.x < -9000.0:
+			continue
+		if mi == hover_marker_idx:
+			hov_hub_pos = mpos
+			hov_hub_pid = str(mk.get("place_id", "")).strip_edges()
+		var mr: float = clampf(float(mk.get("radius", mk.get("radius_px", 19.0))) * 1.15, 18.0, 26.0)
+		occupied_rects.append(Rect2(mpos - Vector2(mr, mr), Vector2(mr * 2.0, mr * 2.0)).grow(4.0))
+		var mbadge: String = _clean_badge_text(mk.get("badge", ""))
+		if mbadge == "":
+			mbadge = _clean_count_badge_text(mk.get("count_badge", ""))
+		if mbadge != "" and font != null:
+			var pcenter: Vector2 = mk.get("pill_pos", mpos + Vector2(0.0, mr + 10.5)) as Vector2
+			occupied_rects.append(_measure_brass_pill_rect(font, pcenter, mbadge).grow(4.0))
+
+	var idle_trade_pills_drawn: int = 0
+	var deferred_pills: Array = []  # [{center, text, accent, highlighted}] drawn on top of curves
+
+	for li in links.size():
+		var raw_lk: Variant = links[li]
+		if not (raw_lk is Dictionary):
+			continue
+		var lk: Dictionary = raw_lk as Dictionary
+		var p_a: Vector2 = lk.get("p_a", Vector2.ZERO) as Vector2
+		var p_b: Vector2 = lk.get("p_b", Vector2.ZERO) as Vector2
+		var dist: float = p_a.distance_to(p_b)
+		if dist < 6.0:
+			continue
+		if has_vp and not view.has_point(p_a) and not view.has_point(p_b):
+			var mid_approx: Vector2 = (p_a + p_b) * 0.5
+			if not view.has_point(mid_approx):
+				continue
+
+		var is_hov: bool = li == hover_idx
+		var kind: String = str(lk.get("kind", "")).strip_edges().to_lower()
+		var lens_tag: String = str(lk.get("lens", "")).strip_edges().to_lower()
+		var is_sect_lens_link: bool = lens_tag == "sect_influence" or kind in ["ally", "rival", "vassal"]
+		var from_id: String = str(lk.get("from_id", "")).strip_edges()
+		var to_id: String = str(lk.get("to_id", "")).strip_edges()
+		var is_sect_focused: bool = active_sect_id != "" and (from_id == active_sect_id or to_id == active_sect_id)
+
+		# Sects & Influence: prevent 40+ arc spiderweb — only draw curves incident to hovered/selected sect,
+		# or when idle only the pre-capped max 6-8 default_visible curves (active War Fronts + Great-Seat Alliances).
+		if is_sect_lens_link:
+			if active_sect_id != "":
+				if not is_sect_focused and not is_hov:
+					continue
+			elif not is_hov and lk.has("default_visible") and not bool(lk.get("default_visible", false)):
+				continue
+
+		var flow_lt: float = maxf(0.0, float(lk.get("flow_lt", 0.0)))
+		var is_severed: bool = bool(lk.get("severed", kind == "" and flow_lt <= 0.0))
+		var arch_sign: float = float(lk.get("arch_sign", 0.0))
+		var arch_ratio: float = 0.18 if kind == "war_front" else (0.14 if kind in ["ally", "rival", "vassal"] else 0.16)
+		var ctrl: Vector2 = bezier_control_point(p_a, p_b, arch_ratio, arch_sign)
+		if has_clamp:
+			ctrl = _clamp_bezier_control(p_a, ctrl, p_b, clamp_r)
+		var steps: int = clampi(int(dist / 14.0), 14, 32)
+		var curve_pts := PackedVector2Array()
+		curve_pts.resize(steps + 1)
+		for si in range(steps + 1):
+			var cp: Vector2 = eval_quad_bezier(p_a, ctrl, p_b, float(si) / float(steps))
+			if has_clamp:
+				cp.y = clampf(cp.y, clamp_r.position.y, clamp_r.end.y)
+			curve_pts[si] = cp
+		var mid_pt: Vector2 = curve_pts[steps / 2]
+
+		if is_severed:
+			var sev_col: Color = Color("#D55E00", 0.94) if colourblind else Color("#C93A2B", 0.94)
+			if lk.has("color") and lk["color"] is Color:
+				sev_col = lk["color"] as Color
+			canvas.draw_polyline(curve_pts, Color(0.14, 0.05, 0.04, 0.42), 4.2, true)
+			var dash_ph: float = 0.0 if reduced_motion else fposmod(anim_time * 14.0, 13.0)
+			var dashes: PackedVector2Array = _traveler_dash_segments(curve_pts, 8.0, 5.0, dash_ph)
+			if dashes.size() >= 2:
+				canvas.draw_multiline(dashes, sev_col, 2.4 if is_hov else 2.0, true)
+			# Brass-rimmed crimson break badge at curve midpoint.
+			var br: float = 11.0 if is_hov else 9.5
+			canvas.draw_circle(mid_pt + Vector2(0.0, 1.5), br + 1.5, Color(0.10, 0.05, 0.03, 0.45), true, -1.0, true)
+			canvas.draw_circle(mid_pt, br + 1.6, Color("#2B1810", 0.96), true, -1.0, true)
+			canvas.draw_circle(mid_pt, br, Color("#6E1714", 0.96), true, -1.0, true)
+			canvas.draw_arc(mid_pt, br, 0.0, TAU, 24, Color("#E5BD68" if is_hov else "#C9A25A", 0.96), 1.8, true)
+			var cr: float = 4.2
+			canvas.draw_line(mid_pt + Vector2(-cr, -cr), mid_pt + Vector2(cr, cr), Color("#FFF0D4"), 2.0, true)
+			canvas.draw_line(mid_pt + Vector2(-cr, cr), mid_pt + Vector2(cr, -cr), Color("#FFF0D4"), 2.0, true)
+			if is_hov and font != null:
+				var sev_lbl: String = str(lk.get("label", "")).strip_edges()
+				if sev_lbl != "":
+					deferred_pills.append({"center": mid_pt + Vector2(0.0, br + 11.0), "text": sev_lbl, "accent": sev_col, "highlighted": true})
+		elif kind == "war_front":
+			var pulse: float = 0.72 if reduced_motion else (0.5 + 0.5 * sin(anim_time * 3.8 + float(li) * 0.9))
+			var crim: Color = Color("#D55E00") if colourblind else Color("#D63024")
+			var gold: Color = Color("#F5B942")
+			var core_c: Color = crim.lerp(gold, 0.25 + 0.25 * pulse)
+			if lens_tag == "sect_influence":
+				var muted_wf: bool = not is_hov and not is_sect_focused
+				var wf_a: float = 0.56 if muted_wf else 0.94
+				canvas.draw_polyline(curve_pts, Color(crim.r, crim.g, crim.b, 0.14 if muted_wf else 0.30), 4.6 if muted_wf else 6.4, true)
+				canvas.draw_polyline(curve_pts, Color(core_c.r, core_c.g, core_c.b, wf_a), 2.0 if muted_wf else 2.8, true)
+				if is_hov and font != null:
+					var wf_lbl: String = str(lk.get("label", "")).strip_edges()
+					if wf_lbl != "":
+						deferred_pills.append({"center": mid_pt, "text": wf_lbl, "accent": crim, "highlighted": true})
+			else:
+				canvas.draw_polyline(curve_pts, Color(crim.r, crim.g, crim.b, 0.22 + 0.14 * pulse), 8.0 if is_hov else 6.8, true)
+				canvas.draw_polyline(curve_pts, Color(0.16, 0.05, 0.04, 0.62), 4.6, true)
+				canvas.draw_polyline(curve_pts, Color(core_c.r, core_c.g, core_c.b, 0.94), 3.0 if is_hov else 2.5, true)
+				# Large circular carved-brass medallion_battle_clash (36..44 px) at midpoint.
+				var med_d: float = clampf(lerpf(36.0, 44.0, near_weight) + (4.0 if is_hov else 0.0), 36.0, 48.0)
+				var med_r: float = med_d * 0.5
+				canvas.draw_circle(mid_pt + Vector2(0.0, 2.0), med_r + 2.0, Color(0.08, 0.03, 0.02, 0.45), true, -1.0, true)
+				var ring_r: float = med_r + lerpf(2.0, 6.5, pulse)
+				canvas.draw_arc(mid_pt, ring_r, 0.0, TAU, 32, Color(crim.r, crim.g, crim.b, 0.52 * (1.0 - 0.35 * pulse)), 2.2, true)
+				if is_hov:
+					canvas.draw_arc(mid_pt, med_r + 3.0, 0.0, TAU, 32, Color("#F6E9C8", 0.95), 2.2, true)
+				var med_tex: Texture2D = UiSymbols.tex("medallion_battle_clash", colourblind, false)
+				if med_tex != null:
+					canvas.draw_texture_rect(
+						med_tex, Rect2(mid_pt - Vector2(med_r, med_r), Vector2(med_d, med_d)), false, Color.WHITE
+					)
+				else:
+					canvas.draw_circle(mid_pt, med_r, Color("#3A1512", 0.95), true, -1.0, true)
+					canvas.draw_arc(mid_pt, med_r, 0.0, TAU, 28, Color("#C9A25A", 0.96), 2.0, true)
+				var war_lbl: String = str(lk.get("label", "")).strip_edges()
+				if war_lbl != "" and font != null:
+					deferred_pills.append({"center": mid_pt + Vector2(0.0, med_r + 11.0), "text": war_lbl, "accent": Color("#E06448"), "highlighted": is_hov})
+		elif kind in ["ally", "rival", "vassal"]:
+			var arc_col: Color
+			if kind == "ally":
+				arc_col = Color("#2B7BBA") if colourblind else Color("#2FB878")
+			elif kind == "rival":
+				arc_col = Color("#D55E00") if colourblind else Color("#D95638")
+			else:
+				arc_col = Color("#E5BC54")
+			if lk.has("color") and lk["color"] is Color:
+				arc_col = lk["color"] as Color
+			var muted_dip: bool = not is_hov and not is_sect_focused
+			var glow_w: float = 5.4 if is_hov else (4.4 if is_sect_focused else 3.2)
+			var core_w: float = 2.6 if is_hov else (2.2 if is_sect_focused else 1.5)
+			var glow_a: float = 0.28 if is_hov else (0.20 if is_sect_focused else 0.11)
+			var core_a: float = 0.94 if is_hov else (0.86 if is_sect_focused else 0.46)
+			canvas.draw_polyline(curve_pts, Color(arc_col.r, arc_col.g, arc_col.b, glow_a), glow_w, true)
+			if kind == "rival":
+				var r_dashes: PackedVector2Array = _traveler_dash_segments(curve_pts, 11.0, 5.0, 0.0)
+				if r_dashes.size() >= 2:
+					canvas.draw_multiline(r_dashes, Color(arc_col.r, arc_col.g, arc_col.b, core_a), core_w, true)
+			else:
+				canvas.draw_polyline(curve_pts, Color(arc_col.r, arc_col.g, arc_col.b, core_a), core_w, true)
+			if kind == "vassal" and not muted_dip:
+				canvas.draw_circle(mid_pt, 4.2, Color("#241710", 0.92), true, -1.0, true)
+				canvas.draw_circle(mid_pt, 2.8, Color(arc_col.r, arc_col.g, arc_col.b, 0.96), true, -1.0, true)
+			# Strictly reveal diplomatic edge label pills on hover only (never stamp 40+ always-on pills).
+			var dip_lbl: String = str(lk.get("label", "")).strip_edges()
+			if dip_lbl != "" and font != null and is_hov:
+				deferred_pills.append({"center": mid_pt, "text": dip_lbl, "accent": arc_col, "highlighted": true})
+		else:
+			# Trade Flow (`kind == "trade"` or `flow_lt > 0`): thickness & opacity cleanly scaled by `flow_lt`.
+			var rel_flow: float = (
+				clampf(float(lk["flow_weight"]), 0.0, 1.0)
+				if lk.has("flow_weight")
+				else clampf(sqrt(flow_lt / max_trade_flow), 0.0, 1.0)
+			)
+			var hub_hov_match: bool = false
+			if hover_marker_idx >= 0:
+				var fpid: String = str(lk.get("from_place_id", "")).strip_edges()
+				var tpid: String = str(lk.get("to_place_id", "")).strip_edges()
+				if hov_hub_pid != "" and (fpid == hov_hub_pid or tpid == hov_hub_pid):
+					hub_hov_match = true
+				elif hov_hub_pos.x > -9000.0 and (p_a.distance_to(hov_hub_pos) <= 30.0 or p_b.distance_to(hov_hub_pos) <= 30.0):
+					hub_hov_match = true
+			var route_hi: bool = is_hov or hub_hov_match
+			var w: float = lerpf(1.4, 5.2, rel_flow)
+			if route_hi:
+				w = minf(6.2, w + 1.0)
+			var is_array: bool = bool(lk.get("is_array", false))
+			var glow_col: Color = Color("#34D4C6") if is_array else Color("#D69E36")
+			var core_col: Color = Color("#B8FFF4") if is_array else Color("#F8DE94")
+			if not is_array and lk.has("color") and lk["color"] is Color:
+				var c_in: Color = lk["color"] as Color
+				glow_col = c_in
+				core_col = c_in.lerp(Color("#FFF2CC"), 0.45)
+			var glow_a: float = 0.40 if route_hi else lerpf(0.09, 0.32, rel_flow)
+			var ink_a: float = 0.42 if route_hi else lerpf(0.12, 0.36, rel_flow)
+			var core_a: float = 0.96 if route_hi else lerpf(0.36, 0.92, rel_flow)
+			canvas.draw_polyline(curve_pts, Color(glow_col.r, glow_col.g, glow_col.b, glow_a), w + 3.4, true)
+			canvas.draw_polyline(curve_pts, Color(0.14, 0.09, 0.04, ink_a), w + 1.2, true)
+			canvas.draw_polyline(curve_pts, Color(core_col.r, core_col.g, core_col.b, core_a), w, true)
+
+			# Streaming glowing spirit-caravan pearl beads in net trade direction (`direction >= 0` -> a->b, `< 0` -> b->a).
+			var dir_sign: int = -1 if int(lk.get("direction", 1)) < 0 else 1
+			var max_beads: int = 5 if (route_hi or rel_flow >= 0.55) else 2
+			var bead_n: int = clampi(int(dist / 72.0), 1, max_beads)
+			var speed: float = 0.28 if is_array else 0.19
+			var phase_seed: float = fposmod(float(li) * 0.237, 1.0)
+			var base_t: float = 0.0 if reduced_motion else fposmod(anim_time * speed + phase_seed, 1.0)
+			var bead_scale: float = 1.0 if route_hi else lerpf(0.62, 1.0, rel_flow)
+			var bead_aura_r: float = maxf(3.2, w * 1.32) * bead_scale
+			var bead_body_r: float = maxf(2.0, w * 0.80) * bead_scale
+			var bead_core_r: float = maxf(1.1, w * 0.40) * bead_scale
+			var bead_op: float = 1.0 if route_hi else lerpf(0.45, 1.0, rel_flow)
+			for bi in bead_n:
+				var u: float = fposmod(base_t + float(bi) / float(bead_n), 1.0)
+				if dir_sign < 0:
+					u = 1.0 - u
+				var bp: Vector2 = eval_quad_bezier(p_a, ctrl, p_b, u)
+				if has_clamp:
+					bp.y = clampf(bp.y, clamp_r.position.y, clamp_r.end.y)
+				var edge_a: float = sin(u * PI)
+				var ba: float = clampf(0.35 + 0.65 * edge_a, 0.0, 1.0) * bead_op
+				canvas.draw_circle(bp, bead_aura_r, Color(glow_col.r, glow_col.g, glow_col.b, 0.32 * ba), true, -1.0, true)
+				canvas.draw_circle(bp, bead_body_r, Color(core_col.r, core_col.g, core_col.b, 0.94 * ba), true, -1.0, true)
+				canvas.draw_circle(bp, bead_core_r, Color(1.0, 0.99, 0.92, 0.98 * ba), true, -1.0, true)
+
+			# Route text pills: reveal on route/hub hover, or cap idle labels to <= 3 non-overlapping primary corridors.
+			var flow_lbl: String = str(lk.get("label", "")).strip_edges()
+			if flow_lbl == "" and flow_lt > 0.0:
+				flow_lbl = _format_flow_lt(flow_lt)
+			if flow_lbl != "" and font != null:
+				if route_hi:
+					deferred_pills.append({"center": mid_pt, "text": flow_lbl, "accent": glow_col, "highlighted": true})
+				elif idle_trade_pills_drawn < 3 and rel_flow >= 0.55 and dist >= 110.0:
+					var cand_r: Rect2 = _measure_brass_pill_rect(font, mid_pt, flow_lbl).grow(4.0)
+					var collides: bool = false
+					for occ in occupied_rects:
+						if occ.intersects(cand_r):
+							collides = true
+							break
+					if not collides:
+						occupied_rects.append(cand_r)
+						idle_trade_pills_drawn += 1
+						deferred_pills.append({"center": mid_pt, "text": flow_lbl, "accent": glow_col, "highlighted": false})
+
+	if font != null and not deferred_pills.is_empty():
+		for dp in deferred_pills:
+			if not bool((dp as Dictionary).get("highlighted", false)):
+				var dpd: Dictionary = dp as Dictionary
+				_draw_brass_pill(canvas, font, dpd["center"] as Vector2, str(dpd["text"]), dpd["accent"] as Color, false)
+		for dp in deferred_pills:
+			if bool((dp as Dictionary).get("highlighted", false)):
+				var dpd: Dictionary = dp as Dictionary
+				_draw_brass_pill(canvas, font, dpd["center"] as Vector2, str(dpd["text"]), dpd["accent"] as Color, true)
+
+
+static func _draw_brass_pill(
+	canvas: Control, font: Font, center: Vector2, text: String, accent: Color, highlighted: bool
+) -> void:
+	var fs: int = 11
+	var tsz: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs)
+	var pw: float = tsz.x + 12.0
+	var ph: float = 18.0
+	var r := Rect2(center - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph))
+	canvas.draw_rect(r.grow(1.5), Color(0.08, 0.04, 0.02, 0.56), true)
+	canvas.draw_rect(r, Color("#2A1B12", 0.95) if highlighted else Color("#21140E", 0.90), true)
+	var bcol: Color = Color("#F5D88A", 0.98) if highlighted else accent.lerp(Color("#C9A25A"), 0.55)
+	canvas.draw_rect(r, bcol, false, 1.4 if highlighted else 1.1)
+	var tx: float = r.position.x + (pw - tsz.x) * 0.5
+	var ty: float = r.position.y + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+	canvas.draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, CALLOUT_TEXT_BONE)
+
+
+static func _clamp_pill_to_safe_rect(
+	center: Vector2, font: Font, text: String, safe_rect: Rect2
+) -> Vector2:
+	if safe_rect.size.x <= 40.0 or safe_rect.size.y <= 40.0:
+		return center
+	var pr: Rect2 = _measure_brass_pill_rect(font, center, text)
+	var half_w: float = pr.size.x * 0.5
+	var half_h: float = pr.size.y * 0.5
+	var pad: float = 4.0
+	var min_x: float = safe_rect.position.x + pad + half_w
+	var max_x: float = maxf(min_x, safe_rect.end.x - pad - half_w)
+	var min_y: float = safe_rect.position.y + pad + half_h
+	var max_y: float = maxf(min_y, safe_rect.end.y - pad - half_h)
+	return Vector2(clampf(center.x, min_x, max_x), clampf(center.y, min_y, max_y))
+
+
+## Draws large crisp circular carved-brass painterly medallion markers (`34..48 px`, scaled gracefully by zoom)
+## with optional pulsing outer halo rings and brass-rimmed count/label pills underneath. Falls back cleanly to
+## legacy styled ring + badge markers when `"medallion"` is empty.
+static func draw_medallion_markers_on(
+	canvas: Control,
+	markers: Array,
+	anim_time: float,
+	reduced_motion: bool,
+	near_weight: float,
+	hover_idx: int = -1,
+	safe_rect: Rect2 = Rect2()
+) -> void:
+	if canvas == null or markers.is_empty():
+		return
+	var font: Font = canvas.get_theme_default_font()
+	var view := Rect2(Vector2(-120.0, -80.0), canvas.size + Vector2(240.0, 160.0))
+	var has_vp: bool = canvas.size.x > 0.0 and canvas.size.y > 0.0
+	for mi in markers.size():
+		var raw_m: Variant = markers[mi]
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		var pos: Vector2 = m.get("pos", Vector2(-1000.0, -1000.0)) as Vector2
+		if has_vp and not view.has_point(pos):
+			continue
+		var is_hov: bool = mi == hover_idx
+		var ring_col: Color = m.get("ring_color", Color("#C9A25A", 0.90)) as Color
+		var med_id: String = str(m.get("medallion", "")).strip_edges()
+		var do_pulse: bool = bool(m.get("pulse", false))
+
+		if med_id != "":
+			var base_d: float = MEDALLION_DEFAULT_DIAMETER_PX
+			if m.has("radius"):
+				base_d = float(m["radius"]) * 2.0
+			elif m.has("radius_px"):
+				base_d = float(m["radius_px"]) * 2.0
+			var med_d: float = clampf(
+				base_d * lerpf(0.92, 1.14, near_weight) + (4.0 if is_hov else 0.0),
+				MEDALLION_MIN_DIAMETER_PX,
+				MEDALLION_MAX_DIAMETER_PX
+			)
+			var med_r: float = med_d * 0.5
+			# Ground shadow so the circular brass medallion pops cleanly over painted hills & parchment.
+			canvas.draw_circle(pos + Vector2(0.0, 2.2), med_r + 2.0, Color(0.08, 0.05, 0.02, 0.44), true, -1.0, true)
+
+			# Subtle pulsing outer halo ring (static ring under reduced_motion).
+			if do_pulse:
+				if reduced_motion:
+					canvas.draw_arc(pos, med_r + 3.2, 0.0, TAU, 32, Color(ring_col.r, ring_col.g, ring_col.b, 0.58), 2.0, true)
+				else:
+					var ph: float = fposmod(anim_time * 0.55 + float(mi) * 0.19, 1.0)
+					var ease_p: float = 1.0 - pow(1.0 - ph, 2.2)
+					var pr: float = med_r + lerpf(1.5, 11.0, ease_p)
+					var pa: float = sin(ph * PI) * (1.0 - ph * 0.35) * 0.68
+					if pa > 0.02:
+						canvas.draw_arc(pos, pr, 0.0, TAU, 36, Color(ring_col.r, ring_col.g, ring_col.b, pa), 2.2, true)
+					var beat: float = 0.5 + 0.5 * sin(anim_time * 3.0 + float(mi) * 1.1)
+					canvas.draw_arc(
+						pos, med_r + 2.2, 0.0, TAU, 32, Color(ring_col.r, ring_col.g, ring_col.b, 0.32 + 0.24 * beat), 1.8, true
+					)
+
+			if is_hov:
+				canvas.draw_arc(pos, med_r + 3.4, 0.0, TAU, 36, Color("#F6E9C8", 0.96), 2.4, true)
+				canvas.draw_arc(pos, med_r + 1.4, 0.0, TAU, 36, Color("#2B2118", 0.88), 1.6, true)
+
+			var med_tex: Texture2D = UiSymbols.tex(med_id, null, false)
+			if med_tex != null:
+				canvas.draw_texture_rect(
+					med_tex, Rect2(pos - Vector2(med_r, med_r), Vector2(med_d, med_d)), false, Color.WHITE
+				)
+			else:
+				canvas.draw_circle(pos, med_r + 1.5, TRAVELER_DISC_OUTER_INK, true, -1.0, true)
+				canvas.draw_circle(pos, med_r, TRAVELER_DISC_FILL, true, -1.0, true)
+				canvas.draw_arc(pos, med_r - 2.0, 0.0, TAU, 32, ring_col, 2.0, true)
+
+			# Guard count_badge / badge so "", "0", 0, or count <= 1 NEVER renders a bogus badge pill.
+			var pill_txt: String = _clean_count_badge_text(m.get("count_badge", ""))
+			if pill_txt == "":
+				pill_txt = _clean_badge_text(m.get("badge", ""))
+			if pill_txt == "" and (is_hov or (not m.has("count_badge") and not m.has("badge") and not bool(m.get("hover_label", false)))):
+				pill_txt = _clean_badge_text(m.get("label", ""))
+			if pill_txt != "" and font != null:
+				var pill_center: Vector2 = (
+					m["pill_pos"] as Vector2
+					if (m.has("pill_pos") and m["pill_pos"] is Vector2)
+					else (pos + Vector2(0.0, med_r + 10.5))
+				)
+				pill_center = _clamp_pill_to_safe_rect(pill_center, font, pill_txt, safe_rect)
+				if pill_center.distance_to(pos) > med_r + 16.0:
+					canvas.draw_line(
+						pos + (pill_center - pos).normalized() * med_r,
+						pill_center,
+						Color(ring_col.r, ring_col.g, ring_col.b, 0.55),
+						1.2,
+						true
+					)
+				_draw_brass_pill(canvas, font, pill_center, pill_txt, ring_col, is_hov)
+		else:
+			# Legacy ring + badge marker (preserved for full backwards compatibility).
+			var fill_col: Color = m.get("color", Color(ring_col.r, ring_col.g, ring_col.b, 0.20)) as Color
+			var raw_r: float = float(m.get("radius", m.get("radius_px", 16.0)))
+			var radius: float = clampf(raw_r * lerpf(0.85, 1.25, near_weight) + (2.0 if is_hov else 0.0), 10.0, 36.0)
+			canvas.draw_circle(pos, radius, fill_col)
+			canvas.draw_arc(pos, radius, 0.0, TAU, 28, ring_col, 2.2 if is_hov else 2.0, true)
+			canvas.draw_arc(
+				pos, radius + 3.0, 0.0, TAU, 28, Color(ring_col.r, ring_col.g, ring_col.b, ring_col.a * 0.45), 1.0, true
+			)
+			var badge: String = _clean_badge_text(m.get("badge", ""))
+			if badge == "":
+				badge = _clean_count_badge_text(m.get("count_badge", ""))
+			if badge != "" and font != null:
+				var leg_pill_pos: Vector2 = (
+					m["pill_pos"] as Vector2
+					if (m.has("pill_pos") and m["pill_pos"] is Vector2)
+					else (pos + Vector2(0.0, -radius - 11.5))
+				)
+				leg_pill_pos = _clamp_pill_to_safe_rect(leg_pill_pos, font, badge, safe_rect)
+				_draw_brass_pill(canvas, font, leg_pill_pos, badge, ring_col, is_hov)
+
+
+## Draws transient 3.5-second animated floating season event callout pills + expanding golden/crimson shockwave rings
+## clamped inside MapView's safe rect (respecting `reduced_motion` and hover highlights).
+static func draw_season_callouts_on(
+	canvas: Control,
+	callouts: Array,
+	_anim_time: float,
+	reduced_motion: bool,
+	hover_idx: int = -1
+) -> void:
+	if canvas == null or callouts.is_empty():
+		return
+	var font: Font = canvas.get_theme_default_font()
+	for ci in callouts.size():
+		var raw_c: Variant = callouts[ci]
+		if not (raw_c is Dictionary):
+			continue
+		var c: Dictionary = raw_c as Dictionary
+		var anchor: Vector2 = c.get("anchor", Vector2.ZERO) as Vector2
+		var pill_rect: Rect2 = c.get("pill_rect", Rect2()) as Rect2
+		if pill_rect.size.x <= 4.0 or pill_rect.size.y <= 4.0:
+			continue
+		var is_hov: bool = ci == hover_idx
+		var age: float = maxf(0.0, float(c.get("age", 0.0)))
+		var dur: float = maxf(0.5, float(c.get("duration", 3.5)))
+		var frac: float = clampf(age / dur, 0.0, 1.0)
+		var accent: Color = c.get("accent_color", Color("#E6B84C")) as Color
+
+		# Smooth pop-in (0..0.22s) and gentle fade-out over the final 0.55s (paused at alpha 1.0 while hovered).
+		var alpha: float = 1.0
+		if not is_hov:
+			if not reduced_motion and age < 0.22:
+				alpha = smoothstep(0.0, 0.22, age)
+			elif dur - age < 0.55:
+				alpha = clampf((dur - age) / 0.55, 0.0, 1.0)
+		if alpha <= 0.01:
+			continue
+
+		# Expanding golden/crimson shockwave rings at the geographic event anchor (first 1.8 s, non-reduced-motion).
+		if not reduced_motion and age < 1.8:
+			for wi in 2:
+				var wt: float = clampf((age - float(wi) * 0.26) / 1.35, 0.0, 1.0)
+				if wt > 0.0 and wt < 1.0:
+					var ease_w: float = 1.0 - pow(1.0 - wt, 2.6)
+					var wr: float = lerpf(10.0, 58.0, ease_w)
+					var wa: float = sin(wt * PI) * (1.0 - wt * 0.45) * 0.78 * alpha
+					canvas.draw_arc(anchor, wr, 0.0, TAU, 36, Color(0.14, 0.07, 0.04, wa * 0.55), 3.4, true)
+					canvas.draw_arc(anchor, wr, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, wa), 2.2, true)
+		else:
+			canvas.draw_arc(anchor, 14.0, 0.0, TAU, 24, Color(accent.r, accent.g, accent.b, 0.60 * alpha), 1.8, true)
+
+		# Subtle upward float drift on the pill when motion is enabled.
+		var float_y: float = 0.0 if (reduced_motion or is_hov) else (-lerpf(0.0, 10.0, frac))
+		var draw_rect := Rect2(pill_rect.position + Vector2(0.0, float_y), pill_rect.size)
+
+		# Thin brass leader thread connecting pill edge to event anchor when separated.
+		var pill_mid: Vector2 = draw_rect.get_center()
+		if pill_mid.distance_to(anchor) > draw_rect.size.y * 0.65:
+			var edge_pt := Vector2(
+				clampf(anchor.x, draw_rect.position.x + 12.0, draw_rect.end.x - 12.0),
+				draw_rect.end.y if anchor.y >= pill_mid.y else draw_rect.position.y
+			)
+			canvas.draw_line(edge_pt, anchor, Color(accent.r, accent.g, accent.b, 0.62 * alpha), 1.4, true)
+			canvas.draw_circle(anchor, 3.6, Color(accent.r, accent.g, accent.b, 0.90 * alpha), true, -1.0, true)
+
+		# Rosewood + antique brass floating callout card.
+		var shadow_r := Rect2(draw_rect.position + Vector2(0.0, 2.5), draw_rect.size).grow(1.5)
+		canvas.draw_rect(shadow_r, Color(0.06, 0.03, 0.01, 0.48 * alpha), true)
+		var bg_c: Color = Color("#342015", 0.96 * alpha) if is_hov else Color(CALLOUT_BG_COLOR.r, CALLOUT_BG_COLOR.g, CALLOUT_BG_COLOR.b, CALLOUT_BG_COLOR.a * alpha)
+		var brd_c: Color = Color("#F5D88A", alpha) if is_hov else Color(accent.r, accent.g, accent.b, 0.92 * alpha)
+		canvas.draw_rect(draw_rect, bg_c, true)
+		canvas.draw_rect(draw_rect, brd_c, false, 1.8 if is_hov else 1.3)
+		# Left accent stripe
+		canvas.draw_rect(Rect2(draw_rect.position, Vector2(3.5, draw_rect.size.y)), Color(accent.r, accent.g, accent.b, alpha), true)
+
+		# Painted circular medallion icon on the left side of the pill (`32x32 px`).
+		var med_id: String = str(c.get("medallion", "medallion_world_happenings")).strip_edges()
+		var med_side: float = 32.0
+		var med_pos := Vector2(draw_rect.position.x + 8.0, draw_rect.position.y + (draw_rect.size.y - med_side) * 0.5)
+		var med_tex: Texture2D = UiSymbols.tex(med_id, null, false)
+		if med_tex != null:
+			canvas.draw_texture_rect(
+				med_tex, Rect2(med_pos, Vector2(med_side, med_side)), false, Color(1.0, 1.0, 1.0, alpha)
+			)
+		else:
+			var mc: Vector2 = med_pos + Vector2(med_side * 0.5, med_side * 0.5)
+			canvas.draw_circle(mc, 13.0, Color(accent.r, accent.g, accent.b, 0.85 * alpha), true, -1.0, true)
+
+		if font != null:
+			var text_x: float = draw_rect.position.x + 46.0
+			var max_w: float = maxf(40.0, draw_rect.size.x - 54.0)
+			var title_s: String = str(c.get("title", "")).strip_edges()
+			var sub_s: String = str(c.get("subtitle", "")).strip_edges()
+			var title_fs: int = 12
+			var sub_fs: int = 10
+			if sub_s != "":
+				canvas.draw_string(
+					font,
+					Vector2(text_x, draw_rect.position.y + 16.0),
+					title_s,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					max_w,
+					title_fs,
+					Color(CALLOUT_TEXT_BONE.r, CALLOUT_TEXT_BONE.g, CALLOUT_TEXT_BONE.b, alpha)
+				)
+				canvas.draw_string(
+					font,
+					Vector2(text_x, draw_rect.position.y + 31.0),
+					sub_s,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					max_w,
+					sub_fs,
+					Color(CALLOUT_SUBTEXT_COLOR.r, CALLOUT_SUBTEXT_COLOR.g, CALLOUT_SUBTEXT_COLOR.b, CALLOUT_SUBTEXT_COLOR.a * alpha)
+				)
+			else:
+				var ty: float = draw_rect.position.y + (draw_rect.size.y + font.get_ascent(title_fs) - font.get_descent(title_fs)) * 0.5
+				canvas.draw_string(
+					font,
+					Vector2(text_x, ty),
+					title_s,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					max_w,
+					title_fs,
+					Color(CALLOUT_TEXT_BONE.r, CALLOUT_TEXT_BONE.g, CALLOUT_TEXT_BONE.b, alpha)
+				)

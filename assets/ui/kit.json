@@ -172,5 +172,105 @@
     0
    ]
   }
+ },
+ "medallions": {
+  "medallion_battle_clash": {
+   "file": "res://assets/icons/ui/medallion_battle_clash.png",
+   "size": [256, 256]
+  },
+  "medallion_trade_flow": {
+   "file": "res://assets/icons/ui/medallion_trade_flow.png",
+   "size": [256, 256]
+  },
+  "medallion_prosperity": {
+   "file": "res://assets/icons/ui/medallion_prosperity.png",
+   "size": [256, 256]
+  },
+  "medallion_drama_climax": {
+   "file": "res://assets/icons/ui/medallion_drama_climax.png",
+   "size": [256, 256]
+  },
+  "medallion_breakthrough": {
+   "file": "res://assets/icons/ui/medallion_breakthrough.png",
+   "size": [256, 256]
+  },
+  "medallion_realm_power": {
+   "file": "res://assets/icons/ui/medallion_realm_power.png",
+   "size": [256, 256]
+  },
+  "medallion_divine_decree": {
+   "file": "res://assets/icons/ui/medallion_divine_decree.png",
+   "size": [256, 256]
+  },
+  "medallion_sect_politics": {
+   "file": "res://assets/icons/ui/medallion_sect_politics.png",
+   "size": [256, 256]
+  },
+  "medallion_legend_death": {
+   "file": "res://assets/icons/ui/medallion_legend_death.png",
+   "size": [256, 256]
+  },
+  "medallion_relic_spark": {
+   "file": "res://assets/icons/ui/medallion_relic_spark.png",
+   "size": [256, 256]
+  },
+  "medallion_auction_bell": {
+   "file": "res://assets/icons/ui/medallion_auction_bell.png",
+   "size": [256, 256]
+  },
+  "medallion_world_happenings": {
+   "file": "res://assets/icons/ui/medallion_world_happenings.png",
+   "size": [256, 256]
+  }
+ },
+ "banners": {
+  "thien_dao_header": {
+   "file": "res://assets/art/ui_banners/thien_dao_header.png",
+   "size": [960, 260]
+  },
+  "observer_chronicle_header": {
+   "file": "res://assets/art/ui_banners/observer_chronicle_header.png",
+   "size": [960, 260]
+  },
+  "observer_war_header": {
+   "file": "res://assets/art/ui_banners/observer_war_header.png",
+   "size": [960, 260]
+  },
+  "observer_economy_header": {
+   "file": "res://assets/art/ui_banners/observer_economy_header.png",
+   "size": [960, 260]
+  },
+  "arc_blood_vendetta": {
+   "file": "res://assets/art/ui_banners/arc_blood_vendetta.png",
+   "size": [960, 260]
+  },
+  "arc_forbidden_bond": {
+   "file": "res://assets/art/ui_banners/arc_forbidden_bond.png",
+   "size": [960, 260]
+  },
+  "arc_relic_scramble": {
+   "file": "res://assets/art/ui_banners/arc_relic_scramble.png",
+   "size": [960, 260]
+  },
+  "arc_mentor_betrayal": {
+   "file": "res://assets/art/ui_banners/arc_mentor_betrayal.png",
+   "size": [960, 260]
+  },
+  "arc_prodigy_rivalry": {
+   "file": "res://assets/art/ui_banners/arc_prodigy_rivalry.png",
+   "size": [960, 260]
+  },
+  "arc_sect_schism": {
+   "file": "res://assets/art/ui_banners/arc_sect_schism.png",
+   "size": [960, 260]
+  },
+  "arc_fallen_sect_revival": {
+   "file": "res://assets/art/ui_banners/arc_fallen_sect_revival.png",
+   "size": [960, 260]
+  },
+  "arc_hermit_inheritance": {
+   "file": "res://assets/art/ui_banners/arc_hermit_inheritance.png",
+   "size": [960, 260]
+  }
  }
 }

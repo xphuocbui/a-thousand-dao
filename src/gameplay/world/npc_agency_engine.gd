@@ -87,6 +87,9 @@ const _RELOCATION_GOAL_IDS := {
 	"migrate_for_qi": true,
 }
 
+static var _EMPTY_I32 := PackedInt32Array()
+static var _eval_static_sig_by_db: Dictionary = {}
+
 const _LEGENDARY_RARITIES := {
 	"legendary": true,
 	"mythic": true,
@@ -133,6 +136,7 @@ const _CastLifeEngine := preload("res://src/gameplay/world/cast_life_engine.gd")
 const _EvergreenWorldCycles := preload("res://src/gameplay/world/evergreen_world_cycles.gd")
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 const _NpcMilestones := preload("res://src/gameplay/world/npc_milestones.gd")
+const _S8FastCache := preload("res://src/gameplay/world/s8_fast_cache.gd")
 
 const _GK_OTHER: int = 0
 const _GK_SERVE_SECT: int = 1
@@ -262,9 +266,12 @@ static func evict_db_cache(db_id: int = -1) -> void:
 	if db_id < 0:
 		_db_caches.clear()
 		_phase_id_cache.clear()
+		_eval_static_sig_by_db.clear()
 	else:
 		_db_caches.erase(db_id)
+		_eval_static_sig_by_db.erase(db_id)
 	_TravelResolver.evict_db_cache(db_id)
+	_S8FastCache.evict_db_cache(db_id)
 
 
 ## Clears any active transit for [param pid] from both `agent.travel` and the lazy traveler index.
@@ -2664,173 +2671,158 @@ static func _run_eval_and_commit_native_cached(
 	var n_sects: int = sid_to_idx.size()
 	var n_regs: int = reg_to_idx.size()
 	var is_embodied: bool = bool(tier_ctx.get("is_embodied", false))
+	var db_id: int = db.get_instance_id()
 
-	var packed_pl: Dictionary = _NpcWorldPull.get_packed_place_arrays(snap, place_to_idx, n_places)
+	var cached_pull: Dictionary = _S8FastCache.agency_cached_pull_arrays(db, place_to_idx, sid_to_idx, reg_to_idx, n_places, n_sects, n_regs, snap, sf, abs_season)
+	var place_pull_flags: PackedByteArray = cached_pull["place_pull_flags"] as PackedByteArray
+	var reg_pull_flags: PackedByteArray = cached_pull["reg_pull_flags"] as PackedByteArray
+	var sect_has_war_front: PackedByteArray = cached_pull["sect_has_war_front"] as PackedByteArray
+	var has_mat: bool = matrix != null and WorldSimBackend.ensure_travel_matrix_registered(matrix)
+	var mat_key: String = matrix.cache_key() if has_mat else ""
+	var static_sig: String = "%d:%d:%d:%d:%s:%s:%d:%d" % [
+		db.places_version(), WorldSimBackend.geo_invalidation_version(db_id),
+		_NpcWorldPull.geo_ver_all(), db.count("markets"),
+		str(compiled.get("cfg_sig", "")), mat_key, n_places, n_regs
+	]
+	var send_static: bool = str(_eval_static_sig_by_db.get(db_id, "")) != static_sig
 
-	var db_id_ec: int = db.get_instance_id()
-	var ec_cache: Dictionary
-	var ec_v: Variant = _db_caches.get(db_id_ec, null)
-	if ec_v is Dictionary:
-		ec_cache = ec_v as Dictionary
-	else:
-		ec_cache = {}
-		_db_caches[db_id_ec] = ec_cache
+	var active_arc_d: Dictionary = tier_ctx["active_arc_pids"] as Dictionary
+	var active_prod_d: Dictionary = tier_ctx["active_prodigy_pids"] as Dictionary
+	var top50_d: Dictionary = tier_ctx["top50_rating_pids"] as Dictionary
+	var relic_h_d: Dictionary = tier_ctx["unique_relic_holders"] as Dictionary
+	var mortal_tie_d: Dictionary = tier_ctx["mortal_player_tie_pids"] as Dictionary
+	var mortal_rel_d: Dictionary = tier_ctx["mortal_relocation_protected"] as Dictionary
 
-	var want_mat: bool = matrix != null and WorldSimBackend.ensure_travel_matrix_registered(matrix)
-	var static_dest: Dictionary = (
-		_NpcWorldPull.get_packed_static_dest_arrays(snap, "s2:%d" % n_places, place_to_idx, reg_to_idx, n_regs)
-		if want_mat
-		else {}
-	)
-	var pack_dests: bool = want_mat and not static_dest.is_empty()
-	var cfg_sig_ec: String = str(compiled.get("cfg_sig", ""))
-	var params: Dictionary
-	if ec_cache.has("_ec_params") and str(ec_cache.get("_ec_params_cfg_sig", "")) == cfg_sig_ec:
-		params = ec_cache["_ec_params"] as Dictionary
-	else:
-		params = {
-			"db_id": db_id_ec,
-			"pack_inline": true,
-			"base_weights": compiled["base_weights"],
-			"realm_mins": compiled["realm_mins"],
-			"realm_maxs": compiled["realm_maxs"],
-			"requires_travel": compiled["requires_travel"],
-			"is_reloc": compiled["is_reloc"],
-			"tg0": compiled["tg0"],
-			"tg1": compiled["tg1"],
-			"tg2": compiled["tg2"],
-			"goal_kinds": compiled["goal_kinds"],
-			"cd_seasons": compiled["cd_seasons"],
-			"ttl_seasons": compiled["ttl_seasons"],
-			"c_ids": compiled["ids_packed"],
-			"c_default_hooks": compiled["default_hooks"],
-			"tb_min": float(compiled["tb_min"]),
-			"tb_max": float(compiled["tb_max"]),
-			"tp_min": float(compiled["tp_min"]),
-			"tp_max": float(compiled["tp_max"]),
-			"wp_min": float(compiled["wp_min"]),
-			"wp_max": float(compiled["wp_max"]),
-		}
-		ec_cache["_ec_params"] = params
-		ec_cache["_ec_params_cfg_sig"] = cfg_sig_ec
-	params["pack_inline"] = true
-	params["sf"] = sf
-	params["snap"] = snap
-	params["tier_ctx"] = tier_ctx
-	params["claimed_pids"] = claimed_pids
-	params["place_to_idx"] = place_to_idx
-	params["sid_to_idx"] = sid_to_idx
-	params["reg_to_idx"] = reg_to_idx
-	params["slot_recs"] = db.slot_records_view()
-	params["slot_ids"] = db.slot_ids_view()
-	params["s2_place_ids"] = db.s2_place_idx_to_id_view()
-	params["person_slot"] = pslot
-	params["traveling_idx"] = traveling_idx
-	params["abs_season"] = abs_season
-	params["rate_rival"] = int(tier_ctx.get("_rate_rival", 0))
-	params["rate_enmity"] = int(tier_ctx.get("_rate_enmity", 0))
-	params["has_tie_rates"] = bool(tier_ctx.get("_has_tie_rates", false))
-	params["featured_cast_set"] = tier_ctx["featured_cast_set"]
-	params["cad_0"] = cad_0
-	params["cad_1"] = cad_1
-	params["cad_2"] = cad_2
-	params["demote_idle"] = demote_idle
-	params["is_embodied"] = is_embodied
-	params["reveal_att"] = int(tier_ctx.get("reveal_att", DEFAULT_AMBITION_REVEAL_ATTITUDE))
-	params["max_travel_seasons"] = max_travel_seasons
-	params["goal_seed_prefix_hash"] = goal_seed_prefix_hash
-	params["place_qi"] = packed_pl["place_qi"]
-	params["place_danger"] = packed_pl["place_danger"]
-	params["has_hq"] = bool(sf["has_hq"])
-	params["has_aucs"] = bool(sf["has_aucs"])
-	params["has_srs"] = bool(sf["has_srs"])
-	params["has_relics"] = bool(sf["has_relics"])
-	params["has_trns"] = bool(sf["has_trns"])
-	params["has_mkts"] = bool(sf["has_mkts"])
-	params["has_sects"] = bool(sf["has_sects"])
-	params["has_hubs"] = bool(sf["has_hubs"])
-	params["has_war_regions"] = bool(sf["has_war_regions"])
-	params["has_war_any"] = bool(sf["has_war_any"])
-	params["has_crisis_regions"] = bool(sf["has_crisis_regions"])
-	params["has_crisis_any"] = bool(sf["has_crisis_any"])
-	params["median_qi"] = float(sf["median_qi"])
-	params["top_qi_85"] = float(sf["top_qi_85"])
-	params["sr_base_pull"] = float(sf["sr_base_pull"])
-	params["relic_base_pull"] = float(sf["relic_base_pull"])
-	params["sr_p2c"] = snap.get("_sr_place_to_cycle", {})
-	params["rel_p2i"] = snap.get("_relic_place_to_item", {})
-	params["auc_p2i"] = snap.get("_auc_place_to_id", {})
-	params["active_cycle_ids"] = snap.get("_active_cycle_ids", {})
-	params["purse_buf"] = db.purse_buf_view()
-	params["purse_dirty"] = db.purse_dirty_view()
-	params["purse_touched_slots"] = db.take_ag_purse_dirty_queue()
+	var params := {
+		"db_id": db_id,
+		"eval_static_sig": static_sig,
+		"slot_recs": db.slot_records_view(),
+		"slot_ids": db.slot_ids_view(),
+		"s2_place_ids": db.s2_place_idx_to_id_view(),
+		"person_slot": pslot,
+		"traveling_idx": traveling_idx,
+		"abs_season": abs_season,
+		"rate_rival": int(tier_ctx.get("_rate_rival", 0)),
+		"rate_enmity": int(tier_ctx.get("_rate_enmity", 0)),
+		"has_tie_rates": bool(tier_ctx.get("_has_tie_rates", false)),
+		"featured_cast_set": tier_ctx["featured_cast_set"],
+		"claimed_slots": _EMPTY_I32 if claimed_pids.is_empty() else _pack_pid_set_to_slots(claimed_pids, pslot),
+		"active_arc_slots": _EMPTY_I32 if active_arc_d.is_empty() else _pack_pid_set_to_slots(active_arc_d, pslot),
+		"active_prodigy_slots": _EMPTY_I32 if active_prod_d.is_empty() else _pack_pid_set_to_slots(active_prod_d, pslot),
+		"top50_slots": _EMPTY_I32 if top50_d.is_empty() else _pack_pid_set_to_slots(top50_d, pslot),
+		"relic_holder_slots": _EMPTY_I32 if relic_h_d.is_empty() else _pack_pid_set_to_slots(relic_h_d, pslot),
+		"mortal_tie_slots": _pack_pid_set_to_slots(mortal_tie_d, pslot) if (is_embodied and not mortal_tie_d.is_empty()) else _EMPTY_I32,
+		"mortal_reloc_slots": _pack_pid_set_to_slots(mortal_rel_d, pslot) if (is_embodied and not mortal_rel_d.is_empty()) else _EMPTY_I32,
+		"cad_0": cad_0,
+		"cad_1": cad_1,
+		"cad_2": cad_2,
+		"demote_idle": demote_idle,
+		"is_embodied": is_embodied,
+		"reveal_att": int(tier_ctx.get("reveal_att", DEFAULT_AMBITION_REVEAL_ATTITUDE)),
+		"max_travel_seasons": max_travel_seasons,
+		"goal_seed_prefix_hash": goal_seed_prefix_hash,
+		"place_pull_flags": place_pull_flags,
+		"reg_pull_flags": reg_pull_flags,
+		"sect_has_war_front": sect_has_war_front,
+		"has_hq": bool(sf["has_hq"]),
+		"has_aucs": bool(sf["has_aucs"]),
+		"has_srs": bool(sf["has_srs"]),
+		"has_relics": bool(sf["has_relics"]),
+		"has_trns": bool(sf["has_trns"]),
+		"has_mkts": bool(sf["has_mkts"]),
+		"has_sects": bool(sf["has_sects"]),
+		"has_hubs": bool(sf["has_hubs"]),
+		"has_war_regions": bool(sf["has_war_regions"]),
+		"has_war_any": bool(sf["has_war_any"]),
+		"has_crisis_regions": bool(sf["has_crisis_regions"]),
+		"has_crisis_any": bool(sf["has_crisis_any"]),
+		"median_qi": float(sf["median_qi"]),
+		"top_qi_85": float(sf["top_qi_85"]),
+		"sr_base_pull": float(sf["sr_base_pull"]),
+		"relic_base_pull": float(sf["relic_base_pull"]),
+		"sr_p2c": snap.get("_sr_place_to_cycle", {}),
+		"rel_p2i": snap.get("_relic_place_to_item", {}),
+		"auc_p2i": snap.get("_auc_place_to_id", {}),
+		"active_cycle_ids": snap.get("_active_cycle_ids", {}),
+		"purse_buf": db.purse_buf_view(),
+		"purse_dirty": db.purse_dirty_view(),
+		"sect_hq_pidx": cached_pull["sect_hq_pidx"],
+	}
 
-	var sect_hq_map_c: Dictionary = snap.get("_sect_hq", {}) as Dictionary
-	var sect_hq_pidx_c: PackedInt32Array
-	if (
-		ec_cache.has("sect_hq_pidx")
-		and int(ec_cache.get("sect_hq_n_sects", -1)) == n_sects
-		and int(ec_cache.get("sect_hq_n_places", -1)) == n_places
-		and is_same(ec_cache.get("sect_hq_src", null), sect_hq_map_c)
-	):
-		sect_hq_pidx_c = ec_cache["sect_hq_pidx"] as PackedInt32Array
-	else:
-		sect_hq_pidx_c = PackedInt32Array()
-		sect_hq_pidx_c.resize(n_sects)
-		sect_hq_pidx_c.fill(-1)
-		for sk in sect_hq_map_c:
-			var si_v: Variant = sid_to_idx.get(sk, null)
-			if si_v != null:
-				var pi_v: Variant = place_to_idx.get(sect_hq_map_c[sk], null)
-				if pi_v != null:
-					sect_hq_pidx_c[int(si_v)] = int(pi_v)
-		ec_cache["sect_hq_pidx"] = sect_hq_pidx_c
-		ec_cache["sect_hq_n_sects"] = n_sects
-		ec_cache["sect_hq_n_places"] = n_places
-		ec_cache["sect_hq_src"] = sect_hq_map_c
-	params["sect_hq_pidx"] = sect_hq_pidx_c
+	if has_mat:
+		var sr_pr: Array = cached_pull["sr_pr"] as Array
+		var auc_pr: Array = cached_pull["auc_pr"] as Array
+		var trn_pr: Array = cached_pull["trn_pr"] as Array
+		var rel_pr: Array = cached_pull["rel_pr"] as Array
+		var hub_pr: Array = cached_pull["hub_pr"] as Array
+		params["sr_pidx"] = sr_pr[0]
+		params["sr_ridx"] = sr_pr[1]
+		params["sr_ref_ids"] = sr_pr[2]
+		params["auc_pidx"] = auc_pr[0]
+		params["auc_ridx"] = auc_pr[1]
+		params["auc_ref_ids"] = auc_pr[2]
+		params["auc_fire_season"] = auc_pr[3]
+		params["trn_pidx"] = trn_pr[0]
+		params["trn_ridx"] = trn_pr[1]
+		params["trn_ref_ids"] = trn_pr[2]
+		params["relic_pidx"] = rel_pr[0]
+		params["relic_ridx"] = rel_pr[1]
+		params["relic_ref_ids"] = rel_pr[2]
+		params["hub_pidx"] = hub_pr[0]
+		params["hub_ridx"] = hub_pr[1]
+		params["sect_places_pidx"] = cached_pull["sect_places_pidx"]
+		params["wf_offsets"] = cached_pull["wf_offsets"]
+		params["wf_pidx"] = cached_pull["wf_pidx"]
 
-	if pack_dests:
-		var mat_key: String = matrix.cache_key()
-		var sp_arr: Array = snap.get("_sect_places", []) as Array
-		var sect_places_pidx: PackedInt32Array
-		if (
-			ec_cache.has("sect_places_pidx")
-			and int(ec_cache.get("sect_places_n_places", -1)) == n_places
-			and is_same(ec_cache.get("sect_places_src", null), sp_arr)
-		):
-			sect_places_pidx = ec_cache["sect_places_pidx"] as PackedInt32Array
-		else:
-			sect_places_pidx = PackedInt32Array()
-			sect_places_pidx.resize(sp_arr.size())
-			var sp_k: int = 0
-			for sp_id in sp_arr:
-				var pi_v: Variant = place_to_idx.get(sp_id, null)
-				if pi_v != null:
-					sect_places_pidx[sp_k] = int(pi_v)
-					sp_k += 1
-			if sp_k != sect_places_pidx.size():
-				sect_places_pidx.resize(sp_k)
-			ec_cache["sect_places_pidx"] = sect_places_pidx
-			ec_cache["sect_places_n_places"] = n_places
-			ec_cache["sect_places_src"] = sp_arr
+	var fill_static := func() -> void:
+		var packed_pl: Dictionary = _NpcWorldPull.get_packed_place_arrays(snap, place_to_idx, n_places)
+		params["place_qi"] = packed_pl["place_qi"]
+		params["place_danger"] = packed_pl["place_danger"]
+		params["base_weights"] = compiled["base_weights"]
+		params["realm_mins"] = compiled["realm_mins"]
+		params["realm_maxs"] = compiled["realm_maxs"]
+		params["requires_travel"] = compiled["requires_travel"]
+		params["is_reloc"] = compiled["is_reloc"]
+		params["tg0"] = compiled["tg0"]
+		params["tg1"] = compiled["tg1"]
+		params["tg2"] = compiled["tg2"]
+		params["goal_kinds"] = compiled["goal_kinds"]
+		params["cd_seasons"] = compiled["cd_seasons"]
+		params["ttl_seasons"] = compiled["ttl_seasons"]
+		params["c_ids"] = compiled["ids_packed"]
+		params["c_default_hooks"] = compiled["default_hooks"]
+		params["tb_min"] = float(compiled["tb_min"])
+		params["tb_max"] = float(compiled["tb_max"])
+		params["tp_min"] = float(compiled["tp_min"])
+		params["tp_max"] = float(compiled["tp_max"])
+		params["wp_min"] = float(compiled["wp_min"])
+		params["wp_max"] = float(compiled["wp_max"])
+		if has_mat:
+			var static_dest: Dictionary = _NpcWorldPull.get_packed_static_dest_arrays(snap, "s2:%d" % n_places, place_to_idx, reg_to_idx, n_regs)
+			if not static_dest.is_empty():
+				params["mat_key"] = mat_key
+				params["place_to_mat_idx"] = matrix.s2_to_mat_idx(place_to_idx, n_places)
+				params["mkt_pidx"] = static_dest["mkt_pidx"]
+				params["hq_pidx"] = static_dest["hq_pidx"]
+				params["hq_qi"] = static_dest["hq_qi"]
+				params["hq_reg_offsets"] = static_dest["hq_reg_offsets"]
+				params["hq_reg_pidx"] = static_dest["hq_reg_pidx"]
+				params["hq_reg_qi"] = static_dest["hq_reg_qi"]
+				params["safe_pidx"] = static_dest["safe_pidx"]
+				params["safe_reg_offsets"] = static_dest["safe_reg_offsets"]
+				params["safe_reg_pidx"] = static_dest["safe_reg_pidx"]
 
-		params["mat_key"] = mat_key
-		params["place_to_mat_idx"] = matrix.s2_to_mat_idx(place_to_idx, n_places)
-		params["mkt_pidx"] = static_dest["mkt_pidx"]
-		params["hq_pidx"] = static_dest["hq_pidx"]
-		params["hq_qi"] = static_dest["hq_qi"]
-		params["hq_reg_offsets"] = static_dest["hq_reg_offsets"]
-		params["hq_reg_pidx"] = static_dest["hq_reg_pidx"]
-		params["hq_reg_qi"] = static_dest["hq_reg_qi"]
-		params["safe_pidx"] = static_dest["safe_pidx"]
-		params["safe_reg_offsets"] = static_dest["safe_reg_offsets"]
-		params["safe_reg_pidx"] = static_dest["safe_reg_pidx"]
-		params["sect_places_pidx"] = sect_places_pidx
-	elif params.has("mat_key"):
-		params.erase("mat_key")
-
-	return WorldSimBackend.agency_eval_and_commit_cached(params)
+	if send_static:
+		fill_static.call()
+	var res: Dictionary = WorldSimBackend.agency_eval_and_commit_cached(params)
+	if not res.is_empty() and bool(res.get("need_static", false)):
+		fill_static.call()
+		res = WorldSimBackend.agency_eval_and_commit_cached(params)
+	if not res.is_empty() and not bool(res.get("need_static", false)):
+		if _eval_static_sig_by_db.size() >= 16:
+			_eval_static_sig_by_db.clear()
+		_eval_static_sig_by_db[db_id] = static_sig
+	return res
 
 
 static func _run_eval_due_native(
@@ -2961,126 +2953,10 @@ static func _run_eval_due_native(
 		due_lt200[di] = 1 if lt_v >= 200.0 else 0
 
 	var packed_pl: Dictionary = _NpcWorldPull.get_packed_place_arrays(snap, place_to_idx, n_places)
-
-	var db_id_ec: int = db.get_instance_id()
-	var ec_cache: Dictionary
-	var ec_v: Variant = _db_caches.get(db_id_ec, null)
-	if ec_v is Dictionary:
-		ec_cache = ec_v as Dictionary
-	else:
-		ec_cache = {}
-		_db_caches[db_id_ec] = ec_cache
-
-	var place_pull_flags: PackedByteArray
-	if ec_cache.has("place_pull_flags"):
-		place_pull_flags = ec_cache["place_pull_flags"] as PackedByteArray
-		if place_pull_flags.size() != n_places:
-			place_pull_flags.resize(n_places)
-	else:
-		place_pull_flags = PackedByteArray()
-		place_pull_flags.resize(n_places)
-		ec_cache["place_pull_flags"] = place_pull_flags
-	place_pull_flags.fill(0)
-	var auc_ps: Dictionary = sf["auc_place_set"] as Dictionary
-	if not auc_ps.is_empty():
-		for pk in auc_ps:
-			var pi_v: Variant = place_to_idx.get(pk)
-			if pi_v != null:
-				place_pull_flags[int(pi_v)] |= 1
-	var sr_ps: Dictionary = sf["sr_place_set"] as Dictionary
-	if not sr_ps.is_empty():
-		for pk in sr_ps:
-			var pi_v: Variant = place_to_idx.get(pk)
-			if pi_v != null:
-				place_pull_flags[int(pi_v)] |= 2
-	var rel_ps: Dictionary = sf["relic_place_set"] as Dictionary
-	if not rel_ps.is_empty():
-		for pk in rel_ps:
-			var pi_v: Variant = place_to_idx.get(pk)
-			if pi_v != null:
-				place_pull_flags[int(pi_v)] |= 4
-	var cri_ps: Dictionary = sf["crisis_place_set"] as Dictionary
-	if not cri_ps.is_empty():
-		for pk in cri_ps:
-			var pi_v: Variant = place_to_idx.get(pk)
-			if pi_v != null:
-				place_pull_flags[int(pi_v)] |= 8
-	var war_ps: Dictionary = sf["war_place_set"] as Dictionary
-	if not war_ps.is_empty():
-		for pk in war_ps:
-			var pi_v: Variant = place_to_idx.get(pk)
-			if pi_v != null:
-				place_pull_flags[int(pi_v)] |= 16
-
-	var reg_pull_flags: PackedByteArray
-	if ec_cache.has("reg_pull_flags"):
-		reg_pull_flags = ec_cache["reg_pull_flags"] as PackedByteArray
-		if reg_pull_flags.size() != n_regs:
-			reg_pull_flags.resize(n_regs)
-	else:
-		reg_pull_flags = PackedByteArray()
-		reg_pull_flags.resize(n_regs)
-		ec_cache["reg_pull_flags"] = reg_pull_flags
-	reg_pull_flags.fill(0)
-	var auc_rs: Dictionary = sf["auc_region_set"] as Dictionary
-	if not auc_rs.is_empty():
-		for rk in auc_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 1
-	var sr_rs: Dictionary = sf["sr_region_set"] as Dictionary
-	if not sr_rs.is_empty():
-		for rk in sr_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 2
-	var rel_rs: Dictionary = sf["relic_region_set"] as Dictionary
-	if not rel_rs.is_empty():
-		for rk in rel_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 4
-	var trn_rs: Dictionary = sf["trn_region_set"] as Dictionary
-	if not trn_rs.is_empty():
-		for rk in trn_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 8
-	var cri_rs: Dictionary = sf["crisis_region_set"] as Dictionary
-	if not cri_rs.is_empty():
-		for rk in cri_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 16
-	var war_rs: Dictionary = sf["war_region_set"] as Dictionary
-	if not war_rs.is_empty():
-		for rk in war_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 32
-	var hub_rs: Dictionary = sf["hub_region_set"] as Dictionary
-	if not hub_rs.is_empty():
-		for rk in hub_rs:
-			var ri_v: Variant = reg_to_idx.get(rk)
-			if ri_v != null:
-				reg_pull_flags[int(ri_v)] |= 64
-
-	var sect_has_war_front: PackedByteArray
-	if ec_cache.has("sect_has_war_front"):
-		sect_has_war_front = ec_cache["sect_has_war_front"] as PackedByteArray
-		if sect_has_war_front.size() != n_sects:
-			sect_has_war_front.resize(n_sects)
-	else:
-		sect_has_war_front = PackedByteArray()
-		sect_has_war_front.resize(n_sects)
-		ec_cache["sect_has_war_front"] = sect_has_war_front
-	sect_has_war_front.fill(0)
-	var wf_dict: Dictionary = sf["war_fronts"] as Dictionary
-	if not wf_dict.is_empty():
-		for sk in wf_dict:
-			var si_v: Variant = sid_to_idx.get(sk)
-			if si_v != null:
-				sect_has_war_front[int(si_v)] = 1
+	var cached_pull: Dictionary = _S8FastCache.agency_cached_pull_arrays(db, place_to_idx, sid_to_idx, reg_to_idx, n_places, n_sects, n_regs, snap, sf, abs_season)
+	var place_pull_flags: PackedByteArray = cached_pull["place_pull_flags"] as PackedByteArray
+	var reg_pull_flags: PackedByteArray = cached_pull["reg_pull_flags"] as PackedByteArray
+	var sect_has_war_front: PackedByteArray = cached_pull["sect_has_war_front"] as PackedByteArray
 
 	var plan_params := {
 		"due_slots": due_slots,
@@ -3156,47 +3032,16 @@ static func _run_eval_due_native(
 	plan_params["sect_hq_pidx"] = sect_hq_pidx_u
 
 	if matrix != null and WorldSimBackend.ensure_travel_matrix_registered(matrix):
-		var mat_key: String = matrix.cache_key()
-		var place_region: Dictionary = sf["place_region"] as Dictionary
 		var static_dest: Dictionary = _NpcWorldPull.get_packed_static_dest_arrays(snap, "s2:%d" % n_places, place_to_idx, reg_to_idx, n_regs)
 		if not static_dest.is_empty():
-			var sr_pr: Array = _pack_entry_list_to_mat(snap["secret_realms"] as Array, place_to_idx, reg_to_idx, place_region, "cycle_id")
-			var auc_pr: Array = _pack_entry_list_to_mat(snap["auction_venues"] as Array, place_to_idx, reg_to_idx, place_region, "auction_id", true, abs_season)
-			var trn_pr: Array = _pack_entry_list_to_mat(snap["tournaments"] as Array, place_to_idx, reg_to_idx, place_region, "cycle_id")
-			var rel_pr: Array = _pack_entry_list_to_mat(snap["unclaimed_relics"] as Array, place_to_idx, reg_to_idx, place_region, "item_id")
-			var hub_pr: Array = _pack_entry_list_to_mat(snap["scripted_hubs"] as Array, place_to_idx, reg_to_idx, place_region)
-
-			var wf_offsets := PackedInt32Array()
-			wf_offsets.resize(n_sects + 1)
-			var wf_pidx := PackedInt32Array()
-			if not wf_dict.is_empty():
-				var wf_buckets: Array = []
-				wf_buckets.resize(n_sects)
-				for si in n_sects:
-					wf_buckets[si] = null
-				var tot_wf: int = 0
-				for sk in wf_dict:
-					var si_v: Variant = sid_to_idx.get(sk, null)
-					if si_v != null:
-						var lst: Array = wf_dict[sk] as Array
-						wf_buckets[int(si_v)] = lst
-						tot_wf += lst.size()
-				wf_pidx.resize(tot_wf)
-				var cw: int = 0
-				for si in n_sects:
-					wf_offsets[si] = cw
-					var lst_v: Variant = wf_buckets[si]
-					if lst_v is Array:
-						for wp in lst_v as Array:
-							var pi_v: Variant = place_to_idx.get(wp, null)
-							if pi_v != null:
-								wf_pidx[cw] = int(pi_v)
-								cw += 1
-				wf_offsets[n_sects] = cw
-				if cw != tot_wf:
-					wf_pidx.resize(cw)
-			else:
-				wf_offsets.fill(0)
+			var mat_key: String = matrix.cache_key()
+			var sr_pr: Array = cached_pull["sr_pr"] as Array
+			var auc_pr: Array = cached_pull["auc_pr"] as Array
+			var trn_pr: Array = cached_pull["trn_pr"] as Array
+			var rel_pr: Array = cached_pull["rel_pr"] as Array
+			var hub_pr: Array = cached_pull["hub_pr"] as Array
+			var wf_offsets: PackedInt32Array = cached_pull["wf_offsets"] as PackedInt32Array
+			var wf_pidx: PackedInt32Array = cached_pull["wf_pidx"] as PackedInt32Array
 
 			plan_params["mat_key"] = mat_key
 			plan_params["place_to_mat_idx"] = matrix.s2_to_mat_idx(place_to_idx, n_places)

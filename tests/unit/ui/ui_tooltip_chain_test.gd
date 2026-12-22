@@ -176,3 +176,58 @@ func test_settings_change_the_behaviour_at_once() -> void:
 	assert_true(c.is_open(), "2 s grace: still open after 119 frames")
 	_away(c, 1)
 	assert_true(not c.is_open(), "closed at 2 s")
+
+
+func test_warm_a_second_source_opens_at_once_while_a_tooltip_is_open() -> void:
+	var c := _chain()
+	_on_source(c, 18)
+	_on_source(c, 1, "s2")
+	assert_eq(c.levels[0].source, "s2", "skimming: the next source opens on its first frame")
+
+
+func test_warm_lasts_the_warm_window_after_a_tooltip_closes_on_its_own() -> void:
+	var c := _chain()
+	_on_source(c, 18)
+	_away(c, 18)   # grace used up: closed on its own, the chain is warm
+	assert_true(not c.is_open(), "closed")
+	_away(c, 29)   # 29 frames < 30 frames (0.5 s) of warm window
+	_on_source(c, 1, "s2")
+	assert_true(c.is_open(), "still warm: opens at once")
+
+
+func test_warm_runs_out_and_the_full_delay_comes_back() -> void:
+	var c := _chain()
+	_on_source(c, 18)
+	_away(c, 18)
+	_away(c, 32)   # past the 0.5 s warm window
+	_on_source(c, 17, "s2")
+	assert_true(not c.is_open(), "cold again: 17 frames are not enough")
+	_on_source(c, 1, "s2")
+	assert_true(c.is_open(), "opens on frame 18")
+
+
+func test_warm_an_explicit_close_leaves_the_chain_cold() -> void:
+	var c := _chain()
+	_on_source(c, 18)
+	c.close_all()
+	_on_source(c, 17, "s2")
+	assert_true(not c.is_open(), "a click-away or season change is not a skim")
+
+
+func test_warm_does_not_skip_the_delay_of_nested_words() -> void:
+	var c := _chain()
+	_on_source(c, 18)
+	_in_level(c, 17, 0, "a")
+	assert_eq(c.levels.size(), 1, "a highlighted word still waits its delay")
+	_in_level(c, 1, 0, "a")
+	assert_eq(c.levels.size(), 2)
+
+
+func test_warm_window_zero_turns_it_off() -> void:
+	var c := _chain()
+	c.configure({"tooltip_warm_window": 0.0})
+	_on_source(c, 18)
+	_on_source(c, 17, "s2")
+	assert_eq(c.levels[0].source, "s1", "with warm off the old tooltip stays until s2's delay is up")
+	_on_source(c, 1, "s2")
+	assert_eq(c.levels[0].source, "s2")

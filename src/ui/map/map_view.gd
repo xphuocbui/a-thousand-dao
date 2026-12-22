@@ -59,6 +59,9 @@ signal traveler_focus_changed(cluster: Dictionary)
 ## The player clicked a Grand-Sim strategic lens pin (`sect_realms`, `live_dramas`, `titans_relics`, `legacy_ruins`).
 ## [param pin] holds `{lens_id, place_id, pin_kind, ref_id, label, score, count, tile, status}`.
 signal strategic_lens_pin_clicked(lens_id: String, place_id: String, pin_kind: String, ref_id: String, pin: Dictionary)
+## The player clicked a live world happening beacon, strategic lens medallion marker, trade/war midpoint badge,
+## or floating season event callout pill (`hotspot` carries the clicked DTO including `place_id`/`actor_id`/`arc_id`).
+signal happening_clicked(hotspot: Dictionary)
 
 const DRAG_THRESHOLD := 10.0
 const PAN_STEP := 40.0
@@ -68,6 +71,17 @@ const MODE_GOODS := "goods"
 const MODE_DIPLO_WAR := "diplomatic_war"
 const MODE_MARKET_AUCTIONS := "market_auctions"
 const MODE_QI_DANGER := "qi_danger"
+const MODE_ECONOMY_TRADE := "economy_trade"
+const MODE_HAPPENINGS := "world_happenings"
+const MODE_SECT_INFLUENCE := "sect_influence"
+const MODE_REALM_POWER := "realm_power"
+const WORLD_HAPPENINGS_CAP := 10
+const WORLD_HAPPENINGS_MIN_SEP_PX := 44.0
+const SEASON_CALLOUT_DURATION_S := 3.5
+const SEASON_CALLOUT_MAX_1080P := 4
+const SEASON_CALLOUT_MAX_720P := 3
+const SEASON_CALLOUT_WIDTH := 244.0
+const SEASON_CALLOUT_HEIGHT := 42.0
 const MODE_SECT_REALMS := "sect_realms"
 const MODE_LIVE_DRAMAS := "live_dramas"
 const MODE_TITANS_RELICS := "titans_relics"
@@ -341,13 +355,14 @@ var _prov_kind_by_id: Dictionary = {}  # province id -> "settlement" | "wilderne
 var _prov_at: Dictionary = {}  # province id -> its inner point (tile), for the panel's map picture
 var _line_boxes: Dictionary = {}  # "bold" / "thin" / "prov" -> each line's bounding box in tiles (draw culling)
 var _prov_tint: ImageTexture = null  # the province map mode's colours (null: off)
+var _land_desat_mask: ImageTexture = null  # cached land-only parchment desaturation veil for analytical lenses
 var _province_mode: String = MODE_TERRAIN
 var _prov_goods: Dictionary = {}  # province_id (int) -> {icon, good_id, class_id, name, kind, is_specialty, output_lt, region_name, class_label}
 var _prov_goods_order: Array[int] = []  # pre-sorted province_ids (settlements, specialties & larger provinces first)
 var _prov_goods_rev: int = 0  # incremented whenever _prov_goods changes to invalidate _pg_plan_cache
-var _lens_markers: Array = []  # strategic lens overlay markers [{tile, kind, label, badge, color, ring_color}]
+var _lens_markers: Array = []  # strategic lens overlay markers [{tile, kind, label, badge, color, ring_color, medallion, radius, pulse, count_badge, place_id, actor_id, arc_id}]
 var _lens_meta_by_prov: Dictionary = {}  # province_id (int) -> {title, fact, lines} for strategic lens hover tooltips
-var _lens_trade_links: Array = []  # strategic lens trade/severed links [{from_tile, to_tile, severed, label, color}]
+var _lens_trade_links: Array = []  # strategic lens trade/severed/war/diplo links [{from_tile, to_tile, kind, flow_lt, is_array, direction, severed, label, color}]
 var _lens_prov_borders: Dictionary = {}  # province_id (int) -> Color (accent/danger border tint under strategic lenses)
 ## Cached Grand-Sim v2 strategic lens overlay buffers (precomputed in set_strategic_lens_data; 0 per-frame allocs in _draw).
 static var _gsl_icon_cache: Dictionary = {}  # res:// path -> Texture2D
@@ -385,6 +400,17 @@ var _gsl_last_occluded_badges: int = 0
 var _drawn_place_icon_rects: Array[Rect2] = []
 var _drawn_sect_label_rects: Array[Rect2] = []
 var _sect_labels_drawn_above_icons: bool = true
+var _prepared_lens_links: Array = []  # map-local prepared links for drawing & midpoint hit-testing
+var _prepared_lens_markers: Array = []  # map-local prepared lens medallion markers for drawing & hit-testing
+var _world_happenings_raw: Array = []  # persistent live major happenings hotspots
+var _world_happenings_show_on_terrain: bool = true
+var _prepared_happenings: Array = []  # top-10 non-overlapping live happening pins in map-local coords
+var _season_callouts_raw: Array = []  # transient 3.5s season event callouts [{age, duration, raw}]
+var _prepared_callouts: Array = []  # clamped, overlap-repelled floating callout pills in map-local coords
+var _modal_occluded: bool = false
+var _hover_overlay_kind: String = ""  # "", "callout", "happening", "lens_marker", "lens_link"
+var _hover_overlay_idx: int = -1
+var _hover_overlay_sig: String = ""
 var _travel_preview_dest_id: String = ""
 var _travel_fastest_waypoints: Array = []  # Array[Vector2] (tile centers)
 var _travel_safest_waypoints: Array = []  # Array[Vector2] (tile centers)
@@ -507,6 +533,7 @@ func setup(grid: ContinentGrid, cfg: Dictionary, region_factor: float) -> void:
 	_realm_layout_cache_key = ""
 	_subregion_layout_cache_key = ""
 	_prov_name_layout_cache_key = ""
+	_land_desat_mask = null
 	_relayout()
 
 
@@ -625,8 +652,9 @@ func is_colourblind() -> bool:
 	return _colourblind
 
 
-## Active province map mode ("", "development", "goods", "diplomatic_war", "market_auctions", "qi_danger",
-## "sect_realms", "live_dramas", "titans_relics", or "legacy_ruins").
+## Active province map mode (`""`, `"development"`, `"goods"`, `"diplomatic_war"`, `"market_auctions"`,
+## `"qi_danger"`, `"economy_trade"`, `"world_happenings"`, `"sect_influence"`, `"realm_power"`,
+## `"sect_realms"`, `"live_dramas"`, `"titans_relics"`, or `"legacy_ruins"`).
 func province_mode() -> String:
 	return _province_mode
 
@@ -637,13 +665,18 @@ static func is_grand_sim_lens(mode: String) -> bool:
 	return mode in [MODE_SECT_REALMS, MODE_LIVE_DRAMAS, MODE_TITANS_RELICS, MODE_LEGACY_RUINS]
 
 
-## Returns true when [param mode] is one of the 7 strategic map lenses (`diplomatic_war`, `market_auctions`,
-## `qi_danger`, `sect_realms`, `live_dramas`, `titans_relics`, or `legacy_ruins`).
+## Returns true when [param mode] is one of the 11 strategic map lenses (`diplomatic_war`, `market_auctions`,
+## `qi_danger`, `economy_trade`, `world_happenings`, `sect_influence`, `realm_power`,
+## `sect_realms`, `live_dramas`, `titans_relics`, or `legacy_ruins`).
 static func is_strategic_lens(mode: String) -> bool:
 	return mode in [
 		MODE_DIPLO_WAR,
 		MODE_MARKET_AUCTIONS,
 		MODE_QI_DANGER,
+		MODE_ECONOMY_TRADE,
+		MODE_HAPPENINGS,
+		MODE_SECT_INFLUENCE,
+		MODE_REALM_POWER,
 		MODE_SECT_REALMS,
 		MODE_LIVE_DRAMAS,
 		MODE_TITANS_RELICS,
@@ -749,7 +782,8 @@ func set_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	elif not _gsl_pins.is_empty():
 		queue_redraw()
 	_sync_alive_travelers()
-	if not _traveler_clusters.is_empty():
+	_sync_alive_strategic_overlays()
+	if not _traveler_clusters.is_empty() or not _prepared_lens_links.is_empty() or not _prepared_happenings.is_empty():
 		queue_redraw()
 
 
@@ -986,8 +1020,10 @@ func _process(delta: float) -> void:
 			_gsl_pulse_accum = 0.0
 			if is_visible_in_tree():
 				queue_redraw()
+	var has_callouts: bool = _tick_season_callouts(delta)
 	if (
 		not busy
+		and not has_callouts
 		and not lens_pulse_on
 		and joy_dir == 0.0
 		and dir == Vector2.ZERO
@@ -1311,6 +1347,7 @@ func _relayout() -> void:
 		mb.modulate.a = 1.0 if (mb.kind == "player" or mb.kind == "abode") else clampf(w, 0.0, 1.0)
 	_relayout_great_projects(w, sc)
 	_rebuild_traveler_overlay()
+	_rebuild_strategic_overlays()
 	_sync_pre_draw_layers(w, sc)
 	queue_redraw()
 
@@ -1321,8 +1358,10 @@ func _sync_pre_draw_layers(w: float, sc: float) -> void:
 	_sync_terrain_view(sc)
 	if _alive != null:
 		_alive.set_map_view(_origin(), sc, w, _grid_size)
+		_alive.set_safe_rect(_safe_rect())
 	_sync_alive_smoke(w, sc)
 	_sync_alive_travelers()
+	_sync_alive_strategic_overlays()
 
 
 func _sync_terrain_view(sc: float) -> void:
@@ -1393,24 +1432,32 @@ func _draw_map() -> void:
 	var terrain: bool = _terrain != null and _terrain.is_ready()
 	var painted: bool = terrain and _terrain.is_painted()
 	_draw_outer_paper_sea_backdrop(map_rect, w, terrain, painted)
+	var analytical_lens: bool = _province_mode != MODE_TERRAIN
 	var far: Texture2D = _far if _far != null else (_near if _near != null else _texture)
 	var near: Texture2D = _near if _near != null else far
+	var base_mod: Color = Color(0.80, 0.78, 0.74, 1.0) if analytical_lens else Color.WHITE
 	if w < 1.0 and far != null and not painted:
-		draw_texture_rect(far, map_rect, false, Color(1, 1, 1, 1.0 - w) if terrain else Color.WHITE)
+		draw_texture_rect(far, map_rect, false, Color(base_mod.r, base_mod.g, base_mod.b, 1.0 - w) if terrain else base_mod)
 	if w > 0.0 and near != null and not terrain:
-		draw_texture_rect(near, map_rect, false, Color(1, 1, 1, w))
+		draw_texture_rect(near, map_rect, false, Color(base_mod.r, base_mod.g, base_mod.b, w))
 	var pol: float = 1.0 - w
 	var pol_tint: float = lerpf(1.0, float(_zcfg.get("political_near", 0.45)), w)
+	if analytical_lens:
+		var desat_tex: ImageTexture = _ensure_land_desat_mask()
+		if desat_tex != null:
+			draw_texture_rect(desat_tex, map_rect, false, Color.WHITE)
+		else:
+			draw_rect(map_rect, Color(0.24, 0.22, 0.19, 0.40), true)
 	if _prov_tint != null:
 		var mode_a: float
 		if _province_mode == MODE_SECT_REALMS:
 			mode_a = float(_zcfg.get("sect_realms_alpha_cb" if _colourblind else "sect_realms_alpha", 0.50 if _colourblind else 0.42)) * lerpf(1.0, 0.72, w)
 		elif is_grand_sim_lens(_province_mode):
-			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.38)) * 0.62
+			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.92)) * 0.62
 		elif is_strategic_lens(_province_mode):
-			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.38))
+			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.92))
 		else:
-			mode_a = float(_zcfg.get("province_mode_alpha", 0.55))
+			mode_a = float(_zcfg.get("province_mode_alpha", 0.74))
 		draw_texture_rect(_prov_tint, map_rect, false, Color(1, 1, 1, mode_a))
 	elif pol_tint > 0.0 and _tint != null:
 		var pol_alpha: float = float(
@@ -1418,7 +1465,10 @@ func _draw_map() -> void:
 		)
 		draw_texture_rect(_tint, map_rect, false, Color(1, 1, 1, pol_alpha * pol_tint))
 	var t_b: int = Time.get_ticks_usec()
-	_draw_borders(lerpf(1.0, float(_zcfg.get("border_bold_near", 0.8)), w))
+	var border_pol: float = lerpf(1.0, float(_zcfg.get("border_bold_near", 0.8)), w)
+	if analytical_lens:
+		border_pol = maxf(border_pol, 0.92)
+	_draw_borders(border_pol)
 	if _hover_region < 0 and -_hover_region != _selected_province:
 		_draw_province_outline(-_hover_region, [[2.0, Color(0.95, 0.88, 0.65, 0.55)]])
 	if _selected_province > 0:
@@ -1749,16 +1799,33 @@ func _draw_map() -> void:
 		var t_gp: int = Time.get_ticks_usec()
 		_draw_grand_sim_lens_pins(font, sc, _origin(), view)
 		draw_parts["lens_pins"] = Time.get_ticks_usec() - t_gp
-	if _alive == null and (not _traveler_trails.is_empty() or not _traveler_clusters.is_empty()):
-		AliveLayer.draw_traveler_overlay_on(
-			self,
-			_traveler_trails,
-			_traveler_clusters,
-			0.0,
-			_colourblind,
-			_hover_traveler_idx,
-			_focus_traveler_idx
-		)
+	if _alive == null:
+		var eff_rm: bool = is_reduced_motion_active()
+		if not _prepared_lens_links.is_empty():
+			var link_hov: int = _hover_overlay_idx if _hover_overlay_kind == "lens_link" else -1
+			AliveLayer.draw_strategic_links_on(self, _prepared_lens_links, 0.0, eff_rm, _colourblind, w, link_hov)
+		if not _traveler_trails.is_empty() or not _traveler_clusters.is_empty():
+			AliveLayer.draw_traveler_overlay_on(
+				self,
+				_traveler_trails,
+				_traveler_clusters,
+				0.0,
+				_colourblind,
+				_hover_traveler_idx,
+				_focus_traveler_idx,
+				w,
+				0.0,
+				eff_rm
+			)
+		if not _prepared_lens_markers.is_empty():
+			var mark_hov: int = _hover_overlay_idx if _hover_overlay_kind == "lens_marker" else -1
+			AliveLayer.draw_medallion_markers_on(self, _prepared_lens_markers, 0.0, eff_rm, w, mark_hov, _safe_rect())
+		if not _prepared_happenings.is_empty():
+			var hap_hov: int = _hover_overlay_idx if _hover_overlay_kind == "happening" else -1
+			AliveLayer.draw_medallion_markers_on(self, _prepared_happenings, 0.0, eff_rm, w, hap_hov, _safe_rect())
+		if not _prepared_callouts.is_empty():
+			var call_hov: int = _hover_overlay_idx if _hover_overlay_kind == "callout" else -1
+			AliveLayer.draw_season_callouts_on(self, _prepared_callouts, 0.0, eff_rm, call_hov)
 
 
 ## Configures real multi-waypoint `Fastest` vs `Safest Roads` travel preview paths and hazard highlights (`T2-05`).
@@ -2808,6 +2875,37 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 				"|g:%d,%d,%d,%d"
 				% [int(round(gr.position.x)), int(round(gr.position.y)), int(round(gr.size.x)), int(round(gr.size.y))]
 			)
+	# Reserve active static medallion footprints in world-px (strictly pan-invariant, zero origin dependence)
+	# so Great Sect realm titles (`THÍNH VŨ LÂU`, `BĂNG TÂM CÁC`, `PHƯỢNG MINH CUNG`) never get bisected.
+	var static_med_sources: Array = []
+	if is_strategic_lens(_province_mode):
+		for raw_lm in _lens_markers:
+			if raw_lm is Dictionary:
+				var lm: Dictionary = raw_lm as Dictionary
+				if float(lm.get("min_near_weight", 0.0)) > w_now:
+					continue
+				static_med_sources.append(lm)
+	elif _province_mode == MODE_TERRAIN and _world_happenings_show_on_terrain:
+		var h_limit: int = mini(WORLD_HAPPENINGS_CAP, _world_happenings_raw.size())
+		for hi in h_limit:
+			if _world_happenings_raw[hi] is Dictionary:
+				static_med_sources.append(_world_happenings_raw[hi])
+	for raw_wm in _external_world_markers:
+		if raw_wm is Dictionary:
+			static_med_sources.append(raw_wm)
+	for raw_sm in static_med_sources:
+		var sm: Dictionary = raw_sm as Dictionary
+		var sm_tile: Vector2 = _resolve_overlay_world_tile(sm)
+		if sm_tile.x < 0.0:
+			continue
+		var sm_pos_w: Vector2 = sm_tile * sc
+		var sm_r: float = clampf(float(sm.get("radius", sm.get("radius_px", 20.0))), 16.0, 24.0)
+		var sm_rect := Rect2(sm_pos_w - Vector2(sm_r + 6.0, sm_r + 6.0), Vector2((sm_r + 6.0) * 2.0, (sm_r + 6.0) * 2.0 + 16.0))
+		obstacle_rects.append(sm_rect)
+		obs_world_sig += (
+			"|o:%d,%d,%d"
+			% [int(round(sm_rect.position.x)), int(round(sm_rect.position.y)), int(round(sm_r))]
+		)
 	var cache_key: String = (
 		"%d|%d|%s|%d|%d|%s"
 		% [
@@ -3104,26 +3202,29 @@ func realm_name_layout(font: Font = null) -> Array:
 	return out
 
 
-## Returns the fill colour, outline halo colour, and outline thickness for Great Sect realm names; in Development mode
-## uses a strengthened dark espresso outline halo around warm bone lettering so pale cream northern tiles stay crisp.
-## For pale snow/tundra territories (`bang_tam`), deepens ink and boosts bright ivory halo thickness for high contrast.
+## Returns the fill colour, outline halo colour, and outline thickness for Great Sect realm names; in analytical
+## lenses uses warm ivory-bone lettering with a dark espresso ink halo for high contrast over choropleth fills.
+## On Terrain mode, dark ink with bright parchment halo + subtle ink shadow keeps pale snow/tundra territories crisp.
 func _realm_name_style(alpha: float, fs_i: int, realm_key: String = "") -> Dictionary:
-	if _province_mode == MODE_DEV:
+	if _province_mode != MODE_TERRAIN:
 		return {
 			"fill": Color(0.98, 0.94, 0.84, 0.98 * alpha),
 			"halo": Color(0.09, 0.05, 0.02, 0.94 * alpha),
 			"outline_px": clampi(int(round(float(fs_i) * 0.34)) + 1, 6, 9),
+			"ink_shadow": false,
 		}
 	if realm_key == "bang_tam":
 		return {
-			"fill": Color(0.11, 0.06, 0.03, 0.97 * alpha),
+			"fill": Color(0.11, 0.06, 0.03, 0.98 * alpha),
 			"halo": Color(0.99, 0.96, 0.88, 0.96 * alpha),
 			"outline_px": clampi(int(round(float(fs_i) * 0.36)), 5, 7),
+			"ink_shadow": true,
 		}
 	return {
 		"fill": Color(0.13, 0.07, 0.04, 0.97 * alpha),
 		"halo": Color(0.98, 0.94, 0.84, 0.96 * alpha),
 		"outline_px": clampi(int(round(float(fs_i) * 0.34)), 5, 8),
+		"ink_shadow": true,
 	}
 
 
@@ -3163,10 +3264,22 @@ func _draw_names(alpha: float) -> void:
 		var outline_px: int = int(st.outline_px)
 		var halo_col: Color = st.halo
 		var col: Color = st.fill
+		var do_ink_shadow: bool = bool(st.get("ink_shadow", false))
 		for i in lines.size():
 			var ln: String = lines[i]
 			var lw: float = line_widths[i]
 			var at := Vector2(centre.x - lw * 0.5, block_top + asc + float(i) * line_step)
+			if do_ink_shadow:
+				draw_string_outline(
+					_region_font,
+					at + Vector2(0.0, 1.4),
+					ln,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					fs_i,
+					outline_px + 2,
+					Color(0.07, 0.04, 0.02, 0.42 * alpha)
+				)
 			draw_string_outline(_region_font, at, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_i, outline_px, halo_col)
 			draw_string(_region_font, at, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_i, col)
 	var sub_from: float = float(_zcfg.get("region_names_from_px", 5.0))
@@ -3615,18 +3728,53 @@ func _load_alive(cfg: Variant, grid: ContinentGrid = null) -> void:
 	_sync_alive_essence()
 	_sync_alive_world_markers()
 	_sync_alive_travelers()
+	_sync_alive_strategic_overlays()
 
 
 ## Enables or disables the terrain-integrated GPU Linh Khí flow pass on TerrainView (defaults to true).
 func set_qi_essence_enabled(enabled: bool) -> void:
 	_qi_essence_enabled = enabled
-	if _terrain != null:
-		_terrain.set_qi_essence_enabled(enabled)
+	_sync_lens_terrain_emphasis()
 
 
 ## Returns true when the terrain-integrated GPU Linh Khí flow pass is enabled.
 func is_qi_essence_enabled() -> bool:
-	return _terrain.is_qi_essence_enabled() if _terrain != null else _qi_essence_enabled
+	return _qi_essence_enabled
+
+
+func _sync_lens_terrain_emphasis() -> void:
+	var allow_qi_fx: bool = _province_mode == MODE_TERRAIN or _province_mode == MODE_QI_DANGER
+	if _terrain != null:
+		_terrain.set_qi_essence_enabled(_qi_essence_enabled and allow_qi_fx)
+	if _under_weaves != null:
+		_under_weaves.visible = allow_qi_fx
+	if _under_vfx != null:
+		_under_vfx.visible = allow_qi_fx
+
+
+func _ensure_land_desat_mask() -> ImageTexture:
+	if _land_desat_mask != null or _prov_ids.is_empty() or _grid_size.x <= 0 or _grid_size.y <= 0:
+		return _land_desat_mask
+	var w: int = _grid_size.x
+	var h: int = _grid_size.y
+	if _prov_ids.size() < w * h * 2:
+		return null
+	var data := PackedByteArray()
+	data.resize(w * h * 4)
+	# Warm neutral sepia-slate veil (~54% attenuation) over land provinces only, leaving ocean crisp.
+	var r8: int = 58
+	var g8: int = 53
+	var b8: int = 47
+	var a8: int = 140
+	for i in w * h:
+		if _prov_ids.decode_u16(i * 2) > 0:
+			var o: int = i * 4
+			data[o] = r8
+			data[o + 1] = g8
+			data[o + 2] = b8
+			data[o + 3] = a8
+	_land_desat_mask = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
+	return _land_desat_mask
 
 
 ## Returns the mounted TerrainView (for tests and inspection); null when terrain shader is inactive.
@@ -4587,6 +4735,9 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 		_province_mode = norm_mode if is_strategic_lens(norm_mode) else MODE_TERRAIN
 		_clear_province_goods()
 		_hover_region = 0
+		_sync_lens_terrain_emphasis()
+		_rebuild_strategic_overlays()
+		_sync_alive_strategic_overlays()
 		queue_redraw()
 		return
 	_province_mode = norm_mode
@@ -4606,6 +4757,9 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 			data[i * 4 + 2] = c.b8
 			data[i * 4 + 3] = c.a8
 	_prov_tint = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
+	_sync_lens_terrain_emphasis()
+	_rebuild_strategic_overlays()
+	_sync_alive_strategic_overlays()
 	queue_redraw()
 
 
@@ -5882,9 +6036,11 @@ func _lens_pin_hover_tooltip(pin: Dictionary) -> Dictionary:
 	}
 
 
-## Sets optional dashed trade / war-severed links for the active strategic lens (`T2-05`).
+## Sets optional trade flow / severed / war frontline / diplomatic links for the active strategic lens.
 func set_lens_trade_links(links: Array) -> void:
 	_lens_trade_links = links.duplicate(true)
+	_rebuild_strategic_overlays()
+	_sync_alive_strategic_overlays()
 	queue_redraw()
 
 
@@ -5928,10 +6084,6 @@ func lens_hover_tooltip(prov: int) -> Dictionary:
 
 
 func _draw_lens_overlays() -> void:
-	var font: Font = get_theme_default_font()
-	var sc: float = tile_scale()
-	var org: Vector2 = _origin()
-	var view := Rect2(Vector2(-120.0, -60.0), size + Vector2(240.0, 120.0))
 	if not _lens_prov_borders.is_empty() and not _prov_ids.is_empty():
 		for pid_k in _lens_prov_borders.keys():
 			var pid_i: int = int(pid_k)
@@ -5945,74 +6097,863 @@ func _draw_lens_overlays() -> void:
 						[2.0, bc],
 					]
 				)
-	if not _lens_trade_links.is_empty():
-		var cb_on: bool = is_colourblind()
-		var default_sev: Color = Color("#D55E00", 0.90) if cb_on else Color("#C93A2B", 0.90)
+
+
+## Sets persistent live major world happenings pins (active battles, Stage-3/4 imminent arc climaxes,
+## grand auctions, divine decrees) displayed as clickable large painted brass medallions (`34..42 px`).
+## When [param show_on_terrain] is true (default), top-10 non-overlapping pins display cleanly even on `Terrain` mode.
+func set_world_happenings(hotspots: Array, show_on_terrain: bool = true) -> void:
+	_world_happenings_raw = hotspots.duplicate(true)
+	_world_happenings_show_on_terrain = show_on_terrain
+	_rebuild_strategic_overlays()
+	_sync_alive_strategic_overlays()
+	queue_redraw()
+
+
+## Returns a copy of the currently prepared (capped, non-overlapping) live world happenings beacons.
+func world_happenings() -> Array:
+	var out: Array = []
+	for item in _prepared_happenings:
+		if item is Dictionary and (item as Dictionary).has("raw"):
+			out.append(((item as Dictionary)["raw"] as Dictionary).duplicate(true))
+	return out
+
+
+## Pushes transient 3.5-second animated floating event callout pills + expanding golden/crimson shockwave rings
+## over the locations where major things just happened during season advance. Respects concurrency caps
+## (max 4 at 1080p, 3 at 720p), `_safe_rect()` clamping with vertical overlap repulsion, Z6 modal occlusion,
+## and `reduced_motion`.
+func push_season_event_callouts(callouts: Array) -> void:
+	if callouts.is_empty():
+		return
+	var cap: int = SEASON_CALLOUT_MAX_1080P if (size.y >= 900.0 or size.x >= 1600.0) else SEASON_CALLOUT_MAX_720P
+	for raw_c in callouts:
+		if not (raw_c is Dictionary):
+			continue
+		var d: Dictionary = (raw_c as Dictionary).duplicate(true)
+		var dur: float = clampf(float(d.get("duration", SEASON_CALLOUT_DURATION_S)), 1.0, 8.0)
+		_season_callouts_raw.append({
+			"age": 0.0,
+			"duration": dur,
+			"raw": d,
+		})
+	while _season_callouts_raw.size() > cap:
+		_season_callouts_raw.pop_front()
+	_rebuild_season_callouts()
+	_sync_alive_strategic_overlays()
+	if not _season_callouts_raw.is_empty():
+		set_process(true)
+	queue_redraw()
+
+
+## Clears all active transient floating season event callouts immediately.
+func clear_season_event_callouts() -> void:
+	if _season_callouts_raw.is_empty() and _prepared_callouts.is_empty():
+		return
+	_season_callouts_raw.clear()
+	_prepared_callouts.clear()
+	if _hover_overlay_kind == "callout":
+		_clear_overlay_hover()
+	_sync_alive_strategic_overlays()
+	queue_redraw()
+
+
+## Returns a copy of the currently active floating season event callouts (for inspection & tests).
+func active_season_event_callouts() -> Array:
+	var out: Array = []
+	for item in _prepared_callouts:
+		if item is Dictionary and (item as Dictionary).has("raw"):
+			out.append(((item as Dictionary)["raw"] as Dictionary).duplicate(true))
+	return out
+
+
+## Marks whether a Z6 modal / full panel is occluding the map so floating season callouts auto-hide cleanly.
+func set_modal_occluded(occluded: bool) -> void:
+	if _modal_occluded == occluded:
+		return
+	_modal_occluded = occluded
+	_rebuild_season_callouts()
+	_sync_alive_strategic_overlays()
+	queue_redraw()
+
+
+## Returns true when floating season event callouts are suppressed due to a covering Z6 modal.
+func is_modal_occluded() -> bool:
+	return _modal_occluded
+
+
+static func _default_medallion_for_kind(kind: String) -> String:
+	var k: String = kind.strip_edges().to_lower()
+	if k in ["war", "war_front", "battle", "clash", "duel", "siege", "raid"]:
+		return "medallion_battle_clash"
+	if k in ["trade", "trade_flow", "caravan", "route"]:
+		return "medallion_trade_flow"
+	if k in ["prosperity", "boom", "economy", "wealth", "market"]:
+		return "medallion_prosperity"
+	if k in ["arc", "climax", "drama", "drama_climax", "vendetta", "betrayal", "bond"]:
+		return "medallion_drama_climax"
+	if k in ["breakthrough", "ascension", "tribulation", "realm_up"]:
+		return "medallion_breakthrough"
+	if k in ["power", "realm_power", "apex", "elder"]:
+		return "medallion_realm_power"
+	if k in ["decree", "divine_decree", "thien_dao", "edict", "intervention"]:
+		return "medallion_divine_decree"
+	if k in ["sect", "politics", "sect_politics", "schism", "alliance", "influence"]:
+		return "medallion_sect_politics"
+	if k in ["death", "legend_death", "fallen", "memorial"]:
+		return "medallion_legend_death"
+	if k in ["relic", "relic_spark", "artifact", "inheritance", "secret_realm"]:
+		return "medallion_relic_spark"
+	if k in ["auction", "grand_auction", "auction_bell"]:
+		return "medallion_auction_bell"
+	return "medallion_world_happenings"
+
+
+static func _default_accent_for_kind(kind: String, cb: bool) -> Color:
+	var k: String = kind.strip_edges().to_lower()
+	if k in ["war", "war_front", "battle", "clash", "siege", "beast_tide", "death", "legend_death"]:
+		return Color("#D55E00") if cb else Color("#D83B2D")
+	if k in ["auction", "grand_auction", "prosperity", "trade", "trade_flow", "decree", "divine_decree"]:
+		return Color("#E8BC4A")
+	if k in ["relic", "relic_spark", "secret_realm", "breakthrough"]:
+		return Color("#56B4E9") if cb else Color("#36C99B")
+	if k in ["arc", "climax", "drama", "drama_climax"]:
+		return Color("#E69F00") if cb else Color("#E86A3A")
+	return Color("#C9A25A")
+
+
+static func _coerce_overlay_tile_vec2(raw: Variant) -> Vector2:
+	if raw is Vector2i:
+		var vi: Vector2i = raw as Vector2i
+		if vi == Vector2i.ZERO or vi.x < 0 or vi.y < 0:
+			return Vector2(-1.0, -1.0)
+		return Vector2(float(vi.x) + 0.5, float(vi.y) + 0.5)
+	if raw is Vector2:
+		var vf: Vector2 = raw as Vector2
+		if vf == Vector2.ZERO or vf.x < 0.0 or vf.y < 0.0:
+			return Vector2(-1.0, -1.0)
+		return vf
+	if raw is Array and (raw as Array).size() >= 2:
+		var ax: float = float((raw as Array)[0])
+		var ay: float = float((raw as Array)[1])
+		if (ax == 0.0 and ay == 0.0) or ax < 0.0 or ay < 0.0:
+			return Vector2(-1.0, -1.0)
+		return Vector2(ax + 0.5, ay + 0.5)
+	return Vector2(-1.0, -1.0)
+
+
+func _resolve_overlay_world_tile(d: Dictionary) -> Vector2:
+	var t_v: Vector2 = _coerce_overlay_tile_vec2(d.get("tile", d.get("pos", null)))
+	if t_v.x >= 0.0:
+		return t_v
+	var pid: String = str(d.get("place_id", "")).strip_edges()
+	if pid != "" and _place_by_id.has(pid):
+		var pl: Dictionary = _place_by_id[pid] as Dictionary
+		var pt: Vector2 = _coerce_overlay_tile_vec2(pl.get("tile", null))
+		if pt.x >= 0.0:
+			return pt
+	var prov_id: int = int(d.get("province_id", 0))
+	if prov_id > 0 and _prov_at.has(prov_id):
+		return _prov_at[prov_id] as Vector2
+	return Vector2(-1.0, -1.0)
+
+
+func _resolve_overlay_local_pos(d: Dictionary) -> Vector2:
+	var wt: Vector2 = _resolve_overlay_world_tile(d)
+	if wt.x >= 0.0:
+		return _origin() + wt * tile_scale()
+	return Vector2(-10000.0, -10000.0)
+
+
+func _active_lens_sect_id() -> String:
+	if _province_mode != MODE_SECT_INFLUENCE:
+		return ""
+	if _hover_overlay_kind == "lens_marker" and _hover_overlay_idx >= 0 and _hover_overlay_idx < _prepared_lens_markers.size():
+		var m_sid: String = str((_prepared_lens_markers[_hover_overlay_idx] as Dictionary).get("sect_id", "")).strip_edges()
+		if m_sid != "":
+			return m_sid
+	if _hover_region < 0 and _lens_meta_by_prov.has(-_hover_region):
+		var hp_sid: String = str((_lens_meta_by_prov[-_hover_region] as Dictionary).get("sect_id", "")).strip_edges()
+		if hp_sid != "":
+			return hp_sid
+	if _selected_province > 0 and _lens_meta_by_prov.has(_selected_province):
+		var sp_sid: String = str((_lens_meta_by_prov[_selected_province] as Dictionary).get("sect_id", "")).strip_edges()
+		if sp_sid != "":
+			return sp_sid
+	return ""
+
+
+func _clamp_pill_center_to_safe_and_hud(
+	center: Vector2, pw: float, ph: float, safe_r: Rect2
+) -> Vector2:
+	if safe_r.size.x <= 40.0 or safe_r.size.y <= 40.0:
+		return center
+	var pad: float = 4.0
+	var min_x: float = safe_r.position.x + pad + pw * 0.5
+	var max_x: float = maxf(min_x, safe_r.end.x - pad - pw * 0.5)
+	var cx: float = clampf(center.x, min_x, max_x)
+	var eff_top: float = safe_r.position.y + pad
+	var eff_bot: float = safe_r.end.y - pad
+	if not _blocked.is_empty():
+		var px0: float = cx - pw * 0.5 - 4.0
+		var px1: float = cx + pw * 0.5 + 4.0
+		var mid_y: float = safe_r.position.y + safe_r.size.y * 0.5
+		var max_bar_h: float = safe_r.size.y * 0.45
+		for z in _blocked:
+			if not (z is Rect2):
+				continue
+			var gr: Rect2 = z as Rect2
+			var lr := Rect2(gr.position - global_position, gr.size)
+			if lr.size.x <= 1.0 or lr.size.y <= 1.0 or lr.size.y > max_bar_h:
+				continue
+			if lr.end.x < px0 or lr.position.x > px1:
+				continue
+			if lr.position.y >= mid_y:
+				eff_bot = minf(eff_bot, lr.position.y - 6.0)
+			elif lr.end.y <= mid_y:
+				eff_top = maxf(eff_top, lr.end.y + 6.0)
+	var min_y: float = eff_top + ph * 0.5
+	var max_y: float = maxf(min_y, eff_bot - ph * 0.5)
+	return Vector2(cx, clampf(center.y, min_y, max_y))
+
+
+func _repulse_lens_markers_and_pills(markers: Array, font: Font, near_w: float) -> void:
+	var n: int = markers.size()
+	if n == 0:
+		return
+	var safe_r: Rect2 = _safe_rect()
+	var has_safe: bool = safe_r.size.x > 40.0 and safe_r.size.y > 40.0
+	var safe_inner: Rect2 = safe_r.grow(-4.0) if has_safe else Rect2()
+	var orig_pos: Array[Vector2] = []
+	var radii: Array[float] = []
+	orig_pos.resize(n)
+	radii.resize(n)
+	for i in n:
+		var m: Dictionary = markers[i] as Dictionary
+		orig_pos[i] = m["pos"] as Vector2
+		var base_r: float = float(m.get("radius", m.get("radius_px", 19.0)))
+		var med_r: float = clampf(base_r * 2.0 * lerpf(0.92, 1.14, near_w), AliveLayer.MEDALLION_MIN_DIAMETER_PX, AliveLayer.MEDALLION_MAX_DIAMETER_PX) * 0.5
+		radii[i] = med_r
+
+	# Pass 1: Gentle 2D screen-space medallion separation (bounded <= 22 px so markers stay anchored to their locale).
+	var max_shift: float = 22.0
+	for _iter in 5:
+		var any_moved: bool = false
+		for i in n:
+			var mi: Dictionary = markers[i] as Dictionary
+			var pi: Vector2 = mi["pos"] as Vector2
+			for j in range(i + 1, n):
+				var mj: Dictionary = markers[j] as Dictionary
+				var pj: Vector2 = mj["pos"] as Vector2
+				var min_d: float = radii[i] + radii[j] + 4.0
+				var delta: Vector2 = pj - pi
+				var d: float = delta.length()
+				if d < min_d:
+					var dir: Vector2 = delta / d if d > 0.01 else Vector2(1.0, 0.0)
+					var push: float = (min_d - d) * 0.52
+					var next_i: Vector2 = pi - dir * push
+					var next_j: Vector2 = pj + dir * push
+					if next_i.distance_to(orig_pos[i]) > max_shift:
+						next_i = orig_pos[i] + (next_i - orig_pos[i]).normalized() * max_shift
+					if next_j.distance_to(orig_pos[j]) > max_shift:
+						next_j = orig_pos[j] + (next_j - orig_pos[j]).normalized() * max_shift
+					pi = next_i
+					mi["pos"] = pi
+					mj["pos"] = next_j
+					any_moved = true
+		if not any_moved:
+			break
+	for i in n:
+		var m: Dictionary = markers[i] as Dictionary
+		var pos: Vector2 = m["pos"] as Vector2
+		var hr: Rect2 = m["hit_rect"] as Rect2
+		m["hit_rect"] = Rect2(pos - hr.size * 0.5, hr.size)
+
+	# Pass 2: 2D pill-rect collision rejection & repulsion so adjacent pills (e.g. `3 NA` vs `1 NA · 2 KD`) never overlap
+	# and every pill stays strictly inside `_safe_rect()` and clear of bottom HUD legend / toolbar chrome.
+	var med_rects: Array[Rect2] = []
+	med_rects.resize(n)
+	for i in n:
+		var pos: Vector2 = (markers[i] as Dictionary)["pos"] as Vector2
+		var rr: float = radii[i] + 2.0
+		med_rects[i] = Rect2(pos - Vector2(rr, rr), Vector2(rr * 2.0, rr * 2.0))
+	var placed_pills: Array[Rect2] = []
+	for i in n:
+		var m: Dictionary = markers[i] as Dictionary
+		var ptxt: String = AliveLayer._clean_count_badge_text(m.get("count_badge", ""))
+		if ptxt == "":
+			ptxt = AliveLayer._clean_badge_text(m.get("badge", ""))
+		if ptxt == "":
+			continue
+		var pos: Vector2 = m["pos"] as Vector2
+		var rr: float = radii[i]
+		var est_r: Rect2 = AliveLayer._measure_brass_pill_rect(font, pos, ptxt)
+		var pw: float = est_r.size.x
+		var ph: float = est_r.size.y
+		var candidates: Array[Vector2] = [
+			pos + Vector2(0.0, rr + 10.5),
+			pos + Vector2(0.0, -rr - 10.5),
+			pos + Vector2(rr + pw * 0.5 + 5.0, 0.0),
+			pos + Vector2(-rr - pw * 0.5 - 5.0, 0.0),
+			pos + Vector2(rr * 0.7 + pw * 0.4, -rr - 12.0),
+			pos + Vector2(-rr * 0.7 - pw * 0.4, -rr - 12.0),
+			pos + Vector2(rr * 0.7 + pw * 0.4, rr + 12.0),
+			pos + Vector2(-rr * 0.7 - pw * 0.4, rr + 12.0),
+			pos + Vector2(0.0, -rr - ph - 14.0),
+			pos + Vector2(0.0, rr + ph + 14.0),
+		]
+		var chosen: Vector2 = candidates[0]
+		var best_ov: float = INF
+		for cand in candidates:
+			var raw_cr := Rect2(cand - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph))
+			var cr: Rect2 = raw_cr.grow(2.0)
+			var ov: float = 0.0
+			if has_safe:
+				if (
+					raw_cr.position.x < safe_inner.position.x
+					or raw_cr.end.x > safe_inner.end.x
+					or raw_cr.position.y < safe_inner.position.y
+					or raw_cr.end.y > safe_inner.end.y
+				):
+					ov += 100000.0
+			if _rect_blocked_by_hud(cr):
+				ov += 100000.0
+			for pr in placed_pills:
+				var inter: Rect2 = cr.intersection(pr)
+				if inter.size.x > 0.0 and inter.size.y > 0.0:
+					ov += inter.size.x * inter.size.y
+			for mi2 in n:
+				if mi2 == i:
+					continue
+				var inter_m: Rect2 = cr.intersection(med_rects[mi2])
+				if inter_m.size.x > 0.0 and inter_m.size.y > 0.0:
+					ov += inter_m.size.x * inter_m.size.y * 0.8
+			if ov <= 0.0:
+				chosen = cand
+				best_ov = 0.0
+				break
+			if ov < best_ov:
+				best_ov = ov
+				chosen = cand
+		if has_safe:
+			chosen = _clamp_pill_center_to_safe_and_hud(chosen, pw, ph, safe_r)
+		m["pill_pos"] = chosen
+		placed_pills.append(Rect2(chosen - Vector2(pw * 0.5, ph * 0.5), Vector2(pw, ph)).grow(2.0))
+
+
+func _rect_blocked_by_hud(local_r: Rect2) -> bool:
+	if _blocked.is_empty():
+		return false
+	var global_r := Rect2(global_position + local_r.position, local_r.size)
+	for z in _blocked:
+		if z is Rect2 and (z as Rect2).intersects(global_r):
+			return true
+	return false
+
+
+func _rebuild_strategic_overlays() -> void:
+	_prepared_lens_links.clear()
+	_prepared_lens_markers.clear()
+	_prepared_happenings.clear()
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var w: float = near_weight()
+	var has_vp: bool = size.x > 0.0 and size.y > 0.0
+	var vp_rect := Rect2(Vector2(-80.0, -60.0), size + Vector2(160.0, 120.0))
+	var safe_r: Rect2 = _safe_rect()
+	var clamp_r: Rect2 = AliveLayer._arc_clamp_bounds(self, safe_r)
+	var has_clamp: bool = clamp_r.size.x > 0.0 and clamp_r.size.y > 0.0
+
+	# 1. Strategic lens links (trade flows, severed routes, war frontlines, diplomatic arcs) — shallow copies only.
+	if is_strategic_lens(_province_mode) and not _lens_trade_links.is_empty():
+		var pair_seen: Dictionary = {}
 		for raw_lk in _lens_trade_links:
 			if not (raw_lk is Dictionary):
 				continue
 			var lk: Dictionary = raw_lk as Dictionary
-			var t_a: Vector2 = _coerce_tile_vec2(lk.get("from_tile", null))
-			var t_b: Vector2 = _coerce_tile_vec2(lk.get("to_tile", null))
+			var t_a: Vector2 = _coerce_overlay_tile_vec2(lk.get("from_tile", null))
+			var t_b: Vector2 = _coerce_overlay_tile_vec2(lk.get("to_tile", null))
+			if t_a.x < 0.0 and str(lk.get("from_place_id", "")) != "":
+				var fpos: Vector2 = _resolve_overlay_local_pos({"place_id": str(lk.get("from_place_id", ""))})
+				if fpos.x > -9000.0:
+					t_a = (fpos - org) / maxf(sc, 0.001)
+			if t_b.x < 0.0 and str(lk.get("to_place_id", "")) != "":
+				var tpos: Vector2 = _resolve_overlay_local_pos({"place_id": str(lk.get("to_place_id", ""))})
+				if tpos.x > -9000.0:
+					t_b = (tpos - org) / maxf(sc, 0.001)
 			if t_a.x < 0.0 or t_b.x < 0.0:
 				continue
 			var p_a: Vector2 = org + t_a * sc
 			var p_b: Vector2 = org + t_b * sc
-			if p_a.distance_to(p_b) < 4.0:
+			if p_a.distance_to(p_b) < 6.0:
 				continue
-			var lk_col: Color = lk.get("color", default_sev) as Color
-			var seg_pts := PackedVector2Array([p_a, p_b])
-			draw_polyline(seg_pts, Color(0.14, 0.05, 0.04, 0.45), 3.6, true)
-			var dashes := PackedVector2Array()
-			_pattern_segments(seg_pts, [7.0, 5.0], dashes)
-			if dashes.size() >= 2:
-				draw_multiline(dashes, lk_col, 2.0, true)
-			if bool(lk.get("severed", true)):
-				var mid: Vector2 = (p_a + p_b) * 0.5
-				if view.has_point(mid):
-					draw_circle(mid, 6.0, Color(0.14, 0.06, 0.04, 0.86))
-					draw_line(mid + Vector2(-3.5, -3.5), mid + Vector2(3.5, 3.5), lk_col, 1.8, true)
-					draw_line(mid + Vector2(-3.5, 3.5), mid + Vector2(3.5, -3.5), lk_col, 1.8, true)
-	for raw_m in _lens_markers:
-		if not (raw_m is Dictionary):
-			continue
-		var m: Dictionary = raw_m as Dictionary
-		var t_v: Variant = m.get("tile", null)
-		var pos := Vector2(-1000.0, -1000.0)
-		if t_v is Vector2i:
-			pos = tile_to_local(t_v as Vector2i)
-		elif t_v is Vector2:
-			pos = _origin() + (t_v as Vector2) * sc
-		elif t_v is Array and (t_v as Array).size() >= 2:
-			pos = tile_to_local(Vector2i(int((t_v as Array)[0]), int((t_v as Array)[1])))
-		if not view.has_point(pos):
-			continue
-		var ring_col: Color = m.get("ring_color", Color("#C9A25A", 0.85)) as Color
-		var fill_col: Color = m.get("color", Color(ring_col.r, ring_col.g, ring_col.b, 0.20)) as Color
-		var radius: float = clampf(float(m.get("radius_px", 16.0)) * lerpf(0.85, 1.25, near_weight()), 10.0, 34.0)
-		draw_circle(pos, radius, fill_col)
-		draw_arc(pos, radius, 0.0, TAU, 28, ring_col, 2.0, true)
-		draw_arc(pos, radius + 3.0, 0.0, TAU, 28, Color(ring_col.r, ring_col.g, ring_col.b, ring_col.a * 0.45), 1.0, true)
-		var badge: String = str(m.get("badge", "")).strip_edges()
-		if badge != "" and font != null:
-			var fs: int = 11
-			var tw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
-			var pw: float = tw + 10.0
-			var ph: float = 17.0
-			var box_r := Rect2(Vector2(pos.x - pw * 0.5, pos.y - radius - ph - 3.0), Vector2(pw, ph))
-			draw_rect(box_r, Color(0.11, 0.07, 0.04, 0.86), true)
-			draw_rect(box_r, ring_col, false, 1.0)
-			draw_string(
-				font,
-				Vector2(box_r.position.x + 5.0, box_r.position.y + 13.0),
-				badge,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1.0,
-				fs,
-				Color("#F5E8C8")
+			var pair_key: String = "%d,%d|%d,%d" % [
+				mini(roundi(t_a.x), roundi(t_b.x)),
+				mini(roundi(t_a.y), roundi(t_b.y)),
+				maxi(roundi(t_a.x), roundi(t_b.x)),
+				maxi(roundi(t_a.y), roundi(t_b.y)),
+			]
+			var seen_n: int = int(pair_seen.get(pair_key, 0))
+			pair_seen[pair_key] = seen_n + 1
+			var arch_sign: float = float(lk.get("arch_sign", 0.0))
+			if arch_sign == 0.0 and seen_n > 0:
+				arch_sign = 1.0 if (seen_n % 2 == 1) else -1.0
+			var kind: String = str(lk.get("kind", "")).strip_edges().to_lower()
+			var arch_ratio: float = 0.18 if kind == "war_front" else (0.14 if kind in ["ally", "rival", "vassal"] else 0.16)
+			var ctrl: Vector2 = AliveLayer.bezier_control_point(p_a, p_b, arch_ratio, arch_sign)
+			if has_clamp:
+				ctrl = AliveLayer._clamp_bezier_control(p_a, ctrl, p_b, clamp_r)
+			var mid_pt: Vector2 = AliveLayer.eval_quad_bezier(p_a, ctrl, p_b, 0.5)
+			if has_clamp:
+				mid_pt.y = clampf(mid_pt.y, clamp_r.position.y, clamp_r.end.y)
+			var hit_w: float = 48.0 if kind == "war_front" else 64.0
+			var hit_h: float = 48.0 if kind == "war_front" else 28.0
+			var entry: Dictionary = lk.duplicate(false)
+			entry["p_a"] = p_a
+			entry["p_b"] = p_b
+			entry["arch_sign"] = arch_sign
+			entry["mid_pt"] = mid_pt
+			entry["hit_rect"] = Rect2(mid_pt - Vector2(hit_w * 0.5, hit_h * 0.5), Vector2(hit_w, hit_h))
+			entry["raw"] = lk
+			_prepared_lens_links.append(entry)
+
+	# 2. Strategic lens medallion / ring markers (shallow copies + drama 28px cluster merge + 2D repulsion).
+	if is_strategic_lens(_province_mode) and not _lens_markers.is_empty():
+		for raw_m in _lens_markers:
+			if not (raw_m is Dictionary):
+				continue
+			var m: Dictionary = raw_m as Dictionary
+			if float(m.get("min_near_weight", 0.0)) > w:
+				continue
+			var pos: Vector2 = _resolve_overlay_local_pos(m)
+			if pos.x < -9000.0:
+				continue
+			if has_vp and not vp_rect.has_point(pos):
+				continue
+			# Merge co-located Live Drama markers within 28 px screen distance into one marker with true cluster count.
+			if _province_mode == MODE_HAPPENINGS:
+				var merged: bool = false
+				var add_cnt: int = maxi(1, int(m.get("_count", int(str(m.get("count_badge", "1"))) if str(m.get("count_badge", "")).is_valid_int() else 1)))
+				for existing_v in _prepared_lens_markers:
+					var ex: Dictionary = existing_v as Dictionary
+					if (ex["pos"] as Vector2).distance_to(pos) <= 28.0:
+						var old_cnt: int = maxi(1, int(ex.get("_count", 1)))
+						var new_cnt: int = old_cnt + add_cnt
+						ex["_count"] = new_cnt
+						ex["count_badge"] = str(new_cnt) if new_cnt > 1 else ""
+						var sum_p: Vector2 = (ex.get("_sum_pos", ex["pos"]) as Vector2) + pos
+						var sites_n: int = int(ex.get("_sites_n", 1)) + 1
+						ex["_sum_pos"] = sum_p
+						ex["_sites_n"] = sites_n
+						var avg_p: Vector2 = sum_p / float(sites_n)
+						ex["pos"] = avg_p
+						var hr0: Rect2 = ex["hit_rect"] as Rect2
+						ex["hit_rect"] = Rect2(avg_p - hr0.size * 0.5, hr0.size)
+						var ex_lines: Array = Array(ex.get("lines", []))
+						if ex_lines.is_empty():
+							var first_lbl: String = str(ex.get("label", "")).strip_edges()
+							if first_lbl != "":
+								ex_lines.append(first_lbl)
+						var next_lbl: String = str(m.get("label", "")).strip_edges()
+						if next_lbl != "" and not ex_lines.has(next_lbl) and ex_lines.size() < 6:
+							ex_lines.append(next_lbl)
+						ex["lines"] = ex_lines
+						merged = true
+						break
+				if merged:
+					continue
+			var med_id: String = str(m.get("medallion", "")).strip_edges()
+			var hit_d: float = 42.0 if med_id != "" else clampf(float(m.get("radius", m.get("radius_px", 16.0))) * 2.0, 28.0, 48.0)
+			var hit_r := Rect2(pos - Vector2(hit_d * 0.5, hit_d * 0.5), Vector2(hit_d, hit_d))
+			var entry: Dictionary = m.duplicate(false)
+			entry["pos"] = pos
+			entry["_sum_pos"] = pos
+			entry["_sites_n"] = 1
+			var init_cnt: int = maxi(1, int(m.get("_count", int(str(m.get("count_badge", "1"))) if str(m.get("count_badge", "")).is_valid_int() else 1)))
+			entry["_count"] = init_cnt
+			entry["hit_rect"] = hit_r
+			entry["raw"] = m
+			_prepared_lens_markers.append(entry)
+		_repulse_lens_markers_and_pills(_prepared_lens_markers, get_theme_default_font(), w)
+
+	# 3. Persistent live world happenings beacons (top 10 non-overlapping pins on Terrain or World Happenings lens).
+	var show_happenings: bool = (
+		not _world_happenings_raw.is_empty()
+		and (
+			_province_mode == MODE_HAPPENINGS
+			or (_province_mode == MODE_TERRAIN and _world_happenings_show_on_terrain)
+		)
+	)
+	if show_happenings:
+		var indexed_h: Array = []
+		indexed_h.resize(_world_happenings_raw.size())
+		for hi in _world_happenings_raw.size():
+			indexed_h[hi] = [hi, _world_happenings_raw[hi]]
+		indexed_h.sort_custom(
+			func(a: Array, b: Array) -> bool:
+				var da: Dictionary = a[1] as Dictionary if a[1] is Dictionary else {}
+				var db: Dictionary = b[1] as Dictionary if b[1] is Dictionary else {}
+				var wa: float = float(da.get("weight", da.get("priority", 0.0)))
+				var wb: float = float(db.get("weight", db.get("priority", 0.0)))
+				if absf(wa - wb) > 1e-6:
+					return wa > wb
+				return int(a[0]) < int(b[0])
+		)
+		var placed_pts: Array[Vector2] = []
+		for pair_h in indexed_h:
+			if _prepared_happenings.size() >= WORLD_HAPPENINGS_CAP:
+				break
+			var raw_h: Variant = (pair_h as Array)[1]
+			if not (raw_h is Dictionary):
+				continue
+			var h: Dictionary = raw_h as Dictionary
+			var pos: Vector2 = _resolve_overlay_local_pos(h)
+			if pos.x < -9000.0:
+				continue
+			if has_vp and not safe_r.grow(16.0).has_point(pos):
+				continue
+			var overlaps: bool = false
+			for prev in placed_pts:
+				if prev.distance_to(pos) < WORLD_HAPPENINGS_MIN_SEP_PX:
+					overlaps = true
+					break
+			if overlaps:
+				continue
+			var kind: String = str(h.get("kind", "")).strip_edges()
+			var med_id: String = str(h.get("medallion", "")).strip_edges()
+			if med_id == "":
+				med_id = _default_medallion_for_kind(kind)
+			var base_r: float = clampf(float(h.get("radius", lerpf(18.0, 21.0, w))), 17.0, 22.0)
+			var hit_d: float = maxf(36.0, base_r * 2.0)
+			var hit_r := Rect2(pos - Vector2(hit_d * 0.5, hit_d * 0.5), Vector2(hit_d, hit_d))
+			if _rect_blocked_by_hud(hit_r):
+				continue
+			var ring_col: Color = (
+				h["ring_color"] as Color
+				if (h.has("ring_color") and h["ring_color"] is Color)
+				else _default_accent_for_kind(kind, _colourblind)
 			)
-	# Grand-Sim lens pins & `+N` badges render in a dedicated late pass inside `_draw_map()`
-	# strictly ABOVE 3D city/pavilion sprites, sect labels, and province labels.
+			var entry: Dictionary = h.duplicate(false)
+			entry["pos"] = pos
+			entry["medallion"] = med_id
+			entry["radius"] = base_r
+			entry["pulse"] = bool(h.get("pulse", true))
+			entry["ring_color"] = ring_col
+			entry["hit_rect"] = hit_r
+			entry["raw"] = h
+			_prepared_happenings.append(entry)
+			placed_pts.append(pos)
+
+	_rebuild_season_callouts()
+	_validate_overlay_hover()
+
+
+func _rebuild_season_callouts() -> void:
+	_prepared_callouts.clear()
+	if _season_callouts_raw.is_empty() or _modal_occluded:
+		return
+	var cap: int = SEASON_CALLOUT_MAX_1080P if (size.y >= 900.0 or size.x >= 1600.0) else SEASON_CALLOUT_MAX_720P
+	var safe_r: Rect2 = _safe_rect()
+	var margin: float = 8.0
+	var inner_r := Rect2(
+		safe_r.position + Vector2(margin, margin),
+		Vector2(maxf(SEASON_CALLOUT_WIDTH + 8.0, safe_r.size.x - margin * 2.0), maxf(SEASON_CALLOUT_HEIGHT + 8.0, safe_r.size.y - margin * 2.0))
+	)
+	var font: Font = get_theme_default_font()
+
+	for raw_item in _season_callouts_raw:
+		if _prepared_callouts.size() >= cap:
+			break
+		if not (raw_item is Dictionary):
+			continue
+		var item: Dictionary = raw_item as Dictionary
+		var d: Dictionary = item.get("raw", {}) as Dictionary
+		var anchor: Vector2 = _resolve_overlay_local_pos(d)
+		if anchor.x < -9000.0:
+			anchor = safe_r.get_center()
+		var kind: String = str(d.get("kind", "")).strip_edges()
+		var med_id: String = str(d.get("medallion", "")).strip_edges()
+		if med_id == "":
+			med_id = _default_medallion_for_kind(kind)
+		var accent: Color = (
+			d["accent_color"] as Color
+			if (d.has("accent_color") and d["accent_color"] is Color)
+			else (
+				d["ring_color"] as Color
+				if (d.has("ring_color") and d["ring_color"] is Color)
+				else _default_accent_for_kind(kind, _colourblind)
+			)
+		)
+		var title_s: String = str(d.get("title", d.get("label", d.get("badge", "")))).strip_edges()
+		var sub_s: String = str(d.get("subtitle", d.get("summary", ""))).strip_edges()
+		var pw: float = SEASON_CALLOUT_WIDTH
+		if font != null and title_s != "":
+			var tw: float = font.get_string_size(title_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
+			var sw: float = font.get_string_size(sub_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x if sub_s != "" else 0.0
+			pw = clampf(maxf(tw, sw) + 64.0, 176.0, 276.0)
+		var ph: float = SEASON_CALLOUT_HEIGHT if sub_s != "" else 36.0
+		var px: float = clampf(anchor.x - pw * 0.5, inner_r.position.x, maxf(inner_r.position.x, inner_r.end.x - pw))
+		var py: float = clampf(anchor.y - ph - 18.0, inner_r.position.y, maxf(inner_r.position.y, inner_r.end.y - ph))
+		_prepared_callouts.append({
+			"anchor": anchor,
+			"pill_rect": Rect2(Vector2(px, py), Vector2(pw, ph)),
+			"title": title_s,
+			"subtitle": sub_s,
+			"badge": str(d.get("badge", "")).strip_edges(),
+			"medallion": med_id,
+			"accent_color": accent,
+			"age": float(item.get("age", 0.0)),
+			"duration": float(item.get("duration", SEASON_CALLOUT_DURATION_S)),
+			"raw": d,
+		})
+
+	# Screen-space vertical overlap repulsion + strict re-clamping inside _safe_rect().
+	var v_gap: float = 6.0
+	for _iter in 4:
+		var moved: bool = false
+		for i in _prepared_callouts.size():
+			var ri: Rect2 = (_prepared_callouts[i] as Dictionary)["pill_rect"] as Rect2
+			for j in range(i + 1, _prepared_callouts.size()):
+				var rj: Rect2 = (_prepared_callouts[j] as Dictionary)["pill_rect"] as Rect2
+				if ri.grow(2.0).intersects(rj):
+					var push: float = ((ri.size.y + rj.size.y) * 0.5 + v_gap) - absf(rj.get_center().y - ri.get_center().y)
+					if push > 0.0:
+						var half_p: float = push * 0.5 + 1.0
+						if ri.get_center().y <= rj.get_center().y:
+							ri.position.y -= half_p
+							rj.position.y += half_p
+						else:
+							ri.position.y += half_p
+							rj.position.y -= half_p
+						ri.position.y = clampf(ri.position.y, inner_r.position.y, maxf(inner_r.position.y, inner_r.end.y - ri.size.y))
+						rj.position.y = clampf(rj.position.y, inner_r.position.y, maxf(inner_r.position.y, inner_r.end.y - rj.size.y))
+						(_prepared_callouts[i] as Dictionary)["pill_rect"] = ri
+						(_prepared_callouts[j] as Dictionary)["pill_rect"] = rj
+						moved = true
+		if not moved:
+			break
+
+	# Auto-hide any floating callout covered by a Z6 panel or blocked HUD zone.
+	if not _blocked.is_empty():
+		var visible_callouts: Array = []
+		for c in _prepared_callouts:
+			var pr: Rect2 = (c as Dictionary)["pill_rect"] as Rect2
+			if not _rect_blocked_by_hud(pr):
+				visible_callouts.append(c)
+		_prepared_callouts = visible_callouts
+
+
+func _tick_season_callouts(delta: float) -> bool:
+	if _season_callouts_raw.is_empty():
+		return false
+	var hovered_raw: Dictionary = {}
+	if _hover_overlay_kind == "callout" and _hover_overlay_idx >= 0 and _hover_overlay_idx < _prepared_callouts.size():
+		hovered_raw = (_prepared_callouts[_hover_overlay_idx] as Dictionary).get("raw", {}) as Dictionary
+	var kept: Array = []
+	for item in _season_callouts_raw:
+		if not (item is Dictionary):
+			continue
+		var d: Dictionary = item as Dictionary
+		var is_hov: bool = not hovered_raw.is_empty() and d.get("raw", null) == hovered_raw
+		if not is_hov:
+			d["age"] = float(d.get("age", 0.0)) + delta
+		if float(d.get("age", 0.0)) < float(d.get("duration", SEASON_CALLOUT_DURATION_S)):
+			kept.append(d)
+	_season_callouts_raw = kept
+	_rebuild_season_callouts()
+	_validate_overlay_hover()
+	_sync_alive_strategic_overlays()
+	if _alive == null:
+		queue_redraw()
+	return not _season_callouts_raw.is_empty()
+
+
+func _sync_alive_strategic_overlays() -> void:
+	if _alive == null:
+		return
+	if _prepared_lens_links.is_empty() and _prepared_lens_markers.is_empty():
+		_alive.clear_strategic_overlay()
+	else:
+		_alive.set_strategic_overlay(_prepared_lens_links, _prepared_lens_markers, _colourblind)
+	_alive.set_world_happenings_overlay(_prepared_happenings, _colourblind)
+	_alive.set_season_callouts_overlay(_prepared_callouts)
+	_alive.set_strategic_hover(_hover_overlay_kind, _hover_overlay_idx, _active_lens_sect_id())
+
+
+func _validate_overlay_hover() -> void:
+	var n: int = 0
+	match _hover_overlay_kind:
+		"callout":
+			n = _prepared_callouts.size()
+		"happening":
+			n = _prepared_happenings.size()
+		"lens_marker":
+			n = _prepared_lens_markers.size()
+		"lens_link":
+			n = _prepared_lens_links.size()
+	if _hover_overlay_kind != "" and (_hover_overlay_idx < 0 or _hover_overlay_idx >= n):
+		_hover_overlay_kind = ""
+		_hover_overlay_idx = -1
+		_hover_overlay_sig = ""
+
+
+func _clear_overlay_hover() -> void:
+	if _hover_overlay_kind == "" and _hover_overlay_idx < 0:
+		return
+	_hover_overlay_kind = ""
+	_hover_overlay_idx = -1
+	_hover_overlay_sig = ""
+	if _alive != null:
+		_alive.set_strategic_hover("", -1, _active_lens_sect_id())
+
+
+func _season_callout_index_at(local_pos: Vector2) -> int:
+	for i in range(_prepared_callouts.size() - 1, -1, -1):
+		var c: Dictionary = _prepared_callouts[i] as Dictionary
+		var r: Rect2 = c.get("pill_rect", Rect2()) as Rect2
+		if r.grow(2.0).has_point(local_pos):
+			return i
+	return -1
+
+
+func _lens_marker_index_at(local_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_d2: float = INF
+	for i in _prepared_lens_markers.size():
+		var m: Dictionary = _prepared_lens_markers[i] as Dictionary
+		var r: Rect2 = m.get("hit_rect", Rect2()) as Rect2
+		if r.has_point(local_pos):
+			var cpos: Vector2 = m.get("pos", r.get_center()) as Vector2
+			var d2: float = cpos.distance_squared_to(local_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_idx = i
+	return best_idx
+
+
+func _happening_beacon_index_at(local_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_d2: float = INF
+	for i in _prepared_happenings.size():
+		var h: Dictionary = _prepared_happenings[i] as Dictionary
+		var r: Rect2 = h.get("hit_rect", Rect2()) as Rect2
+		if r.has_point(local_pos):
+			var cpos: Vector2 = h.get("pos", r.get_center()) as Vector2
+			var d2: float = cpos.distance_squared_to(local_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_idx = i
+	return best_idx
+
+
+func _lens_link_index_at(local_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_d2: float = INF
+	var active_sid: String = _active_lens_sect_id()
+	for i in _prepared_lens_links.size():
+		var lk: Dictionary = _prepared_lens_links[i] as Dictionary
+		var lens_tag: String = str(lk.get("lens", "")).strip_edges().to_lower()
+		var kind_s: String = str(lk.get("kind", "")).strip_edges().to_lower()
+		if lens_tag == "sect_influence" or kind_s in ["ally", "rival", "vassal"]:
+			if active_sid != "":
+				var fid: String = str(lk.get("from_id", "")).strip_edges()
+				var tid: String = str(lk.get("to_id", "")).strip_edges()
+				if fid != active_sid and tid != active_sid:
+					continue
+			elif lk.has("default_visible") and not bool(lk.get("default_visible", false)):
+				continue
+		var r: Rect2 = lk.get("hit_rect", Rect2()) as Rect2
+		if r.has_point(local_pos):
+			var cpos: Vector2 = lk.get("mid_pt", r.get_center()) as Vector2
+			var d2: float = cpos.distance_squared_to(local_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_idx = i
+	return best_idx
+
+
+func _interactive_overlay_at(local_pos: Vector2) -> Array:
+	var ci: int = _season_callout_index_at(local_pos)
+	if ci >= 0:
+		return ["callout", ci]
+	var mi: int = _lens_marker_index_at(local_pos)
+	if mi >= 0:
+		return ["lens_marker", mi]
+	var hi: int = _happening_beacon_index_at(local_pos)
+	if hi >= 0:
+		return ["happening", hi]
+	var li: int = _lens_link_index_at(local_pos)
+	if li >= 0:
+		return ["lens_link", li]
+	return ["", -1]
+
+
+func _overlay_payload_for(kind: String, idx: int) -> Dictionary:
+	var arr: Array = []
+	match kind:
+		"callout":
+			arr = _prepared_callouts
+		"happening":
+			arr = _prepared_happenings
+		"lens_marker":
+			arr = _prepared_lens_markers
+		"lens_link":
+			arr = _prepared_lens_links
+	if idx < 0 or idx >= arr.size():
+		return {}
+	var item: Dictionary = arr[idx] as Dictionary
+	var raw: Dictionary = (item.get("raw", item) as Dictionary).duplicate(true)
+	if item.has("lines") and item["lines"] is Array and not (item["lines"] as Array).is_empty():
+		raw["lines"] = (item["lines"] as Array).duplicate()
+	if item.has("count_badge"):
+		raw["count_badge"] = item["count_badge"]
+	raw["_overlay_kind"] = kind
+	return raw
+
+
+func _overlay_tooltip_for(kind: String, idx: int) -> Dictionary:
+	var raw: Dictionary = _overlay_payload_for(kind, idx)
+	if raw.is_empty():
+		return {}
+	var custom_tip: Variant = raw.get("tooltip", null)
+	if custom_tip is Dictionary and not (custom_tip as Dictionary).is_empty():
+		return (custom_tip as Dictionary).duplicate(true)
+	var title: String = str(raw.get("title", raw.get("label", raw.get("badge", "")))).strip_edges()
+	if title == "":
+		var pid: String = str(raw.get("place_id", "")).strip_edges()
+		if pid != "" and _place_by_id.has(pid):
+			title = str((_place_by_id[pid] as Dictionary).get("name", pid))
+	if title == "":
+		title = str(raw.get("kind", kind)).replace("_", " ").capitalize()
+	var lines: Array = []
+	var raw_lines: Variant = raw.get("lines", null)
+	if raw_lines is Array:
+		for rl in raw_lines:
+			var s: String = str(rl).strip_edges()
+			if s != "":
+				lines.append(s)
+	if lines.is_empty():
+		var sub: String = str(raw.get("subtitle", raw.get("summary", ""))).strip_edges()
+		if sub != "":
+			lines.append(sub)
+		if custom_tip is String and str(custom_tip).strip_edges() != "":
+			lines.append(str(custom_tip).strip_edges())
+		var flow_lt: float = float(raw.get("flow_lt", 0.0))
+		if flow_lt > 0.0:
+			lines.append("%s" % AliveLayer._format_flow_lt(flow_lt))
+	var tip: Dictionary = {
+		"id": "overlay:%s:%d:%s" % [kind, idx, str(raw.get("id", raw.get("place_id", title)))],
+		"title": title,
+		"lines": lines,
+	}
+	var fact_s: String = str(raw.get("fact", raw.get("count_badge", raw.get("badge", "")))).strip_edges()
+	if fact_s != "" and fact_s != title:
+		tip["fact"] = fact_s
+	return tip
+
+
+# Grand-Sim lens pins & `+N` badges render in a dedicated late pass inside `_draw_map()`
+# strictly ABOVE 3D city/pavilion sprites, sect labels, and province labels.
 
 
 ## Returns the number of visible strategic lens `+N` / `#N` cluster badges overlapping any 3D seat
@@ -6778,6 +7719,8 @@ func set_selected_province(province_id: int) -> void:
 	if next == _selected_province:
 		return
 	_selected_province = next
+	if _alive != null and _province_mode == MODE_SECT_INFLUENCE:
+		_alive.set_strategic_hover(_hover_overlay_kind, _hover_overlay_idx, _active_lens_sect_id())
 	queue_redraw()
 
 
@@ -6907,7 +7850,7 @@ func _region_under(pos: Vector2) -> int:
 func _update_cursor_shape() -> void:
 	if _dragging:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
-	elif _hover_id != "" or _hover_traveler_idx >= 0 or _hover_lens_pin_idx >= 0:
+	elif _hover_id != "" or _hover_traveler_idx >= 0 or _hover_lens_pin_idx >= 0 or _hover_overlay_idx >= 0:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -6924,7 +7867,13 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			if mb.pressed:
-				if mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click and _traveler_cluster_index_at(mb.position) < 0:
+				var dbl_ov: Array = _interactive_overlay_at(mb.position)
+				if (
+					mb.button_index == MOUSE_BUTTON_LEFT
+					and mb.double_click
+					and _traveler_cluster_index_at(mb.position) < 0
+					and int(dbl_ov[1]) < 0
+				):
 					close_traveler_cluster_picker()
 					_pressed = false
 					_dragging = false
@@ -6961,27 +7910,40 @@ func _gui_input(event: InputEvent) -> void:
 						)
 						set_process(true)
 				if _pressed and not _dragging and mb.button_index == MOUSE_BUTTON_LEFT:
-					var trav_idx: int = _traveler_cluster_index_at(mb.position)
-					if trav_idx >= 0:
-						_activate_traveler_cluster(trav_idx)
-					else:
+					var callout_idx: int = _season_callout_index_at(mb.position)
+					if callout_idx >= 0:
 						close_traveler_cluster_picker()
-						var lp_idx: int = _strategic_lens_pin_index_at(mb.position)
-						if lp_idx >= 0:
-							var lp_d: Dictionary = _gsl_pins[lp_idx].duplicate(true)
-							strategic_lens_pin_clicked.emit(
-								str(lp_d.get("lens_id", _province_mode)),
-								str(lp_d.get("place_id", "")),
-								str(lp_d.get("pin_kind", "")),
-								str(lp_d.get("ref_id", "")),
-								lp_d
-							)
+						happening_clicked.emit(_overlay_payload_for("callout", callout_idx))
+					else:
+						var trav_idx: int = _traveler_cluster_index_at(mb.position)
+						if trav_idx >= 0:
+							_activate_traveler_cluster(trav_idx)
 						else:
-							var p: Dictionary = _place_at(mb.position)
-							if not p.is_empty():
-								place_clicked.emit(str(p.id))
-							elif province_at(mb.position) > 0:
-								province_clicked.emit(province_at(mb.position))
+							var lp_idx: int = _strategic_lens_pin_index_at(mb.position)
+							if lp_idx >= 0:
+								close_traveler_cluster_picker()
+								var lp_d: Dictionary = _gsl_pins[lp_idx].duplicate(true)
+								strategic_lens_pin_clicked.emit(
+									str(lp_d.get("lens_id", _province_mode)),
+									str(lp_d.get("place_id", "")),
+									str(lp_d.get("pin_kind", "")),
+									str(lp_d.get("ref_id", "")),
+									lp_d
+								)
+							else:
+								var ov: Array = _interactive_overlay_at(mb.position)
+								var ov_kind: String = str(ov[0])
+								var ov_idx: int = int(ov[1])
+								if ov_idx >= 0:
+									close_traveler_cluster_picker()
+									happening_clicked.emit(_overlay_payload_for(ov_kind, ov_idx))
+								else:
+									close_traveler_cluster_picker()
+									var p: Dictionary = _place_at(mb.position)
+									if not p.is_empty():
+										place_clicked.emit(str(p.id))
+									elif province_at(mb.position) > 0:
+										province_clicked.emit(province_at(mb.position))
 				_pressed = false
 				_dragging = false
 				_update_cursor_shape()
@@ -7014,11 +7976,40 @@ func _gui_input(event: InputEvent) -> void:
 				_drag_samples.pop_front()
 			_clamp_center()
 			_relayout()
+		# Priority 1: Floating season event callout pills.
+		var callout_idx: int = _season_callout_index_at(mm.position)
+		if callout_idx >= 0:
+			var csig: String = "callout:%d" % callout_idx
+			if _hover_overlay_kind != "callout" or _hover_overlay_idx != callout_idx or _hover_overlay_sig != csig:
+				if _hover_traveler_idx >= 0:
+					_hover_traveler_idx = -1
+					_hover_traveler_sig = ""
+					if _alive != null:
+						_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
+				_hover_overlay_kind = "callout"
+				_hover_overlay_idx = callout_idx
+				_hover_overlay_sig = csig
+				_hover_id = ""
+				_hover_region = 0
+				_update_cursor_shape()
+				TooltipLayer.set_tip(self, _overlay_tooltip_for("callout", callout_idx))
+				if _alive != null:
+					_alive.set_strategic_hover("callout", callout_idx)
+				queue_redraw()
+			return
+		# Priority 2: Traveler discs / clusters.
 		var trav_idx: int = _traveler_cluster_index_at(mm.position)
 		if trav_idx >= 0:
 			var cl: Dictionary = _traveler_clusters[trav_idx] as Dictionary
 			var t_sig: String = str(cl.get("sig", ""))
-			if trav_idx != _hover_traveler_idx or t_sig != _hover_traveler_sig or _hover_id != "" or _hover_region != 0:
+			if (
+				trav_idx != _hover_traveler_idx
+				or t_sig != _hover_traveler_sig
+				or _hover_overlay_idx >= 0
+				or _hover_id != ""
+				or _hover_region != 0
+			):
+				_clear_overlay_hover()
 				_hover_traveler_idx = trav_idx
 				_hover_traveler_sig = t_sig
 				_hover_id = ""
@@ -7037,7 +8028,8 @@ func _gui_input(event: InputEvent) -> void:
 				_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
 		var lp_hover: int = _strategic_lens_pin_index_at(mm.position)
 		if lp_hover >= 0:
-			if lp_hover != _hover_lens_pin_idx or _hover_id != "" or _hover_region != 0 or left_traveler:
+			if lp_hover != _hover_lens_pin_idx or _hover_overlay_idx >= 0 or _hover_id != "" or _hover_region != 0 or left_traveler:
+				_clear_overlay_hover()
 				_hover_lens_pin_idx = lp_hover
 				_hover_id = ""
 				_hover_region = 0
@@ -7048,6 +8040,35 @@ func _gui_input(event: InputEvent) -> void:
 		var left_lens_pin: bool = _hover_lens_pin_idx >= 0
 		if left_lens_pin:
 			_hover_lens_pin_idx = -1
+		# Priority 3: Lens medallion markers, live world happening beacons, and trade/war link midpoints.
+		var ov: Array = _interactive_overlay_at(mm.position)
+		var ov_kind: String = str(ov[0])
+		var ov_idx: int = int(ov[1])
+		if ov_idx >= 0:
+			var osig: String = "%s:%d" % [ov_kind, ov_idx]
+			if (
+				left_traveler
+				or left_lens_pin
+				or ov_kind != _hover_overlay_kind
+				or ov_idx != _hover_overlay_idx
+				or osig != _hover_overlay_sig
+				or _hover_id != ""
+				or _hover_region != 0
+			):
+				_hover_overlay_kind = ov_kind
+				_hover_overlay_idx = ov_idx
+				_hover_overlay_sig = osig
+				_hover_id = ""
+				_hover_region = 0
+				_update_cursor_shape()
+				TooltipLayer.set_tip(self, _overlay_tooltip_for(ov_kind, ov_idx))
+				if _alive != null:
+					_alive.set_strategic_hover(ov_kind, ov_idx, _active_lens_sect_id())
+				queue_redraw()
+			return
+		var left_overlay: bool = _hover_overlay_idx >= 0
+		if left_overlay:
+			_clear_overlay_hover()
 		var p: Dictionary = _place_at(mm.position)
 		var id: String = str(p.get("id", ""))
 		var prov_mode_on: bool = _province_mode != MODE_TERRAIN
@@ -7057,9 +8078,11 @@ func _gui_input(event: InputEvent) -> void:
 			if prov > 0
 			else (0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position))
 		)
-		if left_traveler or left_lens_pin or id != _hover_id or reg != _hover_region:
+		if left_traveler or left_lens_pin or left_overlay or id != _hover_id or reg != _hover_region:
 			_hover_id = id
 			_hover_region = reg
+			if _alive != null and _province_mode == MODE_SECT_INFLUENCE:
+				_alive.set_strategic_hover(_hover_overlay_kind, _hover_overlay_idx, _active_lens_sect_id())
 			_update_cursor_shape()
 			if id != "":
 				if _gp_by_place.has(id):
@@ -7186,11 +8209,17 @@ func _notification(what: int) -> void:
 		_joy_zoom_out = 0.0
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		var need_redraw: bool = false
 		if _hover_traveler_idx >= 0:
 			_hover_traveler_idx = -1
 			_hover_traveler_sig = ""
 			if _alive != null:
 				_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
+			need_redraw = true
+		if _hover_overlay_idx >= 0:
+			_clear_overlay_hover()
+			need_redraw = true
+		if need_redraw:
 			queue_redraw()
 
 
@@ -8227,6 +9256,11 @@ func _rebuild_traveler_overlay() -> void:
 		if step_tile.x < 0.0 or step_tile.y < 0.0:
 			continue
 
+		var is_w: bool = bool(row.get("watched", false))
+		var is_a: bool = bool(row.get("is_arc_lead", false))
+		var is_e: bool = bool(row.get("is_elite", false))
+		var realm_idx: int = UiSymbols.realm_index_of(row, -1)
+
 		var pos: Vector2 = _traveler_tile_to_local(step_tile)
 		var agency_vis: bool = bool(row.get("agency_visible", false))
 		if agency_vis:
@@ -8237,14 +9271,13 @@ func _rebuild_traveler_overlay() -> void:
 					"pid": pid,
 					"agency_visible": true,
 					"pts": trail_pts,
+					"watched": is_w,
+					"is_arc_lead": is_a,
+					"is_elite": is_e,
 				})
 
 		if has_vp and not vp_rect.has_point(pos):
 			continue
-
-		var is_w: bool = bool(row.get("watched", false))
-		var is_a: bool = bool(row.get("is_arc_lead", false))
-		var is_e: bool = bool(row.get("is_elite", false))
 
 		var matched_idx: int = -1
 		for ci in clusters.size():
@@ -8266,6 +9299,7 @@ func _rebuild_traveler_overlay() -> void:
 			cl["has_watched"] = bool(cl["has_watched"]) or is_w
 			cl["has_arc_lead"] = bool(cl["has_arc_lead"]) or is_a
 			cl["has_elite"] = bool(cl["has_elite"]) or is_e
+			cl["max_realm_index"] = maxi(int(cl.get("max_realm_index", -1)), realm_idx)
 		else:
 			clusters.append({
 				"pid": pid,
@@ -8277,6 +9311,7 @@ func _rebuild_traveler_overlay() -> void:
 				"has_watched": is_w,
 				"has_arc_lead": is_a,
 				"has_elite": is_e,
+				"max_realm_index": realm_idx,
 			})
 
 	for raw_cl in clusters:

@@ -25392,3 +25392,339 @@ msgstr "Rollback will also undo the previous decree from Y{year} ({decree})."
 
 msgid "ui.god.multi_decree_undo_warn_seasons"
 msgstr "Rollback will also undo the previous decree from Y{year} ({decree}) · {seasons} seasons left."
+
+msgid "ui.arcs.details"
+msgstr "Details"
+
+msgid "ui.arcs.fly_to_map"
+msgstr "Fly to Map"
+
+msgid "ui.arcs.page_short"
+msgstr "Page {page}/{pages} ({total})"
+
+msgid "ui.god.banner_subtitle"
+msgstr "Heavenly Mandate & World Weaving"
+
+msgid "ui.god.duel_vs_odds"
+msgstr "{a}% vs {b}%"
+
+msgid "ui.observer_pulse.journal_banner_sub"
+msgstr "{unlocked} / {total} Sandbox Milestones"
+
+msgid "ui.observer_pulse.map_fly_tip"
+msgstr "Locate on map"
+
+msgid "ui.observer_pulse.spotlight_auto"
+msgstr "Auto"
+
+msgid "ui.observer_pulse.spotlight_pin_tip"
+msgstr "Pin {name} to Watchlist"
+
+msgid "ui.pulse.btn_legends"
+msgstr "Legends"
+
+msgid "ui.pulse.btn_legends_tip"
+msgstr "Open World Legends chronicle & live dramas."
+
+msgid "ui.pulse.btn_map"
+msgstr "Map"
+
+msgid "ui.pulse.btn_map_tip"
+msgstr "Fly camera to this location."
+
+msgid "ui.pulse.btn_open"
+msgstr "Open"
+
+msgid "ui.pulse.btn_open_tip"
+msgstr "Inspect this story or figure."
+
+msgid "ui.pulse.collapse_tip"
+msgstr "Collapse World Pulse"
+
+msgid "ui.pulse.date_chip"
+msgstr "{season} · Y{year}"
+
+msgid "ui.pulse.expand_tip"
+msgstr "Expand World Pulse"
+
+msgid "ui.pulse.feed_empty"
+msgstr "No recent happenings match this filter."
+
+msgid "ui.pulse.feed_row_tip"
+msgstr "Click to pan camera to {place}."
+
+msgid "ui.pulse.feed_title"
+msgstr "Live World Feed"
+
+msgid "ui.pulse.stories_empty"
+msgstr "The continent rests in quiet balance — advance seasons to watch new dramas ignite."
+
+msgid "ui.pulse.stories_title"
+msgstr "Stories to Watch"
+
+msgid "ui.pulse.tab_label"
+msgstr "Pulse"
+
+msgid "ui.pulse.title"
+msgstr "World Pulse"
+
+msgid "ui.pulse.vital_auctions_sub"
+msgstr "{n} auc"
+
+msgid "ui.pulse.vital_climax_badge"
+msgstr "{n} climax"
+
+msgid "ui.pulse.vital_dramas"
+msgstr "Dramas"
+
+msgid "ui.pulse.vital_dramas_tip"
+msgstr "Active emergent dramas ({climax} climax imminent). Click to open the World Happenings lens."
+
+msgid "ui.pulse.vital_living"
+msgstr "Living"
+
+msgid "ui.pulse.vital_living_tip"
+msgstr "Living cultivators across the continent. Click to open the Realm Power lens."
+
+msgid "ui.pulse.vital_trade"
+msgstr "Trade"
+
+msgid "ui.pulse.vital_trade_tip"
+msgstr "Continental trade flow and {n} open auctions. Click to open the Economy & Trade lens."
+
+msgid "ui.pulse.vital_wars"
+msgstr "Wars"
+
+msgid "ui.pulse.vital_wars_tip"
+msgstr "Active sect wars and recent battles. Click to open the War lens."
+
+msgid "ui.common.pager_showing"
+msgstr "Page {page} / {pages} — showing {start}–{end} of {total}"
+
+msgid "ui.god_mode.action.force_rebellion"
+msgstr "Incited Rebellion"
+
+msgid "ui.god_mode.action.force_succession"
+msgstr "Forced Succession"
+
+msgid "ui.god_mode.action.set_relation"
+msgstr "Diplomatic Shift"
+
+msgid "ui.god_mode.action.set_vassal_loyalty"
+msgstr "Vassal Loyalty Decree"
+
+msgid "ui.happenings.arc_stage_summary"
+msgstr "{family} · Stage {stage}/{max}"
+
+msgid "ui.happenings.grand_auction"
+msgstr "Grand Auction"
+
+msgid "ui.happenings.kind_battle"
+msgstr "Sect Clash"
+
+msgid "ui.happenings.kind_breakthrough"
+msgstr "Realm Breakthrough"
+
+msgid "ui.happenings.kind_divine"
+msgstr "Divine Decree"
+
+msgid "ui.happenings.kind_legend_death"
+msgstr "Passing of a Legend"
+
+msgid "ui.happenings.kind_relic"
+msgstr "Relic Uncovered"
+
+msgid "ui.map.lens.btn_economy_trade"
+msgstr "Economy"
+
+msgid "ui.map.lens.btn_realm_power"
+msgstr "Power"
+
+msgid "ui.map.lens.btn_sect_influence"
+msgstr "Sects"
+
+msgid "ui.map.lens.btn_world_happenings"
+msgstr "Dramas"
+
+msgid "ui.map.lens.econ_output"
+msgstr "Output: {lt} Stones"
+
+msgid "ui.map.lens.econ_price_mult"
+msgstr "Market price: x{mult}"
+
+msgid "ui.map.lens.econ_prosperity"
+msgstr "Prosperity: {pct}%"
+
+msgid "ui.map.lens.econ_severed"
+msgstr "Severed"
+
+msgid "ui.map.lens.econ_status_balanced"
+msgstr "Status: Balanced"
+
+msgid "ui.map.lens.econ_status_shortage"
+msgstr "Status: Chronic shortage"
+
+msgid "ui.map.lens.econ_status_surplus"
+msgstr "Status: Trade surplus"
+
+msgid "ui.map.lens.econ_treasury"
+msgstr "Treasury: {lt} Stones"
+
+msgid "ui.map.lens.economy_trade_short"
+msgstr "Economy & Trade"
+
+msgid "ui.map.lens.happenings_heat"
+msgstr "Activity heat: {val}"
+
+msgid "ui.map.lens.legend_apex_power"
+msgstr "HT · Hóa Thần"
+
+msgid "ui.map.lens.legend_battle"
+msgstr "Battle"
+
+msgid "ui.map.lens.legend_breakthrough"
+msgstr "Breakthrough"
+
+msgid "ui.map.lens.legend_climax"
+msgstr "Drama Climax"
+
+msgid "ui.map.lens.legend_contested"
+msgstr "Contested"
+
+msgid "ui.map.lens.legend_divine"
+msgstr "Divine Decree"
+
+msgid "ui.map.lens.legend_great_seat"
+msgstr "Great Seat"
+
+msgid "ui.map.lens.legend_high_power"
+msgstr "NA · Nguyên Anh"
+
+msgid "ui.map.lens.legend_low_power"
+msgstr "Low Density"
+
+msgid "ui.map.lens.legend_mid_power"
+msgstr "KD · Kết Đan"
+
+msgid "ui.map.lens.legend_moderate"
+msgstr "Moderate"
+
+msgid "ui.map.lens.legend_rival"
+msgstr "Rival"
+
+msgid "ui.map.lens.legend_shortage"
+msgstr "Shortage"
+
+msgid "ui.map.lens.legend_struggling"
+msgstr "Struggling"
+
+msgid "ui.map.lens.legend_terrain_seats"
+msgstr "Seats & Cities"
+
+msgid "ui.map.lens.legend_terrain_wilds"
+msgstr "Wilds & Realms"
+
+msgid "ui.map.lens.legend_thriving"
+msgstr "Thriving"
+
+msgid "ui.map.lens.legend_trade_flow"
+msgstr "Trade Flow"
+
+msgid "ui.map.lens.legend_vassal"
+msgstr "Vassal"
+
+msgid "ui.map.lens.legend_war_front"
+msgstr "War Front"
+
+msgid "ui.map.lens.power_counts"
+msgstr "HT: {ht} · NA: {na} · KD: {kd}"
+
+msgid "ui.map.lens.power_master_line"
+msgstr "Master: {name} ({realm})"
+
+msgid "ui.map.lens.power_total"
+msgstr "Living cultivators: {n} (Power {idx})"
+
+msgid "ui.map.lens.realm_power_short"
+msgstr "Realm Power"
+
+msgid "ui.map.lens.sect_influence_short"
+msgstr "Sect Influence"
+
+msgid "ui.map.lens.sect_rank_members"
+msgstr "Rank #{rank} · {n} disciples"
+
+msgid "ui.map.lens.sect_vassal"
+msgstr "Vassal domain"
+
+msgid "ui.map.lens.terrain_short"
+msgstr "Terrain"
+
+msgid "ui.map.lens.unexplored_fog"
+msgstr "Unexplored territory"
+
+msgid "ui.map.lens.war_battle_badge"
+msgstr "CLASH"
+
+msgid "ui.map.lens.war_casualties"
+msgstr "{n} fallen"
+
+msgid "ui.map.lens.war_contested"
+msgstr "Contested war front"
+
+msgid "ui.map.lens.world_happenings_short"
+msgstr "World Happenings"
+
+msgid "ui.map.mode_tip.economy_trade"
+msgstr "Economy & Trade lens: shows province prosperity, market hubs, and live or war-severed trade flows."
+
+msgid "ui.map.mode_tip.realm_power"
+msgstr "Realm Power lens: highlights high-realm cultivator concentrations (Hóa Thần / Nguyên Anh / Kết Đan)."
+
+msgid "ui.map.mode_tip.sect_influence"
+msgstr "Sect Influence lens: displays sovereign sect domains, great seats, and diplomatic alliances or rivalries."
+
+msgid "ui.map.mode_tip.world_happenings"
+msgstr "World Happenings lens: reveals active emergent dramas, battles, breakthroughs, relics, and divine decrees."
+
+msgid "ui.observer.in_transit_to"
+msgstr "En route to {place}"
+
+msgid "ui.observer.spotlight_less_tip"
+msgstr "Show compact 2-card spotlight peek"
+
+msgid "ui.observer.spotlight_more_tip"
+msgstr "Show {n} more spotlights"
+
+msgid "ui.pulse.filter_all"
+msgstr "All"
+
+msgid "ui.pulse.filter_cast"
+msgstr "Cast"
+
+msgid "ui.pulse.filter_divine"
+msgstr "Divine"
+
+msgid "ui.pulse.filter_dramas"
+msgstr "Dramas"
+
+msgid "ui.pulse.filter_economy"
+msgstr "Economy"
+
+msgid "ui.pulse.filter_wars"
+msgstr "Wars"
+
+msgid "ui.pulse.tab_label_short"
+msgstr "Pulse"
+
+msgid "ui.spotlight.hook_apex_cultivation"
+msgstr "Secluded Cultivation"
+
+msgid "ui.spotlight.hook_sect_leader"
+msgstr "Leading {sect}"
+
+msgid "ui.spotlight.hook_wandering_dao"
+msgstr "Seeking the Dao"
+
+msgid "ui.spotlight.traveling_to"
+msgstr "Traveling to {place}"

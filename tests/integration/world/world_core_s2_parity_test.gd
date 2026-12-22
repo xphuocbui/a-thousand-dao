@@ -842,7 +842,7 @@ func test_10_cycle9_thermostats_and_rating_refresh_fast_parity() -> void:
 
 func test_cycle10_save_pruning_and_cast_sect_ledger() -> void:
 	const _Pruning := preload("res://src/gameplay/world/world_ticker_pruning.gd")
-	# 1. Cross-sect transfer logs sect_defect (old) + sect_join (new), and demotion logs sect_defect (demoted:...).
+	# 1. Cross-sect transfer logs sect_defect (old) + sect_join (new), and demotion logs sect_elder (demoted:...).
 	var db := WorldDB.new()
 	db.set_sim_clock(1250, 1)
 	var rec := {
@@ -877,9 +877,9 @@ func test_cycle10_save_pruning_and_cast_sect_ledger() -> void:
 	var ll2: Array = db.peek_record("people", "p_cast_1").get("life_ledger", []) as Array
 	var saw_demoted := false
 	for e in ll2:
-		if e is Dictionary and str(e.get("kind", "")) == "sect_defect" and str(e.get("detail", "")).begins_with("demoted:"):
+		if e is Dictionary and str(e.get("kind", "")) == "sect_elder" and str(e.get("detail", "")).begins_with("demoted:"):
 			saw_demoted = true
-	assert_true(saw_demoted, "rank demotion records sect_defect with demoted: detail")
+	assert_true(saw_demoted, "rank demotion records sect_elder with demoted: detail")
 
 	# 2. Dead cast referenced in w_world_ledgers still gets slimmed (keeping life_ledger & header, capping memories at 8).
 	var db_gd := WorldDB.new()

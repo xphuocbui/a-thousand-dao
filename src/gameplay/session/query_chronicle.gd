@@ -1744,6 +1744,10 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 			"filter": filter_raw,
 			"sort": sort_norm,
 			"locale": locale,
+			"min_year": 1200,
+			"max_year": 1200,
+			"year_histogram": [],
+			"era_chapters": [],
 		}
 
 	if s == null or s.get("db") == null:
@@ -1760,6 +1764,10 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 			"filter": filter_raw,
 			"sort": sort_norm,
 			"locale": locale,
+			"min_year": 1200,
+			"max_year": 1200,
+			"year_histogram": [],
+			"era_chapters": [],
 		}
 
 	var db: WorldDB = s.get("db") as WorldDB
@@ -1777,12 +1785,17 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 			"filter": filter_raw,
 			"sort": sort_norm,
 			"locale": locale,
+			"min_year": 1200,
+			"max_year": 1200,
+			"year_histogram": [],
+			"era_chapters": [],
 		}
 
 	var mode: String = _session_mode(s)
 	var omniscient: bool = _is_observer_or_detached(s)
 	var rev: int = _state_revision(s)
 	var fog_sig: String = _fog_freshness_sig(s, db, omniscient)
+	var fresh_sig: String = _db_freshness_sig(db, "") + "|" + fog_sig
 	var cache_key: String = _build_cache_key(
 		rev,
 		mode,
@@ -1794,7 +1807,7 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 		page,
 		page_size,
 		locale,
-		_db_freshness_sig(db, "") + "|" + fog_sig
+		fresh_sig
 	)
 	var cached: Variant = _cache_get(s, cache_key)
 	if cached is Dictionary:
@@ -1803,26 +1816,33 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 	var gd: GameData = s.get("gd") as GameData
 	var is_en: bool = locale.begins_with("en")
 	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
+	var base_bundle: Dictionary = _memoized_ledger_base(
+		s, db, gd, led, tab_norm, is_en, locale, omniscient, rev, fresh_sig, opts
+	)
+	var base_rows: Array = base_bundle["rows"] as Array
 	var rows: Array = []
 
 	match tab_norm:
 		"eras":
-			rows = _build_eras_rows(s, db, gd, led, norm_query, filter_raw, exact_event_id, sort_norm, is_en, locale, omniscient, opts)
+			rows = _filter_sort_eras_rows(
+				s, db, base_rows, norm_query, filter_raw, exact_event_id, sort_norm, is_en, omniscient, opts, locale
+			)
 		"wars":
-			rows = _build_wars_rows(db, led, norm_query, filter_raw, exact_event_id, sort_norm)
+			rows = _filter_sort_wars_rows(base_rows, norm_query, filter_raw, exact_event_id, sort_norm)
 		"dynasties":
-			rows = _build_dynasties_rows(db, led, norm_query, filter_raw, sort_norm)
+			rows = _filter_sort_dynasties_rows(base_rows, norm_query, filter_raw, sort_norm)
 		"artifacts":
-			rows = _build_artifacts_rows(s, db, led, norm_query, filter_raw, exact_event_id, sort_norm, omniscient, opts, locale)
+			rows = _filter_sort_artifacts_rows(base_rows, norm_query, filter_raw, exact_event_id, sort_norm)
 
 	var total: int = rows.size()
 	var total_pages: int = int(ceili(float(total) / float(page_size))) if total > 0 else 0
 	var start_idx: int = (page - 1) * page_size
-	var page_items: Array = (
-		rows.slice(start_idx, mini(total, start_idx + page_size))
-		if start_idx < total
-		else []
-	)
+	var end_idx: int = mini(total, start_idx + page_size)
+	var page_items: Array = []
+	if start_idx < total:
+		for i in range(start_idx, end_idx):
+			var item_v: Variant = rows[i]
+			page_items.append((item_v as Dictionary).duplicate(true) if item_v is Dictionary else item_v)
 	var has_more: bool = (start_idx + page_items.size()) < total
 
 	var out := {
@@ -1838,6 +1858,10 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 		"filter": filter_raw.duplicate(true) if filter_raw is Dictionary else filter_raw,
 		"sort": sort_norm,
 		"locale": locale,
+		"min_year": int(base_bundle.get("min_year", 1200)),
+		"max_year": int(base_bundle.get("max_year", 1200)),
+		"year_histogram": (base_bundle.get("year_histogram", []) as Array).duplicate(true),
+		"era_chapters": (base_bundle.get("era_chapters", []) as Array).duplicate(true),
 	}
 
 	_cache_put(s, cache_key, out)
@@ -2321,15 +2345,34 @@ static func _divine_op_display_label(op_s: String, is_en: bool, provider: Object
 	return "Divine Decree" if is_en else "Thiên Đạo Sắc Lệnh"
 
 
+static func _normalize_divine_params(params: Dictionary, is_en: bool, provider: Object) -> Dictionary:
+	if not params.has("action") and not params.has("action_id"):
+		return params
+	var out: Dictionary = params.duplicate(true)
+	var raw_act: String = str(out.get("action_id", out.get("action", ""))).strip_edges().to_lower()
+	const ACTION_LABELS := {
+		"set_relation": {"en": "Diplomatic Shift", "vi": "Đổi Quan Hệ"},
+		"force_succession": {"en": "Forced Succession", "vi": "Thay Đổi Chưởng Môn"},
+		"force_rebellion": {"en": "Incited Rebellion", "vi": "Khơi Mào Phản Loạn"},
+		"set_vassal_loyalty": {"en": "Vassal Loyalty Decree", "vi": "Điều Chỉnh Trung Thành"},
+	}
+	if ACTION_LABELS.has(raw_act):
+		var akey: String = str(out.get("action_key", "ui.god_mode.action." + raw_act)).strip_edges()
+		var hit: String = _loc_try(provider, akey, {})
+		out["action"] = hit if hit != "" else str((ACTION_LABELS[raw_act] as Dictionary).get("en" if is_en else "vi", raw_act))
+	return out
+
+
 static func _divine_breadcrumb_text(db: WorldDB, iv: Dictionary, cause_ref: String, is_en: bool) -> String:
 	var provider: Object = _l10n_provider_ro()
 	var op_s: String = str(iv.get("op", "")).strip_edges()
 	var skey: String = str(iv.get("summary_key", "")).strip_edges()
-	var sparams: Dictionary = (
+	var sparams_raw: Dictionary = (
 		(iv.get("summary_params") as Dictionary)
 		if iv.get("summary_params") is Dictionary
 		else {}
 	)
+	var sparams: Dictionary = _normalize_divine_params(sparams_raw, is_en, provider)
 	var localized: String = _loc_try(provider, skey, sparams, is_en)
 	if localized != "":
 		return localized
@@ -2383,12 +2426,29 @@ static func _resolve_cause_breadcrumb(db: WorldDB, cause_ref: String, is_en: boo
 		var t_en: String = str(evd.get("text_en", ""))
 		if is_en and t_en == "":
 			var tk: String = str(evd.get("text_key", evd.get("text_id", ev.get("text_key", "")))).strip_edges()
-			var tp: Dictionary = (
+			var tp_raw: Dictionary = (
 				(evd.get("text_params") as Dictionary)
 				if evd.get("text_params") is Dictionary
 				else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
 			)
-			var loc_ev: String = _loc_try(_l10n_provider_ro(), tk, tp, is_en)
+			var prov_cb: Object = _l10n_provider_ro()
+			var tp: Dictionary = _normalize_divine_params(tp_raw, is_en, prov_cb).duplicate(true)
+			if not tp.has("war_ordinal") or str(tp.get("war_ordinal", "")).strip_edges() == "":
+				var wo_v: Variant = evd.get("war_ordinal", ev.get("war_ordinal", evd.get("war_num", 0)))
+				var wo_i: int = int(wo_v) if str(wo_v).strip_edges().is_valid_int() else 0
+				if wo_i <= 0 and (tk.to_lower().contains("war") or str(ev.get("type", "")).to_lower().contains("war")):
+					wo_i = 1
+				if wo_i > 0:
+					tp["war_ordinal"] = wo_i
+			if (not tp.has("goal") or str(tp.get("goal", "")).strip_edges() == "") and evd.has("goal"):
+				var raw_g: Variant = evd.get("goal", null)
+				if raw_g is Dictionary:
+					var gn: String = str((raw_g as Dictionary).get("name", "")).strip_edges()
+					if gn != "":
+						tp["goal"] = gn
+				elif raw_g != null and str(raw_g).strip_edges() != "":
+					tp["goal"] = str(raw_g).strip_edges()
+			var loc_ev: String = _loc_try(prov_cb, tk, tp, is_en)
 			if loc_ev != "":
 				t_en = loc_ev
 		var bc_text: String = t_en if (is_en and t_en != "") else t_vi
@@ -5498,15 +5558,162 @@ static func _make_live_era_row(
 	}
 
 
-static func _build_eras_rows(
+static func _ledger_base_cache_dict(s: Object) -> Dictionary:
+	if s == null:
+		return {}
+	if s.has_method(&"cache_get") and s.has_method(&"cache_put"):
+		var existing: Variant = s.call(&"cache_get", "_ledger_raw_cache", null)
+		if existing is Dictionary:
+			return existing as Dictionary
+		var fresh: Dictionary = {}
+		s.call(&"cache_put", "_ledger_raw_cache", fresh)
+		return fresh
+	var rc_v: Variant = s.get("_read_cache")
+	if rc_v is Dictionary:
+		var rc: Dictionary = rc_v as Dictionary
+		var existing2: Variant = rc.get("_ledger_raw_cache", null)
+		if existing2 is Dictionary:
+			return existing2 as Dictionary
+		var fresh2: Dictionary = {}
+		rc["_ledger_raw_cache"] = fresh2
+		return fresh2
+	return {}
+
+
+static func _compute_ledger_metadata(s: Object, tab_norm: String, rows: Array) -> Dictionary:
+	var cur_yr: int = 1200
+	if s != null:
+		if s.has_method(&"season_index"):
+			cur_yr = maxi(1200, int(int(s.call(&"season_index")) / 4))
+		elif s.get("year") != null:
+			cur_yr = maxi(1200, int(s.get("year")))
+	var min_yr: int = 1200
+	var max_yr: int = cur_yr
+	var has_any_yr: bool = false
+	var counts_by_century: Dictionary = {}
+	var chapters: Array = []
+	var seen_chapter_ids: Dictionary = {}
+
+	for raw_r in rows:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var y: int = -1
+		var ey: int = -1
+		match tab_norm:
+			"eras":
+				y = int(r.get("start_year", r.get("year", 0)))
+				ey = int(r.get("end_year", y))
+				var k: String = str(r.get("kind", "")).to_lower()
+				if k == "boundary" or k == "living_era" or k == "scripted_era":
+					var sp_id: String = str(r.get("era_id", r.get("source_id", "")))
+					if sp_id == "" or not seen_chapter_ids.has(sp_id):
+						if sp_id != "":
+							seen_chapter_ids[sp_id] = true
+						chapters.append({
+							"era_id": sp_id,
+							"title": str(r.get("title", r.get("name", ""))),
+							"start_year": y,
+							"end_year": maxi(y, ey),
+						})
+			"wars":
+				y = int(r.get("start_year", 0))
+				ey = int(r.get("end_year", -1))
+				if ey < 0:
+					ey = y
+			"dynasties":
+				y = int(r.get("founded_year", 0))
+				ey = int(r.get("fell_year", -1))
+				if ey < 0:
+					ey = cur_yr
+			"artifacts":
+				var evs: Array = Array(r.get("events", []))
+				if not evs.is_empty() and evs[0] is Dictionary:
+					y = int((evs[0] as Dictionary).get("year", 0))
+					ey = int((evs[evs.size() - 1] as Dictionary).get("year", y))
+		if y >= 0:
+			if not has_any_yr:
+				min_yr = mini(min_yr, y)
+				has_any_yr = true
+			else:
+				min_yr = mini(min_yr, y)
+			max_yr = maxi(max_yr, maxi(y, ey))
+			var c_start: int = int(floorf(float(y) / 100.0)) * 100
+			counts_by_century[c_start] = int(counts_by_century.get(c_start, 0)) + 1
+
+	if tab_norm == "eras":
+		min_yr = mini(min_yr, 0)
+	var start_c: int = int(floorf(float(min_yr) / 100.0)) * 100
+	var end_c: int = int(floorf(float(max_yr) / 100.0)) * 100
+	var histogram: Array = []
+	var c_yr: int = start_c
+	while c_yr <= end_c:
+		histogram.append({
+			"start_year": c_yr,
+			"end_year": c_yr + 99,
+			"count": int(counts_by_century.get(c_yr, 0)),
+		})
+		c_yr += 100
+	return {
+		"min_year": min_yr,
+		"max_year": max_yr,
+		"year_histogram": histogram,
+		"era_chapters": chapters,
+	}
+
+
+static func _memoized_ledger_base(
 	s: Object,
 	db: WorldDB,
 	gd: GameData,
 	led: Dictionary,
-	norm_query: String,
-	filter_raw: Variant,
-	exact_event_id: String,
-	sort_norm: String,
+	tab_norm: String,
+	is_en: bool,
+	locale: String,
+	omniscient: bool,
+	rev: int,
+	fresh_sig: String,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var store: Dictionary = _ledger_base_cache_dict(s)
+	var base_key: String = "%d|%s|%s|%s|%s" % [
+		rev, tab_norm, locale, "obs" if omniscient else _player_id(s), fresh_sig
+	]
+	var hit: Variant = store.get(base_key, null)
+	if hit is Dictionary:
+		return hit as Dictionary
+
+	var raw_rows: Array = []
+	match tab_norm:
+		"eras":
+			raw_rows = _build_eras_raw_rows(s, db, gd, led, is_en, locale, omniscient, opts)
+		"wars":
+			raw_rows = _build_wars_raw_rows(db, led)
+		"dynasties":
+			raw_rows = _build_dynasties_raw_rows(db, led)
+		"artifacts":
+			raw_rows = _build_artifacts_raw_rows(s, db, led, omniscient, opts, locale)
+
+	var meta: Dictionary = _compute_ledger_metadata(s, tab_norm, raw_rows)
+	var bundle := {
+		"rows": raw_rows,
+		"min_year": int(meta["min_year"]),
+		"max_year": int(meta["max_year"]),
+		"year_histogram": meta["year_histogram"],
+		"era_chapters": meta["era_chapters"],
+	}
+	if s != null:
+		while not store.has(base_key) and store.size() >= 16:
+			store.erase(store.keys()[0])
+		store[base_key] = bundle
+	return bundle
+
+
+static func _build_eras_raw_rows(
+	s: Object,
+	db: WorldDB,
+	gd: GameData,
+	led: Dictionary,
 	is_en: bool,
 	locale: String,
 	omniscient: bool,
@@ -5673,15 +5880,37 @@ static func _build_eras_rows(
 				"resolved_places": [],
 			})
 
-	# 4. Fog-of-war gating (Mortal Play hides secret: true chronicles unless player is involved),
-	#    exact event_id/cause_ref matching (never substring), filter & search.
+	# Fog-of-war gating once for this mode/player so metadata & filters never leak secret rows.
+	if omniscient:
+		return rows
+	var player_id: String = _player_id(s)
+	var visible_rows: Array = []
+	for row_v in rows:
+		var r: Dictionary = row_v as Dictionary
+		if bool(r.get("secret", false)):
+			if player_id == "" or not Array(r.get("people", [])).has(player_id):
+				continue
+		visible_rows.append(r)
+	return visible_rows
+
+
+static func _filter_sort_eras_rows(
+	s: Object,
+	db: WorldDB,
+	rows: Array,
+	norm_query: String,
+	filter_raw: Variant,
+	exact_event_id: String,
+	sort_norm: String,
+	is_en: bool,
+	omniscient: bool,
+	opts: Dictionary = {},
+	locale: String = ""
+) -> Array:
 	var player_id: String = _player_id(s)
 	var filtered: Array = []
 	for row_v in rows:
 		var r: Dictionary = row_v as Dictionary
-		if not omniscient and bool(r.get("secret", false)):
-			if player_id == "" or not Array(r.get("people", [])).has(player_id):
-				continue
 		if exact_event_id != "" and not _matches_exact_era_event_id(r, exact_event_id):
 			continue
 		if not _matches_era_filter(r, filter_raw):
@@ -5732,9 +5961,7 @@ static func _build_eras_rows(
 	return filtered
 
 
-static func _build_wars_rows(
-	db: WorldDB, led: Dictionary, norm_query: String, filter_raw: Variant, exact_event_id: String, sort_norm: String
-) -> Array:
+static func _build_wars_raw_rows(db: WorldDB, led: Dictionary) -> Array:
 	var rows: Array = []
 	var seen_war_ids: Dictionary = {}
 	for raw_w in Array(led.get("wars", [])):
@@ -5785,7 +6012,12 @@ static func _build_wars_rows(
 		}
 		_enrich_war_display(db, w_copy)
 		rows.append(w_copy)
+	return rows
 
+
+static func _filter_sort_wars_rows(
+	rows: Array, norm_query: String, filter_raw: Variant, exact_event_id: String, sort_norm: String
+) -> Array:
 	var filtered: Array = []
 	for row_v in rows:
 		var w: Dictionary = row_v as Dictionary
@@ -5826,9 +6058,7 @@ static func _build_wars_rows(
 	return filtered
 
 
-static func _build_dynasties_rows(
-	db: WorldDB, led: Dictionary, norm_query: String, filter_raw: Variant, sort_norm: String
-) -> Array:
+static func _build_dynasties_raw_rows(db: WorldDB, led: Dictionary) -> Array:
 	var rows: Array = []
 	var dyn_v: Variant = led.get("dynasties", null)
 	if not (dyn_v is Dictionary):
@@ -5886,7 +6116,7 @@ static func _build_dynasties_rows(
 		if cur_leader_name == "" and cur_leader_id != "":
 			var clrec: Dictionary = db.peek_record("people", cur_leader_id)
 			cur_leader_name = str(clrec.get("name", cur_leader_id)) if not clrec.is_empty() else cur_leader_id
-		var item := {
+		rows.append({
 			"sect_id": sid,
 			"sect_name": sect_name,
 			"sect_status": sect_status,
@@ -5897,7 +6127,16 @@ static func _build_dynasties_rows(
 			"has_lost_lineage": has_lost_lineage,
 			"tenure_count": tenures.size(),
 			"tenures": tenures,
-		}
+		})
+	return rows
+
+
+static func _filter_sort_dynasties_rows(
+	base_rows: Array, norm_query: String, filter_raw: Variant, sort_norm: String
+) -> Array:
+	var rows: Array = []
+	for item_v in base_rows:
+		var item: Dictionary = item_v as Dictionary
 		if not _matches_dynasty_filter(item, filter_raw):
 			continue
 		if norm_query != "" and not _matches_dynasty_query(item, norm_query):
@@ -5921,24 +6160,26 @@ static func _build_dynasties_rows(
 			return str(a.get("sect_id", "")) < str(b.get("sect_id", ""))
 		)
 	else:
+		var fold_by_id: Dictionary = {}
+		for r in rows:
+			var sid: String = str((r as Dictionary).get("sect_id", ""))
+			fold_by_id[sid] = TextNorm.fold(str((r as Dictionary).get("sect_name", "")))
 		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var na: String = TextNorm.fold(str(a.get("sect_name", "")))
-			var nb: String = TextNorm.fold(str(b.get("sect_name", "")))
+			var sa_id: String = str(a.get("sect_id", ""))
+			var sb_id: String = str(b.get("sect_id", ""))
+			var na: String = str(fold_by_id.get(sa_id, ""))
+			var nb: String = str(fold_by_id.get(sb_id, ""))
 			if na != nb:
 				return na < nb
-			return str(a.get("sect_id", "")) < str(b.get("sect_id", ""))
+			return sa_id < sb_id
 		)
 	return rows
 
 
-static func _build_artifacts_rows(
+static func _build_artifacts_raw_rows(
 	s: Object,
 	db: WorldDB,
 	led: Dictionary,
-	norm_query: String,
-	filter_raw: Variant,
-	exact_event_id: String,
-	sort_norm: String,
 	omniscient: bool,
 	opts: Dictionary = {},
 	locale: String = ""
@@ -6053,7 +6294,7 @@ static func _build_artifacts_rows(
 		var is_en_art: bool = eff_locale.begins_with("en")
 		if is_en_art and cur_place_name != "" and not location_masked:
 			cur_place_name = ProseComposer.localize_dynamic_place_name(cur_place_name, true)
-		var item := {
+		rows.append({
 			"item_id": iid,
 			"named_key": named_k,
 			"name": loc_art_name if loc_art_name != "" else raw_art_name,
@@ -6069,10 +6310,23 @@ static func _build_artifacts_rows(
 			"event_count": events.size(),
 			"last_seq": last_seq,
 			"events": events,
-		}
+		})
+	return rows
+
+
+static func _filter_sort_artifacts_rows(
+	base_rows: Array,
+	norm_query: String,
+	filter_raw: Variant,
+	exact_event_id: String,
+	sort_norm: String
+) -> Array:
+	var rows: Array = []
+	for item_v in base_rows:
+		var item: Dictionary = item_v as Dictionary
 		if exact_event_id != "":
 			var matched_eid: bool = false
-			for ev_c in events:
+			for ev_c in Array(item.get("events", [])):
 				if ev_c is Dictionary:
 					var ed_c: Dictionary = ev_c as Dictionary
 					if (
@@ -6107,12 +6361,18 @@ static func _build_artifacts_rows(
 			return str(a.get("item_id", "")) < str(b.get("item_id", ""))
 		)
 	else:
+		var fold_by_id: Dictionary = {}
+		for r in rows:
+			var aid: String = str((r as Dictionary).get("item_id", ""))
+			fold_by_id[aid] = TextNorm.fold(str((r as Dictionary).get("name", "")))
 		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var na: String = TextNorm.fold(str(a.get("name", "")))
-			var nb: String = TextNorm.fold(str(b.get("name", "")))
+			var id_a: String = str(a.get("item_id", ""))
+			var id_b: String = str(b.get("item_id", ""))
+			var na: String = str(fold_by_id.get(id_a, ""))
+			var nb: String = str(fold_by_id.get(id_b, ""))
 			if na != nb:
 				return na < nb
-			return str(a.get("item_id", "")) < str(b.get("item_id", ""))
+			return id_a < id_b
 		)
 	return rows
 

@@ -3355,10 +3355,24 @@ func _play_enter_motion() -> void:
 	_record_motion("screen_enter", MOTION_ENTER_SEC, dur)
 	if dur <= 0.0 or not is_inside_tree():
 		_workbench_root.modulate.a = 1.0
+		_workbench_root.offset_transform_enabled = false
+		_workbench_root.offset_transform_position = Vector2.ZERO
 		return
+	# Shared ease-out with a container-safe rise, like every other entrance (motion review F5/F6; was linear).
 	_workbench_root.modulate.a = 0.0
+	_workbench_root.offset_transform_enabled = true
+	_workbench_root.offset_transform_position = Vector2(0.0, UiMotion.SETTLE_PX)
 	var tw := create_tween()
-	tw.tween_property(_workbench_root, "modulate:a", 1.0, dur)
+	tw.set_parallel(true)
+	tw.tween_property(_workbench_root, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
+	tw.tween_property(_workbench_root, "offset_transform_position", Vector2.ZERO, dur).set_custom_interpolator(
+		UiMotion.ease_out
+	)
+	tw.chain().tween_callback(
+		func():
+			if is_instance_valid(_workbench_root):
+				_workbench_root.offset_transform_enabled = false
+	)
 	_active_tweens.append(tw)
 
 

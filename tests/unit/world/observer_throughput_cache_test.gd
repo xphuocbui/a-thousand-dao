@@ -151,9 +151,10 @@ func test_fighter_compiler_cache_invalidates_on_realm_build_equipment_and_epheme
 	assert_true(p_eq_swap != null and not is_same(p_item_mut, p_eq_swap), "equipment swap invalidates profile")
 	assert_eq(int(rs.cache_stats()["cache_invalidations"]), 4, "4 invalidations after equipment swap")
 
-	# 5. Ephemeral combat input mutation (e.g., sealing_exhaustion_seasons) invalidates profile while build_sig holds.
-	rec["sealing_exhaustion_seasons"] = 2
-	assert_eq(rs.build_sig(rec), sig_eq_swap, "ephemeral exhaustion does not alter build_sig")
+	# 5. Ephemeral combat input mutation (e.g., dan_doc) invalidates profile while build_sig holds
+	#    (sealing_exhaustion_seasons is intentionally excluded as it only affects cultivation_speed_pct).
+	rec["dan_doc"] = 15.0
+	assert_eq(rs.build_sig(rec), sig_eq_swap, "ephemeral dan_doc does not alter build_sig")
 	var p_eph: RefCounted = rs.compile_profile_cached(rec)
 	assert_true(p_eph != null and not is_same(p_eq_swap, p_eph), "ephemeral mutation invalidates compiled profile")
 	assert_eq(int(rs.cache_stats()["cache_invalidations"]), 5, "5 invalidations after ephemeral mutation")

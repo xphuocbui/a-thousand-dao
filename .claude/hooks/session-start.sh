@@ -288,91 +288,196 @@ fi
 # would silently suppress the recovery checkpoint -- the one piece of output
 # whose absence the user cannot notice. Show the state unless we positively
 # determined the flag is off.
-STATE_FILE="production/session-state/active.md"
+STATE_FILE="${SESSION_STATE_FILE:-production/session-state/active.md}"
+STATE_FROM_MAIN=0
+if [ ! -f "$STATE_FILE" ] && [ -z "${SESSION_STATE_FILE:-}" ]; then
+    _GIT_COMMON_DIR=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+    if [ -z "$_GIT_COMMON_DIR" ]; then
+        _GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null)
+    fi
+    _GIT_LOCAL_DIR=$(git rev-parse --git-dir 2>/dev/null)
+    if [ -n "$_GIT_COMMON_DIR" ] && [ -d "$_GIT_COMMON_DIR" ] && [ -n "$_GIT_LOCAL_DIR" ] && [ -d "$_GIT_LOCAL_DIR" ]; then
+        _COMMON_ABS=$(cd "$_GIT_COMMON_DIR" 2>/dev/null && pwd)
+        _LOCAL_ABS=$(cd "$_GIT_LOCAL_DIR" 2>/dev/null && pwd)
+        if [ -n "$_COMMON_ABS" ] && [ "$_COMMON_ABS" != "$_LOCAL_ABS" ] && [ "$(basename "$_COMMON_ABS")" = ".git" ]; then
+            _MAIN_ROOT=$(dirname "$_COMMON_ABS")
+            _MAIN_STATE="${_MAIN_ROOT}/production/session-state/active.md"
+            if [ -f "$_MAIN_STATE" ]; then
+                STATE_FILE="$_MAIN_STATE"
+                STATE_FROM_MAIN=1
+            fi
+        fi
+    fi
+fi
 if [ -f .claude/hooks/yaml-helper.sh ] && ! command -v session_state_enabled >/dev/null 2>&1; then
     . .claude/hooks/yaml-helper.sh
 fi
 if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 || session_state_enabled; }; then
     echo ""
     echo "=== ACTIVE SESSION STATE DETECTED ==="
-    echo "A previous session left state at: $STATE_FILE"
-    echo "Read this file to recover context and continue where you left off."
+    if [ "$STATE_FROM_MAIN" = "1" ]; then
+        echo "A previous session left state at: $STATE_FILE (read-only from main checkout)"
+        echo "Read the end of this file read-only to recover the latest context (do NOT write to the main checkout's active.md from a worktree)."
+    else
+        echo "A previous session left state at: $STATE_FILE"
+        echo "Read the end of this file to recover the latest context and continue where you left off."
+    fi
     echo ""
-    # The CHECKPOINT region, as the schema in
-    # .claude/docs/templates/session-state.md defines it.
-    #
-    # Previewing `tail -20` here while pre-compact took `head -100` put two
-    # consumers on opposite ends of one file, so which slice you got
-    # depended on which hook happened to fire. Neither was wrong, because
-    # nothing defined where the recoverable state lived. The schema does now.
-    #
-    # A marker is a line holding only the marker (spaces and a CR around it
-    # allowed), as rotate-session-state.sh matches it. The template's HOW
-    # comment quotes `<!-- /CHECKPOINT -->` inside a sentence, so an unanchored
-    # match took that quote for the closing marker of a file that had lost its
-    # real one, and previewed the narrative as the checkpoint.
+    # Extract the last complete CHECKPOINT block AND compare its newest YYYY-MM-DD
+    # date against entries appended after <!-- /CHECKPOINT -->. Sessions often
+    # append newer dated checkpoints/notes at the end of active.md without
+    # rewriting the top CHECKPOINT block; when newer entries exist at the tail,
+    # preview the tail so recovery never surfaces a stale checkpoint.
+    TOTAL_LINES=$(wc -l < "$STATE_FILE" 2>/dev/null | tr -d ' ')
     CP_OPEN_RE='^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$'
     CP_CLOSE_RE='^[[:space:]]*<!-- /CHECKPOINT -->[[:space:]]*$'
-    CHECKPOINT=$(sed -n '/^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$/,/^[[:space:]]*<!-- \/CHECKPOINT -->[[:space:]]*$/p' "$STATE_FILE" 2>/dev/null \
-                 | grep -v -e "$CP_OPEN_RE" -e "$CP_CLOSE_RE")
-    TOTAL_LINES=$(wc -l < "$STATE_FILE" 2>/dev/null | tr -d ' ')
-    # A sed range whose END address never matches runs to EOF. So a file with an
-    # opening marker and NO closing one produced a non-empty capture of the whole
-    # remaining file and took the healthy branch below -- silently previewing
-    # narrative under a "Checkpoint:" heading, with no warning and no template
-    # named. Emptiness cannot distinguish "no block" from
-    # "unterminated block"; only the markers can, so test them directly.
-    # rotate-session-state.sh already checks the CLOSING marker and refuses.
-    # Two consumers of one region must agree on what malformed means.
-    # `<!-- CHECKPOINT -->` cannot match `<!-- /CHECKPOINT -->` -- the slash sits
-    # where the space would be -- so these two counts are independent.
-    CP_OPEN=$(grep -c "$CP_OPEN_RE" "$STATE_FILE" 2>/dev/null | tr -d ' ')
-    CP_CLOSE=$(grep -c "$CP_CLOSE_RE" "$STATE_FILE" 2>/dev/null | tr -d ' ')
-    if [ "${CP_OPEN:-0}" -gt 0 ] && [ "${CP_CLOSE:-0}" -eq 0 ]; then
-        echo "  [!] CHECKPOINT block is not terminated — no <!-- /CHECKPOINT --> marker."
-        echo "      Not previewing it: without the closing marker the checkpoint"
-        echo "      cannot be told from the narrative, and everything to the end"
-        echo "      of the file would be shown as if it were recoverable state."
-        echo "      Re-create from .claude/docs/templates/session-state.md."
-        echo "  ... ($TOTAL_LINES total lines — read the full file to continue)"
-    elif [ -n "$CHECKPOINT" ]; then
+    CP_OPEN=$(tr -d '\r' < "$STATE_FILE" 2>/dev/null | grep -c "$CP_OPEN_RE" | tr -d ' ')
+    CP_CLOSE=$(tr -d '\r' < "$STATE_FILE" 2>/dev/null | grep -c "$CP_CLOSE_RE" | tr -d ' ')
+
+    _warn_branch_mismatch() {
         # active.md is gitignored, so it stays put when you switch branches and
-        # a checkpoint written on one branch was shown as current on another.
-        # Its Branch value is the first backquoted word, or else the first word.
-        # Silent when there is no value, it is the template's [branch], or HEAD
-        # is detached ("HEAD") or not a repository (empty), so nothing compares.
-        CP_BRANCH=$(printf '%s\n' "$CHECKPOINT" | sed -n -E 's/^\*\*Branch(:\*\*|\*\*:)[[:space:]]*//p' \
-                    | head -1 | tr -d '\r' | sed -E 's/^`([^`]*)`.*/\1/; s/[[:space:]].*//')
+        # a checkpoint written on one branch can be shown as current on another.
+        CP_BRANCH=$(printf '%s\n' "$1" \
+                    | sed -n -E 's/^[[:space:]]*([-*][[:space:]]+)?\*\*Branch(:\*\*|\*\*:)[[:space:]]*//p' \
+                    | tail -1 | tr -d '\r' | sed -E 's/^`([^`]*)`.*/\1/; s/[[:space:]].*//')
         case "$CP_BRANCH" in
             ''|'['*) ;;
             *) if [ -n "$BRANCH" ] && [ "$BRANCH" != "HEAD" ] && [ "$CP_BRANCH" != "$BRANCH" ]; then
                    echo "[!] This checkpoint is from branch $CP_BRANCH; you are on $BRANCH. Check it still applies before acting on it."
                fi ;;
         esac
-        # Capped at 25 lines / 3,000 characters. Claude Code keeps 10,000
-        # characters of hook output and shows only a 2,000-character preview
-        # past that, so an uncapped checkpoint could cut itself -- and anything
-        # printed after it -- out of what Claude sees.
-        echo "Checkpoint:"
-        printf '%s\n' "$CHECKPOINT" | awk '
-            { n++; c += length($0) + 1 }
-            n > 25 || c > 3000 { cut = 1; exit }
-            { print }
-            END { if (cut) exit 3 }'
-        if [ $? -eq 3 ]; then
-            echo "  ... checkpoint truncated ($(printf '%s\n' "$CHECKPOINT" | wc -l | tr -d ' ') lines) — read $STATE_FILE for the rest"
-        fi
-        echo "  ... ($TOTAL_LINES total lines — read the full file for detail)"
+    }
+
+    _print_tail_preview() {
+        awk -v min_line="${2:-1}" '
+            { sub(/\r$/, ""); lines[NR] = $0 }
+            END {
+                last = NR
+                while (last >= min_line && lines[last] ~ /^[[:space:]]*$/) last--
+                if (last < min_line) exit 0
+                c = 0; n = 0; start = last + 1
+                for (i = last; i >= min_line; i--) {
+                    len = length(lines[i]) + 1
+                    if (n >= 25 || (n > 0 && c + len > 3000)) break
+                    c += len
+                    n++
+                    start = i
+                }
+                while (start < last && lines[start] ~ /^[[:space:]]*$/) start++
+                if (start > last) {
+                    print substr(lines[last], 1, 3000)
+                } else {
+                    for (i = start; i <= last; i++) print lines[i]
+                }
+            }
+        ' "$1" 2>/dev/null
+    }
+
+    if [ "${CP_OPEN:-0}" -ne "${CP_CLOSE:-0}" ]; then
+        echo "  [!] CHECKPOINT block is not terminated (${CP_OPEN:-0} open, ${CP_CLOSE:-0} close markers)."
+        echo "      Showing latest entries from the end of $STATE_FILE instead:"
+        _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
+        _print_tail_preview "$STATE_FILE" 1
+        echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
     else
-        echo "Quick summary (first 20 lines — no CHECKPOINT block in this file):"
-        head -20 "$STATE_FILE" 2>/dev/null
-        echo "  ... ($TOTAL_LINES total lines — read the full file to continue)"
-        echo "  NOTE: re-create from .claude/docs/templates/session-state.md so"
-        echo "        recovery reads a bounded checkpoint instead of a slice."
+        # Single awk pass to inspect the last complete CHECKPOINT block and dates after it.
+        _CP_META=$(awk '
+            function max_date(s,   m, best) {
+                best = ""
+                while (match(s, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) {
+                    m = substr(s, RSTART, RLENGTH)
+                    if (m > best) best = m
+                    s = substr(s, RSTART + RLENGTH)
+                }
+                return best
+            }
+            {
+                sub(/\r$/, "")
+                if ($0 ~ /^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$/) {
+                    in_cp = 1; cur_cp = ""; cur_date = ""; next
+                }
+                if ($0 ~ /^[[:space:]]*<!-- \/CHECKPOINT -->[[:space:]]*$/) {
+                    if (in_cp) {
+                        in_cp = 0; has_cp = 1; cp_close_line = NR
+                        last_cp = cur_cp; cp_max = cur_date
+                        after_max = ""; after_cp_hdr = 0
+                    }
+                    next
+                }
+                d = max_date($0)
+                if (in_cp) {
+                    cur_cp = (cur_cp == "" ? $0 : cur_cp "\n" $0)
+                    if (d != "" && d > cur_date) cur_date = d
+                } else if (has_cp) {
+                    if (d != "" && d > after_max) after_max = d
+                    if (tolower($0) ~ /^##+[[:space:]].*checkpoint/) after_cp_hdr = 1
+                }
+            }
+            END {
+                stale = 0
+                if (has_cp) {
+                    if (after_max != "" && (cp_max == "" || after_max > cp_max)) stale = 1
+                    else if (after_cp_hdr && (after_max == "" || cp_max == "" || after_max >= cp_max)) stale = 1
+                }
+                printf "%d\t%d\t%d\t%d\t%s\t%s\n", has_cp + 0, stale, cp_close_line + 0, in_cp + 0, cp_max, after_max
+            }
+        ' "$STATE_FILE" 2>/dev/null)
+        _HAS_CP=$(printf '%s' "$_CP_META" | cut -f1)
+        _CP_STALE=$(printf '%s' "$_CP_META" | cut -f2)
+        _CP_CLOSE_LINE=$(printf '%s' "$_CP_META" | cut -f3)
+        _CP_UNTERM=$(printf '%s' "$_CP_META" | cut -f4)
+
+        if [ "$_CP_UNTERM" = "1" ]; then
+            echo "  [!] CHECKPOINT block is not terminated — trailing <!-- CHECKPOINT --> without closing marker."
+            echo "      Showing latest entries from the end of $STATE_FILE instead:"
+            _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
+            _print_tail_preview "$STATE_FILE" 1
+            echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
+        else
+            if [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "0" ]; then
+                CHECKPOINT=$(awk '
+                    {
+                        sub(/\r$/, "")
+                        if ($0 ~ /^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$/) { in_cp = 1; cur = ""; next }
+                        if ($0 ~ /^[[:space:]]*<!-- \/CHECKPOINT -->[[:space:]]*$/) { if (in_cp) { in_cp = 0; last = cur } next }
+                        if (in_cp) cur = (cur == "" ? $0 : cur "\n" $0)
+                    }
+                    END { if (last != "") print last }
+                ' "$STATE_FILE" 2>/dev/null)
+            else
+                CHECKPOINT=""
+            fi
+
+            if [ -n "$CHECKPOINT" ]; then
+                _warn_branch_mismatch "$CHECKPOINT"
+                echo "Checkpoint:"
+                printf '%s\n' "$CHECKPOINT" | awk '
+                    { n++; c += length($0) + 1 }
+                    n > 25 || c > 3000 { cut = 1; exit }
+                    { print }
+                    END { if (cut) exit 3 }'
+                if [ $? -eq 3 ]; then
+                    echo "  ... checkpoint truncated ($(printf '%s\n' "$CHECKPOINT" | wc -l | tr -d ' ') lines) — read $STATE_FILE for the rest"
+                fi
+                echo "  ... ($TOTAL_LINES total lines — read the full file for detail)"
+            elif [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "1" ]; then
+                _TAIL_START="$((_CP_CLOSE_LINE + 1))"
+                _TAIL_SLICE=$(awk -v min_line="$_TAIL_START" 'NR >= min_line' "$STATE_FILE" 2>/dev/null)
+                _warn_branch_mismatch "$_TAIL_SLICE"
+                echo "Latest entries (from end of $STATE_FILE; top CHECKPOINT block is older):"
+                _print_tail_preview "$STATE_FILE" "$_TAIL_START"
+                echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE for detail)"
+            else
+                _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
+                echo "Latest entries (from end of $STATE_FILE — no CHECKPOINT block in this file):"
+                _print_tail_preview "$STATE_FILE" 1
+                echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
+            fi
+        fi
     fi
     # Rotation is an OBSERVATION, never an action: helpers in .claude/scripts/
     # emit observations, never verdicts (CLAUDE.md). The user decides.
-    if [ "${TOTAL_LINES:-0}" -gt 200 ] 2>/dev/null; then
+    if [ "$STATE_FROM_MAIN" = "0" ] && [ "${TOTAL_LINES:-0}" -gt 200 ] 2>/dev/null; then
         echo "  Note: $TOTAL_LINES lines. Narrative can be rotated into"
         echo "        production/session-logs/ — bash .claude/scripts/rotate-session-state.sh"
     fi

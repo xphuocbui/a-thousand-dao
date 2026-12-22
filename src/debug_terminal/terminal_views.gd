@@ -189,8 +189,10 @@ static func changes(io: TerminalIO, diff: Array) -> Array:
 	return lines
 
 
-## A horizontal rule with a title.
+## A horizontal rule with a title (plain title in [member TerminalIO.json_mode]).
 static func rule(io: TerminalIO, title: String, ch: String = "─") -> String:
+	if io != null and io.json_mode:
+		return title
 	var head: String = ch.repeat(2) + " " + title + " "
 	return io.paint(head + ch.repeat(maxi(WIDTH - head.length(), 3)), C_DIM if ch == "─" else "")
 
@@ -345,7 +347,11 @@ static func talent_block(gd: GameData, c: Character, sh: StatSheet, io: Terminal
 ## The card shown while a character is being made, before the world exists.
 static func birth_card(gd: GameData, c: Character, io: TerminalIO) -> Array:
 	var sh := StatSheet.build(c, gd, null, null)
-	var lines: Array = ["", rule(io, "%s — %s" % [c.name, gd.origin(c.origin).get("name", "")], "━"), ""]
+	var lines: Array = []
+	if io == null or not io.json_mode:
+		lines.append("")
+	lines.append(rule(io, "%s — %s" % [c.name, gd.origin(c.origin).get("name", "")], "━"))
+	lines.append("")
 	lines.append_array(root_block(gd, c, io))
 	lines.append("")
 	lines.append_array(talent_block(gd, c, sh, io))
@@ -353,7 +359,8 @@ static func birth_card(gd: GameData, c: Character, io: TerminalIO) -> Array:
 	lines.append(
 		" Linh thạch %s · more elements: slower now, much faster later" % io.paint(str(c.linh_thach), C_YELLOW)
 	)
-	lines.append("━".repeat(WIDTH))
+	if io == null or not io.json_mode:
+		lines.append("━".repeat(WIDTH))
 	return lines
 
 

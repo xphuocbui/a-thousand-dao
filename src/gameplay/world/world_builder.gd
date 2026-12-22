@@ -8,6 +8,7 @@ const TRAVEL_FILE := "travel_rules"
 const WORLD_SCHEMA_MIGRATION := 2
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 const _NpcArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
+const _WbCache := preload("res://src/gameplay/world/world_builder_cache.gd")
 
 ## The year play starts (world_history.json start_year, Core Rule 11).
 var current_year: int = 0
@@ -60,13 +61,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	current_year = int(_hist.start_year)
 	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
 	Ties.set_now(_db, current_year * spy)
-	_step_base()
-	_step_sects()
-	_step_history()
-	_step_cast()
-	_step_beasts()
-	_step_cast_legendary_items()
-	_step_ties()
+	_WbCache.run_or_restore_prefix(self)
 	_step_rolls()
 	_step_sites()
 	_step_resource_sites()

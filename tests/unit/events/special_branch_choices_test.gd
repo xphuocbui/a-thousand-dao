@@ -955,7 +955,7 @@ func test_shipped_special_branch_hints_are_clean() -> void:
 
 func test_pending_special_branch_survives_save_load_and_still_refuses() -> void:
 	var spec := {"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu", "playthrough_mode": "one_life"}
-	var s: GameSession = TestFixtures.cached_session(8210, spec)
+	var s: GameSession = TestFixtures.cached_small_session(8210, spec)
 	var raw: Dictionary = _vwl_raw({"type": "player_has_way", "way_id": "hoa"})
 	raw["choices"][1]["lock_hint_vi"] = "Cần Đạo: Hỏa Đạo"
 	raw["choices"][1]["lock_hint_en"] = "Requires Way: Fire Dao"
@@ -964,7 +964,7 @@ func test_pending_special_branch_survives_save_load_and_still_refuses() -> void:
 	s.pending_event = norm.event
 	s.pending_meta = {"source": "test:save", "warnings": [], "llm_error": ""}
 	var dump: Dictionary = s.to_dict()
-	var t: GameSession = TestFixtures.cached_session(8211, spec)
+	var t: GameSession = TestFixtures.cached_small_session(8210, spec)
 	var loaded: Dictionary = t.load_dict(dump)
 	assert_true(bool(loaded.get("ok", true)), "load_dict ok")
 	var ch: Dictionary = t.pending_event.choices[1]
@@ -1348,7 +1348,7 @@ func test_shipped_unlocked_text_path_is_clean_for_every_vwl_choice() -> void:
 
 func test_round1_2_session_short_circuits_on_locked_choices() -> void:
 	var spec := {"mode": "roll", "name": "Hàn Lập Khóa", "gender": "male", "origin": "tan_tu", "playthrough_mode": "one_life"}
-	var s: GameSession = TestFixtures.cached_session(8310, spec)
+	var s: GameSession = TestFixtures.cached_small_session(8210, spec)
 	var raw: Dictionary = _vwl_raw({"type": "player_has_way", "way_id": "hoa"})
 	raw["choices"][1]["label"] = "Chạy trốn bằng Hỏa Đạo"
 	raw["choices"][1]["check"] = {"type": "combat", "situation": "foreseen"}

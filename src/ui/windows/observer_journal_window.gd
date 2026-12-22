@@ -37,6 +37,17 @@ const CATEGORY_LABELS := {
 	"incarnate": ["ui.observer_journal.cat.incarnate", "Incarnate"],
 }
 
+const CATEGORY_MEDALLIONS := {
+	"observe": "medallion_world_happenings",
+	"intervene": "medallion_divine_decree",
+	"sculpt": "medallion_breakthrough",
+	"world": "medallion_battle_clash",
+	"incarnate": "medallion_realm_power",
+}
+
+static var _art_cache: Dictionary = {}
+static var _banner_scrim_tex: GradientTexture2D = null
+
 ## Friendly English fallbacks for canonical Thiên Đạo Journal milestone IDs when l10n keys are absent.
 const FALLBACK_COPY := {
 	"first_century_watched": [
@@ -89,6 +100,8 @@ var _clamping_budget: bool = false
 var _title_lbl: Label = null
 var _progress_pill_lbl: Label = null
 var _btn_close_hdr: Button = null
+var _banner_prog_lbl: Label = null
+var _banner_gauge: ProgressBar = null
 var _isolation_lbl: Label = null
 var _cat_flow: HFlowContainer = null
 var _cat_buttons: Dictionary = {}  # cat_id -> Button
@@ -227,11 +240,60 @@ static func _icon(primary_id: String, fallback_id: String = "") -> Texture2D:
 	var t: Texture2D = UiSymbols.tex(primary_id)
 	if t != null:
 		return t
+	var direct_p: String = "res://assets/icons/ui/%s.png" % primary_id
+	var cached_d: Texture2D = _load_png_cached(direct_p)
+	if cached_d != null:
+		return cached_d
 	if fallback_id != "":
 		var fb: Texture2D = UiSymbols.tex(fallback_id)
 		if fb != null:
 			return fb
+		var fb_p: String = "res://assets/icons/ui/%s.png" % fallback_id
+		var cached_fb: Texture2D = _load_png_cached(fb_p)
+		if cached_fb != null:
+			return cached_fb
 	return PlaceholderArt.texture()
+
+
+static func _load_png_cached(res_path: String) -> Texture2D:
+	if res_path == "":
+		return null
+	if _art_cache.has(res_path):
+		return _art_cache[res_path] as Texture2D
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(res_path, "Texture2D"):
+		loaded = load(res_path) as Texture2D
+	if loaded == null and FileAccess.file_exists(res_path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(res_path))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if loaded != null:
+		_art_cache[res_path] = loaded
+	return loaded
+
+
+static func _banner_tex(banner_name: String) -> Texture2D:
+	if banner_name == "":
+		return null
+	return _load_png_cached("res://assets/art/ui_banners/%s.png" % banner_name)
+
+
+static func _scrim_texture() -> GradientTexture2D:
+	if _banner_scrim_tex == null:
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([
+			Color(0.04, 0.02, 0.01, 0.28),
+			Color(0.04, 0.02, 0.01, 0.72),
+			Color(0.04, 0.02, 0.01, 0.94),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.38, 1.0])
+		_banner_scrim_tex = GradientTexture2D.new()
+		_banner_scrim_tex.gradient = grad
+		_banner_scrim_tex.width = 4
+		_banner_scrim_tex.height = 64
+		_banner_scrim_tex.fill_from = Vector2(0.5, 0.0)
+		_banner_scrim_tex.fill_to = Vector2(0.5, 1.0)
+	return _banner_scrim_tex
 
 
 static func _focus_ring() -> StyleBoxTexture:
@@ -316,15 +378,102 @@ func _build_ui() -> void:
 
 	_btn_close_hdr = Button.new()
 	_btn_close_hdr.name = "BtnCloseHeader"
-	_btn_close_hdr.text = ""
-	_btn_close_hdr.icon = _icon("badge_verdict_no")
-	_btn_close_hdr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_btn_close_hdr.text = "×"
 	_btn_close_hdr.focus_mode = Control.FOCUS_ALL
 	_W.style_chrome_btn(_btn_close_hdr, Vector2(32, 32))
-	_btn_close_hdr.add_theme_constant_override(&"icon_max_width", 14)
+	_btn_close_hdr.add_theme_font_size_override(&"font_size", 18)
+	_btn_close_hdr.add_theme_color_override(&"font_color", Color("#FFF6DE"))
+	_btn_close_hdr.add_theme_color_override(&"font_hover_color", Color("#FFFFFF"))
+	_btn_close_hdr.add_theme_color_override(&"font_focus_color", Color("#FFF6DE"))
+	_btn_close_hdr.add_theme_color_override(&"font_pressed_color", Color("#F5D684"))
 	_btn_close_hdr.add_theme_stylebox_override(&"focus", _focus_ring())
 	_btn_close_hdr.pressed.connect(close_dialog)
 	header.add_child(_btn_close_hdr)
+
+	# Framed Thiên Đạo Hero Banner (h = 74 px) with Milestone Progress Gauge Bar
+	var hero_frame := PanelContainer.new()
+	hero_frame.name = "JournalHeroBanner"
+	hero_frame.clip_contents = true
+	hero_frame.custom_minimum_size = Vector2(0.0, 74.0)
+	hero_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_frame.add_theme_stylebox_override(
+		&"panel", _W.sb(Color("#1A110B"), Illustrated.BRASS, 2, 3, 0.0, 0.0)
+	)
+	root_col.add_child(hero_frame)
+
+	var hero_overlay := Control.new()
+	hero_overlay.name = "HeroArtHost"
+	hero_overlay.clip_contents = true
+	hero_overlay.custom_minimum_size = Vector2(0.0, 70.0)
+	hero_overlay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_overlay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_frame.add_child(hero_overlay)
+
+	var banner_art := TextureRect.new()
+	banner_art.name = "JournalBannerArt"
+	banner_art.texture = _banner_tex("thien_dao_header")
+	banner_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	banner_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hero_overlay.add_child(banner_art)
+
+	var banner_scrim := TextureRect.new()
+	banner_scrim.name = "JournalBannerScrim"
+	banner_scrim.texture = _scrim_texture()
+	banner_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner_scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	banner_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_scrim.anchor_left = 0.0
+	banner_scrim.anchor_right = 1.0
+	banner_scrim.anchor_top = 0.0
+	banner_scrim.anchor_bottom = 1.0
+	banner_scrim.offset_left = 0.0
+	banner_scrim.offset_right = 0.0
+	banner_scrim.offset_top = 0.0
+	banner_scrim.offset_bottom = 0.0
+	hero_overlay.add_child(banner_scrim)
+
+	var banner_pad := MarginContainer.new()
+	banner_pad.name = "JournalBannerOverlay"
+	banner_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner_pad.add_theme_constant_override(&"margin_left", 10)
+	banner_pad.add_theme_constant_override(&"margin_right", 10)
+	banner_pad.add_theme_constant_override(&"margin_top", 6)
+	banner_pad.add_theme_constant_override(&"margin_bottom", 6)
+	hero_overlay.add_child(banner_pad)
+
+	var banner_col := VBoxContainer.new()
+	banner_col.alignment = BoxContainer.ALIGNMENT_END
+	banner_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_col.add_theme_constant_override(&"separation", 4)
+	banner_pad.add_child(banner_col)
+
+	var prog_scrim_pill := PanelContainer.new()
+	prog_scrim_pill.name = "BannerProgressScrimPill"
+	prog_scrim_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prog_scrim_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	prog_scrim_pill.add_theme_stylebox_override(
+		&"panel", _W.sb(Color(0.05, 0.02, 0.01, 0.78), Color(Illustrated.BRASS_DIM, 0.45), 1, 3, 7.0, 2.0)
+	)
+	banner_col.add_child(prog_scrim_pill)
+
+	_banner_prog_lbl = Label.new()
+	_banner_prog_lbl.name = "BannerProgressLabel"
+	_banner_prog_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_prog_lbl.add_theme_font_size_override(&"font_size", 12)
+	_banner_prog_lbl.add_theme_color_override(&"font_color", Color("#FFF6DE"))
+	_banner_prog_lbl.add_theme_color_override(&"font_outline_color", Color("#120905"))
+	_banner_prog_lbl.add_theme_constant_override(&"outline_size", 2)
+	prog_scrim_pill.add_child(_banner_prog_lbl)
+
+	_banner_gauge = Illustrated.gauge(0.0, Illustrated.BRASS, 10.0)
+	_banner_gauge.name = "BannerProgressGauge"
+	_banner_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_col.add_child(_banner_gauge)
 
 	# Isolation banner (clear sandbox separation notice on parchment inset)
 	var iso_panel := PanelContainer.new()
@@ -388,7 +537,7 @@ func _build_ui() -> void:
 	body_panel.clip_contents = true
 	body_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_panel.custom_minimum_size = Vector2(460.0, 220.0)
+	body_panel.custom_minimum_size = Vector2(460.0, 148.0)
 	body_panel.add_theme_stylebox_override(
 		&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3)
 	)
@@ -399,7 +548,7 @@ func _build_ui() -> void:
 	_body_scroll.clip_contents = true
 	_body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body_scroll.custom_minimum_size = Vector2(460.0, 220.0)
+	_body_scroll.custom_minimum_size = Vector2(460.0, 148.0)
 	_body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_body_scroll.follow_focus = true
@@ -411,6 +560,7 @@ func _build_ui() -> void:
 	_cards_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cards_list.add_theme_constant_override(&"separation", 6)
 	_body_scroll.add_child(_cards_list)
+	_W.add_scroll_fade(_body_scroll, Illustrated.PAPER)
 
 	# Pinned footer bar
 	var footer := HBoxContainer.new()
@@ -512,6 +662,14 @@ func _rebuild_cards() -> void:
 
 	var prog_short: String = "%d / %d" % [unlocked_n, total_n]
 	_progress_pill_lbl.text = prog_short
+	if _banner_prog_lbl != null:
+		_banner_prog_lbl.text = _t(
+			"ui.observer_pulse.journal_banner_sub",
+			{"unlocked": unlocked_n, "total": total_n},
+			"{unlocked} / {total} Sandbox Milestones"
+		)
+	if _banner_gauge != null:
+		_banner_gauge.value = float(unlocked_n) / float(maxi(1, total_n))
 	_footer_progress_lbl.text = _t(
 		"ui.observer_journal.progress_summary",
 		{"unlocked": unlocked_n, "total": total_n},
@@ -541,6 +699,7 @@ func _rebuild_cards() -> void:
 		empty_lbl.add_theme_font_size_override(&"font_size", 13)
 		empty_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
 		_cards_list.add_child(empty_lbl)
+	_W.sync_scroll_fade(_body_scroll)
 
 
 func _add_milestone_card(item: Dictionary) -> void:
@@ -571,15 +730,57 @@ func _add_milestone_card(item: Dictionary) -> void:
 	hbox.add_theme_constant_override(&"separation", 10)
 	card.add_child(hbox)
 
-	var ic := _W.tex_rect(
-		hbox,
-		_icon("badge_verdict_yes") if unlocked else _icon("badge_lock_brass"),
-		Vector2(24, 24),
-		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
-		"StatusIcon"
+	var med_id: String = str(CATEGORY_MEDALLIONS.get(cat, "medallion_world_happenings"))
+	var med_socket := PanelContainer.new()
+	med_socket.name = "MedallionSocket"
+	med_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_socket.add_theme_stylebox_override(
+		&"panel",
+		_W.sb(
+			Color("#24150E"),
+			Illustrated.BRASS if unlocked else Color(Illustrated.BRASS_DIM, 0.72),
+			2 if unlocked else 1,
+			4,
+			2.0,
+			2.0
+		)
 	)
+	hbox.add_child(med_socket)
+
+	var med_holder := Control.new()
+	med_holder.custom_minimum_size = Vector2(44.0, 44.0)
+	med_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_socket.add_child(med_holder)
+
+	var ic := TextureRect.new()
+	ic.name = "StatusIcon"
+	ic.texture = _icon(med_id, "badge_verdict_yes" if unlocked else "badge_lock_brass")
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not unlocked:
+		ic.modulate = Color(0.65, 0.59, 0.50, 0.78)
+	med_holder.add_child(ic)
+
+	var state_badge := TextureRect.new()
+	state_badge.name = "StatusCornerBadge"
+	state_badge.texture = _icon("badge_verdict_yes") if unlocked else _icon("badge_lock_brass")
+	state_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	state_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	state_badge.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	state_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	state_badge.anchor_left = 1.0
+	state_badge.anchor_top = 1.0
+	state_badge.anchor_right = 1.0
+	state_badge.anchor_bottom = 1.0
+	state_badge.offset_left = -16.0
+	state_badge.offset_top = -16.0
+	state_badge.offset_right = 0.0
+	state_badge.offset_bottom = 0.0
+	med_holder.add_child(state_badge)
 
 	var col := VBoxContainer.new()
 	col.name = "CardTextCol"

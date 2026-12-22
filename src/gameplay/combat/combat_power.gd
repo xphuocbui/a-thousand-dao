@@ -466,11 +466,7 @@ static func _collect_artifact_numbers(
 	var active_natal_mult: float = 1.0
 	if natal_id != "":
 		var now_s: int = Ties.now(db) if db != null else 0
-		active_natal_mult = (
-			BuildGenerator.natal_mult_for_ranking(gd, c, now_s)
-			if for_ranking
-			else BuildGenerator.natal_mult(gd, c, now_s)
-		)
+		active_natal_mult = BuildGenerator.natal_mult(gd, c, now_s)
 	var has_cap1: bool = not c.capabilities.is_empty() and c.has_capability(1)
 	var cap1_atk_pct: float = float(ccfg.cap1_attack_pct) if has_cap1 else 0.0
 	var base_counts: Dictionary = {}

@@ -1081,11 +1081,8 @@ func _ensure_catalog_loaded(locale_code: String) -> void:
 	for ext in [".po", ".mo"]:
 		var path: String = _catalog_dir.path_join(locale_code + ext)
 		if FileAccess.file_exists(path) or ResourceLoader.exists(path):
-			var loaded: Resource = ResourceLoader.load(path, "Translation", ResourceLoader.CACHE_MODE_IGNORE)
-			if loaded is Translation:
-				var tr_res: Translation = loaded as Translation
-				if tr_res.locale.is_empty():
-					tr_res.locale = locale_code
+			var tr_res: Translation = DataBinCache.load_translation_cached(path, locale_code)
+			if tr_res != null:
 				_catalogs[locale_code] = tr_res
 				_domain.add_translation(tr_res)
 				return

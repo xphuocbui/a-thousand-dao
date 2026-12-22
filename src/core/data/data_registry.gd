@@ -11,6 +11,8 @@ var errors: PackedStringArray = PackedStringArray()
 
 var _files: Dictionary = {}
 var _frozen: bool = false
+var _loaded_disk_dir: String = ""
+var _mutated_in_memory: bool = false
 
 
 ## Returns true iff [param v] is a finite whole number (int or float) within [-2^53, 2^53].
@@ -88,19 +90,30 @@ func load_dir(dir_path: String) -> bool:
 		return false
 	errors.clear()
 	_files.clear()
+	_loaded_disk_dir = ""
+	_mutated_in_memory = false
 	var names: PackedStringArray = DirAccess.get_files_at(dir_path)
 	if names.is_empty():
 		errors.append("No files found in %s" % dir_path)
 		return false
 	var sorted: Array[String] = []
 	for n in names:
-		sorted.append(n)
+		if n.ends_with(".json"):
+			sorted.append(n)
+	if sorted.is_empty():
+		errors.append("No JSON files found in %s" % dir_path)
+		return false
 	sorted.sort()
-	var json_count: int = 0
+	var cache_fp: String = ""
+	if not DataBinCache.is_disabled():
+		cache_fp = DataBinCache.fingerprint_dir(dir_path, sorted)
+		var cached: Variant = DataBinCache.try_load_registry(cache_fp)
+		if cached is Dictionary and (cached as Dictionary).size() == sorted.size():
+			_files = cached as Dictionary
+			_loaded_disk_dir = dir_path
+			_mutated_in_memory = false
+			return true
 	for file_name in sorted:
-		if not file_name.ends_with(".json"):
-			continue
-		json_count += 1
 		var path: String = dir_path.path_join(file_name)
 		var err_before: int = errors.size()
 		var parsed: Variant = load_json_file(path)
@@ -131,9 +144,11 @@ func load_dir(dir_path: String) -> bool:
 				errors.append("%s: missing or invalid world_data_version (expected integer >= 1)" % path)
 				continue
 		_files[file_id] = d
-	if json_count == 0:
-		errors.append("No JSON files found in %s" % dir_path)
-		return false
+	if errors.is_empty():
+		_loaded_disk_dir = dir_path
+		_mutated_in_memory = false
+		if not cache_fp.is_empty():
+			DataBinCache.save_registry(cache_fp, _files)
 	return errors.is_empty()
 
 
@@ -146,6 +161,7 @@ func set_file(file_id: String, content: Dictionary) -> void:
 	if err != "":
 		push_error("DataRegistry.set_file: %s" % err)
 		return
+	mark_mutated()
 	_files[file_id] = content
 
 
@@ -155,10 +171,34 @@ func files() -> Dictionary:
 
 
 ## A registry holding [param files_v] (file id -> content), as [method files] gave them.
+## Always treated as non-canonical in-memory data so disk caches keyed on canonical paths bypass it.
 static func from_files(files_v: Dictionary) -> DataRegistry:
 	var reg := DataRegistry.new()
 	reg._files = files_v
+	reg._loaded_disk_dir = ""
+	reg._mutated_in_memory = true
 	return reg
+
+
+## Marks this registry as modified in memory so disk caches keyed on canonical disk paths bypass it.
+func mark_mutated() -> void:
+	_loaded_disk_dir = ""
+	_mutated_in_memory = true
+
+
+## Returns true iff this registry was loaded cleanly from [param dir_path] and has not been
+## replaced, constructed from memory, or marked mutated.
+func is_canonical_disk_dir(dir_path: String) -> bool:
+	if _mutated_in_memory or _loaded_disk_dir.is_empty() or dir_path.is_empty():
+		return false
+	var a: String = _loaded_disk_dir.simplify_path().trim_suffix("/")
+	var b: String = dir_path.simplify_path().trim_suffix("/")
+	if a == b:
+		return true
+	return (
+		ProjectSettings.globalize_path(a).simplify_path().trim_suffix("/")
+		== ProjectSettings.globalize_path(b).simplify_path().trim_suffix("/")
+	)
 
 
 ## Returns true if a data file with this id (file name without extension) is loaded.

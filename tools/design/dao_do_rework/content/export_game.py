@@ -33,6 +33,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.dirname(HERE))
 import kit  # noqa: E402
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 
 MAP_NAME = "v5-frozen-2026-11-19"
 MAP = os.path.join(ROOT, "design", "dao-do", "cells", "versions", MAP_NAME, "dao-do-map.json")
@@ -377,6 +381,7 @@ def scope_lint(nodes, cm):
 
 
 def main():
+    refuse_if_drifted(OUT)
     head, nodes, edges, m, content, hashes, content_area = build()
     text = dump(head, nodes, edges)
     if "--check" in sys.argv:

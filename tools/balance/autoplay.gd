@@ -6,8 +6,11 @@ extends SceneTree
 ##   Godot_console.exe --headless --path . -s res://tools/balance/autoplay.gd -- \
 ##       [--seeds 101,202,303] [--origins tan_tu,gia_toc,tong_mon] [--elements 0|1..5]
 ##       [--edge on|off] [--perk any|<id>] [--dao <id>] [--ratings off|on] [--tribulation on|off]
-##       [--policy competent|bare|ceiling] [--world 300] [--max-turns 14000]
+##       [--policy competent|bare|ceiling] [--world 300] [--max-turns 14000] [--max-age 0]
 ##       [--verbose] [--json | --tsv]
+##
+## Exported QA binary mode (via AppBootstrap):
+##   TenThousandDaosQA.exe --headless -- --headless-qa=autoplay [same flags...]
 ##
 ## --ratings off (default) turns Power Rankings off: its season fights feed no breakthrough odds.
 ## --tribulation off disables Heavenly Tribulation (#22) to isolate Gate-3 breakthrough conversion.
@@ -43,29 +46,37 @@ const WAY_CATEGORY_WEIGHTS := {
 
 
 func _init() -> void:
-	var cfg: Dictionary = parse_args(OS.get_cmdline_user_args())
+	quit(run_from_args(OS.get_cmdline_user_args()))
+
+
+## Public entrypoint invoked by `_init()` and by `AppBootstrap` (`-- --headless-qa=autoplay ...`).
+## Returns a process exit code (`0` = OK, `1` = data/--dao error, `2` = invalid --origins).
+static func run_from_args(args: PackedStringArray) -> int:
+	var cfg: Dictionary = parse_args(args)
 	var gd := GameData.load_from(str(cfg.data_dir))
 	if not gd.registry.errors.is_empty():
 		for e in gd.registry.errors:
 			printerr("DATA ERROR: " + str(e))
-		quit(1)
-		return
+		return 1
 	apply_overrides(gd, cfg)
 	gd.setup(gd.registry)
 	gd.freeze()
+	var origin_chk: Dictionary = validate_origins(gd, cfg.origins)
+	if not bool(origin_chk.get("ok", false)):
+		printerr("ARG ERROR: " + str(origin_chk.get("error", "")))
+		return 2
 	var dao_chk: Dictionary = validate_dao_id(gd, str(cfg.get("dao_id", "")))
 	if not bool(dao_chk.get("ok", false)):
 		printerr("ARG ERROR: " + str(dao_chk.get("error", "")))
-		quit(1)
-		return
+		return 1
 	var tree := DaoDoTree.load_map(gd)
 	var runner := Runner.new(gd, tree, cfg)
 	var rows: Array = []
 	var started: int = Time.get_ticks_msec()
 	var quiet_prose: bool = bool(cfg.json) or bool(cfg.tsv)
 	for seed_v in cfg.seeds:
-		for origin in cfg.origins:
-			var row: Dictionary = runner.run_life(int(seed_v), str(origin), int(cfg.elements))
+		var seed_rows: Array = runner.run_seed(int(seed_v), cfg.origins, int(cfg.elements))
+		for row in seed_rows:
 			rows.append(row)
 			if not quiet_prose:
 				print(runner.row_text(row))
@@ -80,7 +91,7 @@ func _init() -> void:
 		for ln in runner.format_summary_lines(rows, cfg.origins, summary):
 			print(ln)
 		print("(%d lives in %.0f s)" % [rows.size(), elapsed_s])
-	quit(0)
+	return 0
 
 
 ## Parses CLI arguments safely without crashing on empty or missing values.
@@ -113,6 +124,8 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 	var world_size: int = maxi(0, int(raw_world) if raw_world.is_valid_int() else 300)
 	var raw_turns: String = _scalar_arg(args, "--max-turns", str(MAX_TURNS))
 	var max_turns: int = maxi(1, int(raw_turns) if raw_turns.is_valid_int() else MAX_TURNS)
+	var raw_max_age: String = _scalar_arg(args, "--max-age", "0")
+	var max_age: float = maxf(0.0, float(raw_max_age) if raw_max_age.is_valid_float() else 0.0)
 	return {
 		"seeds": seeds,
 		"origins": origins,
@@ -125,11 +138,36 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 		"policy": policy,
 		"world_size": world_size,
 		"max_turns": max_turns,
+		"max_age": max_age,
 		"verbose": args.has("--verbose"),
 		"json": args.has("--json"),
 		"tsv": args.has("--tsv"),
 		"data_dir": _scalar_arg(args, "--data-dir", GameData.DEFAULT_DIR),
 	}
+
+
+## Validates `--origins` ids against frozen `character_attributes.json` origins (`gd.origins()`).
+static func validate_origins(gd: GameData, p_origins: Array) -> Dictionary:
+	var valid: PackedStringArray = PackedStringArray()
+	for raw_def in gd.origins():
+		if raw_def is Dictionary:
+			var oid: String = str((raw_def as Dictionary).get("id", "")).strip_edges()
+			if oid != "" and not valid.has(oid):
+				valid.append(oid)
+	var unknown: PackedStringArray = PackedStringArray()
+	for raw_o in p_origins:
+		var clean: String = str(raw_o).strip_edges()
+		if clean == "" or not valid.has(clean):
+			if not unknown.has(clean):
+				unknown.append(clean)
+	if not unknown.is_empty():
+		return {
+			"ok": false,
+			"unknown": Array(unknown),
+			"valid": Array(valid),
+			"error": "Unknown origin(s): %s (valid origins: %s)" % [", ".join(unknown), ", ".join(valid)],
+		}
+	return {"ok": true, "unknown": [], "valid": Array(valid), "error": ""}
 
 
 ## Validates an optional `--dao <id>` flag against frozen `assets/data/dao.json`.
@@ -186,6 +224,42 @@ class Runner extends RefCounted:
 	var policy: String = "competent"
 	var world_size: int = 300
 	var max_turns: int = MAX_TURNS
+	var max_age: float = 0.0
+	var _sim_us: int = 0
+	var _turn_sheet: StatSheet = null
+	var _turn_sheet_rev: int = -1
+	var _turn_sheet_db_id: int = 0
+	var _scan_gen: int = 0
+	var _bl_ver: int = 0
+	var _unreach_ver: int = 0
+	var _market_places_db_id: int = 0
+	var _market_places_ver: int = -1
+	var _market_places: Array[String] = []
+	var _tech_cache_db_id: int = 0
+	var _tech_cache_season: int = -1
+	var _tech_cache_loc: String = ""
+	var _tech_cache_realm: int = -1
+	var _tech_cache_want: int = -1
+	var _tech_cache_sect: String = ""
+	var _tech_cache_tech_cnt: int = -1
+	var _tech_cache_known: int = -1
+	var _tech_cache_bl_ver: int = -1
+	var _tech_cache_unreach_ver: int = -1
+	var _tech_cache_places_ver: int = -1
+	var _tech_cache_gen: int = -1
+	var _tech_cache_w: int = -1
+	var _tech_cache_cap: int = -1
+	var _tech_cache_best: Dictionary = {}
+	var _tech_cache_best_p: float = -1.0
+	var _tech_cache_best_place: String = ""
+	var _auc_dirty_ver: int = 0
+	var _auc_cache_db_id: int = 0
+	var _auc_cache_season: int = -1
+	var _auc_cache_loc: String = ""
+	var _auc_cache_count: int = -1
+	var _auc_cache_ver: int = -1
+	var _auc_cache_open_here: Array[String] = []
+	var _auc_cache_announced_soon: Array[String] = []
 
 
 	func _init(p_gd: GameData, p_tree: DaoDoTree, cfg: Dictionary = {}) -> void:
@@ -200,6 +274,303 @@ class Runner extends RefCounted:
 		policy = str(cfg.get("policy", "competent"))
 		world_size = int(cfg.get("world_size", 300))
 		max_turns = maxi(1, int(cfg.get("max_turns", MAX_TURNS)))
+		max_age = maxf(0.0, float(cfg.get("max_age", 0.0)))
+
+
+	func _invalidate_sheet() -> void:
+		_turn_sheet = null
+		_turn_sheet_rev = -1
+		_turn_sheet_db_id = 0
+
+
+	func _invalidate_after_action(auc_dirty: bool = false, bl_dirty: bool = false, unreach_dirty: bool = false) -> void:
+		_invalidate_sheet()
+		_scan_gen += 1
+		if auc_dirty:
+			_auc_dirty_ver += 1
+		if bl_dirty:
+			_bl_ver += 1
+		if unreach_dirty:
+			_unreach_ver += 1
+
+
+	func _clear_caches() -> void:
+		_invalidate_sheet()
+		_scan_gen = 0
+		_bl_ver = 0
+		_unreach_ver = 0
+		_market_places_db_id = 0
+		_market_places_ver = -1
+		_market_places.clear()
+		_tech_cache_db_id = 0
+		_tech_cache_season = -1
+		_tech_cache_loc = ""
+		_tech_cache_realm = -1
+		_tech_cache_want = -1
+		_tech_cache_sect = ""
+		_tech_cache_tech_cnt = -1
+		_tech_cache_known = -1
+		_tech_cache_bl_ver = -1
+		_tech_cache_unreach_ver = -1
+		_tech_cache_places_ver = -1
+		_tech_cache_gen = -1
+		_tech_cache_w = -1
+		_tech_cache_cap = -1
+		_tech_cache_best = {}
+		_tech_cache_best_p = -1.0
+		_tech_cache_best_place = ""
+		_auc_dirty_ver = 0
+		_auc_cache_db_id = 0
+		_auc_cache_season = -1
+		_auc_cache_loc = ""
+		_auc_cache_count = -1
+		_auc_cache_ver = -1
+		_auc_cache_open_here.clear()
+		_auc_cache_announced_soon.clear()
+
+
+	func _sheet(s: GameSession) -> StatSheet:
+		var db_id: int = s.db.get_instance_id() if s.db != null else 0
+		if _turn_sheet != null and _turn_sheet_rev == s.state_revision and _turn_sheet_db_id == db_id:
+			return _turn_sheet
+		_turn_sheet = s.sheet()
+		_turn_sheet_rev = s.state_revision
+		_turn_sheet_db_id = db_id
+		return _turn_sheet
+
+
+	func _get_market_places(s: GameSession) -> Array[String]:
+		var db_id: int = s.db.get_instance_id()
+		var pver: int = s.db.places_version()
+		if db_id == _market_places_db_id and pver == _market_places_ver:
+			return _market_places
+		_market_places.clear()
+		for place in s.db.all("places"):
+			if bool(place.get("market", false)):
+				_market_places.append(str(place.id))
+		_market_places_db_id = db_id
+		_market_places_ver = pver
+		return _market_places
+
+
+	func _refresh_auction_cache(s: GameSession, c: Character) -> void:
+		var db_id: int = s.db.get_instance_id()
+		var s_now: int = s.season_index()
+		var auc_cnt: int = s.db.count(MarketAuctions.TABLE)
+		if (
+			db_id == _auc_cache_db_id
+			and s_now == _auc_cache_season
+			and c.location_id == _auc_cache_loc
+			and auc_cnt == _auc_cache_count
+			and _auc_dirty_ver == _auc_cache_ver
+		):
+			return
+		_auc_cache_open_here.clear()
+		_auc_cache_announced_soon.clear()
+		for raw_a in s.db.all(MarketAuctions.TABLE):
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			var status: String = str(auc.get("status", ""))
+			var aid: String = str(auc.get("id", ""))
+			if aid == "":
+				continue
+			if status == "open":
+				if str(auc.get("place_id", "")) == c.location_id:
+					_auc_cache_open_here.append(aid)
+			elif status == "announced":
+				var lead_s: int = int(auc.get("fire_season", -1)) - s_now
+				if lead_s >= 1 and lead_s <= 4:
+					_auc_cache_announced_soon.append(aid)
+		_auc_cache_db_id = db_id
+		_auc_cache_season = s_now
+		_auc_cache_loc = c.location_id
+		_auc_cache_count = auc_cnt
+		_auc_cache_ver = _auc_dirty_ver
+
+
+	func _sim_cultivate(s: GameSession, seasons: int) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.cultivate(seasons)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_closed_door(s: GameSession, years: int) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.closed_door(years)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_explore(s: GameSession) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.explore()
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_mission(s: GameSession) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.mission()
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_travel(s: GameSession, dest: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.travel(dest)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_breakthrough(s: GameSession, use_pill: bool) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.breakthrough(use_pill)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_craft(s: GameSession, recipe_id: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.craft(recipe_id)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_buy(s: GameSession, item_id: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.buy(item_id)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_harvest(s: GameSession, plot: int) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.harvest(plot)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_plant(s: GameSession, arg: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.plant(arg)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_use_item(s: GameSession, item_id: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.use_item(item_id)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_choose(s: GameSession, idx: int) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.choose(idx)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action(true)
+		return r
+
+
+	func _sim_choose_mercy(s: GameSession, kill: bool) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.choose_mercy(kill)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action(true)
+		return r
+
+
+	func _sim_commit_perk(s: GameSession, pid: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.commit_perk(pid)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_way_pick_glimpse(s: GameSession, wid: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.way_pick_glimpse(wid)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_hatch_beast(s: GameSession, item_id: String) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.hatch_beast(item_id)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _sim_draw_talisman(s: GameSession, req: Dictionary) -> Dictionary:
+		var t0: int = Time.get_ticks_usec()
+		var r: Dictionary = s.draw_talisman(req)
+		_sim_us += Time.get_ticks_usec() - t0
+		_invalidate_after_action()
+		return r
+
+
+	func _build_seed_world(seed_v: int) -> WorldDB:
+		var world_rng := RandomNumberGenerator.new()
+		world_rng.seed = seed_v
+		if gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
+			var builder := WorldBuilder.new(gd, tree)
+			var wdb: WorldDB = builder.generate(world_rng, str(seed_v))
+			if not builder.errors.is_empty():
+				push_error("World build: %s" % "; ".join(builder.errors))
+			return wdb
+		var gen := WorldGenerator.new(gd, tree)
+		return gen.generate(world_rng)
+
+
+	## Runs all [param origins] for a single seed, sharing 1 generated [WorldDB] snapshot
+	## across origins (cloning via [method WorldDB.to_dict]/[method WorldDB.from_dict]) to
+	## eliminate redundant worldgens while keeping each life isolated and bit-identical.
+	func run_seed(seed_v: int, origins: Array, elements: int) -> Array:
+		var out: Array = []
+		if origins.is_empty():
+			return out
+		if origins.size() == 1:
+			out.append(run_life(seed_v, str(origins[0]), elements))
+			return out
+		var wg_t0: int = Time.get_ticks_usec()
+		var base_db: WorldDB = _build_seed_world(seed_v)
+		var snap: Dictionary = base_db.to_dict(false)
+		var base_db_id: int = base_db.get_instance_id()
+		GameSession.evict_db_caches(base_db_id)
+		base_db = null
+		var build_snap_us: int = Time.get_ticks_usec() - wg_t0
+		for oi in origins.size():
+			var origin: String = str(origins[oi])
+			var is_last: bool = (oi == origins.size() - 1)
+			var clone_t0: int = Time.get_ticks_usec()
+			var origin_db: WorldDB = WorldDB.from_dict(snap, not is_last, true)
+			if is_last:
+				snap = {}
+			var clone_us: int = Time.get_ticks_usec() - clone_t0
+			var pre_wg_us: int = (build_snap_us if oi == 0 else 0) + clone_us
+			if origin_db == null:
+				push_error("WorldDB.from_dict failed for seed %d origin %s; falling back to fresh worldgen" % [seed_v, origin])
+				out.append(run_life(seed_v, origin, elements))
+			else:
+				out.append(run_life(seed_v, origin, elements, origin_db, pre_wg_us))
+				origin_db = null
+		return out
 
 
 	## Creates an empty per-life tracking state dictionary.
@@ -221,11 +592,14 @@ class Runner extends RefCounted:
 			"auctions_done": {}, "tech_blacklist": {},
 			"auction_target_id": "", "auction_target_place": "", "next_auction_trip_year": 0,
 			"spin_breaks": 0,
+			"worldgen_s": 0.0, "sim_s": 0.0, "bot_logic_s": 0.0, "seasons": 0, "turns": 0,
 		}
 
 
 	## Runs one full player life and calls [method GameSession.shutdown] before returning.
-	func run_life(seed_v: int, origin: String, elements: int) -> Dictionary:
+	func run_life(seed_v: int, origin: String, elements: int, prebuilt_db: WorldDB = null, pre_worldgen_us: int = 0) -> Dictionary:
+		_clear_caches()
+		_sim_us = 0
 		var llm := LlmService.new(gd)
 		llm.enabled = false
 		var s := GameSession.new(gd, llm, tree)
@@ -246,13 +620,24 @@ class Runner extends RefCounted:
 			for e in gd.element_cycle().slice(0, clamped_el):
 				purities[e] = 60
 			spec["character"] = CharacterFactory.custom_player(gd, rng, "Auto", "male", origin, tp, purities, []).to_dict()
-		s.new_game(seed_v, spec)
+		var wg_t0: int = Time.get_ticks_usec()
+		if prebuilt_db != null:
+			s.new_game_with_world(seed_v, spec, prebuilt_db)
+		else:
+			s.new_game(seed_v, spec)
+		var worldgen_us: int = pre_worldgen_us + (Time.get_ticks_usec() - wg_t0)
 		var st: Dictionary = make_state(seed_v, origin, s.player.linh_can.describe(gd), s.player.linh_can.n_eff(gd))
-		var last_s_idx: int = s.season_index()
+		var start_s_idx: int = s.season_index()
+		var last_s_idx: int = start_s_idx
 		var free_streak: int = 0
+		var turns_run: int = 0
+		var loop_t0: int = Time.get_ticks_usec()
 		for turn in max_turns:
 			if s.life_over or s.player.realm_index >= gd.realms().size() - 1:
 				break
+			if max_age > 0.0 and s.player.age >= max_age:
+				break
+			turns_run += 1
 			var pre_s_idx: int = s.season_index()
 			step(s, st)
 			var post_s_idx: int = s.season_index()
@@ -264,7 +649,7 @@ class Runner extends RefCounted:
 					st["spin_breaks"] = int(st.get("spin_breaks", 0)) + 1
 					st.target = ""
 					st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-					s.cultivate(1)
+					_sim_cultivate(s, 1)
 					free_streak = 0
 					last_s_idx = s.season_index()
 			else:
@@ -278,6 +663,14 @@ class Runner extends RefCounted:
 					"; ".join(pl.get("statuses", []).map(func(x): return x.text))
 				])
 			st.max_lt = maxi(int(st.max_lt), s.player.linh_thach)
+		var loop_us: int = Time.get_ticks_usec() - loop_t0
+		var sim_us: int = mini(_sim_us, loop_us)
+		var bot_us: int = maxi(0, loop_us - sim_us)
+		st["worldgen_s"] = snappedf(float(worldgen_us) / 1000000.0, 0.001)
+		st["sim_s"] = snappedf(float(sim_us) / 1000000.0, 0.001)
+		st["bot_logic_s"] = snappedf(float(bot_us) / 1000000.0, 0.001)
+		st["seasons"] = s.season_index() - start_s_idx
+		st["turns"] = turns_run
 		var c: Character = s.player
 		st["death_age"] = c.age
 		st["level"] = c.level
@@ -299,6 +692,7 @@ class Runner extends RefCounted:
 		st["ways_unlocked"] = c.ways_unlocked.duplicate()
 		st["dao_unlocked"] = dao_id != "" and c.ways_unlocked.has(dao_id)
 		st["dao_nodes"] = maxi(0, Array(c.way_nodes_open.get(dao_id, [])).size() - 1) if bool(st["dao_unlocked"]) else 0
+		_clear_caches()
 		s.shutdown()
 		c = null
 		s = null
@@ -308,47 +702,53 @@ class Runner extends RefCounted:
 
 	## Executes one autoplay decision turn (handling blocking modals, breakthrough, and policy actions).
 	func step(s: GameSession, st: Dictionary) -> void:
+		_invalidate_sheet()
+		_step_inner(s, st)
+		_invalidate_sheet()
+
+
+	func _step_inner(s: GameSession, st: Dictionary) -> void:
 		var c: Character = s.player
 		if not s.pending_perk_offer.is_empty():
 			st["perk_picks"] = int(st.get("perk_picks", 0)) + 1
 			st.use["perk_pick"] = int(st.use.get("perk_pick", 0)) + 1
 			var chosen_perk: String = _pick_best_perk(s)
-			var pr: Dictionary = s.commit_perk(chosen_perk)
+			var pr: Dictionary = _sim_commit_perk(s, chosen_perk)
 			if not bool(pr.get("ok", false)) and not s.pending_perk_offer.is_empty():
 				for raw_p in s.pending_perk_offer:
 					var pid: String = str(raw_p)
-					if pid != chosen_perk and bool(s.commit_perk(pid).get("ok", false)):
+					if pid != chosen_perk and bool(_sim_commit_perk(s, pid).get("ok", false)):
 						break
 			return
 		if s.has_pending_way_glimpse():
 			st["way_glimpses"] = int(st.get("way_glimpses", 0)) + 1
 			st.use["way_glimpse"] = int(st.use.get("way_glimpse", 0)) + 1
 			var chosen_way: String = _pick_best_way(s)
-			var wr: Dictionary = s.way_pick_glimpse(chosen_way)
+			var wr: Dictionary = _sim_way_pick_glimpse(s, chosen_way)
 			if not bool(wr.get("ok", false)) and s.has_pending_way_glimpse():
 				var offer: Array = Array(s.pending_way_glimpse.get("offer", []))
 				for raw_w in offer:
 					var wid: String = str(raw_w)
-					if wid != chosen_way and bool(s.way_pick_glimpse(wid).get("ok", false)):
+					if wid != chosen_way and bool(_sim_way_pick_glimpse(s, wid).get("ok", false)):
 						break
 				if s.has_pending_way_glimpse():
-					s.way_pick_glimpse("")
+					_sim_way_pick_glimpse(s, "")
 			return
 		if s.has_pending_mercy():
 			st["mercy_events"] = int(st.get("mercy_events", 0)) + 1
 			st.use["mercy"] = int(st.use.get("mercy", 0)) + 1
-			var mr: Dictionary = s.choose_mercy(false)
+			var mr: Dictionary = _sim_choose_mercy(s, false)
 			if not bool(mr.get("ok", false)) and s.has_pending_mercy():
-				s.choose_mercy(true)
+				_sim_choose_mercy(s, true)
 			return
 		if s.has_pending_event():
 			st.events = int(st.events) + 1
 			var chosen: int = best_choice(s)
-			var er: Dictionary = s.choose(chosen)
+			var er: Dictionary = _sim_choose(s, chosen)
 			if not bool(er.get("ok", false)) and s.has_pending_event():
 				var choices: Array = Array(s.pending_event.get("choices", []))
 				for i in choices.size():
-					if i != chosen and bool(s.choose(i).get("ok", false)):
+					if i != chosen and bool(_sim_choose(s, i).get("ok", false)):
 						break
 			return
 		if policy == "bare":
@@ -399,7 +799,7 @@ class Runner extends RefCounted:
 		if c.linh_thach < maxi(money_needed(s, pl), int(st.get("tech_price", 0))):
 			if Advisor.can_work_here(s):
 				st.use["mission"] = int(st.use.get("mission", 0)) + 1
-				s.mission()
+				_sim_mission(s)
 				return
 			var work: String = Advisor.nearest_work_place(s)
 			if work != "" and c.location_id == c.home_id and _can_target_place(s, st, work):
@@ -412,21 +812,21 @@ class Runner extends RefCounted:
 			return
 		if int(st.turn) % 12 == 0 and int(s.db.get_record("places", c.location_id).get("danger", 9)) <= 2:
 			st.use["explore"] = int(st.use.get("explore", 0)) + 1
-			var ex: Dictionary = s.explore()
+			var ex: Dictionary = _sim_explore(s)
 			if not bool(ex.get("ok", false)):
 				st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-				s.cultivate(1)
+				_sim_cultivate(s, 1)
 			return
 		if policy == "ceiling" and c.location_id == c.home_id and not CultivationRules.at_bottleneck(c, gd):
-			var sh: StatSheet = s.sheet()
+			var sh: StatSheet = _sheet(s)
 			var left: float = CultivationRules.lifespan(c, gd, sh).total - c.age
 			if left > 5.0:
-				var cd: Dictionary = s.closed_door(1)
+				var cd: Dictionary = _sim_closed_door(s, 1)
 				if bool(cd.get("ok", false)):
 					st.use["closed_door"] = int(st.use.get("closed_door", 0)) + 1
 					return
 		st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-		s.cultivate(1)
+		_sim_cultivate(s, 1)
 
 
 	func _step_bare(s: GameSession, st: Dictionary) -> void:
@@ -438,7 +838,7 @@ class Runner extends RefCounted:
 				_attempt_breakthrough(s, st, false)
 				return
 		st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-		s.cultivate(1)
+		_sim_cultivate(s, 1)
 
 
 	## Travel & Map rule 18 in play: an ingredient the plan says to gather at a wild herb ground:
@@ -454,10 +854,10 @@ class Runner extends RefCounted:
 				st.target = site
 				return true
 			st.use["gather"] = int(st.use.get("gather", 0)) + 1
-			var r: Dictionary = s.explore()
+			var r: Dictionary = _sim_explore(s)
 			if not bool(r.get("ok", false)):
 				st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-				s.cultivate(1)
+				_sim_cultivate(s, 1)
 			return true
 		return false
 
@@ -471,8 +871,9 @@ class Runner extends RefCounted:
 		var recipe: Dictionary = Advisor.recipe_for_tag(gd, tag)
 		var statuses: Array = []
 		if not recipe.is_empty():
+			var sh: StatSheet = _sheet(s)
 			for ing in recipe.ingredients:
-				var stt: Dictionary = Advisor.ingredient_status(s, c, s.sheet(), ing)
+				var stt: Dictionary = Advisor.ingredient_status(s, c, sh, ing)
 				var hid: String = str(ing.herb) if Alchemy.is_herb_entry(ing) else Alchemy.basic_herb(gd, str(ing.element))
 				stt["herb"] = hid
 				stt["min_age"] = float(ing.get("min_age", gd.herb(hid).get("mature_years", 1.0)))
@@ -517,7 +918,7 @@ class Runner extends RefCounted:
 			st.arrived[c.realm_index] = c.age
 		var tag: String = str(gd.realm(c.realm_index + 1).entry_requirement.item_tag)
 		var has_pill: bool = not Advisor.best_pill(s, tag).is_empty()
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		var left: float = CultivationRules.lifespan(c, gd, sh).total - c.age
 		var met: bool = CultivationRules.breakthrough_condition(c, gd, s.local_density(sh)).met
 		if has_pill and not met and left > 3.0:
@@ -532,10 +933,10 @@ class Runner extends RefCounted:
 	func _attempt_breakthrough(s: GameSession, st: Dictionary, used_pill: bool) -> bool:
 		var c: Character = s.player
 		var before: int = c.realm_index
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		var pre_odds: float = compute_breakthrough_odds(s, c, gd, sh)
 		st.bt_attempts = int(st.bt_attempts) + 1
-		var out: Dictionary = s.breakthrough(true)
+		var out: Dictionary = _sim_breakthrough(s, true)
 		if bool(out.get("ok", false)):
 			var rec_odds: float = resolve_breakthrough_odds(out, pre_odds)
 			if not st.odds.has(before):
@@ -584,10 +985,10 @@ class Runner extends RefCounted:
 				var here_p: Dictionary = s.db.get_record("places", c.location_id)
 				if kinds.has(EventConditions.place_kind_of(here_p, gd)):
 					st.use["seek_insight"] = int(st.use.get("seek_insight", 0)) + 1
-					var ex: Dictionary = s.explore()
+					var ex: Dictionary = _sim_explore(s)
 					if not bool(ex.get("ok", false)):
 						st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
-						s.cultivate(1)
+						_sim_cultivate(s, 1)
 					return true
 				var dest: String = nearest_place(s, func(p): return kinds.has(EventConditions.place_kind_of(p, gd)), st)
 				if dest != "":
@@ -665,7 +1066,7 @@ class Runner extends RefCounted:
 		var place: Dictionary = s.db.get_record("places", c.location_id)
 		if place.is_empty() or not bool(place.get("market", false)):
 			return false
-		if not bool(s.market.market_access_check(c.location_id, c.sect_id).get("ok", false)):
+		if not bool(s.market.is_market_open_to_player(c.location_id, c.sect_id)):
 			return false
 		var cur_w: int = Market.cargo_weight(gd, s.db, c.id)
 		var cur_cap: int = Market.cargo_capacity(gd, s.db, c.id)
@@ -673,7 +1074,7 @@ class Runner extends RefCounted:
 			or (cur_cap > 0 and float(cur_w) >= float(cur_cap) * 0.70)
 		if not need_more:
 			return false
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		var best_st: Dictionary = {}
 		var best_cap: int = cur_cap
 		var best_price: int = 1 << 30
@@ -694,7 +1095,7 @@ class Runner extends RefCounted:
 				best_st = it
 		if best_st.is_empty():
 			return false
-		return bool(s.buy(str(best_st.id)).get("ok", false))
+		return bool(_sim_buy(s, str(best_st.id)).get("ok", false))
 
 
 	## Rule 18 in play: moves to a main method that reaches the next realm, restricting market scan
@@ -714,59 +1115,104 @@ class Runner extends RefCounted:
 			var e: Dictionary = c.techniques[key]
 			if str(e.def.tech_kind) == "main" and int(e.def.tier) >= want and CongPhap.usable(c, e.def):
 				s.set_slot("main", 0, str(key))
+				_invalidate_after_action()
 				st.tech_price = 0
 				return false
 		_maybe_buy_storage_here(s, 0)
 		var cur_w: int = Market.cargo_weight(gd, s.db, c.id)
 		var cur_cap: int = Market.cargo_capacity(gd, s.db, c.id)
-		var bl: Dictionary = st.get("tech_blacklist", {})
+		var db_id: int = s.db.get_instance_id()
+		var s_idx: int = s.season_index()
+		var pver: int = s.db.places_version()
+		var known_cnt: int = s.knowledge.places.size() if s.knowledge != null else -1
+		var tech_cnt: int = c.techniques.size()
 		var best: Dictionary = {}
 		var best_p: float = -1.0
 		var best_place: String = ""
-		for place in s.db.all("places"):
-			if not bool(place.get("market", false)):
-				continue
-			var pid: String = str(place.id)
-			if pid != c.location_id and not _can_target_place(s, st, pid):
-				continue
-			if not bool(s.market.market_access_check(pid, c.sect_id).get("ok", false)):
-				continue
-			for it in s.market.stock(pid):
-				if it.kind != "cong_phap" or int(it.tier) < want or str(it.tech_kind) != "main" or not CongPhap.usable(c, it):
+		var cache_hit: bool = (
+			db_id == _tech_cache_db_id
+			and s_idx == _tech_cache_season
+			and c.location_id == _tech_cache_loc
+			and c.realm_index == _tech_cache_realm
+			and want == _tech_cache_want
+			and c.sect_id == _tech_cache_sect
+			and tech_cnt == _tech_cache_tech_cnt
+			and known_cnt == _tech_cache_known
+			and _bl_ver == _tech_cache_bl_ver
+			and _unreach_ver == _tech_cache_unreach_ver
+			and pver == _tech_cache_places_ver
+			and _scan_gen == _tech_cache_gen
+			and cur_w == _tech_cache_w
+			and cur_cap == _tech_cache_cap
+		)
+		if cache_hit:
+			best = _tech_cache_best
+			best_p = _tech_cache_best_p
+			best_place = _tech_cache_best_place
+		else:
+			var bl: Dictionary = st.get("tech_blacklist", {})
+			var bought_storage: bool = false
+			for pid in _get_market_places(s):
+				if pid != c.location_id and not _can_target_place(s, st, pid):
 					continue
-				if s.market.is_forbidden_manual_here(it, pid):
+				if not s.market.is_market_open_to_player(pid, c.sect_id):
 					continue
-				var iid_s: String = str(it.get("id", ""))
-				var bl_key: String = "%s|%s" % [pid, str(it.get("tech_id", ""))]
-				if (iid_s != "" and s.year < int(bl.get(iid_s, -1))) or s.year < int(bl.get(bl_key, -1)):
-					continue
-				var add_w: int = Market.item_weight_unit(gd, it)
-				if add_w > 0 and cur_w + add_w > cur_cap:
-					if pid == c.location_id and _maybe_buy_storage_here(s, 0, add_w):
-						cur_cap = Market.cargo_capacity(gd, s.db, c.id)
-					if cur_w + add_w > cur_cap:
+				for it in s.market.stock(pid):
+					if it.kind != "cong_phap" or int(it.tier) < want or str(it.tech_kind) != "main" or not CongPhap.usable(c, it):
 						continue
-				var p: float = CongPhap.avg_purity(c, it)
-				if p > best_p:
-					best_p = p
-					best = it
-					best_place = pid
+					if s.market.is_forbidden_manual_here(it, pid):
+						continue
+					var iid_s: String = str(it.get("id", ""))
+					var bl_key: String = "%s|%s" % [pid, str(it.get("tech_id", ""))]
+					if (iid_s != "" and s.year < int(bl.get(iid_s, -1))) or s.year < int(bl.get(bl_key, -1)):
+						continue
+					var add_w: int = Market.item_weight_unit(gd, it)
+					if add_w > 0 and cur_w + add_w > cur_cap:
+						if pid == c.location_id and _maybe_buy_storage_here(s, 0, add_w):
+							cur_cap = Market.cargo_capacity(gd, s.db, c.id)
+							bought_storage = true
+						if cur_w + add_w > cur_cap:
+							continue
+					var p: float = CongPhap.avg_purity(c, it)
+					if p > best_p:
+						best_p = p
+						best = it
+						best_place = pid
+			if not bought_storage:
+				_tech_cache_db_id = db_id
+				_tech_cache_season = s_idx
+				_tech_cache_loc = c.location_id
+				_tech_cache_realm = c.realm_index
+				_tech_cache_want = want
+				_tech_cache_sect = c.sect_id
+				_tech_cache_tech_cnt = tech_cnt
+				_tech_cache_known = known_cnt
+				_tech_cache_bl_ver = _bl_ver
+				_tech_cache_unreach_ver = _unreach_ver
+				_tech_cache_places_ver = pver
+				_tech_cache_gen = _scan_gen
+				_tech_cache_w = cur_w
+				_tech_cache_cap = cur_cap
+				_tech_cache_best = best
+				_tech_cache_best_p = best_p
+				_tech_cache_best_place = best_place
 		if best.is_empty() or best_p <= 0.0:
 			st.tech_price = 0
 			return false
-		var price: int = s.market.buy_price(c, s.sheet(), best, best_place)
+		var price: int = s.market.buy_price(c, _sheet(s), best, best_place)
 		st["tech_price"] = price
 		if c.linh_thach < price:
 			return false
 		if c.location_id != best_place:
 			st.target = best_place
 			return true
-		var br: Dictionary = s.buy(best.id)
+		var br: Dictionary = _sim_buy(s, best.id)
 		if bool(br.get("ok", false)):
 			var mine: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "cong_phap" and i.get("tech_id", "") == best.tech_id)
 			if not mine.is_empty():
 				s.learn(mine[0].id)
 				s.set_slot("main", 0, str(best.tech_id))
+				_invalidate_after_action()
 			st.tech_price = 0
 		else:
 			var bl_w: Dictionary = st.get("tech_blacklist", {})
@@ -776,6 +1222,7 @@ class Runner extends RefCounted:
 				bl_w[bid_s] = fail_until
 			bl_w["%s|%s" % [best_place, str(best.get("tech_id", ""))]] = fail_until
 			st["tech_blacklist"] = bl_w
+			_invalidate_after_action(false, true)
 			st.tech_price = 0
 		return false
 
@@ -861,7 +1308,7 @@ class Runner extends RefCounted:
 			"offer": [dao_id],
 			"source_event": "autoplay_dao_cli",
 		}
-		var wr: Dictionary = s.way_pick_glimpse(dao_id)
+		var wr: Dictionary = _sim_way_pick_glimpse(s, dao_id)
 		if bool(wr.get("ok", false)):
 			if not st.is_empty():
 				st["way_glimpses"] = int(st.get("way_glimpses", 0)) + 1
@@ -888,6 +1335,7 @@ class Runner extends RefCounted:
 					best = nid
 			if best == -1 or not s.tree_allocate(best, false).ok:
 				break
+			_invalidate_after_action()
 		_spend_mastery_points(s, st)
 
 
@@ -939,6 +1387,7 @@ class Runner extends RefCounted:
 			return
 		var mr: Dictionary = s.tree_mastery_apply(picks)
 		if bool(mr.get("ok", false)):
+			_invalidate_after_action()
 			var n_applied: int = Array(mr.get("applied", [])).size()
 			if not st.is_empty():
 				st["mastery_picks"] = int(st.get("mastery_picks", 0)) + n_applied
@@ -1001,9 +1450,11 @@ class Runner extends RefCounted:
 						best_nid = nbi
 		if best_wid != "" and best_nid >= 0:
 			var wr: Dictionary = s.way_apply(best_wid, [best_nid])
-			if bool(wr.get("ok", false)) and not st.is_empty():
-				st["way_nodes"] = int(st.get("way_nodes", 0)) + 1
-				st.use["way_node"] = int(st.use.get("way_node", 0)) + 1
+			if bool(wr.get("ok", false)):
+				_invalidate_after_action()
+				if not st.is_empty():
+					st["way_nodes"] = int(st.get("way_nodes", 0)) + 1
+					st.use["way_node"] = int(st.use.get("way_node", 0)) + 1
 
 
 	func node_value(nid: int, c: Character) -> float:
@@ -1115,6 +1566,7 @@ class Runner extends RefCounted:
 			if c.location_id == pending_dest:
 				st["relocate_target"] = ""
 				var tr: Dictionary = s.take_residence(1, false)
+				_invalidate_after_action()
 				if bool(tr.get("ok", false)):
 					st["relocations"] = int(st.get("relocations", 0)) + 1
 					st.use["relocate"] = int(st.use.get("relocate", 0)) + 1
@@ -1210,6 +1662,7 @@ class Runner extends RefCounted:
 			return false
 		if c.location_id == best_pid:
 			var tr2: Dictionary = s.take_residence(1, false)
+			_invalidate_after_action()
 			if bool(tr2.get("ok", false)):
 				st["relocations"] = int(st.get("relocations", 0)) + 1
 				st.use["relocate"] = int(st.use.get("relocate", 0)) + 1
@@ -1232,17 +1685,17 @@ class Runner extends RefCounted:
 		for p in s.field.planted(c).keys():
 			var h: Dictionary = s.field.planted(c)[p]
 			if not plan_herbs.has(h.template) and float(h.age) >= float(gd.herb(h.template).mature_years):
-				acted = s.harvest(int(p)).ok or acted
+				acted = _sim_harvest(s, int(p)).ok or acted
 		var stt_pl: Dictionary = plan(s) if acted else pl
 		for stt in stt_pl.get("statuses", []):
 			var cmd: String = str(stt.command)
 			if cmd.begins_with("harvest "):
-				acted = s.harvest(int(cmd.get_slice(" ", 1))).ok or acted
+				acted = _sim_harvest(s, int(cmd.get_slice(" ", 1))).ok or acted
 			elif cmd.begins_with("plant "):
 				var arg: String = cmd.get_slice(" ", 1)
 				var is_item: bool = s.db.has_record("items", arg)
 				if is_item or c.linh_thach >= int(gd.herb(stt.herb).seed_price):
-					acted = s.plant(arg).ok or acted
+					acted = _sim_plant(s, arg).ok or acted
 		var ages: Dictionary = {}
 		for ing in pl.get("recipe", {}).get("ingredients", []):
 			if Alchemy.is_herb_entry(ing):
@@ -1254,11 +1707,11 @@ class Runner extends RefCounted:
 		for p in s.field.planted(c).keys():
 			var h2: Dictionary = s.field.planted(c)[p]
 			if ages.has(h2.template) and float(h2.age) >= float(ages[h2.template]):
-				acted = s.harvest(int(p)).ok or acted
+				acted = _sim_harvest(s, int(p)).ok or acted
 		var recipe: Dictionary = pl.get("recipe", {})
 		if recipe.is_empty():
 			return acted
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		# When all plots are full and the current breakthrough plan still lacks a higher-tier main herb
 		# (e.g., anh_tam_lien at R2), uproot the lowest-progress obsolete crop to free plots cleanly.
 		if s.field.free_plot(c, sh) == -1 and pl.get("pill", {}).is_empty():
@@ -1297,7 +1750,7 @@ class Runner extends RefCounted:
 				if c.linh_thach < int(gd.herb(cand).get("seed_price", 0)):
 					skip_herbs[cand] = true
 					continue
-				if s.plant(cand).ok:
+				if _sim_plant(s, cand).ok:
 					acted = true
 					planted_one = true
 					break
@@ -1383,10 +1836,10 @@ class Runner extends RefCounted:
 				var victim: int = victim_t1 if victim_t1 != -1 else victim_t2
 				if victim == -1:
 					break
-				if not bool(s.harvest(victim).get("ok", false)):
+				if not bool(_sim_harvest(s, victim).get("ok", false)):
 					break
 				var plant_arg: String = best_young_id if best_young_id != "" else mhid
-				var pr: Dictionary = s.plant(plant_arg)
+				var pr: Dictionary = _sim_plant(s, plant_arg)
 				if bool(pr.get("ok", false)):
 					acted = true
 				else:
@@ -1399,7 +1852,7 @@ class Runner extends RefCounted:
 		var recipe: Dictionary = pl.get("recipe", {})
 		if not recipe.is_empty():
 			if s.alchemy.find_ingredients(c, recipe).ok and c.skill_level(Alchemy.SKILL) + 1 >= int(recipe.min_level) and c.linh_thach >= s.alchemy.fuel(recipe, c):
-				if s.craft(recipe.id).ok:
+				if _sim_craft(s, recipe.id).ok:
 					st.crafts = int(st.crafts) + 1
 					return true
 		var want: int = int(recipe.get("min_level", 1)) + 1
@@ -1411,7 +1864,7 @@ class Runner extends RefCounted:
 			if r.is_empty():
 				continue
 			if c.skill_level(Alchemy.SKILL) + 1 >= int(r.min_level) and s.alchemy.find_ingredients(c, r).ok and not reserved(pl, r) and c.linh_thach >= s.alchemy.fuel(r, c):
-				if s.craft(rid).ok:
+				if _sim_craft(s, rid).ok:
 					st.crafts = int(st.crafts) + 1
 					return true
 		return false
@@ -1450,6 +1903,7 @@ class Runner extends RefCounted:
 				if ck.ok and c.linh_thach - int(ck.cost.lt) >= reserve + int(ck.cost.lt) / 2:
 					st.builds = int(st.builds) + 1
 					s.formation_build(fid)
+					_invalidate_after_action()
 					return true
 		if _invest_draw_talisman(s, st, reserve):
 			return true
@@ -1458,6 +1912,7 @@ class Runner extends RefCounted:
 		if rk.ok and c.linh_thach - int(rk.fuel) >= reserve * 2:
 			st.refines = int(st.refines) + 1
 			s.refine(base, c.realm_index)
+			_invalidate_after_action()
 			return true
 		return false
 
@@ -1484,6 +1939,7 @@ class Runner extends RefCounted:
 			if fee > 0 and c.linh_thach - fee < reserve + fee * 4:
 				continue
 			var tr: Dictionary = s.toggle_great_project_access(pid, true)
+			_invalidate_after_action()
 			if bool(tr.get("ok", false)):
 				st["gp_accesses"] = int(st.get("gp_accesses", 0)) + 1
 				st.use["gp_access"] = int(st.use.get("gp_access", 0)) + 1
@@ -1511,6 +1967,7 @@ class Runner extends RefCounted:
 			if amt < min_p or c.linh_thach - amt < reserve * 2:
 				continue
 			var pr: Dictionary = s.pledge_great_project(str(rec.get("place_id", "")), amt)
+			_invalidate_after_action()
 			if bool(pr.get("ok", false)):
 				st["gp_pledges"] = int(st.get("gp_pledges", 0)) + 1
 				st["gp_pledged_lt"] = int(st.get("gp_pledged_lt", 0)) + amt
@@ -1560,22 +2017,18 @@ class Runner extends RefCounted:
 		if c.linh_thach <= reserve + 50:
 			return
 		var done_map: Dictionary = st.get("auctions_done", {})
-		var all_aucs: Array = s.db.all(MarketAuctions.TABLE)
-		for raw_a in all_aucs:
-			if not (raw_a is Dictionary):
-				continue
-			var auc: Dictionary = raw_a as Dictionary
-			if str(auc.get("status", "")) != "open" or str(auc.get("place_id", "")) != c.location_id:
-				continue
-			var aid: String = str(auc.get("id", ""))
-			if aid == "" or done_map.has(aid):
+		_refresh_auction_cache(s, c)
+		for aid in _auc_cache_open_here:
+			if done_map.has(aid):
 				continue
 			done_map[aid] = true
 			st["auctions_done"] = done_map
+			_auc_dirty_ver += 1
 			if str(st.get("auction_target_id", "")) == aid:
 				st["auction_target_id"] = ""
 				st["auction_target_place"] = ""
 			var er: Dictionary = s.auction_enter(aid)
+			_invalidate_after_action(true)
 			if not bool(er.get("ok", false)):
 				return
 			st["auctions_entered"] = int(st.get("auctions_entered", 0)) + 1
@@ -1608,6 +2061,7 @@ class Runner extends RefCounted:
 				var max_willing: int = mini(c.linh_thach - reserve, int(float(appraised) * 1.35))
 				if can_bid and need_bid <= max_willing and need_bid <= c.linh_thach:
 					var br: Dictionary = s.auction_bid(aid, need_bid)
+					_invalidate_after_action(true)
 					if bool(br.get("ok", false)):
 						st["auction_bids"] = int(st.get("auction_bids", 0)) + 1
 						st.use["auction_bid"] = int(st.use.get("auction_bid", 0)) + 1
@@ -1615,16 +2069,20 @@ class Runner extends RefCounted:
 							st["auction_wins"] = int(st.get("auction_wins", 0)) + 1
 						continue
 				var pr: Dictionary = s.auction_pass(aid)
+				_invalidate_after_action(true)
 				if not bool(pr.get("ok", false)):
 					break
 			var after_auc: Dictionary = s.db.get_record(MarketAuctions.TABLE, aid)
 			if not after_auc.is_empty() and str(after_auc.get("status", "")) == "open":
 				s.auction_leave(aid)
+				_invalidate_after_action(true)
 			return
 		# Travel to a reachable `"announced"` auction when holding >= 2,000 LT surplus and not busy traveling.
 		if str(st.target) != "" or str(st.get("auction_target_id", "")) != "":
 			return
 		if c.linh_thach < maxi(2000, reserve + 500) or s.year < int(st.get("next_auction_trip_year", 0)):
+			return
+		if _auc_cache_announced_soon.is_empty():
 			return
 		var need_tag: String = str(pl.get("tag", "")) if pl.get("pill", {}).is_empty() else ""
 		var need_herbs: Dictionary = {}
@@ -1641,14 +2099,11 @@ class Runner extends RefCounted:
 		var best_aid: String = ""
 		var best_pid: String = ""
 		var best_score: int = 0
-		for raw_a in all_aucs:
-			if not (raw_a is Dictionary):
+		for aid in _auc_cache_announced_soon:
+			if done_map.has(aid):
 				continue
-			var auc: Dictionary = raw_a as Dictionary
-			if str(auc.get("status", "")) != "announced":
-				continue
-			var aid: String = str(auc.get("id", ""))
-			if aid == "" or done_map.has(aid):
+			var auc: Dictionary = s.db.get_record(MarketAuctions.TABLE, aid)
+			if auc.is_empty() or str(auc.get("status", "")) != "announced":
 				continue
 			var pid: String = str(auc.get("place_id", ""))
 			if pid == "" or (pid != c.location_id and not _can_target_place(s, st, pid)):
@@ -1732,6 +2187,7 @@ class Runner extends RefCounted:
 				if price <= 0 or c.linh_thach - price < reserve + 100:
 					continue
 				var br: Dictionary = s.buy_sect_starter_companion(sid, "beast_egg")
+				_invalidate_after_action()
 				if bool(br.get("ok", false)):
 					st["companions_bought"] = int(st.get("companions_bought", 0)) + 1
 					st.use["buy_companion"] = int(st.use.get("buy_companion", 0)) + 1
@@ -1751,7 +2207,7 @@ class Runner extends RefCounted:
 		for it in s.db.items_of(c.id):
 			if str(it.get("kind", "")) != "beast_egg":
 				continue
-			var hr: Dictionary = s.hatch_beast(str(it.id))
+			var hr: Dictionary = _sim_hatch_beast(s, str(it.id))
 			if bool(hr.get("ok", false)):
 				st["beasts_hatched"] = int(st.get("beasts_hatched", 0)) + 1
 				st.use["hatch_beast"] = int(st.use.get("hatch_beast", 0)) + 1
@@ -1773,7 +2229,7 @@ class Runner extends RefCounted:
 			return false
 		var phu_lv: int = c.skill_level(s.talismans.skill())
 		var target_tier: int = mini(c.realm_index, phu_lv / 2)
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		for tid in ["kim_cuong", "hoa_cau", "liet_hoa_phu", "canh_kim_phu"]:
 			var pv: Dictionary = s.talismans.preview_draw(c, sh, tid, target_tier)
 			if not bool(pv.get("ok", false)):
@@ -1781,7 +2237,7 @@ class Runner extends RefCounted:
 			var ink: int = int(pv.get("ink", 0))
 			if c.linh_thach - ink < reserve + 20:
 				continue
-			var dr: Dictionary = s.draw_talisman({"template_id": tid, "tier": target_tier})
+			var dr: Dictionary = _sim_draw_talisman(s, {"template_id": tid, "tier": target_tier})
 			if bool(dr.get("ok", false)):
 				st["talismans_drawn"] = int(st.get("talismans_drawn", 0)) + 1
 				st.use["draw_talisman"] = int(st.use.get("draw_talisman", 0)) + 1
@@ -1809,11 +2265,15 @@ class Runner extends RefCounted:
 		if CaveAbode.is_abode(rec):
 			var cost: int = CaveAbode.grade_cost(s.gd, g + 1, c.realm_index)
 			if g + 1 <= CaveAbode.top_grade(s.gd, c.realm_index) and c.linh_thach - cost >= reserve * 2:
-				return bool(s.raise_abode().ok)
+				var ok_ra: bool = bool(s.raise_abode().ok)
+				_invalidate_after_action()
+				return ok_ra
 			return false
 		if c.linh_thach < reserve * 2:
 			return false
-		return bool(s.take_residence(g + 1, true).ok)
+		var ok_tr: bool = bool(s.take_residence(g + 1, true).ok)
+		_invalidate_after_action()
+		return ok_tr
 
 
 	func equip_idle(s: GameSession) -> void:
@@ -1821,6 +2281,7 @@ class Runner extends RefCounted:
 		var idle: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "artifact" and not c.equipped.has(i.id))
 		for it in idle:
 			s.equip(it.id)
+			_invalidate_after_action()
 
 
 	func use_pills(s: GameSession) -> void:
@@ -1845,7 +2306,7 @@ class Runner extends RefCounted:
 				"lifespan", "stat":
 					use = true
 			if use:
-				s.use_item(it.id)
+				_sim_use_item(s, it.id)
 				return
 
 
@@ -1881,17 +2342,17 @@ class Runner extends RefCounted:
 		if not bool(place.get("market", false)) or pl.is_empty():
 			return false
 		var pid: String = str(place.id)
-		if not bool(s.market.market_access_check(pid, s.player.sect_id).get("ok", false)):
+		if not s.market.is_market_open_to_player(pid, s.player.sect_id):
 			return false
 		var need_lt: int = money_needed(s, pl)
 		_maybe_buy_storage_here(s, need_lt)
-		var sh: StatSheet = s.sheet()
+		var sh: StatSheet = _sheet(s)
 		var stock: Array = s.market.stock(pid)
 		var bought: int = 0
 		if s.player.linh_thach > need_lt:
 			for it in stock:
 				if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it, pid) * 4 <= s.player.linh_thach - need_lt:
-					if s.buy(it.id).ok:
+					if _sim_buy(s, it.id).ok:
 						bought += 1
 						if bought >= 3:
 							break
@@ -1914,7 +2375,7 @@ class Runner extends RefCounted:
 					continue
 				if not tu_khi.is_empty() and s.alchemy.find_ingredients(s.player, tu_khi).ok and train_bought >= 2:
 					break
-				if s.buy(it.id).ok:
+				if _sim_buy(s, it.id).ok:
 					train_bought += 1
 					stock_dirty = true
 		var unready_herbs: Dictionary = {}
@@ -1930,11 +2391,11 @@ class Runner extends RefCounted:
 				var rec: Dictionary = gd.recipe(str(it.get("template", "")))
 				if not rec.is_empty() and str(rec.get("effect", {}).get("tag", "")) == pl_tag:
 					if s.market.buy_price(s.player, sh, it, pid) <= s.player.linh_thach:
-						s.buy(it.id)
+						_sim_buy(s, it.id)
 						return false
 			elif kind_s == "herb" and unready_herbs.has(str(it.template)):
 				if s.market.buy_price(s.player, sh, it, pid) <= s.player.linh_thach:
-					s.buy(it.id)
+					_sim_buy(s, it.id)
 					return false
 		return false
 
@@ -1943,11 +2404,12 @@ class Runner extends RefCounted:
 		st.use["travel"] = int(st.use.get("travel", 0)) + 1
 		var dest: String = str(st.target)
 		if s.knowledge != null:
-			var r: Dictionary = s.travel(dest)
+			var r: Dictionary = _sim_travel(s, dest)
 			if not bool(r.get("ok", false)):
 				var u: Dictionary = st.get("unreachable", {})
 				u[dest] = s.year
 				st["unreachable"] = u
+				_unreach_ver += 1
 				st.target = ""
 			elif s.player.location_id == dest:
 				st.target = ""
@@ -1957,13 +2419,15 @@ class Runner extends RefCounted:
 			var u2: Dictionary = st.get("unreachable", {})
 			u2[dest] = s.year
 			st["unreachable"] = u2
+			_unreach_ver += 1
 			st.target = ""
 			return
-		var r2: Dictionary = s.travel(hop)
+		var r2: Dictionary = _sim_travel(s, hop)
 		if not bool(r2.get("ok", false)):
 			var u3: Dictionary = st.get("unreachable", {})
 			u3[dest] = s.year
 			st["unreachable"] = u3
+			_unreach_ver += 1
 			st.target = ""
 			return
 		if s.player.location_id == dest:
@@ -2139,9 +2603,28 @@ class Runner extends RefCounted:
 			"auctions_entered": 0, "auction_bids": 0, "auction_wins": 0,
 			"companions_bought": 0, "beasts_hatched": 0,
 		}
+		var total_wg: float = 0.0
+		var total_sim: float = 0.0
+		var total_bot: float = 0.0
+		var total_seasons: int = 0
+		var total_turns: int = 0
+		var slowest_life: String = ""
+		var slowest_s: float = 0.0
 		for r in rows:
 			for lk in loop_totals.keys():
 				loop_totals[lk] = int(loop_totals[lk]) + int(r.get(lk, 0))
+			var r_wg: float = float(r.get("worldgen_s", 0.0))
+			var r_sim: float = float(r.get("sim_s", 0.0))
+			var r_bot: float = float(r.get("bot_logic_s", 0.0))
+			total_wg += r_wg
+			total_sim += r_sim
+			total_bot += r_bot
+			total_seasons += int(r.get("seasons", 0))
+			total_turns += int(r.get("turns", 0))
+			var r_sum: float = r_wg + r_sim + r_bot
+			if r_sum >= slowest_s:
+				slowest_s = r_sum
+				slowest_life = "seed=%d origin=%s" % [int(r.get("seed", 0)), str(r.get("origin", ""))]
 		return {
 			"probe": "autoplay",
 			"policy": policy,
@@ -2157,6 +2640,15 @@ class Runner extends RefCounted:
 			"per_step": per_step,
 			"by_origin": by_origin,
 			"loop_totals": loop_totals,
+			"timing": {
+				"worldgen_s": snappedf(total_wg, 0.001),
+				"sim_s": snappedf(total_sim, 0.001),
+				"bot_logic_s": snappedf(total_bot, 0.001),
+				"seasons": total_seasons,
+				"turns": total_turns,
+				"slowest_life": slowest_life,
+				"slowest_s": snappedf(slowest_s, 0.001),
+			},
 		}
 
 
@@ -2252,6 +2744,11 @@ class Runner extends RefCounted:
 				"ways_unlocked": Array(r.get("ways_unlocked", [])).duplicate(),
 				"home": str(r.get("home", "")),
 				"cause": str(r.cause),
+				"worldgen_s": float(r.get("worldgen_s", 0.0)),
+				"sim_s": float(r.get("sim_s", 0.0)),
+				"bot_logic_s": float(r.get("bot_logic_s", 0.0)),
+				"seasons": int(r.get("seasons", 0)),
+				"turns": int(r.get("turns", 0)),
 				"reached": reached_str,
 				"arrived": arrived_str,
 				"odds": odds_str,

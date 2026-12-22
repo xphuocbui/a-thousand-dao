@@ -25,6 +25,7 @@ extends RefCounted
 const TABLE := "markets"
 const FILE := "economy"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 
 static var _kind_cache: Dictionary = {}
 static var _class_cache: Dictionary = {}
@@ -169,6 +170,7 @@ static func invalidate_wset(db: WorldDB) -> void:
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
+	_FastHelpers.evict_db_cache(db_id)
 	for c in [
 		_wset_cache,
 		_wset_places_cache,
@@ -689,9 +691,11 @@ static func _inputs(
 	)
 	var tr_lv: float = float(lv.get("trade", 0))
 	var mil_lv: float = float(lv.get("military", 0))
-	var has_gp_we: bool = db.count(GreatProjects.TABLE) > 0
+	var gp_cache: Dictionary = _FastHelpers.gp_cache_from_opt(gd, db, in_cfg_opt)
+	var has_gp_we: bool = not bool(gp_cache.get("empty", true))
+	var gp_reg_mil: Dictionary = gp_cache["reg_mil"] as Dictionary
 	if has_gp_we:
-		tr_lv += GreatProjects.market_trade_equiv(gd, db, m)
+		tr_lv += _FastHelpers.gp_market_trade_equiv(gp_cache, m)
 	var inv_dr_tm: float = -1.0 / (float(acc_cfg.d_reach) * (1.0 + float(acc_cfg.trade_mult_per_level) * tr_lv))
 	var lam_road_base: float = float(acc_cfg.lambda_road)
 	var road_d_base: float = float(acc_cfg.road_danger)
@@ -771,8 +775,8 @@ static func _inputs(
 		reg_recs[rid] = r
 		var reach: float = exp(float(m.regions[rid].d) * inv_dr_tm)
 		var lrd_r: float = lam_road_dmg
-		if has_gp_we:
-			var gp_mil_r: float = GreatProjects.region_military_safe_equiv(gd, db, str(rid))
+		if has_gp_we and not gp_reg_mil.is_empty():
+			var gp_mil_r: float = float(gp_reg_mil.get(str(rid), 0.0))
 			if gp_mil_r > 0.0:
 				lrd_r = lam_road_base * pow(road_d_base, mil_lv + gp_mil_r)
 		var safe: float = clampf(
@@ -1154,6 +1158,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 	for ki_h in kinds_hoist.size():
 		_in_k_floors[ki_h] = float(cls_cfg.sub_floor.get(kinds_hoist[ki_h], 0.0))
 	var basket_hoist: Array = cfg.demand.basket
+	var gp_cache_s: Dictionary = _FastHelpers.gp_econ_cache(gd, db)
 	var in_cfg_hoist := {
 		"cfg": cfg,
 		"kinds": kinds_hoist,
@@ -1162,7 +1167,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		"basket": basket_hoist,
 		"set_w": float(cfg.demand.set_w),
 		"n_b": basket_hoist.size(),
-		"gm_bundle": Provinces._good_meta_map(gd)
+		"gm_bundle": Provinces._good_meta_map(gd),
+		"gp_cache": gp_cache_s
 	}
 	for m in markets:
 		var mid: String = str(m.id)
@@ -1279,8 +1285,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			var r_c: Dictionary = pre[mid][cid]
 			r_c["avail"] = maxf(0.0, float(r_c.avail) - float(r_c.get("craft_in", 0.0)))
 	if bool(cfg.links.get("enabled", true)):
-		var heads_np_flows: Dictionary = idx_d.get("nonplayer_heads_by_region", heads_all)
-		_flows(gd, db, money, pre, heads_np_flows)
+		_flows(gd, db, money, pre, idx_d.get("nonplayer_heads_by_region", heads_all) as Dictionary, gp_cache_s)
 	else:
 		for l_off in db.get_record(TABLE, "mk_links").get("links", []):
 			if l_off is Dictionary:
@@ -2108,15 +2113,7 @@ static func _shortage_class_label(cid: String, kind: String) -> String:
 
 
 static func _decay_black_market_heat(gd: GameData, db: WorldDB) -> void:
-	if db == null:
-		return
-	var w_meta: Dictionary = db.peek_record("world", "w_meta")
-	var w_year: int = int(w_meta.get("year", -1))
-	if w_year <= 0:
-		return
-	for raw_p in db.living_raw():
-		if raw_p is Dictionary and int((raw_p as Dictionary).get("thien_xu_heat", 0)) > 0:
-			Market.decay_thien_xu_heat_record(gd, raw_p as Dictionary, w_year)
+	_FastHelpers.decay_black_market_heat_sparse(gd, db)
 
 
 static func _track_chronic_shortages(gd: GameData, db: WorldDB, cfg: Dictionary, markets: Array) -> void:
@@ -2406,7 +2403,12 @@ static func _openness(sect: Dictionary) -> int:
 
 
 static func _flows(
-	gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionary, heads_by_reg: Dictionary = {}
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	pre: Dictionary,
+	heads_by_reg: Dictionary = {},
+	gp_cache_opt: Variant = null
 ) -> void:
 	var cfg: Dictionary = gd.file(FILE)
 	var m_cfg: Dictionary = cfg.get("money", {}) as Dictionary
@@ -2434,7 +2436,9 @@ static func _flows(
 	var sect_slots := {}
 	var flow_floors := {}
 	var market_cache := {}
-	var has_gp: bool = db.count(GreatProjects.TABLE) > 0
+	var gp_cache: Dictionary = _FastHelpers.gp_cache_from_opt(gd, db, gp_cache_opt)
+	var has_gp: bool = not bool(gp_cache.get("empty", true))
+	var gp_link_cache := {}
 	for mid in pre:
 		var m_r: Dictionary = db.get_record(TABLE, str(mid))
 		if m_r.is_empty():
@@ -2449,7 +2453,7 @@ static func _flows(
 		if tr_i < 1 or op_i <= 0:
 			continue
 		var tar_v: float = EconomyRules.tariff(cfg, op_i)
-		var tr_eff: float = float(tr_i) + (GreatProjects.market_trade_equiv(gd, db, m_r) if has_gp else 0.0)
+		var tr_eff: float = float(tr_i) + (_FastHelpers.gp_market_trade_equiv(gp_cache, m_r) if has_gp else 0.0)
 		market_cache[str(mid)] = [
 			m_r,
 			s_r,
@@ -2524,7 +2528,7 @@ static func _flows(
 		var one_m_tar_b: float = float(b_arr[7])
 		var tau_raw: float = tau0_f + (tau_arr_f if l_arr else tau_tile_f * l_d / tm_avg)
 		if not l_arr and has_gp:
-			tau_raw *= GreatProjects.water_link_tau_mult(gd, db, la_id, lb_id)
+			tau_raw *= _FastHelpers.gp_water_link_tau_mult(gd, db, gp_cache, ma, mb, la_id, lb_id, gp_link_cache)
 		if has_era_trade:
 			tau_raw /= era_trade_mult
 		var one_p_tau: float = 1.0 + tau_raw
@@ -2597,8 +2601,8 @@ static func _flows(
 					continue
 				var pay_g: float = minf(maxf(0.0, p_a * q), can)
 				if pay_g > 0.0 and not sl_imp.is_empty() and not sl_exp.is_empty():
-					can -= pay_g
 					raw_bal -= pay_g
+					can = maxf(0.0, can - pay_g)
 					sl_imp[0][sl_imp[1]] = raw_bal
 					sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
 					tot_link_goods += pay_g
@@ -2607,8 +2611,8 @@ static func _flows(
 					l[fk] = float(l[fk]) + pay_g
 				var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
 				if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
-					can -= pay_t
 					raw_bal -= pay_t
+					can = maxf(0.0, can - pay_t)
 					sl_imp[0][sl_imp[1]] = raw_bal
 					sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t
 					tot_tariff += pay_t
@@ -2702,8 +2706,8 @@ static func _flows(
 						continue
 					var pay_gc: float = minf(maxf(0.0, p_a_c * q_c), can_c)
 					if pay_gc > 0.0 and not sl_imp_c.is_empty() and not sl_exp_c.is_empty():
-						can_c -= pay_gc
 						raw_bal_c -= pay_gc
+						can_c = maxf(0.0, can_c - pay_gc)
 						sl_imp_c[0][sl_imp_c[1]] = raw_bal_c
 						sl_exp_c[0][sl_exp_c[1]] = float(sl_exp_c[0].get(sl_exp_c[1], 0.0)) + pay_gc
 						tot_link_goods += pay_gc
@@ -2711,8 +2715,8 @@ static func _flows(
 						l[fk_c] = float(l[fk_c]) + pay_gc
 					var pay_tc: float = minf(maxf(0.0, tar_c * p_b_c * q_c), can_c)
 					if pay_tc > 0.0 and not sl_imp_c.is_empty() and not sl_sect_c.is_empty():
-						can_c -= pay_tc
 						raw_bal_c -= pay_tc
+						can_c = maxf(0.0, can_c - pay_tc)
 						sl_imp_c[0][sl_imp_c[1]] = raw_bal_c
 						sl_sect_c[0][sl_sect_c[1]] = float(sl_sect_c[0].get(sl_sect_c[1], 0.0)) + pay_tc
 						tot_tariff += pay_tc

@@ -3,6 +3,7 @@ extends RefCounted
 
 const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd")
 const _Demographics = preload("res://src/gameplay/world/world_ticker_demographics.gd")
+const _PruningIndex = preload("res://src/gameplay/world/world_pruning_index.gd")
 
 var _gd: GameData
 var _db: WorldDB
@@ -15,6 +16,7 @@ var beast_lifespans := PackedFloat64Array()
 var realm_max_stages := PackedInt32Array()
 var realm_names := PackedStringArray()
 var stage_first_lv := PackedInt32Array()
+var stage_mults := PackedFloat64Array()
 var stage_stride: int = 4
 var perk_life_pct: Dictionary = {}
 var perk_valid: Dictionary = {}
@@ -35,6 +37,9 @@ var pe_med_step: float = 0.0
 var lifespan_frac: float = 0.15
 var s2_econ_by_slot := PackedFloat64Array()
 var s2_saw_econ_dirty: bool = false
+var _sect_med_bonus_arr := PackedFloat64Array()
+var _s2_econ_touched := PackedInt32Array()
+var _s2_params: Dictionary = {}
 var _in_tick: bool = false
 var _season_tc_mult: float = 1.0
 var _season_kd_mult: float = 1.0
@@ -241,6 +246,9 @@ func ensure_s2_luts() -> void:
 	realm_max_stages.resize(r_cnt)
 	realm_names.resize(r_cnt)
 	stage_first_lv.resize(r_cnt * st_stride)
+	stage_mults.resize(st_stride)
+	for st_m in st_stride:
+		stage_mults[st_m] = Ladder.stage_mult(_gd, st_m)
 	for ri in r_cnt:
 		var rdef: Dictionary = _gd.realm(ri)
 		realm_lifespans[ri] = float(rdef.lifespan)
@@ -381,22 +389,6 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 	return clampf(clamped * bt_mult, 0.0, 1.0)
 
 
-static func _find_positions_monotone(
-	living_slots: PackedInt32Array, sparse: PackedInt32Array, start_from: int
-) -> PackedInt32Array:
-	var n: int = sparse.size()
-	var out := PackedInt32Array()
-	if n == 0:
-		return out
-	out.resize(n)
-	var cur: int = start_from
-	for i in n:
-		var pos: int = living_slots.find(sparse[i], cur)
-		out[i] = pos
-		cur = pos + 1
-	return out
-
-
 func _s2_apply_fade(sl: int, slot_recs: Array, abs_season: int) -> void:
 	_db.sync_age_slot(sl)
 	NpcTraits.fade(slot_recs[sl], abs_season, _gd, _db)
@@ -443,23 +435,62 @@ func _s2_apply_new_bt_fate(sl: int, f_realm: int, f_ok: bool, f_auth: bool, slot
 	)
 
 
+## Applies a within-realm stage-up (`old_stage -> old_stage + 1`) to person record [param p],
+## shared identically by both Native S2 and Forced-GDScript S2 to preserve bit-identical parity.
+## Non-beast NPCs route through [method BuildGenerator.on_stage_up] so incremental Đạo Đồ points
+## are allocated immediately per `AC-NB-10` without bypassing `BuildGenerator`'s public API.
+## Returns `true` when S2 SoA columns other than already-committed `_s2_stage` were unchanged.
+func apply_stage_up_record(
+	p: Dictionary,
+	pid_s: String,
+	rl_s: int,
+	old_stage: int,
+	seed_str: String,
+	abs_season: int,
+	update_power: bool,
+	sync_slot: int = -1
+) -> bool:
+	var st_stride: int = stage_stride
+	var old_cl: int = clampi(old_stage, 0, st_stride - 1)
+	if not p.has("level_peak"):
+		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + old_cl]))
+	var next_st: int = old_stage + 1
+	var next_cl: int = clampi(next_st, 0, st_stride - 1)
+	var new_level: int = stage_first_lv[rl_s * st_stride + next_cl]
+	p["stage"] = next_st
+	p["level"] = new_level
+	if sync_slot >= 0:
+		_db.sync_age_slot(sync_slot)
+	if bool(p.get("is_beast", false)):
+		_builds.refresh_power(pid_s)
+		return false
+	var old_cap_v: Variant = p.get("capabilities")
+	var old_cap_len: int = (old_cap_v as Array).size() if old_cap_v is Array else 0
+	var old_lc_v: Variant = p.get("linh_can")
+	var old_road_len: int = ((old_lc_v as Dictionary).get("road") as Dictionary).size() if (old_lc_v is Dictionary and (old_lc_v as Dictionary).get("road") is Dictionary) else 0
+	var old_ways_v: Variant = p.get("ways_unlocked")
+	var old_ways_len: int = (old_ways_v as Array).size() if old_ways_v is Array else 0
+	_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+	var new_cap_v: Variant = p.get("capabilities")
+	var new_cap_len: int = (new_cap_v as Array).size() if new_cap_v is Array else 0
+	var new_lc_v: Variant = p.get("linh_can")
+	var new_road_len: int = ((new_lc_v as Dictionary).get("road") as Dictionary).size() if (new_lc_v is Dictionary and (new_lc_v as Dictionary).get("road") is Dictionary) else 0
+	var new_ways_v: Variant = p.get("ways_unlocked")
+	var new_ways_len: int = (new_ways_v as Array).size() if new_ways_v is Array else 0
+	return new_cap_len == old_cap_len and new_road_len == old_road_len and new_ways_len == old_ways_len
+
+
 func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season: int, update_power: bool) -> void:
-	_db.sync_age_slot(sl)
 	var p: Dictionary = slot_recs[sl]
 	var pid_s: String = str(p["id"])
 	var rl_s: int = int(p["realm_index"])
 	var old_stage: int = int(p.get("stage", 0))
-	var st_stride: int = stage_stride
-	if not p.has("level_peak"):
-		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + clampi(old_stage, 0, st_stride - 1)]))
-	var next_st: int = old_stage + 1
-	p["stage"] = next_st
-	p["level"] = stage_first_lv[rl_s * st_stride + clampi(next_st, 0, st_stride - 1)]
-	if bool(p.get("is_beast", false)):
-		_builds.refresh_power(pid_s)
+	if apply_stage_up_record(p, pid_s, rl_s, old_stage, seed_str, abs_season, update_power, sl):
+		# Stage-up did not change any S2 SoA column beyond already-committed `_s2_stage[sl]`;
+		# only mark Agency SoA/native dirty so S2 skips redundant `_sync_s2_slot` calls.
+		_db.mark_ag_dirty_slot(sl)
 	else:
-		_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, 0.0, p)
-	_db.mark_s2_stage_up_slot(sl, next_st)
+		_db.mark_s2_dirty_slot(sl)
 
 
 func _s2_apply_breakthrough(
@@ -612,30 +643,31 @@ func _s2_process_sparse_events(
 						seg_bt[op_idx], slot_recs, year, season, seed_str, abs_season, update_power, texts, news
 					)
 		return
-	var pos_lists: Array = [
-		_find_positions_monotone(living_slots_snap, seg_fade, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_death, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_waning, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_orphan, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_new_bt, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_stage, seg_start),
-		_find_positions_monotone(living_slots_snap, seg_bt, seg_start),
-	]
-	var curs := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+	var raw_lists: Array = [seg_fade, seg_death, seg_waning, seg_orphan, seg_new_bt, seg_stage, seg_bt]
+	var active_kinds := PackedInt32Array()
+	var pos_lists: Array = []
+	for k in 7:
+		var sp: PackedInt32Array = raw_lists[k]
+		if not sp.is_empty():
+			active_kinds.append(k)
+			pos_lists.append(_PruningIndex.find_positions_monotone(living_slots_snap, sp, seg_start))
+	var n_active: int = active_kinds.size()
+	var curs := PackedInt32Array()
+	curs.resize(n_active)
 	while true:
 		var best_pos: int = 0x7FFFFFFF
-		var best_kind: int = -1
-		for k in 7:
-			var pl: PackedInt32Array = pos_lists[k]
-			var ci: int = curs[k]
+		var best_ai: int = -1
+		for ai in n_active:
+			var pl: PackedInt32Array = pos_lists[ai]
+			var ci: int = curs[ai]
 			if ci < pl.size() and pl[ci] < best_pos:
 				best_pos = pl[ci]
-				best_kind = k
-		if best_kind < 0:
+				best_ai = ai
+		if best_ai < 0:
 			break
-		var idx: int = curs[best_kind]
-		curs[best_kind] = idx + 1
-		match best_kind:
+		var idx: int = curs[best_ai]
+		curs[best_ai] = idx + 1
+		match active_kinds[best_ai]:
 			0:
 				_s2_apply_fade(seg_fade[idx], slot_recs, abs_season)
 			1:
@@ -656,21 +688,6 @@ func _s2_process_sparse_events(
 				_s2_apply_breakthrough(
 					seg_bt[idx], slot_recs, year, season, seed_str, abs_season, update_power, texts, news
 				)
-
-
-static func _gather_slots(slot_recs: Array, slots: PackedInt32Array) -> Array:
-	var n: int = slots.size()
-	var out: Array = []
-	if n > 0:
-		out.resize(n)
-		for k in n:
-			out[k] = slot_recs[slots[k]]
-	return out
-
-
-static func _add_i32(dst: PackedInt32Array, src: PackedInt32Array) -> void:
-	for k in src.size():
-		dst[k] += src[k]
 
 
 ## S2 simulation helper `run_s2_people_native` for [WorldTicker].
@@ -734,20 +751,25 @@ func run_s2_people_native(
 		if tp_ctx.has("sect_seat_q_arr")
 		else TalentPlace.sect_seat_q_packed(_db, place_q_arr)
 	)
-	var sect_med_bonus_arr := PackedFloat64Array()
+	var sect_med_bonus_arr: PackedFloat64Array = _sect_med_bonus_arr
 	if pe_med_step != 0.0 and n_sects > 0:
-		sect_med_bonus_arr.resize(n_sects)
+		if sect_med_bonus_arr.size() != n_sects:
+			sect_med_bonus_arr.resize(n_sects)
 		for si in n_sects:
 			var ch: int = ProvinceBuildings.sect_hall(_db, soa_sect_ids[si], "meditation_chamber")
 			sect_med_bonus_arr[si] = pe_med_step * float(ch) if ch > 0 else 0.0
+	elif not sect_med_bonus_arr.is_empty():
+		sect_med_bonus_arr.resize(0)
 	var slot_recs: Array = _db.slot_records_view()
 	var n_slots: int = slot_recs.size()
+	var use_custom_runner: bool = batch_runner.is_valid()
+	var use_cached_s2: bool = not use_custom_runner and _WorldSimBackend.has_s2_cached_kernel()
 	var econ_by_slot := PackedFloat64Array()
-	if has_econ_soa and n_slots > 0:
+	if has_econ_soa and n_slots > 0 and not use_cached_s2:
 		var econ_slots: PackedInt32Array = _db.econ_slots_view()
 		var tmp_ebs: PackedFloat64Array = s2_econ_by_slot
 		s2_econ_by_slot = PackedFloat64Array()
-		var nat_ebs: Variant = WorldSimBackend.scatter_econ_mults_to_slots(
+		var nat_ebs: Variant = _WorldSimBackend.scatter_econ_mults_to_slots(
 			slot_recs, econ_recs, econ_slots, econ_mults, pslot_map, tmp_ebs
 		)
 		if nat_ebs is PackedFloat64Array:
@@ -756,13 +778,30 @@ func run_s2_people_native(
 			s2_econ_by_slot = tmp_ebs
 			if s2_econ_by_slot.size() != n_slots:
 				s2_econ_by_slot.resize(n_slots)
-			s2_econ_by_slot.fill(-1.0)
+				s2_econ_by_slot.fill(-1.0)
+				_s2_econ_touched.resize(0)
+			elif _s2_econ_touched.size() > 0 and _s2_econ_touched.size() < (n_slots >> 2):
+				for tsl in _s2_econ_touched:
+					s2_econ_by_slot[tsl] = -1.0
+				_s2_econ_touched.resize(0)
+			else:
+				s2_econ_by_slot.fill(-1.0)
+				_s2_econ_touched.resize(0)
 			var use_es: bool = econ_slots.size() == econ_n
+			var track_t: bool = econ_n < (n_slots >> 2)
+			if track_t:
+				_s2_econ_touched.resize(econ_n)
+			var tw: int = 0
 			for ei in econ_n:
 				var erec: Dictionary = econ_recs[ei]
 				var esl: int = econ_slots[ei] if use_es else int(pslot_map.get(erec.id, -1))
 				if esl >= 0 and esl < n_slots and is_same(slot_recs[esl], erec):
 					s2_econ_by_slot[esl] = econ_mults[ei]
+					if track_t:
+						_s2_econ_touched[tw] = esl
+						tw += 1
+			if track_t and tw < econ_n:
+				_s2_econ_touched.resize(tw)
 		econ_by_slot = s2_econ_by_slot
 	var living_slots_snap: PackedInt32Array = _db.living_slots_view().duplicate()
 	var mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
@@ -777,6 +816,12 @@ func run_s2_people_native(
 	var multi_seg: bool = false
 	var cultivators: int = 0
 	var soa_recs: Array = []
+	var loose_recs: Array = []
+	var beast_recs: Array = []
+	var fam_elig_recs: Array = []
+	var has_native_gathered: bool = false
+	var native_fam_kids: Dictionary = {}
+	var has_native_fam_kids: bool = false
 	var inh_box: Array = [null]
 	var soa_slot := PackedInt32Array()
 	var soa_rl := PackedInt32Array()
@@ -822,66 +867,79 @@ func run_s2_people_native(
 			eff_pe_gate_lo[3] = clampf(eff_pe_gate_lo[3] * _season_ht_floor_mult, 0.001, 1.0)
 			eff_pe_gate_hi[3] = clampf(eff_pe_gate_hi[3] * _season_ht_floor_mult, eff_pe_gate_lo[3], 1.0)
 	while true:
-		var s2_params := {
-			"living_slots": living_slots_snap,
-			"econ_mult_by_slot": econ_by_slot,
-			"curve_lut": tp_curve_lut,
-			"sect_seat_q": sect_seat_q_arr,
-			"place_q": place_q_arr,
-			"sect_med_bonus": sect_med_bonus_arr,
-			"realm_lifespans": realm_lifespans,
-			"beast_lifespans": beast_lifespans,
-			"realm_max_stages": realm_max_stages,
-			"pe_gate_lo": eff_pe_gate_lo,
-			"pe_gate_hi": eff_pe_gate_hi,
-			"pe_gate_pow": pe_gate_pow,
-			"rng": rng,
-			"n_realms": realm_lifespans.size(),
-			"n_sects": n_sects,
-			"n_regs": n_regs,
-			"season_years": season_years,
-			"abs_season": abs_season,
-			"stage_chance": stage_chance,
-			"stage_chance_by_realm": stage_chance_by_realm,
-			"waning_share": waning_share,
-			"fated_bt_p": fated_bt_p,
-			"lifespan_frac": lifespan_frac,
-			"tp_gamma": tp_gamma,
-			"tp_inv_mean_raw": tp_inv_mean_raw,
-			"tp_inv_mean_s": tp_inv_mean_s,
-			"tp_m_lo": tp_m_lo,
-			"tp_m_hi": tp_m_hi,
-			"tp_use_formula": tp_use_formula,
-			"fam_min_age": fam_min_age_s2,
-			"start_idx": seg_start,
-			"living_ht": cur_living_ht,
-			"ht_damp_at_5": ht_damp_at_5,
-			"ht_damp_at_6": ht_damp_at_6,
-			"ht_bypass_caps": ht_bypass_caps,
-			"has_traits_file": has_traits_file,
-			"track_families": track_families,
-			"mort_mult": mort_mult,
-			"bt_mult": bt_mult,
-			"mort_pfx_h": mort_pfx_h,
-		}
+		var s2_params: Dictionary = {} if use_custom_runner else _s2_params
+		s2_params["living_slots"] = living_slots_snap
+		s2_params["econ_mult_by_slot"] = econ_by_slot
+		s2_params["curve_lut"] = tp_curve_lut
+		s2_params["sect_seat_q"] = sect_seat_q_arr
+		s2_params["place_q"] = place_q_arr
+		s2_params["sect_med_bonus"] = sect_med_bonus_arr
+		s2_params["realm_lifespans"] = realm_lifespans
+		s2_params["beast_lifespans"] = beast_lifespans
+		s2_params["realm_max_stages"] = realm_max_stages
+		s2_params["pe_gate_lo"] = eff_pe_gate_lo
+		s2_params["pe_gate_hi"] = eff_pe_gate_hi
+		s2_params["pe_gate_pow"] = pe_gate_pow
+		s2_params["rng"] = rng
+		s2_params["n_realms"] = realm_lifespans.size()
+		s2_params["n_sects"] = n_sects
+		s2_params["n_regs"] = n_regs
+		s2_params["season_years"] = season_years
+		s2_params["abs_season"] = abs_season
+		s2_params["stage_chance"] = stage_chance
+		s2_params["stage_chance_by_realm"] = stage_chance_by_realm
+		s2_params["waning_share"] = waning_share
+		s2_params["fated_bt_p"] = fated_bt_p
+		s2_params["lifespan_frac"] = lifespan_frac
+		s2_params["tp_gamma"] = tp_gamma
+		s2_params["tp_inv_mean_raw"] = tp_inv_mean_raw
+		s2_params["tp_inv_mean_s"] = tp_inv_mean_s
+		s2_params["tp_m_lo"] = tp_m_lo
+		s2_params["tp_m_hi"] = tp_m_hi
+		s2_params["tp_use_formula"] = tp_use_formula
+		s2_params["fam_min_age"] = fam_min_age_s2
+		s2_params["start_idx"] = seg_start
+		s2_params["living_ht"] = cur_living_ht
+		s2_params["ht_damp_at_5"] = ht_damp_at_5
+		s2_params["ht_damp_at_6"] = ht_damp_at_6
+		s2_params["ht_bypass_caps"] = ht_bypass_caps
+		s2_params["has_traits_file"] = has_traits_file
+		s2_params["track_families"] = track_families
+		s2_params["mort_mult"] = mort_mult
+		s2_params["bt_mult"] = bt_mult
+		s2_params["mort_pfx_h"] = mort_pfx_h
 		if mort_mult > 1.0:
 			s2_params["slot_ids"] = _db.slot_ids_view()
 		var res: Dictionary
-		if batch_runner.is_valid():
+		if use_custom_runner:
 			_db.fill_people_tick_soa_params(s2_params)
 			var br_v: Variant = batch_runner.call(s2_params)
 			res = br_v as Dictionary if br_v is Dictionary else {}
+		elif use_cached_s2:
+			_db.fill_people_tick_soa_params(s2_params)
+			s2_params["db_id"] = _db.get_instance_id()
+			s2_params["slot_recs"] = slot_recs
+			s2_params["slot_ids"] = _db.slot_ids_view()
+			s2_params["slot_rec_ver"] = _db.slot_rec_version()
+			s2_params["age_dirty"] = _db.s2_age_dirty_view()
+			if has_econ_soa and n_slots > 0:
+				s2_params["econ_mults"] = econ_mults
+				s2_params["econ_slots"] = _db.econ_slots_view()
+				s2_params["econ_recs"] = econ_recs
+				s2_params["person_slot"] = pslot_map
+			else:
+				s2_params.erase("econ_mults")
+				s2_params.erase("econ_recs")
+			res = _WorldSimBackend.step_s2_people_cached(s2_params)
+			for tk in ["rng", "slot_recs", "econ_recs", "person_slot"]:
+				s2_params.erase(tk)
 		else:
 			res = _db.run_s2_step_inplace(s2_params)
+			s2_params.erase("rng")
 		if res.is_empty() or not res.has("resume_idx") or not res.has("age") or not res.has("soa_slot"):
 			if seg_count == 0:
 				return {"ok": false}
-			push_error(
-				(
-					"WorldTicker._run_s2_people_native: native segment %d failed at resume_idx=%d/%d"
-					% [seg_count, seg_start, n_living]
-				)
-			)
+			push_error("WorldTicker._run_s2_people_native: native segment %d failed at resume_idx=%d/%d" % [seg_count, seg_start, n_living])
 			return {
 				"ok": false,
 				"error": "s2_native_segment_failed",
@@ -915,21 +973,8 @@ func run_s2_people_native(
 		var seg_beast_slots: PackedInt32Array = res.beast_slots
 		_db.commit_s2_step_result(res, living_slots_snap, seg_start, seg_end_excl, single_fast, soa_recs)
 		_s2_process_sparse_events(
-			res,
-			living_slots_snap,
-			seg_start,
-			slot_recs,
-			year,
-			season,
-			abs_season,
-			seed_str,
-			update_power,
-			waning_touches_slots,
-			tree_ref_s2,
-			texts,
-			news,
-			money,
-			inh_box
+			res, living_slots_snap, seg_start, slot_recs, year, season, abs_season, seed_str,
+			update_power, waning_touches_slots, tree_ref_s2, texts, news, money, inh_box
 		)
 		if single_fast:
 			cultivators = int(res.cultivators)
@@ -948,6 +993,15 @@ func run_s2_people_native(
 			reg_np_heads_flat = res.reg_np_heads_flat
 			reg_pop_flat = res.reg_pop_flat
 			sect_heads_flat = res.sect_heads_flat
+			if res.has("soa_recs"):
+				soa_recs = res.soa_recs as Array
+				loose_recs = res.loose_recs as Array
+				beast_recs = res.beast_recs as Array
+				fam_elig_recs = res.get("fam_eligible_recs", []) as Array
+				has_native_gathered = true
+				if res.has("s4_fam_kids"):
+					native_fam_kids = res["s4_fam_kids"] as Dictionary
+					has_native_fam_kids = true
 			break
 		multi_seg = true
 		cultivators += int(res.cultivators)
@@ -968,10 +1022,10 @@ func run_s2_people_native(
 			reg_pop_flat = res.reg_pop_flat
 			sect_heads_flat = res.sect_heads_flat
 		else:
-			_add_i32(reg_heads_flat, res.reg_heads_flat)
-			_add_i32(reg_np_heads_flat, res.reg_np_heads_flat)
-			_add_i32(reg_pop_flat, res.reg_pop_flat)
-			_add_i32(sect_heads_flat, res.sect_heads_flat)
+			_PruningIndex.add_i32(reg_heads_flat, res.reg_heads_flat)
+			_PruningIndex.add_i32(reg_np_heads_flat, res.reg_np_heads_flat)
+			_PruningIndex.add_i32(reg_pop_flat, res.reg_pop_flat)
+			_PruningIndex.add_i32(sect_heads_flat, res.sect_heads_flat)
 		if resume_idx < 0 or resume_idx >= n_living:
 			break
 		if not _db.flush_s2_dirty_queue(player_id):
@@ -982,34 +1036,62 @@ func run_s2_people_native(
 	var s4_fam_eligible: Array = []
 	var soa_loose_recs: Array = []
 	var s6_npc_beasts: Array = []
-	var nat_post: Dictionary = _WorldSimBackend.gather_s2_post_arrays(
-		slot_recs, soa_slot, multi_seg, acc_loose_slots, acc_beast_slots, acc_fam_elig, acc_fam_child, acc_fam_parent, track_families
-	)
-	if not nat_post.is_empty():
-		if multi_seg:
-			soa_recs = nat_post["soa_recs"] as Array
-		soa_loose_recs = nat_post["soa_loose_recs"] as Array
-		s6_npc_beasts = nat_post["s6_npc_beasts"] as Array
-		s4_fam_kids = nat_post["s4_fam_kids"] as Dictionary
-		s4_fam_eligible = nat_post["s4_fam_eligible"] as Array
-	else:
-		if multi_seg:
-			soa_recs = _gather_slots(slot_recs, soa_slot)
-		soa_loose_recs = _gather_slots(slot_recs, acc_loose_slots)
-		s6_npc_beasts = _gather_slots(slot_recs, acc_beast_slots)
+	if has_native_gathered:
+		soa_loose_recs = loose_recs
+		s6_npc_beasts = beast_recs
 		if track_families:
-			s4_fam_eligible = _gather_slots(slot_recs, acc_fam_elig)
-			for k in acc_fam_child.size():
-				var c_rec: Variant = slot_recs[acc_fam_child[k]]
-				var p_rec: Variant = slot_recs[acc_fam_parent[k]]
-				if c_rec is Dictionary and p_rec is Dictionary:
-					var par_id: String = str((p_rec as Dictionary)["id"])
-					var child_id: String = str((c_rec as Dictionary)["id"])
-					var klist: Variant = s4_fam_kids.get(par_id)
-					if klist == null:
-						s4_fam_kids[par_id] = [child_id]
-					else:
-						(klist as Array).append(child_id)
+			s4_fam_eligible = fam_elig_recs
+			if has_native_fam_kids:
+				s4_fam_kids = native_fam_kids
+			else:
+				var slot_ids_f: PackedStringArray = _db.slot_ids_view()
+				var sids_sz_f: int = slot_ids_f.size()
+				for k in acc_fam_child.size():
+					var c_sl: int = acc_fam_child[k]
+					var p_sl: int = acc_fam_parent[k]
+					var c_rec: Variant = slot_recs[c_sl]
+					var p_rec: Variant = slot_recs[p_sl]
+					if c_rec is Dictionary and p_rec is Dictionary:
+						var par_id: String = slot_ids_f[p_sl] if p_sl < sids_sz_f and slot_ids_f[p_sl] != "" else str((p_rec as Dictionary)["id"])
+						var child_id: String = slot_ids_f[c_sl] if c_sl < sids_sz_f and slot_ids_f[c_sl] != "" else str((c_rec as Dictionary)["id"])
+						var klist_f: Variant = s4_fam_kids.get(par_id)
+						if klist_f == null:
+							s4_fam_kids[par_id] = [child_id]
+						else:
+							(klist_f as Array).append(child_id)
+	else:
+		var nat_post: Dictionary = _WorldSimBackend.gather_s2_post_arrays(
+			slot_recs, soa_slot, multi_seg, acc_loose_slots, acc_beast_slots, acc_fam_elig, acc_fam_child, acc_fam_parent, track_families
+		)
+		if not nat_post.is_empty():
+			if multi_seg:
+				soa_recs = nat_post["soa_recs"] as Array
+			soa_loose_recs = nat_post["soa_loose_recs"] as Array
+			s6_npc_beasts = nat_post["s6_npc_beasts"] as Array
+			s4_fam_kids = nat_post["s4_fam_kids"] as Dictionary
+			s4_fam_eligible = nat_post["s4_fam_eligible"] as Array
+		else:
+			if multi_seg:
+				soa_recs = _PruningIndex.gather_slots(slot_recs, soa_slot)
+			soa_loose_recs = _PruningIndex.gather_slots(slot_recs, acc_loose_slots)
+			s6_npc_beasts = _PruningIndex.gather_slots(slot_recs, acc_beast_slots)
+			if track_families:
+				s4_fam_eligible = _PruningIndex.gather_slots(slot_recs, acc_fam_elig)
+				var slot_ids: PackedStringArray = _db.slot_ids_view()
+				var sids_sz: int = slot_ids.size()
+				for k in acc_fam_child.size():
+					var c_sl: int = acc_fam_child[k]
+					var p_sl: int = acc_fam_parent[k]
+					var c_rec: Variant = slot_recs[c_sl]
+					var p_rec: Variant = slot_recs[p_sl]
+					if c_rec is Dictionary and p_rec is Dictionary:
+						var par_id: String = slot_ids[p_sl] if p_sl < sids_sz and slot_ids[p_sl] != "" else str((p_rec as Dictionary)["id"])
+						var child_id: String = slot_ids[c_sl] if c_sl < sids_sz and slot_ids[c_sl] != "" else str((c_rec as Dictionary)["id"])
+						var klist: Variant = s4_fam_kids.get(par_id)
+						if klist == null:
+							s4_fam_kids[par_id] = [child_id]
+						else:
+							(klist as Array).append(child_id)
 	return {
 		"ok": true,
 		"cultivators": cultivators,

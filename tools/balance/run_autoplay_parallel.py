@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Parallel headless runner for tools/balance/autoplay.gd.
 
-Fans out (seed, origin) lives across up to --jobs headless Godot processes
-(one life per process, avoiding multi-life heap/RSS accumulation and scaling
-linearly across CPU cores), then merges their --json outputs into the exact
-summary and lives schema produced by autoplay.gd.
+Fans out seeds across up to --jobs headless Godot processes (by default
+one seed per process, sharing 1 WorldDB snapshot across all origins for that
+seed to eliminate redundant worldgens; pass --group-by life for 1 life per
+process), then merges their --json outputs into the exact summary and lives
+schema produced by autoplay.gd.
 
 Usage:
   python -I tools/balance/run_autoplay_parallel.py \\
@@ -21,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -28,6 +30,7 @@ from typing import Any, Optional
 DEFAULT_WIN_GODOT = "C:/Godot/Godot_v4.7.1-stable_win64_console.exe"
 DEFAULT_SEEDS = "101,202,303,404,505,606"
 DEFAULT_ORIGINS = "tan_tu,gia_toc,tong_mon"
+FALLBACK_VALID_ORIGINS = ("tan_tu", "tong_mon", "gia_toc")
 DEFAULT_TIMEOUT_SECS = 1800
 VALID_POLICIES = ("competent", "bare", "ceiling")
 LOOP_TOTAL_KEYS = (
@@ -70,9 +73,14 @@ def normalize_godot_path(raw: str, is_windows: Optional[bool] = None) -> str:
 
 
 def resolve_godot_bin(explicit: str = "") -> str:
-    candidates: list[str] = []
     if explicit:
-        candidates.append(explicit)
+        norm_explicit = normalize_godot_path(explicit)
+        if os.path.isfile(norm_explicit):
+            return norm_explicit
+        raise FileNotFoundError(
+            f"Explicit --godot binary not found: {explicit}"
+        )
+    candidates: list[str] = []
     for env_key in ("GODOT_BIN", "GODOT", "GODOT_CONSOLE"):
         val = os.environ.get(env_key, "").strip()
         if val:
@@ -90,6 +98,49 @@ def resolve_godot_bin(explicit: str = "") -> str:
     raise FileNotFoundError(
         "Could not locate Godot headless binary. Pass --godot <path> or set GODOT_BIN."
     )
+
+
+def detect_exe_mode(godot_bin: str, explicit: str = "auto") -> str:
+    if explicit != "auto":
+        return explicit
+    return "editor" if "godot" in Path(godot_bin).name.lower() else "export"
+
+
+def load_valid_origins(repo_root: Path, data_dir: str = "res://assets/data") -> list[str]:
+    if data_dir.startswith("res://"):
+        attrs_path = repo_root / data_dir[len("res://"):] / "character_attributes.json"
+    else:
+        attrs_path = Path(data_dir) / "character_attributes.json"
+    if attrs_path.is_file():
+        try:
+            data = json.loads(attrs_path.read_text(encoding="utf-8"))
+            raw_origins = data.get("origins", [])
+            if isinstance(raw_origins, list):
+                ids: list[str] = []
+                for entry in raw_origins:
+                    if isinstance(entry, dict):
+                        oid = str(entry.get("id", "")).strip()
+                        if oid and oid not in ids:
+                            ids.append(oid)
+                if ids:
+                    return ids
+        except (OSError, ValueError):
+            pass
+    return list(FALLBACK_VALID_ORIGINS)
+
+
+def validate_origins(origins: list[str], valid_origins: list[str]) -> Optional[str]:
+    valid_set = set(valid_origins)
+    unknown: list[str] = []
+    for origin in origins:
+        if origin not in valid_set and origin not in unknown:
+            unknown.append(origin)
+    if unknown:
+        return (
+            f"Unknown origin(s): {', '.join(unknown)} "
+            f"(valid origins: {', '.join(valid_origins)})"
+        )
+    return None
 
 
 def parse_csv_ints(raw: str, fallback: list[int]) -> list[int]:
@@ -243,6 +294,39 @@ def merge_results(
         for lk in LOOP_TOTAL_KEYS:
             loop_totals[lk] += int(r.get(lk, 0))
 
+    total_wg = sum(float(r.get("worldgen_s", 0.0)) for r in lives)
+    total_sim = sum(float(r.get("sim_s", 0.0)) for r in lives)
+    total_bot = sum(float(r.get("bot_logic_s", 0.0)) for r in lives)
+    total_seasons = sum(int(r.get("seasons", 0)) for r in lives)
+    total_turns = sum(int(r.get("turns", 0)) for r in lives)
+    slowest_entry = max(
+        lives,
+        key=lambda r: float(r.get("worldgen_s", 0.0))
+        + float(r.get("sim_s", 0.0))
+        + float(r.get("bot_logic_s", 0.0)),
+        default=None,
+    )
+    timing = {
+        "worldgen_s": round(total_wg, 3),
+        "sim_s": round(total_sim, 3),
+        "bot_logic_s": round(total_bot, 3),
+        "seasons": total_seasons,
+        "turns": total_turns,
+        "slowest_life": (
+            f"seed={int(slowest_entry.get('seed', 0))} origin={slowest_entry.get('origin', '')}"
+            if slowest_entry is not None
+            else ""
+        ),
+        "slowest_s": round(
+            float(slowest_entry.get("worldgen_s", 0.0))
+            + float(slowest_entry.get("sim_s", 0.0))
+            + float(slowest_entry.get("bot_logic_s", 0.0)),
+            3,
+        )
+        if slowest_entry is not None
+        else 0.0,
+    }
+
     base_s = worker_summaries[0] if worker_summaries else {}
     summary: dict[str, Any] = {
         "probe": "autoplay",
@@ -259,6 +343,7 @@ def merge_results(
         "per_step": per_step,
         "by_origin": by_origin,
         "loop_totals": loop_totals,
+        "timing": timing,
     }
     return {"summary": summary, "lives": lives}
 
@@ -343,53 +428,85 @@ def format_prose(merged: dict[str, Any], origins: list[str], realm_names: list[s
 
 
 def _run_worker(
-    idx: int,
+    base_idx: int,
     seed_v: int,
-    origin: str,
+    worker_origins: list[str],
     godot_bin: str,
+    exe_mode: str,
     repo_root: Path,
     extra_args: list[str],
-    timeout_s: int,
-) -> tuple[int, int, str, dict[str, Any], float]:
-    cmd = [
-        godot_bin,
-        "--headless",
-        "--path",
-        str(repo_root),
-        "-s",
-        "res://tools/balance/autoplay.gd",
-        "--",
+    base_timeout_s: int,
+) -> tuple[int, int, list[str], dict[str, Any], float]:
+    timeout_s = max(1, int(base_timeout_s)) * max(1, len(worker_origins))
+    if exe_mode == "export":
+        cmd = [
+            godot_bin,
+            "--headless",
+            "--",
+            "--headless-qa=autoplay",
+        ]
+    else:
+        cmd = [
+            godot_bin,
+            "--headless",
+            "--path",
+            str(repo_root),
+            "-s",
+            "res://tools/balance/autoplay.gd",
+            "--",
+        ]
+    cmd.extend([
         "--seeds",
         str(seed_v),
         "--origins",
-        origin,
+        ",".join(worker_origins),
         "--json",
         *extra_args,
-    ]
+    ])
     t0 = time.monotonic()
-    proc = subprocess.run(
-        cmd,
-        cwd=str(repo_root),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout_s,
-    )
+    with tempfile.TemporaryDirectory(prefix="ttd_autoplay_") as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        appdata = tmp_root / "appdata"
+        localappdata = tmp_root / "localappdata"
+        xdg_data = tmp_root / "xdg_data"
+        xdg_config = tmp_root / "xdg_config"
+        for d in (appdata, localappdata, xdg_data, xdg_config):
+            d.mkdir(parents=True, exist_ok=True)
+        env = os.environ.copy()
+        env["APPDATA"] = str(appdata)
+        env["LOCALAPPDATA"] = str(localappdata)
+        env["XDG_DATA_HOME"] = str(xdg_data)
+        env["XDG_CONFIG_HOME"] = str(xdg_config)
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(repo_root),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_s,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                f"Worker (seed={seed_v}, origins={','.join(worker_origins)}) timed out after {timeout_s}s "
+                f"(base {base_timeout_s}s x {len(worker_origins)} origin(s))"
+            ) from exc
     dt = time.monotonic() - t0
     if proc.returncode != 0:
         err_tail = (proc.stderr or proc.stdout or "").strip()[-600:]
         raise RuntimeError(
-            f"Worker (seed={seed_v}, origin={origin}) exited with code {proc.returncode}: {err_tail}"
+            f"Worker (seed={seed_v}, origins={','.join(worker_origins)}) exited with code {proc.returncode}: {err_tail}"
         )
     payload = extract_json_payload(proc.stdout)
-    return idx, seed_v, origin, payload, dt
+    return base_idx, seed_v, worker_origins, payload, dt
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Run tools/balance/autoplay.gd in parallel (1 life per headless Godot process) and merge outputs."
+        description="Run tools/balance/autoplay.gd in parallel (1 seed per headless Godot process by default) and merge outputs."
     )
     p.add_argument("--seeds", "--seed", dest="seeds", default=DEFAULT_SEEDS, help="Comma-separated integer seeds.")
     p.add_argument("--origins", "--origin", dest="origins", default=DEFAULT_ORIGINS, help="Comma-separated origins.")
@@ -397,15 +514,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--policy", choices=VALID_POLICIES, default="competent", help="Autoplay policy.")
     p.add_argument("--world", type=int, default=300, help="World cultivator target size.")
     p.add_argument("--max-turns", type=int, default=14000, help="Max turns per life.")
+    p.add_argument("--max-age", type=float, default=0.0, help="Optional diagnostic age cap in years (0 = disabled).")
     p.add_argument("--edge", default="on", help="Main character edge (on|off).")
     p.add_argument("--perk", default="any", help="Destiny perk id or 'any'.")
     p.add_argument("--ratings", default="off", help="Power Rankings toggle (off|on).")
     p.add_argument("--tribulation", default="on", help="Heavenly Tribulation toggle (on|off).")
     p.add_argument("--dao", default="", help="Optional Way id to steer toward.")
     p.add_argument("--data-dir", default="res://assets/data", help="GameData directory.")
+    p.add_argument("--group-by", choices=("seed", "life"), default="seed", help="Worker granularity (seed shares 1 WorldDB across origins).")
     p.add_argument("--jobs", "-j", type=int, default=default_jobs(), help="Max concurrent Godot worker processes.")
-    p.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECS, help="Per-life worker timeout in seconds.")
-    p.add_argument("--godot", default="", help="Path to headless Godot binary.")
+    p.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECS, help="Base per-origin worker timeout in seconds (scaled by origins per worker).")
+    p.add_argument("--godot", default="", help="Path to headless Godot or release-template binary.")
+    p.add_argument("--exe-mode", choices=("auto", "editor", "export"), default="auto", help="Invocation mode: editor (-s autoplay.gd), export (--headless-qa=autoplay), or auto.")
     p.add_argument("--json", action="store_true", help="Emit merged JSON matching autoplay.gd --json.")
     p.add_argument("--tsv", action="store_true", help="Emit merged TSV matching autoplay.gd --tsv.")
     p.add_argument("--out", default="", help="Optional file path to write output in addition to stdout.")
@@ -419,18 +539,32 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parents[2]
+    seeds = parse_csv_ints(args.seeds, [101, 202, 303, 404, 505, 606])
+    origins = parse_csv_strings(args.origins, ["tan_tu", "gia_toc", "tong_mon"])
+    valid_origins = load_valid_origins(repo_root, str(args.data_dir))
+    origin_err = validate_origins(origins, valid_origins)
+    if origin_err is not None:
+        print(f"ERROR: {origin_err}", file=sys.stderr)
+        return 2
+
     try:
         godot_bin = resolve_godot_bin(args.godot)
     except FileNotFoundError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    exe_mode = detect_exe_mode(godot_bin, str(args.exe_mode))
 
-    seeds = parse_csv_ints(args.seeds, [101, 202, 303, 404, 505, 606])
-    origins = parse_csv_strings(args.origins, ["tan_tu", "gia_toc", "tong_mon"])
-    tasks: list[tuple[int, int, str]] = []
+    total_lives = len(seeds) * len(origins)
+    tasks: list[tuple[int, int, list[str]]] = []
+    base_idx = 0
     for seed_v in seeds:
-        for origin in origins:
-            tasks.append((len(tasks), seed_v, origin))
+        if args.group_by == "seed":
+            tasks.append((base_idx, seed_v, list(origins)))
+            base_idx += len(origins)
+        else:
+            for origin in origins:
+                tasks.append((base_idx, seed_v, [origin]))
+                base_idx += 1
 
     jobs = max(1, min(int(args.jobs), len(tasks)))
     extra_args = [
@@ -453,45 +587,55 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--data-dir",
         str(args.data_dir),
     ]
+    if float(args.max_age) > 0.0:
+        extra_args.extend(["--max-age", str(float(args.max_age))])
     dao_clean = str(args.dao).strip()
     if dao_clean and dao_clean.lower() not in ("any", "none"):
         extra_args.extend(["--dao", dao_clean])
 
     t_start = time.monotonic()
-    ordered_lives: list[Optional[dict[str, Any]]] = [None] * len(tasks)
+    ordered_lives: list[Optional[dict[str, Any]]] = [None] * total_lives
     worker_summaries: list[dict[str, Any]] = []
     failures: list[str] = []
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         future_map = {
             pool.submit(
-                _run_worker, idx, seed_v, origin, godot_bin, repo_root, extra_args, int(args.timeout)
-            ): (idx, seed_v, origin)
-            for idx, seed_v, origin in tasks
+                _run_worker, b_idx, seed_v, w_origins, godot_bin, exe_mode, repo_root, extra_args, int(args.timeout)
+            ): (b_idx, seed_v, w_origins)
+            for b_idx, seed_v, w_origins in tasks
         }
         for fut in concurrent.futures.as_completed(future_map):
-            idx, seed_v, origin = future_map[fut]
+            b_idx, seed_v, w_origins = future_map[fut]
             try:
-                r_idx, r_seed, r_origin, payload, dt = fut.result()
+                r_base, r_seed, r_origins, payload, dt = fut.result()
                 w_lives = payload.get("lives", [])
-                if not isinstance(w_lives, list) or len(w_lives) != 1:
+                if not isinstance(w_lives, list) or len(w_lives) != len(r_origins):
                     raise RuntimeError(
-                        f"Worker (seed={r_seed}, origin={r_origin}) returned {len(w_lives) if isinstance(w_lives, list) else 'invalid'} lives."
+                        f"Worker (seed={r_seed}, origins={','.join(r_origins)}) returned "
+                        f"{len(w_lives) if isinstance(w_lives, list) else 'invalid'} lives (expected {len(r_origins)})."
                     )
-                ordered_lives[r_idx] = w_lives[0]
+                for off, row in enumerate(w_lives):
+                    ordered_lives[r_base + off] = row
                 if isinstance(payload.get("summary"), dict):
                     worker_summaries.append(payload["summary"])
                 if args.verbose:
-                    row = w_lives[0]
-                    print(
-                        f"[done {sum(1 for x in ordered_lives if x is not None)}/{len(tasks)}] "
-                        f"seed={r_seed} origin={r_origin} final={row.get('final', '?')} "
-                        f"age={float(row.get('death_age', 0.0)):.0f} ({dt:.1f}s)",
-                        file=sys.stderr,
-                        flush=True,
-                    )
+                    done_cnt = sum(1 for x in ordered_lives if x is not None)
+                    for row in w_lives:
+                        print(
+                            f"[done {done_cnt}/{total_lives}] "
+                            f"seed={r_seed} origin={row.get('origin', '?')} final={row.get('final', '?')} "
+                            f"age={float(row.get('death_age', 0.0)):.0f} "
+                            f"wg={float(row.get('worldgen_s', 0.0)):.1f}s "
+                            f"sim={float(row.get('sim_s', 0.0)):.1f}s "
+                            f"bot={float(row.get('bot_logic_s', 0.0)):.1f}s "
+                            f"s={int(row.get('seasons', 0))} t={int(row.get('turns', 0))} "
+                            f"(worker {dt:.1f}s)",
+                            file=sys.stderr,
+                            flush=True,
+                        )
             except Exception as exc:
-                failures.append(f"seed={seed_v} origin={origin}: {exc}")
+                failures.append(f"seed={seed_v} origins={','.join(w_origins)}: {exc}")
 
     if failures:
         for msg in failures:
@@ -514,7 +658,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     }
     merged = merge_results(lives_clean, worker_summaries, origins, realm_names, elapsed_s, meta)
 
-    if args.json:
+    emit_json = bool(args.json) or (
+        not bool(args.tsv) and bool(args.out) and str(args.out).lower().endswith(".json")
+    )
+    if emit_json:
         output_text = json.dumps(merged, ensure_ascii=False)
     elif args.tsv:
         output_text = format_tsv(merged["lives"], merged["summary"])

@@ -51,7 +51,7 @@ func _make_char(gd: GameData, cid: String, realm: int, is_pl: bool = false) -> C
 
 func test_bug0004_province_buildings_proj_sig_post_load_parity() -> void:
 	var gd: GameData = TestFixtures.small_game_data(false)
-	var s1 := TestFixtures.cached_small_session(2038, {
+	var s1 := TestFixtures.cached_small_session(4242, {
 		"mode": "roll", "name": "ProjSigParity", "gender": "male",
 		"origin": "gia_toc", "playthrough_mode": "continue", "tribulation_enabled": false,
 	})
@@ -282,7 +282,7 @@ func test_bug0015_pavilion_pawned_item_returns_to_vault_on_cancel_and_unsold() -
 
 
 func test_bug0016_continue_heirloom_retains_non_unique_named_artifact() -> void:
-	var s := cached_small_session(43, {"mode": "roll", "name": "Heirloom", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"})
+	var s := cached_small_session(4242, {"mode": "roll", "name": "Heirloom", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"})
 	var named_def: Dictionary = game_data().named_items()[0]
 	var named_id: String = str(named_def.get("id", ""))
 	var art: Dictionary = s.items.named_artifact(named_id, 0)
@@ -550,7 +550,7 @@ func test_bug0051_character_natal_attuned_this_season_is_transient() -> void:
 
 func test_world_sim_backend_geo_cache_invalidates_on_site_and_map_mutations() -> void:
 	var gd: GameData = TestFixtures.small_game_data(false)
-	var s := TestFixtures.cached_small_session(2075, {
+	var s := TestFixtures.cached_small_session(4242, {
 		"mode": "roll", "name": "GeoCacheParity", "gender": "male",
 		"origin": "tong_mon", "playthrough_mode": "one_life", "tribulation_enabled": false,
 	})
@@ -664,7 +664,7 @@ func test_cr2_new_game_wires_ticker_player_for_live_inheritance() -> void:
 
 func test_pf1_shutdown_evicts_all_db_caches() -> void:
 	var gd: GameData = TestFixtures.small_game_data(false)
-	var s := TestFixtures.cached_small_session(2092, {
+	var s := TestFixtures.cached_small_session(4242, {
 		"mode": "roll", "name": "EvictCheck", "gender": "male",
 		"origin": "tong_mon", "playthrough_mode": "one_life", "tribulation_enabled": false,
 	})

@@ -36,9 +36,9 @@ const TABLES := {
 
 var _tables: Dictionary = {}
 var _next_id: Dictionary = {}
-## Entity id -> Array of event ids that mention it (lazily built after from_dict).
+## Entity id -> Array of event ids that mention it (lazily built after [method from_dict]).
 var _event_index: Dictionary = {}
-var _event_index_ok: bool = true
+var _event_index_on: bool = true
 ## Living people (id -> record) in table insertion order; lazily rebuilt when stale.
 var _living: Dictionary = {}
 var _living_ok: bool = true
@@ -151,6 +151,7 @@ var _purse_buf := PackedFloat64Array()
 var _purse_dirty := PackedByteArray()
 var _any_purse_dirty: bool = false
 var _slots_on: bool = false
+var _slot_rec_ver: int = 0
 
 ## Bitmask constants for [member _s2_flags] (People Sim SoA, Tier 2C).
 const S2_FLAG_ALIVE: int = 1
@@ -414,6 +415,12 @@ func ensure_person_slots() -> void:
 	_slot_ids = sids
 	_slots_in_table_order = true
 	_slots_on = true
+	_slot_rec_ver += 1
+
+
+## Monotonic counter bumped whenever any slot's person Dictionary reference is replaced or rebuilt.
+func slot_rec_version() -> int:
+	return _slot_rec_ver
 
 
 ## Flushes any deferred `linh_thach` balance for person [param pid] back onto their record.
@@ -583,7 +590,7 @@ func get_s2_age_slot(sl: int) -> float:
 	return _s2_age[sl] if (sl >= 0 and sl < _s2_age.size()) else 0.0
 
 
-## Zero-copy view of the People Sim SoA `age` array for hot read loops.
+## Zero-copy COW view of the People Sim SoA `age` column (`_s2_age`) for hot read loops.
 func s2_age_view() -> PackedFloat64Array:
 	return _s2_age
 
@@ -606,6 +613,24 @@ func s2_place_idx_view() -> PackedInt32Array:
 
 func s2_reg_idx_view() -> PackedInt32Array:
 	return _s2_reg_idx
+
+
+## Read-only COW view of the People Sim SoA deferred-age dirty flags (`_s2_age_dirty`).
+func s2_age_dirty_view() -> PackedByteArray:
+	return _s2_age_dirty
+
+
+## Returns [param pid]'s deferred SoA `age` when dirty, otherwise [param fallback].
+func s2_age_of(pid: String, fallback: float = 0.0) -> float:
+	if not _any_age_dirty or pid == "":
+		return fallback
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v == null:
+		return fallback
+	var sl: int = int(sl_v)
+	if sl >= 0 and sl < _s2_age_dirty.size() and sl < _s2_age.size() and _s2_age_dirty[sl] == 1:
+		return _s2_age[sl]
+	return fallback
 
 
 ## Marks person [param pid]'s People Sim SoA slot dirty ONLY (without triggering AgencyWorldState resync).
@@ -792,11 +817,7 @@ func mark_s2_dirty_slot(sl: int) -> void:
 	if _s2_soa_ready and sl >= 0 and sl < _s2_dirty.size() and _s2_dirty[sl] == 0:
 		_s2_dirty[sl] = 1
 		_s2_dirty_queue.append(sl)
-	if _ag_soa_ready and sl >= 0 and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
-		_ag_dirty[sl] = 1
-		_ag_dirty_queue.append(sl)
-	if _ag_native_synced:
-		_mark_ag_nat_dirty_slot(sl)
+	mark_ag_dirty_slot(sl)
 
 
 ## Updates `_s2_stage[sl]` synchronously and marks People Sim SoA dirty WITHOUT triggering a full
@@ -886,8 +907,7 @@ func add_s2_tie_cult_pct(pid: String, delta_pct: float) -> void:
 
 ## Updates [member _s2_tie_cult_pct] in place in O(1) when only `tie_rows` changed.
 func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
-	if not _s2_soa_ready or pid == "":
-		return
+	if not _s2_soa_ready or pid == "": return
 	var sl_v: Variant = _person_slot.get(pid)
 	if sl_v != null:
 		var sl: int = int(sl_v)
@@ -897,6 +917,15 @@ func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
 			if pv is Dictionary:
 				extra_pct = s2_extra_cult_pct(pv as Dictionary)
 			_s2_tie_cult_pct[sl] = pct + extra_pct
+
+
+## Updates `_s2_tie_cult_pct[sl]` directly by slot index (used by native `ties_hook_pass_cached`).
+func set_s2_tie_cult_pct_slot(sl: int, pct: float) -> void:
+	if _s2_soa_ready and sl >= 0 and sl < _s2_tie_cult_pct.size():
+		var extra_pct: float = 0.0
+		if sl < _slot_recs.size() and _slot_recs[sl] is Dictionary:
+			extra_pct = s2_extra_cult_pct(_slot_recs[sl] as Dictionary)
+		_s2_tie_cult_pct[sl] = pct + extra_pct
 
 
 ## Forces a full People Sim SoA rebuild on the next [method ensure_people_soa].
@@ -1097,23 +1126,40 @@ func count_s2_living_realms() -> PackedInt32Array:
 
 
 ## Commits Kernel 5 `step_people_season` output columns onto `WorldDB` and marks `_s2_age_dirty` in place.
-func commit_s2_step_result(
-	res: Dictionary,
-	living_slots_snap: PackedInt32Array,
-	seg_start: int,
-	seg_end_excl: int,
-	single_fast: bool,
-	out_soa_recs: Array
-) -> void:
+## Contract: when `res.sparse_commit` is true and `res.has("age_dirty")` (cached native path), returns
+## early without populating [param out_soa_recs] — callers must read `res.soa_recs` instead.
+func commit_s2_step_result(res: Dictionary, living_slots_snap: PackedInt32Array, seg_start: int, seg_end_excl: int, single_fast: bool, out_soa_recs: Array) -> void:
 	_s2_age = res.age as PackedFloat64Array
-	_s2_flags = res.flags as PackedByteArray
-	_s2_realm = res.realm as PackedInt32Array
-	_s2_stage = res.stage as PackedInt32Array
-	_s2_bt_fate_realm = res.bt_fate_realm as PackedInt32Array
-	_s2_bt_fate_ok = res.bt_fate_ok as PackedByteArray
+	var seg_death_slots: PackedInt32Array = res.death_slots as PackedInt32Array
+	if bool(res.get("sparse_commit", false)):
+		for sl in seg_death_slots: _s2_flags[sl] = _s2_flags[sl] & ~S2_FLAG_ALIVE
+		var ws: PackedInt32Array = res.waning_slots
+		var wb: PackedByteArray = res.waning_new_bit
+		for wi in ws.size():
+			var wsl: int = ws[wi]
+			_s2_flags[wsl] = (_s2_flags[wsl] | S2_FLAG_HAS_WANING) if wb[wi] != 0 else (_s2_flags[wsl] & ~S2_FLAG_HAS_WANING)
+		for sl in res.stage_up_slots as PackedInt32Array: _s2_stage[sl] += 1
+		for sl in res.breakthrough_slots as PackedInt32Array:
+			_s2_realm[sl] += 1
+			_s2_stage[sl] = 0
+		var bfs: PackedInt32Array = res.new_bt_fate_slots
+		var bfr: PackedInt32Array = res.new_bt_fate_realm
+		var bfo: PackedByteArray = res.new_bt_fate_ok
+		for fi in bfs.size():
+			_s2_bt_fate_realm[bfs[fi]] = bfr[fi]
+			_s2_bt_fate_ok[bfs[fi]] = bfo[fi]
+		if res.has("age_dirty"):
+			_s2_age_dirty = res.age_dirty as PackedByteArray
+			if bool(res.get("any_aged", false)): _any_age_dirty = true
+			return
+	else:
+		_s2_flags = res.flags as PackedByteArray
+		_s2_realm = res.realm as PackedInt32Array
+		_s2_stage = res.stage as PackedInt32Array
+		_s2_bt_fate_realm = res.bt_fate_realm as PackedInt32Array
+		_s2_bt_fate_ok = res.bt_fate_ok as PackedByteArray
 	var seg_soa_slot: PackedInt32Array = res.soa_slot as PackedInt32Array
 	var seg_beast_slots: PackedInt32Array = res.beast_slots as PackedInt32Array
-	var seg_death_slots: PackedInt32Array = res.death_slots as PackedInt32Array
 	var seg_orphan_slots: PackedInt32Array = res.beast_orphan_slots as PackedInt32Array
 	var any_aged: bool = not seg_soa_slot.is_empty()
 	if single_fast:
@@ -1133,30 +1179,20 @@ func commit_s2_step_result(
 				out_soa_recs[k] = _slot_recs[sl]
 				_s2_age_dirty[sl] = 1
 	else:
-		for sl in seg_soa_slot:
-			_s2_age_dirty[sl] = 1
+		for sl in seg_soa_slot: _s2_age_dirty[sl] = 1
 	for arr in [seg_beast_slots, seg_death_slots, seg_orphan_slots]:
 		for sl in arr as PackedInt32Array:
 			_s2_age_dirty[sl] = 1
 			any_aged = true
-	if (
-		seg_soa_slot.size() + seg_beast_slots.size() + seg_death_slots.size() + seg_orphan_slots.size()
-		< seg_end_excl - seg_start
-	):
+	if seg_soa_slot.size() + seg_beast_slots.size() + seg_death_slots.size() + seg_orphan_slots.size() < seg_end_excl - seg_start:
 		for li in range(seg_start, seg_end_excl):
 			var sl_w: int = living_slots_snap[li]
 			if _s2_age_dirty[sl_w] == 0:
 				var fl_w: int = _s2_flags[sl_w]
-				if (
-					(fl_w & S2_FLAG_ALIVE) != 0
-					and (fl_w & S2_FLAG_IS_PLAYER) == 0
-					and (fl_w & S2_FLAG_IS_BEAST) != 0
-					and _s2_owner_slot[sl_w] == -1
-				):
+				if (fl_w & S2_FLAG_ALIVE) != 0 and (fl_w & S2_FLAG_IS_PLAYER) == 0 and (fl_w & S2_FLAG_IS_BEAST) != 0 and _s2_owner_slot[sl_w] == -1:
 					_s2_age_dirty[sl_w] = 1
 					any_aged = true
-	if any_aged:
-		_any_age_dirty = true
+	if any_aged: _any_age_dirty = true
 
 
 ## Refreshes `_s2_prov_sb_mult` in place from [param soa_slots] and matching [param soa_recs].
@@ -1328,15 +1364,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	var n_se: int = sects_tbl.size()
 	var n_rg: int = regs_tbl.size()
 	var pslot: Dictionary = _person_slot
-	if (
-		ctx.is_empty()
-		and _s2_soa_ready
-		and _s2_age.size() == _slot_recs.size()
-		and _s2_player_id == cur_pl_id
-		and _s2_last_counts[0] == n_pl
-		and _s2_last_counts[1] == n_se
-		and _s2_last_counts[2] == n_rg
-	):
+	if ctx.is_empty() and _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_player_id == cur_pl_id and _s2_last_counts[0] == n_pl and _s2_last_counts[1] == n_se and _s2_last_counts[2] == n_rg:
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
 		ensure_living_slots()
 		return
@@ -1376,33 +1404,44 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
 	if ctx.has("pe_bless_w"):
 		_s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
+	# Decouple append-only sect additions from full `_build_all_s2_slots()` rebuilds when places/regions didn't reorder.
 	var sect_append_only: bool = false
 	if (
 		_s2_soa_ready
-		and not ctx.has("geo_sig")
-		and not ctx.has("sid_to_idx")
 		and not lut_changed
 		and _s2_player_id == cur_pl_id
 		and _s2_last_counts[0] == n_pl
 		and _s2_last_counts[2] == n_rg
 		and n_se > _s2_last_counts[1]
-		and _s2_ctx_sid_to_idx.size() == _s2_last_counts[1]
+		and not ctx.has("geo_sig")
+		and not ctx.has("sid_to_idx")
+		and not ctx.has("place_to_idx")
+		and not ctx.has("pid_to_idx")
+		and not ctx.has("place_ridx")
+		and _s2_geo_sig == ("%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id])
 	):
-		var all_old_sects_present: bool = true
-		for old_sk in _s2_ctx_sid_to_idx:
-			if not sects_tbl.has(old_sk):
-				all_old_sects_present = false
-				break
-		if all_old_sects_present:
-			var next_sidx: int = _s2_ctx_sid_to_idx.size()
-			for sk_new in sects_tbl:
-				var sk_s: String = sk_new if sk_new is String else str(sk_new)
-				if not _s2_ctx_sid_to_idx.has(sk_s):
-					_s2_ctx_sid_to_idx[sk_s] = next_sidx
-					next_sidx += 1
+		var old_n_se: int = _s2_last_counts[1]
+		var prefix_ok: bool = _s2_ctx_sid_to_idx.size() == old_n_se
+		var si_k: int = 0
+		if prefix_ok:
+			for sk in sects_tbl:
+				var sk_s: String = sk if sk is String else str(sk)
+				if si_k < old_n_se:
+					if int(_s2_ctx_sid_to_idx.get(sk_s, -1)) != si_k:
+						prefix_ok = false
+						break
+				else:
+					_s2_ctx_sid_to_idx[sk_s] = si_k
+				si_k += 1
+		if prefix_ok:
 			_s2_last_counts[1] = n_se
 			_s2_geo_sig = eff_sig
 			sect_append_only = true
+			if _s2_age.size() == _slot_recs.size():
+				_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
+				if not bool(ctx.get("skip_living_slots", false)):
+					ensure_living_slots()
+				return
 	var geo_changed: bool = (
 		not _s2_soa_ready
 		or _s2_geo_sig != eff_sig
@@ -2241,6 +2280,12 @@ func _note_sect_leader_dirty(sid: String, record: Dictionary) -> void:
 		var old_lid: String = _str_field(old_v as Dictionary, "leader_id")
 		if old_lid != "":
 			mark_s2_dirty(old_lid)
+	elif not _s2_ctx_sid_to_idx.has(sid) and _s2_last_counts[1] == _tables.sects.size() and _s2_ctx_sid_to_idx.size() == _s2_last_counts[1]:
+		var old_sig: String = "%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id]
+		_s2_ctx_sid_to_idx[sid] = _s2_last_counts[1]
+		_s2_last_counts[1] += 1
+		if _s2_geo_sig == old_sig:
+			_s2_geo_sig = "%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id]
 	var new_lid: String = _str_field(record, "leader_id")
 	if new_lid != "":
 		mark_s2_dirty(new_lid)
@@ -2736,6 +2781,7 @@ func _sanitize_stale_travel_on_put(rid: String, record: Dictionary) -> void:
 
 
 func _note_person(rid: String, record: Dictionary) -> void:
+	var alive: bool = bool(record.get("alive", true))
 	if _slots_on:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v == null:
@@ -2750,25 +2796,28 @@ func _note_person(rid: String, record: Dictionary) -> void:
 			if _ag_soa_ready:
 				_append_ag_slot(nsl, rid)
 			if _ag_slot_tie_static_on:
-				var m_new: int = _ag_compute_slot_tie_mask_for_pid(rid)
-				_ag_slot_tie_static_mask.append(m_new)
+				_ag_slot_tie_static_mask.append(_ag_compute_slot_tie_mask_for_pid(rid))
 		else:
 			var sl: int = int(sl_v)
-			if _slot_recs[sl] == null:
+			var prev_rec: Variant = _slot_recs[sl]
+			if prev_rec == null:
 				_slots_in_table_order = false
+			var same_rec: bool = is_same(prev_rec, record)
+			var was_alive_s2: bool = _s2_soa_ready and sl < _s2_flags.size() and (_s2_flags[sl] & S2_FLAG_ALIVE) != 0
+			if not same_rec and (alive or was_alive_s2 or not (prev_rec is Dictionary) or bool((prev_rec as Dictionary).get("alive", true))):
+				_slot_rec_ver += 1
 			if _s2_soa_ready and sl < _s2_age_dirty.size() and _s2_age_dirty[sl] == 1:
-				if is_same(_slot_recs[sl], record):
+				if same_rec and (alive or was_alive_s2):
 					record["age"] = _s2_age[sl]
 				_s2_age_dirty[sl] = 0
 			_slot_recs[sl] = record
 			_slot_ids[sl] = rid
 			_purse_dirty[sl] = 0
-			if _s2_soa_ready or _ag_soa_ready or _ag_native_synced:
+			if (alive or was_alive_s2 or not _s2_soa_ready) and (_s2_soa_ready or _ag_soa_ready or _ag_native_synced):
 				mark_s2_dirty_slot(sl)
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
 		_co_kids_set(rid, _str_field(record, "co_parent_id"))
-	var alive: bool = bool(record.get("alive", true))
 	var is_pl: bool = bool(record.get("is_player", false))
 	if _clan_on:
 		_clan_update_person(rid, record, alive, is_pl)
@@ -3532,8 +3581,16 @@ func remove(table: String, record_id: String) -> void:
 	elif table == "places":
 		_places_ver += 1
 	elif table == "events":
-		if _event_index_ok:
+		if _event_index_on:
 			_unindex_event(record_id)
+	if table == "places" or table == "sects" or table == "regions":
+		var g_ix: int = 0 if table == "places" else (1 if table == "sects" else 2)
+		_ag_epoch += 1
+		if g_ix < 2:
+			_ag_geo_lex_counts[g_ix] = -1
+		if _s2_soa_ready:
+			_s2_last_counts[g_ix] = -1
+			_s2_geo_sig = ""
 	_tables[table].erase(record_id)
 	if table == "people":
 		_living.erase(record_id)
@@ -3542,7 +3599,9 @@ func remove(table: String, record_id: String) -> void:
 			var sl_v: Variant = _person_slot.get(record_id)
 			if sl_v != null:
 				var sl: int = int(sl_v)
+				var prev_rm: Variant = _slot_recs[sl]
 				_slot_recs[sl] = null
+				if not (prev_rm is Dictionary) or bool((prev_rm as Dictionary).get("alive", true)) or (_s2_soa_ready and sl < _s2_flags.size() and (_s2_flags[sl] & S2_FLAG_ALIVE) != 0): _slot_rec_ver += 1
 				if sl < _slot_ids.size():
 					_slot_ids[sl] = ""
 				if sl < _purse_dirty.size():
@@ -4531,6 +4590,127 @@ static func is_estate_sink_exempt_item(
 	return false
 
 
+const MAX_NPC_ITEMS_ON_DEATH: int = 16
+const MAX_ESTATE_T01_EQUIPPED_TRANSFER: int = 2
+const _PROTECTED_ITEM_OWNER_PREFIXES: PackedStringArray = ["claim:", "vault:", "showcase:", "auction:", "market:"]
+
+
+## Returns true when this DB's `w_observer_state` is in a strict read-only detached observer mode
+## (`OBSERVER_READONLY` or `POST_DEATH_OBSERVER`) where watchlist flags must never perturb simulation state.
+func is_readonly_observer_mode() -> bool:
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return false
+	var obs_v: Variant = (wtbl_v as Dictionary).get("w_observer_state", null)
+	if not (obs_v is Dictionary):
+		return false
+	var sm: String = _str_field(obs_v as Dictionary, "session_mode")
+	return sm == "OBSERVER_READONLY" or sm == "POST_DEATH_OBSERVER"
+
+
+func _is_in_observer_watch_or_memorial(pid: String) -> bool:
+	if pid == "":
+		return false
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return false
+	var obs_v: Variant = (wtbl_v as Dictionary).get("w_observer_state", null)
+	if not (obs_v is Dictionary):
+		return false
+	var obs: Dictionary = obs_v as Dictionary
+	for list_key in ["watchlist_npcs", "memorials"]:
+		var entries_v: Variant = obs.get(list_key, null)
+		if entries_v is Array:
+			for raw_e in entries_v as Array:
+				if raw_e is Dictionary:
+					var ed: Dictionary = raw_e as Dictionary
+					var eid: String = str(ed.get("pid", ed.get("person_id", ed.get("id", "")))).strip_edges()
+					if eid == pid:
+						return true
+				elif str(raw_e).strip_edges() == pid:
+					return true
+		elif entries_v is Dictionary and (entries_v as Dictionary).has(pid):
+			return true
+	return false
+
+
+## Collects item IDs currently referenced by active `w_npc_arcs` (`dest_ref_id` / item fields)
+## or recorded in `w_world_ledgers.artifacts`.
+func collect_active_arc_item_refs() -> Dictionary:
+	var out: Dictionary = {}
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return out
+	var wtbl: Dictionary = wtbl_v as Dictionary
+	var arcs_v: Variant = wtbl.get(NPC_ARCS_RECORD_ID, null)
+	if arcs_v is Dictionary:
+		var active_v: Variant = (arcs_v as Dictionary).get("active", null)
+		if active_v is Array:
+			for raw_arc in active_v as Array:
+				if not (raw_arc is Dictionary):
+					continue
+				var arc: Dictionary = raw_arc as Dictionary
+				for rk in ["dest_ref_id", "item_id", "relic_id", "target_item_id"]:
+					var rv: String = _str_field(arc, rk).strip_edges()
+					if rv != "":
+						out[rv] = true
+				var data_v: Variant = arc.get("data", null)
+				if data_v is Dictionary:
+					var dd: Dictionary = data_v as Dictionary
+					for rk in ["dest_ref_id", "item_id", "relic_id", "target_item_id"]:
+						var rv: String = _str_field(dd, rk).strip_edges()
+						if rv != "":
+							out[rv] = true
+	var ledgers_v: Variant = wtbl.get("w_world_ledgers", null)
+	if ledgers_v is Dictionary:
+		var arts_v: Variant = (ledgers_v as Dictionary).get("artifacts", null)
+		if arts_v is Dictionary:
+			for aid in arts_v as Dictionary:
+				var said: String = str(aid).strip_edges()
+				if said != "":
+					out[said] = true
+	return out
+
+
+## Returns true if [param item] is protected by mandatory economic/design exemptions and must NEVER
+## be scrapped by estate sinks or S11 clutter compaction (#106, #107, #108).
+static func is_item_sink_exempt(item: Dictionary, active_arc_item_refs: Dictionary = {}) -> bool:
+	if bool(item.get("consigned", false)) or bool(item.get("reserved", false)):
+		return true
+	if _str_field(item, "auction_id") != "":
+		return true
+	var owner_id: String = _str_field(item, "owner_id")
+	if owner_id.contains(":"):
+		return true
+	for pref in _PROTECTED_ITEM_OWNER_PREFIXES:
+		if owner_id.begins_with(pref):
+			return true
+	var kind: String = _str_field(item, "kind")
+	if kind == "talisman" or kind == "pill":
+		return true
+	if int(item.get("tier", 0)) >= 2:
+		return true
+	if bool(item.get("unique", false)) or bool(item.get("legendary", false)):
+		return true
+	if _str_field(item, "named") != "":
+		return true
+	var rar_v: Variant = item.get("rarity", null)
+	if rar_v is String and _RELIC_LEGENDARY_RARITIES.has((rar_v as String).strip_edges().to_lower()):
+		return true
+	var prov_v: Variant = item.get("provenance", null)
+	if prov_v != null:
+		if prov_v is Array and not (prov_v as Array).is_empty():
+			return true
+		if prov_v is Dictionary and not (prov_v as Dictionary).is_empty():
+			return true
+		if prov_v is String and (prov_v as String).strip_edges() != "":
+			return true
+	var iid: String = _str_field(item, "id")
+	if iid != "" and not active_arc_item_refs.is_empty() and active_arc_item_refs.has(iid):
+		return true
+	return false
+
+
 ## Moves a dead person's items to killer, heir, or Lost at [param place_id]; clears `equipped` (Rule 14).
 ## Applies a pure-GC estate sink (zero cash minted/burned) ONLY on heirless/orphan mundane (`tier < 2` /
 ## `grade < 2`) estates of dead strangers (never when a living killer or living heir takes the item, and
@@ -5021,62 +5201,40 @@ func _co_kids_drop(child_id: String) -> void:
 			_co_kids_ix.erase(old_cp)
 
 
+func _sweep_kids_map(kids_map: Dictionary, parent_of_map: Dictionary, people_tbl: Dictionary) -> int:
+	var drop_parents: Array = []
+	for raw_par in kids_map:
+		var arr: Array = kids_map[raw_par]
+		var n: int = arr.size()
+		var kept: Variant = null
+		for i in n:
+			var cid: String = arr[i] if arr[i] is String else str(arr[i])
+			var crec: Variant = people_tbl.get(cid, null)
+			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
+				if kept != null:
+					(kept as Array).append(cid)
+			else:
+				if kept == null:
+					kept = arr.slice(0, i)
+				parent_of_map.erase(cid)
+		if n == 0 or (kept != null and (kept as Array).is_empty()):
+			drop_parents.append(raw_par)
+		elif kept != null:
+			kids_map[raw_par] = kept
+	for raw_par in drop_parents:
+		kids_map.erase(raw_par)
+	return drop_parents.size()
+
+
 ## Spring S11 upkeep: removes dead/missing child ids from `_kids_ix` / `_parent_of` and `_co_kids_ix` / `_co_parent_of`.
 func sweep_dead_kids_index() -> int:
 	if not _kids_on or (_kids_ix.is_empty() and _co_kids_ix.is_empty()):
 		return 0
 	var people_tbl: Dictionary = _tables.people
-	var drop_parents: Array = []
-	for raw_par in _kids_ix:
-		var kids_arr: Array = _kids_ix[raw_par] as Array
-		var has_dead: bool = false
-		for raw_cid in kids_arr:
-			var crec: Variant = people_tbl.get(raw_cid, null)
-			if not (crec is Dictionary) or not bool((crec as Dictionary).get("alive", true)):
-				has_dead = true
-				break
-		if not has_dead:
-			continue
-		var kept: Array = []
-		for raw_cid in kids_arr:
-			var cid: String = raw_cid as String if typeof(raw_cid) == TYPE_STRING else str(raw_cid)
-			var crec: Variant = people_tbl.get(cid, null)
-			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
-				kept.append(cid)
-			else:
-				_parent_of.erase(cid)
-		if kept.is_empty():
-			drop_parents.append(raw_par)
-		else:
-			_kids_ix[raw_par] = kept
-	for raw_par in drop_parents:
-		_kids_ix.erase(raw_par)
-	var drop_co_parents: Array = []
-	for raw_cp in _co_kids_ix:
-		var co_arr: Array = _co_kids_ix[raw_cp] as Array
-		var has_dead_cp: bool = false
-		for raw_cid in co_arr:
-			var crec: Variant = people_tbl.get(raw_cid, null)
-			if not (crec is Dictionary) or not bool((crec as Dictionary).get("alive", true)):
-				has_dead_cp = true
-				break
-		if not has_dead_cp:
-			continue
-		var kept_cp: Array = []
-		for raw_cid in co_arr:
-			var cid: String = raw_cid as String if typeof(raw_cid) == TYPE_STRING else str(raw_cid)
-			var crec: Variant = people_tbl.get(cid, null)
-			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
-				kept_cp.append(cid)
-			else:
-				_co_parent_of.erase(cid)
-		if kept_cp.is_empty():
-			drop_co_parents.append(raw_cp)
-		else:
-			_co_kids_ix[raw_cp] = kept_cp
-	for raw_cp in drop_co_parents:
-		_co_kids_ix.erase(raw_cp)
-	return drop_parents.size()
+	var dropped: int = _sweep_kids_map(_kids_ix, _parent_of, people_tbl)
+	if not _co_kids_ix.is_empty():
+		_sweep_kids_map(_co_kids_ix, _co_parent_of, people_tbl)
+	return dropped
 
 
 ## Returns living non-player, non-beast person ids belonging to normalized [param clan_id] via lazy index.
@@ -5455,6 +5613,11 @@ func _ag_compute_slot_tie_mask_for_pid(pid: String) -> int:
 		| (16 if int(cnts[3]) > 0 else 0)
 		| (32 if int(cnts[4]) > 0 else 0)
 	)
+
+
+## Monotonic revision counter bumped on every write or removal in the `ties` table.
+func ties_version() -> int:
+	return _ties_ver
 
 
 ## Returns slot indices of all living endpoints of currently active (non-decayed) `rival` / `enmity`
@@ -6067,13 +6230,7 @@ func ensure_agency_soa(
 	rank_aliases: Dictionary,
 	cfg_sig: String
 ) -> void:
-	if (
-		_s2_soa_ready
-		and _s2_age.size() == _slot_recs.size()
-		and _s2_last_counts[0] == _tables.places.size()
-		and _s2_last_counts[1] == _tables.sects.size()
-		and _s2_last_counts[2] == _tables.regions.size()
-	):
+	if _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size():
 		if not _s2_dirty_queue.is_empty():
 			_flush_s2_dirty_queue(_s2_player_id, _tables.sects, _tables.people, _person_slot)
 		if _living_slots.is_empty() or _living_slots_missing_adds:
@@ -6347,9 +6504,18 @@ func ensure_agency_soa(
 
 
 ## True when the persistent C++ `AgencyWorldState` is synced for this WorldDB.
-func is_agency_native_ready() -> bool:
-	return _ag_native_synced
+func is_agency_native_ready() -> bool: return _ag_native_synced
 
+## Returns and clears pending dirty tie record IDs for native C++ `AgencyWorldState` / `ties_hook_pass_cached`.
+func take_ag_native_tie_dirty() -> Dictionary:
+	if not _ag_native_tie_ready or _ag_native_tie_dirty.is_empty(): return {}
+	# Retain dirty tie rids until sync_agency_native_state() runs so native
+	# agency_sync_state executes gd_cache.drop_su_do_rid() (world_sim_core.cpp:10257
+	# only calls st.tie_drop() during ties_hook_pass_cached).
+	return _ag_native_tie_dirty.duplicate()
+## Restores dirty tie record IDs after a native tie-hook fallback before syncing them.
+func restore_ag_native_tie_dirty(rids: Dictionary) -> void:
+	for dr in rids: _ag_native_tie_dirty[dr] = true
 
 ## Read-only reference to pending native Agency dirty slots (`PackedInt32Array`).
 func ag_nat_dirty_queue_view() -> PackedInt32Array:
@@ -6390,31 +6556,21 @@ func take_ag_purse_dirty_queue() -> PackedInt32Array:
 
 
 ## Read-only reference to `_hook_dirty` (`{pid: true}`, zero allocation).
-func hook_dirty_view() -> Dictionary:
-	return _hook_dirty
-
+func hook_dirty_view() -> Dictionary: return _hook_dirty
 
 ## Read-only view of `place_idx -> place_id` aligned to `s2_place_to_idx_view()`.
-func s2_place_idx_to_id_view() -> PackedStringArray:
-	return _ag_place_idx_to_id
+func s2_place_idx_to_id_view() -> PackedStringArray: return _ag_place_idx_to_id
 
 
 ## Applies arrived traveler `(slot, place_idx, reg_idx)` updates back onto `_s2_place_idx` / `_s2_reg_idx`
 ## after C++ `agency_step_travelers_cached` mutates `location_id` directly on person Dictionaries.
-func apply_native_travel_moves(
-	moved_slots: PackedInt32Array, moved_pidx: PackedInt32Array, moved_ridx: PackedInt32Array
-) -> void:
-	if not _s2_soa_ready:
-		return
-	var n: int = moved_slots.size()
-	var psz: int = _s2_place_idx.size()
-	var rsz: int = _s2_reg_idx.size()
-	for i in n:
+func apply_native_travel_moves(moved_slots: PackedInt32Array, moved_pidx: PackedInt32Array, moved_ridx: PackedInt32Array) -> void:
+	if not _s2_soa_ready: return
+	var psz: int = _s2_place_idx.size(); var rsz: int = _s2_reg_idx.size()
+	for i in moved_slots.size():
 		var sl: int = moved_slots[i]
-		if sl >= 0 and sl < psz:
-			_s2_place_idx[sl] = moved_pidx[i]
-		if sl >= 0 and sl < rsz:
-			_s2_reg_idx[sl] = moved_ridx[i]
+		if sl >= 0 and sl < psz: _s2_place_idx[sl] = moved_pidx[i]
+		if sl >= 0 and sl < rsz: _s2_reg_idx[sl] = moved_ridx[i]
 
 
 ## Syncs the persistent C++ `AgencyWorldState` for this WorldDB (O(dirty) steady-state, skipping heavy
@@ -6661,7 +6817,7 @@ func log_event_owned(
 	(_tables["events"] as Dictionary)[eid] = rec
 	if record_added.has_connections():
 		record_added.emit("events", eid)
-	if _event_index_ok:
+	if _event_index_on:
 		var ev_ix: Dictionary = _event_index
 		if items.is_empty() and places.size() <= 1 and people.size() <= 2:
 			var r0: String = ""
@@ -6721,7 +6877,7 @@ func log_event(
 		"data": {} if data.is_empty() else data.duplicate(true),
 	}
 	var eid: String = add("events", rec)
-	if _event_index_ok:
+	if _event_index_on:
 		_index_event_refs(eid, people, places, items)
 	if _LIFE_LEDGER_EVENT_KIND.has(type):
 		_maybe_record_event_life_ledger(year, season, type, people, places, data, eid)
@@ -6896,7 +7052,7 @@ func _maybe_record_event_life_ledger(
 
 
 func _ensure_event_index() -> void:
-	if _event_index_ok:
+	if _event_index_on:
 		return
 	_event_index.clear()
 	var ev_ix: Dictionary = _event_index
@@ -6953,17 +7109,17 @@ func _ensure_event_index() -> void:
 				pls as Array if pls is Array else [],
 				its as Array if its is Array else []
 			)
-	_event_index_ok = true
+	_event_index_on = true
 
 
 ## True when `_event_index` is already built and current (read-only; never triggers lazy rebuild).
 func is_event_index_ready() -> bool:
-	return _event_index_ok
+	return _event_index_on
 
 
 ## True when at least one stored event mentions [param entity_id] (O(1) once indexed, zero allocations).
 func has_events(entity_id: String) -> bool:
-	if not _event_index_ok:
+	if not _event_index_on:
 		_ensure_event_index()
 	var bucket: Variant = _event_index.get(entity_id, null)
 	return bucket is Array and not (bucket as Array).is_empty()
@@ -6971,14 +7127,14 @@ func has_events(entity_id: String) -> bool:
 
 ## Read-only reference to `_event_index` (`{entity_id: Array[event_id]}`, zero allocation once built).
 func event_index_view() -> Dictionary:
-	if not _event_index_ok:
+	if not _event_index_on:
 		_ensure_event_index()
 	return _event_index
 
 
 ## Events mentioning an entity, oldest first.
 func events_of(entity_id: String) -> Array:
-	if not _event_index_ok:
+	if not _event_index_on:
 		_ensure_event_index()
 	var out: Array = []
 	for eid in _event_index.get(entity_id, []):
@@ -6999,7 +7155,7 @@ func prune_events(event_ids: Array) -> int:
 	if event_ids.is_empty():
 		return 0
 	var events_tbl: Dictionary = _tables.events
-	var nat_pruned: int = WorldSimBackend.prune_events_bulk(events_tbl, _event_index, _event_index_ok, event_ids)
+	var nat_pruned: int = WorldSimBackend.prune_events_bulk(events_tbl, _event_index, _event_index_on, event_ids)
 	if nat_pruned >= 0:
 		return nat_pruned
 	var pruned_set: Dictionary = {}
@@ -7012,7 +7168,7 @@ func prune_events(event_ids: Array) -> int:
 		if eid == "" or pruned_set.has(eid) or not events_tbl.has(eid):
 			continue
 		var ev: Variant = events_tbl[eid]
-		if ev is Dictionary:
+		if _event_index_on and ev is Dictionary:
 			for field in ["people", "places", "items"]:
 				var refs: Variant = (ev as Dictionary).get(field, null)
 				if refs is Array:
@@ -7024,7 +7180,7 @@ func prune_events(event_ids: Array) -> int:
 		events_tbl.erase(eid)
 		pruned_set[eid] = true
 		pruned_count += 1
-	if pruned_count == 0 or not _event_index_ok:
+	if pruned_count == 0 or not _event_index_on:
 		return pruned_count
 	for ent_id in affected_entities:
 		var bucket_v: Variant = _event_index.get(ent_id, null)
@@ -7826,6 +7982,332 @@ static func _compact_people_table(
 	return out_people
 
 
+const _MANUAL_TECH_DEF_KEYS: PackedStringArray = [
+	"tech_id",
+	"name",
+	"tier",
+	"tech_kind",
+	"names",
+	"layers",
+	"bonuses",
+	"passives",
+	"abilities",
+	"seal_clusters",
+	"origin",
+	"effects",
+]
+
+
+static func _extract_manual_tech_def(item: Dictionary) -> Dictionary:
+	var mdef: Dictionary = {}
+	for mk in _MANUAL_TECH_DEF_KEYS:
+		if not item.has(mk):
+			continue
+		var mv: Variant = item[mk]
+		if mk == "passives" and mv == null:
+			continue
+		if mk == "effects" and mv is Array and (mv as Array).is_empty():
+			continue
+		mdef[mk] = mv
+	return mdef
+
+
+static func _canon_tech_norm_value(v: Variant) -> Variant:
+	var t: int = typeof(v)
+	if t == TYPE_FLOAT:
+		var f: float = v as float
+		if is_finite(f) and f == floor(f) and absf(f) < 9007199254740992.0:
+			return int(f)
+		return v
+	if t == TYPE_DICTIONARY:
+		var d: Dictionary = v as Dictionary
+		var out: Dictionary = {}
+		var changed: bool = false
+		for k in d:
+			var orig: Variant = d[k]
+			var nv: Variant = _canon_tech_norm_value(orig)
+			if changed:
+				out[k] = nv
+			elif not is_same(nv, orig):
+				changed = true
+				out = d.duplicate(false)
+				out[k] = nv
+		return out if changed else d
+	if t == TYPE_ARRAY:
+		var a: Array = v as Array
+		var out_a: Array = []
+		var changed_a: bool = false
+		for i in a.size():
+			var orig_a: Variant = a[i]
+			var nv_a: Variant = _canon_tech_norm_value(orig_a)
+			if changed_a:
+				out_a[i] = nv_a
+			elif not is_same(nv_a, orig_a):
+				changed_a = true
+				out_a = a.duplicate(false)
+				out_a[i] = nv_a
+		return out_a if changed_a else a
+	return v
+
+
+static func _canon_tech_key(d: Dictionary) -> String:
+	var canon: String = JSON.stringify(d, "", true, true)
+	if canon.contains(".0") or canon.contains("e"):
+		var norm: Variant = _canon_tech_norm_value(d)
+		if not is_same(norm, d):
+			return JSON.stringify(norm, "", true, true)
+	return canon
+
+
+## Deduplicates repeated technique definitions across `people[*].techniques[*].def` and
+## `items[*]` (`kind == "cong_phap"`) into a deterministic sorted `_tech_pool` array on the
+## serialized output copy without ever mutating live [member _tables] records.
+static func _build_tech_pool_serialized(tables: Dictionary, copy_tables: bool) -> Dictionary:
+	var nat: Dictionary = WorldSimBackend.pack_tech_pool(tables, copy_tables)
+	if not nat.is_empty():
+		return nat
+	var canon_counts: Dictionary = {}
+	var canon_defs: Dictionary = {}
+	var person_refs: Dictionary = {}  # pid -> {tk -> [canon, has_null_passives]}
+	var item_refs: Dictionary = {}    # iid -> [canon, mdef_keys_dict]
+
+	var people_v: Variant = tables.get("people", null)
+	if people_v is Dictionary:
+		var ptbl: Dictionary = people_v as Dictionary
+		for pid in ptbl:
+			var pv: Variant = ptbl[pid]
+			if not (pv is Dictionary):
+				continue
+			var p: Dictionary = pv as Dictionary
+			var techs_v: Variant = p.get("techniques", null)
+			if not (techs_v is Dictionary) or (techs_v as Dictionary).is_empty():
+				continue
+			var techs: Dictionary = techs_v as Dictionary
+			var p_map: Dictionary = {}
+			for tk in techs:
+				var ev: Variant = techs[tk]
+				if not (ev is Dictionary):
+					continue
+				var ed: Dictionary = ev as Dictionary
+				var dv: Variant = ed.get("def", null)
+				if not (dv is Dictionary):
+					continue
+				var dd: Dictionary = dv as Dictionary
+				if dd.is_empty() or dd.has("_tref"):
+					continue
+				var has_np: bool = dd.has("passives") and dd["passives"] == null
+				var core: Dictionary = dd
+				if has_np:
+					core = dd.duplicate(false)
+					core.erase("passives")
+				if core.is_empty():
+					continue
+				var canon: String = _canon_tech_key(core)
+				var cnt: int = int(canon_counts.get(canon, 0)) + 1
+				canon_counts[canon] = cnt
+				if cnt == 1:
+					canon_defs[canon] = core
+				p_map[tk] = [canon, has_np]
+			if not p_map.is_empty():
+				person_refs[pid] = p_map
+
+	var items_v: Variant = tables.get("items", null)
+	if items_v is Dictionary:
+		var itbl: Dictionary = items_v as Dictionary
+		for iid in itbl:
+			var iv: Variant = itbl[iid]
+			if not (iv is Dictionary):
+				continue
+			var it: Dictionary = iv as Dictionary
+			if _str_field(it, "kind") != "cong_phap" or it.has("_tref") or not it.has("tech_id"):
+				continue
+			var mdef: Dictionary = _extract_manual_tech_def(it)
+			if mdef.size() < 2:
+				continue
+			var canon: String = _canon_tech_key(mdef)
+			var cnt: int = int(canon_counts.get(canon, 0)) + 1
+			canon_counts[canon] = cnt
+			if cnt == 1:
+				canon_defs[canon] = mdef
+			item_refs[iid] = [canon, mdef]
+
+	var shared_keys: Array[String] = []
+	for canon_k in canon_counts:
+		if int(canon_counts[canon_k]) >= 2:
+			shared_keys.append(str(canon_k))
+	if shared_keys.is_empty():
+		return {"tables": tables.duplicate(true) if copy_tables else tables, "pool": []}
+
+	shared_keys.sort()
+	var canon_to_idx: Dictionary = {}
+	var tech_pool: Array = []
+	tech_pool.resize(shared_keys.size())
+	for idx in shared_keys.size():
+		var ck: String = shared_keys[idx]
+		canon_to_idx[ck] = idx
+		var src_def: Dictionary = canon_defs[ck] as Dictionary
+		tech_pool[idx] = src_def.duplicate(true) if copy_tables else src_def
+
+	var out_tables: Dictionary = {}
+	for t_key in tables:
+		var ts: String = str(t_key)
+		if ts == "people" and tables[t_key] is Dictionary:
+			var src_p: Dictionary = tables[t_key] as Dictionary
+			var out_p: Dictionary = {}
+			for pid in src_p:
+				var raw_p: Variant = src_p[pid]
+				if not (raw_p is Dictionary):
+					out_p[pid] = raw_p
+					continue
+				if not person_refs.has(pid):
+					out_p[pid] = (raw_p as Dictionary).duplicate(true) if copy_tables else raw_p
+					continue
+				var p_map: Dictionary = person_refs[pid] as Dictionary
+				var any_pooled: bool = false
+				for tk in p_map:
+					if canon_to_idx.has((p_map[tk] as Array)[0]):
+						any_pooled = true
+						break
+				if not any_pooled:
+					out_p[pid] = (raw_p as Dictionary).duplicate(true) if copy_tables else raw_p
+					continue
+				var p_src: Dictionary = raw_p as Dictionary
+				var p_out: Dictionary = p_src.duplicate(true) if copy_tables else p_src.duplicate(false)
+				var t_src: Dictionary = p_src["techniques"] as Dictionary
+				var t_out: Dictionary = {}
+				for tk in t_src:
+					var ev: Variant = t_src[tk]
+					if p_map.has(tk) and ev is Dictionary:
+						var pair: Array = p_map[tk] as Array
+						var ck_p: String = str(pair[0])
+						if canon_to_idx.has(ck_p):
+							var e_out: Dictionary = (
+								(ev as Dictionary).duplicate(true) if copy_tables else (ev as Dictionary).duplicate(false)
+							)
+							if bool(pair[1]):
+								e_out["def"] = {"_tref": int(canon_to_idx[ck_p]), "_np": true}
+							else:
+								e_out["def"] = {"_tref": int(canon_to_idx[ck_p])}
+							t_out[tk] = e_out
+							continue
+					if copy_tables:
+						t_out[tk] = ev.duplicate(true) if (ev is Dictionary or ev is Array) else ev
+					else:
+						t_out[tk] = ev
+				p_out["techniques"] = t_out
+				out_p[pid] = p_out
+			out_tables[t_key] = out_p
+		elif ts == "items" and tables[t_key] is Dictionary:
+			var src_i: Dictionary = tables[t_key] as Dictionary
+			var out_i: Dictionary = {}
+			for iid in src_i:
+				var raw_i: Variant = src_i[iid]
+				if not (raw_i is Dictionary):
+					out_i[iid] = raw_i
+					continue
+				if not item_refs.has(iid):
+					out_i[iid] = (raw_i as Dictionary).duplicate(true) if copy_tables else raw_i
+					continue
+				var ir: Array = item_refs[iid] as Array
+				var ck_i: String = str(ir[0])
+				if not canon_to_idx.has(ck_i):
+					out_i[iid] = (raw_i as Dictionary).duplicate(true) if copy_tables else raw_i
+					continue
+				var it_src: Dictionary = raw_i as Dictionary
+				var extracted_keys: Dictionary = ir[1] as Dictionary
+				var i_out: Dictionary = {}
+				for fk in it_src:
+					if extracted_keys.has(fk):
+						continue
+					var fv: Variant = it_src[fk]
+					if copy_tables and (fv is Dictionary or fv is Array):
+						i_out[fk] = fv.duplicate(true)
+					else:
+						i_out[fk] = fv
+				i_out["_tref"] = int(canon_to_idx[ck_i])
+				out_i[iid] = i_out
+			out_tables[t_key] = out_i
+		else:
+			var tv: Variant = tables[t_key]
+			out_tables[t_key] = (tv as Dictionary).duplicate(true) if (copy_tables and tv is Dictionary) else tv
+	return {"tables": out_tables, "pool": tech_pool}
+
+
+## Transparently expands `_tech_pool` references back into full independent dictionaries
+## so runtime gameplay code sees zero shared-mutable-dict aliasing.
+## Returns an empty string on success, or a fail-closed error string if any `_tref` is invalid,
+## out-of-range, or present when `_tech_pool` is missing/empty (ADR-0011).
+static func _expand_tech_pool(db: WorldDB, tech_pool: Array) -> String:
+	var nat: Variant = WorldSimBackend.expand_tech_pool(db._tables, tech_pool)
+	if nat is String:
+		return nat as String
+	var pool_size: int = tech_pool.size()
+	var ptbl: Dictionary = db._tables.get("people", {}) as Dictionary
+	for pid in ptbl:
+		var pv: Variant = ptbl[pid]
+		if not (pv is Dictionary):
+			continue
+		var techs_v: Variant = (pv as Dictionary).get("techniques", null)
+		if not (techs_v is Dictionary):
+			continue
+		var techs: Dictionary = techs_v as Dictionary
+		for tk in techs:
+			var ev: Variant = techs[tk]
+			if not (ev is Dictionary):
+				continue
+			var ed: Dictionary = ev as Dictionary
+			var dv: Variant = ed.get("def", null)
+			if dv is Dictionary and (dv as Dictionary).has("_tref"):
+				var dd: Dictionary = dv as Dictionary
+				var raw_tref: Variant = dd["_tref"]
+				if not DataRegistry.is_json_int(raw_tref):
+					return "Person '%s' technique '%s' has non-integer '_tref'." % [str(pid), str(tk)]
+				var tidx: int = int(raw_tref)
+				if tidx < 0 or tidx >= pool_size or not (tech_pool[tidx] is Dictionary):
+					return "Person '%s' technique '%s' has dangling '_tref' %d (pool size %d)." % [str(pid), str(tk), tidx, pool_size]
+				var hydrated: Dictionary = (tech_pool[tidx] as Dictionary).duplicate(true)
+				if bool(dd.get("_np", false)):
+					hydrated["passives"] = null
+				ed["def"] = hydrated
+	var itbl: Dictionary = db._tables.get("items", {}) as Dictionary
+	for iid in itbl:
+		var iv: Variant = itbl[iid]
+		if not (iv is Dictionary):
+			continue
+		var it: Dictionary = iv as Dictionary
+		if it.has("_tref"):
+			var raw_itref: Variant = it["_tref"]
+			if not DataRegistry.is_json_int(raw_itref):
+				return "Item '%s' has non-integer '_tref'." % str(iid)
+			var itidx: int = int(raw_itref)
+			if itidx < 0 or itidx >= pool_size or not (tech_pool[itidx] is Dictionary):
+				return "Item '%s' has dangling '_tref' %d (pool size %d)." % [str(iid), itidx, pool_size]
+			var tpl: Dictionary = tech_pool[itidx] as Dictionary
+			it.erase("_tref")
+			for mk in tpl:
+				var mv: Variant = tpl[mk]
+				if mv is Dictionary:
+					it[mk] = (mv as Dictionary).duplicate(true)
+				elif mv is Array:
+					it[mk] = (mv as Array).duplicate(true)
+				else:
+					it[mk] = mv
+		var idv: Variant = it.get("def", null)
+		if idv is Dictionary and (idv as Dictionary).has("_tref"):
+			var idd: Dictionary = idv as Dictionary
+			var raw_idref: Variant = idd["_tref"]
+			if not DataRegistry.is_json_int(raw_idref):
+				return "Item '%s' def has non-integer '_tref'." % str(iid)
+			var ididx: int = int(raw_idref)
+			if ididx < 0 or ididx >= pool_size or not (tech_pool[ididx] is Dictionary):
+				return "Item '%s' def has dangling '_tref' %d (pool size %d)." % [str(iid), ididx, pool_size]
+			var hydrated_i: Dictionary = (tech_pool[ididx] as Dictionary).duplicate(true)
+			if bool(idd.get("_np", false)):
+				hydrated_i["passives"] = null
+			it["def"] = hydrated_i
+	return ""
+
+
 ## Whole database as a JSON-safe Dictionary (`copy_tables = false` avoids peak RAM duplication on disk save).
 ## Applies backward-compatible `SAVE_VERSION = 3` compaction (omitting default-empty keys on
 ## `people`/`items`/`events` and deduplicating repeated non-player technique definitions across
@@ -7933,6 +8415,16 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 					if raw_tbl[k] is Dictionary:
 						clean[k] = (raw_tbl[k] as Dictionary).duplicate(true) if copy_tables else raw_tbl[k]
 				db._tables[t] = clean
+	var raw_pool_v: Variant = d.get("_tech_pool", null)
+	if raw_pool_v != null and not (raw_pool_v is Array):
+		push_error("WorldDB.from_dict: '_tech_pool' must be an Array")
+		return null
+	var tech_pool: Array = raw_pool_v as Array if raw_pool_v is Array else []
+	if raw_pool_v != null or not d.has("_tech_defs"):
+		var pool_err: String = _expand_tech_pool(db, tech_pool)
+		if pool_err != "":
+			push_error("WorldDB.from_dict: %s" % pool_err)
+			return null
 	db._living_ok = false
 	db._player_id_ok = false
 	var nid_v: Variant = d.get("next_id", {})
@@ -8089,7 +8581,7 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 					if (dt_mask & 2) != 0 and not ed.has("text_params") and ed_data2.has("text_params"):
 						var tp_v: Variant = ed_data2["text_params"]
 						ed["text_params"] = tp_v.duplicate(true) if (tp_v is Dictionary or tp_v is Array) else tp_v
-	db._event_index_ok = db._tables.events.is_empty()
+	db._event_index_on = db._tables.events.is_empty()
 	var has_tech_defs: bool = not tech_defs.is_empty()
 	var has_cp_defs: bool = not cp_defs.is_empty()
 	var has_art_defs: bool = not art_defs.is_empty()
@@ -8649,28 +9141,12 @@ static func _hydrate_compacted_dead_person(person: Dictionary) -> void:
 
 
 const _GREAT_PROJECT_INT_FIELDS: Array[String] = [
-	"continent_id",
-	"stage",
-	"refinement",
-	"damaged_stage",
-	"target_cost",
-	"pool_lt",
-	"player_pledged_stage",
-	"seasons_left",
-	"unpaid_seasons",
-	"completed_year",
+	"continent_id", "stage", "refinement", "damaged_stage", "target_cost",
+	"pool_lt", "player_pledged_stage", "seasons_left", "unpaid_seasons", "completed_year",
 ]
 const _AUCTION_INT_FIELDS: Array[String] = [
-	"fire_season",
-	"announce_season",
-	"settled_season",
-	"reserve",
-	"reserved_listing_fee",
-	"hammer",
-	"v_appraised",
-	"listing_fee",
-	"year",
-	"season",
+	"fire_season", "announce_season", "settled_season", "reserve", "reserved_listing_fee",
+	"hammer", "v_appraised", "listing_fee", "year", "season",
 ]
 
 
@@ -8823,6 +9299,8 @@ func _index_event(entity_id: String, event_id: String) -> void:
 
 
 func _unindex_event(event_id: String) -> void:
+	if not _event_index_on:
+		return
 	var ev: Dictionary = get_record("events", event_id)
 	if ev.is_empty():
 		return

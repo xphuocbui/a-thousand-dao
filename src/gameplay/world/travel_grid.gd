@@ -47,6 +47,8 @@ var _cost: PackedFloat32Array
 var _danger: PackedByteArray
 var _hazard: PackedFloat32Array
 var _elev: PackedInt32Array
+var _main_biome: PackedInt32Array
+var _regn_tile: PackedInt32Array
 var _ground: AStarGrid2D
 var _air: AStarGrid2D
 var _safe_ground: AStarGrid2D = null
@@ -57,25 +59,7 @@ var _ground_dist_cache: Dictionary = {}
 
 
 static func _cache_key(gd: GameData) -> String:
-	var cont: Dictionary = gd.file(ContinentData.DATA_FILE)
-	var raw_places: Array = cont.get("places", [])
-	var place_coords := PackedInt32Array()
-	place_coords.resize(raw_places.size() * 2)
-	for idx in raw_places.size():
-		var t: Array = raw_places[idx].tile
-		place_coords[idx * 2] = int(t[0])
-		place_coords[idx * 2 + 1] = int(t[1])
-	return (
-		"%s|%s|%s|%s|%d|%s"
-		% [
-			str(cont.get("map_version", "")),
-			str(cont.get("grid_file", "")),
-			str(cont.get("qi_file", "")),
-			JSON.stringify(cont.get("legend", {}).get("biome_ids", {}), "", true, true).sha256_text(),
-			hash(place_coords),
-			JSON.stringify(gd.file(RULES_FILE), "", true, true).sha256_text(),
-		]
-	)
+	return WorldCacheBin.travel_grid_mem_key(gd)
 
 
 ## The travel grid of [param gd]'s continent, built once and cached by content key (map/grid/travel rules);
@@ -85,7 +69,7 @@ static func of(gd: GameData) -> TravelGrid:
 	if _cache.has(key):
 		return _cache[key]
 	var tg := TravelGrid.new()
-	tg.build(gd)
+	tg.build(gd, key)
 	if _cache_order.size() >= _MAX_CACHE_ENTRIES:
 		_cache.erase(_cache_order.pop_front())
 	_cache[key] = tg
@@ -98,17 +82,89 @@ func min_tile_unit() -> float:
 	return _unit
 
 
+## Exports static continent arrays and metadata for binary disk caching via [WorldCacheBin].
+func export_cache_payload() -> Dictionary:
+	return {
+		"w": width,
+		"h": height,
+		"unit": _unit,
+		"mode": _mode,
+		"cost": _cost,
+		"danger": _danger,
+		"hazard": _hazard,
+		"elev": _elev,
+		"main_biome": _main_biome,
+		"regn_tile": _regn_tile,
+		"regions": _regions,
+	}
+
+
+## Validates and imports static continent arrays from a cached [WorldCacheBin] [param payload],
+## rebuilding A* graphs against the current rules. Returns `true` on success.
+func import_cache_payload(payload: Dictionary) -> bool:
+	if not _rules.has("speed"):
+		return false
+	var w: int = int(payload.get("w", 0))
+	var h: int = int(payload.get("h", 0))
+	var n: int = w * h
+	if w <= 0 or h <= 0:
+		return false
+	var mode_v: Variant = payload.get("mode", null)
+	var cost_v: Variant = payload.get("cost", null)
+	var danger_v: Variant = payload.get("danger", null)
+	var hazard_v: Variant = payload.get("hazard", null)
+	var elev_v: Variant = payload.get("elev", null)
+	var main_v: Variant = payload.get("main_biome", null)
+	var regn_v: Variant = payload.get("regn_tile", null)
+	var regions_v: Variant = payload.get("regions", null)
+	if (
+		not (mode_v is PackedByteArray)
+		or (mode_v as PackedByteArray).size() != n
+		or not (cost_v is PackedFloat32Array)
+		or (cost_v as PackedFloat32Array).size() != n
+		or not (danger_v is PackedByteArray)
+		or (danger_v as PackedByteArray).size() != n
+		or not (hazard_v is PackedFloat32Array)
+		or (hazard_v as PackedFloat32Array).size() != n
+		or not (elev_v is PackedInt32Array)
+		or (elev_v as PackedInt32Array).size() != n
+		or not (main_v is PackedInt32Array)
+		or (main_v as PackedInt32Array).size() != n
+		or not (regn_v is PackedInt32Array)
+		or (regn_v as PackedInt32Array).size() != n
+		or not (regions_v is Dictionary)
+	):
+		return false
+	width = w
+	height = h
+	_unit = float(payload.get("unit", 1.0))
+	_mode = mode_v as PackedByteArray
+	_cost = cost_v as PackedFloat32Array
+	_danger = danger_v as PackedByteArray
+	_hazard = hazard_v as PackedFloat32Array
+	_elev = elev_v as PackedInt32Array
+	_main_biome = main_v as PackedInt32Array
+	_regn_tile = regn_v as PackedInt32Array
+	_regions = regions_v as Dictionary
+	_grid = null
+	_ground = WorldCacheBin.build_ground_astar(w, h, _mode, _cost, _rules, _unit)
+	_air = WorldCacheBin.new_astar(w, h)
+	_safe_ground = null
+	_safe_ground_hz_w = -1.0
+	_ground_dist_cache.clear()
+	return true
+
+
 func _new_astar() -> AStarGrid2D:
-	var a := AStarGrid2D.new()
-	a.region = Rect2i(0, 0, width, height)
-	a.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	a.update()
-	return a
+	return WorldCacheBin.new_astar(width, height)
 
 
 ## Populates this travel grid's terrain modes, tile costs, hazards, and A* graphs from [param gd].
-func build(gd: GameData) -> void:
+func build(gd: GameData, mem_key: String = "") -> void:
 	_rules = gd.file(RULES_FILE).duplicate(true)
+	var disk_key: String = WorldCacheBin.travel_grid_fingerprint(gd, mem_key if not mem_key.is_empty() else _cache_key(gd))
+	if not disk_key.is_empty() and WorldCacheBin.try_load_travel_grid(self, disk_key):
+		return
 	_grid = ContinentGrid.from_continent(gd)
 	if not _grid.errors.is_empty():
 		errors.append_array(_grid.errors)
@@ -304,6 +360,11 @@ func build(gd: GameData) -> void:
 	_air = _new_astar()
 	_safe_ground = null
 	_safe_ground_hz_w = -1.0
+	var meta: Dictionary = WorldCacheBin.extract_tile_meta(_grid)
+	_main_biome = meta["main_biome"]
+	_regn_tile = meta["regn_tile"]
+	if not disk_key.is_empty():
+		WorldCacheBin.save_travel_grid(self, disk_key)
 
 
 func _eval_tile_slow(x: int, y: int, hz: Array, bcost: Dictionary, names: Dictionary, has_qi: bool) -> Array:
@@ -530,11 +591,15 @@ static func _close(cur: Dictionary) -> Dictionary:
 
 ## The main biome id of a tile (for an encounter's setting).
 func biome_at(t: Vector2i) -> int:
-	return _grid.main_biome(t.x, t.y) if _in(t) else -1
+	if not _in(t):
+		return -1
+	return _main_biome[t.y * width + t.x] if not _main_biome.is_empty() else (_grid.main_biome(t.x, t.y) if _grid != null else -1)
 
 
 ## Returns the continent region id of tile [param t], or `-1` when no grid is loaded.
 func region_at(t: Vector2i) -> int:
+	if not _regn_tile.is_empty():
+		return _regn_tile[t.y * width + t.x] if _in(t) else 0
 	return _grid.region(t.x, t.y) if _grid != null else -1
 
 

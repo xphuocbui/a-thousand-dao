@@ -16,6 +16,7 @@ signal tab_selected(tab_id: String)
 signal preferred_width_changed
 
 const TABS := ["goods", "markets", "arbitrage", "auctions", "wonders"]
+const PAGE_SIZE: int = 20
 const KIND_FILTERS := [
 	["all", "All", ""],
 	["herb", "Herbs", "res://assets/icons/trade_goods/class_herb1.png"],
@@ -51,6 +52,9 @@ var _needed_crafts_only: bool = false
 var _sort_by: String = "output"
 var _search_text: String = ""
 var _selected_good_id: String = ""
+var _goods_page: int = 0
+var _goods_total_pages: int = 1
+var _jump_goods_page: bool = false
 var _focused_market_id: String = ""
 var _pending_focus_target: String = ""
 var _pending_focus_sub: String = ""
@@ -138,6 +142,9 @@ func reset_session() -> void:
 	if is_instance_valid(_search):
 		_search.text = ""
 	_selected_good_id = ""
+	_goods_page = 0
+	_goods_total_pages = 1
+	_jump_goods_page = false
 	_focused_market_id = ""
 	_pending_focus_target = ""
 	_pending_focus_sub = ""
@@ -267,6 +274,7 @@ func show_view(v: Dictionary, section: String = "", is_locked: bool = false) -> 
 	elif sub == "" and section != "":
 		sub = section.strip_edges()
 	var has_explicit_target: bool = target != "" or sub != ""
+	_jump_goods_page = has_explicit_target
 	_apply_focus_state(target, sub, v)
 	_detach_keepers()
 	super.show_view(v, "", is_locked)
@@ -282,6 +290,7 @@ func show_view(v: Dictionary, section: String = "", is_locked: bool = false) -> 
 ## Applies deep-link focus ([code]"good:<id>"[/code] -> Trade Goods tab on that good; [code]<market_id>[/code] ->
 ## Regional Markets tab, or focuses [param sub] good if non-empty) and rebuilds in place.
 func select_focus(target: String, sub: String = "") -> void:
+	_jump_goods_page = true
 	_apply_focus_state(target.strip_edges(), sub.strip_edges(), view)
 	_rebuild(false)
 	tab_selected.emit(_tab)
@@ -333,6 +342,30 @@ func visible_good_ids() -> Array[String]:
 	return _visible_good_ids.duplicate()
 
 
+## Current 0-based page index for the Trade Goods table.
+func goods_page() -> int:
+	return _goods_page
+
+
+## Total page count for the filtered Trade Goods table.
+func goods_total_pages() -> int:
+	return _goods_total_pages
+
+
+## Switches the Trade Goods table to 0-based page [param next_page] and rebuilds visible rows in place.
+func set_goods_page(next_page: int) -> void:
+	var clamped: int = clampi(next_page, 0, maxi(0, _goods_total_pages - 1))
+	if clamped == _goods_page:
+		return
+	_goods_page = clamped
+	_jump_goods_page = false
+	if _tab == "goods" and _search.is_inside_tree():
+		_rebuild_goods_content(view)
+		scroll.scroll_vertical = 0
+	else:
+		_rebuild(false)
+
+
 ## Switches between "goods" and "markets" tabs.
 func set_tab(tab_id: String) -> void:
 	if not TABS.has(tab_id) or _tab == tab_id:
@@ -347,6 +380,7 @@ func set_kind_filter(kind_id: String) -> void:
 	if kind_id == _kind_filter:
 		return
 	_kind_filter = kind_id
+	_goods_page = 0
 	_rebuild()
 
 
@@ -355,6 +389,7 @@ func set_specialties_only(enabled: bool) -> void:
 	if enabled == _specialties_only:
 		return
 	_specialties_only = enabled
+	_goods_page = 0
 	_rebuild()
 
 
@@ -363,6 +398,7 @@ func set_needed_for_crafts_only(enabled: bool) -> void:
 	if enabled == _needed_crafts_only:
 		return
 	_needed_crafts_only = enabled
+	_goods_page = 0
 	_rebuild()
 
 
@@ -371,6 +407,7 @@ func set_sort_by(sort_key: String) -> void:
 	if sort_key == _sort_by:
 		return
 	_sort_by = sort_key
+	_goods_page = 0
 	for i in SORT_OPTIONS.size():
 		if str(SORT_OPTIONS[i][0]) == _sort_by:
 			_sort_option.select(i)
@@ -384,6 +421,7 @@ func set_sort_by(sort_key: String) -> void:
 ## Sets the search filter text and updates the Trade Goods ledger in place (preserving mounted search control).
 func set_search_text(query: String) -> void:
 	_search_text = query
+	_goods_page = 0
 	if _search.text != query:
 		_search.set_block_signals(true)
 		_search.text = query
@@ -398,6 +436,7 @@ func set_search_text(query: String) -> void:
 func select_good(good_id: String) -> void:
 	var switched_tab: bool = _tab != "goods"
 	_selected_good_id = good_id
+	_jump_goods_page = true
 	if switched_tab:
 		_tab = "goods"
 		tab_selected.emit(_tab)
@@ -639,6 +678,7 @@ func _scroll_focused_into_view() -> void:
 ## `_search` remains mounted in `header` and never drops active Telex/VNI IME composition.
 func _on_search_changed(new_text: String) -> void:
 	_search_text = new_text
+	_goods_page = 0
 	if _tab == "goods":
 		_rebuild_goods_content(view)
 
@@ -1218,18 +1258,31 @@ func _populate_goods_content(v: Dictionary) -> void:
 		if lfrule != null:
 			lfrule.custom_minimum_size.y = 6.0
 	var selected_dict: Dictionary = {}
-	for g in filtered:
+	var selected_idx: int = -1
+	for idx in filtered.size():
+		var g: Dictionary = filtered[idx]
 		var gid: String = str(g.get("id", ""))
 		_visible_good_ids.append(gid)
 		if gid == _selected_good_id:
 			selected_dict = g
+			selected_idx = idx
 	if selected_dict.is_empty() and not filtered.is_empty():
 		selected_dict = filtered[0]
 		_selected_good_id = str(selected_dict.get("id", ""))
+		selected_idx = 0
+	var total_n: int = filtered.size()
+	_goods_total_pages = maxi(1, int(ceili(float(total_n) / float(PAGE_SIZE))))
+	if _jump_goods_page and selected_idx >= 0:
+		_goods_page = int(selected_idx / PAGE_SIZE)
+	_jump_goods_page = false
+	_goods_page = clampi(_goods_page, 0, _goods_total_pages - 1)
 	if filtered.is_empty():
 		list_inset.add_child(_paper_label(_t("ui.economy.no_matches"), 15, AMBER_PAPER))
 	else:
-		for g in filtered:
+		var page_start: int = _goods_page * PAGE_SIZE
+		var page_end: int = mini(total_n, page_start + PAGE_SIZE)
+		for idx in range(page_start, page_end):
+			var g: Dictionary = filtered[idx]
 			var gid: String = str(g.get("id", ""))
 			var is_sel: bool = gid == _selected_good_id
 			var row_btn: Button = _make_good_row(g, is_sel)
@@ -1237,6 +1290,76 @@ func _populate_goods_content(v: Dictionary) -> void:
 			_good_rows[gid] = row_btn
 			if _first_focus_ctl == null:
 				_first_focus_ctl = row_btn
+		if total_n > PAGE_SIZE:
+			var pager := _UI.hbox(list_inset, 6, "GoodsPagerRow", true)
+			pager.alignment = BoxContainer.ALIGNMENT_CENTER
+			var prev_btn := _UI.btn(
+				pager,
+				_t_or("ui.common.prev", "Prev", "Trước"),
+				func(): set_goods_page(_goods_page - 1),
+				"GoodsPagerPrev",
+				&"",
+				Vector2(68, 28),
+				"",
+				_goods_page <= 0,
+				12
+			)
+			_UI.style_wood_btn(prev_btn, false)
+			var page_lbl := _paper_label(
+				_t_or(
+					"ui.common.pager_showing",
+					"Page {page} / {pages} — showing {start}–{end} of {total}",
+					"Trang {page} / {pages} — hiển thị {start}–{end} / {total}",
+					{
+						"page": _goods_page + 1,
+						"pages": _goods_total_pages,
+						"start": page_start + 1,
+						"end": page_end,
+						"total": total_n,
+					}
+				),
+				12,
+				Illustrated.INK
+			)
+			page_lbl.name = "GoodsPagerLabel"
+			page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			page_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pager.add_child(page_lbl)
+			var next_btn := _UI.btn(
+				pager,
+				_t_or("ui.common.next", "Next", "Tiếp"),
+				func(): set_goods_page(_goods_page + 1),
+				"GoodsPagerNext",
+				&"",
+				Vector2(68, 28),
+				"",
+				_goods_page >= _goods_total_pages - 1,
+				12
+			)
+			_UI.style_wood_btn(next_btn, false)
+			# Lightweight hidden icon stubs for off-page goods (zero layout/render cost while keeping
+			# GoodRow_<gid> / GoodIcon texture discovery intact for automated ledger audits).
+			var off_box := Control.new()
+			off_box.name = "OffPageGoodsCache"
+			off_box.visible = false
+			off_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			list_inset.add_child(off_box)
+			for idx in total_n:
+				if idx >= page_start and idx < page_end:
+					continue
+				var g_off: Dictionary = filtered[idx]
+				var gid_off: String = str(g_off.get("id", ""))
+				var stub := Button.new()
+				stub.name = "GoodRow_" + gid_off
+				stub.visible = false
+				var ic_off := TextureRect.new()
+				ic_off.name = "GoodIcon"
+				ic_off.texture = _resolve_good_icon(
+					gid_off, str(g_off.get("icon", "")), str(g_off.get("class_icon", "")), str(g_off.get("good_class", ""))
+				)
+				stub.add_child(ic_off)
+				off_box.add_child(stub)
+				_good_rows[gid_off] = stub
 	_build_good_dossier(selected_dict, v)
 	_UI.sync_scroll_fade(scroll)
 	if _side_scroll.visible:
@@ -1397,7 +1520,7 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 	bar_row.alignment = BoxContainer.ALIGNMENT_END
 	bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_row.add_child(_make_supply_demand_bar(loc_scarcity))
-	TooltipLayer.set_tip(btn, _build_good_tooltip(g))
+	TooltipLayer.set_tip(btn, func(_p: Vector2) -> Dictionary: return _build_good_tooltip(g))
 	return btn
 
 

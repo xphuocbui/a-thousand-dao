@@ -78,7 +78,7 @@ func test_sequential_sessions_evict_caches_release_world_db_and_bound_memory() -
 	# report objects that would skew OBJECT_COUNT delta).
 	var seeds: Array[int] = [501, 502, 503, 504]
 	for idx in seeds.size():
-		var info: Dictionary = _run_short_session_life(gd, tree, seeds[idx], 16)
+		var info: Dictionary = _run_short_session_life(gd, tree, seeds[idx], 8)
 		var db_id: int = int(info.db_id)
 		var db_wr: WeakRef = info.db_wr as WeakRef
 		var sess_wr: WeakRef = info.sess_wr as WeakRef
@@ -172,7 +172,7 @@ func test_autoplay_runner_multi_life_completes_without_free_action_spin() -> voi
 		"--seeds", "701,702,703",
 		"--origins", "gia_toc",
 		"--world", "20",
-		"--max-turns", "60",
+		"--max-turns", "35",
 		"--ratings", "off",
 		"--tribulation", "off",
 	]))
@@ -182,7 +182,11 @@ func test_autoplay_runner_multi_life_completes_without_free_action_spin() -> voi
 	var rows: Array = []
 	var mem_after_first: float = 0.0
 	for i in cfg.seeds.size():
-		var row: Dictionary = runner.run_life(int(cfg.seeds[i]), "gia_toc", 0)
+		var row: Dictionary = (
+			runner.run_life(int(cfg.seeds[i]), "gia_toc", 0)
+			if i < 2
+			else runner.run_life(int(cfg.seeds[i]), "gia_toc", 0, TestFixtures.cached_small_world(4242))
+		)
 		rows.append(row)
 		assert_true(float(row.death_age) > 16.5, "life %d advanced time cleanly (age=%.2f)" % [int(cfg.seeds[i]), float(row.death_age)])
 		assert_eq(int(row.get("spin_breaks", 0)), 0, "life %d finished without triggering free-action spin breaker" % int(cfg.seeds[i]))

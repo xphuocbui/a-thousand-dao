@@ -184,14 +184,22 @@ static func on_province_buildings_changed(gd: GameData, db: WorldDB, v: Dictiona
 		if bc_v is Dictionary:
 			(bc_v as Dictionary).erase(payer_id)
 	if maybe_hall:
-		_halls_clean.erase(db_id)
+		var hall_kinds: Dictionary = km.hall_kinds
+		var has_hall_now: bool = false
+		for b in v.get("buildings", []):
+			if hall_kinds.has(str(b.kind)):
+				has_hall_now = true
+				break
 		var hp_v: Variant = _hall_provs_cache.get(db_id)
-		if hp_v is Array and not (hp_v as Array).has(v):
-			var hall_kinds: Dictionary = km.hall_kinds
-			for b in v.get("buildings", []):
-				if hall_kinds.has(str(b.kind)):
-					(hp_v as Array).append(v)
-					break
+		if hp_v is Array:
+			var hp_arr: Array = hp_v as Array
+			var was_in_hp: bool = hp_arr.has(v)
+			if has_hall_now and not was_in_hp:
+				hp_arr.append(v)
+			if has_hall_now or was_in_hp:
+				_halls_clean.erase(db_id)
+		else:
+			_halls_clean.erase(db_id)
 
 
 ## Invalidates the projection fast-path cache for province [param vid] in [param db] when buildings are ordered/mutated.
@@ -740,60 +748,97 @@ static func project(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 	_sub_dict(_proj_sig, db.get_instance_id())[str(v.id)] = _live_proj_sig(gd, v)
 
 
+static func _halls_equal(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for k in a:
+		if not b.has(k) or int(a[k]) != int(b[k]):
+			return false
+	return true
+
+
 ## Stage 4: each season's hall totals: sect["halls"] and region["halls"] for every kind with a value_per_member hook.
+## Preserves existing dict references on unchanged sects/regions to avoid churning RatingService ephemeral caches.
 static func tally_halls(gd: GameData, db: WorldDB, skip_if_clean: bool = false) -> void:
 	var db_id: int = db.get_instance_id()
 	if skip_if_clean and _halls_clean.has(db_id):
 		return
 	var hall_kinds: Dictionary = _kind_meta(gd).hall_kinds
+	var all_sects: Array = db.all("sects")
+	var all_regions: Array = db.all("regions")
 	var seat_of := {}
-	var reg_halls := {}
-	for s in db.all("sects"):
-		s["halls"] = {}
+	for s in all_sects:
 		if str(s.get("status", "")) == "active":
 			var hq: String = str(s.get("hq_place_id", ""))
 			if hq != "":
-				seat_of[hq] = s
-	for r in db.all("regions"):
-		var rh := {}
-		r["halls"] = rh
-		reg_halls[str(r.id)] = rh
-	if hall_kinds.is_empty():
-		_halls_clean[db_id] = true
-		return
-	var hp_v: Variant = _hall_provs_cache.get(db_id) if skip_if_clean else null
-	var hall_provs: Array
-	if hp_v is Array:
-		hall_provs = hp_v as Array
-	else:
-		hall_provs = []
-		for v in db.all(Provinces.TABLE):
+				seat_of[hq] = str(s.id)
+	var next_sect_halls := {}
+	var next_reg_halls := {}
+	if not hall_kinds.is_empty():
+		var hp_v: Variant = _hall_provs_cache.get(db_id) if skip_if_clean else null
+		var hall_provs: Array
+		if hp_v is Array:
+			hall_provs = hp_v as Array
+		else:
+			hall_provs = []
+			for v in db.all(Provinces.TABLE):
+				for b in v.get("buildings", []):
+					if hall_kinds.has(str(b.kind)):
+						hall_provs.append(v)
+						break
+			_hall_provs_cache[db_id] = hall_provs
+		for v in hall_provs:
+			var here_sid: String = ""
+			for pid in v.places:
+				var sc_v: Variant = seat_of.get(str(pid))
+				if sc_v != null:
+					here_sid = str(sc_v)
+			var rid: String = str(v.get("region_id", ""))
 			for b in v.get("buildings", []):
-				if hall_kinds.has(str(b.kind)):
-					hall_provs.append(v)
-					break
-		_hall_provs_cache[db_id] = hall_provs
-	for v in hall_provs:
-		var here_sect: Variant = null
-		for pid in v.places:
-			var sc: Variant = seat_of.get(str(pid))
-			if sc != null:
-				here_sect = sc
-		var rh: Variant = reg_halls.get(str(v.get("region_id", "")))
-		for b in v.get("buildings", []):
-			var bk: String = str(b.kind)
-			var is_upkept: Variant = hall_kinds.get(bk)
-			if is_upkept == null:
-				continue
-			var st: String = str(b.get("state", "active"))
-			var lv: int = int(b.get("level", 0))
-			if st == "ruined" or st == "cancelled" or (st == "unpaid" and bool(is_upkept)) or lv <= 0:
-				continue
-			if here_sect != null:
-				var sh: Dictionary = (here_sect as Dictionary).halls
-				sh[bk] = int(sh.get(bk, 0)) + lv
-			if rh != null:
-				(rh as Dictionary)[bk] = int((rh as Dictionary).get(bk, 0)) + lv
+				var bk: String = str(b.kind)
+				var is_upkept: Variant = hall_kinds.get(bk)
+				if is_upkept == null:
+					continue
+				var st: String = str(b.get("state", "active"))
+				var lv: int = int(b.get("level", 0))
+				if st == "ruined" or st == "cancelled" or (st == "unpaid" and bool(is_upkept)) or lv <= 0:
+					continue
+				if here_sid != "":
+					var sh_v: Variant = next_sect_halls.get(here_sid)
+					if sh_v == null:
+						sh_v = {}
+						next_sect_halls[here_sid] = sh_v
+					var sh: Dictionary = sh_v as Dictionary
+					sh[bk] = int(sh.get(bk, 0)) + lv
+				if rid != "":
+					var rh_v: Variant = next_reg_halls.get(rid)
+					if rh_v == null:
+						rh_v = {}
+						next_reg_halls[rid] = rh_v
+					var rh: Dictionary = rh_v as Dictionary
+					rh[bk] = int(rh.get(bk, 0)) + lv
+	for s in all_sects:
+		var sid: String = str(s.id)
+		var nh_v: Variant = next_sect_halls.get(sid)
+		var old_v: Variant = s.get("halls", null)
+		if nh_v == null:
+			if not (old_v is Dictionary) or not (old_v as Dictionary).is_empty():
+				s["halls"] = {}
+		else:
+			var nh: Dictionary = nh_v as Dictionary
+			if not (old_v is Dictionary) or not _halls_equal(old_v as Dictionary, nh):
+				s["halls"] = nh
+	for r in all_regions:
+		var rid: String = str(r.id)
+		var nrh_v: Variant = next_reg_halls.get(rid)
+		var old_rv: Variant = r.get("halls", null)
+		if nrh_v == null:
+			if not (old_rv is Dictionary) or not (old_rv as Dictionary).is_empty():
+				r["halls"] = {}
+		else:
+			var nrh: Dictionary = nrh_v as Dictionary
+			if not (old_rv is Dictionary) or not _halls_equal(old_rv as Dictionary, nrh):
+				r["halls"] = nrh
 	_halls_clean[db_id] = true
 
 

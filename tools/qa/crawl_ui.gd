@@ -70,9 +70,26 @@ var _locale_switch_timings: Array[Dictionary] = []
 ## Wall-clock watchdog state (FP-03). `_wd_label` is shared with the watchdog thread under `_wd_mutex`.
 const DEFAULT_BUDGET_MS := 300000
 const HARD_KILL_GRACE_MS := 15000
+const VALID_SUITES := [
+	"all",
+	"early_mid_en",
+	"mid_vi_postload",
+	"observer_god",
+	"observer",
+	"god_mode",
+	"npc_agency",
+	"npc_agency_obs",
+	"npc_agency_mortal",
+	"emergent_arcs",
+	"emergent_arcs_obs",
+	"emergent_arcs_mortal",
+]
 var _t0_ms: int = 0
 var _budget_ms: int = DEFAULT_BUDGET_MS
 var _verbose: bool = false
+var _suite: String = "all"
+var _emergent_arcs_live_total: int = -1
+var _emergent_arcs_mortal_totals: Array[int] = []
 var _timed_out: bool = false
 var _finishing: bool = false
 var _wd_mutex := Mutex.new()
@@ -85,6 +102,9 @@ func _initialize() -> void:
 	_t0_ms = Time.get_ticks_msec()
 	_budget_ms = maxi(1000, int(_arg_val("--budget-ms", str(DEFAULT_BUDGET_MS))))
 	_verbose = OS.get_cmdline_user_args().has("--verbose")
+	_suite = _arg_val("--suite", "all").strip_edges().to_lower()
+	if _suite == "":
+		_suite = "all"
 	_compile_regexes()
 	_wd_thread = Thread.new()
 	_wd_thread.start(_watchdog_loop)
@@ -1624,7 +1644,7 @@ func _exercise_window_host_history(ms: Control, npc_id: String, prov_id: int) ->
 
 
 func _test_save_and_load(ms: Control) -> void:
-	var slot_name := "crawl_ui_tmp_slot"
+	var slot_name := "crawl_ui_tmp_slot_%d_%s" % [OS.get_process_id(), _suite]
 	var saves_dir: String = ms._saves_dir()
 	ms._on_save_requested("Crawl Tmp", slot_name)
 	var waited: int = 0
@@ -1648,8 +1668,42 @@ func _test_save_and_load(ms: Control) -> void:
 	meta_store.delete(slot_name)
 
 
+func _save_clean_snapshot_slot(ms: Control, slot_name: String) -> bool:
+	if ms == null or ms.session == null or slot_name == "":
+		return false
+	var store := SaveStore.new(ms._saves_dir())
+	var err: int = ms.session.save_to_store(store, slot_name)
+	return err == OK
+
+
+func _load_snapshot_slot(ms: Control, slot_name: String) -> bool:
+	if ms == null or slot_name == "":
+		return false
+	ms._on_load_requested(slot_name)
+	var waited: int = 0
+	while ms._job.is_running() and waited < 1200:
+		await _frames(1)
+		waited += 1
+	await _frames(4)
+	return ms.session != null
+
+
+func _delete_snapshot_slot(ms: Control, slot_name: String) -> void:
+	if ms == null or slot_name == "":
+		return
+	var saves_dir: String = ms._saves_dir()
+	var store := SaveStore.new(saves_dir)
+	store.delete(slot_name)
+	var meta_store := SaveStore.new(saves_dir.path_join("meta"))
+	meta_store.delete(slot_name)
+
+
 func _run() -> void:
-	_phase("startup")
+	if not VALID_SUITES.has(_suite):
+		printerr("CRAWL_FAIL: unknown --suite '%s' (valid: %s)" % [_suite, ", ".join(VALID_SUITES)])
+		_finish(1)
+		return
+	_phase("startup suite=" + _suite)
 	var orphans_start: int = _record_orphan("startup_before_map")
 
 	var gd: GameData = _build_headless_gd()
@@ -1659,118 +1713,189 @@ func _run() -> void:
 		_finish(1)
 		return
 
-	_phase("worldgen")
-	var tmp_journal_rel := "user://qa_crawl_ui_journal_tmp.json"
+	var run_id: String = "%d_%s" % [OS.get_process_id(), _suite]
+	var tmp_journal_rel := "user://qa_crawl_ui_journal_tmp_%s.json" % run_id
 	var tmp_journal_abs: String = ProjectSettings.globalize_path(tmp_journal_rel)
 	if FileAccess.file_exists(tmp_journal_abs):
 		DirAccess.remove_absolute(tmp_journal_abs)
+
+	var observer_boot_seed: int = -1
+	if _suite in ["observer_god", "observer", "god_mode", "npc_agency", "npc_agency_obs"]:
+		observer_boot_seed = SEED_VALUE
+	elif _suite in ["emergent_arcs", "emergent_arcs_obs"]:
+		observer_boot_seed = 11
+	var boot_seed: int = 11 if _suite == "emergent_arcs_mortal" else SEED_VALUE
+
+	_phase("worldgen")
 	var ms: Control = packed.instantiate() as Control
 	ms.gd = gd
 	ms._args = PackedStringArray([
 		"--windowed-run",
 		"--ratings-off",
-		"--seed=%d" % SEED_VALUE,
+		"--seed=%d" % boot_seed,
 		"--locale=en",
 		"--observer-journal-file=" + tmp_journal_rel,
 	])
 	root.size = RES_1080
-	root.add_child(ms)
+	if observer_boot_seed >= 0:
+		# Inject a real Observer Mode session before add_child so MapScreen._ready() skips wasted mortal worldgen.
+		gd.freeze()
+		var obs_llm := LlmService.new(gd)
+		obs_llm.enabled = false
+		var obs_session := GameSession.new(gd, obs_llm, null)
+		var obs_res: Dictionary = obs_session.new_game(observer_boot_seed, {}, null, "observer")
+		if not bool(obs_res.get("ok", false)) or not obs_session.is_observer_mode():
+			printerr("CRAWL_FAIL: observer session bootstrap failed (seed=%d): %s" % [observer_boot_seed, str(obs_res)])
+			_finish(1)
+			return
+		ms.session = obs_session
+		ms._llm = obs_llm
+		root.add_child(ms)
+		await _frames(2)
+		var char_swap: CharacterWindow = ms._win.window("character") as CharacterWindow
+		if char_swap != null:
+			char_swap.bind_session_context(ms.session)
+		var g_now := ContinentGrid.from_continent(gd)
+		if g_now.errors.is_empty():
+			ms._continent_grid = g_now
+			ms._update_map_safe_margins()
+			ms._map.setup(g_now, ms._greybox(), float(ms._bubble_cfg().get("region_zoom", 4.0)))
+		ms._z1.visible = true
+		ms._sync_succession_chrome(false)
+		ms._set_zones_shown(true)
+		ms._rebuild_places()
+		ms._refresh()
+		ms._map.zoom_fit()
+		ms._sync_observer_chrome()
+		ms._layout_observer_hud()
+		await _frames(3)
+	else:
+		root.add_child(ms)
+		var waited: int = 0
+		while (ms.session == null or ms._loading.visible or ms._job.is_running()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		if ms.session == null:
+			printerr("CRAWL_FAIL: MapScreen worldgen timed out")
+			_finish(1)
+			return
+		await _frames(4)
 
-	var waited: int = 0
-	while (ms.session == null or ms._loading.visible or ms._job.is_running()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	if ms.session == null:
-		printerr("CRAWL_FAIL: MapScreen worldgen timed out")
-		_finish(1)
-		return
-	await _frames(4)
+	var mortal_snap_slot: String = ""
+	var obs_snap_slot: String = ""
+	if _suite == "all":
+		mortal_snap_slot = "crawl_ui_snap_mortal7331_" + run_id
+		if not _save_clean_snapshot_slot(ms, mortal_snap_slot):
+			mortal_snap_slot = ""
+		obs_snap_slot = "crawl_ui_snap_obs7331_" + run_id
 
 	var prov_id: int = _find_rich_province(ms.session)
 	var npc_id: String = _find_local_npc(ms.session)
 
-	# Phase 1: Early Life (en) at 1920x1080 & 1280x720 (grouped by resolution to avoid redundant resize bounces)
-	_phase("early_en hud 1920x1080")
-	await _crawl_hud_and_overlays(ms, "early_en", RES_1080)
-	_phase("early_en windows 1920x1080")
-	await _crawl_all_window_host_windows(ms, "early_en", RES_1080, npc_id, prov_id)
-	_phase("early_en full_screens 1920x1080")
-	await _crawl_all_full_screens(ms, "early_en", RES_1080)
-	_phase("early_en hud 1280x720")
-	await _crawl_hud_and_overlays(ms, "early_en", RES_720)
+	if _suite == "all" or _suite == "early_mid_en":
+		# Phase 1: Early Life (en) at 1920x1080 & 1280x720 (grouped by resolution to avoid redundant resize bounces)
+		_phase("early_en hud 1920x1080")
+		await _crawl_hud_and_overlays(ms, "early_en", RES_1080)
+		_phase("early_en windows 1920x1080")
+		await _crawl_all_window_host_windows(ms, "early_en", RES_1080, npc_id, prov_id)
+		_phase("early_en full_screens 1920x1080")
+		await _crawl_all_full_screens(ms, "early_en", RES_1080)
+		_phase("early_en hud 1280x720")
+		await _crawl_hud_and_overlays(ms, "early_en", RES_720)
 
-	# Phase 2: Mid-Life (sect, items, dao_do, beasts, abode, 3 seasons) at 1280x720 & 1920x1080
-	_phase("mid_life enrich")
-	await _enrich_mid_life_state(ms)
-	npc_id = _find_local_npc(ms.session)
-	prov_id = _find_rich_province(ms.session)
+		# Phase 2: Mid-Life (sect, items, dao_do, beasts, abode, 3 seasons) at 1280x720 & 1920x1080
+		_phase("mid_life enrich")
+		await _enrich_mid_life_state(ms)
+		npc_id = _find_local_npc(ms.session)
+		prov_id = _find_rich_province(ms.session)
 
-	for res in [RES_720, RES_1080]:
-		var rs: String = "%dx%d" % [res.x, res.y]
-		_phase("mid_en hud " + rs)
-		await _crawl_hud_and_overlays(ms, "mid_en", res)
-		_phase("mid_en windows " + rs)
-		await _crawl_all_window_host_windows(ms, "mid_en", res, npc_id, prov_id)
-		_phase("mid_en full_screens " + rs)
-		await _crawl_all_full_screens(ms, "mid_en", res)
-		_phase("mid_en fight " + rs)
-		await _crawl_fight_screen(ms, "mid_en", npc_id, res)
+		for res in [RES_720, RES_1080]:
+			var rs: String = "%dx%d" % [res.x, res.y]
+			_phase("mid_en hud " + rs)
+			await _crawl_hud_and_overlays(ms, "mid_en", res)
+			_phase("mid_en windows " + rs)
+			await _crawl_all_window_host_windows(ms, "mid_en", res, npc_id, prov_id)
+			_phase("mid_en full_screens " + rs)
+			await _crawl_all_full_screens(ms, "mid_en", res)
+			_phase("mid_en fight " + rs)
+			await _crawl_fight_screen(ms, "mid_en", npc_id, res)
 
-	# Phase 3: WindowHost back/forward & gone-record handling
-	_phase("window_host history")
-	await _exercise_window_host_history(ms, npc_id, prov_id)
+		# Phase 3: WindowHost back/forward & gone-record handling
+		_phase("window_host history")
+		await _exercise_window_host_history(ms, npc_id, prov_id)
 
-	# Phase 4: Live Locale Switch en -> vi -> en
-	_phase("locale -> vi")
-	ms.loc.set_locale("vi")
-	await _frames(3)
-	_locale_switch_timings.append({"to": "vi", "ms": ms.last_locale_switch_ms()})
-	for res in [RES_1080, RES_720]:
-		var rs: String = "%dx%d" % [res.x, res.y]
-		_phase("mid_vi hud " + rs)
-		await _crawl_hud_and_overlays(ms, "mid_vi", res)
-		_phase("mid_vi windows " + rs)
-		await _crawl_all_window_host_windows(ms, "mid_vi", res, npc_id, prov_id)
-		_phase("mid_vi full_screens " + rs)
-		await _crawl_all_full_screens(ms, "mid_vi", res)
-		_phase("mid_vi fight " + rs)
-		await _crawl_fight_screen(ms, "mid_vi", npc_id, res)
+	if _suite == "mid_vi_postload":
+		_phase("mid_life enrich")
+		await _enrich_mid_life_state(ms)
+		npc_id = _find_local_npc(ms.session)
+		prov_id = _find_rich_province(ms.session)
 
-	_phase("locale -> en")
-	ms.loc.set_locale("en")
-	await _frames(3)
-	_locale_switch_timings.append({"to": "en", "ms": ms.last_locale_switch_ms()})
+	if _suite == "all" or _suite == "mid_vi_postload":
+		# Phase 4: Live Locale Switch en -> vi -> en
+		_phase("locale -> vi")
+		ms.loc.set_locale("vi")
+		await _frames(3)
+		_locale_switch_timings.append({"to": "vi", "ms": ms.last_locale_switch_ms()})
+		for res in [RES_1080, RES_720]:
+			var rs: String = "%dx%d" % [res.x, res.y]
+			_phase("mid_vi hud " + rs)
+			await _crawl_hud_and_overlays(ms, "mid_vi", res)
+			_phase("mid_vi windows " + rs)
+			await _crawl_all_window_host_windows(ms, "mid_vi", res, npc_id, prov_id)
+			_phase("mid_vi full_screens " + rs)
+			await _crawl_all_full_screens(ms, "mid_vi", res)
+			_phase("mid_vi fight " + rs)
+			await _crawl_fight_screen(ms, "mid_vi", npc_id, res)
 
-	# Phase 5: Save & Reload (post-load state; 720p phases back-to-back before 1080p)
-	_phase("save_and_load")
-	await _test_save_and_load(ms)
-	_record_orphan("after_post_load_idle")
-	_phase("post_load_en hud 1280x720")
-	await _crawl_hud_and_overlays(ms, "post_load_en", RES_1280_OR_1080(RES_720))
-	_phase("post_load_en full_screens 1280x720")
-	await _crawl_all_full_screens(ms, "post_load_en", RES_720)
-	_phase("post_load_en windows 1920x1080")
-	await _crawl_all_window_host_windows(ms, "post_load_en", RES_1080, npc_id, prov_id)
+		_phase("locale -> en")
+		ms.loc.set_locale("en")
+		await _frames(3)
+		_locale_switch_timings.append({"to": "en", "ms": ms.last_locale_switch_ms()})
 
-	# Phase 6: Observer Mode Crawl Pass (real "observer" session across all Phase 1 Observer screens at 1080p & 720p)
-	_phase("observer_mode_pass")
-	await _crawl_observer_mode(ms)
-	_record_orphan("after_observer_mode_idle")
+		# Phase 5: Save & Reload (post-load state; 720p phases back-to-back before 1080p)
+		_phase("save_and_load")
+		await _test_save_and_load(ms)
+		_record_orphan("after_post_load_idle")
+		_phase("post_load_en hud 1280x720")
+		await _crawl_hud_and_overlays(ms, "post_load_en", RES_1280_OR_1080(RES_720))
+		_phase("post_load_en full_screens 1280x720")
+		await _crawl_all_full_screens(ms, "post_load_en", RES_720)
+		_phase("post_load_en windows 1920x1080")
+		await _crawl_all_window_host_windows(ms, "post_load_en", RES_1080, npc_id, prov_id)
 
-	# Phase 7: God Mode & POSSESSED_SANDBOX Crawl Pass (Surface 1.3 Consent, 5-tab Drawer, Journal, News Divine, Contextual Sheets, 720p Arbitration)
-	_phase("god_mode_pass")
-	await _crawl_god_mode(ms)
-	_record_orphan("after_god_mode_idle")
+	if _suite == "all" or _suite == "observer_god" or _suite == "observer":
+		# Phase 6: Observer Mode Crawl Pass (real "observer" session across all Phase 1 Observer screens at 1080p & 720p)
+		_phase("observer_mode_pass")
+		await _crawl_observer_mode(ms, _suite != "all", obs_snap_slot)
+		_record_orphan("after_observer_mode_idle")
 
-	# Phase 8: Story 3.3 NPC Agency UI Crawl Pass (MapTravelersFilterBtn, Cluster Picker, Province Incoming Travelers, Character Ambition & Route Observer + Mortal Veiled)
-	_phase("npc_agency_ui_pass")
-	await _crawl_npc_agency_ui(ms)
-	_record_orphan("after_npc_agency_idle")
+	if _suite == "all" or _suite == "observer_god" or _suite == "god_mode":
+		# Phase 7: God Mode & POSSESSED_SANDBOX Crawl Pass (Surface 1.3 Consent, 5-tab Drawer, Journal, News Divine, Contextual Sheets, 720p Arbitration)
+		_phase("god_mode_pass")
+		await _crawl_god_mode(ms)
+		_record_orphan("after_god_mode_idle")
 
-	# Phase 9: Story 4.3 Emergent Arcs UI Crawl Pass (Live Dramas Tab 5, Watchlist TAB_ARCS, GodMode Trigger Emergent Arc, Arc Leads Overlay, Mortal Fog-of-War)
-	_phase("emergent_arcs_ui_pass")
-	await _crawl_emergent_arcs(ms)
-	_record_orphan("after_emergent_arcs_idle")
+	if _suite == "all" or _suite == "npc_agency" or _suite == "npc_agency_obs" or _suite == "npc_agency_mortal":
+		# Phase 8: Story 3.3 NPC Agency UI Crawl Pass (MapTravelersFilterBtn, Cluster Picker, Province Incoming Travelers, Character Ambition & Route Observer + Mortal Veiled)
+		_phase("npc_agency_ui_pass")
+		var run_n_obs: bool = _suite != "npc_agency_mortal"
+		var run_n_mortal: bool = _suite != "npc_agency_obs"
+		await _crawl_npc_agency_ui(
+			ms,
+			run_n_obs,
+			run_n_mortal,
+			obs_snap_slot if _suite == "all" else "",
+			mortal_snap_slot if _suite == "all" else ""
+		)
+		_record_orphan("after_npc_agency_idle")
+
+	if _suite == "all" or _suite == "emergent_arcs" or _suite == "emergent_arcs_obs" or _suite == "emergent_arcs_mortal":
+		# Phase 9: Story 4.3 Emergent Arcs UI Crawl Pass (Live Dramas Tab 5, Watchlist TAB_ARCS, GodMode Trigger Emergent Arc, Arc Leads Overlay, Mortal Fog-of-War)
+		_phase("emergent_arcs_ui_pass")
+		var run_e_obs: bool = _suite != "emergent_arcs_mortal"
+		var run_e_mortal: bool = _suite != "emergent_arcs_obs"
+		await _crawl_emergent_arcs(ms, run_e_obs, run_e_mortal)
+		_record_orphan("after_emergent_arcs_idle")
 
 	# Phase 10: Living World Grand-Sim v2 (Story S3.2) GodModeDrawer Tab 6 (Rules & Forge) & Z1a Map-Click Target Banner
 	_phase("god_mode_v2_rules_forge_pass")
@@ -1815,6 +1940,10 @@ func _run() -> void:
 	_record_orphan("before_free_map_screen")
 
 	_cleanup_divine_checkpoints(ms)
+	if mortal_snap_slot != "":
+		_delete_snapshot_slot(ms, mortal_snap_slot)
+	if obs_snap_slot != "":
+		_delete_snapshot_slot(ms, obs_snap_slot)
 	if FileAccess.file_exists(tmp_journal_abs):
 		DirAccess.remove_absolute(tmp_journal_abs)
 	ms.queue_free()
@@ -1826,6 +1955,9 @@ func _run() -> void:
 		if str(tf_c.get("kind", "")) == "bare_vi_in_en":
 			bare_vi_cnt += 1
 	var report := {
+		"suite": _suite,
+		"emergent_arcs_live_total": _emergent_arcs_live_total,
+		"emergent_arcs_mortal_totals": _emergent_arcs_mortal_totals,
 		"screens_visited_count": _screens_visited.size(),
 		"screens_visited": _screens_visited,
 		"text_findings_count": _text_findings.size(),
@@ -2261,8 +2393,8 @@ func _crawl_observer_screens_at_res(
 	await _frames(2)
 
 
-func _crawl_observer_mode(ms: Control) -> void:
-	# Start a real "observer" session on MapScreen
+func _crawl_observer_mode(ms: Control, reuse_clean_obs: bool = false, obs_snap_slot: String = "") -> void:
+	# Start a real "observer" session on MapScreen (or reuse the pre-injected clean observer session).
 	ms._close_full()
 	ms._win.close_panel()
 	ms._places.close_panel()
@@ -2270,16 +2402,19 @@ func _crawl_observer_mode(ms: Control) -> void:
 	ms._menu.close_menu()
 	await _frames(2)
 
-	ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
-	var waited: int = 0
-	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	ms._reap_shutdown_jobs(true)
-	await _frames(4)
+	if not (reuse_clean_obs and ms.session != null and ms.session.is_observer_mode() and not ms.session.is_sandbox_mode()):
+		ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
 	if ms.session == null or not ms.session.is_observer_mode():
 		_add_runtime_finding("observer_boot", "Failed to start real observer session on MapScreen")
 		return
+	if obs_snap_slot != "":
+		_save_clean_snapshot_slot(ms, obs_snap_slot)
 
 	# Watch 4 notable living cultivators and 1 Great Sect
 	var notable: Array[Dictionary] = _pick_observer_notable_npcs(ms.session, 12)
@@ -2673,16 +2808,30 @@ func _crawl_god_mode(ms: Control) -> void:
 				target_place_id = kp_id
 				break
 
+	# Ensure standalone `--suite god_mode` runs observer watch setup & enough seasons to populate
+	# spotlight/watchlist/history before capturing a real auto-pause banner for Z1a pill arbitration.
+	var obs_st_pre: Dictionary = ms.session.observer_state()
+	if Array(obs_st_pre.get("watchlist_npcs", [])).is_empty():
+		for idx in mini(4, notable.size()):
+			var wpid: String = str(notable[idx].get("id", ""))
+			if wpid != "":
+				ms.session.observer_set_watch("npc", wpid, true, 2 if idx < 2 else 1)
+	if Array(obs_st_pre.get("watchlist_sects", [])).is_empty() and watched_sect_id != "":
+		ms.session.observer_set_watch("sect", watched_sect_id, true, 2)
+
 	# Capture a real auto-pause banner before entering sandbox so Z1a pill arbitration can also be audited
 	var real_pause_banner: Dictionary = {}
 	var all_ap: Dictionary = _observer_everything_auto_pause_prefs()
-	for _st in 6:
+	var min_steps: int = 4 if _suite == "god_mode" else 1
+	for step_i in 8:
 		var sr: Dictionary = ms.session.observer_step("1x", all_ap, {})
-		if bool(sr.get("pause_triggered", false)):
+		if bool(sr.get("pause_triggered", false)) and real_pause_banner.is_empty():
 			var pb: Dictionary = Dictionary(sr.get("pause_banner", {}))
 			if not Array(pb.get("rows", [])).is_empty():
 				real_pause_banner = pb
-				break
+		if step_i + 1 >= min_steps and not real_pause_banner.is_empty():
+			break
+	ms._sync_god_mode_session_bindings()
 	ms._refresh()
 	ms._sync_observer_chrome()
 	ms._layout_observer_hud()
@@ -3117,8 +3266,14 @@ func _audit_cluster_picker_popup(ms: Control, pop: PopupPanel, ctx: String, main
 	_audit_tree(ms, inner_root, ctx, Vector2(pop.size))
 
 
-func _crawl_npc_agency_ui(ms: Control) -> void:
-	# Clean state & start a real Observer Mode session on a live world
+func _crawl_npc_agency_ui(
+	ms: Control,
+	run_obs: bool = true,
+	run_mortal: bool = true,
+	obs_snap_slot: String = "",
+	mortal_snap_slot: String = ""
+) -> void:
+	# Clean state & start/reuse a real Observer Mode session on a live world
 	ms._close_full()
 	ms._win.close_panel()
 	ms._places.close_panel()
@@ -3134,13 +3289,34 @@ func _crawl_npc_agency_ui(ms: Control) -> void:
 		ms._map.call(&"close_traveler_cluster_picker")
 	await _frames(2)
 
-	ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+	if run_obs:
+		await _crawl_npc_agency_obs_body(ms, obs_snap_slot)
+	if run_mortal:
+		await _crawl_npc_agency_mortal_body(ms, mortal_snap_slot)
+
+
+func _crawl_npc_agency_obs_body(ms: Control, obs_snap_slot: String) -> void:
 	var waited: int = 0
-	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	ms._reap_shutdown_jobs(true)
-	await _frames(4)
+	var have_clean_obs: bool = (
+		_suite in ["npc_agency", "npc_agency_obs"]
+		and ms.session != null
+		and ms.session.is_observer_mode()
+		and not ms.session.is_sandbox_mode()
+	)
+	if not have_clean_obs:
+		var loaded_obs: bool = false
+		if obs_snap_slot != "":
+			loaded_obs = await _load_snapshot_slot(ms, obs_snap_slot)
+			ms._reap_shutdown_jobs(true)
+			await _frames(3)
+		if not (loaded_obs and ms.session != null and ms.session.is_observer_mode() and not ms.session.is_sandbox_mode()):
+			ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+			waited = 0
+			while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+				await _frames(1)
+				waited += 1
+			ms._reap_shutdown_jobs(true)
+			await _frames(4)
 	if ms.session == null or not ms.session.is_observer_mode():
 		_add_runtime_finding("npc_agency_boot", "Failed to boot real Observer Mode session for Phase 8")
 		return
@@ -3560,14 +3736,27 @@ func _crawl_npc_agency_ui(ms: Control) -> void:
 		await _frames(2)
 
 	# 8.5 CharacterWindow Biography in Mortal Play on a stranger (attitude < 30 -> veiled ui.char.ambition_veiled, 0 leak)
+func _crawl_npc_agency_mortal_body(ms: Control, mortal_snap_slot: String) -> void:
 	_phase("npc_agency_char_mortal_veiled 1280x720")
-	ms._on_new_game_requested({"start_mode": "mortal", "seed": SEED_VALUE})
-	waited = 0
-	while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	ms._reap_shutdown_jobs(true)
-	await _frames(4)
+	var have_clean_mortal: bool = (
+		_suite == "npc_agency_mortal"
+		and ms.session != null
+		and not ms.session.is_observer_mode()
+	)
+	if not have_clean_mortal:
+		var loaded_mortal: bool = false
+		if mortal_snap_slot != "":
+			loaded_mortal = await _load_snapshot_slot(ms, mortal_snap_slot)
+			ms._reap_shutdown_jobs(true)
+			await _frames(3)
+		if not (loaded_mortal and ms.session != null and not ms.session.is_observer_mode()):
+			ms._on_new_game_requested({"start_mode": "mortal", "seed": SEED_VALUE})
+			var waited: int = 0
+			while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
+				await _frames(1)
+				waited += 1
+			ms._reap_shutdown_jobs(true)
+			await _frames(4)
 	await _dismiss_startup_modals(ms)
 	if ms.session == null or ms.session.is_observer_mode():
 		_add_runtime_finding("npc_agency/MortalVeiled", "Failed to boot Mortal Play session for Phase 8.5")
@@ -3701,9 +3890,7 @@ func _find_eligible_arc_actors(session: GameSession, family: String) -> Dictiona
 	return {"primary": fallback_a, "secondary": fallback_b, "ok": false}
 
 
-func _crawl_emergent_arcs(ms: Control) -> void:
-	const ARC_SEED := 11
-
+func _crawl_emergent_arcs(ms: Control, run_obs: bool = true, run_mortal: bool = true) -> void:
 	# Clean slate & boot live Observer Mode world on Seed 11 (Y1200 bootstrapped emergent arcs)
 	ms._close_full()
 	ms._win.close_panel()
@@ -3722,13 +3909,29 @@ func _crawl_emergent_arcs(ms: Control) -> void:
 		ms._map.call(&"close_traveler_cluster_picker")
 	await _frames(2)
 
-	ms._on_new_game_requested({"start_mode": "observer", "seed": ARC_SEED})
-	var waited: int = 0
-	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	ms._reap_shutdown_jobs(true)
-	await _frames(4)
+	if run_obs:
+		await _crawl_emergent_arcs_obs_body(ms)
+	if run_mortal:
+		await _crawl_emergent_arcs_mortal_body(ms)
+
+
+func _crawl_emergent_arcs_obs_body(ms: Control) -> void:
+	const ARC_SEED := 11
+	var have_clean_obs: bool = (
+		_suite in ["emergent_arcs", "emergent_arcs_obs"]
+		and ms.session != null
+		and ms.session.is_observer_mode()
+		and not ms.session.is_sandbox_mode()
+		and ms.session.seed_value == ARC_SEED
+	)
+	if not have_clean_obs:
+		ms._on_new_game_requested({"start_mode": "observer", "seed": ARC_SEED})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
 	if ms.session == null or not ms.session.is_observer_mode():
 		_add_runtime_finding("emergent_arcs_boot", "Failed to boot Observer Mode session (seed=%d) for Phase 9" % ARC_SEED)
 		return
@@ -3746,6 +3949,7 @@ func _crawl_emergent_arcs(ms: Control) -> void:
 	var live_arcs: Dictionary = GameQuery.active_arcs(ms.session, {"page_size": 0, "loc": ms.loc})
 	var live_rows: Array = Array(live_arcs.get("rows", []))
 	var live_total: int = int(live_arcs.get("total_all", live_rows.size()))
+	_emergent_arcs_live_total = live_total
 	if live_rows.is_empty():
 		_add_runtime_finding("emergent_arcs_sim", "Active arcs became empty after ticking 4 seasons on seed %d" % ARC_SEED)
 		return
@@ -4042,19 +4246,29 @@ func _crawl_emergent_arcs(ms: Control) -> void:
 		_audit_observer_hud_overlaps(ms, mtag + "/HUD/Overlaps")
 
 	# 9.5 Mortal Play WorldLegendsWindow Tab 5 ("arcs") — Mortal Fog-of-War verification (en, vi, en_PSEUDO; 720p & 1080p)
+func _crawl_emergent_arcs_mortal_body(ms: Control) -> void:
+	const ARC_SEED := 11
 	_phase("emergent_arcs_mortal_fog")
-	ms._on_new_game_requested({"start_mode": "mortal", "seed": ARC_SEED})
-	waited = 0
-	while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
-		await _frames(1)
-		waited += 1
-	ms._reap_shutdown_jobs(true)
-	await _frames(4)
+	var have_clean_mortal: bool = (
+		_suite == "emergent_arcs_mortal"
+		and ms.session != null
+		and not ms.session.is_observer_mode()
+		and ms.session.seed_value == ARC_SEED
+	)
+	if not have_clean_mortal:
+		ms._on_new_game_requested({"start_mode": "mortal", "seed": ARC_SEED})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
 	await _dismiss_startup_modals(ms)
 	if ms.session == null or ms.session.is_observer_mode():
 		_add_runtime_finding("emergent_arcs/MortalFog", "Failed to boot Mortal Play session (seed=%d) for Phase 9.5" % ARC_SEED)
 		return
 
+	var live_total: int = _emergent_arcs_live_total
 	for res_mf in [RES_720, RES_1080]:
 		for loc_mf in ["en", "vi", Loc.PSEUDO_LOCALE]:
 			ms.loc.set_locale(loc_mf)
@@ -4070,7 +4284,8 @@ func _crawl_emergent_arcs(ms: Control) -> void:
 			if bool(wl_m._last_payload.get("is_observer", true)):
 				_add_runtime_finding(mftag, "Mortal Play Tab 5 payload reported is_observer=true")
 			var mortal_tot: int = int(wl_m._last_payload.get("total_all", 0))
-			if mortal_tot >= live_total and live_total > 10:
+			_emergent_arcs_mortal_totals.append(mortal_tot)
+			if live_total > 10 and mortal_tot >= live_total:
 				_add_runtime_finding(mftag, "Mortal Fog-of-War did not filter world arcs (mortal=%d vs observer=%d)" % [mortal_tot, live_total])
 			# Observer-only [Watch Arc] buttons must never render in Mortal Play
 			var leak_watch: Array[Node] = wl_m.find_children("BtnLegendsWatchArc_*", "Button", true, false)

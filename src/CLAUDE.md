@@ -1,39 +1,29 @@
-# Source Directory
+# Source Directory (`src/`)
 
-When writing or editing game code in this directory, follow these standards.
+Standards and project-specific pointers for GDScript code under `src/`.
 
 ## Engine Version Warning
 
-The LLM's training data predates the pinned engine version.
-**Always check `docs/engine-reference/` before using any engine API.**
-Do not guess at post-cutoff API signatures — look them up first.
+The pinned engine is **Godot 4.7.1** (postdates model training cutoffs).
+**Always check `docs/engine-reference/godot/VERSION.md` before using any Godot API.**
 
-## Coding Standards
+## Architecture Entry Points & Code Map
 
-- All public APIs require doc comments
-- Gameplay values must be **data-driven** (external config files), never hardcoded
-- Prefer dependency injection over singletons for testability
-- Architecture decisions go in `docs/architecture/` as ADRs — **how many depends on
-  `modes.workflow`**: all at `full`, critical only at `standard`, none required at
-  `minimal` (the decision log carries them)
-- Commits must reference the relevant story ID or design document
+- **`GameSession`** (`src/gameplay/session/game_session.gd`): canonical state and mutation entry point.
+- **`GameQuery`** (`src/gameplay/session/game_query.gd`): read-only UI and snapshot query facade.
+- **System-to-GDD-to-test index:** `docs/code-map.md` / `docs/code-map.json` (`python -I tools/qa/validate_code_map.py --lookup-dir src/gameplay/<system>`). Update `docs/code-map.json` and run `--write-md` whenever adding a new `src/` directory.
+- **Fast symbol/caller lookup & full driving guide:** `python -I tools/qa/gd_index.py` (`docs/gd-index.md`) and `docs/how-to-drive.md` (debug terminal, screen capture, UI crawler, fuzzers, worktree setup).
 
-## File Routing
+## Coding Standards & Ratchets
 
-Match the engine-specialist agent to the file type being written.
-`/setup-engine` records which specialist handles code, shaders and UI in the
-`specialists` block of `project.yaml`.
+- Public APIs require doc comments (`## ...`); gameplay values belong in `assets/data/*.json`, never hardcoded.
+- Prefer dependency injection over singletons so gameplay systems stay unit-testable.
+- **File size ratchet (`tools/qa/check_file_sizes.py`):** 1500-line hard cap for new `src/**/*.gd` files; grandfathered monoliths are ratcheted in `tools/qa/file_size_baseline.json` and may not grow — extract sibling helper modules instead.
+- **Exported data guard (`tools/qa/check_exported_data.py`):** never hand-edit `clean` exported JSONs under `assets/data/`, and never blindly re-run stale exporters on `drifted` JSONs.
+- Architecture decisions go in `docs/architecture/` as ADRs per `modes.workflow`; commits use Conventional Commits referencing the design doc or story ID.
 
-When in doubt, use `specialists.code` from `project.yaml`.
+## Fast Checks & Verification
 
-## Tests
-
-Tests live in `tests/` — not in `src/`.
-Run `/test-setup` to scaffold the test framework if it doesn't exist yet.
-Every gameplay system should have unit tests covering its formulas and edge cases.
-
-## Verification-Driven Development
-
-Write tests first when adding gameplay systems.
-For UI changes, verify with screenshots.
-Compare expected output to actual output before marking work complete.
+- **Parse check + non-Godot gates:** `python -I tools/check.py --scripts`
+- **GdUnit4 tests (in `tests/`):** `python -I tools/run-tests-balanced.py --changed main --jobs 6` (or `<paths>` / `--all --jobs 8`; never invoke `GdUnitCmdTool.gd` directly — see `.claude/rules/test-runner.md`).
+- **UI & Visual verification:** live Vulkan screenshots via `tools/qa/capture_screen.gd` (`docs/capture-and-logs.md`) and headless UI crawl via `tools/qa/crawl_ui.gd`.

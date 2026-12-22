@@ -11,34 +11,17 @@ const ALCHEMISTS_HEART := 2978
 const EARTH_VEIN_TAP := 3839
 const BURNING_LIFESPAN := 2893
 
-static var _gd_light: GameData
-
-
 static func _light_gd() -> GameData:
-	if _gd_light == null:
-		var base: GameData = TestFixtures.game_data()
-		var files: Dictionary = {}
-		for k in base.registry.files().keys():
-			files[str(k)] = base.registry.files()[k]
-		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
-		wg["people"]["world_cultivators"] = 12
-		wg["people"]["world_cultivators_min"] = 0
-		files["world_generation"] = wg
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files))
-		_gd_light = gd
-	return _gd_light
+	return TestFixtures.small_game_data()
 
 
 func _session(seed_v: int = 6006, origin: String = "tan_tu") -> GameSession:
-	var s: GameSession = TestFixtures.cached_session(
-		seed_v,
-		{"mode": "roll", "name": "Đạo Đồ Test", "gender": "male", "origin": origin},
-		_light_gd()
+	var s: GameSession = TestFixtures.cached_small_session(
+		6006,
+		{"mode": "roll", "name": "Đạo Đồ Test", "gender": "male", "origin": origin}
 	)
+	s.seed_value = seed_v
+	s.rng.seed = seed_v
 	assert_true(s != null and s.player != null, "cached session load succeeds")
 	s.pending_event = {}
 	return s

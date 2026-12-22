@@ -90,8 +90,13 @@ static func new_geo() -> RefCounted:
 ## Clears cached native handles and baked geography bundles (for test isolation / leak checks).
 static func clear_caches() -> void:
 	_mutex.lock()
-	if _core != null and _core.has_method(&"evict_agency_cache"):
-		_core.call(&"evict_agency_cache", -1)
+	if _core != null:
+		if _core.has_method(&"evict_agency_cache"):
+			_core.call(&"evict_agency_cache", -1)
+		if _core.has_method(&"evict_money_cache"):
+			_core.call(&"evict_money_cache", -1)
+		if _core.has_method(&"evict_s2_cache"):
+			_core.call(&"evict_s2_cache", -1)
 	_geo_cache.clear()
 	_registered_travel_keys.clear()
 	_core = null
@@ -118,8 +123,13 @@ static func evict_db_cache(db_id: int) -> void:
 		_geo_cache.erase(db_id)
 		_geo_inv_by_db.erase(db_id)
 		core_ref = _core
-	if core_ref != null and core_ref.has_method(&"evict_agency_cache"):
-		core_ref.call(&"evict_agency_cache", db_id)
+	if core_ref != null:
+		if core_ref.has_method(&"evict_agency_cache"):
+			core_ref.call(&"evict_agency_cache", db_id)
+		if core_ref.has_method(&"evict_money_cache"):
+			core_ref.call(&"evict_money_cache", db_id)
+		if core_ref.has_method(&"evict_s2_cache"):
+			core_ref.call(&"evict_s2_cache", db_id)
 
 
 ## Returns a monotonic geo-invalidation version for [param db_id] (bumped by [method invalidate_geo_bundle_cache]).
@@ -654,6 +664,31 @@ static func step_money_npcs(params: Dictionary) -> Dictionary:
 	return _call_core_dict(&"step_money_npcs", params)
 
 
+## Returns true when the loaded [code]WorldSimCore[/code] exposes cached per-WorldDB money kernels.
+static func has_money_cached_kernels() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"step_money_npcs_cached")
+
+
+## Dispatches [code]WorldSimCore.step_money_npcs_cached[/code].
+static func step_money_npcs_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"step_money_npcs_cached", params, true)
+
+
+## Dispatches [code]WorldSimCore.flush_money_purses_cached[/code].
+static func flush_money_purses_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"flush_money_purses_cached", params, true)
+
+
+## Returns the cached post-basket purses array for [param db_id] (used on rare mission scarcity fallback).
+static func get_money_cached_purses(db_id: int) -> PackedFloat64Array:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"get_money_cached_purses"):
+		return PackedFloat64Array()
+	var res: Variant = core.call(&"get_money_cached_purses", db_id)
+	return res as PackedFloat64Array if res is PackedFloat64Array else PackedFloat64Array()
+
+
 ## Dispatches [code]WorldSimCore.apply_mission_payouts_and_sum[/code].
 static func apply_mission_payouts_and_sum(
 	purses: PackedFloat64Array,
@@ -715,6 +750,17 @@ static func step_cave_abode(params: Dictionary) -> Dictionary:
 ## Dispatches [code]WorldSimCore.step_s2_people_batch[/code] (Tier 2C Kernel 5).
 static func step_s2_people_batch(params: Dictionary) -> Dictionary:
 	return _call_core_dict(&"step_s2_people_batch", params, true)
+
+
+## Returns true when the loaded [code]WorldSimCore[/code] exposes cached per-WorldDB S2 kernel.
+static func has_s2_cached_kernel() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"step_s2_people_cached")
+
+
+## Dispatches [code]WorldSimCore.step_s2_people_cached[/code].
+static func step_s2_people_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"step_s2_people_cached", params, true)
 
 
 ## Dispatches [code]WorldSimCore.recompute_talent_place[/code] (Tier 2C Kernel 6).
@@ -891,6 +937,72 @@ static func build_static_place_cache(
 	return res as Dictionary if res is Dictionary else {}
 
 
+## Returns true when [code]WorldSimCore.ties_hook_pass_cached[/code] is available in the loaded DLL.
+static func has_ties_hook_pass_kernel() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"ties_hook_pass_cached")
+
+
+## Dispatches [code]WorldSimCore.ties_hook_pass_cached[/code] (Wave 4 native S8b hook pass).
+static func ties_hook_pass_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"ties_hook_pass_cached", params, true)
+
+
+## Returns true when [code]WorldSimCore.event_pulse_prefilter[/code] is available in the loaded DLL.
+static func has_event_prefilter_kernels() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"event_pulse_prefilter") and core.has_method(&"event_filter_cand_meta")
+
+
+## Dispatches [code]WorldSimCore.event_pulse_prefilter[/code] (Wave 4 native S8 pulse filter).
+static func event_pulse_prefilter(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"event_pulse_prefilter", params, true)
+
+
+## Dispatches [code]WorldSimCore.event_filter_cand_meta[/code] (Wave 4 native S8 pacing/static filter).
+static func event_filter_cand_meta(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"event_filter_cand_meta", params, true)
+
+
+## Dispatches [code]WorldSimCore.contains_object_variant[/code] (Wave 3 native save security check).
+## Returns [code]bool[/code] when native is active, or [code]null[/code] for GDScript fallback.
+static func contains_object_variant(v: Variant) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"contains_object_variant"):
+		return null
+	return bool(core.call(&"contains_object_variant", v))
+
+
+## Dispatches [code]WorldSimCore.validate_db_dict[/code] (Wave 3 native save DB validation).
+## Returns error [code]String[/code] (empty on success) when native is active, or [code]null[/code] for fallback.
+static func validate_db_dict(raw_db: Dictionary, table_names: PackedStringArray) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"validate_db_dict"):
+		return null
+	var res: Variant = core.call(&"validate_db_dict", raw_db, table_names)
+	return res as String if res is String else null
+
+
+## Dispatches [code]WorldSimCore.pack_tech_pool[/code] (Wave 3 native tech-pool serialization).
+## Returns `{tables, pool}` when native is active, or `{}` for GDScript fallback.
+static func pack_tech_pool(tables: Dictionary, copy_tables: bool) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"pack_tech_pool"):
+		return {}
+	var res: Variant = core.call(&"pack_tech_pool", tables, copy_tables)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Dispatches [code]WorldSimCore.expand_tech_pool[/code] (Wave 3 native tech-pool hydration).
+## Returns error [code]String[/code] (empty on success) when native is active, or [code]null[/code] for fallback.
+static func expand_tech_pool(tables: Dictionary, tech_pool: Array) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"expand_tech_pool"):
+		return null
+	var res: Variant = core.call(&"expand_tech_pool", tables, tech_pool)
+	return res as String if res is String else null
+
+
 ## Returns true when [code]NativeDaoDoTree[/code] is registered in [ClassDB] and GDScript fallback is not forced.
 static func is_native_dao_do_tree_available() -> bool:
 	if _forced_gdscript():
@@ -952,14 +1064,6 @@ static func _prune_dead_ids(cache: Dictionary) -> void:
 		cache.erase(k)
 	if cache.size() >= _MAX_GEO_CACHE_ENTRIES:
 		cache.clear()
-
-
-## Fast C++17 validation of a serialized WorldDB dictionary (returns `""` if OK, error string, or `null` if native unavailable).
-static func validate_db_dict(raw_db: Dictionary, table_names: PackedStringArray) -> Variant:
-	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"validate_db_dict"):
-		return null
-	return core.call(&"validate_db_dict", raw_db, table_names)
 
 
 ## Fast C++17 scan of `items` for talismans and reserved owners (returns `{talisman_items, owners_with_reserved}` or `{}` if unavailable).

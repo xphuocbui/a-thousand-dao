@@ -20,7 +20,7 @@ static var _extra_pills_gd_cache: GameData = null
 
 
 func _fresh_world() -> WorldDB:
-	return TestFixtures.cached_small_world(7)
+	return TestFixtures.cached_small_world(4242)
 
 
 func _make_small_gd() -> GameData:
@@ -613,9 +613,7 @@ func test_ac4_rule18_shelf_protected_par_manuals_relocation_and_budget() -> void
 
 	# 1. Verify 5 newly generated worlds place all 15 single-element par manuals with shelf_protected: true, reserved: false
 	for seed_v in [11, 22, 33, 44, 55]:
-		var r := RandomNumberGenerator.new()
-		r.seed = seed_v
-		var wdb: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, str(seed_v))
+		var wdb: WorldDB = TestFixtures.cached_small_world(seed_v)
 		var w_meta: Dictionary = wdb.get_record("world", "w_meta")
 		var par_ids: Dictionary = w_meta.get("par_manual_ids", {}) as Dictionary
 		assert_eq(par_ids.size(), 15, "seed %d: w_meta['par_manual_ids'] tracks all 15 par manuals" % seed_v)

@@ -35,7 +35,7 @@ const EXPANDED_MIN_W: float = 480.0
 const EXPANDED_MAX_W: float = 780.0
 const EXPANDED_MAX_H: float = 460.0
 const EXPANDED_SCROLL_MAX_H: float = 340.0
-const ROW_ESTIMATE_H: float = 52.0
+const ROW_ESTIMATE_H: float = 58.0
 const PILL_HEIGHT: float = 36.0
 const CORRIDOR_COMPACT_THRESHOLD: float = 360.0
 const CORRIDOR_NARROW_THRESHOLD: float = 240.0
@@ -69,6 +69,24 @@ const TRIGGER_CATEGORY_META := {
 	"great_power_shift": ["medal_rank_1_gold", "grand_sim_ledger.ap_cat_great_power", "Great Power"],
 	"run_until_target_reached": ["badge_clock_run_until", "ui.observer.cat_target", "Target"],
 }
+
+const TRIGGER_MEDALLION_MAP := {
+	"watched_npc_death": "medallion_legend_death",
+	"watched_npc_duel": "medallion_battle_clash",
+	"world_realm_ascension_hoa_than_plus": "medallion_breakthrough",
+	"watched_sect_war_or_treaty": "medallion_battle_clash",
+	"watched_sect_succession_or_rebellion": "medallion_sect_politics",
+	"world_catastrophe_or_cycle": "medallion_world_happenings",
+	"watched_npc_arc_climax": "medallion_drama_climax",
+	"watched_npc_realm_breakthrough": "medallion_breakthrough",
+	"watched_npc_major_bond": "medallion_realm_power",
+	"watched_arc_stage_advance": "medallion_drama_climax",
+	"world_artifact_forged_or_claimed": "medallion_relic_spark",
+	"world_era_change": "medallion_world_happenings",
+	"run_until_target_reached": "medallion_divine_decree",
+}
+
+static var _art_cache: Dictionary = {}
 
 var _loc_ref: Loc = null
 var _showing: bool = false
@@ -311,16 +329,64 @@ func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	return tpl
 
 
-static func _resolve_icon(sym_id: String) -> Texture2D:
+static func _resolve_icon(sym_id: String, fallback_id: String = "") -> Texture2D:
 	var t: Texture2D = UiSymbols.tex(sym_id)
 	if t != null:
 		return t
 	var direct_path: String = "res://assets/icons/ui/%s.png" % sym_id
-	if ResourceLoader.exists(direct_path):
-		var loaded: Texture2D = load(direct_path) as Texture2D
-		if loaded != null:
-			return loaded
+	var cached: Texture2D = _load_png_cached(direct_path)
+	if cached != null:
+		return cached
+	if fallback_id != "":
+		var fb: Texture2D = UiSymbols.tex(fallback_id)
+		if fb != null:
+			return fb
+		var fb_cached: Texture2D = _load_png_cached("res://assets/icons/ui/%s.png" % fallback_id)
+		if fb_cached != null:
+			return fb_cached
 	return PlaceholderArt.texture()
+
+
+static func _load_png_cached(res_path: String) -> Texture2D:
+	if res_path == "":
+		return null
+	if _art_cache.has(res_path):
+		return _art_cache[res_path] as Texture2D
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(res_path, "Texture2D"):
+		loaded = load(res_path) as Texture2D
+	if loaded == null and FileAccess.file_exists(res_path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(res_path))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if loaded != null:
+		_art_cache[res_path] = loaded
+	return loaded
+
+
+static func _resolve_actor_portrait(row: Dictionary) -> Texture2D:
+	var raw_p: Variant = row.get("portrait", null)
+	if raw_p is Texture2D:
+		return raw_p as Texture2D
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		var t_dict: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
+		if t_dict != null:
+			return t_dict
+	var pid: String = str(row.get("person_id", "")).strip_edges()
+	if pid == "":
+		return null
+	var r_idx: int = UiSymbols.realm_index_of(row, 0)
+	var sex_raw: String = str(row.get("sex", row.get("gender", "m"))).strip_edges().to_lower()
+	var sex_s: String = "f" if sex_raw in ["f", "female", "nu", "nữ", "woman"] else "m"
+	return PortraitPicker.texture_for({
+		"id": pid,
+		"cast": str(row.get("cast", "")).strip_edges(),
+		"sex": sex_s,
+		"look": str(row.get("look", "prime")).strip_edges(),
+		"dress": str(row.get("dress", "loose")).strip_edges(),
+		"tier": "high" if r_idx >= 2 else "low",
+		"realm": r_idx,
+	})
 
 
 static func _focus_ring() -> StyleBoxTexture:
@@ -815,6 +881,32 @@ func _category_meta_for(row: Dictionary) -> Array:
 			return ["badge_cat_era", "ui.observer.cat_era", "Chronicle"]
 
 
+func _medallion_id_for(row: Dictionary) -> String:
+	var tkey: String = str(row.get("trigger_key", "")).strip_edges()
+	if tkey != "" and TRIGGER_MEDALLION_MAP.has(tkey):
+		return str(TRIGGER_MEDALLION_MAP[tkey])
+	var cat: String = str(row.get("category", row.get("type", ""))).strip_edges().to_lower()
+	match cat:
+		"death", "tick_death", "war_death":
+			return "medallion_legend_death"
+		"duel", "combat", "tick_duel", "tick_duel_kill", "war":
+			return "medallion_battle_clash"
+		"realm", "ascension", "breakthrough":
+			return "medallion_breakthrough"
+		"sect":
+			return "medallion_sect_politics"
+		"relic", "artifact":
+			return "medallion_relic_spark"
+		"bond", "tie":
+			return "medallion_realm_power"
+		"arc", "drama":
+			return "medallion_drama_climax"
+		"auction", "market":
+			return "medallion_auction_bell"
+		_:
+			return "medallion_world_happenings"
+
+
 static func _is_duel_row(row: Dictionary) -> bool:
 	var tkey: String = str(row.get("trigger_key", "")).strip_edges()
 	if tkey == "watched_npc_duel":
@@ -1012,8 +1104,10 @@ func _render_pause_banner(payload: Dictionary) -> void:
 func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 	var meta: Array = _category_meta_for(r)
 	var icon_id: String = str(meta[0])
+	var med_id: String = _medallion_id_for(r)
 	var cat_word: String = _t(str(meta[1]), {}, str(meta[2]))
 	var is_duel: bool = _is_duel_row(r)
+	var is_death: bool = med_id == "medallion_legend_death"
 	var rid_chk: String = str(r.get("replay_id", "")).strip_edges()
 	var is_revealed: bool = bool(_revealed_event_ids.get(ev_id, false)) or (
 		rid_chk != "" and bool(_revealed_replay_ids.get(rid_chk, false))
@@ -1024,7 +1118,7 @@ func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 	card.name = "PauseRow_%d" % row_num
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override(
-		&"panel", _W.sb(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.65), 1, 3, 7.0, 5.0)
+		&"panel", _W.sb(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 3, 7.0, 5.0)
 	)
 	_rows_vbox.add_child(card)
 
@@ -1033,24 +1127,48 @@ func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 	card.add_child(col)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override(&"separation", 6)
+	hbox.add_theme_constant_override(&"separation", 7)
 	col.add_child(hbox)
 
-	# Painted category icon + localized word chip (colourblind-safe)
-	var cat_chip := HBoxContainer.new()
-	cat_chip.add_theme_constant_override(&"separation", 4)
-	cat_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# 36x36 carved-brass category medallion in dark rosewood socket
+	var med_socket := PanelContainer.new()
+	med_socket.name = "CatMedallionSocket"
+	med_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_socket.add_theme_stylebox_override(
+		&"panel", _W.sb(Color("#24150E"), Illustrated.BRASS_DIM, 1, 4, 2.0, 2.0)
+	)
 	var cat_ic := _W.tex_rect(
-		cat_chip, _resolve_icon(icon_id), Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CatIcon"
+		med_socket, _resolve_icon(med_id, icon_id), Vector2(36, 36), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CatIcon"
 	)
 	cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(med_socket)
+
+	# Optional 36x36 actor portrait when actor ID is known and row is not spoiler-masked
+	var person_id: String = str(r.get("person_id", "")).strip_edges()
+	var place_id_row: String = str(r.get("place_id", "")).strip_edges()
+	if not is_masked and person_id != "":
+		var actor_tex: Texture2D = _resolve_actor_portrait(r)
+		if actor_tex != null:
+			var r_idx: int = UiSymbols.realm_index_of(r, -1)
+			var actor_med: Control = Illustrated.medallion(actor_tex, 36.0, is_death, _loc(), r_idx)
+			actor_med.name = "ActorPortrait_%d" % row_num
+			actor_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hbox.add_child(actor_med)
+
+	# Middle column: localized category chip + clickable headline
+	var text_col := VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.add_theme_constant_override(&"separation", 1)
+	hbox.add_child(text_col)
+
 	var cat_lbl := Label.new()
-	cat_lbl.text = cat_word
-	cat_lbl.add_theme_font_size_override(&"font_size", 11)
+	cat_lbl.text = cat_word.to_upper()
+	cat_lbl.add_theme_font_size_override(&"font_size", 10)
 	cat_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-	cat_chip.add_child(cat_lbl)
-	hbox.add_child(cat_chip)
+	text_col.add_child(cat_lbl)
 
 	# Headline text (clickable when linked to an entity)
 	var headline: String = _spoiler_safe_headline(r) if is_masked else str(r.get("title", "")).strip_edges()
@@ -1058,18 +1176,18 @@ func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 		headline = str(r.get("type", ev_id)).replace("_", " ").capitalize()
 	var primary_kind: String = ""
 	var primary_id: String = ""
-	if str(r.get("person_id", "")) != "":
+	if person_id != "":
 		primary_kind = "npc"
-		primary_id = str(r.get("person_id", ""))
+		primary_id = person_id
 	elif str(r.get("sect_id", "")) != "":
 		primary_kind = "sect"
 		primary_id = str(r.get("sect_id", ""))
 	elif str(r.get("arc_id", "")) != "":
 		primary_kind = "arc"
 		primary_id = str(r.get("arc_id", ""))
-	elif str(r.get("place_id", "")) != "":
+	elif place_id_row != "":
 		primary_kind = "place"
-		primary_id = str(r.get("place_id", ""))
+		primary_id = place_id_row
 
 	if primary_id != "":
 		var link_btn := Button.new()
@@ -1089,7 +1207,7 @@ func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 		var cap_id: String = primary_id
 		link_btn.pressed.connect(func() -> void: entity_clicked.emit(cap_k, cap_id))
 		TooltipLayer.set_tip(link_btn, headline)
-		hbox.add_child(link_btn)
+		text_col.add_child(link_btn)
 	else:
 		var lbl := Label.new()
 		lbl.text = headline
@@ -1097,7 +1215,26 @@ func _append_banner_row(r: Dictionary, ev_id: String, row_num: int) -> void:
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_size_override(&"font_size", 13)
 		lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		hbox.add_child(lbl)
+		text_col.add_child(lbl)
+
+	# 1-click [Map] fly-to button when place or actor is known
+	var map_kind: String = "place" if place_id_row != "" else ("npc" if (not is_masked and person_id != "") else "")
+	var map_id: String = place_id_row if place_id_row != "" else (person_id if (not is_masked and person_id != "") else "")
+	if map_kind != "" and map_id != "":
+		var map_btn := Button.new()
+		map_btn.name = "BtnMap_%d" % row_num
+		map_btn.text = _t("ui.god.pick_map", {}, "Map")
+		map_btn.focus_mode = Control.FOCUS_ALL
+		map_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		map_btn.custom_minimum_size = Vector2(58.0, 28.0)
+		map_btn.icon = _resolve_icon("win_places", "badge_observer_eye")
+		map_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_style_wood_btn(map_btn, false, 6.0)
+		var cap_mk: String = map_kind
+		var cap_mid: String = map_id
+		map_btn.pressed.connect(func() -> void: entity_clicked.emit(cap_mk, cap_mid))
+		TooltipLayer.set_tip(map_btn, _t("ui.observer_pulse.map_fly_tip", {}, "Locate on map"))
+		hbox.add_child(map_btn)
 
 	# [Spectate] CTA when replay_id != ""
 	var replay_id: String = str(r.get("replay_id", "")).strip_edges()

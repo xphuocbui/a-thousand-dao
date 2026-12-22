@@ -3,7 +3,19 @@ name: Automated Tests
 on:
   push:
     branches: [main]
+    # Keep site/** active here so compendium-site-verify still runs on site/ PRs.
+    # Never ignore .agents/**, design/**, docs/code-map.md, docs/cli-flags.md,
+    # AGENTS.md, CLAUDE.md, GEMINI.md, assets/**, src/**, tests/**, tools/**,
+    # native/**, or .github/**.
+    paths-ignore:
+      - "docs/postmortems/**"
+      - "README.md"
+      - "CHANGELOG.md"
   pull_request:
+    paths-ignore:
+      - "docs/postmortems/**"
+      - "README.md"
+      - "CHANGELOG.md"
   workflow_dispatch:
 
 permissions:
@@ -39,102 +51,36 @@ jobs:
           set -euo pipefail
           python3 -I -c "import PIL" 2>/dev/null || python3 -I -m pip install --no-user pillow
 
-      - name: Validate Studio Registries
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="$(bash .agents/scripts/registry.sh validate)"
-          printf '%s\n' "$out"
-          bad="$(printf '%s\n' "$out" | awk -F'\t' '$1 ~ /^(duplicate|tr_unknown|path_missing|status|layout)$/ && $2 != "0" { print }')"
-          if [ -n "$bad" ]; then
-            echo "::error::Registry validation reported non-zero issues"
-            printf '%s\n' "$bad"
-            exit 1
-          fi
+      - name: Restore Python Combat C ABI Library Cache (libfight_core_py.so)
+        id: restore-fight-core-py
+        uses: actions/cache/restore@v4
+        with:
+          path: bin/linux/libfight_core_py.so
+          key: fight-core-py-${{ runner.os }}-x86_64-${{ hashFiles('native/fight_core/src/**', 'native/fight_core/c_api/**', 'native/fight_core/build_py.sh') }}
 
       - name: Build Python Combat C ABI Library (libfight_core_py.so)
         shell: bash
         run: |
           set -euo pipefail
-          bash native/fight_core/build_py.sh
+          if [ ! -f bin/linux/libfight_core_py.so ]; then
+            bash native/fight_core/build_py.sh
+          fi
           test -f bin/linux/libfight_core_py.so
           ls -lh bin/linux/libfight_core_py.so
 
-      - name: Run Python Combat Engine, Parity & Library Checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
+      - name: Save Python Combat C ABI Library Cache (libfight_core_py.so)
+        if: steps.restore-fight-core-py.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: bin/linux/libfight_core_py.so
+          key: ${{ steps.restore-fight-core-py.outputs.cache-primary-key }}
 
-      - name: Run Python Tooling & Runner Unit Tests
+      # The same command the pre-push hook runs. Add a gate there (GATES in tools/check.py), not as a step here.
+      - name: Run Every Godot-Free Gate (tools/check.py)
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I tools/run-tests-balanced.py --selftest
-          FC_NO_AUTOBUILD=1 python3 -I -m unittest discover -s tests/unit/tools -p "test_*.py" -v
-
-      - name: Verify Event Hooks Static Parity
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/qa/check_event_hooks.py
-
-      - name: Verify World Flags Static Parity
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/qa/check_world_flags.py
-
-      - name: Run L10n Static CI Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f export_presets.cfg ]; then
-            python3 -I tools/l10n/run_l10n_ci.py --skip-godot
-          else
-            # export_presets.cfg is gitignored on clean CI checkouts; enforce every other L10n gate strictly.
-            python3 -I - <<'PY'
-          import json, subprocess, sys
-          proc = subprocess.run(
-              [sys.executable, "-I", "tools/l10n/run_l10n_ci.py", "--skip-godot", "--json"],
-              capture_output=True, text=True, encoding="utf-8",
-          )
-          if not proc.stdout.strip():
-              print(proc.stderr, file=sys.stderr)
-              sys.exit(proc.returncode or 1)
-          rep = json.loads(proc.stdout)
-          viols = [v for v in rep.get("violations", []) if v.get("rule") != "EXPORT_PRESETS_MISSING"]
-          print(
-              f"L10N STATIC CI GATE: C_ui={rep['C_ui_vi']:.4f}/{rep['C_ui_en']:.4f} "
-              f"P0={rep['C_data_vi_p0']:.4f}/{rep['C_data_en_p0']:.4f} "
-              f"P1={rep['C_data_vi_p1']:.4f}/{rep['C_data_en_p1']:.4f} "
-              f"K_collision={rep['K_collision']} violations={len(viols)}"
-          )
-          for v in viols:
-              print(f"FAIL [{v['gate']}:{v.get('rule', '?')}] {v.get('location', '')}: {v.get('message', '')}", file=sys.stderr)
-          sys.exit(0 if not viols else 1)
-          PY
-          fi
-
-      - name: Run Compiled Build Linter Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
-
-      - name: Run WASM Combat Parity Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          FC_NO_AUTOBUILD=1 node native/fight_core/wasm/verify_wasm.cjs
-
-      - name: Run Compendium JS Unit Tests (node:test + coverage)
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --test --experimental-test-coverage tests/unit/site/*.test.cjs
+          python3 -I tools/check.py --ci
 
       - name: Run On-Demand GDScript Test Density Audit (Informational)
         if: github.event_name == 'workflow_dispatch'
@@ -220,14 +166,10 @@ jobs:
           set -euo pipefail
           python3 -I tools/site/verify_site.py
 
-  godot-gdunit4:
-    name: Run GdUnit4 Tests (Godot 4.7.1)
+  build-native-linux:
+    name: Build Native FightCore & WorldCore (Linux template_debug)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      GODOT_VERSION: "4.7.1"
-      GODOT_RELEASE: "4.7.1-stable"
-      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -235,19 +177,6 @@ jobs:
         with:
           lfs: false
           submodules: recursive
-
-      - name: Pull Runtime Assets from Git LFS (assets/** only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          git lfs pull --include="assets/**"
-
-      - name: Install SCons
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --upgrade scons
-          python3 -m SCons --version
 
       - name: Compute godot-cpp Submodule Hash
         id: godot-cpp-hash
@@ -258,8 +187,27 @@ jobs:
           echo "hash=${hash}" >> "$GITHUB_OUTPUT"
           echo "godot-cpp HEAD=${hash}"
 
-      - name: Cache godot-cpp Linux Build
-        uses: actions/cache@v4
+      - name: Restore Linux Native Extension Cache (bin/linux/*.so)
+        id: restore-native-so
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          key: native-linux-gdext-debug-${{ runner.os }}-x86_64-api4.7-${{ steps.godot-cpp-hash.outputs.hash }}-${{ hashFiles('native/world_core/**', 'native/fight_core/**', 'native/build_extension.sh') }}
+
+      - name: Install SCons
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade scons
+          python3 -m SCons --version
+
+      - name: Restore godot-cpp Linux Build Cache
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
+        id: restore-godot-cpp
+        uses: actions/cache/restore@v4
         with:
           path: |
             native/godot-cpp/bin
@@ -268,6 +216,7 @@ jobs:
           key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
 
       - name: Ensure godot-cpp Static Library Built
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -279,40 +228,92 @@ jobs:
           fi
           test -f "$lib_a"
 
-      - name: Build Native FightCore (.so template_debug)
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p bin/linux "${RUNNER_TEMP}/fc_obj"
-          cxx_flags=(
-            -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
-            -ffp-contract=off -O2 -pthread
-            -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
-            -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
-          )
-          objs=()
-          for src in native/fight_core/src/*.cpp; do
-            base="$(basename "$src" .cpp)"
-            obj="${RUNNER_TEMP}/fc_obj/${base}.o"
-            g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
-            objs+=("$obj")
-          done
-          g++ -shared -fPIC -fvisibility=hidden -pthread -Wl,-R,'$ORIGIN' \
-            -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
-            "${objs[@]}" \
-            native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
-          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
-          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
+      - name: Save godot-cpp Linux Build Cache
+        if: steps.restore-native-so.outputs.cache-hit != 'true' && steps.restore-godot-cpp.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            native/godot-cpp/bin
+            native/godot-cpp/gen
+            ~/.cache/scons-godot-cpp
+          key: ${{ steps.restore-godot-cpp.outputs.cache-primary-key }}
 
-      - name: Build Native WorldCore (.so template_debug)
+      - name: Build Native FightCore & WorldCore (.so template_debug)
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p bin/linux "$HOME/.cache/scons-godot-cpp"
-          SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
-            python3 -m SCons -C native/world_core platform=linux target=template_debug -j"$(nproc)"
+          bash native/fight_core/build.sh debug
+          bash native/world_core/build.sh debug
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
           test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
-          ls -lh bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Save Linux Native Extension Cache (bin/linux/*.so)
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          key: ${{ steps.restore-native-so.outputs.cache-primary-key }}
+
+      - name: Upload Linux Native Extensions Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          if-no-files-found: error
+          retention-days: 1
+
+  godot-gdunit4:
+    name: Run GdUnit4 Tests (Godot 4.7.1, Shard ${{ matrix.shard }}/6)
+    needs: build-native-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+      GDUNIT_SHARD_COUNT: "6"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Pull Runtime Assets from Git LFS (assets/** only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/**"
+
+      - name: Download Linux Native Extensions Artifact (bin/linux/*.so)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: bin/linux
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
 
       - name: Cache Godot 4.7.1 Linux Binary
         id: cache-godot
@@ -344,8 +345,9 @@ jobs:
           echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
           "$godot_bin" --version
 
-      - name: Cache Godot Imported Resources
-        uses: actions/cache@v4
+      - name: Restore Godot Imported Resources Cache
+        id: restore-godot-imported
+        uses: actions/cache/restore@v4
         with:
           path: .godot/imported
           key: godot-imported-${{ env.GODOT_RELEASE }}-${{ hashFiles('assets/**/*.import') }}
@@ -362,6 +364,193 @@ jobs:
           test -f .godot/extension_list.cfg
           grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
           grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
+
+      - name: Save Godot Imported Resources Cache
+        if: steps.restore-godot-imported.outputs.cache-hit != 'true' && matrix.shard == 0
+        uses: actions/cache/save@v4
+        with:
+          path: .godot/imported
+          key: ${{ steps.restore-godot-imported.outputs.cache-primary-key }}
+
+      - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
+
+      - name: Restore GdUnit4 Suite Timings Cache
+        uses: actions/cache/restore@v4
+        with:
+          path: reports/test-times.tsv
+          key: gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-
+            gdunit-test-times-${{ runner.os }}-
+
+      # Runs the committed addons/gdUnit4 copy in parallel across deterministic
+      # round-robin shards covering 100% of tests/unit, tests/integration, and
+      # tests/parity (including tests/unit/world/world_core_native_parity_test.gd
+      # and ## test-shards: N files) with zero gaps and zero duplicates.
+      - name: Run GdUnit4 Sharded Parallel Suite (Shard ${{ matrix.shard }}/6)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t shard_files < <(python3 -I - "${{ matrix.shard }}" "${GDUNIT_SHARD_COUNT}" <<'PY'
+          import pathlib, sys
+          shard_idx = int(sys.argv[1])
+          shard_total = int(sys.argv[2])
+          all_files = []
+          for base in ("tests/unit", "tests/integration", "tests/parity"):
+              base_dir = pathlib.Path(base)
+              if base_dir.is_dir():
+                  for f in sorted(base_dir.rglob("*_test.gd")):
+                      if f.is_file():
+                          all_files.append(f.as_posix())
+          all_files.sort()
+          selected = all_files[shard_idx::shard_total]
+          if not selected:
+              raise SystemExit(f"Shard {shard_idx}/{shard_total} selected 0 files!")
+          for p in selected:
+              print(p)
+          PY
+          )
+          echo "Shard ${{ matrix.shard }}/${GDUNIT_SHARD_COUNT}: running ${#shard_files[@]} test suite(s)"
+          python3 -I tools/run-tests-balanced.py "${shard_files[@]}" --jobs 4 --record-times --prune-stale --report-dir reports/ci
+
+      - name: Save GdUnit4 Suite Timings Cache
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('reports/test-times.tsv') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: reports/test-times.tsv
+          key: gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-${{ github.sha }}
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gdunit4-test-reports-shard-${{ matrix.shard }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  godot-qa-gates:
+    name: Run Headless QA & Parity Gates (Godot 4.7.1)
+    needs: build-native-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Pull Runtime Assets from Git LFS (assets/** only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/**"
+
+      - name: Download Linux Native Extensions Artifact (bin/linux/*.so)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: bin/linux
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Cache Godot 4.7.1 Linux Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot/${{ env.GODOT_RELEASE }}
+          key: godot-linux-x86_64-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot 4.7.1 Linux Binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/godot/${GODOT_RELEASE}"
+          zip_path="${RUNNER_TEMP}/${GODOT_BIN_NAME}.zip"
+          curl -fSL --retry 3 --retry-delay 5 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/${GODOT_BIN_NAME}.zip" \
+            -o "$zip_path"
+          unzip -q -o "$zip_path" -d "$HOME/.cache/godot/${GODOT_RELEASE}"
+          chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          rm -f "$zip_path"
+
+      - name: Export Godot Binary Path
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin="$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          chmod +x "$godot_bin"
+          echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
+          "$godot_bin" --version
+
+      - name: Restore Godot Imported Resources Cache
+        id: restore-godot-imported
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ env.GODOT_RELEASE }}-${{ hashFiles('assets/**/*.import') }}
+          restore-keys: |
+            godot-imported-${{ env.GODOT_RELEASE }}-
+
+      - name: Import Godot Project Resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . --import --quit
+          test -f .godot/extension_list.cfg
+          grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
+          grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
+
+      - name: Headless Runtime Tooling Smoke (capture_screen + debug terminal NDJSON)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/ci
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/qa/capture_screen.gd -- \
+            --dry-run --targets=map,character,sect --log reports/ci/capture_dry_run.jsonl
+          python3 -I tools/qa/run_log.py validate reports/ci/capture_dry_run.jsonl
+          python3 -I - <<'PY'
+          import json, os, subprocess, sys
+          godot = os.environ["GODOT_CONSOLE"]
+          payload = '{"id":1,"cmd":"help status"}\n{"id":2,"cmd":"quit"}\n'
+          proc = subprocess.run(
+              [godot, "--headless", "--no-header", "--path", ".", "-s",
+               "res://src/debug_terminal/terminal_main.gd", "--", "--no-llm", "--json", "--stay-open"],
+              input=payload, text=True, capture_output=True, timeout=30, check=False,
+          )
+          if proc.returncode != 0:
+              print(proc.stdout, proc.stderr, file=sys.stderr)
+              raise SystemExit(f"terminal_main.gd exited {proc.returncode}")
+          lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+          events = [json.loads(ln) for ln in lines]
+          types = [ev.get("type") for ev in events]
+          assert "ready" in types, f"missing ready event: {types}"
+          assert "bye" in types, f"missing bye event: {types}"
+          results = [ev for ev in events if ev.get("type") == "result"]
+          r1 = next((ev for ev in results if ev.get("id") == 1), None)
+          r2 = next((ev for ev in results if ev.get("id") == 2), None)
+          assert r1 is not None and r1.get("ok") is True, f"bad id=1 result: {r1}"
+          assert r2 is not None and r2.get("ok") is True, f"bad id=2 result: {r2}"
+          print(f"terminal NDJSON smoke PASS ({len(events)} events: {types})")
+          PY
+          TTD_RUN_LIVE_GODOT_TESTS=1 python3 -I -m unittest discover -s tests/unit/tools -p test_drive_terminal.py -v
+          TTD_RUN_LIVE_GODOT_TESTS=1 python3 -I -m unittest discover -s tests/unit/tools -p test_capture_cli.py -v
 
       - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
         shell: bash
@@ -380,28 +569,6 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
-
-      - name: Cache GdUnit4 Suite Timings
-        uses: actions/cache@v4
-        with:
-          path: reports/test-times.tsv
-          key: gdunit-test-times-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            gdunit-test-times-${{ runner.os }}-
-
-      - name: Run Native WorldCore Parity Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/run-tests-balanced.py tests/unit/world/world_core_native_parity_test.gd --jobs 1
-
-      # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
-      # tests/integration, and tests/parity (including ## test-shards: N files).
-      - name: Run GdUnit4 Parallel Suite
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/run-tests-balanced.py --all --jobs 4 --record-times --prune-stale --report-dir reports/ci
 
       - name: Run Headless UI Crawl Gate (crawl_ui.gd)
         shell: bash
@@ -426,11 +593,11 @@ jobs:
           restore_so
           test -f "$so_path"
 
-      - name: Upload Test Reports
+      - name: Upload QA Gate Reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gdunit4-test-reports
+          name: godot-qa-gate-reports
           path: reports/
           if-no-files-found: warn
           retention-days: 14
@@ -600,189 +767,11 @@ jobs:
           print(f"ASan+UBSan chancy smoke PASS: {n_fixtures} fixtures x 25 seeds = {n_fights} fights")
           PY
 
-      - name: Run Multi-Threaded RatingBatch ASan + UBSan Smoke (pairs, mirrors, panels)
+      - name: Run Native Smoke Programs with ASan + UBSan (RatingBatch threads, WorldCore solvers)
         shell: bash
         run: |
           set -euo pipefail
-          rb_dir="${RUNNER_TEMP}/rb_smoke"
-          mkdir -p "$rb_dir"
-          RB_DIR="$rb_dir" FC_NO_AUTOBUILD=1 python3 -I - <<'PY'
-          import glob, json, os, sys
-          sys.path.insert(0, os.path.abspath("tools/design/combat_sim"))
-          import engine as E
-          import parity_export as PE
-          import _native_pack as NP
-          out_dir = os.environ["RB_DIR"]
-          with open(os.path.join(out_dir, "constants.json"), "w", encoding="utf-8") as f:
-              json.dump(NP.constants_to_dict(E), f)
-          picked = []
-          for path in sorted(glob.glob("tests/parity/expected/*.json")):
-              with open(path, encoding="utf-8") as f:
-                  doc = json.load(f)
-              if "a" not in doc or "b" not in doc:
-                  continue
-              ba = PE.to_build(doc["a"], f"{path}.a")
-              bb = PE.to_build(doc["b"], f"{path}.b")
-              if ba.effects or bb.effects:
-                  picked = [NP.profile_to_dict(ba, E), NP.profile_to_dict(bb, E)]
-                  break
-          assert len(picked) == 2, "failed to pick Effect parity fixture for rating_batch ASan smoke"
-          with open(os.path.join(out_dir, "prof_a.json"), "w", encoding="utf-8") as f:
-              json.dump(picked[0], f)
-          with open(os.path.join(out_dir, "prof_b.json"), "w", encoding="utf-8") as f:
-              json.dump(picked[1], f)
-          PY
-          cat > "${rb_dir}/rating_batch_asan.cpp" <<'CPP'
-          #include "mini_json.hpp"
-          #include "pack_common.hpp"
-          #include "rating_batch.hpp"
-          #include <atomic>
-          #include <cstdio>
-          #include <cstdlib>
-          #include <fstream>
-          #include <sstream>
-          #include <string>
-          #include <vector>
-
-          static std::string read_all(const std::string &path) {
-              std::ifstream ifs(path);
-              std::ostringstream oss;
-              oss << ifs.rdbuf();
-              return oss.str();
-          }
-
-          static void die(const char *msg) {
-              std::fprintf(stderr, "FAIL: %s\n", msg);
-              std::exit(1);
-          }
-
-          int main(int argc, char **argv) {
-              if (argc < 2) {
-                  die("missing dir arg");
-              }
-              std::string dir = argv[1];
-              fc::json::JsonVal jk, ja, jb;
-              std::string err;
-              if (!fc::json::parse_json(read_all(dir + "/constants.json").c_str(), jk, err)) die(err.c_str());
-              if (!fc::json::parse_json(read_all(dir + "/prof_a.json").c_str(), ja, err)) die(err.c_str());
-              if (!fc::json::parse_json(read_all(dir + "/prof_b.json").c_str(), jb, err)) die(err.c_str());
-
-              fc::Constants k;
-              fc::Profile pa, pb;
-              if (!fc::pack::unpack_constants<fc::json::JsonValAdapter>(jk, k, err)) die(err.c_str());
-              if (!fc::pack::unpack_profile<fc::json::JsonValAdapter>(k, ja, pa, err)) die(err.c_str());
-              if (!fc::pack::unpack_profile<fc::json::JsonValAdapter>(k, jb, pb, err)) die(err.c_str());
-
-              std::vector<const fc::Profile *> profs = { &pa, &pb };
-              constexpr size_t N = 24;
-              std::vector<int32_t> a_idx(N), b_idx(N);
-              std::vector<int64_t> seeds(N);
-              std::vector<uint8_t> flags(N);
-              for (size_t i = 0; i < N; i++) {
-                  a_idx[i] = static_cast<int32_t>(i & 1u);
-                  b_idx[i] = static_cast<int32_t>((i + 1u) & 1u);
-                  seeds[i] = 10000 + static_cast<int64_t>(i * 17);
-                  flags[i] = static_cast<uint8_t>(i & 1u);
-              }
-
-              std::vector<double> p1, p4;
-              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 1, nullptr, p1);
-              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 4, nullptr, p4);
-              if (p1 != p4) die("run_pairs_batch 1T vs 4T mismatch");
-
-              std::vector<fc::MirrorOut> m1, m4;
-              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 1, nullptr, m1);
-              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 4, nullptr, m4);
-              if (m1.size() != N || m4.size() != N) die("run_mirrors_batch size mismatch");
-              for (size_t i = 0; i < N; i++) {
-                  if (m1[i].win_code != m4[i].win_code || m1[i].a_hp_frac != m4[i].a_hp_frac || m1[i].b_hp_frac != m4[i].b_hp_frac) {
-                      die("run_mirrors_batch 1T vs 4T mismatch");
-                  }
-              }
-
-              fc::LadderData lad;
-              constexpr int KMAX = 16;
-              std::vector<double> row(static_cast<size_t>(2 * KMAX + 1));
-              for (int rk = -KMAX; rk <= KMAX; rk++) {
-                  row[static_cast<size_t>(rk + KMAX)] = 1000.0 + 120.0 * static_cast<double>(rk);
-              }
-              std::vector<const fc::Profile *> typicals = { &pa, &pb };
-              std::vector<std::vector<double>> rows = { row, row };
-              if (!fc::build_ladder_data(typicals, rows, KMAX, 4, lad, err)) die(err.c_str());
-
-              fc::PanelKnobs knobs;
-              knobs.warm_step = 4;
-              knobs.cold_step = 8;
-              knobs.probe_fights = 4;
-              knobs.coarse_probe_fights = 2;
-              knobs.coarse_bracket = 4;
-              knobs.prior_games = 1.0;
-
-              std::vector<fc::PanelJobIn> jobs(6);
-              for (size_t j = 0; j < jobs.size(); j++) {
-                  jobs[j].profile = (j % 2 == 0) ? &pa : &pb;
-                  jobs[j].id = "asan_p" + std::to_string(j);
-                  jobs[j].realm = static_cast<int>(j % 2);
-                  jobs[j].warm = (j % 2 == 1);
-                  jobs[j].start_k = (j % 2 == 1) ? -3 : 0;
-                  jobs[j].coarse = (j % 3 == 0);
-              }
-
-              // Case C (1 panel, ScopedProbeTeam) and Case B (6 panels, work-stealing)
-              for (size_t cnt : { size_t(1), size_t(6) }) {
-                  std::vector<fc::PanelJobIn> sub(jobs.begin(), jobs.begin() + static_cast<ptrdiff_t>(cnt));
-                  std::vector<fc::PanelJobOut> o1, o4;
-                  fc::run_panels_batch(k, lad, sub, knobs, 42, 7, 1, nullptr, o1);
-                  fc::run_panels_batch(k, lad, sub, knobs, 42, 7, 4, nullptr, o4);
-                  if (o1.size() != cnt || o4.size() != cnt) die("run_panels_batch size mismatch");
-                  for (size_t j = 0; j < cnt; j++) {
-                      if (!o1[j].completed || !o4[j].completed || o1[j].base != o4[j].base
-                              || o1[j].fights != o4[j].fights || o1[j].counts != o4[j].counts
-                              || o1[j].probes.size() != o4[j].probes.size()) {
-                          die("run_panels_batch 1T vs 4T mismatch");
-                      }
-                  }
-              }
-
-              // Cooperative cancellation check on all 3 batch runners
-              std::atomic<bool> cancel{ true };
-              std::vector<double> cp;
-              std::vector<fc::MirrorOut> cm;
-              std::vector<fc::PanelJobOut> cpan;
-              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), 4, 4, &cancel, cp);
-              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), 4, 4, &cancel, cm);
-              fc::run_panels_batch(k, lad, jobs, knobs, 42, 7, 4, &cancel, cpan);
-              if (cp.size() != 4 || cp[0] >= 0.0 || cm.size() != 4 || cm[0].win_code != 255
-                      || cpan.size() != 6 || cpan[0].completed) {
-                  die("cooperative cancellation check failed");
-              }
-
-              std::printf("ASan+UBSan RatingBatch smoke PASS: 24 pairs + 24 mirrors + (1 & 6) panels 1T==4T + cancel\n");
-              return 0;
-          }
-          CPP
-          g++ -std=c++17 -fno-exceptions -ffp-contract=off -O1 -g -fno-omit-frame-pointer -pthread \
-            -fsanitize=address,undefined -fno-sanitize-recover=all \
-            -Inative/fight_core/src -Inative/fight_core/c_api \
-            "${rb_dir}/rating_batch_asan.cpp" -o "${rb_dir}/rating_batch_asan"
-          ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
-          UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
-            "${rb_dir}/rating_batch_asan" "$rb_dir"
-
-      - name: Run WorldCore ASan + UBSan Solver Smoke
-        shell: bash
-        run: |
-          set -euo pipefail
-          wc_dir="${RUNNER_TEMP}/wc_smoke"
-          mkdir -p "$wc_dir"
-          g++ -std=c++17 -fno-exceptions -ffp-contract=off -Wall -Wextra -Werror \
-            -O1 -g -fno-omit-frame-pointer \
-            -fsanitize=address,undefined -fno-sanitize-recover=all \
-            -Inative/world_core/src \
-            native/world_core/test_smoke.cpp -o "${wc_dir}/world_core_smoke"
-          ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
-          UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
-            "${wc_dir}/world_core_smoke"
+          FC_NO_AUTOBUILD=1 python3 -I tools/qa/native_smoke.py --sanitize
 
       # On-demand non-ASan gcov line coverage summary (zero impact on PR CI flags/runtime).
       - name: Native FightCore & WorldCore gcov Coverage Summary (Informational)

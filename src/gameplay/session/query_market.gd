@@ -2601,6 +2601,22 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 	var db: WorldDB = s.db
 	var c: Character = s.player
 	var is_obs: bool = _is_observer_mode_obj(s)
+	var loc_id_k: String = c.location_id if c != null else ""
+	var rev_k: int = int(s.get("state_revision")) if s.get("state_revision") != null else 0
+	var s_idx_k: int = int(s.call("season_index")) if s.has_method("season_index") else 0
+	var wallet_k: int = c.linh_thach if c != null else 0
+	var cargo_w_k: int = Market.cargo_weight(gd, db, c.id) if c != null else 0
+	var arb_cache_key: Array = [rev_k, s_idx_k, loc_id_k, is_obs, wallet_k, cargo_w_k, db.count(WorldEconomy.TABLE)]
+	if s.has_method(&"cache_get"):
+		var hit_v: Variant = s.call(&"cache_get", "net_arbitrage_full", null)
+		if hit_v is Dictionary and (hit_v as Dictionary).get("key", null) == arb_cache_key:
+			var full_d: Dictionary = (hit_v as Dictionary)["data"] as Dictionary
+			var out_hit: Dictionary = full_d.duplicate(false)
+			var r_src: Array = full_d["routes"] as Array
+			var h_src: Array = full_d["hypothetical_routes"] as Array
+			out_hit["routes"] = (r_src.slice(0, max_routes) if (max_routes > 0 and r_src.size() > max_routes) else r_src).duplicate(true)
+			out_hit["hypothetical_routes"] = (h_src.slice(0, max_routes) if (max_routes > 0 and h_src.size() > max_routes) else h_src).duplicate(true)
+			return out_hit
 	var sh: StatSheet = _session_sheet(s) if c != null else null
 	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	var shop_cfg: Dictionary = Dictionary(econ_cfg.get("shop", {}))
@@ -2982,28 +2998,33 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 	)
 	var total_prof: int = routes.size()
 	var total_hyp: int = hypothetical_routes.size()
-	if max_routes > 0 and routes.size() > max_routes:
-		routes = routes.slice(0, max_routes)
-	if max_routes > 0 and hypothetical_routes.size() > max_routes:
-		hypothetical_routes = hypothetical_routes.slice(0, max_routes)
-	return (
-		{
-			"ok": true,
-			"observer_mode": is_obs,
-			"bm_raw": bm_raw,
-			"sr_raw": sr_raw,
-			"herb_shelf_cap": herb_max,
-			"material_shelf_cap": mat_max,
-			"cargo_weight": cargo_w,
-			"cargo_capacity": cargo_cap,
-			"free_cargo": free_cargo,
-			"player_stones": c.linh_thach if c != null else 0,
-			"player_mi_luc": snappedf(mi_luc, 0.1),
-			"player_sell_price_pct": snappedf(s_pct, 0.1),
-			"profitable_count": total_prof,
-			"hypothetical_count": total_hyp,
-			"routes": routes,
-			"hypothetical_routes": hypothetical_routes,
-		}
-		. duplicate(true)
+	var full_payload := {
+		"ok": true,
+		"observer_mode": is_obs,
+		"bm_raw": bm_raw,
+		"sr_raw": sr_raw,
+		"herb_shelf_cap": herb_max,
+		"material_shelf_cap": mat_max,
+		"cargo_weight": cargo_w,
+		"cargo_capacity": cargo_cap,
+		"free_cargo": free_cargo,
+		"player_stones": c.linh_thach if c != null else 0,
+		"player_mi_luc": snappedf(mi_luc, 0.1),
+		"player_sell_price_pct": snappedf(s_pct, 0.1),
+		"profitable_count": total_prof,
+		"hypothetical_count": total_hyp,
+		"routes": routes,
+		"hypothetical_routes": hypothetical_routes,
+	}
+	if s.has_method(&"cache_put"):
+		s.call(&"cache_put", "net_arbitrage_full", {"key": arb_cache_key, "data": full_payload})
+	var sliced_r: Array = routes.slice(0, max_routes) if (max_routes > 0 and routes.size() > max_routes) else routes
+	var sliced_h: Array = (
+		hypothetical_routes.slice(0, max_routes)
+		if (max_routes > 0 and hypothetical_routes.size() > max_routes)
+		else hypothetical_routes
 	)
+	var res_out: Dictionary = full_payload.duplicate(false)
+	res_out["routes"] = sliced_r.duplicate(true)
+	res_out["hypothetical_routes"] = sliced_h.duplicate(true)
+	return res_out

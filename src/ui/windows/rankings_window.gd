@@ -26,6 +26,8 @@ var cfg: Dictionary = {}
 var realm_names: Array = []
 ## Optional read-only callback returning [method GameQuery.sect_hegemony_rankings] when not embedded in `view`.
 var sect_hegemony_reader: Callable = Callable()
+## Optional read-only callback `func(pid: String) -> Dictionary` returning [method GameQuery.portrait_of] fields for lazy rows.
+var portrait_reader: Callable = Callable()
 ## True when the rankings window is displaying in detached Observer Mode (relabels change column to `Rank Δ`).
 var observer_mode: bool = false
 
@@ -43,6 +45,7 @@ var _into: Control = null  # the table inset the rows go into
 var _built_separate_realm: bool = true
 var _unparented_auto_sized: bool = false
 var _active_subtab: String = ""
+var _lazy_portrait_cache: Dictionary = {}  # pid -> portrait descriptor Dictionary
 
 
 ## Enriches a [method GameQuery.rankings] view with [method GameQuery.sect_hegemony_rankings] without mutating source.
@@ -139,6 +142,7 @@ func reset_session() -> void:
 	_search_shown = 0
 	_search_more_btn = null
 	_rows_by_rank.clear()
+	_lazy_portrait_cache.clear()
 	_me_row = null
 	_active_subtab = ""
 	observer_mode = false
@@ -1278,6 +1282,48 @@ func _column_head() -> void:
 var _tint_prov: bool = false  # some rows are rated: tint the provisional ones
 
 
+func _resolve_row_portrait_dict(r: Dictionary, ridx: int) -> Dictionary:
+	var raw_pd: Variant = r.get("portrait", {})
+	if raw_pd is Dictionary and not (raw_pd as Dictionary).is_empty():
+		return raw_pd as Dictionary
+	var pid: String = str(r.get("id", "")).strip_edges()
+	if pid == "":
+		return {}
+	if _lazy_portrait_cache.has(pid):
+		return _lazy_portrait_cache[pid] as Dictionary
+	var resolved: Dictionary = {}
+	if portrait_reader.is_valid():
+		var rv: Variant = portrait_reader.call(pid)
+		if rv is Dictionary and not (rv as Dictionary).is_empty():
+			resolved = rv as Dictionary
+	if resolved.is_empty():
+		var age_v: float = float(r.get("age", 28.0))
+		var look_s: String = "youth" if age_v < 24.0 else ("elder" if age_v >= 90.0 else "prime")
+		var g_raw: String = str(r.get("gender", r.get("sex", ""))).strip_edges().to_lower()
+		var sex_s: String = (
+			"f"
+			if (g_raw == "f" or g_raw == "female")
+			else (
+				"m"
+				if (g_raw == "m" or g_raw == "male")
+				else ("f" if (absi(RngUtils.stable_hash(pid + ":sex")) % 2) == 1 else "m")
+			)
+		)
+		resolved = {
+			"id": pid,
+			"cast": "",
+			"sex": sex_s,
+			"look": look_s,
+			"dress": "loose",
+			"tier": "high" if ridx >= 2 else "low",
+			"alive": true,
+			"realm": ridx,
+			"age": int(age_v),
+		}
+	_lazy_portrait_cache[pid] = resolved
+	return resolved
+
+
 func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 	var cw: Dictionary = _col_widths()
 	var h := HBoxContainer.new()
@@ -1307,8 +1353,7 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 			}
 		)
 	var ridx: int = _row_realm_index(r, view.get("which", ""))
-	var raw_pd: Variant = r.get("portrait", {})
-	var pd: Dictionary = raw_pd as Dictionary if raw_pd is Dictionary else {}
+	var pd: Dictionary = _resolve_row_portrait_dict(r, ridx)
 	var med: Control = Illustrated.medallion(PortraitPicker.texture_for(pd), float(cw.medal), false, null, ridx)
 	med.name = "RowPortraitMedallion"
 	med.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -15,6 +15,10 @@ var delay: float = 0.3
 var lock_delay: float = 1.0
 ## Seconds an unlocked tooltip stays open with the pointer off it (tooltip_close_grace; 0.3-2 s).
 var grace: float = 0.3
+## Warm tooltips (tooltip_warm_window; 0 turns it off): while a root tooltip is open, or for this many seconds after one
+## closed on its own, the next source opens at once instead of waiting [member delay] (skimming a row stays instant).
+## Nested word tooltips keep their delay.
+var warm_window: float = 0.5
 ## The deepest level (tooltip_depth_max); a word at the last level opens the wiki instead.
 var depth_max: int = 5
 ## Which lock inputs are on (the "Tooltip lock" setting: any of timer, middle click, click).
@@ -31,6 +35,8 @@ var version: int = 0
 
 var _cand_id: String = ""
 var _cand_t: float = 0.0
+## Seconds since the root tooltip last closed on its own (INF: cold; an explicit close makes the chain cold).
+var _since_root_close: float = INF
 
 const EPS := 1e-6
 
@@ -40,6 +46,7 @@ func configure(cfg: Dictionary) -> void:
 	delay = float(cfg.get("tooltip_delay", delay))
 	lock_delay = float(cfg.get("tooltip_lock_delay", lock_delay))
 	grace = float(cfg.get("tooltip_close_grace", grace))
+	warm_window = float(cfg.get("tooltip_warm_window", warm_window))
 	depth_max = int(cfg.get("tooltip_depth_max", depth_max))
 	var modes: Array = Array(cfg.get("tooltip_lock", ["timer", "middle", "click"]))
 	lock_timer = modes.has("timer")
@@ -69,6 +76,9 @@ func advance(dt: float, hit: Dictionary) -> void:
 	var lvl: int = int(hit.get("level", -1))
 	var word: String = str(hit.get("word", ""))
 	var source: String = str(hit.get("source", ""))
+	var had_root: bool = not levels.is_empty()
+	if not had_root and _since_root_close < INF:
+		_since_root_close += dt
 	# Resting in a level locks it (and the levels below) after lock_delay.
 	for i in levels.size():
 		var L: Dictionary = levels[i]
@@ -92,6 +102,8 @@ func advance(dt: float, hit: Dictionary) -> void:
 			if float(L.off) >= grace - EPS:
 				_truncate(i)
 		i -= 1
+	if had_root and levels.is_empty():
+		_since_root_close = 0.0
 	# What would open next if the pointer stays.
 	var cid: String = ""
 	var content: Dictionary = {}
@@ -112,7 +124,7 @@ func advance(dt: float, hit: Dictionary) -> void:
 		_cand_id = cid
 		_cand_t = 0.0
 	_cand_t += dt
-	if _cand_t < delay - EPS:
+	if _cand_t < _delay_for(cid) - EPS:
 		return
 	_cand_id = ""
 	_cand_t = 0.0
@@ -201,6 +213,7 @@ func close_all() -> void:
 		return
 	levels = []
 	_cand_id = ""
+	_since_root_close = INF
 	version += 1
 
 
@@ -208,6 +221,20 @@ func close_all() -> void:
 func source_gone(source: String) -> void:
 	if not levels.is_empty() and str(levels[0].source) == source:
 		close_all()
+
+
+## True while the chain is warm: a root tooltip is open, or one closed on its own less than [member warm_window] ago.
+func is_warm() -> bool:
+	if warm_window <= 0.0:
+		return false
+	return not levels.is_empty() or _since_root_close <= warm_window + EPS
+
+
+## The hover delay for candidate [param cid]: none for a root source while warm, else [member delay].
+func _delay_for(cid: String) -> float:
+	if cid.begins_with("s:") and is_warm():
+		return 0.0
+	return delay
 
 
 func _open_child(level: int, key: String, keyboard: bool) -> bool:

@@ -75,11 +75,12 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	for it in live:
 		if str(it.kind) == "notability" and not Ties.notable(gd, db, str(it.pid)):
 			_evict_to_limit(gd, db, str(it.pid), season)
+	var c_run: Dictionary = Ties.cfg(gd)
 	var later: Array = []
 	for it in live:
 		var k_it: String = str(it.kind)
 		if k_it == "soft" or k_it == "debt":
-			if _exists(gd, db, it, season):
+			if _exists_cfg(c_run, db, it, season):
 				_apply(gd, db, it, season, touched)
 			else:
 				later.append(it)
@@ -147,7 +148,10 @@ static func _names_dead(it: Dictionary, dead_set: Dictionary) -> bool:
 
 
 static func _exists(gd: GameData, db: WorldDB, it: Dictionary, season: int) -> bool:
-	var c: Dictionary = Ties.cfg(gd)
+	return _exists_cfg(Ties.cfg(gd), db, it, season)
+
+
+static func _exists_cfg(c: Dictionary, db: WorldDB, it: Dictionary, season: int) -> bool:
 	if str(it.kind) == "debt":
 		var r: Dictionary = db.tie_between(str(it.debtor), str(it.creditor))
 		return not r.is_empty() and Ties.debt_s(c, r, season) > 0
@@ -253,24 +257,39 @@ static func _evict_to_limit(gd: GameData, db: WorldDB, pid: String, season: int)
 ## Rule 11: every enmity [param pid] holds (or is held at) whose current strength reaches feud_threshold becomes a
 ## pinned blood feud on the same record, that direction only.
 static func harden(gd: GameData, db: WorldDB, pid: String, season: int) -> void:
-	var tie_ix: Dictionary = db.tie_index_view()
-	var bucket_v: Variant = tie_ix.get(pid, null)
-	if not (bucket_v is Dictionary) or (bucket_v as Dictionary).is_empty():
-		return
-	var ties_tbl: Dictionary = db.table_view(Ties.TABLE)
-	var has_enmity: bool = false
-	for rid in bucket_v as Dictionary:
-		var rv: Variant = ties_tbl.get(rid, null)
-		if rv is Dictionary:
-			var sv: Variant = (rv as Dictionary).get("soft", null)
-			if sv is Dictionary and (sv as Dictionary).get("kind", "") == "enmity":
-				has_enmity = true
-				break
-	if not has_enmity:
+	var raw: Array = db.ties_of_any(pid)
+	if raw.is_empty():
 		return
 	var c: Dictionary = Ties.cfg(gd)
 	var thresh: int = 100 * int(c.feud_threshold)
-	for rec in db.ties_of(pid):
+	var hits: Array = []
+	for r0 in raw:
+		var rec0: Dictionary = r0 as Dictionary
+		var sv: Variant = rec0.get("soft", null)
+		if sv is Dictionary and str((sv as Dictionary).get("kind", "")) == "enmity":
+			var dir_v: Variant = (sv as Dictionary).get("dir", null)
+			if dir_v is Dictionary:
+				for h in (dir_v as Dictionary).keys():
+					if Ties.soft_s(c, rec0, str(h), season) >= thresh:
+						hits.append(rec0)
+						break
+	if hits.is_empty():
+		return
+	if hits.size() > 1:
+		var keyed: Array = []
+		keyed.resize(hits.size())
+		for i in hits.size():
+			var rh: Dictionary = hits[i] as Dictionary
+			var sid: String = str(rh.get("id", ""))
+			keyed[i] = [_id_key(sid), sid, rh]
+		keyed.sort_custom(
+			func(x: Array, y: Array) -> bool:
+				return int(x[0]) < int(y[0]) if int(x[0]) != int(y[0]) else str(x[1]) < str(y[1])
+		)
+		for i in keyed.size():
+			hits[i] = keyed[i][2]
+	for rec_v in hits:
+		var rec: Dictionary = rec_v as Dictionary
 		var soft: Dictionary = rec.get("soft", {})
 		if str(soft.get("kind", "")) != "enmity":
 			continue
@@ -610,249 +629,219 @@ static func _rows_match(
 ## `tie_rows` (sorted by source, then the other person). Incremental (AC-NR-31): only the people WorldDB marked (a hook
 ## record written or dropped, a realm or place changed) and a rolling 1 / hook_slice_k of the hook records are
 ## recomputed; a full pass (the first, or [param full]) recomputes everyone holding rows or a hook record.
+const _S8FastCache = preload("res://src/gameplay/world/s8_fast_cache.gd")
+
+
+static func _recompute_person_hook_gd(
+	gd: GameData,
+	db: WorldDB,
+	season: int,
+	spid: String,
+	tie_ix: Dictionary,
+	ties_tbl: Dictionary,
+	people_tbl: Dictionary,
+	holders: Dictionary,
+	m_pct: float,
+	d_pct: float
+) -> String:
+	var pv: Variant = people_tbl.get(spid, null)
+	if not (pv is Dictionary) or (pv as Dictionary).is_empty():
+		holders.erase(spid)
+		return ""
+	var p: Dictionary = pv as Dictionary
+	var prev_rows: Variant = p.get("tie_rows", null)
+	var alive_p: bool = bool(p.get("alive", false))
+	var bkt_v: Variant = tie_ix.get(spid, null) if alive_p else null
+	var has_bkt: bool = bkt_v is Dictionary and not (bkt_v as Dictionary).is_empty()
+	if not has_bkt:
+		if p.has("tie_rows"):
+			p.erase("tie_rows")
+			db.set_s2_tie_cult_pct(spid, 0.0)
+			if alive_p:
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
+		holders.erase(spid)
+		return ""
+	var bkt_d: Dictionary = bkt_v as Dictionary
+	var p_realm: int = int(p.get("realm_index", 0))
+	var p_loc: String = str(p.get("location_id", ""))
+	var co_with: String = str(p.get("co_residing_with", ""))
+	var has_hook: bool = false
+	var co_with_is_dl: bool = false
+	var d_all := PackedStringArray()
+	var m_all := PackedStringArray()
+	var dl_partner_ids := PackedStringArray()
+	for rid in bkt_d:
+		var rec_v: Variant = ties_tbl.get(rid, null)
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var pin_v: Variant = rec.get("pin", null)
+		if not (pin_v is Dictionary):
+			continue
+		var pin: Dictionary = pin_v as Dictionary
+		var is_sd: bool = pin.has("su_do")
+		var is_dl: bool = pin.has("dao_lu")
+		if not is_sd and not is_dl:
+			continue
+		has_hook = true
+		var rec_a: String = str(rec.a)
+		var oid: String = str(rec.b) if rec_a == spid else rec_a
+		if is_dl:
+			dl_partner_ids.append(oid)
+			if co_with != "" and oid == co_with:
+				co_with_is_dl = true
+		var want_m: bool = is_sd and str(pin.su_do) == oid
+		var want_d: bool = p_loc != "" and is_dl
+		if not want_m and not want_d:
+			continue
+		var ov: Variant = people_tbl.get(oid, null)
+		if not (ov is Dictionary) or not bool((ov as Dictionary).get("alive", false)):
+			continue
+		var o: Dictionary = ov as Dictionary
+		if want_m and int(o.get("realm_index", 0)) > p_realm:
+			m_all.append(oid)
+		if want_d and p_loc == str(o.get("location_id", "")):
+			d_all.append(oid)
+	if not has_hook:
+		if p.has("tie_rows"):
+			p.erase("tie_rows")
+			db.set_s2_tie_cult_pct(spid, 0.0)
+			if alive_p:
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
+		holders.erase(spid)
+		return ""
+	var reloc_partner: String = ""
+	if co_with_is_dl and alive_p:
+		var partner_v: Variant = people_tbl.get(co_with, null)
+		var partner: Dictionary = partner_v as Dictionary if partner_v is Dictionary else {}
+		var partner_home: String = str(partner.get("home_id", ""))
+		if (
+			not partner.is_empty()
+			and bool(partner.get("alive", false))
+			and partner_home != ""
+			and p_loc != partner_home
+			and db.has_record("places", partner_home)
+		):
+			NpcTravelResolver.clear_travel(db, spid)
+			var p_mut: Dictionary = db.get_record("people", spid)
+			p_mut["home_id"] = partner_home
+			p_mut["location_id"] = partner_home
+			db.put("people", p_mut)
+			p_loc = partner_home
+			reloc_partner = co_with
+			d_all.resize(0)
+			for oid_d in dl_partner_ids:
+				var ov_d: Variant = people_tbl.get(oid_d, null)
+				if ov_d is Dictionary and bool((ov_d as Dictionary).get("alive", false)) and p_loc == str((ov_d as Dictionary).get("location_id", "")):
+					d_all.append(oid_d)
+	if d_all.is_empty() and m_all.is_empty():
+		if p.has("tie_rows"):
+			p.erase("tie_rows")
+			db.set_s2_tie_cult_pct(spid, 0.0)
+			_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
+		holders.erase(spid)
+	else:
+		if d_all.size() > 1:
+			d_all.sort()
+		if m_all.size() > 1:
+			m_all.sort()
+		if not _rows_match(prev_rows, d_all, m_all, d_pct, m_pct):
+			var rows: Array = []
+			for id in d_all:
+				rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": id})
+			for id in m_all:
+				rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": id})
+			p["tie_rows"] = rows
+			db.set_s2_tie_cult_pct(spid, d_pct * float(d_all.size()) + m_pct * float(m_all.size()))
+			_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
+		holders[spid] = true
+	return reloc_partner
+
+
 static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false) -> void:
 	var c: Dictionary = Ties.cfg(gd)
 	var meta: Dictionary = db.get_record("world", "w_tie_rows")
 	if meta.is_empty():
 		meta = {"id": "w_tie_rows", "holders": {}}
 		db.add("world", meta)
-	var hook_map: Dictionary = db.hook_ties_dict_view()
-	var holders: Dictionary = meta.get("holders", {})
-	var people_tbl: Dictionary = db.table_view("people")
 	var marked: Array = db.take_hook_dirty()
 	last_counts = [marked.size(), 0, 0]
-	var is_full: bool = full or not bool(meta.get("inc", false))
-	var k_slice: int = maxi(1, int(c.get("hook_slice_k", 8)))
+	var k: int = maxi(1, int(c.get("hook_slice_k", 8)))
 	var m_pct: float = float(c.master_cult_pct)
 	var d_pct: float = float(c.daolu_cult_pct)
-
-	var nat_hp: Dictionary = WorldSimBackend.run_tie_hook_pass(
-		hook_map,
-		db.hook_ties_by_person_view(),
-		people_tbl,
-		db.table_view("places"),
-		holders,
-		marked,
-		season,
-		k_slice,
-		is_full,
-		d_pct,
-		m_pct
-	)
-	if not nat_hp.is_empty():
-		if is_full:
-			meta["inc"] = true
-		last_counts[1] = int(nat_hp["todo_count"])
-		var ch_pids: PackedStringArray = nat_hp["changed_pids"] as PackedStringArray
-		var ch_pcts: PackedFloat64Array = nat_hp["changed_pcts"] as PackedFloat64Array
-		for ci in ch_pids.size():
-			db.set_s2_tie_cult_pct(ch_pids[ci], ch_pcts[ci])
-		var nat_pids: PackedStringArray = nat_hp["natal_pids"] as PackedStringArray
-		if not nat_pids.is_empty():
-			var nat_prev: Array = nat_hp["natal_prev"] as Array
-			var nat_next: Array = nat_hp["natal_next"] as Array
-			for ni in nat_pids.size():
-				var npid: String = nat_pids[ni]
-				var np_v: Variant = people_tbl.get(npid, null)
-				if np_v is Dictionary:
-					_maybe_sync_natal_for_tie_rows(gd, db, np_v as Dictionary, npid, nat_prev[ni], nat_next[ni], season)
-		var co_pids: PackedStringArray = nat_hp["co_reside_pids"] as PackedStringArray
-		if not co_pids.is_empty():
-			var todo_co: Dictionary = {}
-			for cpid in co_pids:
-				todo_co[cpid] = true
-			for pid in todo_co:
-				var spid: String = pid as String
-				var pv: Variant = people_tbl.get(spid, null)
-				if not (pv is Dictionary):
-					holders.erase(pid)
-					continue
-				var p: Dictionary = pv as Dictionary
-				var prev_rows: Variant = p.get("tie_rows", null)
-				var p_hooks: Dictionary = db.hook_ties_view_of(spid)
-				var p_realm: int = int(p.get("realm_index", 0))
-				var p_loc: String = str(p.get("location_id", ""))
-				if p.has("co_residing_with"):
-					var co_with: String = str(p["co_residing_with"])
-					if co_with != "":
-						var partner_v: Variant = people_tbl.get(co_with, null)
-						if partner_v is Dictionary:
-							var partner: Dictionary = partner_v as Dictionary
-							var partner_home: String = str(partner.get("home_id", ""))
-							if (
-								bool(partner.get("alive", false))
-								and partner_home != ""
-								and p_loc != partner_home
-								and Ties.has_pin(db, spid, co_with, "dao_lu")
-								and db.has_record("places", partner_home)
-							):
-								NpcTravelResolver.clear_travel(db, spid)
-								var p_mut: Dictionary = db.get_record("people", spid)
-								p_mut["home_id"] = partner_home
-								p_mut["location_id"] = partner_home
-								db.put("people", p_mut)
-								p = people_tbl[spid] as Dictionary
-								p_loc = partner_home
-				var d_all_c := PackedStringArray()
-				var m_all_c := PackedStringArray()
-				for rid_h in p_hooks:
-					var rec: Dictionary = p_hooks[rid_h] as Dictionary
-					var pin: Dictionary = rec["pin"] as Dictionary
-					var ra: String = str(rec["a"])
-					var oid: String = str(rec["b"]) if ra == spid else ra
-					var want_m: bool = pin.has("su_do") and str(pin["su_do"]) == oid
-					var want_d: bool = p_loc != "" and pin.has("dao_lu")
-					if not want_m and not want_d:
-						continue
-					var ov: Variant = people_tbl.get(oid, null)
-					if not (ov is Dictionary) or not bool((ov as Dictionary).get("alive", false)):
-						continue
-					var o: Dictionary = ov as Dictionary
-					if want_m and int(o.get("realm_index", 0)) > p_realm:
-						m_all_c.append(oid)
-					if want_d and p_loc == str(o.get("location_id", "")):
-						d_all_c.append(oid)
-				if d_all_c.is_empty() and m_all_c.is_empty():
-					if prev_rows != null:
-						p.erase("tie_rows")
-						db.set_s2_tie_cult_pct(spid, 0.0)
-						_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
-					holders.erase(pid)
-				else:
-					if d_all_c.size() > 1:
-						d_all_c.sort()
-					if m_all_c.size() > 1:
-						m_all_c.sort()
-					if not _rows_match(prev_rows, d_all_c, m_all_c, d_pct, m_pct):
-						var rows_c: Array = []
-						for id in d_all_c:
-							rows_c.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": id})
-						for id in m_all_c:
-							rows_c.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": id})
-						p["tie_rows"] = rows_c
-						db.set_s2_tie_cult_pct(spid, d_pct * float(d_all_c.size()) + m_pct * float(m_all_c.size()))
-						_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows_c, season)
-					holders[pid] = true
-		meta["holders"] = holders
-		return
-
-	var todo := {}
-	for pid in marked:
-		var spid: String = pid as String if pid is String else str(pid)
-		var hmap_m: Dictionary = db.hook_ties_view_of(spid)
-		if hmap_m.is_empty():
-			if holders.has(spid):
-				todo[spid] = true
-			else:
-				var pm_v: Variant = people_tbl.get(spid, null)
-				if pm_v is Dictionary and (pm_v as Dictionary).has("tie_rows"):
-					todo[spid] = true
-			continue
-		todo[spid] = true
-		for rid_m in hmap_m:
-			var rec_m: Dictionary = hmap_m[rid_m] as Dictionary
-			var ma: String = str(rec_m["a"])
-			todo[str(rec_m["b"]) if ma == spid else ma] = true
-	if is_full:
-		for pid in holders:
-			todo[str(pid)] = true
-		for rid_h in hook_map:
-			var rec: Dictionary = hook_map[rid_h] as Dictionary
-			todo[str(rec["a"])] = true
-			todo[str(rec["b"])] = true
-		meta["inc"] = true
-	else:
-		var k: int = k_slice
-		var rem: int = posmod(season, k)
-		var hi_idx: int = 0
-		for rid_h in hook_map:
-			if (hi_idx % k) == rem:
-				var hrec: Dictionary = hook_map[rid_h] as Dictionary
-				todo[str(hrec["a"])] = true
-				todo[str(hrec["b"])] = true
-			hi_idx += 1
+	if WorldSimBackend.has_ties_hook_pass_kernel() and db.is_agency_native_ready():
+		var dt_rids: Dictionary = db.take_ag_native_tie_dirty()
+		var nres: Dictionary = WorldSimBackend.ties_hook_pass_cached({
+			"db_id": db.get_instance_id(),
+			"season": season,
+			"full": full,
+			"hook_slice_k": k,
+			"m_pct": m_pct,
+			"d_pct": d_pct,
+			"meta": meta,
+			"marked": marked,
+			"slot_recs": db.slot_records_view(),
+			"slot_ids": db.slot_ids_view(),
+			"person_slot": db.person_slots_view(),
+			"places_tbl": db.table_view("places"),
+			"ties_tbl": db.table_view("ties"),
+			"dirty_tie_rids": dt_rids,
+		})
+		if not nres.is_empty() and bool(nres.get("ok", false)):
+			last_counts[1] = int(nres.get("todo_count", 0))
+			var pct_slots: PackedInt32Array = nres["s2_pct_slots"] as PackedInt32Array
+			var pct_vals: PackedFloat64Array = nres["s2_pct_vals"] as PackedFloat64Array
+			for i in pct_slots.size():
+				db.set_s2_tie_cult_pct_slot(pct_slots[i], pct_vals[i])
+			var natal_slots: PackedInt32Array = nres["natal_sync_slots"] as PackedInt32Array
+			if not natal_slots.is_empty():
+				var sids_n: PackedStringArray = db.slot_ids_view()
+				for nsl in natal_slots:
+					BuildGenerator.sync_natal_pause(db, gd, null, sids_n[nsl], season)
+			var reloc_pids: PackedStringArray = nres["relocate_pids"] as PackedStringArray
+			if not reloc_pids.is_empty():
+				var reloc_homes: PackedStringArray = nres["relocate_homes"] as PackedStringArray
+				for ri in reloc_pids.size():
+					var rpid: String = reloc_pids[ri]
+					var rhome: String = reloc_homes[ri]
+					NpcTravelResolver.clear_travel(db, rpid)
+					var p_mut: Dictionary = db.get_record("people", rpid)
+					p_mut["home_id"] = rhome
+					p_mut["location_id"] = rhome
+					db.put("people", p_mut)
+				var fb_slots: PackedInt32Array = nres["fallback_slots"] as PackedInt32Array
+				if not fb_slots.is_empty():
+					if not db.is_tie_index_ready():
+						db.hook_ties()
+					var sids_f: PackedStringArray = db.slot_ids_view()
+					var tie_ix_f: Dictionary = db.tie_index_view()
+					var ties_tbl_f: Dictionary = db.table_view("ties")
+					var people_tbl_f: Dictionary = db.table_view("people")
+					var holders_f: Dictionary = meta.get("holders", {}) as Dictionary
+					var seen_fb: Dictionary = {}
+					for fsl in fb_slots:
+						if not seen_fb.has(fsl):
+							seen_fb[fsl] = true
+							_recompute_person_hook_gd(gd, db, season, sids_f[fsl], tie_ix_f, ties_tbl_f, people_tbl_f, holders_f, m_pct, d_pct)
+					meta["holders"] = holders_f
+			return
+		# Restore dirty tie rids if native fell back before syncing them.
+		if not dt_rids.is_empty():
+			db.restore_ag_native_tie_dirty(dt_rids)
+	var prep: Array = _S8FastCache.tie_hook_pass_prepare(db, season, full, meta, k, marked)
+	var todo: Dictionary = prep[0] as Dictionary
+	var tie_ix: Dictionary = prep[1] as Dictionary
+	var ties_tbl: Dictionary = prep[2] as Dictionary
+	var people_tbl: Dictionary = prep[3] as Dictionary
 	last_counts[1] = todo.size()
+	var holders: Dictionary = meta.get("holders", {})
+	var extra_fb: Dictionary = {}
 	for pid in todo:
-		var spid: String = pid as String if pid is String else str(pid)
-		var pv: Variant = people_tbl.get(spid, null)
-		if not (pv is Dictionary):
-			holders.erase(pid)
-			continue
-		var p: Dictionary = pv as Dictionary
-		var prev_rows: Variant = p.get("tie_rows", null)
-		var p_alive: bool = bool(p.get("alive", false))
-		var p_hooks: Dictionary = db.hook_ties_view_of(spid) if p_alive else {}
-		if p_hooks.is_empty():
-			if prev_rows != null:
-				p.erase("tie_rows")
-				db.set_s2_tie_cult_pct(spid, 0.0)
-				if p_alive:
-					_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
-			holders.erase(pid)
-			continue
-		var p_realm: int = int(p.get("realm_index", 0))
-		var p_loc: String = str(p.get("location_id", ""))
-		# Keep co-residing `dao_lu` anchored to their partner's abode unless dead/abducted/at war.
-		if p.has("co_residing_with"):
-			var co_with: String = str(p["co_residing_with"])
-			if co_with != "":
-				var partner_v: Variant = people_tbl.get(co_with, null)
-				if partner_v is Dictionary:
-					var partner: Dictionary = partner_v as Dictionary
-					var partner_home: String = str(partner.get("home_id", ""))
-					if (
-						bool(partner.get("alive", false))
-						and partner_home != ""
-						and p_loc != partner_home
-						and Ties.has_pin(db, spid, co_with, "dao_lu")
-						and db.has_record("places", partner_home)
-					):
-						NpcTravelResolver.clear_travel(db, spid)
-						var p_mut: Dictionary = db.get_record("people", spid)
-						p_mut["home_id"] = partner_home
-						p_mut["location_id"] = partner_home
-						db.put("people", p_mut)
-						p_loc = partner_home
-		var d_all := PackedStringArray()
-		var m_all := PackedStringArray()
-		for rid_h in p_hooks:
-			var rec: Dictionary = p_hooks[rid_h] as Dictionary
-			var pin: Dictionary = rec["pin"] as Dictionary
-			var ra: String = str(rec["a"])
-			var oid: String = str(rec["b"]) if ra == spid else ra
-			var want_m: bool = pin.has("su_do") and str(pin["su_do"]) == oid
-			var want_d: bool = p_loc != "" and pin.has("dao_lu")
-			if not want_m and not want_d:
-				continue
-			var ov: Variant = people_tbl.get(oid, null)
-			if not (ov is Dictionary) or not bool((ov as Dictionary).get("alive", false)):
-				continue
-			var o: Dictionary = ov as Dictionary
-			if want_m and int(o.get("realm_index", 0)) > p_realm:
-				m_all.append(oid)
-			if want_d and p_loc == str(o.get("location_id", "")):
-				d_all.append(oid)
-		if d_all.is_empty() and m_all.is_empty():
-			if prev_rows != null:
-				p.erase("tie_rows")
-				db.set_s2_tie_cult_pct(spid, 0.0)
-				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
-			holders.erase(pid)
-		else:
-			if d_all.size() > 1:
-				d_all.sort()
-			if m_all.size() > 1:
-				m_all.sort()
-			if not _rows_match(prev_rows, d_all, m_all, d_pct, m_pct):
-				var rows: Array = []
-				for id in d_all:
-					rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": id})
-				for id in m_all:
-					rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": id})
-				p["tie_rows"] = rows
-				db.set_s2_tie_cult_pct(spid, d_pct * float(d_all.size()) + m_pct * float(m_all.size()))
-				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
-			holders[pid] = true
+		var reloc_p: String = _recompute_person_hook_gd(gd, db, season, str(pid), tie_ix, ties_tbl, people_tbl, holders, m_pct, d_pct)
+		if reloc_p != "":
+			extra_fb[reloc_p] = true
+	for rpid in extra_fb:
+		_recompute_person_hook_gd(gd, db, season, str(rpid), tie_ix, ties_tbl, people_tbl, holders, m_pct, d_pct)
 	meta["holders"] = holders
 
 

@@ -14,9 +14,9 @@ tools\debug-terminal.bat                  (Windows cmd / double-click; sets UTF-
 tools/debug-terminal.sh                   (Git Bash)
 ```
 
-Both run the **release** build of the game (2026-11-15): Power Rankings is on, and its rating fights run several
+Both launchers default to the **Godot editor console binary** automatically whenever any automation flag (`--json`, `--stay-open`, `--repl`, `--batch-stdin`, `--cmd`, `--commands`) is passed **or** when `export_presets.cfg` is absent (so git worktrees never stall ~60 s attempting to export `combat_bench.console.exe` or bypass local `override.cfg`). For interactive human sessions with `export_presets.cfg` present — or when `--release` is passed explicitly — they run the **release** build of the game (2026-11-15): Power Rankings is on, and its rating fights run several
 times faster there than in the editor's debug binary (about 36 s of background work a season instead of about 2
-minutes). The launcher re-exports it first (a few seconds, preset "Windows Combat Bench", which needs the 4.7.1
+minutes). The launcher re-exports it first (preset "Windows Combat Bench", which needs the 4.7.1
 export templates and, in `export_presets.cfg` (local, not in git), `include_filter="*.json, *.bin"` and
 `debug/export_console_wrapper=2` so the data, the continent grid and the console executable are exported) whenever `src/`, `assets/data/` or `project.godot` changed since the last export, so it never runs
 stale code or data:
@@ -34,15 +34,131 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://src/
 
 | Option | Effect |
 |---|---|
-| `--seed N` | world seed for the next `new` |
-| `--color` | ANSI colours (elements, headings) |
-| `--commands file.txt` | run commands from a file first (echoed) |
-| `--exit-after-commands` | quit when the file ends (scripts, CI) |
+| `--seed N` / `--seed=N` | world seed for the next `new` |
+| `--color` / `--no-color` | force ANSI colours on or off (always off in `--json` mode) |
+| `--commands file.txt` | run commands from a file first (echoed in human mode) |
+| `--commands "cmd1; cmd2"` | run a semicolon-separated inline command list in one world boot (exits when done unless `--stay-open` is set) |
+| `--cmd "command"` | queue one verbatim command (repeatable; exits when done unless `--stay-open` is set) |
+| `--exit-after-commands` | quit when queued commands end (scripts, CI) |
+| `--json` | structured NDJSON output (one JSON object per event/command, no ANSI/borders/spinners) |
+| `--stay-open` / `--repl` / `--batch-stdin` | stay open reading newline-delimited commands (plain text or JSON `{"id": 1, "cmd": "..."}`) from stdin against one live world until `quit`/`exit` or EOF |
 | `--no-llm` | templates only, this run |
 | `--llm-url URL` / `--llm-model M` | point at another OpenAI-compatible endpoint, this run only |
 | `--set file.key=value` | override a data value for this run only, in memory (e.g. `--set combat_rankings.enabled=false`); an unknown file or key is refused |
 
-Set `GODOT_CONSOLE` if Godot is not at `C:\Godot\`.
+Set `GODOT_CONSOLE` if Godot is not at `C:\Godot\`. For the complete generated catalog of all runtime, screenshot, balance, and test flags across the repo, see [docs/cli-flags.md](cli-flags.md).
+
+## Agent & Automation Modes (`--json`, `--stay-open`, `--commands` / `--cmd`)
+
+Cold-booting Godot and generating a fresh world for each separate command takes ~25–30 s per invocation. For automated QA, agents, and scripted checks, run multiple commands in **one world boot** using either one-shot batch flags or persistent `--stay-open` mode.
+
+### 1. One-shot multi-command NDJSON (`--json --commands` / `--cmd`)
+
+Pass `--no-header` to Godot (added automatically by `tools/debug-terminal.sh` and `tools/debug-terminal.bat` whenever `--json` or `--stay-open` is present) so stdout is 100% pure NDJSON from line 1:
+
+```bash
+# Semicolon-separated inline commands in a single world boot (exits cleanly when finished)
+C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+  -s res://src/debug_terminal/terminal_main.gd -- \
+  --json --no-llm --set combat_rankings.enabled=false \
+  --commands "new quick AgentHero 42; status; look; sect; db stats; cul 1"
+
+# Repeatable --cmd (preserves semicolons inside individual commands)
+DEBUG_TERMINAL_EDITOR=1 tools/debug-terminal.sh --json --no-llm \
+  --set combat_rankings.enabled=false \
+  --cmd "new quick AgentHero 42" --cmd "status" --cmd "cul 2"
+```
+
+### 2. Persistent server-pipe mode (`--stay-open`, aliases `--repl`, `--batch-stdin`)
+
+Keep one live world alive across many rounds of commands over stdin/stdout. Each stdin line may be plain text (`status`) **or** a JSON request object (`{"id": 1, "cmd": "status"}`). Each response is emitted and flushed immediately on stdout:
+
+```bash
+printf '%s\n' \
+  '{"id": 1, "cmd": "new quick StayHero 77"}' \
+  '{"id": 2, "cmd": "status"}' \
+  '{"id": 3, "cmd": "cul 1"}' \
+  '{"id": 4, "cmd": "quit"}' \
+| C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+    -s res://src/debug_terminal/terminal_main.gd -- \
+    --json --stay-open --no-llm --set combat_rankings.enabled=false
+```
+
+You can also pre-boot a world with `--cmd` and then stay open reading stdin:
+
+```bash
+C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+  -s res://src/debug_terminal/terminal_main.gd -- \
+  --json --stay-open --no-llm --cmd "new quick StayHero 77"
+```
+
+Without `--json`, `--stay-open` emits plain text framed by `---READY---` on startup, `---END---` after each command, and `---BYE---` on exit.
+
+### NDJSON event schema
+
+Every stdout line in `--json` mode is one valid JSON object (ANSI codes, ASCII borders, prompts, echo, and LLM spinner lines are suppressed; profile achievements/codex default to in-memory isolation unless `--achievements-file` / `--codex-file` is passed):
+
+- Startup: `{"type": "ready", "protocol_version": 1, "seed": 0, "year": 0, "season": 0, "clock": "", "mode": "stay_open", "has_session": false, "overrides": [...]}`
+- Startup failure (CLI/data init error under `--json`): `{"type": "error", "protocol_version": 1, "ok": false, "error": "..."}` (also echoed to stderr; exits `1`)
+- Per command: `{"type": "result", "id": 1, "command": "status", "ok": true, "output": "...", "data": {...}, "error": ""}` (`"id"` is echoed whenever the request line provided `"id"`)
+- Interactive prompt guard: commands that try to prompt interactively (e.g. bare `new`, `go`, `craft`, `plant`, `use`, `equip`, `buy`, `talk`, `refine`, `tree alloc`, `mercy`, `breakthrough` confirmation) NEVER read from the NDJSON pipe in `--json` mode; instead they abort cleanly and return `{"type": "result", "id": ..., "command": ..., "ok": false, "error": "interactive_input_required: ...", "data": {"interactive_prompt": "...", "options": [...]}, "output": "..."}`, keeping `--stay-open` alive for the next request.
+- Shutdown (on `quit`/`exit` or EOF): `{"type": "bye"}`
+
+Key inspection commands populate structured `"data"` alongside plain-text `"output"`: `status`/`hud`, `sheet`, `look`/`here`, `map`, `sect`, `inv`, `field`, `recipes`, `goals`, `event`, `tree`, `db stats|sects|people|show`, `snapshot`, `query`, `new`, `load`, `saves`, `llm`, and `help`. State-changing commands (such as `cul`, `bequan`, `go`, `choose`, `craft`, `plant`, `harvest`, `debug ...`) automatically include `"changes"` (from `StateSnapshot.diff`) in `"data"`.
+
+### 3. In-memory world checkpointing (`snapshot`)
+
+Save and restore full session state (`WorldDB`, player, RNG state, pending modals) in memory in milliseconds — without disk I/O or regenerating the world. Works in both plain-text and `--json` modes:
+
+```text
+snapshot save <name>    # deep-copy session.to_dict(true) into memory; data: {name, year, season, abs_season, realm, count, ...}
+snapshot load <name>    # restore active session in-place (keeps stored snapshot immutable for repeated rewinds)
+snapshot list           # list saved checkpoint names with year/season/realm metadata
+snapshot drop <name>    # remove one named checkpoint
+snapshot clear          # remove all in-memory checkpoints
+```
+
+### 4. Read-only `GameQuery` inspection (`query`)
+
+Inspect curated read-only `GameQuery` snapshots directly (zero `WorldDB` or `session.rng` mutation) with full JSON-sanitized output in `"data"`:
+
+```text
+query list                                   # list all 64 allowlisted read-only GameQuery methods
+query clock                                  # world clock (year, season, abs_season, label)
+query GameQuery.player                       # optional "GameQuery." prefix is accepted
+query character                              # full player character sheet (or pass a person_id)
+query economy_view                           # macro economy snapshot
+query rankings top                           # Power Rankings ("top" or realm integer)
+query world_ledgers eras {"limit": 5}        # positional + trailing JSON object/array arguments
+query preview_duel_odds <target_id>          # duel win-rate preview vs target NPC
+```
+
+### 5. Worktree-aware Python driver (`tools/qa/drive_terminal.py`)
+
+`tools/qa/drive_terminal.py` resolves the Godot console binary via `tools/run-tests-balanced.py`, always launches the headless editor console with `--no-header --json --stay-open --no-llm` (honoring worktree `override.cfg` without exporting `combat_bench.console.exe`), and exits non-zero if any command returns `ok: false`:
+
+```bash
+# Run commands and emit one JSON summary (optional --compact, --ndjson, --log ttd.run_log.v1)
+python -I tools/qa/drive_terminal.py --seed 42 --set combat_rankings.enabled=false \
+  --cmd "new quick Tester 42" --cmd "snapshot save s0" --cmd "cul 2" \
+  --cmd "snapshot load s0" --cmd "query clock" --compact \
+  --log reports/runs/terminal.jsonl
+
+# Also supports --commands "a; b", --script commands.txt, and --save-slot <slot>
+```
+
+For multi-step Python QA scripts, import `TerminalClient` to drive one persistent `--stay-open --json` subprocess with per-command timeouts and guaranteed teardown (`quit` -> `terminate` -> `kill`):
+
+```python
+from tools.qa.drive_terminal import TerminalClient
+
+with TerminalClient(seed=42, overrides=["combat_rankings.enabled=false"]) as tc:
+    tc.send("new quick Tester 42")
+    tc.snapshot_save("s0")
+    tc.send("cul 2")
+    tc.snapshot_load("s0")
+    clock = tc.query("clock")["data"]
+```
 
 ## Connect DeepSeek
 

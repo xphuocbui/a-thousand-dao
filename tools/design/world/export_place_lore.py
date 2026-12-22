@@ -6,8 +6,15 @@ usage: python -I tools/design/world/export_place_lore.py
 """
 import json
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
+
+refuse_if_drifted(os.path.join(ROOT, "assets/data/world_place_lore.json"))
 cat = json.load(open(os.path.join(ROOT, "design/world/place_catalogue.json"), encoding="utf-8"))
 out = {"schema_version": 1,
        "_doc": "Each named place's look, lore and history (design/world/place_catalogue.json; proposal of 2026-11-22, "

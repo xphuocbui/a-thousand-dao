@@ -6,6 +6,12 @@ extends DaoTestSuite
 
 static var _cached_succ_seed: int = -1
 static var _cached_fail_seed: int = -1
+static var _clean_tick1_cache: Dictionary = {}
+
+
+func after() -> void:
+	_clean_tick1_cache.clear()
+	super.after()
 
 
 static func _gd_fast() -> GameData:
@@ -200,59 +206,86 @@ func _count_material_qty(db: WorldDB, owner_id: String, tpl: String, only_unrese
 ## not paused by an incidental queued world hook such as `on_secret_realm`), ready for Tick 2 assertions.
 ## Fails closed if Tick 1 errors, finishes early, or pauses for any non-event stop reason.
 func _session_after_clean_tick1(start_seed: int, mode: String = "one_life", with_heir: bool = false) -> Dictionary:
-	for cand in range(start_seed, start_seed + 64):
-		var s := _session(cand, mode)
-		var fx: Dictionary = _setup_t2_sealer(s, 10000, 20.0, false)
-		var home_p: Dictionary = s.db.get_record("places", s.player.home_id)
-		if home_p.has("qi") and home_p.qi is Dictionary:
-			home_p.qi["abode"] = {}
-			home_p.qi["layer1"] = {}
-		var heir_id: String = ""
-		var heir_lt_before: int = 0
-		if with_heir:
-			heir_id = _make_living_heir(s)
-			heir_lt_before = int(s.db.get_record("people", heir_id).get("linh_thach", 0))
-		var b: Dictionary = s.multi_begin("seal_phu_bao", {
-			"tier": 2,
-			"sealed_art_id": "fire_sword_direct",
-			"pattern_id": "phu_bao_t2",
-			"art_def": fx.art_def,
-		})
-		if not bool(b.get("ok", false)):
-			return {"ok": false, "reason": "multi_begin failed: %s" % str(b)}
-		var st1: Dictionary = s.multi_step()
-		if not bool(st1.get("ok", false)) or bool(st1.get("done", false)):
-			return {"ok": false, "reason": "Tick 1 unexpected result: %s" % str(st1)}
-		if bool(st1.get("paused", false)):
-			if str(st1.get("stop_reason", "")) == "blocking_event":
-				continue
-			return {"ok": false, "reason": "Tick 1 paused for non-event reason: %s" % str(st1)}
-		return {"ok": true, "session": s, "fx": fx, "seed": cand, "heir_id": heir_id, "heir_lt_before": heir_lt_before}
-	return {"ok": false, "reason": "no uninterrupted Tick 1 seed found in [%d, %d)" % [start_seed, start_seed + 64]}
+	var cache_key: String = "%d|%s|%d" % [start_seed, mode, 1 if with_heir else 0]
+	if not _clean_tick1_cache.has(cache_key):
+		var built := false
+		for cand in range(start_seed, start_seed + 64):
+			var s := _session(cand, mode)
+			var fx: Dictionary = _setup_t2_sealer(s, 10000, 20.0, false)
+			var home_p: Dictionary = s.db.get_record("places", s.player.home_id)
+			if home_p.has("qi") and home_p.qi is Dictionary:
+				home_p.qi["abode"] = {}
+				home_p.qi["layer1"] = {}
+			var heir_id: String = ""
+			var heir_lt_before: int = 0
+			if with_heir:
+				heir_id = _make_living_heir(s)
+				heir_lt_before = int(s.db.get_record("people", heir_id).get("linh_thach", 0))
+			var b: Dictionary = s.multi_begin("seal_phu_bao", {
+				"tier": 2,
+				"sealed_art_id": "fire_sword_direct",
+				"pattern_id": "phu_bao_t2",
+				"art_def": fx.art_def,
+			})
+			if not bool(b.get("ok", false)):
+				return {"ok": false, "reason": "multi_begin failed: %s" % str(b)}
+			var st1: Dictionary = s.multi_step()
+			if not bool(st1.get("ok", false)) or bool(st1.get("done", false)):
+				return {"ok": false, "reason": "Tick 1 unexpected result: %s" % str(st1)}
+			if bool(st1.get("paused", false)):
+				if str(st1.get("stop_reason", "")) == "blocking_event":
+					continue
+				return {"ok": false, "reason": "Tick 1 paused for non-event reason: %s" % str(st1)}
+			_clean_tick1_cache[cache_key] = {
+				"snap": s.to_dict(true),
+				"fx": fx,
+				"seed": cand,
+				"heir_id": heir_id,
+				"heir_lt_before": heir_lt_before,
+			}
+			built = true
+			break
+		if not built:
+			return {"ok": false, "reason": "no uninterrupted Tick 1 seed found in [%d, %d)" % [start_seed, start_seed + 64]}
+	var entry: Dictionary = _clean_tick1_cache[cache_key] as Dictionary
+	var s_out: GameSession = _empty_session()
+	var lr: Dictionary = s_out.load_dict(entry["snap"] as Dictionary, false, true)
+	if not bool(lr.get("ok", false)):
+		return {"ok": false, "reason": "load_dict failed on cached Tick 1: %s" % str(lr)}
+	var cont: Dictionary = s_out.multi_continue()
+	if not bool(cont.get("ok", false)):
+		return {"ok": false, "reason": "multi_continue failed on cached Tick 1: %s" % str(cont)}
+	return {
+		"ok": true,
+		"session": s_out,
+		"fx": (entry["fx"] as Dictionary).duplicate(true),
+		"seed": int(entry["seed"]),
+		"heir_id": str(entry["heir_id"]),
+		"heir_lt_before": int(entry["heir_lt_before"]),
+	}
 
 
 # --- AC-1: Multi-Season Escrow, Live Drawn Stats, Purse Math, & Sealing Exhaustion ---------------
 
 func test_ac1_multi_season_sealing_escrow_live_drawn_stats_purse_math_and_exhaustion() -> void:
-	# 1. Verify T2/T3/T4 ink_pb exactness (ink_cut-exempt) and pure-peek non-mutation.
-	var s_check := _session(18100)
-	assert_eq(s_check.talismans.phu_bao_ink_cost(2), 7875, "T2 ink_pb == 7,875 LT")
-	assert_eq(s_check.talismans.phu_bao_ink_cost(3), 45000, "T3 ink_pb == 45,000 LT")
-	assert_eq(s_check.talismans.phu_bao_ink_cost(4), 270000, "T4 ink_pb == 270,000 LT")
-	assert_eq(s_check.talismans.phu_bao_full_value(2), 6300, "T2 V_q0 == 6,300 LT")
-	assert_eq(s_check.talismans.phu_bao_full_value(3), 36000, "T3 V_q0 == 36,000 LT")
-	assert_eq(s_check.talismans.phu_bao_full_value(4), 216000, "T4 V_q0 == 216,000 LT")
-	assert_eq(s_check.talismans.phu_bao_v_req(2), 1200, "T2 V_pb == 1,200 LT")
-	assert_eq(s_check.talismans.phu_bao_v_req(3), 6400, "T3 V_pb == 6,400 LT")
-	assert_eq(s_check.talismans.phu_bao_v_req(4), 36000, "T4 V_pb == 36,000 LT")
-	assert_eq(s_check.talismans.phu_bao_seasons_for(2), 2, "T2 takes 2 seasons")
-	assert_eq(s_check.talismans.phu_bao_seasons_for(3), 3, "T3 takes 3 seasons")
-	assert_eq(s_check.talismans.phu_bao_seasons_for(4), 4, "T4 takes 4 seasons")
-
-	# 2. Forced-success seed: full T2 fixture with live tp mutation (+20 -> +40) between Tick 1 & Tick 2.
+	# 1. Forced-success seed: verify T2/T3/T4 ink_pb exactness (ink_cut-exempt) and pure-peek non-mutation.
 	var succ_seed: int = _find_seed_for_sealing_outcome(true, false)
 	assert_true(succ_seed >= 0, "found deterministic forced-success seed")
 	var s := _session(succ_seed)
+	assert_eq(s.talismans.phu_bao_ink_cost(2), 7875, "T2 ink_pb == 7,875 LT")
+	assert_eq(s.talismans.phu_bao_ink_cost(3), 45000, "T3 ink_pb == 45,000 LT")
+	assert_eq(s.talismans.phu_bao_ink_cost(4), 270000, "T4 ink_pb == 270,000 LT")
+	assert_eq(s.talismans.phu_bao_full_value(2), 6300, "T2 V_q0 == 6,300 LT")
+	assert_eq(s.talismans.phu_bao_full_value(3), 36000, "T3 V_q0 == 36,000 LT")
+	assert_eq(s.talismans.phu_bao_full_value(4), 216000, "T4 V_q0 == 216,000 LT")
+	assert_eq(s.talismans.phu_bao_v_req(2), 1200, "T2 V_pb == 1,200 LT")
+	assert_eq(s.talismans.phu_bao_v_req(3), 6400, "T3 V_pb == 6,400 LT")
+	assert_eq(s.talismans.phu_bao_v_req(4), 36000, "T4 V_pb == 36,000 LT")
+	assert_eq(s.talismans.phu_bao_seasons_for(2), 2, "T2 takes 2 seasons")
+	assert_eq(s.talismans.phu_bao_seasons_for(3), 3, "T3 takes 3 seasons")
+	assert_eq(s.talismans.phu_bao_seasons_for(4), 4, "T4 takes 4 seasons")
+
+	# 2. Full T2 fixture with live tp mutation (+20 -> +40) between Tick 1 & Tick 2.
 	var fx: Dictionary = _setup_t2_sealer(s, 10000, 20.0, false)
 
 	# Pure-peek preview leaves to_dict() and rng.state identical.

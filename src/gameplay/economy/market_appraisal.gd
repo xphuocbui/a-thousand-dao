@@ -13,6 +13,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _ItemSets := preload("res://src/gameplay/items/item_sets.gd")
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 
 
 ## Returns the `appraisal` configuration section from `assets/data/economy.json`.
@@ -114,10 +115,9 @@ static func v_appraised(gd: GameData, item: Dictionary) -> int:
 			)
 			return maxi(1, ItemFactory.round_half_up(raw))
 		"talisman":
-			var f := ItemFactory.new(gd)
-			return f.phu_bao_value(item) if bool(item.get("is_phu_bao", false)) else maxi(1, f.talisman_value(item))
+			return _FastHelpers.item_factory_for(gd).phu_bao_value(item) if bool(item.get("is_phu_bao", false)) else maxi(1, _FastHelpers.item_factory_for(gd).talisman_value(item))
 		_:
-			return maxi(1, ItemFactory.new(gd).value_of(item))
+			return maxi(1, _FastHelpers.item_factory_for(gd).value_of(item))
 
 
 ## Uncapped Pavilion Pawn offer (`pawn_offer_raw`, market.md Formula F6) for a single unit of [param item].

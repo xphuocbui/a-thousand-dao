@@ -1,0 +1,74 @@
+#!/bin/sh
+# Runs tools/check.py before a push, then Git LFS's upload step.
+# Installed into .git/hooks, which every worktree shares, by: python -I tools/dev/install_git_hooks.py
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+ZERO_SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+
+# Buffer stdin so we can skip checks on pure remote deletions AND still pass stdin intact to git lfs pre-push.
+refs="$(cat)"
+has_non_delete=0
+if [ -n "$refs" ]; then
+  while IFS=' ' read -r _local_ref local_sha _remote_ref _remote_sha; do
+    [ -n "$local_sha" ] || continue
+    if [ "$local_sha" != "$ZERO_SHA" ] && [ "$local_sha" != "$ZERO_SHA256" ]; then
+      has_non_delete=1
+      break
+    fi
+  done <<EOF
+$refs
+EOF
+fi
+
+find_python() {
+  for cand in python python3; do
+    cand_path="$(command -v "$cand" 2>/dev/null || true)"
+    if [ -n "$cand_path" ] && "$cand_path" -c "import sys" >/dev/null 2>&1; then
+      printf '%s\n' "$cand_path"
+      return 0
+    fi
+  done
+  # Fall back to scanning PATH entries in case WindowsApps' 0-byte stub shadows a real interpreter.
+  old_ifs="$IFS"
+  IFS=:
+  for dir in $PATH; do
+    [ -n "$dir" ] || continue
+    for cand in python.exe python python3.exe python3; do
+      cand_path="$dir/$cand"
+      if [ -x "$cand_path" ] && "$cand_path" -c "import sys" >/dev/null 2>&1; then
+        IFS="$old_ifs"
+        printf '%s\n' "$cand_path"
+        return 0
+      fi
+    done
+  done
+  IFS="$old_ifs"
+  return 1
+}
+
+root="$(git rev-parse --show-toplevel)"
+if [ "$has_non_delete" -eq 1 ] && [ -z "${SKIP_CHECKS:-}" ] && [ -f "$root/tools/check.py" ]; then
+  py="$(find_python || true)"
+  if [ -z "$py" ]; then
+    printf >&2 '\n%s\n%s\n%s\n' \
+      "Push stopped: no working python/python3 interpreter found on PATH." \
+      "To push once without the gates (bash):       SKIP_CHECKS=1 git push ..." \
+      'To push once without the gates (PowerShell): $env:SKIP_CHECKS=1; git push ...; Remove-Item Env:SKIP_CHECKS'
+    exit 1
+  fi
+  # Git exports GIT_DIR to hooks; a gate that runs git elsewhere must not inherit it. stdin belongs to Git LFS.
+  if ! (unset $(git rev-parse --local-env-vars); cd "$root" && "$py" -I tools/check.py) </dev/null >&2; then
+    printf >&2 '\n%s\n%s\n%s\n%s\n' \
+      "Push stopped: a gate above failed on the files in $root." \
+      "To push once without the gates (bash):       SKIP_CHECKS=1 git push ..." \
+      'To push once without the gates (PowerShell): $env:SKIP_CHECKS=1; git push ...; Remove-Item Env:SKIP_CHECKS' \
+      "(git push --no-verify would also skip the Git LFS upload, so the pushed files would be missing.)"
+    exit 1
+  fi
+fi
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook by deleting the 'pre-push' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks')."; exit 2; }
+if [ -n "$refs" ]; then
+  printf '%s\n' "$refs" | git lfs pre-push "$@"
+else
+  git lfs pre-push "$@" </dev/null
+fi

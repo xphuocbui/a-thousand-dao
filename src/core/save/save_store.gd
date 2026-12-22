@@ -3,6 +3,7 @@ extends RefCounted
 ## Reads, writes, lists, and deletes opaque JSON save documents under a root directory
 
 const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
+const _BinaryCodec := preload("res://src/core/save/save_binary_codec.gd")
 const _TextNorm := preload("res://src/core/text_norm.gd")
 
 ## Hard defensive cap (`64 MiB`) on raw on-disk file size checked BEFORE calling `get_buffer()`,
@@ -24,12 +25,22 @@ const GZIP_MIN_BYTES: int = 1024
 ## RFC 1952 gzip header magic bytes (`0x1F 0x8B`).
 const GZIP_MAGIC_0: int = 0x1F
 const GZIP_MAGIC_1: int = 0x8B
+## Explicit write format modes for [member write_format].
+const FORMAT_AUTO: String = "auto"
+const FORMAT_TTDB: String = "ttdb"
+const FORMAT_GZIP: String = "gzip"
+const FORMAT_JSON: String = "json"
 
 ## Directory that holds the save files.
 var root: String = "user://saves"
 ## When true (default), payloads at or above [constant GZIP_MIN_BYTES] are written transparently as
-## gzip-compressed JSON while [method read] accepts both gzip and legacy plain-text UTF-8 JSON.
+## gzip-compressed JSON while [method read] accepts `TTDB`, gzip, and legacy plain-text UTF-8 JSON.
 var compress_saves: bool = true
+## Write format override: `"auto"` (default; respects [member use_binary_saves] / [member compress_saves]),
+## `"ttdb"` (binary `var_to_bytes` + Zstd), `"gzip"` (RFC 1952 gzipped JSON), or `"json"` (plain UTF-8 JSON).
+var write_format: String = FORMAT_AUTO
+## When true and [member write_format] is `"auto"`, [method write] writes binary `TTDB` saves.
+var use_binary_saves: bool = false
 ## Per-instance raw on-disk file read cap in bytes (defaults to [constant MAX_COMPRESSED_READ_BYTES]).
 var max_compressed_read_bytes: int = MAX_COMPRESSED_READ_BYTES
 ## Per-instance decompressed gzip payload read cap in bytes (defaults to [constant MAX_DECOMPRESSED_READ_BYTES]).
@@ -59,82 +70,111 @@ static func is_gzip_bytes(bytes: PackedByteArray) -> bool:
 	return bytes.size() >= 2 and bytes[0] == GZIP_MAGIC_0 and bytes[1] == GZIP_MAGIC_1
 
 
-## Writes [param data] as compact, unsorted-key, full-precision JSON (`full_precision = true`).
-## Payloads at or above [constant GZIP_MIN_BYTES] are transparently gzip-compressed using the same
-## Windows-safe `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol as [AtomicFileStore].
-## Emits a warning if the uncompressed UTF-8 payload exceeds [member write_warn_decompressed_bytes]
-## (default 50% of [constant MAX_DECOMPRESSED_READ_BYTES], i.e. 128 MiB).
-func write(slot: String, data: Variant) -> int:
-	var payload: String = JSON.stringify(data, "", false, true)
-	var utf8: PackedByteArray = payload.to_utf8_buffer()
-	last_write_uncompressed_bytes = utf8.size()
-	last_write_stored_bytes = utf8.size()
-	last_write_size_warning = ""
-	if max_decompressed_read_bytes > 0 and utf8.size() > max_decompressed_read_bytes:
+## True if [param bytes] starts with the 4-byte binary `TTDB` magic header.
+static func is_ttdb_bytes(bytes: PackedByteArray) -> bool:
+	return _BinaryCodec.is_ttdb_bytes(bytes)
+
+
+func _record_uncompressed_size_warning(slot: String, uncompressed_size: int) -> void:
+	if max_decompressed_read_bytes > 0 and uncompressed_size > max_decompressed_read_bytes:
 		last_write_size_warning = (
 			"SaveStore.write('%s'): uncompressed payload %d bytes (%.1f MiB) exceeds MAX_DECOMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
 			% [
 				slot,
-				utf8.size(),
-				float(utf8.size()) / 1048576.0,
+				uncompressed_size,
+				float(uncompressed_size) / 1048576.0,
 				max_decompressed_read_bytes,
 				float(max_decompressed_read_bytes) / 1048576.0,
 			]
 		)
 		push_warning(last_write_size_warning)
-	elif write_warn_decompressed_bytes > 0 and utf8.size() > write_warn_decompressed_bytes:
+	elif write_warn_decompressed_bytes > 0 and uncompressed_size > write_warn_decompressed_bytes:
 		last_write_size_warning = (
 			"SaveStore.write('%s'): uncompressed payload %d bytes (%.1f MiB) exceeds 50%% of MAX_DECOMPRESSED_READ_BYTES (%d bytes / %.1f MiB)."
 			% [
 				slot,
-				utf8.size(),
-				float(utf8.size()) / 1048576.0,
+				uncompressed_size,
+				float(uncompressed_size) / 1048576.0,
 				max_decompressed_read_bytes,
 				float(max_decompressed_read_bytes) / 1048576.0,
 			]
 		)
 		push_warning(last_write_size_warning)
-	if compress_saves and utf8.size() >= GZIP_MIN_BYTES:
-		var gz: PackedByteArray = utf8.compress(FileAccess.COMPRESSION_GZIP)
-		if not gz.is_empty():
-			last_write_stored_bytes = gz.size()
-			if max_compressed_read_bytes > 0 and gz.size() > max_compressed_read_bytes:
-				last_write_size_warning = (
-					"SaveStore.write('%s'): compressed payload %d bytes (%.1f MiB) exceeds MAX_COMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
-					% [
-						slot,
-						gz.size(),
-						float(gz.size()) / 1048576.0,
-						max_compressed_read_bytes,
-						float(max_compressed_read_bytes) / 1048576.0,
-					]
-				)
-				push_warning(last_write_size_warning)
-			return _write_bytes_atomic(_path(slot), gz, _file_ops, payload)
-	if max_compressed_read_bytes > 0 and utf8.size() > max_compressed_read_bytes:
+
+
+func _record_stored_size_warning(slot: String, stored_size: int, is_compressed: bool) -> void:
+	if max_compressed_read_bytes > 0 and stored_size > max_compressed_read_bytes:
+		var kind: String = "compressed" if is_compressed else "uncompressed on-disk"
 		last_write_size_warning = (
-			"SaveStore.write('%s'): uncompressed on-disk payload %d bytes (%.1f MiB) exceeds MAX_COMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
+			"SaveStore.write('%s'): %s payload %d bytes (%.1f MiB) exceeds MAX_COMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
 			% [
 				slot,
-				utf8.size(),
-				float(utf8.size()) / 1048576.0,
+				kind,
+				stored_size,
+				float(stored_size) / 1048576.0,
 				max_compressed_read_bytes,
 				float(max_compressed_read_bytes) / 1048576.0,
 			]
 		)
 		push_warning(last_write_size_warning)
+
+
+## Writes Dictionary [param data] using the binary `TTDB` v1 (`var_to_bytes` + Zstd) envelope and
+## the Windows-safe `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol.
+## Records [member last_write_uncompressed_bytes], [member last_write_stored_bytes], and
+## [member last_write_size_warning]. Rejects non-Dictionary roots and any embedded `TYPE_OBJECT`.
+func write_binary(slot: String, data: Variant) -> int:
+	var enc: Dictionary = _BinaryCodec.encode(data)
+	if not bool(enc.get("ok", false)):
+		return ERR_INVALID_DATA
+	var raw_len: int = int(enc["uncompressed_bytes"])
+	var stored_len: int = int(enc["stored_bytes"])
+	last_write_uncompressed_bytes = raw_len
+	last_write_stored_bytes = stored_len
+	last_write_size_warning = ""
+	_record_uncompressed_size_warning(slot, raw_len)
+	_record_stored_size_warning(slot, stored_len, true)
+	return _write_bytes_atomic(_path(slot), enc["bytes"] as PackedByteArray, _file_ops)
+
+
+## Writes [param data] using [member write_format] (`"ttdb"`, `"gzip"`, `"json"`, or `"auto"`).
+## In `"auto"` mode with [member use_binary_saves] false (default), writes compact, unsorted-key,
+## full-precision JSON (`full_precision = true`) with transparent gzip compression at or above
+## [constant GZIP_MIN_BYTES]. Emits a warning if payload size crosses the configured thresholds.
+func write(slot: String, data: Variant) -> int:
+	if write_format == FORMAT_TTDB or (write_format == FORMAT_AUTO and use_binary_saves):
+		return write_binary(slot, data)
+	var payload: String = JSON.stringify(data, "", false, true)
+	var utf8: PackedByteArray = payload.to_utf8_buffer()
+	last_write_uncompressed_bytes = utf8.size()
+	last_write_stored_bytes = utf8.size()
+	last_write_size_warning = ""
+	_record_uncompressed_size_warning(slot, utf8.size())
+	var want_gzip: bool = (
+		write_format == FORMAT_GZIP
+		or (write_format == FORMAT_AUTO and compress_saves and utf8.size() >= GZIP_MIN_BYTES)
+	)
+	if want_gzip and utf8.size() >= GZIP_MIN_BYTES:
+		var gz: PackedByteArray = utf8.compress(FileAccess.COMPRESSION_GZIP)
+		if not gz.is_empty():
+			last_write_stored_bytes = gz.size()
+			_record_stored_size_warning(slot, gz.size(), true)
+			return _write_bytes_atomic(_path(slot), gz, _file_ops, payload)
+	_record_stored_size_warning(slot, utf8.size(), false)
 	return _AtomicFileStore.write_text(_path(slot), payload, _file_ops)
 
 
 ## Reads `<root>/<canonical_slot>.json` with orphan `<dst>.swap` recovery, split
 ## [constant MAX_COMPRESSED_READ_BYTES] / [constant MAX_DECOMPRESSED_READ_BYTES] enforcement,
-## and transparent gzip (`0x1F 0x8B`) or legacy plain-text UTF-8 JSON auto-detection.
+## and transparent `TTDB` binary Zstd, legacy gzip (`0x1F 0x8B`), or plain UTF-8 JSON decoding.
 func read(slot: String) -> Variant:
-	var res: Dictionary = _read_payload_text(
+	var res: Dictionary = _read_payload_raw(
 		_path(slot), _file_ops, max_compressed_read_bytes, max_decompressed_read_bytes
 	)
 	if str(res.get("status", "")) != "ok":
 		return null
+	if bool(res.get("is_binary", false)):
+		return res.get("data", null)
 	var json := JSON.new()
 	if json.parse(str(res.get("text", ""))) != OK:
 		return null
@@ -278,20 +318,20 @@ static func _write_bytes_atomic(
 
 
 ## Reads a save file from [param dst] with directory refusal, orphan `<dst>.swap` recovery,
-## split [param max_bytes] (on-disk raw cap) and [param max_decompressed_bytes] (gzip output cap)
-## enforcement, and transparent gzip (`0x1F 0x8B`) or plain UTF-8 decoding.
-static func _read_payload_text(
+## split [param max_bytes] (on-disk raw cap) and [param max_decompressed_bytes] (uncompressed cap)
+## enforcement, and transparent `TTDB` binary Zstd, gzip (`0x1F 0x8B`), or plain UTF-8 decoding.
+static func _read_payload_raw(
 	dst: String,
 	file_ops: RefCounted = null,
 	max_bytes: int = -1,
 	max_decompressed_bytes: int = -1
 ) -> Dictionary:
 	if dst == "":
-		return {"status": "missing", "path": "", "text": "", "recovered_from_swap": false}
+		return {"status": "missing", "path": "", "text": "", "is_binary": false, "recovered_from_swap": false}
 	var ops: RefCounted = _AtomicFileStore.resolve_ops(file_ops)
 	var abs_dst: String = ops.globalize_path(dst)
 	if ops.dir_exists(abs_dst):
-		return {"status": "is_dir", "path": abs_dst, "text": "", "recovered_from_swap": false}
+		return {"status": "is_dir", "path": abs_dst, "text": "", "is_binary": false, "recovered_from_swap": false}
 	var read_path: String = abs_dst
 	var recovered: bool = false
 	if not ops.file_exists(abs_dst):
@@ -304,30 +344,35 @@ static func _read_payload_text(
 			else:
 				read_path = abs_swap
 		else:
-			return {"status": "missing", "path": abs_dst, "text": "", "recovered_from_swap": false}
+			return {"status": "missing", "path": abs_dst, "text": "", "is_binary": false, "recovered_from_swap": false}
 	var f: Variant = ops.open_read(read_path)
 	if f == null:
-		return {"status": "open_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+		return {"status": "open_error", "path": read_path, "text": "", "is_binary": false, "recovered_from_swap": recovered}
 	var file_len: int = int(f.get_length())
 	if max_bytes >= 0 and file_len > max_bytes:
 		f.close()
-		return {"status": "too_large", "path": read_path, "text": "", "recovered_from_swap": recovered}
+		return {"status": "too_large", "path": read_path, "text": "", "is_binary": false, "recovered_from_swap": recovered}
 	if not (f is FileAccess) and not f.has_method("get_buffer"):
 		var mock_text: String = f.get_as_text()
 		var mock_err: int = f.get_error()
 		f.close()
 		if mock_err != OK and mock_err != ERR_FILE_EOF:
-			return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
-		return {"status": "ok", "path": read_path, "text": mock_text, "recovered_from_swap": recovered}
+			return {"status": "read_error", "path": read_path, "text": "", "is_binary": false, "recovered_from_swap": recovered}
+		return {"status": "ok", "path": read_path, "text": mock_text, "is_binary": false, "recovered_from_swap": recovered}
 	var raw: PackedByteArray = f.get_buffer(file_len) if file_len > 0 else PackedByteArray()
 	var read_err: int = f.get_error()
 	f.close()
 	if read_err != OK and read_err != ERR_FILE_EOF:
-		return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+		return {"status": "read_error", "path": read_path, "text": "", "is_binary": false, "recovered_from_swap": recovered}
+	var cap: int = max_decompressed_bytes if max_decompressed_bytes >= 0 else MAX_DECOMPRESSED_READ_BYTES
+	if _BinaryCodec.is_ttdb_bytes(raw):
+		var decoded: Variant = _BinaryCodec.decode(raw, cap)
+		if decoded == null:
+			return {"status": "corrupt_ttdb", "path": read_path, "text": "", "is_binary": true, "recovered_from_swap": recovered}
+		return {"status": "ok", "path": read_path, "text": "", "is_binary": true, "data": decoded, "recovered_from_swap": recovered}
 	if is_gzip_bytes(raw):
-		var cap: int = max_decompressed_bytes if max_decompressed_bytes >= 0 else MAX_DECOMPRESSED_READ_BYTES
 		var plain: PackedByteArray = raw.decompress_dynamic(cap, FileAccess.COMPRESSION_GZIP)
 		if plain.is_empty() or (cap >= 0 and plain.size() > cap):
-			return {"status": "corrupt_gzip", "path": read_path, "text": "", "recovered_from_swap": recovered}
-		return {"status": "ok", "path": read_path, "text": plain.get_string_from_utf8(), "recovered_from_swap": recovered}
-	return {"status": "ok", "path": read_path, "text": raw.get_string_from_utf8(), "recovered_from_swap": recovered}
+			return {"status": "corrupt_gzip", "path": read_path, "text": "", "is_binary": false, "recovered_from_swap": recovered}
+		return {"status": "ok", "path": read_path, "text": plain.get_string_from_utf8(), "is_binary": false, "recovered_from_swap": recovered}
+	return {"status": "ok", "path": read_path, "text": raw.get_string_from_utf8(), "is_binary": false, "recovered_from_swap": recovered}

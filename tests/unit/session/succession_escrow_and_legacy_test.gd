@@ -858,7 +858,7 @@ func test_estate_settlement_zero_items_overflow_reattune_fee_and_player_successo
 	)
 
 	# 4. settle_continue_heir_estate: zero-item predecessor settles purse cleanly without errors.
-	var s_zero := _make_session(KarmicRules.MODE_CONTINUE, "tan_tu", 8405)
+	var s_zero := _make_session(KarmicRules.MODE_CONTINUE, "tan_tu", 8401)
 	var dead_z: String = s_zero.player.id
 	var heir_z: String = _make_npc(s_zero, "Hậu Duệ Không Vật", 1, 24.0)
 	Ties.set_master(s_zero.gd, s_zero.db, heir_z, dead_z, s_zero.season_index())
@@ -877,7 +877,7 @@ func test_estate_settlement_zero_items_overflow_reattune_fee_and_player_successo
 	s_zero.shutdown()
 
 	# 5. settle_continue_heir_estate: >3 priority heirloom items strictly capped at 3 heirlooms (overflow excluded).
-	var s_ov := _make_session(KarmicRules.MODE_CONTINUE, "tan_tu", 8406)
+	var s_ov := _make_session(KarmicRules.MODE_CONTINUE, "tan_tu", 8401)
 	var dead_o: String = s_ov.player.id
 	var heir_o: String = _make_npc(s_ov, "Hậu Duệ Chọn Quá Mức", 2, 26.0)
 	Ties.set_master(s_ov.gd, s_ov.db, heir_o, dead_o, s_ov.season_index())

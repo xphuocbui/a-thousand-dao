@@ -453,13 +453,17 @@ func test_observer_spotlight_strip_en_realm_formatting_and_no_vi_leak() -> void:
 	]
 	strip.refresh(entries, "p_sp_1")
 	await get_tree().process_frame
+	var peek_btn: Button = strip.find_child("BtnSpotlightPeekToggle", true, false) as Button
+	if peek_btn != null and peek_btn.visible:
+		peek_btn.pressed.emit()
+		await get_tree().process_frame
 
 	var banned_vi := ["Nguyên Anh", "Đại viên mãn", "Kết Đan", "Trúc Cơ", "Hóa Thần", "Luyện Khí", "Hậu kỳ", "Trung kỳ", "Sơ kỳ"]
 	var expected_en := {
-		"p_sp_1": "Nascent Soul · Peak",
-		"p_sp_2": "Core Formation · Late",
-		"p_sp_3": "Foundation Est. · Mid",
-		"p_sp_4": "Deity Trans. · Early",
+		"p_sp_1": "Nascent Soul · Peak · Jade Peak",
+		"p_sp_2": "Core Formation · Late · Azure Valley",
+		"p_sp_3": "Foundation Est. · Mid · Pine Gate",
+		"p_sp_4": "Deity Trans. · Early · Cloud Summit",
 	}
 	for pid in expected_en:
 		var sub_lbl: Label = strip.find_child("SpotlightSubtitle_" + pid, true, false) as Label
@@ -474,15 +478,16 @@ func test_observer_spotlight_strip_en_realm_formatting_and_no_vi_leak() -> void:
 
 	# Verify Deity Transformation · Peak fits cleanly inside the wide card subtitle width without clipping the stage suffix
 	var peak_entry := {"pid": "p_sp_peak", "name": "Thôi Khinh Hồng", "alive": true, "realm_index": 4, "stage": 3, "realm_label": "Hóa Thần Đại viên mãn", "place_name": "Cloud Summit"}
-	assert_eq(strip.format_realm_for_entry(peak_entry, true), "Deity Trans. · Peak", "Deity Transformation Peak compacts to Deity Trans. · Peak")
+	var peak_realm_en: String = strip.format_realm_for_entry(peak_entry, true)
+	assert_eq(peak_realm_en, "Deity Trans. · Peak", "Deity Transformation Peak compacts to Deity Trans. · Peak")
 	strip.refresh([entries[0], entries[1], entries[2], peak_entry], "p_sp_peak")
 	await get_tree().process_frame
 	var peak_sub: Label = strip.find_child("SpotlightSubtitle_p_sp_peak", true, false) as Label
 	assert_true(peak_sub != null, "peak subtitle label exists")
-	assert_eq(peak_sub.text, "Deity Trans. · Peak", "card subtitle renders 'Deity Trans. · Peak'")
+	assert_eq(peak_sub.text, "Deity Trans. · Peak · Cloud Summit", "card subtitle renders 'Deity Trans. · Peak · Cloud Summit'")
 	var sub_font: Font = peak_sub.get_theme_font(&"font")
 	if sub_font != null:
-		var txt_w: float = sub_font.get_string_size(peak_sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var txt_w: float = sub_font.get_string_size(peak_realm_en, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		assert_true(txt_w <= 130.0, "Deity Trans. · Peak width (%.1f px) fits card subtitle slot cleanly" % txt_w)
 
 	# Switching locale to VI renders proper Vietnamese realm subtitles

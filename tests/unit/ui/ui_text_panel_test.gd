@@ -641,18 +641,14 @@ func test_map_screen_place_click_opens_place_details_travel_and_province_links()
 	await get_tree().process_frame
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
-	var base: GameData = TestFixtures.game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate(true)
-	var hud_cfg: Dictionary = base.file("ui_hud").duplicate(true)
+	var gd: GameData = TestFixtures.clone_game_data(["ui_hud", "combat_rankings"], TestFixtures.small_game_data())
+	var hud_cfg: Dictionary = gd.file("ui_hud")
 	var gb: Dictionary = Dictionary(hud_cfg.get("greybox", {})).duplicate(true)
-	for k in ["far_layer", "near_layer", "place_sprites", "near_hi"]:
+	for k in ["far_layer", "near_layer", "place_sprites", "near_hi", "provinces_file", "province_ids_file"]:
 		gb[k] = ""
 	gb["terrain_shader"] = {}
 	gb["alive"] = {}
 	hud_cfg["greybox"] = gb
-	files_copy["ui_hud"] = hud_cfg
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
 
 	var packed: PackedScene = load("res://src/ui/greybox/map_screen.tscn") as PackedScene
 	assert_true(packed != null, "map_screen.tscn loads")

@@ -8,6 +8,7 @@ const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 
 
 static var _gd_cached: GameData
+static var _gd_fe_small_cached: GameData
 
 
 static func _shared_gd() -> GameData:
@@ -35,10 +36,25 @@ static func _session_fresh() -> GameSession:
 	return s
 
 
+static func _session_small() -> GameSession:
+	var s := TestFixtures.cached_small_session(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"})
+	s.pending_event = {}
+	return s
+
+
+static func _gd_fe_small() -> GameData:
+	if _gd_fe_small_cached == null:
+		_gd_fe_small_cached = TestFixtures.mutable_game_data(
+			{"combat_rules": {"fight_engine": {"enabled": true}}},
+			TestFixtures.small_game_data(false)
+		)
+	return _gd_fe_small_cached
+
+
 # --- AC-EV-08: Travel stretch filters on_travel_stretch by biome & mode, zero pulse roll ---------
 
 func test_travel_stretch_filters_by_biome_and_mode_without_pulse_ac_ev_08() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	var eng := _EventEngine.new(s.gd, s.db, s.builds, s.templates, s.validator, s.resolver)
 	var r := eng.raise_hook("on_travel_stretch", s.player, s.sheet(), s.rng, {
 		"year": s.year, "season": s.season, "biome": "desert", "travel_mode": "wilderness", "chance_override": 1.0,
@@ -54,7 +70,7 @@ func test_travel_stretch_filters_by_biome_and_mode_without_pulse_ac_ev_08() -> v
 # --- AC-EV-14: Pending event refuses cultivate naming event title --------------------------------
 
 func test_pending_event_refuses_cultivate_naming_title_ac_ev_14() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	s.pending_event = {
 		"title": "Khách Lạ Ghé Thăm", "text": "Có người gõ cửa.", "npc_id": "", "place_id": s.player.location_id,
 		"source": "test", "choices": [
@@ -71,7 +87,7 @@ func test_pending_event_refuses_cultivate_naming_title_ac_ev_14() -> void:
 # --- AC-EV-26: Formula K commons pool cap (500 from 200 -> pays 200, pool=0, text=200, gap=0) -----
 
 func test_formula_k_commons_pool_pays_available_balance_and_conserves_money_ac_ev_26() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	var m_sect: String = MoneyLedger.market_sect_of(s.db, s.player.location_id)
 	assert_true(m_sect != "", "player starts in a market region")
 	var pool_id: String = "pool:%s" % m_sect
@@ -100,8 +116,7 @@ func test_formula_k_commons_pool_pays_available_balance_and_conserves_money_ac_e
 # --- AC-EV-29 & AC-EV-30: Combat situation/ground_tags pass-through & cultivator Mercy ------------
 
 func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() -> void:
-	var gd_fe: GameData = TestFixtures.mutable_game_data({"combat_rules": {"fight_engine": {"enabled": true}}}, _shared_gd())
-	var s := track_session(TestFixtures.cached_session(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"}, gd_fe))
+	var s := track_session(TestFixtures.cached_session(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"}, _gd_fe_small()))
 	s.pending_event = {}
 	# Make player strong enough to win decisively against a Qi Refining foe
 	s.player.realm_index = 2
@@ -151,7 +166,7 @@ func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() 
 # --- AC-EV-35: Wrathful+Vengeful NPC choice share matches NpcTraits F2 within ±3 pts -------------
 
 func test_npc_traits_f2_choice_share_matches_over_1000_keyed_trials_ac_ev_35() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	var npc_rec := {
 		"id": "p_wrath_35", "name": "Liệt Hỏa", "alive": true, "realm_index": 1, "stage": 0,
 		"location_id": s.player.location_id, "linh_thach": 100.0,
@@ -183,7 +198,7 @@ func test_npc_traits_f2_choice_share_matches_over_1000_keyed_trials_ac_ev_35() -
 # --- AC-EV-37: NPC event schedules player-rooted follow-up ---------------------------------------
 
 func test_npc_event_schedules_player_followup_under_pacing_cap_ac_ev_37() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	var eng := _EventEngine.new(s.gd, s.db, s.builds, s.templates, s.validator, s.resolver)
 	var rival_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "location_id": s.player.location_id})
 	var rival_rec: Dictionary = s.db.get_record("people", rival_id)
@@ -210,7 +225,7 @@ func test_npc_event_schedules_player_followup_under_pacing_cap_ac_ev_37() -> voi
 # --- AC-EV-46: Save/reload preserves pending event, 2 follow-ups, active story & next 20 draws ---
 
 func test_save_reload_preserves_event_state_and_next_20_draws_ac_ev_46() -> void:
-	var s := _session_fresh()
+	var s := _session_small()
 	var eng := _EventEngine.new(s.gd, s.db, s.builds, s.templates, s.validator, s.resolver)
 	s.pending_event = {"title": "Chờ chọn", "text": "Vẫn đang chờ.", "npc_id": "", "place_id": s.player.location_id, "source": "test", "choices": []}
 	var f1: String = _EventStore.add_followup(s.db, {"event_id": "ev_fu_friend_request", "root_id": s.player.id, "scheduled_at": 100, "due_season": 104, "wait_seasons": 4})
@@ -219,7 +234,7 @@ func test_save_reload_preserves_event_state_and_next_20_draws_ac_ev_46() -> void
 	var sinst: String = str(st_r.story.id)
 	eng.advance_story(sinst, "s2_ledger", s.year, s.season)
 
-	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(false)))
 	var draws_orig: Array = []
 	for _i in 20:
 		draws_orig.append(s.rng.randi())

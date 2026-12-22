@@ -14,6 +14,8 @@ signal follow_toggled(pid: String)
 signal inspect_requested(pid: String)
 ## Emitted when the player clicks to locate [param pid] (or a fallen cultivator's last known [param place_id]).
 signal locate_requested(pid: String, place_id: String)
+## Emitted when the player clicks the 1-click Watch/Pin button on a suggested World Spotlight card.
+signal watch_requested(pid: String)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 
@@ -42,22 +44,33 @@ const _VI_REALM_NAMES: Array[String] = [
 ]
 const _EN_STAGE_NAMES: Array[String] = ["Early", "Mid", "Late", "Peak"]
 const _VI_STAGE_NAMES: Array[String] = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"]
+const MAX_COMPACT_PEEK: int = 2
+const CARD_WIDTH_WIDE: float = 252.0
+const CARD_HEIGHT_WIDE: float = 64.0
+const CARD_WIDTH_COMPACT_PEEK: float = 252.0
+const CARD_HEIGHT_COMPACT_PEEK: float = 50.0
+const CARD_WIDTH_COMPACT_GRID: float = 186.0
+const CARD_HEIGHT_COMPACT_GRID: float = 48.0
 const STRIP_BG := Color("#2A1A12", 0.96)
 const CARD_BG := Color("#352117")
 const CARD_FOCUSED_BG := Color("#462C1E")
 const CARD_FALLEN_BG := Color("#241712")
 const BONE_MUTED := Color("#C2B190")
+const GOAL_GOLD := Color("#E6C67A")
 
 var _loc_ref: Loc = null
 var _entries: Array[Dictionary] = []
+var _suggested_entries: Array[Dictionary] = []
 var _followed_pid: String = ""
 var _focused_pid: String = ""
 var _collapsed: bool = false
 var _wide_layout: bool = false
+var _compact_show_all: bool = false
 var _connected_vp: Viewport = null
 
 var _root_vbox: VBoxContainer = null
 var _header_btn: Button = null
+var _peek_more_btn: Button = null
 var _header_count_lbl: Label = null
 var _collapse_mark_lbl: Label = null
 var _cards_grid: GridContainer = null
@@ -159,6 +172,23 @@ func refresh(entries: Array, followed_pid: String = "") -> void:
 	_rebuild_cards()
 
 
+## Supplies up to 4 curated World Spotlight DTOs in [param rows] displayed automatically whenever
+## the player has 0 manually watched cultivators, preserving exact `0/4` manual count semantics.
+func set_suggested_spotlights(rows: Array) -> void:
+	_suggested_entries.clear()
+	for raw in rows:
+		if _suggested_entries.size() >= MAX_SPOTLIGHTS:
+			break
+		if raw is Dictionary:
+			var d: Dictionary = (raw as Dictionary).duplicate(true)
+			var pid: String = str(d.get("pid", d.get("id", ""))).strip_edges()
+			if pid != "":
+				d["pid"] = pid
+				_suggested_entries.append(d)
+	_update_header_labels()
+	_rebuild_cards()
+
+
 ## Cycles selection through spotlight entries (preferring living cultivators; reverse when [param reverse] is true)
 ## and returns the newly focused cultivator `pid`, or `""` when the strip is empty.
 func cycle_next(reverse: bool = false) -> String:
@@ -184,7 +214,10 @@ func cycle_next(reverse: bool = false) -> String:
 	else:
 		var step: int = -1 if reverse else 1
 		_focused_pid = pool[posmod(idx + step, pool.size())]
-	_refresh_card_highlights()
+	if not _wide_layout and not _compact_show_all and not _card_panels.has(_focused_pid):
+		_rebuild_cards()
+	else:
+		_refresh_card_highlights()
 	return _focused_pid
 
 
@@ -455,6 +488,15 @@ func _build_ui() -> void:
 	_header_btn.pressed.connect(_on_toggle_collapsed)
 	hdr_row.add_child(_header_btn)
 
+	_peek_more_btn = Button.new()
+	_peek_more_btn.name = "BtnSpotlightPeekToggle"
+	_peek_more_btn.focus_mode = Control.FOCUS_ALL
+	_peek_more_btn.custom_minimum_size = Vector2(28.0, 24.0)
+	_peek_more_btn.visible = false
+	_style_small_btn(_peek_more_btn, false, 5.0)
+	_peek_more_btn.pressed.connect(_on_toggle_compact_show_all)
+	hdr_row.add_child(_peek_more_btn)
+
 	_header_count_lbl = Label.new()
 	_header_count_lbl.name = "SpotlightCount"
 	_header_count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -493,7 +535,9 @@ func _build_ui() -> void:
 func _sync_compact_bounds() -> void:
 	var wide: bool = _is_wide_viewport()
 	var ms: Vector2 = get_combined_minimum_size()
-	var pref_max_w: float = 454.0 if wide else 248.0
+	var showing_count: int = _entries.size() if not _entries.is_empty() else _suggested_entries.size()
+	var compact_two_col: bool = (not wide) and _compact_show_all and showing_count >= 2
+	var pref_max_w: float = 536.0 if wide else (400.0 if compact_two_col else 274.0)
 	var max_w: float = pref_max_w
 	if is_inside_tree():
 		var vw: float = get_viewport_rect().size.x
@@ -502,7 +546,11 @@ func _sync_compact_bounds() -> void:
 			var z4_left: float = floorf((vw - z4_pref_w) * 0.5)
 			var left_x: float = maxf(12.0, offset_left)
 			max_w = clampf(z4_left - 8.0 - left_x, 220.0, pref_max_w)
-	var min_w: float = (432.0 if _entries.size() >= 2 else 226.0) if wide else 236.0
+	var min_w: float = (
+		(522.0 if showing_count >= 2 else 266.0)
+		if wide
+		else (388.0 if compact_two_col else 264.0)
+	)
 	var target_w: float = clampf(maxf(ms.x, min_w), 220.0, max_w)
 	var target_h: float = maxf(34.0, ms.y)
 	if is_equal_approx(anchor_top, 1.0) and is_equal_approx(anchor_bottom, 1.0):
@@ -513,10 +561,17 @@ func _sync_compact_bounds() -> void:
 		size = Vector2(target_w, target_h)
 
 
+func _on_toggle_compact_show_all() -> void:
+	_compact_show_all = not _compact_show_all
+	_update_header_labels()
+	_rebuild_cards()
+
+
 func _on_toggle_collapsed() -> void:
 	_collapsed = not _collapsed
-	_cards_grid.visible = not _collapsed and not _entries.is_empty()
-	_empty_lbl.visible = not _collapsed and _entries.is_empty()
+	var has_any: bool = (not _entries.is_empty()) or (not _suggested_entries.is_empty())
+	_cards_grid.visible = not _collapsed and has_any
+	_empty_lbl.visible = not _collapsed and not has_any
 	_update_header_labels()
 	_sync_compact_bounds()
 
@@ -552,6 +607,32 @@ func _update_header_labels() -> void:
 		{},
 		"Watch cultivators to pin up to 4 spotlights here."
 	)
+	_sync_peek_toggle_button()
+
+
+func _sync_peek_toggle_button() -> void:
+	if _peek_more_btn == null:
+		return
+	var total_n: int = _entries.size() if not _entries.is_empty() else _suggested_entries.size()
+	var show_toggle: bool = (not _wide_layout) and (not _collapsed) and (total_n > MAX_COMPACT_PEEK)
+	_peek_more_btn.visible = show_toggle
+	if not show_toggle:
+		return
+	var hidden_n: int = maxi(1, total_n - MAX_COMPACT_PEEK)
+	if _compact_show_all:
+		_peek_more_btn.text = "%d" % MAX_COMPACT_PEEK
+		var less_tip: String = _t(
+			"ui.observer.spotlight_less_tip", {}, "Show compact 2-card spotlight peek"
+		)
+		_peek_more_btn.accessibility_name = less_tip
+		TooltipLayer.set_tip(_peek_more_btn, less_tip)
+	else:
+		_peek_more_btn.text = "+%d" % hidden_n
+		var more_tip: String = _t(
+			"ui.observer.spotlight_more_tip", {"n": hidden_n}, "Show {n} more spotlights"
+		)
+		_peek_more_btn.accessibility_name = more_tip
+		TooltipLayer.set_tip(_peek_more_btn, more_tip)
 
 
 func _card_style(is_focused: bool, is_followed: bool, alive: bool) -> StyleBoxFlat:
@@ -576,44 +657,99 @@ func _refresh_card_highlights() -> void:
 			)
 
 
+static func _extract_drama_or_goal(entry: Dictionary) -> String:
+	for gk in [
+		"drama_status",
+		"active_drama",
+		"arc_title",
+		"arc_status",
+		"goal_label",
+		"goal",
+		"transit_label",
+		"activity",
+		"status",
+		"reason",
+	]:
+		var cand: String = str(entry.get(gk, "")).strip_edges()
+		if cand != "":
+			return cand
+	return ""
+
+
+func _visible_entries_for_layout(display_entries: Array[Dictionary]) -> Array[Dictionary]:
+	if _wide_layout or _compact_show_all or display_entries.size() <= MAX_COMPACT_PEEK:
+		return display_entries
+	var picked: Array[Dictionary] = display_entries.slice(0, MAX_COMPACT_PEEK)
+	if _focused_pid != "":
+		var focus_in_picked: bool = false
+		for pe in picked:
+			if str(pe.get("pid", "")) == _focused_pid:
+				focus_in_picked = true
+				break
+		if not focus_in_picked:
+			for i in range(MAX_COMPACT_PEEK, display_entries.size()):
+				if str(display_entries[i].get("pid", "")) == _focused_pid:
+					picked[MAX_COMPACT_PEEK - 1] = display_entries[i]
+					break
+	return picked
+
+
 func _rebuild_cards() -> void:
 	_W.clear(_cards_grid)
 	_card_panels.clear()
 	_wide_layout = _is_wide_viewport()
-	_cards_grid.columns = (2 if _entries.size() >= 2 else 1) if _wide_layout else 1
+	var showing_suggested: bool = _entries.is_empty() and not _suggested_entries.is_empty()
+	var all_entries: Array[Dictionary] = _suggested_entries if showing_suggested else _entries
+	var display_entries: Array[Dictionary] = _visible_entries_for_layout(all_entries)
+	var compact_two_col: bool = (not _wide_layout) and _compact_show_all and display_entries.size() >= 2
+	_cards_grid.columns = (2 if display_entries.size() >= 2 else 1) if (_wide_layout or compact_two_col) else 1
 	_cards_grid.add_theme_constant_override(&"h_separation", 5 if _wide_layout else 4)
 	_cards_grid.add_theme_constant_override(&"v_separation", 4 if _wide_layout else 3)
-	_cards_grid.visible = (not _collapsed) and (not _entries.is_empty())
-	_empty_lbl.visible = (not _collapsed) and _entries.is_empty()
+	_cards_grid.visible = (not _collapsed) and (not display_entries.is_empty())
+	_empty_lbl.visible = (not _collapsed) and display_entries.is_empty()
+	_sync_peek_toggle_button()
 
-	var card_min_sz: Vector2 = Vector2(208.0, 42.0) if _wide_layout else Vector2(226.0, 34.0)
-	var med_px: float = 30.0 if _wide_layout else 24.0
-	var btn_px: float = 26.0 if _wide_layout else 24.0
+	var card_min_sz: Vector2 = (
+		Vector2(CARD_WIDTH_WIDE, CARD_HEIGHT_WIDE)
+		if _wide_layout
+		else (
+			Vector2(CARD_WIDTH_COMPACT_GRID, CARD_HEIGHT_COMPACT_GRID)
+			if compact_two_col
+			else Vector2(CARD_WIDTH_COMPACT_PEEK, CARD_HEIGHT_COMPACT_PEEK)
+		)
+	)
+	var med_px: float = 44.0 if _wide_layout else (32.0 if compact_two_col else 36.0)
+	var btn_px: float = 26.0 if _wide_layout else 22.0
 
-	for e in _entries:
+	for e in display_entries:
 		var pid: String = str(e.get("pid", ""))
 		var nm: String = str(e.get("name", pid))
 		var alive: bool = bool(e.get("alive", true))
 		var is_followed: bool = (pid == _followed_pid)
-		var is_focused: bool = (pid == _focused_pid)
+		var is_focused: bool = (not showing_suggested) and (pid == _focused_pid)
 		var realm_idx: int = UiSymbols.realm_index_of(e, -1)
 		var realm_txt: String = format_realm_for_entry(e, true)
 		var realm_full: String = format_realm_for_entry(e, false)
+		var sect_name: String = str(e.get("sect_name", e.get("sect", ""))).strip_edges()
 		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
 		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
-		var activity: String = str(e.get("transit_label", e.get("activity", e.get("status", "")))).strip_edges()
+		var drama_or_goal: String = _extract_drama_or_goal(e)
+		if drama_or_goal == "" and alive and sect_name != "" and place_name != "":
+			if TextNorm.fold(place_name) != TextNorm.fold(sect_name):
+				drama_or_goal = _t("ui.arcs.place_fmt", {"place": place_name}, "At {place}")
 
 		var card := PanelContainer.new()
-		card.name = "SpotlightCard_" + pid
+		card.name = ("SuggestedSpotlightCard_" if showing_suggested else "SpotlightCard_") + pid
 		card.custom_minimum_size = card_min_sz
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override(&"panel", _card_style(is_focused, is_followed, alive))
 		_cards_grid.add_child(card)
-		_card_panels[pid] = card
+		if not showing_suggested:
+			_card_panels[pid] = card
 
-		var hbox := _W.hbox(card, 4, "MedallionRow")
+		var hbox := _W.hbox(card, 6, "MedallionRow")
 
-		# Portrait medallion (robustly resolved via PortraitPicker with clean non-magenta fallback)
+		# 44x44 realm-framed portrait medallion
 		var p_tex: Texture2D = _resolve_portrait_texture(e)
 		var med: Control = Illustrated.medallion(p_tex, med_px, not alive, _loc(), realm_idx)
 		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,10 +757,16 @@ func _rebuild_cards() -> void:
 
 		var mid := VBoxContainer.new()
 		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mid.add_theme_constant_override(&"separation", 0 if not _wide_layout else 1)
+		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mid.add_theme_constant_override(&"separation", 1)
 		hbox.add_child(mid)
 
-		# Clickable name/select button
+		# Row 1: Clickable name + optional "Auto" pill on suggested spotlights
+		var name_row := HBoxContainer.new()
+		name_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_row.add_theme_constant_override(&"separation", 4)
+		mid.add_child(name_row)
+
 		var name_btn := Button.new()
 		name_btn.name = "BtnSelect_" + pid
 		name_btn.text = nm
@@ -633,17 +775,18 @@ func _rebuild_cards() -> void:
 		name_btn.clip_text = true
 		name_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_btn.focus_mode = Control.FOCUS_ALL
-		name_btn.custom_minimum_size = Vector2(96.0 if not _wide_layout else 108.0, 17.0)
+		name_btn.custom_minimum_size = Vector2(72.0, 18.0)
 		name_btn.flat = true
-		name_btn.add_theme_font_size_override(&"font_size", 11 if not _wide_layout else 12)
+		name_btn.add_theme_font_size_override(&"font_size", 12)
 		name_btn.add_theme_color_override(&"font_color", Illustrated.BONE if alive else BONE_MUTED)
 		name_btn.add_theme_color_override(&"font_hover_color", Color("#FFF6DA"))
 		name_btn.add_theme_color_override(&"font_focus_color", Color("#FFF6DA"))
 		name_btn.add_theme_stylebox_override(&"focus", _focus_ring())
 		name_btn.pressed.connect(
 			func() -> void:
-				_focused_pid = pid
-				_refresh_card_highlights()
+				if not showing_suggested:
+					_focused_pid = pid
+					_refresh_card_highlights()
 				inspect_requested.emit(pid)
 		)
 		TooltipLayer.set_tip(
@@ -652,11 +795,27 @@ func _rebuild_cards() -> void:
 				"id": "spotlight_select_" + pid,
 				"title": nm,
 				"fact": realm_full if realm_full != "" else (_t("ui.observer.fallen", {}, "Fallen") if not alive else ""),
-				"summary": activity if activity != "" else place_name,
+				"summary": drama_or_goal if drama_or_goal != "" else place_name,
 			}
 		)
-		mid.add_child(name_btn)
+		name_row.add_child(name_btn)
 
+		if showing_suggested:
+			var auto_pill := PanelContainer.new()
+			auto_pill.name = "AutoTag_" + pid
+			auto_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			auto_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			auto_pill.add_theme_stylebox_override(
+				&"panel", _W.sb(Color("#3F2919"), Illustrated.BRASS_DIM, 1, 3, 4.0, 1.0)
+			)
+			var auto_lbl := Label.new()
+			auto_lbl.text = _t("ui.observer_pulse.spotlight_auto", {}, "Auto")
+			auto_lbl.add_theme_font_size_override(&"font_size", 9)
+			auto_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+			auto_pill.add_child(auto_lbl)
+			name_row.add_child(auto_pill)
+
+		# Row 2: Realm + Sect / Location
 		var sub_row := HBoxContainer.new()
 		sub_row.add_theme_constant_override(&"separation", 3)
 		mid.add_child(sub_row)
@@ -679,10 +838,17 @@ func _rebuild_cards() -> void:
 		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 		sub_lbl.add_theme_font_size_override(&"font_size", 10)
-		var sub_tip_summary: String = activity if activity != "" else place_name
+		var sub_tip_summary: String = drama_or_goal if drama_or_goal != "" else place_name
 		if alive:
-			sub_lbl.text = activity if activity != "" else (realm_txt if realm_txt != "" else place_name)
-			sub_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+			var loc_parts: PackedStringArray = PackedStringArray()
+			if realm_txt != "":
+				loc_parts.append(realm_txt)
+			if sect_name != "":
+				loc_parts.append(sect_name)
+			elif place_name != "":
+				loc_parts.append(place_name)
+			sub_lbl.text = " · ".join(loc_parts)
+			sub_lbl.add_theme_color_override(&"font_color", BONE_MUTED)
 			TooltipLayer.set_tip(
 				sub_lbl,
 				{
@@ -707,11 +873,42 @@ func _rebuild_cards() -> void:
 			)
 		sub_row.add_child(sub_lbl)
 
+		# Row 3: 1-line live Goal / Active Drama micro-line (always on 1080p & 720p peek when non-empty)
+		if alive and drama_or_goal != "" and not compact_two_col:
+			var goal_lbl := Label.new()
+			goal_lbl.name = "SpotlightGoal_" + pid
+			goal_lbl.text = drama_or_goal
+			goal_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			goal_lbl.clip_text = true
+			goal_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			goal_lbl.add_theme_font_size_override(&"font_size", 10)
+			goal_lbl.add_theme_color_override(&"font_color", GOAL_GOLD)
+			mid.add_child(goal_lbl)
+
 		# Compact action buttons column
-		var act_box := HBoxContainer.new()
+		var act_box: BoxContainer = VBoxContainer.new() if showing_suggested else HBoxContainer.new()
 		act_box.add_theme_constant_override(&"separation", 2)
 		act_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hbox.add_child(act_box)
+
+		if showing_suggested:
+			var pin_btn := Button.new()
+			pin_btn.name = "BtnPinSuggested_" + pid
+			pin_btn.text = ""
+			pin_btn.focus_mode = Control.FOCUS_ALL
+			pin_btn.custom_minimum_size = Vector2(btn_px, btn_px)
+			pin_btn.icon = _resolve_icon("badge_watch_star")
+			pin_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_style_small_btn(pin_btn, true, 3.0)
+			pin_btn.accessibility_name = _t(
+				"ui.observer_pulse.spotlight_pin_tip", {"name": nm}, "Pin {name} to Watchlist"
+			)
+			TooltipLayer.set_tip(
+				pin_btn,
+				_t("ui.observer_pulse.spotlight_pin_tip", {"name": nm}, "Pin {name} to Watchlist")
+			)
+			pin_btn.pressed.connect(func() -> void: watch_requested.emit(pid))
+			act_box.add_child(pin_btn)
 
 		if alive:
 			var follow_btn := Button.new()
@@ -735,7 +932,8 @@ func _rebuild_cards() -> void:
 			)
 			follow_btn.pressed.connect(
 				func() -> void:
-					_focused_pid = pid
+					if not showing_suggested:
+						_focused_pid = pid
 					follow_toggled.emit(pid)
 			)
 			act_box.add_child(follow_btn)

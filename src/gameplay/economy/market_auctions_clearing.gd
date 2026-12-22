@@ -162,24 +162,16 @@ static func tick_world_season(
 	var pool_ctx: Dictionary = {}
 
 	# 1. Pre-fire sweep: cancel fallen-sect auctions & dead NPC consignor lots.
+	var active_aucs: Array = []
 	for auc in _Pool.active_auctions(db):
 		if _Pool.is_venue_closed(db, str(auc.get("place_id", ""))):
 			cancel_auction(db, str(auc.id), null, "sect_fallen")
-			news.append(
-				_Pool.log_auction_news(
-					db,
-					year,
-					season,
-					"auction_cancelled",
-					auc,
-					(
-						"The scheduled Auction at %s was cancelled after its holding sect fell."
-						% str(auc.get("place_name", auc.get("place_id", "")))
-					)
-				)
-			)
+			news.append(_Pool.log_auction_news(db, year, season, "auction_cancelled", auc,
+				"The scheduled Auction at %s was cancelled after its holding sect fell." % str(auc.get("place_name", auc.get("place_id", "")))))
 		else:
 			_Pool.sweep_dead_npc_lots(db, auc)
+			active_aucs.append(auc)
+	pool_ctx["_dead_lots_swept"] = true
 
 	# 2. Identify staggered auctions announcing `announce_lead` (4) seasons ahead AND auctions opening at `s_abs`.
 	var target_fire: int = s_abs + announce_lead
@@ -203,7 +195,7 @@ static func tick_world_season(
 			venues.append(p)
 
 	var to_open: Array = []
-	for auc in _Pool.active_auctions(db):
+	for auc in active_aucs:
 		if str(auc.get("status", "")) == "announced" and int(auc.get("fire_season", -1)) == s_abs:
 			to_open.append(auc)
 	to_open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
@@ -244,7 +236,6 @@ static func tick_world_season(
 
 	# 3. Transition scheduled `"announced"` auctions with `fire_season == s_abs` to `"open"`.
 	for auc in to_open:
-		_Pool.sweep_dead_npc_lots(db, auc)
 		auc["status"] = "open"
 		if player_id == "" and money != null and not _Pool.auction_has_player_lot(auc, player_id):
 			var res_a: Dictionary = resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds, pool_ctx)
@@ -994,7 +985,8 @@ static func resolve_auction_npc_only(
 	builds: BuildGenerator = null,
 	pool_ctx: Variant = null
 ) -> Dictionary:
-	_Pool.sweep_dead_npc_lots(db, auc)
+	if not (pool_ctx is Dictionary and bool((pool_ctx as Dictionary).get("_dead_lots_swept", false))):
+		_Pool.sweep_dead_npc_lots(db, auc)
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary if auc.get("live_state", null) is Dictionary else {}
 	var sect_budgets_rem: Dictionary = (
 		ls["sect_budgets_rem"] as Dictionary
@@ -1070,12 +1062,17 @@ static func resolve_auction_npc_only(
 					budget_idx = _Pool.build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
 				if budget_idx is Dictionary:
 					var bidx_d: Dictionary = budget_idx as Dictionary
+					var ec_v: Variant = auc.get("eval_cache", null)
+					if ec_v is Dictionary and not (ec_v as Dictionary).is_empty():
+						bidx_d["_eval_by_item"] = _Bidding.index_eval_cache_by_item(ec_v as Dictionary)
 					_Pool.ensure_place_cache(db)
 					var a_place_id: String = str(auc.get("place_id", ""))
 					bidx_d["_place_id"] = a_place_id
 					bidx_d["_allowed_regs"] = _Pool._allowed_regs_map(
 						db, a_place_id, str(auc.get("region_id", "")), str(auc.get("market_sect_id", ""))
 					)
+					if bool(auc.get("is_great_seat", false)) and pool_ctx is Dictionary:
+						bidx_d["_gs_visitors"] = _Bidding._gs_visitors_shared(db, auc, pool_ctx)
 			var finalists: Array = _Bidding.select_lot_finalists(
 				gd,
 				db,

@@ -188,6 +188,7 @@ const GP_BUILDING_ICON := {
 	"hai_de": "building:landing",
 	"thien_the": "building:formation_hall",
 }
+const PAGE_SIZE: int = 40
 const ROMAN_STAGES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 static var _map_symbol_cache: Dictionary = {}
@@ -233,6 +234,10 @@ var _chip_buttons: Dictionary = {}  # filter_key -> Button
 var _list_well := PanelContainer.new()
 var _scroll := ScrollContainer.new()
 var _list_box := VBoxContainer.new()
+var _pager_row := HBoxContainer.new()
+var _pager_prev := Button.new()
+var _pager_lbl := Label.new()
+var _pager_next := Button.new()
 var _route_box := PanelContainer.new()
 var _route := Label.new()
 var _posture_row := HBoxContainer.new()
@@ -250,10 +255,13 @@ var _open_market := Button.new()
 
 var _rows: Array = []  # [{id, name, region, kind, danger, match, holder, ...}]
 var _by_id: Dictionary = {}  # place_id -> row Dictionary
-var _shown: Array = []  # visible place_ids in display order (no empty region placeholders)
+var _matched_ids: Array = []  # all matched place_ids in sorted order across all pages
+var _shown: Array = []  # visible place_ids on the active page in display order (no empty region placeholders)
 var _row_nodes: Dictionary = {}  # place_id -> {card: PanelContainer, sub: Label, hovered: bool}
 var _active_filter: String = "all"
 var _sort_mode: String = "default"
+var _page: int = 0
+var _total_pages: int = 1
 var _selected_id: String = ""
 var _opener: Control = null
 var _here_name: String = ""
@@ -411,7 +419,11 @@ func _init() -> void:
 	_search.clear_button_enabled = true
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search.custom_minimum_size = Vector2(148, 28)
-	_search.text_changed.connect(func(_t: String): _fill(true))
+	_search.text_changed.connect(
+		func(_t: String):
+			_page = 0
+			_fill(true)
+	)
 	search_row.add_child(_search)
 	_sort_lbl.name = "SortLabel"
 	_sort_lbl.text = _t("ui.sort.label")
@@ -473,6 +485,28 @@ func _init() -> void:
 	_list_box.add_theme_constant_override("separation", 4)
 	_scroll.add_child(_list_box)
 	_UI.add_scroll_fade(_scroll, WELL_BG)
+	_pager_row.name = "PlacesPagerRow"
+	_pager_row.add_theme_constant_override(&"separation", 6)
+	_pager_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pager_row.visible = false
+	_pager_prev.name = "PlacesPagerPrev"
+	_pager_prev.text = _t_or("ui.common.prev", "Prev", "Trước")
+	_pager_prev.custom_minimum_size = Vector2(64, 26)
+	_pager_prev.pressed.connect(func(): set_page(_page - 1))
+	_pager_row.add_child(_pager_prev)
+	_pager_lbl.name = "PlacesPagerLabel"
+	_pager_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pager_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pager_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.apply_surface_ink(_pager_lbl, &"paper", false)
+	_pager_lbl.add_theme_font_size_override(&"font_size", 12)
+	_pager_row.add_child(_pager_lbl)
+	_pager_next.name = "PlacesPagerNext"
+	_pager_next.text = _t_or("ui.common.next", "Next", "Tiếp")
+	_pager_next.custom_minimum_size = Vector2(64, 26)
+	_pager_next.pressed.connect(func(): set_page(_page + 1))
+	_pager_row.add_child(_pager_next)
+	_outer.add_child(_pager_row)
 	_route_box.name = "RouteCard"
 	_UI.ctl(
 		_route_box,
@@ -707,9 +741,13 @@ func open_panel(
 	_by_id.clear()
 	for r in _rows:
 		r["seasons"] = float(r.get("seasons", -1.0))
+		r["_name_fold"] = _fold_text(str(r.get("name", "")))
+		r["_reg_fold"] = _fold_text(str(r.get("region", "")))
 		_by_id[str(r.id)] = r
 	_active_filter = "all"
 	_sort_mode = "default"
+	_page = 0
+	_total_pages = 1
 	_distance_resort_queued = false
 	_selected_id = ""
 	_search.text = ""
@@ -1407,6 +1445,8 @@ func _rebuild_set_rumor_ui() -> void:
 func refresh_locale() -> void:
 	_title.text = _t("ui.outliner.places")
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
+	_pager_prev.text = _t_or("ui.common.prev", "Prev", "Trước")
+	_pager_next.text = _t_or("ui.common.next", "Next", "Tiếp")
 	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
 	_search.accessibility_name = _t("ui.places.search_places")
 	_sort_lbl.text = _t("ui.sort.label")
@@ -1470,7 +1510,7 @@ func set_seasons(place_id: String, seasons: float) -> void:
 			if line2_ctl != null:
 				line2_ctl.visible = bool(entry.get("has_line2_badges", false)) or sub_bb != ""
 		var card: Control = entry.card
-		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
+		_UI.ctl(card, {"a11y": _row_accessibility_name(r), "tip": _row_tooltip(r)})
 	if _selected_id == place_id:
 		_update_route_card(r)
 	if _sort_mode == "distance" and not _distance_resort_queued:
@@ -1496,9 +1536,10 @@ func pending_ids() -> Array:
 	return _rows.filter(func(r): return not bool(r.get("seasons_known", false))).map(func(r): return r.id)
 
 
-## Selects the row of [param place_id] (keyboard, tests, the demo) and emits [signal place_selected].
+## Selects the row of [param place_id] (keyboard, tests, the demo), navigating to its page if matched,
+## and emits [signal place_selected].
 func select_place(place_id: String) -> void:
-	if not _shown.has(place_id):
+	if not _ensure_page_for(place_id):
 		return
 	_scroll_reset_token += 1
 	_apply_selection(place_id, true)
@@ -1521,7 +1562,27 @@ func set_filter(filter_key: String) -> void:
 	if not _chip_buttons.has(filter_key):
 		return
 	_active_filter = filter_key
+	_page = 0
 	_sync_filter_chips()
+	_fill(true)
+
+
+## Returns the current 0-based page index for the places list.
+func active_page() -> int:
+	return _page
+
+
+## Returns the total page count for the current filtered places list.
+func total_pages() -> int:
+	return _total_pages
+
+
+## Navigates to 0-based page [param next_page] and rebuilds visible rows.
+func set_page(next_page: int) -> void:
+	var clamped: int = clampi(next_page, 0, maxi(0, _total_pages - 1))
+	if clamped == _page:
+		return
+	_page = clamped
 	_fill(true)
 
 
@@ -1540,6 +1601,7 @@ func set_sort_mode(mode: String) -> void:
 	if _sort_mode == normalized:
 		return
 	_sort_mode = normalized
+	_page = 0
 	_sync_sort_option()
 	if not _rows.is_empty():
 		_fill(true)
@@ -1550,14 +1612,31 @@ func visible_place_ids() -> Array:
 	return _shown.duplicate()
 
 
-## Returns the row card control for [param place_id], or null when not currently displayed.
+func _ensure_page_for(place_id: String) -> bool:
+	if _row_nodes.has(place_id):
+		return true
+	var idx: int = _matched_ids.find(place_id)
+	if idx < 0:
+		return false
+	var target_page: int = idx / PAGE_SIZE
+	if target_page != _page:
+		_page = target_page
+		_fill(true)
+	return _row_nodes.has(place_id)
+
+
+## Returns the row card control for [param place_id] (navigating to its page if matched on another page),
+## or null when filtered out or unknown.
 func row_of(place_id: String) -> Control:
-	return _row_nodes[place_id].card if _row_nodes.has(place_id) else null
+	if not _ensure_page_for(place_id):
+		return null
+	return _row_nodes[place_id].card
 
 
-## Returns the Great Project jump Button inside [param place_id]'s row, or null when that place has no Great Project.
+## Returns the Great Project jump Button inside [param place_id]'s row (navigating to its page if matched),
+## or null when that place is filtered out or has no Great Project.
 func gp_jump_button(place_id: String) -> Button:
-	if not _row_nodes.has(place_id):
+	if not _ensure_page_for(place_id):
 		return null
 	return (_row_nodes[place_id] as Dictionary).get("gp_btn", null) as Button
 
@@ -1608,6 +1687,8 @@ func _apply_compact() -> void:
 	_UI.style_sort_option(_sort_option, c, 12 if c else 13)
 	_style_filter_chips()
 	_style_footer_buttons()
+	_style_compact_wood_btn(_pager_prev, c)
+	_style_compact_wood_btn(_pager_next, c)
 	for ch in _actions.get_children():
 		if ch is Button:
 			var b := ch as Button
@@ -1645,6 +1726,7 @@ static func _place_dev_score(r: Dictionary) -> float:
 
 func _on_filter_chip(key: String) -> void:
 	_active_filter = key
+	_page = 0
 	_sync_filter_chips()
 	_fill(true)
 
@@ -1743,30 +1825,27 @@ static func _style_compact_commit_btn(b: Button, is_compact: bool) -> void:
 func _fill(reset_scroll: bool = false) -> void:
 	var q: String = _fold_text(_search.text.strip_edges())
 	_clear_children(_list_box)
+	_matched_ids = []
 	_shown = []
 	_row_nodes.clear()
 	var has_here_region: bool = false
 	var here_region: String = ""
-	var reg_fold_cache: Dictionary = {}
-	var name_fold_cache: Dictionary = {}
 	for r in _rows:
-		var reg: String = str(r.get("region", ""))
-		if not reg_fold_cache.has(reg):
-			reg_fold_cache[reg] = _fold_text(reg)
-		var nm: String = str(r.get("name", ""))
-		if not name_fold_cache.has(nm):
-			name_fold_cache[nm] = _fold_text(nm)
+		if not r.has("_reg_fold"):
+			r["_reg_fold"] = _fold_text(str(r.get("region", "")))
+		if not r.has("_name_fold"):
+			r["_name_fold"] = _fold_text(str(r.get("name", "")))
 		if not has_here_region and bool(r.get("here", false)):
 			has_here_region = true
-			here_region = reg
+			here_region = str(r.get("region", ""))
 	var sorted: Array = _rows.duplicate()
 	var mode: String = _sort_mode
 	sorted.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
 			var na: String = str(a.get("name", ""))
 			var nb: String = str(b.get("name", ""))
-			var nfa: String = str(name_fold_cache.get(na, ""))
-			var nfb: String = str(name_fold_cache.get(nb, ""))
+			var nfa: String = str(a.get("_name_fold", ""))
+			var nfb: String = str(b.get("_name_fold", ""))
 			match mode:
 				"distance":
 					var ah_d: bool = bool(a.get("here", false))
@@ -1815,8 +1894,8 @@ func _fill(reset_scroll: bool = false) -> void:
 								return a_cur
 						if (ra == "") != (rb == ""):
 							return rb == ""
-						var rfa: String = str(reg_fold_cache.get(ra, ""))
-						var rfb: String = str(reg_fold_cache.get(rb, ""))
+						var rfa: String = str(a.get("_reg_fold", ""))
+						var rfb: String = str(b.get("_reg_fold", ""))
 						if rfa != rfb:
 							return rfa < rfb
 						return ra < rb
@@ -1837,6 +1916,7 @@ func _fill(reset_scroll: bool = false) -> void:
 		if q != "" and not _matches_search(r, q):
 			continue
 		matched.append(r)
+		_matched_ids.append(str(r.id))
 	if _rows.is_empty():
 		_count.text = ""
 	elif matched.size() == _rows.size():
@@ -1845,6 +1925,9 @@ func _fill(reset_scroll: bool = false) -> void:
 		_count.text = _t("ui.places.label", {"p0": matched.size(), "p1": _rows.size()})
 	_count_pill.visible = _count.text != ""
 	if matched.is_empty():
+		_total_pages = 1
+		_page = 0
+		_pager_row.visible = false
 		var empty_lbl: Label = _UI.wlbl(
 			_list_box,
 			_t("ui.places.no_places_match_this_filter"),
@@ -1867,6 +1950,28 @@ func _fill(reset_scroll: bool = false) -> void:
 			_reset_scroll_top()
 		_UI.sync_scroll_fade(_scroll)
 		return
+	var matched_n: int = matched.size()
+	_total_pages = maxi(1, int(ceili(float(matched_n) / float(PAGE_SIZE))))
+	_page = clampi(_page, 0, _total_pages - 1)
+	var page_start: int = _page * PAGE_SIZE
+	var page_end: int = mini(matched_n, page_start + PAGE_SIZE)
+	var page_rows: Array = matched.slice(page_start, page_end) if matched_n > PAGE_SIZE else matched
+	_pager_row.visible = matched_n > PAGE_SIZE
+	if _pager_row.visible:
+		_pager_prev.disabled = _page <= 0
+		_pager_next.disabled = _page >= _total_pages - 1
+		_pager_lbl.text = _t_or(
+			"ui.common.pager_showing",
+			"Page {page} / {pages} — showing {start}–{end} of {total}",
+			"Trang {page} / {pages} — hiển thị {start}–{end} / {total}",
+			{
+				"page": _page + 1,
+				"pages": _total_pages,
+				"start": page_start + 1,
+				"end": page_end,
+				"total": matched_n,
+			}
+		)
 	var group_by_region: bool = _sort_mode == "default"
 	var region_counts: Dictionary = {}
 	if group_by_region:
@@ -1876,7 +1981,7 @@ func _fill(reset_scroll: bool = false) -> void:
 	var current_region: String = "~"
 	var region_idx: int = 0
 	var here_visible_id: String = ""
-	for r in matched:
+	for r in page_rows:
 		if group_by_region:
 			var reg: String = str(r.get("region", ""))
 			if reg != current_region:
@@ -3054,9 +3159,11 @@ func _matches_filter(r: Dictionary, key: String) -> bool:
 
 
 func _matches_search(r: Dictionary, q_folded: String) -> bool:
+	var n_fold: String = str(r["_name_fold"]) if r.has("_name_fold") else _fold_text(str(r.get("name", "")))
+	var r_fold: String = str(r["_reg_fold"]) if r.has("_reg_fold") else _fold_text(str(r.get("region", "")))
 	if (
-		_fold_text(str(r.get("name", ""))).contains(q_folded)
-		or _fold_text(str(r.get("region", ""))).contains(q_folded)
+		n_fold.contains(q_folded)
+		or r_fold.contains(q_folded)
 		or _fold_text(str(r.get("holder", ""))).contains(q_folded)
 		or _fold_text(_human_kind(str(r.get("kind", "")))).contains(q_folded)
 	):

@@ -11,6 +11,7 @@ void initialize_world_core_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+	wc_bridge::init_godot_key_cache();
 	GDREGISTER_CLASS(NativeWorldGeo);
 	GDREGISTER_CLASS(WorldSimCore);
 	GDREGISTER_CLASS(NativeDaoDoTree);
@@ -20,6 +21,7 @@ void uninitialize_world_core_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+	wc_bridge::clear_godot_key_cache();
 }
 
 extern "C" {
