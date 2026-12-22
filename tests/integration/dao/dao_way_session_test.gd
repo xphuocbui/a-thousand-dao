@@ -8,32 +8,14 @@ extends DaoTestSuite
 ## `"The Way: <way> — <node>"`, `10 pp` q-extras ceiling, acyclic `than_thuc_pct`), and
 ## `Advisor` `#39` hooks (`AC-DAO-04..09, 13, 14, 15, 17, 18, 19, 23, 24`).
 
-static var _gd_light: GameData
-
-
 static func _light_gd() -> GameData:
-	if _gd_light == null:
-		var base: GameData = TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 12
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
-		_gd_light = gd
-	return _gd_light
+	return TestFixtures.small_game_data()
 
 
 func _session() -> GameSession:
-	var gd: GameData = _light_gd()
-	var s: GameSession = TestFixtures.cached_session(
+	var s: GameSession = TestFixtures.cached_small_session(
 		3902,
-		{"mode": "roll", "name": "DaoWay Tester", "gender": "male", "origin": "tan_tu"},
-		gd
+		{"mode": "roll", "name": "DaoWay Tester", "gender": "male", "origin": "tan_tu"}
 	)
 	assert_true(s != null and s.player != null, "cached session load succeeds")
 	s.pending_event = {}

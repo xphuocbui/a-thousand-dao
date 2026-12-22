@@ -47,13 +47,10 @@ static func _json_norm_eq(a: Variant, b: Variant) -> bool:
 
 
 func _make_5k_gd() -> GameData:
-	var base := GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
+	var gd: GameData = TestFixtures.mutable_game_data({
+		"combat_rankings": {"enabled": false},
+		"world_generation": {"people": {"world_cultivators": 5000, "world_cultivators_min": 5000}},
+	})
 	gd.freeze()
 	return gd
 

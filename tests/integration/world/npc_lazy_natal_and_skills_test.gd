@@ -332,8 +332,8 @@ func test_ac1_lazy_natal_edge_cases_prodigy_breakthrough_zero_jewellery_clamp_bo
 
 func test_ac1_succeed_heir_materialization_and_save_v3_roundtrip() -> void:
 	# Active heir at season 4880 (base=440, anchor=4860, Cap #3 -> 480) + Paused heir at season 4850 (base=440)
-	var gd := game_data()
-	var s := TestFixtures.cached_session(101, {"mode": "roll", "name": "Tiên Tổ", "gender": "male", "origin": "tan_tu"})
+	var gd := TestFixtures.small_game_data(false)
+	var s := TestFixtures.cached_small_session(101, {"mode": "roll", "name": "Tiên Tổ", "gender": "male", "origin": "tan_tu"})
 	# Set session clock to season_index == 4880 (year 1220, season 0)
 	s.year = 1220
 	s.season = 0
@@ -370,7 +370,7 @@ func test_ac1_succeed_heir_materialization_and_save_v3_roundtrip() -> void:
 	s.db.put("people", srec)
 
 	# Verify SAVE_VERSION = 3 round-trip through JSON serialization
-	var saved: Dictionary = s.to_dict()
+	var saved: Dictionary = s.to_dict(false)
 	assert_eq(int(saved.get("version", -1)), GameSession.SAVE_VERSION, "SAVE_VERSION remains 3 (additive fields only)")
 	var json_round: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	var llm_l := LlmService.new(gd)

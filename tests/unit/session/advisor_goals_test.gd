@@ -3,7 +3,7 @@ extends DaoTestSuite
 
 
 func _session(origin: String = "gia_toc") -> GameSession:
-	var s := TestFixtures.cached_session(4242, {"mode": "roll", "name": "Cố Vấn", "gender": "male", "origin": origin})
+	var s := TestFixtures.cached_small_session(4242, {"mode": "roll", "name": "Cố Vấn", "gender": "male", "origin": origin})
 	s.pending_event = {}
 	return s
 

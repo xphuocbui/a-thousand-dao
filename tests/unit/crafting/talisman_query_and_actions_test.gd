@@ -12,38 +12,20 @@ extends DaoTestSuite
 
 const _TalismanScreen := preload("res://src/ui/windows/talisman_screen.gd")
 
-static var _small_gd: GameData = null
 var _pat_id: String = ""
 var _pb_id: String = ""
 
 
 static func _gd_fast() -> GameData:
-	if _small_gd != null:
-		return _small_gd
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd = gd
-	return gd
+	return TestFixtures.small_game_data()
 
 
 func _make_session(seed_val: int = 7071) -> GameSession:
 	var gd: GameData = _gd_fast()
-	var s := TestFixtures.cached_session(7071, {
+	var s := TestFixtures.cached_small_session(7071, {
 		"mode": "roll", "name": "Lâm Phù", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "one_life",
-	}, gd)
+	})
 	s.seed_value = seed_val
 	s.rng.seed = seed_val
 	s.pending_event = {}

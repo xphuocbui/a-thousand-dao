@@ -35,12 +35,7 @@ func after_test() -> void:
 
 
 func _make_session(seed_v: int, origin: String, mode: String, defer_perk: bool) -> GameSession:
-	var gd: GameData = TestFixtures.small_game_data(false)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var res: Dictionary = s.new_game(seed_v, {
+	var s := TestFixtures.cached_small_session(seed_v, {
 		"mode": "roll",
 		"name": "Regress_%d" % seed_v,
 		"gender": "male" if (seed_v % 2 == 0) else "female",
@@ -48,8 +43,8 @@ func _make_session(seed_v: int, origin: String, mode: String, defer_perk: bool) 
 		"playthrough_mode": mode,
 		"playthrough_id": "reg_%d" % seed_v,
 		"defer_perk_pick": defer_perk,
-	})
-	assert_true(bool(res.get("ok", false)), "new_game ok for seed %d" % seed_v)
+	}, false)
+	assert_true(s != null and s.player != null and s.db != null, "cached_small_session ok for seed %d" % seed_v)
 	return s
 
 

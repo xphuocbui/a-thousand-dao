@@ -160,7 +160,7 @@ func test_ac1_run_and_lifecycle_payloads_events_zero_rng_and_zero_ticker_overhea
 	# 2. load_dict() calls _check_achievements() and returns newly_earned_achievements.
 	s.player.skills["phu_luc"] = {"level": 5, "xp": 0.0}
 	s.sync_player()
-	var dump: Dictionary = s.to_dict()
+	var dump: Dictionary = s.to_dict(false)
 	var fresh_store := _AchievementStore.new(_tmp_file("load_check.json"))
 	var s2 := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), null, fresh_store))
 	s2.ratings_background = false
@@ -340,7 +340,7 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 	s.player.ever_joined_sect = true
 	s.player.player_milestones["custom_test_flag"] = true
 	s.sync_player()
-	var dump1: Dictionary = s.to_dict()
+	var dump1: Dictionary = s.to_dict(false)
 	assert_int(int(dump1.get("version", 0))).is_equal(GameSession.SAVE_VERSION)
 	assert_int(GameSession.SAVE_VERSION).is_equal(3)
 
@@ -351,7 +351,7 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 	s_reloaded.ratings_background = false
 	var lres: Dictionary = s_reloaded.load_dict(parsed as Dictionary)
 	assert_bool(bool(lres.get("ok", false))).is_true()
-	var dump2: Dictionary = s_reloaded.to_dict()
+	var dump2: Dictionary = s_reloaded.to_dict(false)
 
 	assert_that(_normalize_json(dump2["heir_baselines"])).is_equal(_normalize_json(dump1["heir_baselines"]))
 	assert_int(int(dump2["continue_generation"])).is_equal(int(dump1["continue_generation"]))

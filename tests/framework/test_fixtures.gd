@@ -366,20 +366,10 @@ static func cached_world(seed_v: int = 4242, gd: GameData = null) -> WorldDB:
 	var gd_key: String = "default" if use_gd == game_data() else str(use_gd.get_instance_id())
 	var key: String = "%s|%d" % [gd_key, seed_v]
 	if not _world_snaps.has(key):
-		var r := RandomNumberGenerator.new()
-		r.seed = seed_v
-		var wdb: WorldDB
-		if use_gd.registry.has_file(WorldBuilder.HISTORY_FILE) and use_gd.registry.has_file(ContinentData.DATA_FILE):
-			var wb := WorldBuilder.new(use_gd, tree())
-			wdb = wb.generate(r, str(seed_v))
-			if not wb.errors.is_empty():
-				push_error("TestFixtures.cached_world: WorldBuilder errors: %s" % "; ".join(wb.errors))
-		else:
-			wdb = WorldGenerator.new(use_gd, tree()).generate(r)
+		var cfg_sig: String = "default" if use_gd == game_data() else WorldCacheBin.find_small_gd_sig(_small_gds, use_gd)
 		if _world_snaps.size() >= _SNAP_CACHE_CAP and not _world_snap_order.is_empty():
-			var oldest: String = _world_snap_order.pop_front()
-			_world_snaps.erase(oldest)
-		_world_snaps[key] = wdb.to_dict(false)
+			_world_snaps.erase(_world_snap_order.pop_front())
+		_world_snaps[key] = WorldCacheBin.load_or_build_world_snap(seed_v, use_gd, tree(), cfg_sig)
 		_world_snap_order.append(key)
 	return WorldDB.from_dict(_world_snaps[key] as Dictionary, true, true)
 

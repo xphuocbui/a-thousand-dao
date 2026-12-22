@@ -82,7 +82,8 @@ func _session(seed_v: int = 7701, ratings_enabled: bool = false, codex_store: Co
 	}
 	for k in extra_spec:
 		spec[k] = extra_spec[k]
-	s.new_game(seed_v, spec)
+	# Reuse cached_world while calling fresh new_game() so OS-entropy playthrough_id tests stay valid.
+	s.new_game(seed_v, spec, TestFixtures.cached_world(seed_v, gd))
 	s.pending_event = {}
 	return s
 
@@ -297,7 +298,7 @@ func test_64bit_seed_and_negative_int64_rng_state_round_trip() -> void:
 	s.rng.state = neg_state
 	assert_eq(s.rng.state, neg_state, "negative int64 rng.state accepted by Godot RNG")
 
-	var raw: Dictionary = s.to_dict()
+	var raw: Dictionary = s.to_dict(false)
 	assert_true(raw["seed"] is String, "seed serialized as String")
 	assert_eq(raw["seed"], str(big_seed), "64-bit seed exact decimal string")
 	assert_eq(raw["rng_state"], str(neg_state), "negative int64 rng_state exact decimal string")
@@ -348,7 +349,7 @@ func test_mid_season_rating_current_round_trip_determinism() -> void:
 	a.player.linh_thach += 500
 	a.sync_player()
 
-	var raw: Dictionary = a.to_dict()
+	var raw: Dictionary = a.to_dict(false)
 	assert_false(Dictionary(raw.get("rating_pending", {})).is_empty(), "rating_pending serialized")
 	assert_false(Dictionary(raw.get("rating_current", {})).is_empty(), "rating_current serialized mid-season")
 	assert_true(raw["rating_current"]["game_seed"] is String, "rating_current game_seed is String")
@@ -413,7 +414,7 @@ func test_os_entropy_playthrough_id_zero_rng_draws_and_death_reloaded_latching()
 	# Inject CodexStore with death record -> loading pre-death One Life save latches death_reloaded = true
 	var codex_store := CodexStore.new("")
 	var s_live := _base_off_session(codex_store)
-	var pre_death: Dictionary = JSON.parse_string(JSON.stringify(s_live.to_dict(), "", false, true))
+	var pre_death: Dictionary = JSON.parse_string(JSON.stringify(s_live.to_dict(false), "", false, true))
 	s_live._end_life("Slain in battle", "", "duel")
 	assert_true(codex_store.has_life_for_playthrough(s_live.playthrough_id), "Codex recorded death")
 
@@ -501,7 +502,7 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 
 	# Valid ended save loads into read-only mode blocking all mutating/time-passing actions
 	s._end_life("Old age", "", "old_age")
-	var ended_save: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(), "", false, true))
+	var ended_save: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(false), "", false, true))
 	var t_end := GameSession.new(_gd_small(false), LlmService.new(_gd_small(false)), TestFixtures.tree())
 	t_end.ratings_background = false
 	var r_end: Dictionary = t_end.load_dict(ended_save)

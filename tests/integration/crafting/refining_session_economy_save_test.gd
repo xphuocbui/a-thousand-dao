@@ -475,7 +475,7 @@ func test_ac2_money_ledger_conservation_player_fuel_commissions_furnace_and_off_
 
 func test_ac2_world_money_step4b_workshop_fuel_pool_clamp_and_ac_re_51_calibration() -> void:
 	var gd := TestFixtures.small_game_data()
-	var db: WorldDB = cached_small_world(7)
+	var db: WorldDB = cached_small_world(6061)
 
 	# Verify CraftEconomy._build_specs() reads v_mat[ti] and min_rarity[ti] from crafting_refining.json v2
 	var specs: Dictionary = CraftEconomy.specs(gd)
@@ -723,7 +723,8 @@ func test_ac3_save_version_3_roundtrip_both_paused_states_and_legacy_migration()
 	s_leg.player.equipped = [leg_sw]
 	s_leg.player.equip_slots = {leg_sw: "weapon"}
 	s_leg.sync_player()
-	var d_leg: Dictionary = s_leg.to_dict()
+	var d_leg_base: Dictionary = s_leg.to_dict(true)
+	var d_leg: Dictionary = d_leg_base.duplicate(true)
 	var p_leg: Dictionary = d_leg.db.tables.people[s_leg.player.id]
 	p_leg.erase("natal_item_id")
 	p_leg.erase("natal_seasons")
@@ -757,7 +758,7 @@ func test_ac3_save_version_3_roundtrip_both_paused_states_and_legacy_migration()
 
 	# 4. Orphaned nurtured_id AND orphaned natal_item_id sanitize cleanly with +0 heart_demon and load warning
 	for orphan_mode in ["legacy_missing", "canon_unequipped", "canon_missing"]:
-		var d_or: Dictionary = s_leg.to_dict()
+		var d_or: Dictionary = d_leg_base.duplicate(true)
 		var por: Dictionary = d_or.db.tables.people[s_leg.player.id]
 		por["tam_ma"] = 7.0
 		if orphan_mode == "legacy_missing":

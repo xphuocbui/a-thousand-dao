@@ -5,9 +5,9 @@ const _TurnController := preload("res://src/ui/turn/turn_controller.gd")
 const _SessionMultiRunner := preload("res://src/gameplay/session/session_multi_runner.gd")
 
 
-func _make_session(seed_val: int = 2201, origin: String = "tan_tu") -> GameSession:
+func _make_session(seed_val: int = 2201, origin: String = "tan_tu", world_seed: int = 2201) -> GameSession:
 	var s: GameSession = TestFixtures.cached_small_session(
-		seed_val,
+		world_seed,
 		{
 			"mode": "roll",
 			"name": "Lâm Phong",
@@ -17,6 +17,8 @@ func _make_session(seed_val: int = 2201, origin: String = "tan_tu") -> GameSessi
 			"tribulation_enabled": false,
 		}
 	)
+	s.seed_value = seed_val
+	s.rng.seed = seed_val
 	s.player.age = 24.0
 	s.sync_player()
 	return s
@@ -87,7 +89,7 @@ func test_breakthrough_protector_backlash_mitigation_burn_life_and_ceremony() ->
 
 
 func test_cultivate_minor_stage_up_and_mission_wound_line_meta() -> void:
-	var s := _make_session(2202)
+	var s := _make_session(2202, "tan_tu", 2202)
 	# Put player 1 tu_vi shy of minor-stage advance so 1 season of cultivation crosses a stage.
 	s.player.realm_index = 0
 	s.player.stage = 0

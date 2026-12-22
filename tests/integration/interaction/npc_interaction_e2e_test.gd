@@ -185,7 +185,7 @@ func test_teach_quarter_season_focus_tax_75_pct_yield_and_buff_lifecycle() -> vo
 	var teacher: Dictionary = _spawn_here(s, {"realm_index": 2, "attitude": 65, "met_player": true})
 
 	# Clone identical baseline session to compare 100% vs 75% cultivation yield cleanly.
-	var snap: Dictionary = s.to_dict()
+	var snap: Dictionary = s.to_dict(false)
 	var s_base := _empty_session(s.gd)
 	s_base.load_dict(snap)
 	var tu_base0: float = s_base.player.tu_vi
@@ -473,7 +473,7 @@ func test_save_load_preserves_loans_flags_cooldowns_focus_tax_and_buffs_and_load
 	assert_true(teach_cd_before > 0 and help_cd_before > 0, "cooldowns active before save")
 
 	# Full JSON stringify -> parse -> load_dict round-trip.
-	var json_blob: String = JSON.stringify(s.to_dict())
+	var json_blob: String = JSON.stringify(s.to_dict(false))
 	var parsed: Dictionary = JSON.parse_string(json_blob)
 	var s2 := _empty_session(s.gd)
 	var lr: Dictionary = s2.load_dict(parsed)

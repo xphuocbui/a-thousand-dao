@@ -13,16 +13,32 @@ extends DaoTestSuite
 const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 
 static var _suite_loc: Loc = null
+static var _headless_gd_cached: GameData = null
 
+var _shared_ms: Control = null
+var _shared_session: GameSession = null
+var _startup_live_text: String = ""
+var _startup_live_mode: int = -1
 var _tmp_dirs: Array[String] = []
-var _sessions: Array[GameSession] = []
-var _mounted_screens: Array = []
 var _seq: int = 0
 var _orig_ts_locale: String = ""
 
 
 static func _light_gd() -> GameData:
-	return TestFixtures.small_game_data(false, 120, 60, 12)
+	if _headless_gd_cached == null:
+		var gd: GameData = TestFixtures.clone_game_data(
+			["ui_hud"], TestFixtures.small_game_data(false, 120, 60, 12)
+		)
+		var hud_cfg: Dictionary = gd.file("ui_hud")
+		var gb: Dictionary = Dictionary(hud_cfg.get("greybox", {})).duplicate(true)
+		for k in ["far_layer", "near_layer", "place_sprites", "near_hi", "provinces_file", "province_ids_file"]:
+			gb[k] = ""
+		gb["terrain_shader"] = {}
+		gb["alive"] = {}
+		hud_cfg["greybox"] = gb
+		gd.freeze()
+		_headless_gd_cached = gd
+	return _headless_gd_cached
 
 
 static func _get_suite_loc() -> Loc:
@@ -31,32 +47,83 @@ static func _get_suite_loc() -> Loc:
 	return _suite_loc
 
 
+func before() -> void:
+	super.before()
+	_orig_ts_locale = TranslationServer.get_locale()
+	var tmp_dir: String = _make_tmp_dir("a11y_quarantine")
+	var ach_path: String = tmp_dir.path_join("achievements.json")
+	_write_text(ach_path, "{broken json")
+	var ach_store := AchievementStore.new(ach_path)
+	var gd: GameData = _light_gd()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	_shared_session = TestFixtures.cached_session(
+		42,
+		{"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"},
+		gd,
+		llm,
+		null,
+		ach_store
+	)
+	var ms: Control = _MapScreenScript.new()
+	var l: Loc = _get_suite_loc()
+	l.set_locale("en")
+	ms._args = PackedStringArray(["--demo"])
+	ms.gd = gd
+	ms.loc = l
+	ms.session = _shared_session
+	ms._llm = llm
+	ms._achievement_store = ach_store
+	add_child(ms)
+	_shared_ms = ms
+	var live: Label = ms.a11y_live_region()
+	_startup_live_text = live.text if live != null else ""
+	_startup_live_mode = live.accessibility_live if live != null else -1
+
+
 func before_test() -> void:
 	super.before_test()
-	_orig_ts_locale = TranslationServer.get_locale()
 	InputGuards.clear_test_ime_preedit()
+	if _shared_ms != null and is_instance_valid(_shared_ms):
+		var loc_svc: Loc = _shared_ms.loc_service()
+		if loc_svc != null and loc_svc.active_locale() != "en":
+			_shared_ms._settings.set_value("locale", "en")
+		if _shared_ms._win != null:
+			_shared_ms._win.reset_session()
+		if _shared_ms._full != null:
+			_shared_ms._full.reset_session()
+		if _shared_ms._places != null:
+			_shared_ms._places.close_panel()
+		if _shared_ms._menu != null:
+			_shared_ms._menu.close_menu()
+		if _shared_ms._tips != null:
+			_shared_ms._tips.close_all()
+		if _shared_ms.has_method("_dismiss_profile_notice"):
+			_shared_ms._dismiss_profile_notice()
 
 
 func after_test() -> void:
-	if _suite_loc != null:
-		for ms_v in _mounted_screens:
-			if ms_v != null and is_instance_valid(ms_v) and _suite_loc.locale_changed.is_connected(ms_v._on_locale_changed):
-				_suite_loc.locale_changed.disconnect(ms_v._on_locale_changed)
-	_mounted_screens.clear()
-	for s in _sessions:
-		if s != null:
-			s.shutdown()
-	_sessions.clear()
 	InputGuards.clear_test_ime_preedit()
+	super.after_test()
+
+
+func after() -> void:
+	if _shared_ms != null and is_instance_valid(_shared_ms):
+		if _suite_loc != null and _suite_loc.locale_changed.is_connected(_shared_ms._on_locale_changed):
+			_suite_loc.locale_changed.disconnect(_shared_ms._on_locale_changed)
+		_shared_ms._reap_shutdown_jobs(true)
+		if _shared_ms.get_parent() != null:
+			_shared_ms.get_parent().remove_child(_shared_ms)
+		_shared_ms.free()
+		_shared_ms = null
+	if _shared_session != null:
+		_shared_session.shutdown()
+		_shared_session = null
 	if _orig_ts_locale != "":
 		TranslationServer.set_locale(_orig_ts_locale)
 	for d in _tmp_dirs:
 		_rm_tree(d)
 	_tmp_dirs.clear()
-	super.after_test()
-
-
-func after() -> void:
 	WikiData.clear_cache()
 	super.after()
 
@@ -108,34 +175,8 @@ static func _make_key(keycode: Key) -> InputEventKey:
 	return ev
 
 
-func _mount_map_screen(codex_store: CodexStore = null, ach_store: AchievementStore = null) -> Control:
-	var gd: GameData = _light_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess: GameSession = TestFixtures.cached_session(
-		42,
-		{"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"},
-		gd,
-		llm,
-		codex_store,
-		ach_store
-	)
-	_sessions.append(sess)
-	var ms: Control = auto_free(_MapScreenScript.new())
-	var l: Loc = _get_suite_loc()
-	l.set_locale("en")
-	ms._args = PackedStringArray(["--demo"])
-	ms.gd = gd
-	ms.loc = l
-	ms.session = sess
-	ms._llm = llm
-	if codex_store != null:
-		ms._codex_store = codex_store
-	if ach_store != null:
-		ms._achievement_store = ach_store
-	_mounted_screens.append(ms)
-	add_child(ms)
-	return ms
+func _mount_map_screen() -> Control:
+	return _shared_ms
 
 
 # --- AC-3: AccessKit Tri-State == 1 & LIVE_POLITE Live Region ------------------------------------
@@ -150,19 +191,15 @@ func test_ac3_tristate_accessibility_queries_strict_eq_1_in_headless() -> void:
 
 
 func test_ac3_accesskit_live_region_locale_switch_dedup_and_quarantine_notice() -> void:
-	var tmp_dir: String = _make_tmp_dir("a11y_quarantine")
-	var ach_path: String = tmp_dir.path_join("achievements.json")
-	_write_text(ach_path, "{broken json")
-	var ach_store := AchievementStore.new(ach_path)
-
-	var ms: Control = _mount_map_screen(null, ach_store)
+	var ms: Control = _mount_map_screen()
 	await get_tree().process_frame
 
 	var live: Label = ms.a11y_live_region()
 	assert_true(live != null, "MapScreen mounts hidden _a11y_live_region")
+	assert_int(_startup_live_mode).is_equal(AccessibilityServer.LIVE_POLITE)
 	assert_int(live.accessibility_live).is_equal(AccessibilityServer.LIVE_POLITE)
-	assert_true(live.text.contains("Achievements") or live.text.contains(".corrupt."),
-		"Startup quarantine notice announced through LIVE_POLITE region: %s" % live.text)
+	assert_true(_startup_live_text.contains("Achievements") or _startup_live_text.contains(".corrupt."),
+		"Startup quarantine notice announced through LIVE_POLITE region: %s" % _startup_live_text)
 
 	# Switch en -> vi -> announces localized Vietnamese switch message & updates ResourceBox a11y name
 	ms._settings.set_value("locale", "vi")

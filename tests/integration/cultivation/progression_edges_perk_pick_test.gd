@@ -35,7 +35,9 @@ func after_test() -> void:
 
 
 static func _small_gd(ratings_enabled: bool = false) -> GameData:
-	return TestFixtures.small_game_data(ratings_enabled, 120, 60, 30)
+	if ratings_enabled:
+		return TestFixtures.small_game_data(true, 1, 1)
+	return TestFixtures.small_game_data(false)
 
 
 func _track(s: GameSession) -> GameSession:
@@ -54,7 +56,11 @@ func _make_session(ratings_enabled: bool = false) -> GameSession:
 
 
 func _cached(seed_v: int, spec: Dictionary, ratings_enabled: bool = false) -> GameSession:
-	var s := _track(cached_session(seed_v, spec, _small_gd(ratings_enabled)))
+	if ratings_enabled:
+		var s_r: GameSession = _make_session(true)
+		s_r.new_game_with_world(seed_v, spec, TestFixtures.cached_small_world(seed_v))
+		return s_r
+	var s := _track(cached_session(seed_v, spec, _small_gd(false)))
 	s.tribulation_enabled = false
 	return s
 
@@ -135,7 +141,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 		"edge": true,
 		"birth_mode": "thien_dinh",
 		"defer_perk_pick": true,
-	}, cached_world(4242, _small_gd(false)))
+	}, TestFixtures.cached_small_world(4242))
 	assert_true(bool(res_f.ok), "deferred fated new_game succeeds")
 	assert_eq(s_fated.pending_perk_offer.size(), 3, "fated defer populates 3 offers")
 	assert_eq(_distinct_count(s_fated.pending_perk_offer), 3, "fated offers are distinct")
@@ -155,7 +161,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 		"edge": true,
 		"birth_mode": "tu_dinh",
 		"defer_perk_pick": true,
-	}, cached_world(4242, _small_gd(false)))
+	}, TestFixtures.cached_small_world(4242))
 	assert_true(bool(res_s.ok), "deferred self-made new_game succeeds")
 	assert_eq(s_self.pending_perk_offer, all_ids, "tu_dinh defer populates all 8 perks")
 	assert_eq(s_self.pending_perk_context, "birth", "self-made context is birth")

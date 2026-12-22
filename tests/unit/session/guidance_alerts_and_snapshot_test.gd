@@ -18,7 +18,7 @@ static func _light_gd() -> GameData:
 	return TestFixtures.small_game_data(false)
 
 
-func _session(seed_v: int = 4401, origin: String = "gia_toc") -> GameSession:
+func _session(seed_v: int = 4242, origin: String = "gia_toc") -> GameSession:
 	var s := TestFixtures.cached_session(
 		seed_v,
 		{"mode": "roll", "name": "Chỉ Dẫn B3", "gender": "male", "origin": origin},
@@ -51,7 +51,7 @@ func _find_alert(list: Array, id: String) -> Dictionary:
 # --- AC-1: Canonical 13-key alert schema & F1 deterministic sort + Z1a folding ---
 
 func test_ac1_canonical_13_key_alert_schema_and_f1_deterministic_sort() -> void:
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var c: Character = s.player
 	c.vitality = 0.25
 	c.tree_points = 2
@@ -138,7 +138,7 @@ func test_ac1_f1_z1a_folding_arithmetic_including_slot_cap_zero() -> void:
 # --- AC-1: Modern System Migrations (#20, #19, #11, #22, #7, #21, #39, #47, #16/#18, #26) ---
 
 func test_ac1_market_migration_bans_t1_breakthrough_scans_adds_auctions_claim_box_and_regional_price() -> void:
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var c: Character = s.player
 	var markets: Array = s.db.find("places", func(pl): return bool(pl.get("market", false)))
 	assert_true(markets.size() >= 2, "world has at least 2 market places")
@@ -229,7 +229,7 @@ func test_ac1_spirit_beasts_and_insects_v2_migration() -> void:
 		var code: String = line.split("#")[0]
 		assert_false(code.contains("feed_cost("), "advisor.gd must never call retired v1 feed_cost()")
 
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var c: Character = s.player
 	var cfg_b: Dictionary = s.beasts.config()
 	var max_st: int = int(cfg_b.get("max_stage", 3))
@@ -301,7 +301,7 @@ func test_ac1_spirit_beasts_and_insects_v2_migration() -> void:
 
 
 func test_ac1_edges_tribulation_stats_ac_cs_50_and_combat_zero_qi_ehp() -> void:
-	var s := _session(4401, "gia_toc")
+	var s := _session(4242, "gia_toc")
 	var c: Character = s.player
 	c.realm_index = 0
 	c.level = Ladder.band(s.gd, 0)[1]
@@ -447,7 +447,7 @@ func test_ac1_edges_tribulation_stats_ac_cs_50_and_combat_zero_qi_ehp() -> void:
 
 
 func test_ac1_the_way_cave_abode_refining_and_sects_migrations() -> void:
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var c: Character = s.player
 
 	# #39 The Way: safe no-op when absent; curved marginal gain & dead-end preview when given a node_def.
@@ -525,9 +525,9 @@ func test_ac1_the_way_cave_abode_refining_and_sects_migrations() -> void:
 
 func test_ac1_autoplay_20_year_smoke_check() -> void:
 	var gd := _light_gd()
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var bot = _Autoplay.Runner.new(gd, TestFixtures.tree(), {"max_turns": 80})
-	var st: Dictionary = _Autoplay.Runner.make_state(4401, "tan_tu")
+	var st: Dictionary = _Autoplay.Runner.make_state(4242, "tan_tu")
 	for _step in 80:
 		if s.life_over or not s.player.alive:
 			break
@@ -541,7 +541,7 @@ func test_ac1_autoplay_20_year_smoke_check() -> void:
 # --- AC-2: Extended StateSnapshot & Structured Flicker-Free diff(..., mode) ---
 
 func test_ac2_extended_snapshot_and_structured_flicker_free_diff() -> void:
-	var s := _session(4401, "tan_tu")
+	var s := _session(4242, "tan_tu")
 	var c: Character = s.player
 	c.age = 80.0
 	c.tu_vi = 14.1

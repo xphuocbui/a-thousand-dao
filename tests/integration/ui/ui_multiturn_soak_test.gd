@@ -122,7 +122,7 @@ func _new_session(seed_value: int = SOAK_SEED) -> GameSession:
 
 static func _headless_map_cfg(gd: GameData) -> Dictionary:
 	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
-	for k in ["far_layer", "near_layer", "place_sprites", "near_hi"]:
+	for k in ["far_layer", "near_layer", "place_sprites", "near_hi", "provinces_file", "province_ids_file"]:
 		cfg[k] = ""
 	cfg["terrain_shader"] = {}
 	cfg["alive"] = {}
@@ -566,16 +566,13 @@ func _refresh_all_views_for_mode(
 	)
 	for pending_id in places_panel.pending_ids().slice(0, 2):
 		places_panel.set_seasons(str(pending_id), GameQuery.route_seasons(session, str(pending_id)))
-	await get_tree().process_frame
 	assert_true(p_scroll != null, "%s: PlacesPanel has PlaceScroll" % mode_tag)
 	assert_eq(p_scroll.scroll_vertical, 0, "%s: PlacesPanel opens at scroll_vertical == 0" % mode_tag)
 	_scan_subtree_for_forbidden(places_panel, mode_tag + "/PlacesPanel", hits)
-	if not places_panel.visible_place_ids().is_empty():
+	var check_filter_reset: bool = not places_panel.visible_place_ids().is_empty()
+	if check_filter_reset:
 		p_scroll.scroll_vertical = 180
 		places_panel.set_filter("towns" if turn_idx % 2 == 0 else "all")
-		await get_tree().process_frame
-		assert_eq(p_scroll.scroll_vertical, 0, "%s: PlacesPanel filter change resets scroll_vertical to 0" % mode_tag)
-	places_panel.close_panel()
 
 	# 8. DaoDoScreen (full screen + real frontier hover card)
 	var dao_do_screen: DaoDoScreen = rig.dao_do_screen
@@ -594,6 +591,11 @@ func _refresh_all_views_for_mode(
 	assert_eq(abode_screen.scroll.scroll_vertical, 0, "%s: AbodeScreen scroll resets to 0 on open" % mode_tag)
 	_scan_subtree_for_forbidden(abode_screen, mode_tag + "/AbodeScreen", hits)
 
+	# Flush deferred scroll/layout resets once per turn across all panels instead of per-panel awaits.
+	await get_tree().process_frame
+	if check_filter_reset:
+		assert_eq(p_scroll.scroll_vertical, 0, "%s: PlacesPanel filter change resets scroll_vertical to 0" % mode_tag)
+	places_panel.close_panel()
 	full_host.close_screen()
 
 

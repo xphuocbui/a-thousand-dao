@@ -36,10 +36,15 @@ static func _make_gd() -> GameData:
 
 
 func _build_session(seed_val: int) -> GameSession:
-	var s: GameSession = TestFixtures.cached_session(
+	var gd: GameData = _make_gd()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	s.new_game_with_world(
 		seed_val,
 		{"mode": "roll", "name": "Han Li", "gender": "male", "origin": "tan_tu"},
-		_make_gd()
+		TestFixtures.cached_small_world(seed_val)
 	)
 	if str(s.pending_blocker().get("kind", "none")) == "perk_pick":
 		var sv: Dictionary = GameQuery.succession_view(s)

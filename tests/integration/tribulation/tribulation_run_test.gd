@@ -8,6 +8,7 @@ extends DaoTestSuite
 
 
 static var _gd_cache: Dictionary = {}
+static var _session_snaps: Dictionary = {}
 
 
 func _gd_tk(enabled: bool, extra_bosses: Array = [], force_breakthrough: bool = false) -> GameData:
@@ -42,11 +43,24 @@ func _empty_session(gd: GameData) -> GameSession:
 
 
 func _session(gd: GameData, seed_v: int = 7101) -> GameSession:
-	var s := TestFixtures.cached_session(seed_v, {
-		"mode": "custom", "name": "Độ Kiếp", "gender": "male", "origin": "tan_tu",
-		"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
-		"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
-	}, gd)
+	var key: String = "%d|%d" % [gd.get_instance_id(), seed_v]
+	if not _session_snaps.has(key):
+		var llm0 := LlmService.new(gd)
+		llm0.enabled = false
+		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
+		s0.ratings_background = false
+		s0.new_game_with_world(seed_v, {
+			"mode": "custom", "name": "Độ Kiếp", "gender": "male", "origin": "tan_tu",
+			"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
+			"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
+		}, TestFixtures.cached_small_world(seed_v))
+		_session_snaps[key] = s0.to_dict(false)
+		s0.shutdown()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	s.load_dict(_session_snaps[key] as Dictionary, false, true)
 	s.pending_event = {}
 	return track_session(s)
 
@@ -445,7 +459,7 @@ func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_re
 		"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
 		"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
 		"tribulation_enabled": false,
-	}, TestFixtures.cached_world(7101, gd))
+	}, TestFixtures.cached_small_world(7101))
 	s_off.pending_event = {}
 	_prep_ns_gate(s_off)
 	assert_false(s_off.tribulation_enabled, "opt-out new_game sets tribulation_enabled == false")

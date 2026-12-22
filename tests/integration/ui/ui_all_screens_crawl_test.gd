@@ -4,6 +4,10 @@ extends DaoTestSuite
 ## dual resolutions (1920x1080 & 1280x720), live locale switch (en <-> vi), and save/reload post-load state.
 ##
 ## Deterministic, headless, zero residual disk state, verified 0 orphan nodes on teardown.
+## test-shards: 3
+## Sharded: tools/run-tests-balanced.py runs this file 3 times with TEST_SHARD=i/3; each shard
+## takes every 3rd independent screen group across all 5 crawl passes, and WindowHost history
+## runs on shard 0. With no TEST_SHARD env var it runs 100% of screens and checks.
 
 const MAP_SCENE_PATH := "res://src/ui/greybox/map_screen.tscn"
 const CRAWL_SEED := 7331
@@ -24,6 +28,30 @@ static var _re_el_key: RegEx = null
 static var _re_todo: RegEx = null
 static var _re_emoji: RegEx = null
 static var _clean_text_cache: Dictionary = {}
+
+
+## This process's shard [i, n] from TEST_SHARD ("i/n"); [0, 1] when unset.
+static func _shard() -> Vector2i:
+	var v: String = OS.get_environment("TEST_SHARD")
+	if v == "" or not v.contains("/"):
+		return Vector2i(0, 1)
+	var parts: PackedStringArray = v.split("/")
+	if parts.size() < 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return Vector2i(0, 1)
+	var total: int = maxi(1, int(parts[1]))
+	var idx: int = clampi(int(parts[0]), 0, total - 1)
+	return Vector2i(idx, total)
+
+
+## True when screen group [param idx] belongs to this shard.
+static func _mine(idx: int) -> bool:
+	var sh: Vector2i = _shard()
+	return idx % sh.y == sh.x
+
+
+## True on shard 0 (one-off history check) and when not sharded.
+static func _first() -> bool:
+	return _shard().x == 0
 
 
 static func _ensure_regexes() -> void:
@@ -332,232 +360,288 @@ func _crawl_pass(ms: Control, phase: String, res: Vector2i, npc_id: String, prov
 	ms._refresh()
 	await _frames(1)
 
-	for pair in [["Z1", ms._z1], ["Z2", ms._z2_box], ["Outliner", ms._outliner_plate], ["Z3", ms._z3], ["Z4", ms._z4], ["Z5", ms._z5]]:
-		_audit_visible_subtree(ms, pair[1], tag + "/HUD/" + str(pair[0]), vp, text_hits, layout_1080_hits, visited)
+	# 30 independent screen groups (0..29) partitioned deterministically across TEST_SHARD=i/n.
+	if _mine(0):
+		for pair in [["Z1", ms._z1], ["Z2", ms._z2_box], ["Outliner", ms._outliner_plate], ["Z3", ms._z3], ["Z4", ms._z4], ["Z5", ms._z5]]:
+			_audit_visible_subtree(ms, pair[1], tag + "/HUD/" + str(pair[0]), vp, text_hits, layout_1080_hits, visited)
 
 	# PlacesPanel + TextPanel + FocusComparison + CentreWindow + GameMenu + PerkPickerOverlay
-	ms._toggle_places(ms._places_button)
-	await _frames(1)
-	for fk in ["all", "seats", "towns", "markets", "natural"]:
-		if ms._places.active_filter() != fk:
-			ms._places.set_filter(fk)
-			if check_1080_layout:
-				await _frames(1)
-		_audit_visible_subtree(ms, ms._places, tag + "/PlacesPanel:" + fk, vp, text_hits, layout_1080_hits, visited)
-	ms._places.close_panel()
-
-	ms._open_place_details(ms._here_id())
-	if check_1080_layout:
+	if _mine(1):
+		ms._toggle_places(ms._places_button)
 		await _frames(1)
-	_audit_visible_subtree(ms, ms._panel, tag + "/TextPanel:place", vp, text_hits, layout_1080_hits, visited)
-	ms._panel.close_panel()
+		for fk in ["all", "seats", "towns", "markets", "natural"]:
+			if ms._places.active_filter() != fk:
+				ms._places.set_filter(fk)
+				if check_1080_layout:
+					await _frames(1)
+			_audit_visible_subtree(ms, ms._places, tag + "/PlacesPanel:" + fk, vp, text_hits, layout_1080_hits, visited)
+		ms._places.close_panel()
 
-	ms._open_comparison(TurnController.FOCUS_CULTIVATE, "")
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, ms._comparison, tag + "/FocusComparison", vp, text_hits, layout_1080_hits, visited)
-	ms._comparison.cancel()
-	ms._on_comparison_closed()
-
-	ms._centre.show_summary("Season Summary", ["Cultivated steadily."])
-	ms._centre.fit_height(float(res.y))
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, ms._centre, tag + "/CentreWindow", vp, text_hits, layout_1080_hits, visited)
-	ms._centre.hide_window()
-	ms._on_centre_closed()
-
-	ms._open_menu("menu", ms._menu_button, false)
-	for page in ["menu", "new_game", "save", "load", "settings"]:
-		if page != "menu":
-			ms._menu.show_page(page)
-		ms._menu.fit_height(float(res.y))
+	if _mine(2):
+		ms._open_place_details(ms._here_id())
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, ms._menu, tag + "/GameMenu:" + page, vp, text_hits, layout_1080_hits, visited)
-	ms._menu.close_menu()
+		_audit_visible_subtree(ms, ms._panel, tag + "/TextPanel:place", vp, text_hits, layout_1080_hits, visited)
+		ms._panel.close_panel()
 
-	var pview: Dictionary = PerkPickerOverlay.build_offer_view(ms.gd, ["dao_cot", "dan_tam", "tho_nguyen"], "birth", "thien_dinh", false, {"name": "Vô Danh", "realm_label": "Luyện Khí", "origin": "tan_tu", "held_perks": []})
-	ms._perk_picker.open_picker(pview, ms._end_turn)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, ms._perk_picker, tag + "/PerkPickerOverlay", vp, text_hits, layout_1080_hits, visited)
-	ms._perk_picker.close_picker()
+	if _mine(3):
+		ms._open_comparison(TurnController.FOCUS_CULTIVATE, "")
+		if check_1080_layout:
+			await _frames(1)
+		_audit_visible_subtree(ms, ms._comparison, tag + "/FocusComparison", vp, text_hits, layout_1080_hits, visited)
+		ms._comparison.cancel()
+		ms._on_comparison_closed()
+
+	if _mine(4):
+		ms._centre.show_summary("Season Summary", ["Cultivated steadily."])
+		ms._centre.fit_height(float(res.y))
+		if check_1080_layout:
+			await _frames(1)
+		_audit_visible_subtree(ms, ms._centre, tag + "/CentreWindow", vp, text_hits, layout_1080_hits, visited)
+		ms._centre.hide_window()
+		ms._on_centre_closed()
+
+	if _mine(5):
+		ms._open_menu("menu", ms._menu_button, false)
+		for page in ["menu", "new_game", "save", "load", "settings"]:
+			if page != "menu":
+				ms._menu.show_page(page)
+			ms._menu.fit_height(float(res.y))
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, ms._menu, tag + "/GameMenu:" + page, vp, text_hits, layout_1080_hits, visited)
+		ms._menu.close_menu()
+
+	if _mine(6):
+		var pview: Dictionary = PerkPickerOverlay.build_offer_view(ms.gd, ["dao_cot", "dan_tam", "tho_nguyen"], "birth", "thien_dinh", false, {"name": "Vô Danh", "realm_label": "Luyện Khí", "origin": "tan_tu", "held_perks": []})
+		ms._perk_picker.open_picker(pview, ms._end_turn)
+		if check_1080_layout:
+			await _frames(1)
+		_audit_visible_subtree(ms, ms._perk_picker, tag + "/PerkPickerOverlay", vp, text_hits, layout_1080_hits, visited)
+		ms._perk_picker.close_picker()
 
 	# All 15 WindowHost window kinds & tabs
 	var wh: WindowHost = ms._win
-	ms._open_window("character", "", "", ms._sheet_button)
-	var cw: CharacterWindow = wh.window("character") as CharacterWindow
-	for tab in ["overview", "combat", "equipment", "fate"]:
-		cw.open_tab(tab)
-		if check_1080_layout:
-			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:character:player:" + tab, vp, text_hits, layout_1080_hits, visited)
-	if npc_id != "":
-		ms._open_window("character", npc_id, "interact", ms._end_turn)
-		for tab in ["interact", "overview", "combat", "equipment", "fate"]:
+	var any_win: bool = false
+	if _mine(7):
+		any_win = true
+		ms._open_window("character", "", "", ms._sheet_button)
+		var cw: CharacterWindow = wh.window("character") as CharacterWindow
+		for tab in ["overview", "combat", "equipment", "fate"]:
 			cw.open_tab(tab)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:character:player:" + tab, vp, text_hits, layout_1080_hits, visited)
+	if _mine(8) and npc_id != "":
+		any_win = true
+		ms._open_window("character", npc_id, "interact", ms._end_turn)
+		var cw_npc: CharacterWindow = wh.window("character") as CharacterWindow
+		for tab in ["interact", "overview", "combat", "equipment", "fate"]:
+			cw_npc.open_tab(tab)
 			if check_1080_layout:
 				await _frames(1)
 			_audit_visible_subtree(ms, wh, tag + "/Window:character:npc:" + tab, vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("provinces", str(prov_id), "overview", ms._end_turn)
-	var pw: ProvinceWindow = wh.window("provinces") as ProvinceWindow
-	for sec in ["overview", "places", "economy", "works", "modifiers"]:
-		if sec != "overview":
-			pw.jump_to(sec)
+	if _mine(9):
+		any_win = true
+		ms._open_window("provinces", str(prov_id), "overview", ms._end_turn)
+		var pw: ProvinceWindow = wh.window("provinces") as ProvinceWindow
+		for sec in ["overview", "places", "economy", "works", "modifiers"]:
+			if sec != "overview":
+				pw.jump_to(sec)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:provinces:" + sec, vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(10):
+		any_win = true
+		ms._open_window("inventory", "", "", ms._stones)
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:provinces:" + sec, vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, wh, tag + "/Window:inventory", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("inventory", "", "", ms._stones)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, wh, tag + "/Window:inventory", vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_window("sect", "", "", ms._end_turn)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, wh, tag + "/Window:sect", vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_window("relationships", "", "", ms._end_turn)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, wh, tag + "/Window:relationships", vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_window("rankings", "", "", ms._box_power)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, wh, tag + "/Window:rankings:off", vp, text_hits, layout_1080_hits, visited)
-	var rk_win: RankingsWindow = wh.window("rankings") as RankingsWindow
-	rk_win.realm_names = ms.gd.realms().map(func(r): return str(r.get("name", "")))
-	wh.open_view("rankings", {
-		"on": true, "which": "1", "title": "Trúc Cơ", "player_realm": 1, "player_rank": 4, "total": 120,
-		"last_batch": {"panels": 4, "queued": 10, "panel_fights": 24, "pair_fights": 8},
-		"rows": [
-			{"rank": 1, "id": "r1", "name": "Lý Thanh Phong", "sect": "Lạc Hà Tông", "stage": "Late", "realm": "Trúc Cơ", "power": 182.0, "rating": 182.0, "base": 180.0, "offset": 2.0, "state": "rated", "delta": 4, "n": 6, "you": false, "portrait": {}},
-			{"rank": 2, "id": "r2", "name": "Hàn Lập", "sect": "Hoàng Phong Cốc", "stage": "Mid", "realm": "Trúc Cơ", "power": 164.0, "rating": 164.0, "base": 164.0, "offset": 0.0, "state": "provisional", "delta": 0, "n": 2, "you": false, "portrait": {}},
-			{"rank": 3, "id": "r3", "name": "Nam Cung Uyển", "sect": "Yểm Nguyệt Tông", "stage": "Mid", "realm": "Trúc Cơ", "power": 158.0, "rating": 158.0, "base": 156.0, "offset": 2.0, "state": "rated", "delta": -1, "n": 5, "you": false, "portrait": {}},
-			{"rank": 4, "id": "r4", "name": "Vô Danh", "sect": "Tán tu", "stage": "Early", "realm": "Trúc Cơ", "power": 120.0, "rating": 120.0, "base": 120.0, "offset": 0.0, "state": "provisional", "delta": 2, "n": 3, "you": true, "portrait": {}},
-		],
-	}, "", ms._box_power)
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, wh, tag + "/Window:rankings:populated", vp, text_hits, layout_1080_hits, visited)
-
-	for wk in ["", "linh_thach"]:
-		ms._open_window("wiki", wk, "", ms._end_turn)
+	if _mine(11):
+		any_win = true
+		ms._open_window("sect", "", "", ms._end_turn)
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:wiki:" + (wk if wk != "" else "index"), vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, wh, tag + "/Window:sect", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("codex", "", "", ms._end_turn)
-	var cx: CodexWindow = wh.window("codex") as CodexWindow
-	for bk in CodexWindow.FALLBACK_BOOK_ORDER:
-		cx.select_book(bk)
+	if _mine(12):
+		any_win = true
+		ms._open_window("relationships", "", "", ms._end_turn)
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:codex:" + bk, vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, wh, tag + "/Window:relationships", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("quests", "", "", ms._end_turn)
-	var qw: QuestsWindow = wh.window("quests") as QuestsWindow
-	for qt in QuestsWindow.TAB_ORDER:
-		qw.select_tab(qt)
+	if _mine(13):
+		any_win = true
+		ms._open_window("rankings", "", "", ms._box_power)
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:quests:" + qt, vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_window("news", "", "", ms._end_turn)
-	var nw: NewsWindow = wh.window("news") as NewsWindow
-	for nf in NewsWindow.FILTER_ORDER:
-		nw.select_filter(nf)
+		_audit_visible_subtree(ms, wh, tag + "/Window:rankings:off", vp, text_hits, layout_1080_hits, visited)
+		var rk_win: RankingsWindow = wh.window("rankings") as RankingsWindow
+		rk_win.realm_names = ms.gd.realms().map(func(r): return str(r.get("name", "")))
+		wh.open_view("rankings", {
+			"on": true, "which": "1", "title": "Trúc Cơ", "player_realm": 1, "player_rank": 4, "total": 120,
+			"last_batch": {"panels": 4, "queued": 10, "panel_fights": 24, "pair_fights": 8},
+			"rows": [
+				{"rank": 1, "id": "r1", "name": "Lý Thanh Phong", "sect": "Lạc Hà Tông", "stage": "Late", "realm": "Trúc Cơ", "power": 182.0, "rating": 182.0, "base": 180.0, "offset": 2.0, "state": "rated", "delta": 4, "n": 6, "you": false, "portrait": {}},
+				{"rank": 2, "id": "r2", "name": "Hàn Lập", "sect": "Hoàng Phong Cốc", "stage": "Mid", "realm": "Trúc Cơ", "power": 164.0, "rating": 164.0, "base": 164.0, "offset": 0.0, "state": "provisional", "delta": 0, "n": 2, "you": false, "portrait": {}},
+				{"rank": 3, "id": "r3", "name": "Nam Cung Uyển", "sect": "Yểm Nguyệt Tông", "stage": "Mid", "realm": "Trúc Cơ", "power": 158.0, "rating": 158.0, "base": 156.0, "offset": 2.0, "state": "rated", "delta": -1, "n": 5, "you": false, "portrait": {}},
+				{"rank": 4, "id": "r4", "name": "Vô Danh", "sect": "Tán tu", "stage": "Early", "realm": "Trúc Cơ", "power": 120.0, "rating": 120.0, "base": 120.0, "offset": 0.0, "state": "provisional", "delta": 2, "n": 3, "you": true, "portrait": {}},
+			],
+		}, "", ms._box_power)
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:news:" + nf, vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, wh, tag + "/Window:rankings:populated", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("beasts", "", "", ms._end_turn)
-	var bw: BeastsWindow = wh.window("beasts") as BeastsWindow
-	for bt in [BeastsWindow.TAB_BEASTS, BeastsWindow.TAB_INSECTS]:
-		bw.set_tab(bt)
-		if check_1080_layout:
-			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:beasts:" + bt, vp, text_hits, layout_1080_hits, visited)
+	if _mine(14):
+		any_win = true
+		for wk in ["", "linh_thach"]:
+			ms._open_window("wiki", wk, "", ms._end_turn)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:wiki:" + (wk if wk != "" else "index"), vp, text_hits, layout_1080_hits, visited)
 
-	wh.open_view("market", MarketWindow.sample_view("plain", false), "buy", ms._end_turn)
-	var mw: MarketWindow = wh.window("market") as MarketWindow
-	for mt in MarketWindow.TABS:
-		mw.set_tab(mt)
-		if check_1080_layout:
-			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:market:" + mt, vp, text_hits, layout_1080_hits, visited)
+	if _mine(15):
+		any_win = true
+		ms._open_window("codex", "", "", ms._end_turn)
+		var cx: CodexWindow = wh.window("codex") as CodexWindow
+		for bk in CodexWindow.FALLBACK_BOOK_ORDER:
+			cx.select_book(bk)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:codex:" + bk, vp, text_hits, layout_1080_hits, visited)
 
-	wh.open_view("barter", BarterWindow.sample_view("plain", false, 18), "tier1", ms._end_turn)
-	var barw: BarterWindow = wh.window("barter") as BarterWindow
-	for btab in BarterWindow.TABS:
-		barw.set_tab(btab)
-		if check_1080_layout:
-			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:barter:" + btab, vp, text_hits, layout_1080_hits, visited)
+	if _mine(16):
+		any_win = true
+		ms._open_window("quests", "", "", ms._end_turn)
+		var qw: QuestsWindow = wh.window("quests") as QuestsWindow
+		for qt in QuestsWindow.TAB_ORDER:
+			qw.select_tab(qt)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:quests:" + qt, vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_window("economy", "", "", ms._end_turn)
-	var ew: EconomyWindow = wh.window("economy") as EconomyWindow
-	for et in EconomyWindow.TABS:
-		ew.set_tab(et)
-		if check_1080_layout:
-			await _frames(1)
-		_audit_visible_subtree(ms, wh, tag + "/Window:economy:" + et, vp, text_hits, layout_1080_hits, visited)
+	if _mine(17):
+		any_win = true
+		ms._open_window("news", "", "", ms._end_turn)
+		var nw: NewsWindow = wh.window("news") as NewsWindow
+		for nf in NewsWindow.FILTER_ORDER:
+			nw.select_filter(nf)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:news:" + nf, vp, text_hits, layout_1080_hits, visited)
 
-	wh.close_panel()
+	if _mine(18):
+		any_win = true
+		ms._open_window("beasts", "", "", ms._end_turn)
+		var bw: BeastsWindow = wh.window("beasts") as BeastsWindow
+		for bt in [BeastsWindow.TAB_BEASTS, BeastsWindow.TAB_INSECTS]:
+			bw.set_tab(bt)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:beasts:" + bt, vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(19):
+		any_win = true
+		wh.open_view("market", MarketWindow.sample_view("plain", false), "buy", ms._end_turn)
+		var mw: MarketWindow = wh.window("market") as MarketWindow
+		for mt in MarketWindow.TABS:
+			mw.set_tab(mt)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:market:" + mt, vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(20):
+		any_win = true
+		wh.open_view("barter", BarterWindow.sample_view("plain", false, 18), "tier1", ms._end_turn)
+		var barw: BarterWindow = wh.window("barter") as BarterWindow
+		for btab in BarterWindow.TABS:
+			barw.set_tab(btab)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:barter:" + btab, vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(21):
+		any_win = true
+		ms._open_window("economy", "", "", ms._end_turn)
+		var ew: EconomyWindow = wh.window("economy") as EconomyWindow
+		for et in EconomyWindow.TABS:
+			ew.set_tab(et)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, wh, tag + "/Window:economy:" + et, vp, text_hits, layout_1080_hits, visited)
+
+	if any_win:
+		wh.close_panel()
 
 	# All 7 FullScreenHost screen kinds & tabs
 	var fh: FullScreenHost = ms._full
-	ms._open_full("abode")
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, fh, tag + "/Full:abode", vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_full("dao_do")
-	for dt in [DaoDoScreen.TAB_DAO_DO, DaoDoScreen.TAB_SIDE_TREES, DaoDoScreen.TAB_THE_WAY]:
-		ms._dao_do_screen.switch_tab(dt, true)
+	var any_full: bool = false
+	if _mine(22):
+		any_full = true
+		ms._open_full("abode")
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, fh, tag + "/Full:dao_do:" + dt, vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, fh, tag + "/Full:abode", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_full("refining")
-	for rt in [0, 1, 2, 3]:
-		if ms._refining_screen.tab_idx != rt:
-			ms._refining_screen.select_tab(rt)
+	if _mine(23):
+		any_full = true
+		ms._open_full("dao_do")
+		for dt in [DaoDoScreen.TAB_DAO_DO, DaoDoScreen.TAB_SIDE_TREES, DaoDoScreen.TAB_THE_WAY]:
+			ms._dao_do_screen.switch_tab(dt, true)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, fh, tag + "/Full:dao_do:" + dt, vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(24):
+		any_full = true
+		ms._open_full("refining")
+		for rt in [0, 1, 2, 3]:
+			if ms._refining_screen.tab_idx != rt:
+				ms._refining_screen.select_tab(rt)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, fh, tag + "/Full:refining:tab" + str(rt), vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(25):
+		any_full = true
+		ms._open_full("talismans")
+		for tt in [0, 1, 2]:
+			if ms._talisman_screen.tab_idx != tt:
+				ms._talisman_screen.select_tab(tt)
+			if check_1080_layout:
+				await _frames(1)
+			_audit_visible_subtree(ms, fh, tag + "/Full:talismans:tab" + str(tt), vp, text_hits, layout_1080_hits, visited)
+
+	if _mine(26):
+		any_full = true
+		ms._open_full_fixture("auction", AuctionHouse.sample_view("live", "plain"))
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, fh, tag + "/Full:refining:tab" + str(rt), vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, fh, tag + "/Full:auction", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_full("talismans")
-	for tt in [0, 1, 2]:
-		if ms._talisman_screen.tab_idx != tt:
-			ms._talisman_screen.select_tab(tt)
+	if _mine(27):
+		any_full = true
+		ms._open_full("tribulation", "confirm")
 		if check_1080_layout:
 			await _frames(1)
-		_audit_visible_subtree(ms, fh, tag + "/Full:talismans:tab" + str(tt), vp, text_hits, layout_1080_hits, visited)
+		_audit_visible_subtree(ms, fh, tag + "/Full:tribulation:confirm", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_full_fixture("auction", AuctionHouse.sample_view("live", "plain"))
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, fh, tag + "/Full:auction", vp, text_hits, layout_1080_hits, visited)
+	if _mine(28):
+		any_full = true
+		ms._open_full_fixture("succession", {"karma": 5, "karma_earned": 3, "birth_mode": "thien_dinh", "heirs": [], "origins": []})
+		if check_1080_layout:
+			await _frames(1)
+		_audit_visible_subtree(ms, fh, tag + "/Full:succession", vp, text_hits, layout_1080_hits, visited)
 
-	ms._open_full("tribulation", "confirm")
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, fh, tag + "/Full:tribulation:confirm", vp, text_hits, layout_1080_hits, visited)
-
-	ms._open_full_fixture("succession", {"karma": 5, "karma_earned": 3, "birth_mode": "thien_dinh", "heirs": [], "origins": []})
-	if check_1080_layout:
-		await _frames(1)
-	_audit_visible_subtree(ms, fh, tag + "/Full:succession", vp, text_hits, layout_1080_hits, visited)
-
-	ms._close_full()
+	if any_full:
+		ms._close_full()
 
 	# FightScreen (practice fight + fight prep)
-	if npc_id != "":
+	if _mine(29) and npc_id != "":
 		if not cached_fight.is_empty():
 			ms.debug_open_fight(cached_fight, ms._t("ui.map.practice_fight_a_preview_nothing_changes"))
 		else:
@@ -607,38 +691,40 @@ func test_all_screens_crawl_dual_resolution_locale_history_reload_zero_orphans()
 	await _crawl_pass(ms, "early_en", RES_1080, npc_id, 1, text_hits, layout_1080_hits, visited)
 
 	# Mid-life (en 1080p & 720p)
+	var sh: Vector2i = _shard()
 	await _enrich_mid_life(ms)
 	npc_id = _find_local_npc(ms.session)
-	var raw_mid_fight: Dictionary = GameQuery.practice_fight(ms.session, npc_id) if npc_id != "" else {}
+	var raw_mid_fight: Dictionary = GameQuery.practice_fight(ms.session, npc_id) if (npc_id != "" and _mine(29)) else {}
 	var mid_fight: Dictionary = raw_mid_fight if bool(raw_mid_fight.get("ok", false)) else {}
 	await _crawl_pass(ms, "mid_en", RES_1080, npc_id, 1, text_hits, layout_1080_hits, visited, mid_fight)
 	await _crawl_pass(ms, "mid_en", RES_720, npc_id, 1, text_hits, layout_1080_hits, visited, mid_fight)
 
-	# WindowHost Back/Forward & Gone-Record history check
-	var wh: WindowHost = ms._win
-	ms._open_window("character", "", "", ms._sheet_button)
-	ms._open_window("inventory", "", "", ms._stones)
-	ms._open_window("economy", "", "", ms._end_turn)
-	wh.back()
-	assert_eq(wh.current_kind(), "inventory", "WindowHost back() steps to inventory")
-	wh.forward()
-	assert_eq(wh.current_kind(), "economy", "WindowHost forward() steps to economy")
-	var orig_reader: Callable = wh.reader
-	wh.reader = func(k: String, sub: String) -> Dictionary:
-		if k == "character" and sub == "__crawl_gone__":
-			return {"id": "__crawl_gone__", "name": "Gone NPC", "is_player": false, "alive": true, "realm_label": "Qi", "person": {"met": true, "verbs": {}}}
-		return orig_reader.call(k, sub)
-	assert_true(wh.open("character", "__crawl_gone__", ""), "open ephemeral character entry")
-	assert_true(wh.open("wiki", "", ""), "open wiki after ephemeral character")
-	wh.reader = func(k: String, sub: String) -> Dictionary:
-		if k == "character" and sub == "__crawl_gone__":
-			return {}
-		return orig_reader.call(k, sub)
-	wh.back()
-	await _frames(1)
-	assert_eq(wh.current_kind(), "character", "WindowHost back() onto gone entry keeps kind without crash")
-	wh.reader = orig_reader
-	wh.close_panel()
+	# WindowHost Back/Forward & Gone-Record history check (shard 0 / unsharded)
+	if _first():
+		var wh: WindowHost = ms._win
+		ms._open_window("character", "", "", ms._sheet_button)
+		ms._open_window("inventory", "", "", ms._stones)
+		ms._open_window("economy", "", "", ms._end_turn)
+		wh.back()
+		assert_eq(wh.current_kind(), "inventory", "WindowHost back() steps to inventory")
+		wh.forward()
+		assert_eq(wh.current_kind(), "economy", "WindowHost forward() steps to economy")
+		var orig_reader: Callable = wh.reader
+		wh.reader = func(k: String, sub: String) -> Dictionary:
+			if k == "character" and sub == "__crawl_gone__":
+				return {"id": "__crawl_gone__", "name": "Gone NPC", "is_player": false, "alive": true, "realm_label": "Qi", "person": {"met": true, "verbs": {}}}
+			return orig_reader.call(k, sub)
+		assert_true(wh.open("character", "__crawl_gone__", ""), "open ephemeral character entry")
+		assert_true(wh.open("wiki", "", ""), "open wiki after ephemeral character")
+		wh.reader = func(k: String, sub: String) -> Dictionary:
+			if k == "character" and sub == "__crawl_gone__":
+				return {}
+			return orig_reader.call(k, sub)
+		wh.back()
+		await _frames(1)
+		assert_eq(wh.current_kind(), "character", "WindowHost back() onto gone entry keeps kind without crash")
+		wh.reader = orig_reader
+		wh.close_panel()
 
 	# Locale switch en -> vi -> en
 	ms.loc.set_locale("vi")
@@ -649,8 +735,8 @@ func test_all_screens_crawl_dual_resolution_locale_history_reload_zero_orphans()
 	await _frames(1)
 	assert_eq(ms.loc.active_locale(), "en", "locale switched back to en")
 
-	# Save & Reload (post-load)
-	var slot_name := "crawl_test_tmp_slot"
+	# Save & Reload (post-load) — unique slot per PID & shard so parallel shards never collide on user://
+	var slot_name := "crawl_test_tmp_slot_%d_%d" % [OS.get_process_id(), sh.x]
 	ms._on_save_requested("Crawl Test", slot_name)
 	waited = 0
 	while ms._job.is_running() and waited < 1200:
@@ -668,7 +754,8 @@ func test_all_screens_crawl_dual_resolution_locale_history_reload_zero_orphans()
 	meta_store.delete(slot_name)
 	await _crawl_pass(ms, "post_load_en", RES_1080, npc_id, 1, text_hits, layout_1080_hits, visited)
 
-	assert_true(visited.size() >= 150, "crawled >= 150 screen/tab/resolution contexts (got %d)" % visited.size())
+	var min_visited: int = 150 if sh.y == 1 else int(ceili(150.0 / float(sh.y)))
+	assert_true(visited.size() >= min_visited, "crawled >= %d screen/tab/resolution contexts (shard %d/%d, got %d)" % [min_visited, sh.x, sh.y, visited.size()])
 	assert_true(text_hits.is_empty(), "zero raw keys/emoji/TODO/builtin tooltips found (%d hits):\n%s" % [text_hits.size(), "\n".join(text_hits.slice(0, 20))])
 	assert_true(layout_1080_hits.is_empty(), "zero 1920x1080 viewport/scroll overflows found (%d hits):\n%s" % [layout_1080_hits.size(), "\n".join(layout_1080_hits.slice(0, 20))])
 

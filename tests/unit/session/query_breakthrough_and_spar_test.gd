@@ -12,7 +12,9 @@ static func _light_gd() -> GameData:
 
 
 func _session(seed_v: int = 6201, origin: String = "tan_tu") -> GameSession:
-	var s := cached_session(seed_v, {"mode": "roll", "name": "Truy Vấn B2", "gender": "male", "origin": origin}, _light_gd())
+	var s := TestFixtures.cached_small_session(6201, {"mode": "roll", "name": "Truy Vấn B2", "gender": "male", "origin": origin})
+	s.seed_value = seed_v
+	s.rng.seed = seed_v
 	s.pending_event = {}
 	return s
 
