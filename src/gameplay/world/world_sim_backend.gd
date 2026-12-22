@@ -16,64 +16,83 @@ static var _geo_inv_all: int = 0
 static var _registered_travel_keys: Dictionary = {}
 static var _load_attempted: bool = false
 static var _warned_offthread_load: bool = false
+static var _env_force_gd: int = -1 # -1 unchecked, 0 false, 1 true
+static var _classes_core_geo: int = -1 # -1 unchecked, 0 unavailable, 1 available
+static var _class_dao_do: int = -1 # -1 unchecked, 0 unavailable, 1 available
 
 
 static func _ensure_extension_loaded() -> void:
-	if _mutex == null:
+	if (_classes_core_geo >= 0 and _class_dao_do >= 0) or _mutex == null:
 		return
 	_mutex.lock()
-	if (
-		(
-			ClassDB.class_exists(&"WorldSimCore")
-			and ClassDB.class_exists(&"NativeWorldGeo")
-			and ClassDB.class_exists(&"NativeDaoDoTree")
-		)
-		or _load_attempted
-	):
+	var has_cg: bool = _classes_core_geo == 1 or (ClassDB.class_exists(&"WorldSimCore") and ClassDB.class_exists(&"NativeWorldGeo"))
+	var has_dao: bool = _class_dao_do == 1 or ClassDB.class_exists(&"NativeDaoDoTree")
+	if (has_cg and has_dao) or _load_attempted:
+		_classes_core_geo = 1 if has_cg else 0
+		_class_dao_do = 1 if has_dao else 0
 		_load_attempted = true
 		_mutex.unlock()
 		return
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		if has_cg: _classes_core_geo = 1
+		if has_dao: _class_dao_do = 1
 		if not _warned_offthread_load:
 			_warned_offthread_load = true
-			push_warning(
-				"WorldSimBackend: native world_core extension is not loaded; skipping off-thread GDExtensionManager.load_extension()."
-			)
+			push_warning("WorldSimBackend: native world_core extension is not loaded; skipping off-thread GDExtensionManager.load_extension().")
 		_mutex.unlock()
 		return
-	_load_attempted = true
 	if FileAccess.file_exists(_EXTENSION_PATH) and not GDExtensionManager.is_extension_loaded(_EXTENSION_PATH):
 		GDExtensionManager.load_extension(_EXTENSION_PATH)
+	_classes_core_geo = 1 if (has_cg or (ClassDB.class_exists(&"WorldSimCore") and ClassDB.class_exists(&"NativeWorldGeo"))) else 0
+	_class_dao_do = 1 if (has_dao or ClassDB.class_exists(&"NativeDaoDoTree")) else 0
+	_load_attempted = true
 	_mutex.unlock()
 
 
 static func _forced_gdscript() -> bool:
-	return force_gdscript or OS.get_environment("WORLD_SIM_FORCE_GDSCRIPT") == "1"
+	if force_gdscript:
+		return true
+	if _env_force_gd < 0:
+		_env_force_gd = 1 if OS.get_environment("WORLD_SIM_FORCE_GDSCRIPT") == "1" else 0
+	return _env_force_gd != 0
+
+
+## Resets cached environment override and ClassDB availability flags (for tests toggling env vars).
+static func reset_backend_cache() -> void:
+	if _mutex != null: _mutex.lock()
+	_env_force_gd = -1
+	_classes_core_geo = -1
+	_class_dao_do = -1
+	_load_attempted = false
+	_warned_offthread_load = false
+	if _mutex != null: _mutex.unlock()
 
 
 ## Returns true when native [code]world_core[/code] classes are registered and GDScript fallback is not forced.
 static func is_native_available() -> bool:
 	if _forced_gdscript():
 		return false
+	if _classes_core_geo >= 0:
+		return _classes_core_geo == 1
 	_ensure_extension_loaded()
-	return ClassDB.class_exists(&"WorldSimCore") and ClassDB.class_exists(&"NativeWorldGeo")
+	return _classes_core_geo == 1
 
 
 ## Lazily instantiates and returns the shared [code]WorldSimCore[/code] handle, or [code]null[/code].
 static func get_core() -> RefCounted:
+	if _forced_gdscript():
+		return null
+	if _classes_core_geo == 1:
+		var cached: RefCounted = _core
+		if cached != null:
+			return cached
 	if not is_native_available():
 		return null
 	_mutex.lock()
-	if _core != null:
-		var cached: RefCounted = _core
-		_mutex.unlock()
-		return cached
-	if not ClassDB.class_exists(&"WorldSimCore"):
-		_mutex.unlock()
-		return null
-	var inst: Object = ClassDB.instantiate(&"WorldSimCore")
-	if inst is RefCounted:
-		_core = inst as RefCounted
+	if _core == null and _classes_core_geo == 1:
+		var inst: Object = ClassDB.instantiate(&"WorldSimCore")
+		if inst is RefCounted:
+			_core = inst as RefCounted
 	var out: RefCounted = _core
 	_mutex.unlock()
 	return out
@@ -81,7 +100,7 @@ static func get_core() -> RefCounted:
 
 ## Instantiates a fresh [code]NativeWorldGeo[/code] handle, or returns [code]null[/code] if unavailable.
 static func new_geo() -> RefCounted:
-	if not is_native_available() or not ClassDB.class_exists(&"NativeWorldGeo"):
+	if not is_native_available():
 		return null
 	var inst: Object = ClassDB.instantiate(&"NativeWorldGeo")
 	return inst as RefCounted if inst is RefCounted else null
@@ -90,6 +109,7 @@ static func new_geo() -> RefCounted:
 ## Clears cached native handles and baked geography bundles (for test isolation / leak checks).
 static func clear_caches() -> void:
 	_mutex.lock()
+	_env_force_gd = -1
 	if _core != null:
 		if _core.has_method(&"evict_agency_cache"):
 			_core.call(&"evict_agency_cache", -1)
@@ -166,10 +186,11 @@ static func invalidate_geo_bundle_cache(db: WorldDB = null) -> void:
 
 
 ## Invalidates the cached [code]NativeWorldGeo[/code] bundle for [param db].
-static func invalidate_geo_cache(db: WorldDB) -> void:
+static func invalidate_geo_cache(db: WorldDB, bump_places: bool = true) -> void:
 	if db == null:
 		return
-	db.bump_places_version()
+	if bump_places: db.bump_places_version()
+	db.bump_geo_places_version()
 	invalidate_geo_bundle_cache(db)
 
 
@@ -207,7 +228,7 @@ static func pack_world_geo_cached(gd: GameData, db: WorldDB) -> Dictionary:
 	var db_id: int = db.get_instance_id()
 	var gd_id: int = gd.get_instance_id()
 	var n_provs: int = db.count(Provinces.TABLE)
-	var n_places: int = db.count("places")
+	var geo_pl_ver: int = db.geo_places_version()
 	var n_regs: int = db.count("regions")
 	var seed_s: String = str(db.get_record("world", "w_meta").get("seed", ""))
 	_mutex.lock()
@@ -219,7 +240,7 @@ static func pack_world_geo_cached(gd: GameData, db: WorldDB) -> Dictionary:
 			and is_same(instance_from_id(db_id), db)
 			and int(hd.get("gd_id", -1)) == gd_id
 			and int(hd.get("n_provs", -1)) == n_provs
-			and int(hd.get("n_places", -1)) == n_places
+			and int(hd.get("geo_pl_ver", -1)) == geo_pl_ver
 			and int(hd.get("n_regs", -1)) == n_regs
 			and str(hd.get("seed_s", "")) == seed_s
 		):
@@ -235,6 +256,53 @@ static func pack_world_geo_cached(gd: GameData, db: WorldDB) -> Dictionary:
 	_geo_cache[db_id] = built
 	_mutex.unlock()
 	return built
+
+
+## Patches a cached [code]NativeWorldGeo[/code] entry in place (only when [code]geo_pl_ver[/code], counts, seed,
+## and optional [param gd] match); returns false on miss/stale/error so callers fall back to full invalidation.
+static func patch_geo_cached(db: WorldDB, method: StringName, a: Variant, b: Variant = null, gd: GameData = null) -> bool:
+	if db == null or not is_native_available():
+		return false
+	var db_id: int = db.get_instance_id()
+	var n_provs: int = db.count(Provinces.TABLE)
+	var geo_ver: int = db.geo_places_version()
+	var n_regs: int = db.count("regions")
+	var seed_s: String = str(db.get_record("world", "w_meta").get("seed", ""))
+	_mutex.lock()
+	var hit: Variant = _geo_cache.get(db_id)
+	var hd: Dictionary = hit as Dictionary if hit is Dictionary else {}
+	var geo: RefCounted = hd.get("geo") as RefCounted
+	if (
+		hd.is_empty() or geo == null or not geo.has_method(method)
+		or not is_instance_id_valid(db_id) or not is_same(instance_from_id(db_id), db)
+		or (gd != null and int(hd.get("gd_id", -1)) != gd.get_instance_id())
+		or int(hd.get("n_provs", -1)) != n_provs or int(hd.get("geo_pl_ver", -1)) != geo_ver
+		or int(hd.get("n_regs", -1)) != n_regs or str(hd.get("seed_s", "")) != seed_s
+	):
+		_mutex.unlock()
+		return false
+	var res_v: Variant = geo.call(method, a) if b == null else geo.call(method, a, b)
+	var ok: bool = res_v is Dictionary and bool((res_v as Dictionary).get("ok", false))
+	if ok:
+		var res_d: Dictionary = res_v as Dictionary
+		var added_v: Variant = res_d.get("added_territories")
+		if added_v is PackedStringArray and not (added_v as PackedStringArray).is_empty():
+			var tn: PackedStringArray = hd.get("terr_names", PackedStringArray())
+			tn.append_array(added_v as PackedStringArray)
+			var nt: int = int(res_d.get("n_terrs", tn.size()))
+			hd["terr_names"] = tn if tn.size() == nt else (geo.call(&"get_territory_names") as PackedStringArray)
+	_mutex.unlock()
+	return ok
+
+
+## In-place delta patch for site place territories on the cached [code]NativeWorldGeo[/code].
+static func patch_geo_place_territories(db: WorldDB, place_ids: PackedStringArray, new_territory_ids: PackedStringArray) -> bool:
+	return patch_geo_cached(db, &"patch_place_territories", place_ids, new_territory_ids)
+
+
+## In-place delta patch for site grades/outputs on the cached [code]NativeWorldGeo[/code].
+static func patch_geo_site_grades(db: WorldDB, params: Dictionary, gd: GameData = null) -> bool:
+	return patch_geo_cached(db, &"patch_site_grades", params, null, gd)
 
 
 static func _pack_herb_split(
@@ -401,12 +469,14 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 	var res_to_idx: Dictionary = {}
 	var terr_names := PackedStringArray()
 	var terr_to_idx: Dictionary = {}
+	var loc_place_ids := PackedStringArray(); var hs_place_ids := PackedStringArray(); var site_place_ids := PackedStringArray()
 	for p in db.all("places"):
 		var hl: bool = p.has("local")
 		var hh: bool = p.has("herb_site")
 		var hs: bool = p.has("site")
 		if not (hl or hh or hs):
 			continue
+		var pid_s: String = str(p.get("id", ""))
 		var pv_r: Dictionary = Provinces.of_place(gd, db, p) if n_provs > 0 else {}
 		var pidx_p: int = int(vid_to_pidx.get(str(pv_r.id), -1)) if not pv_r.is_empty() else -1
 		var ridx_p: int = int(rid_to_ridx.get(str(p.get("region_id", "")), -1))
@@ -414,6 +484,7 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 		if hl:
 			var loc_i: Dictionary = p.local
 			loc_places.append(p)
+			loc_place_ids.append(pid_s)
 			loc_pidx.append(pidx_p)
 			loc_ridx.append(ridx_p)
 			loc_land_d.append(land_d)
@@ -438,6 +509,7 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 			if hw < 0.0:
 				hw = MapProduction.settle_weight(gd, db, p)
 			hs_places.append(p)
+			hs_place_ids.append(pid_s)
 			hs_pidx.append(pidx_p)
 			hs_ridx.append(ridx_p)
 			hs_base_output.append(float(hsite.base_output))
@@ -489,6 +561,7 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 				else (int(res_to_sg[sr_i]) if (sk_code != 0 and res_to_sg.has(sr_i)) else -1)
 			)
 			site_places.append(p)
+			site_place_ids.append(pid_s)
 			site_pidx.append(pidx_p)
 			site_ridx.append(ridx_p)
 			site_tidx.append(tidx_p)
@@ -505,84 +578,30 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 	hs_split_offsets.append(hs_split_weights.size())
 	var a_cfg: Dictionary = pv_cfg.get("access", {})
 	var desc := {
-		"n_provs": n_provs,
-		"n_settled": n_settled,
-		"n_wild": n_wild,
-		"n_regs": n_regs,
-		"n_terrs": terr_names.size(),
-		"n_goods": n_goods,
-		"n_cls": n_cls,
-		"n_res": res_names.size(),
-		"gi_to_ci": gi_to_ci,
-		"cls_kind": cls_kind,
-		"prov_is_settled": all_is_set,
-		"seed_s": seed_s,
-		"prov_ids": all_vid,
-		"set_pidx": p_bundle.set_pidx,
-		"set_ridx": p_bundle.set_ridx,
-		"set_base_slots": p_bundle.set_base,
-		"set_land_infra": p_bundle.set_land,
-		"wild_pidx": p_bundle.wild_pidx,
-		"wild_ridx": p_bundle.wild_ridx,
-		"wild_base_slots": p_bundle.wild_base,
-		"wd_wpidx": wd_wpidx,
-		"wd_offsets": wd_offsets,
-		"wd_sidx": wd_sidx,
-		"wd_share": wd_share,
+		"n_provs": n_provs, "n_settled": n_settled, "n_wild": n_wild, "n_regs": n_regs,
+		"n_terrs": terr_names.size(), "n_goods": n_goods, "n_cls": n_cls, "n_res": res_names.size(),
+		"gi_to_ci": gi_to_ci, "cls_kind": cls_kind, "prov_is_settled": all_is_set, "seed_s": seed_s, "prov_ids": all_vid,
+		"set_pidx": p_bundle.set_pidx, "set_ridx": p_bundle.set_ridx, "set_base_slots": p_bundle.set_base, "set_land_infra": p_bundle.set_land,
+		"wild_pidx": p_bundle.wild_pidx, "wild_ridx": p_bundle.wild_ridx, "wild_base_slots": p_bundle.wild_base,
+		"wd_wpidx": wd_wpidx, "wd_offsets": wd_offsets, "wd_sidx": wd_sidx, "wd_share": wd_share,
 		"inv_slot_pop_step": 1.0 / maxf(float(pv_cfg.get("slot_pop_step", 8.0)), 1e-9),
 		"start_access_min": float(a_cfg.get("start_access_min", 0.5)),
 		"strained_access": float(pv_cfg.get("events", {}).get("strained_access", 0.7)),
-		"h_s_val": float(so_cfg.get("h_s", 0.0)),
-		"o_s_val": float(so_cfg.get("o_s", 0.0)),
-		"d_el": float(mp_cfg.demand_elasticity),
-		"d_min": float(mp_cfg.demand_min),
-		"d_max": float(mp_cfg.demand_max),
-		"r_floor": float(mp_cfg.reserve_floor),
-		"sustain_f": float(mp_cfg.sustain_frac),
-		"scar_max": float(mp_cfg.scar_max),
-		"spoils_mult": float(mp_cfg.get("spoils_mult", 0.5)),
-		"ow_worked": float(mp_cfg.owner_w.worked),
-		"ow_rested": float(mp_cfg.owner_w.rested),
-		"ow_wild": float(mp_cfg.owner_w.wild),
+		"h_s_val": float(so_cfg.get("h_s", 0.0)), "o_s_val": float(so_cfg.get("o_s", 0.0)),
+		"d_el": float(mp_cfg.demand_elasticity), "d_min": float(mp_cfg.demand_min), "d_max": float(mp_cfg.demand_max),
+		"r_floor": float(mp_cfg.reserve_floor), "sustain_f": float(mp_cfg.sustain_frac),
+		"scar_max": float(mp_cfg.scar_max), "spoils_mult": float(mp_cfg.get("spoils_mult", 0.5)),
+		"ow_worked": float(mp_cfg.owner_w.worked), "ow_rested": float(mp_cfg.owner_w.rested), "ow_wild": float(mp_cfg.owner_w.wild),
 		"herb_rec_rate": float(mp_cfg.recover_rate.herb),
-		"loc_pidx": loc_pidx,
-		"loc_ridx": loc_ridx,
-		"loc_land_d": loc_land_d,
-		"loc_s_top": loc_s_top,
-		"loc_wsum": loc_wsum,
-		"loc_ore_gi": loc_ore_gi,
-		"loc_split_total": loc_split_total,
-		"loc_split_offsets": loc_split_offsets,
-		"loc_split_weights": loc_split_weights,
-		"loc_split_gi": loc_split_gi,
-		"loc_split_ranks": loc_split_ranks,
-		"hs_pidx": hs_pidx,
-		"hs_ridx": hs_ridx,
-		"hs_base_output": hs_base_output,
-		"hs_reserve_max": hs_reserve_max,
-		"hs_settle_w": hs_settle_w,
-		"hs_split_total": hs_split_total,
-		"hs_split_offsets": hs_split_offsets,
-		"hs_split_weights": hs_split_weights,
-		"hs_split_gi": hs_split_gi,
-		"hs_split_ranks": hs_split_ranks,
-		"ss_total": ss_total,
-		"ss_offsets": ss_offsets,
-		"ss_weights": ss_weights,
-		"ss_gi": ss_gi,
-		"ss_ranks": ss_ranks,
-		"site_pidx": site_pidx,
-		"site_ridx": site_ridx,
-		"site_tidx": site_tidx,
-		"site_base_output": site_base_output,
-		"site_reserve_max": site_reserve_max,
-		"site_settle_w": site_settle_w,
-		"site_unit_val": site_unit_val,
-		"site_rec_rate": site_rec_rate,
-		"site_sk_code": site_sk_code,
-		"site_sres_gi": site_sres_gi,
-		"site_sres_idx": site_sres_idx,
-		"site_split_group": site_split_group,
+		"loc_pidx": loc_pidx, "loc_ridx": loc_ridx, "loc_land_d": loc_land_d, "loc_s_top": loc_s_top, "loc_wsum": loc_wsum, "loc_ore_gi": loc_ore_gi,
+		"loc_split_total": loc_split_total, "loc_split_offsets": loc_split_offsets, "loc_split_weights": loc_split_weights, "loc_split_gi": loc_split_gi, "loc_split_ranks": loc_split_ranks,
+		"hs_pidx": hs_pidx, "hs_ridx": hs_ridx, "hs_base_output": hs_base_output, "hs_reserve_max": hs_reserve_max, "hs_settle_w": hs_settle_w,
+		"hs_split_total": hs_split_total, "hs_split_offsets": hs_split_offsets, "hs_split_weights": hs_split_weights, "hs_split_gi": hs_split_gi, "hs_split_ranks": hs_split_ranks,
+		"ss_total": ss_total, "ss_offsets": ss_offsets, "ss_weights": ss_weights, "ss_gi": ss_gi, "ss_ranks": ss_ranks,
+		"site_pidx": site_pidx, "site_ridx": site_ridx, "site_tidx": site_tidx, "site_base_output": site_base_output,
+		"site_reserve_max": site_reserve_max, "site_settle_w": site_settle_w, "site_unit_val": site_unit_val, "site_rec_rate": site_rec_rate,
+		"site_sk_code": site_sk_code, "site_sres_gi": site_sres_gi, "site_sres_idx": site_sres_idx, "site_split_group": site_split_group,
+		"site_place_ids": site_place_ids, "hs_place_ids": hs_place_ids, "loc_place_ids": loc_place_ids, "terr_names": terr_names,
 	}
 	if not bool(geo.call(&"bake", desc)):
 		push_error("WorldSimBackend: NativeWorldGeo.bake failed: %s" % str(geo.call(&"get_error")))
@@ -591,7 +610,7 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 		"geo": geo,
 		"gd_id": gd.get_instance_id(),
 		"n_provs": n_provs,
-		"n_places": db.count("places"),
+		"geo_pl_ver": db.geo_places_version(),
 		"n_regs": n_regs,
 		"n_settled": n_settled,
 		"n_wild": n_wild,
@@ -705,9 +724,14 @@ static func apply_mission_payouts_and_sum(
 
 
 ## Dispatches [code]WorldSimCore.sum_living_purses[/code].
-static func sum_living_purses(purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray()) -> float:
+static func sum_living_purses(purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray(), init_sum: float = 0.0) -> float:
 	var core: RefCounted = get_core()
-	return NAN if core == null else float(core.call(&"sum_living_purses", purses, alive_mask))
+	return NAN if core == null else float(core.call(&"sum_living_purses", purses, alive_mask, init_sum))
+
+## Dispatches [code]WorldSimCore.sum_living_purses_packed[/code].
+static func sum_living_purses_packed(purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray(), init_sum: float = 0.0) -> float:
+	var core: RefCounted = get_core()
+	return NAN if (core == null or not core.has_method(&"sum_living_purses_packed")) else float(core.call(&"sum_living_purses_packed", purses, alive_mask, init_sum))
 
 
 ## Dispatches [code]WorldSimCore.step_economy_markets[/code].
@@ -738,13 +762,22 @@ static func step_trade_compose(
 
 
 ## Dispatches [code]WorldSimCore.step_sect_attitudes[/code].
-static func step_sect_attitudes(params: Dictionary) -> Dictionary:
-	return _call_core_dict(&"step_sect_attitudes", params)
+static func step_sect_attitudes(params: Dictionary, extra: Dictionary = {}) -> Dictionary:
+	if extra.is_empty(): return _call_core_dict(&"step_sect_attitudes", params)
+	var core: RefCounted = get_core()
+	if core == null: return {}
+	var res: Variant = core.call(&"step_sect_attitudes", params, extra)
+	return res as Dictionary if res is Dictionary else {}
 
 
 ## Dispatches [code]WorldSimCore.step_cave_abode[/code].
 static func step_cave_abode(params: Dictionary) -> Dictionary:
 	return _call_core_dict(&"step_cave_abode", params)
+
+
+## Dispatches [code]WorldSimCore.step_cave_abode_cached[/code].
+static func step_cave_abode_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"step_cave_abode_cached", params, true)
 
 
 ## Dispatches [code]WorldSimCore.step_s2_people_batch[/code] (Tier 2C Kernel 5).
@@ -918,12 +951,8 @@ static func has_agency_coloc_chunk_kernel() -> bool:
 ## Dispatches [code]WorldSimCore.agency_find_vowed_dao_bond_slots[/code] (Cycle 7c S8.3 fast path).
 ## Returns `null` when native is disabled or unavailable so GDScript falls back cleanly.
 static func agency_find_vowed_dao_bond_slots(db_id: int, slot_recs: Array) -> Variant:
-	if not is_native_available():
-		return null
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"agency_find_vowed_dao_bond_slots"):
-		return null
-	return core.call(&"agency_find_vowed_dao_bond_slots", db_id, slot_recs)
+	return null if (core == null or not core.has_method(&"agency_find_vowed_dao_bond_slots")) else core.call(&"agency_find_vowed_dao_bond_slots", db_id, slot_recs)
 
 
 ## Dispatches [code]WorldSimCore.build_static_place_cache[/code] (Phase 3 Story 3.3b Part 3).
@@ -1007,8 +1036,10 @@ static func expand_tech_pool(tables: Dictionary, tech_pool: Array) -> Variant:
 static func is_native_dao_do_tree_available() -> bool:
 	if _forced_gdscript():
 		return false
+	if _class_dao_do >= 0:
+		return _class_dao_do == 1
 	_ensure_extension_loaded()
-	return ClassDB.class_exists(&"NativeDaoDoTree")
+	return _class_dao_do == 1
 
 
 ## Instantiates a fresh [code]NativeDaoDoTree[/code] handle via ClassDB, or returns [code]null[/code].
@@ -1145,9 +1176,7 @@ static func scan_prune_old_events_candidates(
 ## Fast C++17 scan of `living_raw` for wanderer protégé candidates at `need_locs`.
 static func collect_protege_by_loc(living_raw: Array, need_locs: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"collect_protege_by_loc"):
-		return null
-	return core.call(&"collect_protege_by_loc", living_raw, need_locs)
+	return null if (core == null or not core.has_method(&"collect_protege_by_loc")) else core.call(&"collect_protege_by_loc", living_raw, need_locs)
 
 
 ## Fast C++17 milestone lookup cache builder (`protege_by_sect`, `protege_by_loc`, `elder_rivals_by_sect`).
@@ -1175,31 +1204,21 @@ static func collect_milestone_lookup_cache(
 
 
 ## Fast C++17 v2 co-location prose attachment + Tier-0/1 memory/trait op collector.
-static func apply_coloc_v2_postpass(
-	events_tbl: Dictionary, people_tbl: Dictionary, event_ids: Array
-) -> Variant:
+static func apply_coloc_v2_postpass(events_tbl: Dictionary, people_tbl: Dictionary, event_ids: Array) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"apply_coloc_v2_postpass"):
-		return null
-	return core.call(&"apply_coloc_v2_postpass", events_tbl, people_tbl, event_ids)
+	return null if (core == null or not core.has_method(&"apply_coloc_v2_postpass")) else core.call(&"apply_coloc_v2_postpass", events_tbl, people_tbl, event_ids)
 
 
 ## Fast C++17 collector of tie-referenced cause event IDs for S11 event pruning.
 static func collect_tie_cause_events(ties_tbl: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"collect_tie_cause_events"):
-		return null
-	return core.call(&"collect_tie_cause_events", ties_tbl)
+	return null if (core == null or not core.has_method(&"collect_tie_cause_events")) else core.call(&"collect_tie_cause_events", ties_tbl)
 
 
 ## Fast C++17 bulk event removal + `_event_index` bucket compaction for `WorldDB.prune_events()`.
-static func prune_events_bulk(
-	events_tbl: Dictionary, event_index: Dictionary, event_index_ok: bool, event_ids: Array
-) -> int:
+static func prune_events_bulk(events_tbl: Dictionary, event_index: Dictionary, event_index_ok: bool, event_ids: Array) -> int:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"prune_events_bulk"):
-		return -1
-	return int(core.call(&"prune_events_bulk", events_tbl, event_index, event_index_ok, event_ids))
+	return -1 if (core == null or not core.has_method(&"prune_events_bulk")) else int(core.call(&"prune_events_bulk", events_tbl, event_index, event_index_ok, event_ids))
 
 
 ## Fast C++17 v2 co-location postpass: attaches prose, records Tier-0/1 memories, and pre-rolls trait evolution.
@@ -1302,9 +1321,7 @@ static func milestone_commit_events_batch(params: Dictionary) -> Dictionary:
 ## Fast C++17 collector of `observer_watched` and `w_observer_state` watchlist/memorial IDs.
 static func collect_watched_people(people_tbl: Dictionary, world_view: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"collect_watched_people"):
-		return null
-	return core.call(&"collect_watched_people", people_tbl, world_view)
+	return null if (core == null or not core.has_method(&"collect_watched_people")) else core.call(&"collect_watched_people", people_tbl, world_view)
 
 
 ## Fast C++17 `_owner_ix` scanner for S11 mundane dead/unowned/decayed item GC.
@@ -1427,9 +1444,7 @@ static func gather_s2_soa_and_mark_age_dirty(
 ## Fast C++17 collector of recent non-filler beat actor PIDs for `NpcMilestones`.
 static func collect_recent_beat_pids(events_tbl: Dictionary, event_ids: Array) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"collect_recent_beat_pids"):
-		return null
-	return core.call(&"collect_recent_beat_pids", events_tbl, event_ids)
+	return null if (core == null or not core.has_method(&"collect_recent_beat_pids")) else core.call(&"collect_recent_beat_pids", events_tbl, event_ids)
 
 
 ## Fast C++17 batch milestone-kind picker + lookup-cache requirement collector.
@@ -1464,19 +1479,13 @@ static func pack_agency_eval_inputs(params: Dictionary) -> Dictionary:
 ## Fast C++17 top-50 living rated PIDs scan (fallback when `RatingService` instance not passed).
 static func collect_top50_rating_pids(ratings_tbl: Dictionary, people_tbl: Dictionary, cutoff: int) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"collect_top50_rating_pids"):
-		return null
-	return core.call(&"collect_top50_rating_pids", ratings_tbl, people_tbl, cutoff)
+	return null if (core == null or not core.has_method(&"collect_top50_rating_pids")) else core.call(&"collect_top50_rating_pids", ratings_tbl, people_tbl, cutoff)
 
 
 ## Fast C++17 Spring `realm >= 3` untracked milestone slot scanner.
-static func milestone_spring_scan_realm3(
-	s2_rlm: PackedInt32Array, s2_fl: PackedByteArray, slot_ids: PackedStringArray, tracked: Dictionary
-) -> Variant:
+static func milestone_spring_scan_realm3(s2_rlm: PackedInt32Array, s2_fl: PackedByteArray, slot_ids: PackedStringArray, tracked: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"milestone_spring_scan_realm3"):
-		return null
-	return core.call(&"milestone_spring_scan_realm3", s2_rlm, s2_fl, slot_ids, tracked)
+	return null if (core == null or not core.has_method(&"milestone_spring_scan_realm3")) else core.call(&"milestone_spring_scan_realm3", s2_rlm, s2_fl, slot_ids, tracked)
 
 
 ## Fast C++17 `WorldMoney` pre-step purse & alive-mask gatherer.
@@ -1560,20 +1569,12 @@ static func filter_npc_event_candidates(
 
 ## Fast C++17 `MapProduction._season_native` input array packer (price indices, local pops, site arrays).
 static func pack_map_production_inputs(params: Dictionary) -> Dictionary:
-	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"pack_map_production_inputs"):
-		return {}
-	var res: Variant = core.call(&"pack_map_production_inputs", params)
-	return res as Dictionary if res is Dictionary else {}
+	return _call_core_dict(&"pack_map_production_inputs", params, true)
 
 
 ## Fast C++17 `MapProduction._season_native` output writeback (sites, regions, territory_production).
 static func commit_map_production_writeback(params: Dictionary) -> Dictionary:
-	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"commit_map_production_writeback"):
-		return {}
-	var res: Variant = core.call(&"commit_map_production_writeback", params)
-	return res as Dictionary if res is Dictionary else {}
+	return _call_core_dict(&"commit_map_production_writeback", params, true)
 
 
 ## Fast C++17 SoA `NpcMilestones` lookup-cache collector using persistent `AgencyWorldState`.
@@ -1647,26 +1648,18 @@ static func dao_lineage_pick_evict(
 ## Fast C++17 builder for `WorldDB._living_slots` in exact `_living` insertion order (`0.04 ms` vs `1.8 ms`).
 static func build_living_slots(living: Dictionary, pslot: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"build_living_slots"):
-		return null
-	return core.call(&"build_living_slots", living, pslot)
+	return null if (core == null or not core.has_method(&"build_living_slots")) else core.call(&"build_living_slots", living, pslot)
 
 
 ## Fast C++17 O(1) candidate sampler for `NpcArcEngine._pick_organic_pair_fast` / `_pick_partner_fast`.
 static func arc_sample_o1_candidates(params: Dictionary) -> Dictionary:
-	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"arc_sample_o1_candidates"):
-		return {}
-	var res: Variant = core.call(&"arc_sample_o1_candidates", params)
-	return res as Dictionary if res is Dictionary else {}
+	return _call_core_dict(&"arc_sample_o1_candidates", params, true)
 
 
 ## Fast C++17 arc stage event logger (`mode=0`) & memory/trait-drift committer (`mode=1`).
 static func arc_stage_commit_native(params: Dictionary) -> Variant:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"arc_stage_commit_native"):
-		return null
-	return core.call(&"arc_stage_commit_native", params)
+	return null if (core == null or not core.has_method(&"arc_stage_commit_native")) else core.call(&"arc_stage_commit_native", params)
 
 
 ## Zero-copy in-place [code]WorldSimCore.step_s2_people_batch_inplace[/code] wrapper (Cycle 9 #10).
@@ -1693,35 +1686,34 @@ static func count_s2_living_realms(
 
 
 ## Fast C++17 structural fingerprint pre-filter for [method RatingService.refresh].
-## Returns `{"needs_gd": Array, "miss_fps": Array, "rated_skips": int}` or `{}` when unavailable.
+## When [param collect_opts] is non-empty, also populates `waiting_hi`, `waiting_lo`, `by_realm`, `by_id`,
+## `top`, `kd_fighters`, and `waiting_total` in the same pass.
 static func scan_rating_refresh_fast(
-	living_recs: Array,
-	ratings_tbl: Dictionary,
-	items_tbl: Dictionary,
-	people_tbl: Dictionary,
-	data_version: String,
-	max_realm: int,
-	season_key: int,
-	now_season: int,
-	spy: float,
-	natal_sig_step: float,
-	sig_fp_cache: Dictionary
+	living_recs: Array, ratings_tbl: Dictionary, items_tbl: Dictionary, people_tbl: Dictionary,
+	data_version: String, max_realm: int, season_key: int, now_season: int,
+	spy: float, natal_sig_step: float, sig_fp_cache: Dictionary, collect_opts: Dictionary = {}
 ) -> Dictionary:
 	var core: RefCounted = get_core()
-	if core == null or not core.has_method(&"scan_rating_refresh_fast"):
-		return {}
+	if core == null or not core.has_method(&"scan_rating_refresh_fast"): return {}
 	var res: Variant = core.call(
-		&"scan_rating_refresh_fast",
-		living_recs,
-		ratings_tbl,
-		items_tbl,
-		people_tbl,
-		data_version,
-		max_realm,
-		season_key,
-		now_season,
-		spy,
-		natal_sig_step,
-		sig_fp_cache
+		&"scan_rating_refresh_fast", living_recs, ratings_tbl, items_tbl, people_tbl,
+		data_version, max_realm, season_key, now_season, spy, natal_sig_step, sig_fp_cache, collect_opts
 	)
+	return res as Dictionary if res is Dictionary else {}
+
+## Fast C++17 living-NPC item clutter scan for Autumn S11 (`null` if unavailable).
+static func scan_living_item_clutter(params: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	return null if (core == null or not core.has_method(&"scan_living_item_clutter")) else core.call(&"scan_living_item_clutter", params)
+
+## Fast C++17 event-index sync for Spring S11 (`-1` unavailable, `0` missing id, `1` ok).
+static func sync_event_index_inc(params: Dictionary) -> int:
+	var core: RefCounted = get_core()
+	return -1 if (core == null or not core.has_method(&"sync_event_index_inc")) else int(core.call(&"sync_event_index_inc", params))
+
+## Fast C++17 aged-event candidate collector for Spring S11 (`{}` if unavailable).
+static func collect_aged_event_candidates(params: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_aged_event_candidates"): return {}
+	var res: Variant = core.call(&"collect_aged_event_candidates", params)
 	return res as Dictionary if res is Dictionary else {}

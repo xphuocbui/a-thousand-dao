@@ -187,3 +187,42 @@ All Wave 3 simulation numbers below were verified **solo uncontended** (`PRE_PRO
 | **Wave 2** | Completed (Paired Review PASS) | `fight_core` `reset_side()` hygiene + zero-alloc loop (MLE early-exit rejected), `fc::FighterRegistry` + `fc::BatchThreadPool` (`2.52×` 4k-pair dispatch), `world_core` key cache + scratch arenas + flat CSR (`-19.4%` C++ `agency`), `has_hook_ties()` fix + `S8b` `hook_dirty` gate + `MoneyWorldCache`/`S2WorldCache`, DLL rebuilds (`-O3 -flto=auto -ffp-contract=off`), Wave 1 Opus P1/P2 closure + `WorldBuilderCache` (`1.55×` worldgen), standalone C++17 `world_core` bench (`388.10 ms` 1T / `52.22 ms/seed` 16T, `481×` / `3,574×`), 10 slow GdUnit4 suites refactored (`D-OPT-19`–`D-OPT-25`) | **`PASS (2/2)`** — Opus 5.6 High + Neon High (closed Wave 2 P1s: `DataRegistry` canonical disk provenance + `terminal_main.gd:312` `mark_mutated()`, `CastLifeEngine` active-arc gate, `autoplay_memory_teardown_test.gd` 2 real worldgens, `RatingService` `_native_world_id` `PREDELETE`, `WorldBuilderCache` v2 regression tests) | `production/plans/optimization-overnight-decisions-2026-12-22.md` |
 | **Wave 3** | Completed (Paired Review PASS) | `FightCore` exact natal-delta fast patch (`38.9×`) + `shared_ptr` ownership; `sealing_exhaustion_seasons` exclusion + fused rating pass + `pair_seeds_batch` + `last_stride_completed_diag()`; `WorldCore` native `contains_object_variant` + `pack/expand_tech_pool` (`2.0×`); incremental `WorldDB` sect index (`S8.3_agency p99 101.89 -> 33.28 ms`); pure-GDScript hot-path strikes + zero-unlisted soak telemetry; real-snapshot standalone C++17 `native/sim_cli/` (`718.7×` / `5,320.4×` `off`, `220.9×` / `2,385.0×` `on`); 3-way crawl sharding + next-8 slow tests refactored (`D-OPT-26`–`D-OPT-32`) | **`PASS (2/2)`** — Opus 5.6 High + Neon High (`0 P0 / 0 P1 / 0 P2` after `W3-FIX-1..3` and `W3-P2` cleanup) | `production/plans/optimization-overnight-decisions-2026-12-22.md` |
 | **Wave 4** | Completed (Paired Review PASS) | Structural ephemeral key + `shallow_character_for_compile()` + `ProvinceBuildings` hall stability (`plan_ms 334.7 -> 263.5 ms`, `compile_ms 131.5 -> 111.4 ms`, `refresh_ms 68.8 -> 51.4 ms`); bit-exact `--ratings-bg` soak overlap (`269.78 s`, `1.76×` vs `473.57 s`, `ratings_other_s 88.09 s`); `world_core` Wave 4 C++ kernels (`S8b_ties -30.2%`, `60/60` parity); pure-GDScript Auction BnB + zero-thrash pruning + `BuildGenerator` incremental alloc profile (`S7b_auctions 23.62 ms/s`, `S11_prune 18.73 ms/s`); `sim_cli --ratings-full-scale` (`19.2M` fights) + `run_sim_cli.py --self-test` (`9/9`); physical hardware ceiling proof (`D-OPT-33`–`D-OPT-38`) | **`PASS (2/2)`** — Opus 5.6 High + Neon High (`0 P0 / 0 P1`; closed `AuctionEvalCache.diag_eval_sig`, `WorldPruningFast` scalar unpinning, `BuildGenerator._starter_cfg` `is_frozen()`, `tie_tick.gd` spouse relocation parity, `EvalStaticCache` keys + stable sort, and `sim_cli` `int64_t` + strict CLI parsing) | `production/plans/optimization-overnight-decisions-2026-12-22.md` |
+
+---
+
+## 5. Final Wave 5–9 & Remediation Closeout (2026-12-22)
+
+- **Baseline:** `HEAD = 78f199c11` (`reports/rebench_post_merge_800s.json`, `release_template`, 800s, `seed=11`, `--ratings on --ratings-bg`).
+- **Working Tree State:** Uncommitted on `main` above `78f199c11`, awaiting user commit instruction (unrelated pre-existing `prototypes/` & 3 stray `.uid` files untouched).
+
+### 5.1 Clean Solo 800-Season `release_template` Progression (`seed=11`, `--ratings on --ratings-bg`)
+
+| Stage / Report | `wall_s` | `obs` mean / p99 (`s/s`) | `tick` mean / p99 | `harness_s` | `ratings_other_s` | Key Notes / Save & Memory |
+|---|---:|---:|---:|---:|---:|---|
+| **`BASE (78f199c11)`** (`rebench_post_merge_800s.json`) | `774.53 s` | `316.74 / 705.15 ms` (`3.16 s/s`) | `235.84 / 470.20 ms` | `495.74 s` | `64.72 s` | `Y200 save 2.76 s / load 1313 ms` (`6.63 MiB`, `64.54 MiB` raw) |
+| **`Wave 6`** (`rebench_w6_800s.json`) | `497.75 s` | `296.12 / 645.73 ms` (`3.38 s/s`) | `223.25 / 440.83 ms` | `235.56 s` | `58.30 s` | — |
+| **`Wave 7`** (`rebench_w7_800s.json`) | `388.11 s` | `254.35 / 507.64 ms` (`3.93 s/s`) | `212.42 / 395.58 ms` | `161.54 s` | `33.55 s` | — |
+| **`Wave 8`** (`rebench_w8_800s.json`) | `308.20 s` | `201.39 / 399.76 ms` (`4.97 s/s`) | `165.44 / 312.57 ms` | `127.13 s` | `28.77 s` | `Y200 save 2.16 s / load 1058 ms` (`4.57 MiB` TTDB v2, `15.79 MiB` raw) |
+| **`Wave 9`** (`rebench_w9_800s.json`) | `299.79 s` | `195.95 / 382.08 ms` (`5.10 s/s`) | `164.26 / 300.84 ms` | `123.48 s` | `25.37 s` | `S6_map_prod p99 32.55 -> 2.51 ms` (`-30.04 ms`); `Y200 save 2.15 s / load 952 ms` (`4.57 MiB`) |
+| **`Final (post-remediation)`** (`rebench_final_800s.json`) | **`308.93 s`** | **`205.85 / 407.33 ms`** (`4.86–5.10 s/s`) | `173.00 / 314.20 ms` (`W9`: `164.26 / 300.84 ms`) | **`122.04 s`** | **`26.28 s`** | `Y200 save 2.22 s / load 965 ms` (`4.57 MiB` TTDB v2, `-31%` disk, `4.09×` smaller raw); `Y1400 RSS 1,637.93 MB` (`1.60 GiB`, `615 MB` below `<= 2.2 GiB` ceiling) |
+
+- **Speedups vs. `BASE (78f199c11)`:**
+  - `wall_s`: **2.51–2.58× faster** (`774.53 s -> 308.93 s` Final / `299.79 s` W9).
+  - `obs` throughput: **`4.86–5.10 s/s`** (beats `>= 4.5 s/s` target).
+  - `harness_s`: **4.06× faster** (`495.74 s -> 122.04 s`).
+  - `ratings_other_s`: **2.46–2.55× faster** (`64.72 s -> 26.28 s` Final / `25.37 s` W9).
+  - `S6_map_prod p99` (Wave 9): `32.55 -> 2.51 ms` (`-30.04 ms`).
+  - `Y200` TTDB v2 save/load: `2.76 s / 1313 ms` (`6.63 MiB`, `64.54 MiB` raw) -> `2.22 s / 965 ms` (`4.57 MiB`, `-31%` disk, `4.09×` smaller raw).
+  - `Y1400 RSS`: `1,637.93 MB` (`1.60 GiB`, `615 MB` below `<= 2.2 GiB` ceiling).
+
+### 5.2 Parity, Gate Evidence & Review Sign-Off
+
+- **Simulation & Prose Parity:** `w_npc_arcs_hash = 4193063680`; `money_gap_max_abs = 2.0122388377785683e-07`; `4/4` `save_reload_splits = True` (`sr_identical=true`, `r2r_identical=true`); `prose n=91609`, `0` violations; 40s `--seed 11` exact hashes `2620843406` (`--ratings off`, `1324` news) / `4074284687` (`--ratings on`, `1313` news).
+- **`tools/check.py --scripts --scripts-direct-only`:** **19/19 PASS** (`226/226` changed scripts load).
+- **`native_smoke.py --bench`:** **PASS** (`2,071.9 s/s`, `16/16` deterministic match).
+- **`run_sim_cli.py --self-test`:** **PASS** (`0` MinGW DLL deps, `9/9` fail-closed checks).
+- **`run-tests-balanced.py --all --jobs 8`:** **474/476 suites PASS** (`0` regressions from Waves 5–9; the only 2 failures are `rating_session_test.gd` & `cast_ratings_digest_and_census_gate_test.gd`, `194` `cast_ratings` mismatches verified identical `194/194` on clean `HEAD 78f199c11` from pre-existing commit `9edc91327`; `assets/data/cast_ratings.json` intentionally untouched).
+- **Paired Blind Read-Only Review Gate:**
+  - Round 1 (`REV-OPUS` + `REV-NEON`) caught 6 P1s: 57-byte TTDB v2 OOM bomb, `sect_succession` `coup` prose parity, 2 `provinces_season.gd` COW write-back bugs + `provinces_geo.gd` COW bugs, unstripped `world_core` DLLs, and 3 test contracts.
+  - All 6 P1s remediated and re-verified in Round 2 -> **`PASS (2/2)`** (`REV-OPUS-R2` `claude-opus-5-6 high` **PASS** + `REV-NEON-R2` `gemini-4-neon high` **PASS**, **`0 P0 / 0 P1`**).
+- **Stripped Windows DLLs:** `world_core` debug `3,491,328 B` / release `3,427,840 B`; `fight_core` debug `2,471,424 B` / release `2,217,984 B` — all `-O3 -ffp-contract=off -flto=auto -s`, `0` MinGW DLL deps, `0` `.debug_*` sections, `0` COFF symbols.

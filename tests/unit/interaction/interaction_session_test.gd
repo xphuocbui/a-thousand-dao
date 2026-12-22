@@ -519,6 +519,13 @@ func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 	})
 	romantic_peer["age"] = 23.0
 	romantic_peer["aged_old"] = false
+	# Separate non-disciple, non-spouse peer for brotherhood (3-way tie guard bars ket_nghia with su_do or dao_lu).
+	var sworn_peer: Dictionary = _spawn_here(s, {
+		"realm_index": 1, "attitude": 85, "met_player": true, "linh_thach": 500,
+		"npc_traits": {"personality": [], "calling": "", "fate": [], "gained": []},
+	})
+	sworn_peer["age"] = 24.0
+	sworn_peer["aged_old"] = false
 	# Give NPC a spare herb for trade and player a spare herb for trade sell.
 	var npc_h: Dictionary = s.items.herb("ngung_khi_thao", 5.0)
 	npc_h["owner_id"] = str(npc.id)
@@ -559,8 +566,10 @@ func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 	assert_true(bool(s.interact(str(npc.id), "disciple").accepted))
 	assert_eq(Ties.master_of(s.db, str(npc.id)), s.player.id, "su_do tie written")
 	npc["interact_meta"] = {}
-	assert_true(bool(s.interact(str(npc.id), "brotherhood").accepted))
-	assert_true(Ties.has_pin(s.db, s.player.id, str(npc.id), "ket_nghia"), "ket_nghia tie written")
+	assert_false(bool(s.interact(str(npc.id), "brotherhood").get("ok", false)), "3-way tie guard rejects brotherhood on existing disciple")
+	assert_false(Ties.has_pin(s.db, s.player.id, str(npc.id), "ket_nghia"), "no ket_nghia tie written on disciple")
+	assert_true(bool(s.interact(str(sworn_peer.id), "brotherhood").accepted))
+	assert_true(Ties.has_pin(s.db, s.player.id, str(sworn_peer.id), "ket_nghia"), "ket_nghia tie written")
 	assert_true(bool(s.interact(str(romantic_peer.id), "dao_lu").accepted))
 	assert_true(Ties.has_pin(s.db, s.player.id, str(romantic_peer.id), "dao_lu"), "dao_lu tie written")
 	npc["interact_meta"] = {}

@@ -24,6 +24,7 @@ extends RefCounted
 const WARS := "w_wars"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
+const _Fast := preload("res://src/gameplay/sects/sect_politics_fast.gd")
 const _REL_NAMES: PackedStringArray = ["peace", "pact", "feud", "war", "truce"]
 const _REL_CODE := {"peace": 0, "pact": 1, "feud": 2, "war": 3, "truce": 4}
 
@@ -71,11 +72,6 @@ const _RALLY_WARSCORE_BASE := 6
 const _ENVOY_CONTRIB_COST := 150
 const _ENVOY_STONE_COST := 200
 const _ENVOY_ATTITUDE_BASE := 12.0
-
-static var _att_mat_buf := PackedFloat64Array()
-static var _rel_mat_buf := PackedByteArray()
-static var _grudge_mat_buf := PackedFloat64Array()
-static var _truce_mat_buf := PackedInt32Array()
 
 static var _adj: Dictionary = {}
 static var _adj_gd_id: int = 0
@@ -190,8 +186,7 @@ static func _jitter_float(base_val: float, jitter_pct: float, key: String) -> fl
 ## Deterministic per-seed sect-instability weighting (`0.65x..1.55x`) so different Great Sects
 ## fracture across different seeds instead of one large sect repeating on every seed.
 static func schism_seed_bias(game_seed: String, sid: String) -> float:
-	var h: int = int(RngUtils.stable_hash("%s:%s:schism_seed_bias" % [game_seed, sid]) % 10001)
-	return 0.65 + (float(h) / 10000.0) * 0.90
+	return _Fast.schism_seed_bias_cached(game_seed, sid)
 
 
 static func _jitter_int_cd(base_val: int, jitter_pct: float, key: String) -> int:
@@ -203,90 +198,7 @@ static func _jitter_int_cd(base_val: int, jitter_pct: float, key: String) -> int
 static func organic_macro_tuning(
 	gd: GameData, db: WorldDB, game_seed: String, sid: String = "", last_event_year: int = -9999
 ) -> Dictionary:
-	var om: Dictionary = _organic_macro_cfg(gd)
-	var min_year: int = int(om.get("min_year", ORGANIC_MACRO_MIN_YEAR))
-	var init_delay_max: int = maxi(0, int(om.get("initial_schism_delay_max_years", 20)))
-	var base_sect_schism_cd: int = maxi(1, int(om.get("schism_cooldown_years", ORGANIC_SCHISM_COOLDOWN_YEARS)))
-	var base_global_shatter_cd: int = maxi(1, int(om.get("global_shatter_cooldown_years", ORGANIC_GLOBAL_SHATTER_COOLDOWN_YEARS)))
-	var base_global_schism_cd: int = maxi(1, int(om.get("global_schism_cooldown_years", ORGANIC_GLOBAL_SCHISM_COOLDOWN_YEARS)))
-	var base_overext_sect_cd: int = maxi(1, int(om.get("overextended_schism_cooldown_years", 24)))
-	var base_overext_global_cd: int = maxi(1, int(om.get("overextended_global_schism_cooldown_years", 14)))
-	var jitter_pct: float = clampf(float(om.get("cooldown_jitter_pct", 0.30)), 0.0, 0.50)
-	var base_min_greats: int = maxi(2, int(om.get("shatter_min_greats", ORGANIC_SHATTER_MIN_GREATS)))
-	var grace_seasons: int = maxi(0, int(om.get("promotion_shatter_grace_seasons", 40)))
-	var shatter_min_members: int = maxi(1, int(om.get("shatter_min_members", 50)))
-	var base_shatter_small: float = float(om.get("shatter_threshold_small", 90.0))
-	var base_shatter_large: float = float(om.get("shatter_threshold_large", 120.0))
-	var base_schism_thr: float = float(om.get("schism_threshold", 100.0))
-
-	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
-	var st_crisis: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
-	var st_shatter_rate: float = clampf(0.55 * st_war + 0.45 * st_crisis, 0.25, 3.0)
-	var st_schism_rate: float = clampf(0.50 * st_war + 0.50 * st_crisis, 0.25, 3.0)
-	var shatter_cd_scale: float = clampf(1.0 / pow(st_shatter_rate, 0.85), 0.45, 2.20)
-	var schism_cd_scale: float = clampf(1.0 / pow(st_schism_rate, 0.85), 0.45, 2.20)
-	var shatter_thr_scale: float = 1.0 / clampf(pow(st_shatter_rate, 0.55), 0.55, 1.55)
-	var schism_thr_scale: float = 1.0 / clampf(pow(st_schism_rate, 0.55), 0.55, 1.55)
-
-	var init_off: int = (
-		int(RngUtils.stable_hash("first_schism_open:%s" % game_seed) % (init_delay_max + 17))
-		if init_delay_max > 0
-		else 0
-	)
-	var first_schism_min_year: int = min_year + int(roundf(float(init_off) * clampf(schism_cd_scale, 0.50, 1.60)))
-	var shatter_min_greats: int = (
-		(base_min_greats + 2 if st_shatter_rate <= 0.60 else base_min_greats + 1)
-		if st_shatter_rate < 0.80
-		else (maxi(3, base_min_greats - 1) if st_shatter_rate > 1.30 else base_min_greats)
-	)
-	var k_tag: String = "%s:%s:%d" % [game_seed, sid, last_event_year]
-	# Deterministic per-seed +/-8 year schism cooldown spread bounded cleanly inside the +/-jitter_pct
-	# envelope so standard seeds never cluster schisms in narrow year windows while honoring +/-30% bounds.
-	var scaled_g_sch: int = int(roundf(float(base_global_schism_cd) * schism_cd_scale))
-	var scaled_s_sch: int = int(roundf(float(base_sect_schism_cd) * schism_cd_scale))
-	var g_sch_lo: int = maxi(8, int(floorf(float(scaled_g_sch) * (1.0 - jitter_pct))))
-	var g_sch_hi: int = maxi(g_sch_lo, int(ceilf(float(scaled_g_sch) * (1.0 + jitter_pct))))
-	var s_sch_lo: int = maxi(14, int(floorf(float(scaled_s_sch) * (1.0 - jitter_pct))))
-	var s_sch_hi: int = maxi(s_sch_lo, int(ceilf(float(scaled_s_sch) * (1.0 + jitter_pct))))
-	var seed_schism_cd_jit: int = int(RngUtils.stable_hash("schism_seed_cd_jit:" + k_tag) % 17) - 8
-	var eff_g_sch_cd: int = clampi(
-		_jitter_int_cd(scaled_g_sch, jitter_pct * 0.5, "cd_gsch:" + k_tag) + seed_schism_cd_jit,
-		g_sch_lo,
-		g_sch_hi
-	)
-	var eff_s_sch_cd: int = clampi(
-		_jitter_int_cd(scaled_s_sch, jitter_pct * 0.65, "cd_ssch:" + k_tag) + seed_schism_cd_jit,
-		s_sch_lo,
-		s_sch_hi
-	)
-	var eff_sch_thr: float = _jitter_float(base_schism_thr * schism_thr_scale, maxf(jitter_pct, 0.32), "thr_sch:" + k_tag)
-	if st_schism_rate <= 0.70:
-		# Widen seed-sensitive variance under calm presets (`peaceful_dao`) so schism counts vary
-		# organically across seeds (e.g. 2..5) instead of locking at identically 4 while staying < Standard.
-		var calm_h: int = int(RngUtils.stable_hash("calm_schism_seed:%s" % game_seed) % 1001)
-		var calm_scale: float = 0.78 + (float(calm_h) / 1000.0) * 0.80 # [0.78, 1.58]
-		eff_g_sch_cd = maxi(16, int(roundf(float(eff_g_sch_cd) * calm_scale)))
-		eff_sch_thr = clampf(eff_sch_thr * lerpf(0.85, 1.45, float(calm_h) / 1000.0), 85.0, 260.0)
-	return {
-		"min_year": min_year,
-		"first_schism_min_year": first_schism_min_year,
-		"jitter_pct": jitter_pct,
-		"st_war_mult": st_war,
-		"st_crisis_mult": st_crisis,
-		"st_shatter_rate": st_shatter_rate,
-		"st_schism_rate": st_schism_rate,
-		"global_shatter_cd": _jitter_int_cd(int(roundf(float(base_global_shatter_cd) * shatter_cd_scale)), jitter_pct, "cd_gshat:" + k_tag),
-		"global_schism_cd": eff_g_sch_cd,
-		"sect_schism_cd": eff_s_sch_cd,
-		"overext_global_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_global_cd) * schism_cd_scale)), jitter_pct, "cd_ogsch:" + k_tag),
-		"overext_sect_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_sect_cd) * schism_cd_scale)), jitter_pct, "cd_ossch:" + k_tag),
-		"shatter_thr_small": _jitter_float(base_shatter_small * shatter_thr_scale, jitter_pct * 0.65, "thr_shs:" + k_tag),
-		"shatter_thr_large": _jitter_float(base_shatter_large * shatter_thr_scale, jitter_pct * 0.65, "thr_shl:" + k_tag),
-		"schism_thr": eff_sch_thr,
-		"grace_seasons": grace_seasons,
-		"shatter_min_members": shatter_min_members,
-		"shatter_min_greats": shatter_min_greats,
-	}
+	return _Fast.organic_macro_tuning_cached(gd, db, game_seed, sid, last_event_year).duplicate()
 
 
 static func _emergent_cfg(gd: GameData) -> Dictionary:
@@ -342,7 +254,7 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 			_adj[int(r.id)] = nbs
 		_adj_gd_id = gid
 		adj_rebuilt = true
-	var regions: Array = db.all("regions")
+	var regions: Array = db.table_view("regions").values()
 	var n_reg: int = regions.size()
 	var holders_changed: bool = (
 		not _mat_valid or _mat_db_id != new_db or _mat_gd_id != gid or adj_rebuilt or _mat_holders.size() != n_reg
@@ -376,8 +288,8 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 			cid_of[str((regions[ri] as Dictionary).id)] = int((regions[ri] as Dictionary).get("continent_id", -1))
 	if need_site_v:
 		_site_v = {}
-		var unit: Dictionary = gd.file(MapProduction.DATA_FILE).get("unit_value", {})
-		for p in db.all("places"):
+		var unit: Dictionary = _Fast.cfg_bundle(gd).unit_value as Dictionary
+		for p in db.table_view("places").values():
 			var site: Dictionary = p.get("site", {})
 			if site.is_empty() or bool(p.get("hidden", false)):
 				continue
@@ -404,7 +316,7 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 	_borders_mat.fill(0)
 	_fr_mat.resize(g_n * g_n)
 	_fr_mat.fill(0.0)
-	var c: Dictionary = _cfg(gd)
+	var c: Dictionary = _Fast.cfg_bundle(gd).pol as Dictionary
 	var fr_max: float = float(c.get("fr_max", 0.0))
 	var fr_v_half: float = float(c.get("fr_v_half", 0.0))
 	for ia in g_n:
@@ -426,16 +338,11 @@ static func _begin(gd: GameData, db: WorldDB) -> void:
 
 
 static func _active(db: WorldDB) -> Array:
-	var out: Array = []
-	for s in db.all("sects"):
-		if str(s.get("status", "")) == "active":
-			out.append(s)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
-	return out
+	return _Fast.collect_active_sects(db)
 
 
 static func _greats(db: WorldDB) -> Array:
-	return _active(db).filter(func(s): return str(s.get("kind", "")) == "great")
+	return _Fast.filter_greats(_active(db))
 
 
 static func _extract_sect_vecs(gd: GameData, db: WorldDB, sects: Array, with_speed: bool) -> Dictionary:
@@ -464,8 +371,9 @@ static func _extract_sect_vecs(gd: GameData, db: WorldDB, sects: Array, with_spe
 	var pact_lines := PackedFloat64Array()
 	var s_atts: Array = []
 	var s_rels: Array = []
-	var pact_line_def: float = float(_cfg(gd).pact_line)
-	var ck_hostile_mult: float = maxf(0.0, float(_ck_cfg(gd).get("peacekeeper_hostile_mult", 1.0)))
+	var bnd: Dictionary = _Fast.cfg_bundle(gd)
+	var pact_line_def: float = float(bnd.pact_line)
+	var ck_hostile_mult: float = float(bnd.ck_hostile_mult)
 	if with_speed:
 		spd_hostile.resize(n)
 		spd_friendly.resize(n)
@@ -646,38 +554,7 @@ static func _flush_realm_buckets(buckets: Array, rec_by_id: Dictionary) -> Array
 
 
 static func _sorted_war_members(db: WorldDB, sid: String) -> Array:
-	var srec: Dictionary = db.get_record("sects", sid)
-	var mem_ids: Array = srec.get("members", [])
-	var buckets: Array = [[], [], [], [], []]
-	var rec_by_id := {}
-	if not mem_ids.is_empty():
-		var live_ids: Array = []
-		var pruned: bool = false
-		for pid in mem_ids:
-			var spid: String = str(pid)
-			var p: Dictionary = db.peek_record("people", spid)
-			if p.is_empty() or not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
-				pruned = true
-				continue
-			live_ids.append(spid)
-			if not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)) and not p.has("cast_key"):
-				(buckets[clampi(int(p.get("realm_index", 0)), 0, 4)] as Array).append(spid)
-				rec_by_id[spid] = p
-		if pruned:
-			srec["members"] = live_ids
-	else:
-		for p in db.living_raw():
-			if (
-				bool(p.get("alive", false))
-				and not bool(p.get("is_beast", false))
-				and not bool(p.get("is_player", false))
-				and not p.has("cast_key")
-				and str(p.get("sect_id", "")) == sid
-			):
-				var spid: String = str(p.id)
-				(buckets[clampi(int(p.get("realm_index", 0)), 0, 4)] as Array).append(spid)
-				rec_by_id[spid] = p
-	return _flush_realm_buckets(buckets, rec_by_id)
+	return _Fast.sorted_war_members(db, sid)
 
 
 ## Computes relative faction strengths `{sect_id: float}` across active sects in [param db].
@@ -689,11 +566,8 @@ static func strengths(
 	out_war_members: Variant = null,
 	sect_realm_counts: Variant = null
 ) -> Dictionary:
-	var c: Dictionary = _cfg(gd)
-	var p_r := PackedFloat64Array()
-	p_r.resize(c.p_r.size())
-	for i in c.p_r.size():
-		p_r[i] = float(c.p_r[i])
+	var bnd: Dictionary = _Fast.cfg_bundle(gd)
+	var p_r: PackedFloat64Array = bnd.p_r as PackedFloat64Array
 	var pr_max: int = p_r.size() - 1
 	var own := {}
 	var collect_war: bool = out_war_members is Dictionary and not war_sects.is_empty()
@@ -734,7 +608,7 @@ static func strengths(
 				wm[sid] = _flush_realm_buckets(buckets, rbi)
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
 	var out := {}
-	var m_k: float = float(c.m)
+	var m_k: float = float(bnd.m_k)
 	var vassals_by_lord := {}
 	var greats: Array = []
 	for s in active:
@@ -750,8 +624,8 @@ static func strengths(
 					vassals_by_lord[lid] = [s]
 				else:
 					(vassals_by_lord[lid] as Array).append(s)
-	var lv_k: float = float(c.lv)
-	var loy_f: Dictionary = c.loy_f
+	var lv_k: float = float(bnd.lv_k)
+	var loy_f: Dictionary = bnd.loy_f as Dictionary
 	for s in greats:
 		var sid: String = str(s.id)
 		var levy: float = 0.0
@@ -785,22 +659,7 @@ static func friction(gd: GameData, db: WorldDB, a: Dictionary, b: Dictionary) ->
 
 
 static func _head_trait_sig(db: WorldDB, lid: String) -> String:
-	if lid == "":
-		return ""
-	var head: Dictionary = db.peek_record("people", lid)
-	if head.is_empty() or not bool(head.get("alive", false)):
-		return "dead"
-	var nt_v: Variant = head.get("npc_traits", null)
-	if not (nt_v is Dictionary) or (nt_v as Dictionary).is_empty():
-		return "alive:empty"
-	var ids: Array = NpcTraits.held(head)
-	if ids.is_empty():
-		return "alive:empty"
-	var parts := PackedStringArray()
-	parts.resize(ids.size())
-	for i in ids.size():
-		parts[i] = str(ids[i])
-	return "alive:" + "|".join(parts)
+	return _Fast.head_trait_sig(db, lid)
 
 
 ## A sect's leader's Sects F15 pulls (NPC Traits), cached across seasons until leader or leader traits change.
@@ -958,21 +817,27 @@ static func season(
 	_seed_s = game_seed
 	var active: Array = _active(db)
 	var greats: Array = []
+	var people_tbl: Dictionary = db.table_view("people")
 	for s in active:
 		if str(s.get("kind", "")) == "great":
 			greats.append(s)
 		var head_id: String = str(s.get("leader_id", ""))
-		var head: Dictionary = db.peek_record("people", head_id) if head_id != "" else {}
-		if not head.is_empty():
-			var nt: Dictionary = head.get("npc_traits", {})
-			if not nt.is_empty():
-				var had_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
-				var had_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
-				NpcTraits.fade(head, _season_key)
-				var now_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
-				var now_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
-				if now_g != had_g or now_c != had_c:
-					db.mark_s2_dirty(head_id)
+		if head_id == "":
+			continue
+		var head_v: Variant = people_tbl.get(head_id, null)
+		if not (head_v is Dictionary):
+			continue
+		var head: Dictionary = head_v as Dictionary
+		var nt_v: Variant = head.get("npc_traits", null)
+		if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
+			var nt: Dictionary = nt_v as Dictionary
+			var had_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
+			var had_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
+			NpcTraits.fade(head, _season_key)
+			var now_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
+			var now_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
+			if now_g != had_g or now_c != had_c:
+				db.mark_s2_dirty(head_id)
 	var wars_rec: Dictionary = db.get_record("world", WARS)
 	if not wars_rec.has("last_war_activity_year"):
 		wars_rec["last_war_activity_year"] = year
@@ -1000,18 +865,33 @@ static func season(
 					var wlist: Array = _sorted_war_members(db, wsid)
 					if not wlist.is_empty():
 						pre_war_members[wsid] = wlist
-	news.append_array(_resolve_wars(gd, db, money, strength, year, season_i, game_seed, pre_war_members))
-	if year >= int(_organic_macro_cfg(gd).get("min_year", ORGANIC_MACRO_MIN_YEAR)):
-		news.append_array(
-			_tick_organic_great_sect_politics(gd, db, money, strength, year, season_i, game_seed, sect_realm_counts)
+	var pre_sect_n: int = db.count("sects")
+	var resolve_news: Array = _resolve_wars(gd, db, money, strength, year, season_i, game_seed, pre_war_members)
+	news.append_array(resolve_news)
+	var org_news: Array = []
+	if year >= int(_Fast.cfg_bundle(gd).om_cfg.get("min_year", ORGANIC_MACRO_MIN_YEAR)):
+		org_news = _tick_organic_great_sect_politics(
+			gd, db, money, strength, year, season_i, game_seed, sect_realm_counts, greats
 		)
+		news.append_array(org_news)
 	news.append_array(_loyalty(gd, db, strength, year, season_i, active, greats))
-	if year >= int(_emergent_cfg(gd).get("start_year", EMERGENT_SECT_MIN_YEAR)):
-		news.append_array(
-			_emergent_minor_politics(gd, db, money, year, season_i, active, greats, sect_realm_counts)
+	var em_news: Array = []
+	if year >= int(_Fast.cfg_bundle(gd).em_cfg.get("start_year", EMERGENT_SECT_MIN_YEAR)):
+		em_news = _emergent_minor_politics(gd, db, money, year, season_i, active, greats, sect_realm_counts)
+		news.append_array(em_news)
+	var founded_news: Array = _found_sects(gd, db, money, year, season_i, game_seed, active, greats)
+	news.append_array(founded_news)
+	var post_active: Array = (
+		active
+		if (
+			resolve_news.is_empty()
+			and org_news.is_empty()
+			and em_news.is_empty()
+			and founded_news.is_empty()
+			and db.count("sects") == pre_sect_n
 		)
-	news.append_array(_found_sects(gd, db, money, year, season_i, game_seed, active, greats))
-	var post_active: Array = _active(db)
+		else _active(db)
+	)
 	tick_fallen_loyalist_drift(gd, db, year, season_i, game_seed, null, post_active)
 	_snapshot_hegemony_ranks(gd, db, post_active, strength, _season_key)
 	_in_season_db = 0
@@ -1037,180 +917,29 @@ static func _found_sects(
 	active_opt: Variant = null,
 	greats_opt: Variant = null
 ) -> Array:
-	var c: Dictionary = _cfg(gd)
-	var news: Array = []
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
-	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
-	var vassal_counts := {}
-	for s in active:
-		if str(s.get("kind", "")) == "minor" and str(s.get("lord_id", "")) != "":
-			var lid: String = str(s.lord_id)
-			vassal_counts[lid] = int(vassal_counts.get(lid, 0)) + 1
-	for g in greats:
-		if int(vassal_counts.get(str(g.id), 0)) >= int(g.get("minor_start", 0)):
-			continue
-		var r := RandomNumberGenerator.new()
-		r.seed = RngUtils.stable_hash("%s:found:%s:%d" % [game_seed, str(g.id), MapChange.abs_season(year, season_i)])
-		if r.randf() >= float(c.found_chance):
-			continue
-		var regions := {}
-		for reg in db.all("regions"):
-			if str(reg.get("holder", "")) == str(g.id):
-				regions[str(reg.id)] = true
-		var place_region := {}
-		var best_place := {}
-		var best_d: float = -1.0
-		for p in db.all("places"):
-			place_region[str(p.id)] = str(p.get("region_id", ""))
-			if (
-				not regions.has(str(p.get("region_id", "")))
-				or bool(p.get("hidden", false))
-				or str(p.get("sect_id", "")) != ""
-			):
-				continue
-			if not str(p.get("kind", "")) in ["village", "town", "peak", "gorge", "forest", "lake", "island"]:
-				continue
-			var dens: float = LandQi.effective_base_density(p, true)
-			if dens > best_d:
-				best_d = dens
-				best_place = p
-		if best_place.is_empty():
-			continue
-		var founder := {}
-		for p in db.living_raw():
-			if (
-				not bool(p.get("alive", false))
-				or bool(p.get("is_player", false))
-				or bool(p.get("is_beast", false))
-				or str(p.get("sect_id", "")) != ""
-			):
-				continue
-			if (
-				int(p.get("realm_index", 0)) < int(c.found_realm_min)
-				or not regions.has(str(place_region.get(str(p.get("location_id", "")), "")))
-			):
-				continue
-			if (
-				founder.is_empty()
-				or int(p.realm_index) > int(founder.realm_index)
-				or (int(p.realm_index) == int(founder.realm_index) and str(p.id) < str(founder.id))
-			):
-				founder = p
-		if founder.is_empty():
-			continue
-		var names: Dictionary = gd.file("world_names")
-		var taken := {}
-		for s in db.all("sects"):
-			taken[str(s.name)] = true
-		var nm: String = ""
-		for _i in 20:
-			nm = "%s %s" % [RngUtils.pick(r, names.sect_first), RngUtils.pick(r, names.sect_suffix)]
-			if not taken.has(nm):
-				break
-		var lv: Dictionary = Dictionary(c.found_levels).duplicate()
-		var inv := {}
-		var spend := {}
-		for tr in SectEconomy.TRACKS:
-			inv[tr] = SectEconomy.total_cost(gd, tr, float(lv.get(tr, 0)))
-			spend[tr] = 0.0
-		var rec := {
-			"name": nm,
-			"key": "founded_%d_%d_%s" % [year, season_i, str(g.id)],
-			"kind": "minor",
-			"alignment": str(g.get("alignment", "trung")),
-			"specialty": "",
-			"hq_place_id": str(best_place.id),
-			"region_id": str(best_place.get("region_id", "")),
-			"leader_id": str(founder.id),
-			"members": [str(founder.id)],
-			"status": "active",
-			"founded_year": year,
-			"levels": lv,
-			"invested": inv,
-			"spend": spend,
-			"treasury": 0.0,
-			"lord_id": str(g.id),
-			"loyalty": 60.0,
-			"loyalty_state": "loyal",
-			"attitude": {},
-			"grudge": {},
-			"relation": {},
-			"truce": {},
-			"wars": [],
-			"dials": Dictionary(gd.file("sects_members").get("default_dials", {})).duplicate(),
-		}
-		var sid: String = db.add("sects", rec)
-		WorldLedgers.record_succession(db, sid, {
-			"sect_name": nm,
-			"leader_id": str(founder.id),
-			"leader_name": str(founder.get("name", founder.id)),
-			"start_year": year,
-			"start_season": season_i,
-			"role": "founder",
-			"reign_cause_ref": "sect_founded",
-			"skip_close_prev": true,
-		})
-		money.transfer("npc:%s" % founder.id, "sect:%s" % sid, float(c.found_treasury), "sect_founding")
-		founder["sect_id"] = sid
-		founder["sect_rank"] = str(gd.world_gen().sects.rank_ladder[-1])
-		founder["_sect_transfer_reason"] = "founded_vassal"
-		NpcMemories.append_life_ledger_on_record(founder, {
-			"y": year,
-			"sn": season_i,
-			"kind": "sect_elder",
-			"other_id": "",
-			"other_name": "",
-			"place_id": str(best_place.id),
-			"sect_id": sid,
-			"item_name": "",
-			"detail": "succeeded:tong_chu",
-			"ev_id": "tong_chu:%s:%d:%d" % [str(founder.id), year, season_i],
-		})
-		db.put("people", founder)
-		last_founded_founders.append(founder)
-		best_place["sect_id"] = sid
-		best_place["holder"] = sid
-		ProvinceBuildings.invalidate_bills(db)
-		var f_name: String = str(founder.get("name", founder.id))
-		news.append(
-			db.log_event(
-				year,
-				season_i,
-				"sect_founded_new",
-				"%s lập %s tại %s, quy phục %s." % [f_name, nm, best_place.name, g.name],
-				[str(founder.id), sid, str(g.id)],
-				[str(best_place.id)],
-				[],
-				{
-					"newsworthy": true,
-					"category": "sects",
-					"sect_id": sid,
-					"text_key": "history.sect_founded_new",
-					"text_params": {
-						"founder": f_name,
-						"sect": nm,
-						"place": str(best_place.name),
-						"lord": str(g.name),
-					},
-				}
-			)
-		)
-	return news
+	var greats: Array = greats_opt as Array if greats_opt is Array else _Fast.filter_greats(active)
+	return _Fast.found_sects(gd, db, money, year, season_i, game_seed, active, greats, last_founded_founders)
 
 
 static func _set_states(gd: GameData, db: WorldDB, active_opt: Variant = null) -> void:
-	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
-	var rm: float = float(gd.file(WorldEconomy.FILE).money.reserve_mult)
-	var collapse_s: int = int(_cfg(gd).collapse_seasons)
+	var stip_v: Variant = db.peek_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", null)
+	var stip: Dictionary = stip_v as Dictionary if stip_v is Dictionary else {}
+	var bnd: Dictionary = _Fast.cfg_bundle(gd)
+	var rm: float = float(bnd.reserve_mult)
+	var collapse_s: int = int(bnd.collapse_seasons)
 	for s in active_opt as Array if active_opt is Array else _active(db):
 		var sid: String = str(s.id)
 		var st_v: float = float(stip.get(sid, 0.0))
 		var tr: float = float(s.get("treasury", 0.0))
 		var fell: bool = false
-		for k in s.get("track_trouble", {}):
-			if int(s.track_trouble[k]) > 0:
-				fell = true
-				break
+		var tt_v: Variant = s.get("track_trouble", null)
+		if tt_v is Dictionary:
+			var tt: Dictionary = tt_v as Dictionary
+			for k in tt:
+				if int(tt[k]) > 0:
+					fell = true
+					break
 		var st: String = "steady"
 		if tr < st_v:
 			var sf: int = int(s.get("strained_for", 0)) + 1
@@ -1226,13 +955,13 @@ static func _set_states(gd: GameData, db: WorldDB, active_opt: Variant = null) -
 static func _set_dials(
 	gd: GameData, db: WorldDB, strength: Dictionary, active_opt: Variant = null, greats_opt: Variant = null
 ) -> void:
-	var c: Dictionary = _cfg(gd)
-	var ck_exp_max: int = clampi(int(_ck_cfg(gd).get("expansion_max", 1)), 0, 4)
-	var bold_abs: float = float(c.get("bold_abs_sum", 3))
-	var bold_extra: int = int(c.get("bold_extra_step", 1))
+	var bnd: Dictionary = _Fast.cfg_bundle(gd)
+	var ck_exp_max: int = int(bnd.ck_exp_max)
+	var bold_abs: float = float(bnd.bold_abs_sum)
+	var bold_extra: int = int(bnd.bold_extra_step)
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
 	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
-	var dial_keys := ["tax", "expansion", "openness", "war_readiness", "recruitment"]
+	var dial_keys: PackedStringArray = _Fast.DIAL_KEYS
 	for s in active:
 		var is_ck: bool = _is_compact_keeper(s)
 		var dials_v: Variant = s.get("dials")
@@ -1241,9 +970,12 @@ static func _set_dials(
 		var wv: Variant = s.get("wars")
 		var at_war: bool = wv is Array and not (wv as Array).is_empty()
 		var feuds: int = 0
-		for rk in s.get("relation", {}):
-			if s.relation[rk] == "feud":
-				feuds += 1
+		var rel_v: Variant = s.get("relation", null)
+		if rel_v is Dictionary:
+			var rel_d: Dictionary = rel_v as Dictionary
+			for rk in rel_d:
+				if rel_d[rk] == "feud":
+					feuds += 1
 		var needs := [0, 0, 0, feuds, 0]
 		if st == "strained" or st == "collapsing":
 			needs[0] += 2
@@ -1325,20 +1057,21 @@ static func _set_dials(
 static func _attitudes(
 	gd: GameData, db: WorldDB, _strength: Dictionary, year: int, season_i: int, active_opt: Variant = null
 ) -> Array:
-	var c: Dictionary = _cfg(gd)
+	var bnd_a: Dictionary = _Fast.cfg_bundle(gd)
+	var c: Dictionary = bnd_a.pol as Dictionary
 	var news: Array = []
 	var sects: Array = active_opt as Array if active_opt is Array else _active(db)
 	var n: int = sects.size()
 	if n == 0:
 		return news
-	var align_same: float = float(c.align_same)
-	var align_opposed: float = float(c.align_opposed)
-	var p_k: float = float(c.p_k)
-	var b_k: float = float(c.b_k)
-	var k_a: float = float(c.k_a)
-	var pact_drop: float = float(c.pact_line) - float(c.pact_hysteresis)
-	var feud_line: float = float(c.feud_line)
-	var feud_end: float = float(c.feud_end)
+	var align_same: float = float(bnd_a.align_same)
+	var align_opposed: float = float(bnd_a.align_opposed)
+	var p_k: float = float(bnd_a.p_k)
+	var b_k: float = float(bnd_a.b_k)
+	var k_a: float = float(bnd_a.k_a)
+	var pact_drop: float = float(bnd_a.pact_line) - float(bnd_a.pact_hysteresis)
+	var feud_line: float = float(bnd_a.feud_line)
+	var feud_end: float = float(bnd_a.feud_end)
 	if _adj.is_empty() or _for_db != db.get_instance_id() or not _mat_valid:
 		_begin(gd, db)
 	var v: Dictionary = _extract_sect_vecs(gd, db, sects, true)
@@ -1370,7 +1103,7 @@ static func _attitudes(
 	var df_att: Dictionary = continental_drama_floor(gd, db, year, db.peek_record("world", WARS))
 	var df_tension: float = float(df_att.get("tension_friction", 0.0)) if bool(df_att.get("active", false)) else 0.0
 	var has_df_tension: bool = df_tension > 0.0
-	if not has_coal_att and not has_r1_jealousy and _WorldSimBackend.is_native_available():
+	if _WorldSimBackend.is_native_available():
 		var spd_friendly_arg: PackedFloat64Array = v.spd_friendly
 		if has_era_peace:
 			spd_friendly_arg = (v.spd_friendly as PackedFloat64Array).duplicate()
@@ -1396,103 +1129,62 @@ static func _attitudes(
 					if has_df_tension and not holder_is_ck.has(gi_a) and not holder_is_ck.has(gi_b):
 						fv_m += df_tension
 					fr_mat_arg[fidx] = fv_m
-		var nn: int = n * n
-		if _att_mat_buf.size() != nn:
-			_att_mat_buf.resize(nn)
-		if _rel_mat_buf.size() != nn:
-			_rel_mat_buf.resize(nn)
-		var has_any_grudge: bool = false
-		var has_any_truce: bool = false
-		for i in n:
-			var s: Dictionary = sects[i]
-			if s.get("grudge") is Dictionary and not (s.grudge as Dictionary).is_empty():
-				has_any_grudge = true
-			if s.get("truce") is Dictionary and not (s.truce as Dictionary).is_empty():
-				has_any_truce = true
-			var s_att: Dictionary = s_atts[i]
-			var s_rel: Dictionary = s_rels[i]
-			var row_off: int = i * n
-			for j in n:
-				if j == i:
-					continue
-				var oid: String = ids[j]
-				var slot: int = row_off + j
-				var av: Variant = s_att.get(oid)
-				_att_mat_buf[slot] = float(av) if av != null else 0.0
-				_rel_mat_buf[slot] = int(_REL_CODE.get(s_rel.get(oid, "peace"), 0))
-		var grudge_arg := PackedFloat64Array()
-		var truce_arg := PackedInt32Array()
-		if has_any_grudge or has_any_truce:
-			var id_to_idx := {}
-			for i in n:
-				id_to_idx[ids[i]] = i
-			if has_any_grudge:
-				if _grudge_mat_buf.size() != nn:
-					_grudge_mat_buf.resize(nn)
-				_grudge_mat_buf.fill(0.0)
+		var packed_mats: Dictionary = _Fast.pack_attitudes_mats(sects, ids, s_atts, s_rels, n)
+		var has_any_grudge: bool = bool(packed_mats.has_any_grudge)
+		var sa_params := {
+			"n": n, "g_n": _great_n, "align_code": v.align_code, "great_gidx": v.great_gidx,
+			"align_factors": v.align_factors, "bias_all": v.bias_all, "bias_rivals": v.bias_rivals,
+			"bias_opp": v.bias_opp, "bias_from_right": v.bias_from_right, "spd_hostile": v.spd_hostile,
+			"spd_friendly": spd_friendly_arg, "bp_vals": v.bp_vals, "pact_lines": v.pact_lines,
+			"borders_mat": _borders_mat, "fr_mat": fr_mat_arg, "att_mat": packed_mats.att_mat,
+			"rel_mat": packed_mats.rel_mat, "grudge_mat": packed_mats.grudge_arg, "truce_mat": packed_mats.truce_arg,
+			"align_same": align_same, "align_opposed": align_opposed, "p_k": p_k, "b_k": b_k,
+			"k_a": k_a, "pact_drop": pact_drop, "feud_line": feud_line, "feud_end": feud_end,
+			"grudge_fade": float(bnd_a.grudge_fade), "is_spring": season_i == 0,
+		}
+		var sa_extra: Dictionary = {}
+		if has_coal_att or has_r1_jealousy:
+			var nn_ex: int = n * n
+			var coal_delta := PackedFloat64Array(); coal_delta.resize(nn_ex); coal_delta.fill(0.0)
+			var r1_exempt := PackedByteArray(); r1_exempt.resize(n); r1_exempt.fill(0)
+			var r1_idx: int = -1
+			if has_coal_att:
+				var c_heg: String = str(coal_att.get("hegemon_id", ""))
+				var c_fpen: float = float(coal_att.get("coalition_friction", 0.0))
+				var c_pb: float = float(coal_att.get("coalition_pact_bonus", 0.0))
+				var c_top6: Dictionary = coal_att.get("top6_set", {}) as Dictionary
+				var thr := PackedByteArray(); thr.resize(n); thr.fill(0)
+				if c_pb > 0.0:
+					for ti in n:
+						if ids[ti] != c_heg and c_top6.has(ids[ti]) and float((s_atts[ti] as Dictionary).get(c_heg, 0.0)) <= -15.0: thr[ti] = 1
 				for i in n:
-					var sg_v: Variant = (sects[i] as Dictionary).get("grudge")
-					if sg_v is Dictionary:
-						for oid in sg_v as Dictionary:
-							if id_to_idx.has(oid):
-								_grudge_mat_buf[i * n + int(id_to_idx[oid])] = float((sg_v as Dictionary)[oid])
-				grudge_arg = _grudge_mat_buf
-			if has_any_truce:
-				if _truce_mat_buf.size() != nn:
-					_truce_mat_buf.resize(nn)
-				_truce_mat_buf.fill(0)
+					var is_g_i: bool = str((sects[i] as Dictionary).get("kind", "")) == "great"
+					for j in n:
+						if j == i: continue
+						if is_g_i and ids[j] == c_heg and ids[i] != c_heg: coal_delta[i * n + j] = -c_fpen
+						elif c_pb > 0.0 and thr[i] == 1 and thr[j] == 1: coal_delta[i * n + j] = c_pb
+			else:
 				for i in n:
-					var st_v: Variant = (sects[i] as Dictionary).get("truce")
-					if st_v is Dictionary:
-						for oid in st_v as Dictionary:
-							if id_to_idx.has(oid):
-								_truce_mat_buf[i * n + int(id_to_idx[oid])] = int((st_v as Dictionary)[oid])
-				truce_arg = _truce_mat_buf
-		var res: Dictionary = (
-			_WorldSimBackend
-			. step_sect_attitudes(
-				{
-					"n": n,
-					"g_n": _great_n,
-					"align_code": v.align_code,
-					"great_gidx": v.great_gidx,
-					"align_factors": v.align_factors,
-					"bias_all": v.bias_all,
-					"bias_rivals": v.bias_rivals,
-					"bias_opp": v.bias_opp,
-					"bias_from_right": v.bias_from_right,
-					"spd_hostile": v.spd_hostile,
-					"spd_friendly": spd_friendly_arg,
-					"bp_vals": v.bp_vals,
-					"pact_lines": v.pact_lines,
-					"borders_mat": _borders_mat,
-					"fr_mat": fr_mat_arg,
-					"att_mat": _att_mat_buf,
-					"rel_mat": _rel_mat_buf,
-					"grudge_mat": grudge_arg,
-					"truce_mat": truce_arg,
-					"align_same": align_same,
-					"align_opposed": align_opposed,
-					"p_k": p_k,
-					"b_k": b_k,
-					"k_a": k_a,
-					"pact_drop": pact_drop,
-					"feud_line": feud_line,
-					"feud_end": feud_end,
-					"grudge_fade": float(c.grudge_fade),
-					"is_spring": season_i == 0,
-				}
-			)
-		)
+					if ids[i] == r1_att_id: r1_idx = i
+					if str((sects[i] as Dictionary).get("kind", "")) != "great": r1_exempt[i] = 1
+				if r1_solidarity_b > 0.0:
+					for i in n:
+						if r1_exempt[i] == 1 or i == r1_idx: continue
+						for j in n:
+							if j != i and r1_exempt[j] == 0 and j != r1_idx: coal_delta[i * n + j] = r1_solidarity_b
+			sa_extra = {"coal_att_delta": coal_delta, "r1_jealousy_idx": r1_idx, "r1_jealousy_delta": -r1_jealousy_pen if has_r1_jealousy else 0.0, "r1_exempt": r1_exempt}
+		var res: Dictionary = _WorldSimBackend.step_sect_attitudes(sa_params, sa_extra)
 		if not res.is_empty():
 			for k in (res.att_changed_i as PackedInt32Array).size():
 				(s_atts[res.att_changed_i[k]] as Dictionary)[ids[res.att_changed_j[k]]] = res.att_changed_val[k]
 			if season_i == 0 and has_any_grudge:
-				var g_fade: float = float(c.grudge_fade)
+				var g_fade: float = float(bnd_a.grudge_fade)
 				for s in sects:
-					var sg: Dictionary = s.get("grudge", {})
-					for oid in sg.keys():
-						sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
+					var sg_v: Variant = s.get("grudge", null)
+					if sg_v is Dictionary and not (sg_v as Dictionary).is_empty():
+						var sg: Dictionary = sg_v as Dictionary
+						for oid in sg:
+							sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
 			for k in (res.truce_i as PackedInt32Array).size():
 				var ii: int = res.truce_i[k]
 				var jj: int = res.truce_j[k]
@@ -1561,23 +1253,45 @@ static func _attitudes(
 			var tid: String = ids[ti]
 			if tid != coal_heg_id and coal_top6.has(tid) and float((s_atts[ti] as Dictionary).get(coal_heg_id, 0.0)) <= -15.0:
 				threatened_gp[ti] = 1
+	var fb_align_code: PackedInt32Array = v.align_code
+	var fb_align_factors: PackedFloat64Array = v.align_factors
+	var fb_bias_all: PackedFloat64Array = v.bias_all
+	var fb_bias_rivals: PackedFloat64Array = v.bias_rivals
+	var fb_bias_opp: PackedFloat64Array = v.bias_opp
+	var fb_bias_from_right: PackedFloat64Array = v.bias_from_right
+	var fb_spd_hostile: PackedFloat64Array = v.spd_hostile
+	var fb_spd_friendly: PackedFloat64Array = v.spd_friendly
+	var fb_great_gidx: PackedInt32Array = v.great_gidx
+	var fb_bp_vals: PackedFloat64Array = v.bp_vals
+	var fb_pact_lines: PackedFloat64Array = v.pact_lines
+	var fb_is_great := PackedByteArray()
+	var fb_is_ck := PackedByteArray()
+	fb_is_great.resize(n)
+	fb_is_ck.resize(n)
+	for fi in n:
+		var fs: Dictionary = sects[fi] as Dictionary
+		fb_is_great[fi] = 1 if str(fs.get("kind", "")) == "great" else 0
+		fb_is_ck[fi] = 1 if _is_compact_keeper(fs) else 0
 	for i in n:
 		var s: Dictionary = sects[i]
-		var ac_i: int = v.align_code[i]
-		var af_i: float = v.align_factors[i]
-		var br_i: float = v.bias_rivals[i]
-		var bo_i: float = v.bias_opp[i]
-		var sh_i: float = v.spd_hostile[i]
-		var sf_i: float = v.spd_friendly[i] * era_peace_mult
-		var gi_i: int = v.great_gidx[i]
-		var is_great_i: bool = str(s.get("kind", "")) == "great"
+		var ac_i: int = fb_align_code[i]
+		var af_i: float = fb_align_factors[i]
+		var br_i: float = fb_bias_rivals[i]
+		var bo_i: float = fb_bias_opp[i]
+		var sh_i: float = fb_spd_hostile[i]
+		var sf_i: float = fb_spd_friendly[i] * era_peace_mult
+		var gi_i: int = fb_great_gidx[i]
+		var is_great_i: bool = fb_is_great[i] == 1
+		var is_ck_i: bool = fb_is_ck[i] == 1
 		var gi_row: int = gi_i * _great_n
 		var s_rel: Dictionary = s_rels[i]
-		var s_grudge: Dictionary = s.get("grudge", {})
-		var s_truce: Dictionary = s.get("truce", {})
+		var s_grudge_v: Variant = s.get("grudge", null)
+		var s_grudge: Dictionary = s_grudge_v as Dictionary if s_grudge_v is Dictionary else {}
+		var s_truce_v: Variant = s.get("truce", null)
+		var s_truce: Dictionary = s_truce_v as Dictionary if s_truce_v is Dictionary else {}
 		var has_truce: bool = not s_truce.is_empty()
 		var has_grudge: bool = not s_grudge.is_empty()
-		var has_pact: bool = s_rel.values().has("pact")
+		var rel_empty_i: bool = s_rel.is_empty()
 		var s_att: Dictionary = s_atts[i]
 		var al_same_scaled: float = align_same * af_i
 		var al_opp_scaled: float = align_opposed * af_i
@@ -1587,9 +1301,9 @@ static func _attitudes(
 			var oid: String = ids[j]
 			var tgt: float = 0.0
 			if not has_truce or int(s_truce.get(oid, 0)) <= 0:
-				var ac_j: int = v.align_code[j]
+				var ac_j: int = fb_align_code[j]
 				var al: float = 0.0
-				var pull: float = v.bias_all[j] + (v.bias_from_right[j] if ac_i == 0 else 0.0)
+				var pull: float = fb_bias_all[j] + (fb_bias_from_right[j] if ac_i == 0 else 0.0)
 				if ac_i == ac_j:
 					al = al_same_scaled
 				elif (ac_i == 0 and ac_j == 1) or (ac_i == 1 and ac_j == 0):
@@ -1597,13 +1311,14 @@ static func _attitudes(
 					pull += bo_i
 				var bord: int = 0
 				var fric: float = 0.0
-				if gi_i >= 0 and v.great_gidx[j] >= 0:
-					var mslot: int = gi_row + v.great_gidx[j]
+				var gi_j: int = fb_great_gidx[j]
+				if gi_i >= 0 and gi_j >= 0:
+					var mslot: int = gi_row + gi_j
 					bord = _borders_mat[mslot]
 					if bord > 0:
 						pull += br_i
 						fric = _fr_mat[mslot] * war_mult_att if has_custom_war_att else _fr_mat[mslot]
-						if has_df_tension and not _is_compact_keeper(s) and not _is_compact_keeper(sects[j] as Dictionary):
+						if has_df_tension and not is_ck_i and fb_is_ck[j] == 0:
 							fric += df_tension
 				var coal_d: float = 0.0
 				if has_coal_att:
@@ -1614,15 +1329,15 @@ static func _attitudes(
 				elif has_r1_jealousy and is_great_i:
 					if oid == r1_att_id and ids[i] != r1_att_id:
 						coal_d = -r1_jealousy_pen
-					elif r1_solidarity_b > 0.0 and ids[i] != r1_att_id and oid != r1_att_id and str((sects[j] as Dictionary).get("kind", "")) == "great":
+					elif r1_solidarity_b > 0.0 and ids[i] != r1_att_id and oid != r1_att_id and fb_is_great[j] == 1:
 						coal_d = r1_solidarity_b
 				tgt = (
 					al
 					+ b_k * bord
-					+ (p_k if (has_pact and s_rel.get(oid) == "pact") else 0.0)
+					+ (p_k if (not rel_empty_i and s_rel.get(oid) == "pact") else 0.0)
 					+ (float(s_grudge.get(oid, 0.0)) if has_grudge else 0.0)
 					+ pull
-					- v.bp_vals[j]
+					- fb_bp_vals[j]
 					- fric
 					+ coal_d
 				)
@@ -1633,17 +1348,19 @@ static func _attitudes(
 				var stp: float = minf(5.0, minf(ad, maxf(1.0, float(roundi(k_a * ad * (sf_i if d > 0.0 else sh_i))))))
 				s_att[oid] = a_now + (stp if d > 0.0 else -stp)
 	if season_i == 0:
-		var g_fade: float = float(c.grudge_fade)
+		var g_fade: float = float(bnd_a.grudge_fade)
 		for s in sects:
-			var sg: Dictionary = s.get("grudge", {})
-			for oid in sg.keys():
-				sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
+			var sg_v: Variant = s.get("grudge", null)
+			if sg_v is Dictionary and not (sg_v as Dictionary).is_empty():
+				var sg: Dictionary = sg_v as Dictionary
+				for oid in sg:
+					sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
 	for i in n:
 		var a: Dictionary = sects[i]
 		var aid: String = ids[i]
 		var a_rel: Dictionary = s_rels[i]
 		var a_att: Dictionary = s_atts[i]
-		var la: float = v.pact_lines[i]
+		var la: float = fb_pact_lines[i]
 		for j in range(i + 1, n):
 			var bid: String = ids[j]
 			var rel: String = str(a_rel.get(bid, "peace"))
@@ -1659,7 +1376,7 @@ static func _attitudes(
 				continue
 			var ab: float = float(a_att.get(bid, 0.0))
 			var ba: float = float((s_atts[j] as Dictionary).get(aid, 0.0))
-			var line: float = minf(la, v.pact_lines[j])
+			var line: float = minf(la, fb_pact_lines[j])
 			var b: Dictionary = sects[j]
 			if rel == "peace":
 				if ab >= line and ba >= line:
@@ -3063,6 +2780,11 @@ static func _declare_wars(
 	if df_active and float(df.get("t", 0.0)) >= float(df.get("readiness_relief_t", 0.35)):
 		min_readiness = mini(min_readiness, maxi(1, int(c.war_readiness_min) - 1))
 	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
+	var exh_mult: float = maxf(0.0, float(c.get("war_exhaustion_mult", 0.12)))
+	var tc_v: Variant = rec.get("truce_count", null)
+	var truce_counts: Dictionary = tc_v as Dictionary if tc_v is Dictionary else {}
+	var wc_v: Variant = rec.get("war_count", null)
+	var war_counts: Dictionary = wc_v as Dictionary if wc_v is Dictionary else {}
 	for s in greats:
 		if (
 			(s.get("wars") is Array and not (s.wars as Array).is_empty())
@@ -3084,9 +2806,6 @@ static func _declare_wars(
 		var best_s: float = INF
 		var sid: String = str(s.id)
 		var ss: float = float(strength.get(sid, 0.0))
-		var exh_mult: float = maxf(0.0, float(c.get("war_exhaustion_mult", 0.12)))
-		var truce_counts: Dictionary = Dictionary(rec.get("truce_count", {}))
-		var war_counts: Dictionary = Dictionary(rec.get("war_count", {}))
 		for o in greats:
 			var oid: String = str(o.id)
 			if str(s.relation.get(oid, "")) != "feud" or _borders(gd, db, s, o) == 0:
@@ -3152,56 +2871,15 @@ static func _declare_wars(
 static func _goal(
 	gd: GameData, db: WorldDB, a: Dictionary, d: Dictionary, strength: Dictionary, prior_wars: int = 0
 ) -> Dictionary:
-	var c: Dictionary = _cfg(gd)
-	var exp_d: int = int(a.dials.get("expansion", 2))
-	var border := _border_regions(gd, db, a, d)
-	if (exp_d >= 3 or (prior_wars >= 1 and exp_d >= 2)) and not border.is_empty():
-		var seat_rid: String = str(d.get("region_id", ""))
-		for rid in border:
-			if rid != seat_rid or float(strength.get(str(d.id), 0.0)) < 0.65 * float(d.get("s0", 0.0)):
-				return {
-					"kind": "region",
-					"id": rid,
-					"name": str(db.get_record("regions", rid).name),
-					"threshold": int(c.goal_thresholds.region)
-				}
-	if exp_d >= 2 or prior_wars >= 1:
-		for v in SectEconomy.vassals(db, d):
-			if border.has(str(v.get("region_id", ""))):
-				return {
-					"kind": "vassal", "id": str(v.id), "name": str(v.name), "threshold": int(c.goal_thresholds.vassal)
-				}
-	var best := {}
-	var best_v: float = -1.0
-	var unit: Dictionary = gd.file(MapProduction.DATA_FILE).unit_value
-	for p in db.all("places"):
-		if not border.has(str(p.get("region_id", ""))) or str(p.get("holder", "")) != str(d.id) or not p.has("site"):
-			continue
-		var val: float = float(p.site.get("last_output", 0.0)) * float(unit.get(str(p.site.get("resource", "")), 1))
-		if val > best_v:
-			best_v = val
-			best = p
-	return (
-		{}
-		if best.is_empty()
-		else {"kind": "site", "id": str(best.id), "name": str(best.name), "threshold": int(c.goal_thresholds.site)}
-	)
+	if _adj.is_empty() or _for_db != db.get_instance_id():
+		_begin(gd, db)
+	return _Fast.select_goal(gd, db, a, d, strength, prior_wars, _adj, _held.get(str(a.id), {}))
 
 
 static func _border_regions(gd: GameData, db: WorldDB, a: Dictionary, d: Dictionary) -> Array:
 	if _adj.is_empty() or _for_db != db.get_instance_id():
 		_begin(gd, db)
-	var held_a: Dictionary = _held.get(str(a.id), {})
-	var out: Array = []
-	for r in db.all("regions"):
-		if str(r.get("holder", "")) != str(d.id):
-			continue
-		for nb in _adj.get(int(r.continent_id), []):
-			if held_a.has(int(nb)):
-				out.append(str(r.id))
-				break
-	out.sort()
-	return out
+	return _Fast.border_regions(db, _adj, _held.get(str(a.id), {}), str(d.id))
 
 
 static func _resolve_wars(
@@ -3214,25 +2892,43 @@ static func _resolve_wars(
 	game_seed: String,
 	pre_members: Variant = null
 ) -> Array:
-	var c: Dictionary = _cfg(gd)
+	var c: Dictionary = _Fast.cfg_bundle(gd).pol as Dictionary
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
-	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
+	var stip_v: Variant = db.peek_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", null)
+	var stip: Dictionary = stip_v as Dictionary if stip_v is Dictionary else {}
 	var still: Array = []
 	_fallen = {}
+	var wars_arr: Array = rec.wars as Array
+	if wars_arr.is_empty():
+		return news
 	var era_wear_mult: float = DynamicAgesEngine.active_modifier(db, "weariness_mult", gd)
+	var st_war_mb: float = StorytellerRules.mult(db, "war_mult", gd)
+	var base_mb_cas: int = DynamicAgesEngine.megabattle_casualty_threshold(gd)
+	var mb_cas_base_thr: int = clampi(
+		int(roundf(float(base_mb_cas) / clampf(pow(maxf(0.25, st_war_mb), 0.65), 0.65, 1.85))),
+		8,
+		36
+	)
+	var mb_hi_thr: int = DynamicAgesEngine.megabattle_high_realm_threshold(gd)
+	if st_war_mb >= 1.75:
+		mb_hi_thr = maxi(1, mb_hi_thr - 1)
 	var members: Dictionary = pre_members as Dictionary if pre_members is Dictionary else {}
-	if not (pre_members is Dictionary) and not rec.wars.is_empty():
+	if not (pre_members is Dictionary):
 		var war_sects := {}
-		for w in rec.wars:
+		for w in wars_arr:
 			war_sects[str(w.a)] = true
 			war_sects[str(w.d)] = true
 		members = _members_by_sect(db, war_sects)
-	for w in rec.wars.duplicate():
+	var sects_tbl: Dictionary = db.table_view("sects")
+	MapChange.begin_transfer_batch(db)
+	for w in wars_arr.duplicate():
 		if bool(w.get("_forced_truce", false)):
 			continue
-		var a: Dictionary = db.get_record("sects", str(w.a))
-		var d: Dictionary = db.get_record("sects", str(w.d))
+		var a_v: Variant = sects_tbl.get(str(w.a), null)
+		var d_v: Variant = sects_tbl.get(str(w.d), null)
+		var a: Dictionary = a_v as Dictionary if a_v is Dictionary else {}
+		var d: Dictionary = d_v as Dictionary if d_v is Dictionary else {}
 		if a.is_empty() or d.is_empty() or str(a.get("status", "")) != "active" or str(d.get("status", "")) != "active":
 			_end_war(db, w, a, d, "peace", 0)
 			news.append_array(_emit_war_ended_and_treaty(db, w, a, d, year, season_i, "dissolved", "", [], true, false))
@@ -3272,19 +2968,10 @@ static func _resolve_wars(
 				"add_casualties": true,
 				"commanders": _war_commanders(a, d),
 			})
-		var st_war_mb: float = StorytellerRules.mult(db, "war_mult", gd)
-		var base_mb_cas: int = DynamicAgesEngine.megabattle_casualty_threshold(gd)
-		var mb_cas_thr: int = clampi(
-			int(roundf(float(base_mb_cas) / clampf(pow(maxf(0.25, st_war_mb), 0.65), 0.65, 1.85))),
-			8,
-			36
-		)
+		var mb_cas_thr: int = mb_cas_base_thr
 		if st_war_mb <= 0.70:
 			var calm_mb_j: int = int(RngUtils.stable_hash("calm_mb_thr:%s:%s" % [_seed_s, str(w.get("id", ""))]) % 15) - 10
 			mb_cas_thr = clampi(mb_cas_thr + calm_mb_j, 15, 28)
-		var mb_hi_thr: int = DynamicAgesEngine.megabattle_high_realm_threshold(gd)
-		if st_war_mb >= 1.75:
-			mb_hi_thr = maxi(1, mb_hi_thr - 1)
 		if (
 			not bool(w.get("_mega_ruin_stamped", false))
 			and (
@@ -3369,6 +3056,7 @@ static func _resolve_wars(
 			still.append(w)
 		else:
 			news.append_array(_conclude(gd, db, money, w, a, d, end, year, season_i))
+	MapChange.end_transfer_batch(db)
 	rec.wars = still.filter(func(x): return not bool(x.get("_forced_truce", false)))
 	if not (rec.wars as Array).is_empty():
 		rec["last_war_activity_year"] = year
@@ -3420,8 +3108,9 @@ static func _war_losses(
 	var abs_s: int = MapChange.abs_season(year, season_i, gd)
 	var news: Array = []
 	for i in dead_n:
-		var p: Dictionary = alive[i]
-		var pid: String = str(p.id)
+		var p_raw: Dictionary = alive[i]
+		var pid: String = str(p_raw.id)
+		var p: Dictionary = db.peek_record("people", pid)
 		var prev_sid: String = str(p.get("sect_id", "")).strip_edges()
 		var was_leader: bool = (
 			prev_sid != "" and str(db.peek_record("sects", prev_sid).get("leader_id", "")) == pid
@@ -3466,6 +3155,7 @@ static func _war_losses(
 			var surv: Dictionary = alive[si] as Dictionary
 			if bool(surv.get("alive", false)) and not bool(surv.get("is_player", false)):
 				var surv_id: String = str(surv.get("id", ""))
+				surv = db.peek_record("people", surv_id)
 				db.sync_purse(surv_id)
 				NpcTraits.grant(gd, surv, "scarred", abs_s, "", db)
 				db.put("people", surv)
@@ -3907,127 +3597,45 @@ static func _end_war(_db: WorldDB, _w: Dictionary, a: Dictionary, d: Dictionary,
 
 
 static func _pick_megabattle_place_id(db: WorldDB, w: Dictionary, a: Dictionary, d: Dictionary) -> String:
-	# Protect ALL active sect HQs (great & vassal/minor) and active market hubs from becoming ruined.
-	var protected_places: Dictionary = {}
-	for raw_s in db.table_view("sects").values():
-		if raw_s is Dictionary and str((raw_s as Dictionary).get("status", "")) == "active":
-			var hq_s: String = str((raw_s as Dictionary).get("hq_place_id", "")).strip_edges()
-			if hq_s != "":
-				protected_places[hq_s] = true
-	for raw_m in db.table_view(WorldEconomy.TABLE).values():
-		if raw_m is Dictionary:
-			var m: Dictionary = raw_m as Dictionary
-			var mid_s: String = str(m.get("id", ""))
-			if mid_s.begins_with("mk:") and mid_s != "mk_links" and not bool(m.get("detached", false)):
-				var hp: String = str(m.get("hub_place_id", "")).strip_edges()
-				var pm: String = str(m.get("primary_market_place_id", "")).strip_edges()
-				if hp != "":
-					protected_places[hp] = true
-				if pm != "":
-					protected_places[pm] = true
-
-	# Count existing active ruins per place so battles spread organically across the map instead of
-	# stacking repeatedly on the exact same site (Backlog #6).
-	var ruin_counts: Dictionary = {}
-	var w_led_mb: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
-	if not w_led_mb.is_empty() and w_led_mb.get("ruins") is Array:
-		for raw_ru in w_led_mb["ruins"] as Array:
-			if raw_ru is Dictionary and bool((raw_ru as Dictionary).get("map_active", true)):
-				var rpl_id: String = str((raw_ru as Dictionary).get("place_id", "")).strip_edges()
-				if rpl_id != "":
-					ruin_counts[rpl_id] = int(ruin_counts.get(rpl_id, 0)) + 1
-
-	var war_salt: String = "%s:%s:%d" % [_seed_s, str(w.get("id", "")), int(w.get("seasons", 0))]
-	var target_rid: String = _war_target_region_id(db, w, d)
-	var a_id: String = str(a.get("id", ""))
-	var d_id: String = str(d.get("id", ""))
-	var g: Dictionary = w.get("goal", {}) if w.get("goal") is Dictionary else {}
-	var gkind: String = str(g.get("kind", ""))
-	var gid: String = str(g.get("id", ""))
-
-	var region_cands: Array[String] = []
-	var border_cands: Array[String] = []
-	var fallback: Array[String] = []
-	for raw_pl in db.table_view("places").values():
-		if not (raw_pl is Dictionary):
-			continue
-		var pl: Dictionary = raw_pl as Dictionary
-		if bool(pl.get("hidden", false)):
-			continue
-		var pid: String = str(pl.get("id", ""))
-		if pid == "":
-			continue
-		var in_target_r: bool = target_rid != "" and str(pl.get("region_id", "")) == target_rid
-		var is_prot: bool = protected_places.has(pid) or bool(pl.get("market", false))
-		if in_target_r:
-			if not is_prot:
-				region_cands.append(pid)
-			else:
-				fallback.append(pid)
-		elif not is_prot:
-			var ph: String = str(pl.get("holder", ""))
-			if ph == d_id or ph == a_id:
-				border_cands.append(pid)
-
-	# Prefer unscarred (0-ruin) places in the contested region, then unscarred places in either
-	# belligerent's border regions, diversified deterministically by (seed, war_id, place_id) so
-	# different seeds produce distinct first ruins and repeat wars spread geographically!
-	var pool: Array[String] = []
-	for pid_r in region_cands:
-		if int(ruin_counts.get(pid_r, 0)) == 0:
-			pool.append(pid_r)
-	if pool.is_empty():
-		for pid_b in border_cands:
-			if int(ruin_counts.get(pid_b, 0)) == 0:
-				pool.append(pid_b)
-	if pool.is_empty():
-		for pid_r2 in region_cands:
-			if int(ruin_counts.get(pid_r2, 0)) < 2:
-				pool.append(pid_r2)
-	if pool.is_empty():
-		for pid_b2 in border_cands:
-			if int(ruin_counts.get(pid_b2, 0)) < 2:
-				pool.append(pid_b2)
-	if pool.is_empty():
-		if gkind == "site" and gid != "" and db.has_record("places", gid) and not protected_places.has(gid):
-			return gid
-		pool = region_cands if not region_cands.is_empty() else border_cands
-	if not pool.is_empty():
-		var best_pid: String = ""
-		var best_rc: int = 999999
-		var best_h: int = 0
-		for cid in pool:
-			var rc_c: int = int(ruin_counts.get(cid, 0))
-			var h_c: int = int(RngUtils.stable_hash("mb_place:%s:%s" % [war_salt, cid]) & 0x7FFFFFFFFFFFFFFF)
-			if best_pid == "" or rc_c < best_rc or (rc_c == best_rc and (h_c > best_h or (h_c == best_h and cid < best_pid))):
-				best_pid = cid
-				best_rc = rc_c
-				best_h = h_c
-		return best_pid
-	if not fallback.is_empty():
-		fallback.sort()
-		return fallback[0]
-	return ""
+	return _Fast.pick_megabattle_place_id(db, w, a, d, _seed_s, _war_target_region_id(db, w, d))
 
 
 static func _check_fall(
 	gd: GameData, db: WorldDB, money: MoneyLedger, d: Dictionary, victor: Dictionary, year: int, season_i: int
 ) -> Array:
 	var did: String = str(d.get("id", ""))
-	if db.find("regions", func(r): return str(r.get("holder", "")) == did).size() > 0:
+	var has_held_reg: bool = false
+	for raw_r in db.table_view("regions").values():
+		if raw_r is Dictionary and str((raw_r as Dictionary).get("holder", "")) == did:
+			has_held_reg = true
+			break
+	if has_held_reg:
 		return []
 	var vid: String = str(victor.get("id", ""))
-	# Transfer any residual places still held/claimed by the conquered sect so province & GP hooks fire cleanly.
-	for raw_pl in db.all("places"):
+	var patch_pids := PackedStringArray()
+	var patch_tids := PackedStringArray()
+	var places_mutated: bool = false
+	MapChange.begin_transfer_batch(db)
+	for raw_pl in db.table_view("places").values():
 		if not (raw_pl is Dictionary):
 			continue
 		var pl: Dictionary = raw_pl as Dictionary
-		var pl_id: String = str(pl.get("id", ""))
 		if str(pl.get("holder", "")) == did:
-			MapChange.transfer(db, pl_id, vid, year, season_i, MapChange.CAUSE_CONQUEST, gd)
+			MapChange.transfer(db, str(pl.get("id", "")), vid, year, season_i, MapChange.CAUSE_CONQUEST, gd)
 		elif str(pl.get("territory", "")) == did:
 			pl["territory"] = vid
-			db.put("places", pl)
+			places_mutated = true
+			if pl.has("site") and did != vid:
+				patch_pids.append(str(pl.get("id", "")))
+				patch_tids.append(vid)
+	MapChange.end_transfer_batch(db)
+	if not patch_pids.is_empty():
+		if not _WorldSimBackend.patch_geo_place_territories(db, patch_pids, patch_tids):
+			_WorldSimBackend.invalidate_geo_cache(db)
+		elif places_mutated:
+			db.bump_places_version()
+	elif places_mutated:
+		db.bump_places_version()
 	for v in SectEconomy.vassals(db, d):
 		v["lord_id"] = vid
 	# User ruling: keep surviving loyalist NPCs attached on conquest fall; they drift over subsequent seasons.
@@ -4128,25 +3736,20 @@ static func _sanitize_fallen_sect_roster(db: WorldDB, s: Dictionary) -> void:
 
 
 static func _pick_loyalist_destination_sect(
-	gd: GameData,
-	db: WorldDB,
-	p: Dictionary,
-	fallen_s: Dictionary,
-	active_sects: Array,
-	place_region: Dictionary,
-	rng: RandomNumberGenerator
+	gd: GameData, db: WorldDB, p: Dictionary, fallen_s: Dictionary, active_sects: Array,
+	place_region: Dictionary, rng: RandomNumberGenerator, hostile_line_opt: float = NAN, no_lean_cache: Dictionary = {}
 ) -> Dictionary:
 	var fallen_sid: String = str(fallen_s.get("id", ""))
 	var fallen_align: String = str(fallen_s.get("alignment", "trung"))
 	var conquered_by: String = str(fallen_s.get("conquered_by", ""))
 	var pid: String = str(p.get("id", ""))
 	var p_rid: String = str(place_region.get(str(p.get("location_id", "")), str(fallen_s.get("region_id", ""))))
-	var has_lc: bool = p.get("linh_can") is Dictionary and not (p.get("linh_can") as Dictionary).is_empty()
-	var lc: LinhCan = LinhCan.from_dict(p.get("linh_can") as Dictionary) if has_lc else null
-	var hostile_line: float = (
+	var lc_raw: Variant = p.get("linh_can", null)
+	var has_lc: bool = (lc_raw is Dictionary and not (lc_raw as Dictionary).is_empty()) or lc_raw is LinhCan
+	var lc: LinhCan = (lc_raw as LinhCan if lc_raw is LinhCan else LinhCan.from_dict(lc_raw as Dictionary)) if has_lc else null
+	var hostile_line: float = hostile_line_opt if not is_nan(hostile_line_opt) else (
 		float(gd.file("sects_members").get("hostile_threshold", -30.0))
-		if (gd != null and (gd.registry == null or gd.registry.has_file("sects_members")))
-		else -30.0
+		if (gd != null and (gd.registry == null or gd.registry.has_file("sects_members"))) else -30.0
 	)
 	var cands: Array = []
 	var weights: PackedFloat64Array = PackedFloat64Array()
@@ -4159,24 +3762,19 @@ static func _pick_loyalist_destination_sect(
 		if cid == "" or cid == fallen_sid or str(cand.get("status", "")) != "active":
 			continue
 		var st_rec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [cid, pid])
-		if not st_rec.is_empty():
-			if bool(st_rec.get("expelled_from_sect", false)):
-				continue
-			if float(st_rec.get("standing", 0.0)) <= hostile_line:
-				continue
-		if has_lc and gd != null and not SectAdmission.is_no_lean(gd, cand):
-			if not SectAdmission.admits_outer(gd, cand, lc):
+		if not st_rec.is_empty() and (bool(st_rec.get("expelled_from_sect", false)) or float(st_rec.get("standing", 0.0)) <= hostile_line):
+			continue
+		if has_lc and gd != null:
+			var nl_v: Variant = no_lean_cache.get(cid, null)
+			var is_nl: bool = bool(nl_v) if nl_v != null else SectAdmission.is_no_lean(gd, cand)
+			if nl_v == null:
+				no_lean_cache[cid] = is_nl
+			if not is_nl and not SectAdmission.admits_outer(gd, cand, lc):
 				continue
 		var calign: String = str(cand.get("alignment", "trung"))
 		var opp: bool = (fallen_align == "chinh" and calign == "ma") or (fallen_align == "ma" and calign == "chinh")
-		var w: float = 3.0 if calign == fallen_align else (0.3 if opp else 1.5)
-		if p_rid != "" and str(cand.get("region_id", "")) == p_rid:
-			w += 2.0
-		if conquered_by != "" and cid != conquered_by:
-			w += 1.0
-		cands.append(cand)
-		weights.append(w)
-		total_w += w
+		var w: float = (3.0 if calign == fallen_align else (0.3 if opp else 1.5)) + (2.0 if (p_rid != "" and str(cand.get("region_id", "")) == p_rid) else 0.0) + (1.0 if (conquered_by != "" and cid != conquered_by) else 0.0)
+		cands.append(cand); weights.append(w); total_w += w
 	if cands.is_empty() or total_w <= 0.0:
 		return {}
 	var roll: float = rng.randf() * total_w
@@ -4205,7 +3803,7 @@ static func tick_fallen_loyalist_drift(
 	if db == null:
 		return stats
 	var fallen_sects: Array = []
-	for raw_s in db.all("sects"):
+	for raw_s in db.table_view("sects").values():
 		if raw_s is Dictionary and str((raw_s as Dictionary).get("status", "")) == "fallen":
 			fallen_sects.append(raw_s)
 	if fallen_sects.is_empty():
@@ -4232,7 +3830,7 @@ static func tick_fallen_loyalist_drift(
 		drift_rng.seed = RngUtils.stable_hash("%s:fallen_drift:%d" % [game_seed, cur_abs_s])
 
 	var held_regions := {}
-	for raw_r in db.all("regions"):
+	for raw_r in db.table_view("regions").values():
 		if raw_r is Dictionary:
 			var rh: String = str((raw_r as Dictionary).get("holder", ""))
 			if rh != "":
@@ -4263,6 +3861,8 @@ static func tick_fallen_loyalist_drift(
 
 	var active_sects: Array = active_opt as Array if active_opt is Array else _active(db)
 	var place_region: Dictionary = WorldEconomy.place_region_map(db)
+	var hostile_line_d: float = float(gd.file("sects_members").get("hostile_threshold", -30.0)) if (gd != null and (gd.registry == null or gd.registry.has_file("sects_members"))) else -30.0
+	var no_lean_cache: Dictionary = {}
 
 	for raw_fs in fallen_sects:
 		var fs: Dictionary = raw_fs as Dictionary
@@ -4296,7 +3896,7 @@ static func tick_fallen_loyalist_drift(
 
 			var dest: Dictionary = {}
 			if not active_sects.is_empty() and drift_rng.randf() < transfer_share:
-				dest = _pick_loyalist_destination_sect(gd, db, p, fs, active_sects, place_region, drift_rng)
+				dest = _pick_loyalist_destination_sect(gd, db, p, fs, active_sects, place_region, drift_rng, hostile_line_d, no_lean_cache)
 
 			fs_members.erase(pid)
 			if str(fs.get("leader_id", "")) == pid:
@@ -4344,13 +3944,15 @@ static func _loyalty(
 	active_opt: Variant = null,
 	greats_opt: Variant = null
 ) -> Array:
-	var c: Dictionary = _cfg(gd)
+	var bnd_l: Dictionary = _Fast.cfg_bundle(gd)
+	var c: Dictionary = bnd_l.pol as Dictionary
 	var news: Array = []
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
-	var greats: Array = (
-		greats_opt as Array if greats_opt is Array else active.filter(func(s): return str(s.get("kind", "")) == "great")
-	)
-	var minors: Array = active.filter(func(s): return str(s.get("kind", "")) == "minor")
+	var greats: Array = greats_opt as Array if greats_opt is Array else _Fast.filter_greats(active)
+	var minors: Array = []
+	for s_v in active:
+		if str((s_v as Dictionary).get("kind", "")) == "minor":
+			minors.append(s_v)
 	var top1_id: String = ""
 	var top1_s: float = 0.0
 	var top2_s: float = 0.0
@@ -4362,22 +3964,33 @@ static func _loyalty(
 			top1_id = str(g.id)
 		elif gs > top2_s:
 			top2_s = gs
-	var k_tax: float = float(c.k_tax)
-	var k_prot: float = float(c.k_prot)
-	var k_rest: float = float(c.k_rest)
-	var k_refuse: float = float(c.k_refuse)
+	var k_tax: float = float(bnd_l.k_tax)
+	var k_prot: float = float(bnd_l.k_prot)
+	var k_rest: float = float(bnd_l.k_rest)
+	var k_refuse: float = float(bnd_l.k_refuse)
+	var seek_att_l: float = float(bnd_l.seek_attitude)
+	var new_lord_loy_l: float = float(bnd_l.new_lord_loyalty)
+	var seek_lord_att_l: float = float(bnd_l.seek_lord_attitude)
 	var inv_ln2: float = 1.0 / log(2.0)
+	var sects_tbl_l: Dictionary = db.table_view("sects")
 	for v in minors:
 		var lid: String = str(v.get("lord_id", ""))
-		var lord: Dictionary = db.get_record("sects", lid)
-		if lord.is_empty() or str(lord.get("status", "")) != "active":
+		if lid == "":
+			continue
+		var lord_v: Variant = sects_tbl_l.get(lid, null)
+		if not (lord_v is Dictionary):
+			continue
+		var lord: Dictionary = lord_v as Dictionary
+		if str(lord.get("status", "")) != "active":
 			continue
 		var threat: float = top2_s if lid == top1_id else top1_s
 		var prot: float = clampf(
 			log(maxf(float(strength.get(lid, 0.0)), 1e-9) / maxf(threat, 1e-9)) * inv_ln2, -1.0, 1.0
 		)
 		var loy: float = float(v.get("loyalty", 60.0))
-		loy += k_tax * (2 - int(lord.get("dials", {}).get("tax", 2))) + k_prot * prot + k_rest * (60.0 - loy)
+		var ldials_v: Variant = lord.get("dials", null)
+		var tax_d: int = int((ldials_v as Dictionary).get("tax", 2)) if ldials_v is Dictionary else 2
+		loy += k_tax * (2 - tax_d) + k_prot * prot + k_rest * (60.0 - loy)
 		loy += float(pulls_of(gd, db, v).get("loyalty", 0.0)) + float(pulls_of(gd, db, lord).get("loyalty", 0.0))
 		if (
 			lord.get("wars") is Array
@@ -4392,13 +4005,13 @@ static func _loyalty(
 		for b in greats:
 			if (
 				str(b.id) != lid
-				and float(b.attitude.get(str(v.id), 0.0)) >= float(c.seek_attitude)
+				and float(b.attitude.get(str(v.id), 0.0)) >= seek_att_l
 				and float(b.attitude.get(lid, 0.0)) <= 0.0
 			):
 				v["lord_id"] = str(b.id)
-				v["loyalty"] = float(c.new_lord_loyalty)
+				v["loyalty"] = new_lord_loy_l
 				v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
-				lord.attitude[str(b.id)] = float(lord.attitude.get(str(b.id), 0.0)) - float(c.seek_lord_attitude)
+				lord.attitude[str(b.id)] = float(lord.attitude.get(str(b.id), 0.0)) - seek_lord_att_l
 				news.append(
 					db.log_event(
 						year,
@@ -4424,7 +4037,7 @@ static func _loyalty(
 
 
 static func _attach_region_to_active_market_db(
-	gd: GameData, db: WorldDB, region_id: String, preferred_sect_id: String = ""
+	gd: GameData, db: WorldDB, region_id: String, preferred_sect_id: String = "", rebuild_links: bool = true
 ) -> String:
 	if db == null or region_id == "" or db.count(WorldEconomy.TABLE) <= 0:
 		return ""
@@ -4475,7 +4088,7 @@ static func _attach_region_to_active_market_db(
 			m2["regions"] = regs_d
 			db.put(WorldEconomy.TABLE, m2)
 			changed_any = true
-	if changed_any and gd != null:
+	if changed_any and rebuild_links and gd != null:
 		WorldEconomy._build_links(gd, db, null)
 		WorldEconomy.invalidate_wset(db)
 	return target_mid
@@ -4627,6 +4240,14 @@ static func _generate_unique_sect_name(gd: GameData, db: WorldDB, seed_key: Stri
 ## cancelling active auctions, sweeping 50/50 treasury + orphaned pools via `MoneyLedger` with zero
 ## minted stones), transferring regions to conqueror or bordering Great Sect, re-attaching markets,
 ## and optionally spinning surviving loyal disciples into a successor minor sect.
+static func _sect_living_members(db: WorldDB, sid: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw_p in db.living_raw():
+		if raw_p is Dictionary and bool((raw_p as Dictionary).get("alive", false)) and not bool((raw_p as Dictionary).get("is_beast", false)) and str((raw_p as Dictionary).get("sect_id", "")) == sid:
+			out.append(raw_p as Dictionary)
+	return out
+
+
 static func organic_shatter_great_sect(
 	gd: GameData,
 	db: WorldDB,
@@ -4681,6 +4302,7 @@ static func organic_shatter_great_sect(
 
 	# 1. Delegate escrow refund, 50/50 MoneyLedger sweep, market detachment (with >=1 active market guard),
 	#    Permanent Ruin creation, and `sect_shattered` Great Power Shift event to DynamicAgesEngine.form_ruin().
+	var sh_places_mutated: bool = false
 	var ruin_res: Dictionary = {}
 	if hq_id != "" and db.has_record("places", hq_id):
 		ruin_res = DynamicAgesEngine.form_ruin(
@@ -4706,7 +4328,7 @@ static func organic_shatter_great_sect(
 			var hq_rec: Dictionary = db.get_record("places", hq_id)
 			if str(hq_rec.get("sect_id", "")) == sid:
 				hq_rec["sect_id"] = ""
-				db.put("places", hq_rec)
+				sh_places_mutated = true
 	if not bool(ruin_res.get("ok", false)) and money != null:
 		DynamicAgesEngine._cancel_sect_and_place_auctions(db, sid, hq_id, null)
 		var bal_rem: float = maxf(0.0, money.balance("sect:" + sid))
@@ -4751,6 +4373,7 @@ static func organic_shatter_great_sect(
 	reg_ids.sort()
 	var spoil_idx: int = 0
 	var region_owner_by_rid: Dictionary = {}
+	MapChange.begin_transfer_batch(db)
 	for raw_rid in reg_ids:
 		var rid: String = str(raw_rid)
 		var rpeek: Dictionary = db.peek_record("regions", rid)
@@ -4790,11 +4413,19 @@ static func organic_shatter_great_sect(
 		dest_rec["regions"] = d_regs
 		db.put("sects", dest_rec)
 
-	var pl_ids: Array = db.table_view("places").keys()
+	var pl_tbl_sh: Dictionary = db.table_view("places")
+	var pl_ids: Array[String] = []
+	for raw_plid in pl_tbl_sh:
+		var pl_pv: Variant = pl_tbl_sh[raw_plid]
+		if pl_pv is Dictionary:
+			var pd_sh: Dictionary = pl_pv as Dictionary
+			if str(pd_sh.get("holder", "")) == sid or str(pd_sh.get("territory", "")) == sid or str(pd_sh.get("sect_id", "")) == sid:
+				pl_ids.append(raw_plid as String if raw_plid is String else str(raw_plid))
 	pl_ids.sort()
 	var successor_place: Dictionary = {}
-	for raw_plid in pl_ids:
-		var plid: String = str(raw_plid)
+	var sh_patch_pids := PackedStringArray()
+	var sh_patch_tids := PackedStringArray()
+	for plid in pl_ids:
 		var pl_peek: Dictionary = db.peek_record("places", plid)
 		var ph: String = str(pl_peek.get("holder", ""))
 		var pt: String = str(pl_peek.get("territory", ""))
@@ -4807,11 +4438,16 @@ static func organic_shatter_great_sect(
 		var pl_rec: Dictionary = db.get_record("places", plid)
 		if str(pl_rec.get("sect_id", "")) == sid:
 			pl_rec["sect_id"] = ""
+			sh_places_mutated = true
 		if str(pl_rec.get("holder", "")) == sid:
 			pl_rec["holder"] = pl_owner
+			sh_places_mutated = true
 		if str(pl_rec.get("territory", "")) == sid:
 			pl_rec["territory"] = pl_owner
-		db.put("places", pl_rec)
+			sh_places_mutated = true
+			if pl_rec.has("site") and pl_owner != sid:
+				sh_patch_pids.append(plid)
+				sh_patch_tids.append(pl_owner)
 		if (
 			successor_place.is_empty()
 			and plid != hq_id
@@ -4823,10 +4459,10 @@ static func organic_shatter_great_sect(
 		):
 			successor_place = pl_rec
 
+	MapChange.end_transfer_batch(db)
 	if db.count(WorldEconomy.TABLE) > 0:
 		for mrid2 in migrated_regions:
-			var m_owner: String = str(region_owner_by_rid.get(mrid2, dest_sid))
-			_attach_region_to_active_market_db(gd, db, mrid2, m_owner)
+			_attach_region_to_active_market_db(gd, db, mrid2, str(region_owner_by_rid.get(mrid2, dest_sid)), false)
 		if gd != null:
 			WorldEconomy._build_links(gd, db, null)
 		WorldEconomy.invalidate_wset(db)
@@ -4847,12 +4483,7 @@ static func organic_shatter_great_sect(
 			db.put("sects", vrec)
 
 	# 5. Collect surviving living members and spin off a successor remnant minor sect if an elder survives.
-	var living_members: Array[Dictionary] = []
-	for raw_p in db.living_raw():
-		if raw_p is Dictionary:
-			var p: Dictionary = raw_p as Dictionary
-			if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == sid:
-				living_members.append(p)
+	var living_members: Array[Dictionary] = _sect_living_members(db, sid)
 	living_members.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ra: int = int(a.get("realm_index", 0))
 		var rb: int = int(b.get("realm_index", 0))
@@ -4917,7 +4548,7 @@ static func organic_shatter_great_sect(
 		var cur_succ_sid: String = str(succ_pl_mut.get("sect_id", "")).strip_edges()
 		if cur_succ_sid == "" or cur_succ_sid == sid:
 			succ_pl_mut["sect_id"] = remnant_sid
-			db.put("places", succ_pl_mut)
+			sh_places_mutated = true
 		var keep_cap: int = mini(28, maxi(6, int(living_members.size() * 0.25)))
 		for m_p in living_members:
 			var mpid: String = str(m_p.get("id", ""))
@@ -5044,7 +4675,13 @@ static func organic_shatter_great_sect(
 		db.put("world", w_cd_sh)
 	ProvinceBuildings.invalidate_bills(db)
 	invalidate_site_v(db)
-	_WorldSimBackend.invalidate_geo_cache(db)
+	if not sh_patch_pids.is_empty():
+		if not _WorldSimBackend.patch_geo_place_territories(db, sh_patch_pids, sh_patch_tids):
+			_WorldSimBackend.invalidate_geo_cache(db)
+		elif sh_places_mutated:
+			db.bump_places_version()
+	elif sh_places_mutated:
+		db.bump_places_version()
 
 	events_out.append(
 		db.log_event(
@@ -5122,12 +4759,7 @@ static func trigger_organic_great_schism(
 
 	# Find highest-realm living non-player, non-leader member to lead the splinter branch.
 	var parent_leader_id: String = str(parent_sect.get("leader_id", "")).strip_edges()
-	var living_members: Array[Dictionary] = []
-	for raw_p in db.living_raw():
-		if raw_p is Dictionary:
-			var p: Dictionary = raw_p as Dictionary
-			if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == pid_s:
-				living_members.append(p)
+	var living_members: Array[Dictionary] = _sect_living_members(db, pid_s)
 	var splinter_leader: Dictionary = {}
 	for cand in living_members:
 		var cpid: String = str(cand.get("id", ""))
@@ -5166,25 +4798,23 @@ static func trigger_organic_great_schism(
 	# NEVER steal a place whose `sect_id` belongs to another active sect).
 	var hq_place_id: String = ""
 	var hq_best_score: int = -1
-	var pl_keys: Array = db.table_view("places").keys()
-	pl_keys.sort()
-	for raw_plid in pl_keys:
-		var plid: String = str(raw_plid)
-		var pl: Dictionary = db.peek_record("places", plid)
-		if bool(pl.get("hidden", false)) or str(pl.get("status", "")) == "ruined":
+	var pl_tbl_sc: Dictionary = db.table_view("places")
+	for raw_plid in pl_tbl_sc:
+		var pl_v: Variant = pl_tbl_sc[raw_plid]
+		if not (pl_v is Dictionary):
 			continue
-		if not taken_set.has(str(pl.get("region_id", ""))):
+		var pl: Dictionary = pl_v as Dictionary
+		if bool(pl.get("hidden", false)) or str(pl.get("status", "")) == "ruined" or not taken_set.has(str(pl.get("region_id", ""))):
 			continue
+		var plid: String = raw_plid as String if raw_plid is String else str(raw_plid)
 		var pl_sid: String = str(pl.get("sect_id", "")).strip_edges()
 		if pl_sid != "" and pl_sid != pid_s:
 			var occ_sect: Dictionary = db.peek_record("sects", pl_sid)
 			if occ_sect.is_empty() or str(occ_sect.get("status", "active")) == "active":
 				continue
 		var pk: String = str(pl.get("kind", ""))
-		var psc: int = 3 if pk in ["city", "sect_hall"] else (2 if pk in ["town", "market"] else 1)
-		if pl_sid == "":
-			psc += 10
-		if psc > hq_best_score:
+		var psc: int = (3 if pk in ["city", "sect_hall"] else (2 if pk in ["town", "market"] else 1)) + (10 if pl_sid == "" else 0)
+		if psc > hq_best_score or (psc == hq_best_score and (hq_place_id == "" or plid < hq_place_id)):
 			hq_best_score = psc
 			hq_place_id = plid
 	if hq_place_id == "":
@@ -5262,13 +4892,13 @@ static func trigger_organic_great_schism(
 		if p_bal > 0.0:
 			money.transfer("sect:" + pid_s, "sect:" + sp_id, p_bal * 0.35, "sect_schism")
 
-	# Transfer taken regions cleanly via MapChange.transfer().
+	MapChange.begin_transfer_batch(db)
 	for trid2 in taken_rids:
 		MapChange.transfer(db, trid2, sp_id, year, season_i, "sect_schism", gd)
+	MapChange.end_transfer_batch(db)
 	var hq_pl_mut: Dictionary = db.get_record("places", hq_place_id)
 	hq_pl_mut["sect_id"] = sp_id
 	hq_pl_mut["holder"] = sp_id
-	db.put("places", hq_pl_mut)
 
 	# Split ~38% of living non-player disciples into the splinter branch (mandatory sync_purse before put!).
 	# Register every moved member in `last_founded_founders` and decrement `sect_realm_counts[pid_s]`
@@ -5358,7 +4988,7 @@ static func trigger_organic_great_schism(
 
 	ProvinceBuildings.invalidate_bills(db)
 	invalidate_site_v(db)
-	_WorldSimBackend.invalidate_geo_cache(db)
+	db.bump_places_version()
 	_begin(gd, db)
 
 	# Record schism timestamp and let intense feud (-85 attitude / -45 grudge) play out via diplomacy
@@ -5631,21 +5261,25 @@ static func _tick_organic_great_sect_politics(
 	year: int,
 	season_i: int,
 	game_seed: String,
-	sect_realm_counts: Dictionary = {}
+	sect_realm_counts: Dictionary = {},
+	greats_opt: Variant = null
 ) -> Array:
 	var news: Array = []
 	if db == null or gd == null:
 		return news
-	var base_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed)
+	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
+	var st_crisis: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
+	var base_tuning: Dictionary = _Fast.organic_macro_tuning_cached(
+		gd, db, game_seed, "", -9999, st_war, st_crisis
+	)
 	if year < int(base_tuning["min_year"]):
 		return news
-	var greats: Array = _greats(db)
+	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
 	if greats.size() < 2:
 		return news
 
 	var era_id: String = str(db.peek_record("world", WorldLedgers.WORLD_ID).get("active_era_id", "")).strip_edges()
 	var era_turmoil_mult: float = 1.45 if era_id == "warring_sects" else (1.25 if era_id == "demon_tide" else (0.70 if era_id == "great_compact" else 1.0))
-	var st_war: float = float(base_tuning["st_war_mult"])
 	var st_shatter_rate: float = float(base_tuning["st_shatter_rate"])
 	var st_schism_rate: float = float(base_tuning["st_schism_rate"])
 	var grace_seasons: int = int(base_tuning["grace_seasons"])
@@ -5810,7 +5444,9 @@ static func _tick_organic_great_sect_politics(
 			if s_bal > 0.0 and up_share > 0.0:
 				money.transfer("sect:" + sid, "pool:" + sid, s_bal * up_share, "hegemon_overreach")
 
-		var sh_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_global_shatter_y)
+		var sh_tuning: Dictionary = _Fast.organic_macro_tuning_cached(
+			gd, db, game_seed, sid, last_global_shatter_y, st_war, st_crisis
+		)
 		var shatter_thr: float = (
 			float(sh_tuning["shatter_thr_small"]) if n_regs <= 1 else float(sh_tuning["shatter_thr_large"])
 		)
@@ -5845,7 +5481,7 @@ static func _tick_organic_great_sect_politics(
 		var sp: float = float(s.get("schism_pressure", 0.0))
 		var cur_lead: String = str(s.get("leader_id", "")).strip_edges()
 		var prev_lead: String = str(s.get("_last_schism_leader_id", "")).strip_edges()
-		var s_schism_bias: float = schism_seed_bias(game_seed, sid)
+		var s_schism_bias: float = _Fast.schism_seed_bias_cached(game_seed, sid)
 		var succession_triggered: bool = false
 		if prev_lead != "" and cur_lead != "" and cur_lead != prev_lead and n_na >= 2 and n_regs >= 3:
 			# Patriarch succession vacuum with 2+ ambitious Nguyên Anh elders!
@@ -5890,8 +5526,7 @@ static func _tick_organic_great_sect_politics(
 				if n_regs >= 5:
 					sp_delta += 1.6 * float(n_regs - 4) * (st_war - 1.0)
 			# Seed-sensitive internal faction turbulence so different seeds fracture different dynasties.
-			var f_h: int = int(RngUtils.stable_hash("schism_turb:%s:%s:%d" % [game_seed, sid, year]) % 100)
-			if f_h < 22:
+			if _Fast.schism_turb_hit_cached(game_seed, sid, year):
 				sp_delta += 0.5
 		if sp_delta > 0.0:
 			sp += sp_delta * era_turmoil_mult * st_schism_rate * s_schism_bias
@@ -5900,8 +5535,12 @@ static func _tick_organic_great_sect_politics(
 		s["schism_pressure"] = sp
 
 		var last_schism_y: int = int(s.get("last_schism_year", -9999))
-		var sc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_schism_y)
-		var gsc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, "_global", last_global_schism_y)
+		var sc_tuning: Dictionary = _Fast.organic_macro_tuning_cached(
+			gd, db, game_seed, sid, last_schism_y, st_war, st_crisis
+		)
+		var gsc_tuning: Dictionary = _Fast.organic_macro_tuning_cached(
+			gd, db, game_seed, "_global", last_global_schism_y, st_war, st_crisis
+		)
 		var overext_cd: bool = n_regs >= 6 or is_cataclysmic_overext or is_heg_overext
 		var eff_global_schism_cd: int = (
 			int(gsc_tuning["overext_global_schism_cd"]) if overext_cd else int(gsc_tuning["global_schism_cd"])
@@ -5973,14 +5612,12 @@ static func _emergent_minor_politics(
 		int(em_cfg.get("splinter_prolonged_seasons", EMERGENT_SPLINTER_PROLONGED_SEASONS))
 	)
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
-	var greats: Array = (
-		greats_opt as Array
-		if greats_opt is Array
-		else active.filter(func(s): return str(s.get("kind", "")) == "great")
-	)
-	var minors: Array = active.filter(
-		func(s): return str(s.get("kind", "")) == "minor" and str(s.get("status", "active")) == "active"
-	)
+	var greats: Array = greats_opt as Array if greats_opt is Array else _Fast.filter_greats(active)
+	var minors: Array = []
+	for s_v in active:
+		var sd: Dictionary = s_v as Dictionary
+		if str(sd.get("kind", "")) == "minor" and str(sd.get("status", "active")) == "active":
+			minors.append(sd)
 	if minors.is_empty():
 		return news
 
@@ -6017,7 +5654,16 @@ static func _emergent_minor_politics(
 		str(db.peek_record("people", player_id).get("sect_id", "")) if player_id != "" else ""
 	)
 	var now_abs: int = MapChange.abs_season(year, season_i, gd)
-	var c: Dictionary = _cfg(gd)
+	var c: Dictionary = _Fast.cfg_bundle(gd).pol as Dictionary
+	var sects_tbl_em: Dictionary = db.table_view("sects")
+	var regions_tbl_em: Dictionary = db.table_view("regions")
+	var at_war_set := {}
+	var w_rec_em: Dictionary = db.peek_record("world", WARS)
+	if not w_rec_em.is_empty():
+		for raw_w_em in w_rec_em.get("wars", []):
+			if raw_w_em is Dictionary:
+				at_war_set[str((raw_w_em as Dictionary).get("a", ""))] = true
+				at_war_set[str((raw_w_em as Dictionary).get("d", ""))] = true
 
 	for s in minors:
 		if str(s.get("status", "active")) != "active" or str(s.get("kind", "")) != "minor":
@@ -6050,8 +5696,11 @@ static func _emergent_minor_politics(
 		var lid: String = str(s.get("lord_id", ""))
 		if lid == "":
 			continue
-		var lord: Dictionary = db.get_record("sects", lid)
-		if lord.is_empty() or str(lord.get("status", "active")) != "active":
+		var lord_v: Variant = sects_tbl_em.get(lid, null)
+		if not (lord_v is Dictionary):
+			continue
+		var lord: Dictionary = lord_v as Dictionary
+		if str(lord.get("status", "active")) != "active":
 			continue
 		if s.get("wars") is Array and (s.wars as Array).has(lid):
 			continue
@@ -6059,15 +5708,17 @@ static func _emergent_minor_politics(
 		if loy <= crit_loyalty:
 			var crit_s: int = int(s.get("critical_loyalty_seasons", 0)) + 1
 			s["critical_loyalty_seasons"] = crit_s
-			var lord_at_war: bool = is_sect_at_war(db, lid)
+			var lord_wars_v: Variant = lord.get("wars", null)
+			var lord_at_war: bool = (lord_wars_v is Array and not (lord_wars_v as Array).is_empty()) or at_war_set.has(lid)
 			var lord_crisis: bool = str(lord.get("state", "steady")) in ["strained", "collapsing"]
 			var reg_crisis: bool = false
 			var srid: String = str(s.get("region_id", ""))
 			if srid != "":
-				var rrec: Dictionary = db.peek_record("regions", srid)
-				var cp_v: Variant = rrec.get("crisis_pressure", null)
-				if cp_v is Dictionary and now_abs < int((cp_v as Dictionary).get("expires_season", -1)):
-					reg_crisis = true
+				var rrec_v: Variant = regions_tbl_em.get(srid, null)
+				if rrec_v is Dictionary:
+					var cp_v: Variant = (rrec_v as Dictionary).get("crisis_pressure", null)
+					if cp_v is Dictionary and now_abs < int((cp_v as Dictionary).get("expires_season", -1)):
+						reg_crisis = true
 			if ((lord_at_war or lord_crisis or reg_crisis) and crit_s >= crisis_splinter_seasons) or crit_s >= prolonged_splinter_seasons:
 				news.append_array(_splinter_minor_vassal(gd, db, s, lord, greats, year, season_i, c))
 		elif int(s.get("critical_loyalty_seasons", 0)) != 0:
@@ -6285,6 +5936,9 @@ static func _collapse_minor_sect(
 	# preserving the fallen sect's historical `hq_place_id` reference on `s`.
 	var hq_id: String = str(s.get("hq_place_id", ""))
 	var any_holder_changed: bool = false
+	var any_place_mutated: bool = false
+	var patch_pids := PackedStringArray()
+	var patch_tids := PackedStringArray()
 	for raw_pl in db.all("places"):
 		if not (raw_pl is Dictionary):
 			continue
@@ -6298,17 +5952,28 @@ static func _collapse_minor_sect(
 		var successor_id: String = _collapse_successor_for_place(db, pl, sid, active_lord_id, greats)
 		if before_sect == sid:
 			pl["sect_id"] = ""
+			any_place_mutated = true
 		if before_holder == sid:
 			pl["holder"] = successor_id
+			any_place_mutated = true
 		if before_terr == sid:
 			pl["territory"] = successor_id
-		db.put("places", pl)
+			any_place_mutated = true
+			if pl.has("site") and before_terr != successor_id:
+				patch_pids.append(pl_id)
+				patch_tids.append(successor_id)
 		if before_holder == sid and before_holder != successor_id:
 			any_holder_changed = true
 			GreatProjects.on_holder_changed(gd, db, pl_id, before_holder, successor_id, false, year, season_i)
-	if any_holder_changed:
-		_WorldSimBackend.invalidate_geo_cache(db)
-		invalidate_site_v(db)
+	if any_holder_changed or not patch_pids.is_empty():
+		if not patch_pids.is_empty() and not _WorldSimBackend.patch_geo_place_territories(db, patch_pids, patch_tids):
+			_WorldSimBackend.invalidate_geo_cache(db)
+		elif any_place_mutated:
+			db.bump_places_version()
+		if any_holder_changed:
+			invalidate_site_v(db)
+	elif any_place_mutated:
+		db.bump_places_version()
 
 	var prev_leader_id: String = str(s.get("leader_id", "")).strip_edges()
 	s["status"] = "fallen"

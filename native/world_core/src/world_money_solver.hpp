@@ -528,11 +528,12 @@ inline void solve_mission_payouts_and_sum(
 inline double solve_sum_living_purses(
 		const double *purses,
 		int32_t n_npc,
-		const uint8_t *alive_mask) {
+		const uint8_t *alive_mask,
+		double init_sum = 0.0) {
 	if (n_npc <= 0 || purses == nullptr) {
-		return 0.0;
+		return init_sum;
 	}
-	double sum = 0.0;
+	double sum = init_sum;
 	if (alive_mask != nullptr) {
 		for (int32_t i = 0; i < n_npc; ++i) {
 			if (alive_mask[i] != 0u) {

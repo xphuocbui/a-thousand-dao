@@ -76,21 +76,25 @@ func _teardown_map_screen(ms: Control) -> void:
 
 func _make_observer_session(seed_v: int = 4419) -> GameSession:
 	var gd: GameData = _make_gd()
-	var s := GameSession.new(gd, null)
+	var s := GameSession.new(gd, null, TestFixtures.tree())
 	track_session(s)
 	s.ratings_background = false
-	var r: Dictionary = s.new_game(seed_v, {"start_mode": "observer"}, null, "observer")
+	var r: Dictionary = s.new_game_with_world(
+		seed_v, {"start_mode": "observer"}, TestFixtures.cached_small_world(seed_v, false), "observer"
+	)
 	assert_true(bool(r.get("ok", false)), "observer session booted cleanly")
 	return s
 
 
 func _make_mortal_session(seed_v: int = 4423) -> GameSession:
 	var gd: GameData = _make_gd()
-	var s := GameSession.new(gd, null)
+	var s := GameSession.new(gd, null, TestFixtures.tree())
 	track_session(s)
 	s.ratings_background = false
-	var r: Dictionary = s.new_game(
-		seed_v, {"mode": "roll", "name": "Lâm Đạo", "gender": "male", "origin": "tan_tu"}
+	var r: Dictionary = s.new_game_with_world(
+		seed_v,
+		{"mode": "roll", "name": "Lâm Đạo", "gender": "male", "origin": "tan_tu"},
+		TestFixtures.cached_small_world(seed_v, false)
 	)
 	assert_true(bool(r.get("ok", false)), "mortal session booted cleanly")
 	return s

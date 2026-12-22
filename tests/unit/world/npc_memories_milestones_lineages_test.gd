@@ -399,14 +399,19 @@ func test_twin_world_watched_vs_unwatched_sim_projection_hash_invariance() -> vo
 	)
 
 
+static var _full_gd_ratings_off_cache: GameData = null
+
+
 func _full_world_game_data_ratings_off() -> GameData:
-	var gd: GameData = GameData.load_from(GameData.DEFAULT_DIR)
-	assert_true(gd.registry.errors.is_empty(), "full GameData loads without errors")
-	if gd.registry.has_file("combat_rankings"):
-		gd.file("combat_rankings")["enabled"] = false
-	gd.setup(gd.registry)
-	gd.freeze()
-	return gd
+	if _full_gd_ratings_off_cache == null:
+		var gd: GameData = GameData.load_from(GameData.DEFAULT_DIR)
+		assert_true(gd.registry.errors.is_empty(), "full GameData loads without errors")
+		if gd.registry.has_file("combat_rankings"):
+			gd.file("combat_rankings")["enabled"] = false
+		gd.setup(gd.registry)
+		gd.freeze()
+		_full_gd_ratings_off_cache = gd
+	return _full_gd_ratings_off_cache
 
 
 func test_p0_full_world_60_season_watched_8_cast_vs_unwatched_twin_world_invariance() -> void:

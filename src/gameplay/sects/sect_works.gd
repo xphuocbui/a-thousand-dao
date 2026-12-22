@@ -342,7 +342,7 @@ static func candidates(
 ) -> Array:
 	var sid: String = str(sect.id)
 	var seat: String = str(sect.get("hq_place_id", ""))
-	var seat_vid: String = str(db.get_record("places", seat).get("province_id", "")) if seat != "" else ""
+	var seat_vid: String = str(db.peek_record("places", seat).get("province_id", "")) if seat != "" else ""
 	var members: int = members_opt
 	if members < 0:
 		members = 0
@@ -449,7 +449,7 @@ static func candidates(
 		var extra_cands: Array = []
 		var seat_checked_infra: bool = false
 		if seat_vid != "" and str(vid_to_payer.get(seat_vid, "")) == sid:
-			var sv_r: Dictionary = db.get_record(Provinces.TABLE, seat_vid)
+			var sv_r: Dictionary = db.peek_record(Provinces.TABLE, seat_vid)
 			if not sv_r.is_empty():
 				var need_infra_s: bool = under_map.has(seat_vid)
 				seat_checked_infra = need_infra_s
@@ -564,8 +564,12 @@ static func candidates(
 		else:
 			site_val_by_pkind = {}
 			site_val_all = 0.0
+			var places_tbl: Dictionary = db.table_view("places")
 			for plid in v.places:
-				var pl: Dictionary = db.get_record("places", str(plid))
+				var pl_v: Variant = places_tbl.get(str(plid), null)
+				if not (pl_v is Dictionary):
+					continue
+				var pl: Dictionary = pl_v as Dictionary
 				if pl.has("site") and pl.has("qi"):
 					var sv: float = (
 						float(pl.site.get("base_output", 0.0)) * float(units.get(str(pl.site.get("resource", "")), 1))

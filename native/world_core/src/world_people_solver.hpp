@@ -355,11 +355,14 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			in.inplace_stage != nullptr &&
 			in.inplace_bt_fate_realm != nullptr &&
 			in.inplace_bt_fate_ok != nullptr);
+	const bool age_inplace = (in.inplace_age != nullptr);
 	const bool sc = !use_inplace && in.sparse_commit;
 
 	if (!use_inplace) {
 		const size_t uslots = static_cast<size_t>(n_slots);
-		out.age.resize(uslots);
+		if (!age_inplace) {
+			out.age.resize(uslots);
+		}
 		out.flags.resize(uslots);
 		out.realm.resize(uslots);
 		if (!sc) {
@@ -368,10 +371,12 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			out.bt_fate_ok.resize(uslots);
 		}
 
-		if (in.age != nullptr) {
-			std::memcpy(out.age.data(), in.age, uslots * sizeof(double));
-		} else {
-			std::fill(out.age.begin(), out.age.end(), 0.0);
+		if (!age_inplace) {
+			if (in.age != nullptr) {
+				std::memcpy(out.age.data(), in.age, uslots * sizeof(double));
+			} else {
+				std::fill(out.age.begin(), out.age.end(), 0.0);
+			}
 		}
 		if (in.flags != nullptr) {
 			std::memcpy(out.flags.data(), in.flags, uslots * sizeof(uint8_t));
@@ -434,7 +439,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	const bool bt_is_one = detail::ppl_approx_one(in.bt_mult);
 	const double eff_fated_bt_p = detail::effective_fated_bt_prob(in.fated_bt_p, in.bt_mult);
 
-	double *age_w = use_inplace ? in.inplace_age : out.age.data();
+	double *age_w = age_inplace ? in.inplace_age : out.age.data();
 	uint8_t *flags_w = use_inplace ? in.inplace_flags : out.flags.data();
 	int32_t *realm_w = use_inplace ? in.inplace_realm : out.realm.data();
 	int32_t *stage_w = use_inplace ? in.inplace_stage : (sc ? nullptr : out.stage.data());

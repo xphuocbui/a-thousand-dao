@@ -401,13 +401,15 @@ func test_set_person_flag_raw_triggers_zero_dirty_age_flush_or_put_mutations() -
 	var gd: GameData = TestFixtures.small_game_data(false, 40, 20, 25)
 	var s: GameSession = _new_observer_session(gd, 9203)
 
-	# Step 1 season so WorldTicker S2 populates SoA with deferred _s2_age_dirty entries.
+	# Step 1 season so WorldTicker S2 populates SoA.
+	# WorldTicker.tick() calls flush_all_ages() unconditionally at end of S2, so explicitly seed
+	# a deferred dirty _s2_age_dirty[sl] == 1 entry on a living non-beast NPC after the tick.
 	assert_true(bool(s.observer_step("1x").get("ok", false)), "step 1 season to populate People Sim SoA")
 	var db: WorldDB = s.db
 	assert_true(db.is_people_soa_ready(), "People Sim SoA is ready after tick")
 	assert_true(db.are_person_slots_ready(), "person_slots_view is ready after tick")
 
-	# Pick a living NPC whose deferred age slot is genuinely dirty (_s2_age_dirty[sl] == 1).
+	# Pick a living non-beast NPC slot and seed a genuinely dirty deferred age (_s2_age_dirty[sl] == 1).
 	var pslots: Dictionary = db.person_slots_view()
 	var people_tbl: Dictionary = db.table_view("people")
 	var target_pid: String = ""
@@ -423,12 +425,17 @@ func test_set_person_flag_raw_triggers_zero_dirty_age_flush_or_put_mutations() -
 			and not bool(rec.get("is_beast", false))
 			and sl >= 0
 			and sl < db._s2_age_dirty.size()
-			and db._s2_age_dirty[sl] == 1
+			and sl < db._s2_age.size()
 		):
 			target_pid = str(raw_pid)
 			target_sl = sl
 			break
-	assert_true(target_pid != "", "found a living NPC with deferred _s2_age_dirty[sl] == 1")
+	assert_true(target_pid != "", "found a living non-beast NPC slot for deferred _s2_age_dirty test")
+	if target_pid == "":
+		return
+	db._s2_age[target_sl] += 0.25
+	db._s2_age_dirty[target_sl] = 1
+	db._any_age_dirty = true
 
 	var raw_rec: Dictionary = people_tbl[target_pid] as Dictionary
 	var dict_age_before: float = float(raw_rec.get("age", 0.0))

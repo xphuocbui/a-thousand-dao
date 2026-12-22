@@ -559,7 +559,6 @@ static func step_season(
 	if idx.is_empty():
 		return {"stepped": 0, "arrived": arrivals, "cancelled": 0}
 
-	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
 	var items_tbl: Dictionary = db.table_view("items")
 	var has_places: bool = not places_tbl.is_empty()
@@ -572,15 +571,6 @@ static func step_season(
 			hidden_places_set = (sc_v as Dictionary).get("hidden_places", {}) as Dictionary
 	var vm_cache: Dictionary = _S8FastCache.travel_cached_vsets_and_masks(db, snap)
 	var vsets: Dictionary = vm_cache["vsets"] as Dictionary
-	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
-	var sr_ref_set: Dictionary = vsets["sr_ref_set"] as Dictionary
-	var sr_place_set: Dictionary = vsets["sr_place_set"] as Dictionary
-	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
-	var auc_open_ref_set: Dictionary = vsets["auc_open_ref_set"] as Dictionary
-	var auc_place_set: Dictionary = vsets["auc_place_set"] as Dictionary
-	var war_ref_set: Dictionary = vsets["war_ref_set"] as Dictionary
-	var has_war_places: bool = bool(vsets["has_war_places"])
-	var war_place_set: Dictionary = vsets["war_place_set"] as Dictionary
 
 	var mat: _TravelCostMatrix = matrix
 	var use_native: bool = WorldSimBackend.is_native_available()
@@ -607,6 +597,7 @@ static func step_season(
 		if not cached_res.is_empty():
 			return cached_res
 
+	var people_tbl: Dictionary = db.table_view("people")
 	# Native C++ packed active-traveler fast path (`~1.5 ms` vs `~9-14 ms` for 1,400+ travelers).
 	if use_native and native_mat_ok and idx.size() >= 64 and db.is_people_soa_ready():
 		var packed_res: Dictionary = _step_season_native_packed(
@@ -626,6 +617,15 @@ static func step_season(
 		if not packed_res.is_empty():
 			return packed_res
 
+	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
+	var sr_ref_set: Dictionary = vsets["sr_ref_set"] as Dictionary
+	var sr_place_set: Dictionary = vsets["sr_place_set"] as Dictionary
+	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
+	var auc_open_ref_set: Dictionary = vsets["auc_open_ref_set"] as Dictionary
+	var auc_place_set: Dictionary = vsets["auc_place_set"] as Dictionary
+	var war_ref_set: Dictionary = vsets["war_ref_set"] as Dictionary
+	var has_war_places: bool = bool(vsets["has_war_places"])
+	var war_place_set: Dictionary = vsets["war_place_set"] as Dictionary
 	var n_trav: int = idx.size()
 	var mid_travel_dicts: Array = []
 	var mid_o_idx := PackedInt32Array()

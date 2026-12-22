@@ -1559,25 +1559,35 @@ func test_ratings_on_native_elo_coloc_chunk_parity() -> void:
 	assert_eq(int(cres["duels"]), 3, "C++17 chunk resolved all 3 duels natively")
 	assert_eq(direct_ev_ids.size(), 3, "C++17 chunk logged all 3 duel events")
 
+	# Apply the canonical major-realm duel guard (|realm_a - realm_b| >= 2 unless the
+	# underdog is is_player or prior_player; >=3 => 1.0/0.0, ==2 => max(c, 0.96)/min(c, 0.04))
+	# before final [0, 1] clamp, matching both npc_colocation_resolver.gd and world_sim_core.cpp.
+	var _apply_guard := func(pa_g: Dictionary, pb_g: Dictionary, c_g: float) -> float:
+		var ra_g: int = int(pa_g.get("realm_index", 0))
+		var rb_g: int = int(pb_g.get("realm_index", 0))
+		var rdiff_g: int = absi(ra_g - rb_g)
+		if rdiff_g < 2:
+			return c_g
+		var under_g: Dictionary = pb_g if ra_g > rb_g else pa_g
+		if bool(under_g.get("is_player", false)) or bool(under_g.get("prior_player", false)):
+			return c_g
+		if rdiff_g >= 3:
+			return 1.0 if ra_g > rb_g else 0.0
+		return maxf(c_g, 0.96) if ra_g > rb_g else minf(c_g, 0.04)
+
 	# Check bit-identical chance for pair 0 (rated healthy) & pair 1 (rated injured + floor clamp) vs RatingService.
-	var exp_c0: float = clampf(
-		r_svc.world_fight_chance_fast(
-			slot_recs[d_sl_a0] as Dictionary,
-			slot_recs[d_sl_b0] as Dictionary,
-			r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
-		),
-		0.0,
-		1.0
+	var pa0: Dictionary = slot_recs[d_sl_a0] as Dictionary
+	var pb0: Dictionary = slot_recs[d_sl_b0] as Dictionary
+	var pa1: Dictionary = slot_recs[d_sl_a1] as Dictionary
+	var pb1: Dictionary = slot_recs[d_sl_b1] as Dictionary
+	var raw_c0: float = r_svc.world_fight_chance_fast(
+		pa0, pb0, r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
 	)
-	var exp_c1: float = clampf(
-		r_svc.world_fight_chance_fast(
-			slot_recs[d_sl_a1] as Dictionary,
-			slot_recs[d_sl_b1] as Dictionary,
-			r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
-		),
-		0.0,
-		1.0
+	var exp_c0: float = clampf(float(_apply_guard.call(pa0, pb0, raw_c0)), 0.0, 1.0)
+	var raw_c1: float = r_svc.world_fight_chance_fast(
+		pa1, pb1, r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
 	)
+	var exp_c1: float = clampf(float(_apply_guard.call(pa1, pb1, raw_c1)), 0.0, 1.0)
 	# Pair 2: NaN elo_by_slot -> exact power-ratio + khi_van fallback formula.
 	var pa2: Dictionary = slot_recs[d_sl_a2] as Dictionary
 	var pb2: Dictionary = slot_recs[d_sl_b2] as Dictionary
@@ -1587,12 +1597,13 @@ func test_ratings_on_native_elo_coloc_chunk_parity() -> void:
 	var b_pow2: float = (p_b2 * p_b2) if k_exp == 2.0 else (p_b2 if k_exp == 1.0 else pow(p_b2, k_exp))
 	var kv_a2: float = float((pa2.get("thien_phu", {}) as Dictionary).get("khi_van", 50))
 	var kv_b2: float = float((pb2.get("thien_phu", {}) as Dictionary).get("khi_van", 50))
-	var exp_c2: float = clampf(a_pow2 / (a_pow2 + b_pow2) + (kv_a2 - kv_b2) * kv_pt, min_c, max_c)
+	var raw_c2: float = clampf(a_pow2 / (a_pow2 + b_pow2) + (kv_a2 - kv_b2) * kv_pt, min_c, max_c)
+	var exp_c2: float = clampf(float(_apply_guard.call(pa2, pb2, raw_c2)), 0.0, 1.0)
 
 	var ev0_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[0])).get("data", {}) as Dictionary
 	var ev1_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[1])).get("data", {}) as Dictionary
 	var ev2_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[2])).get("data", {}) as Dictionary
 	assert_eq(float(ev0_d["chance"]), exp_c0, "C++17 chunk pair 0 (rated healthy) exact bit-identical Elo chance")
-	assert_eq(float(ev1_d["chance"]), exp_c1, "C++17 chunk pair 1 (injured + floor clamp) exact bit-identical Elo chance")
+	assert_eq(float(ev1_d["chance"]), exp_c1, "C++17 chunk pair 1 (injured + floor clamp + major-realm guard) exact bit-identical Elo chance")
 	assert_false(is_nan(float(ev2_d["chance"])), "C++17 chunk pair 2 (NaN-fallback) produces finite chance")
 	assert_eq(float(ev2_d["chance"]), exp_c2, "C++17 chunk pair 2 (NaN-fallback) exact bit-identical power-ratio chance")

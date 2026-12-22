@@ -567,17 +567,107 @@ func test_world_sim_backend_geo_cache_invalidates_on_site_and_map_mutations() ->
 
 		var sects: Array = s.db.all("sects")
 		var target_place: Dictionary = {}
+		var site_fallback: Dictionary = {}
+		var terr_fallback: Dictionary = {}
 		for pl in s.db.all("places"):
-			if pl is Dictionary and (pl as Dictionary).has("territory"):
-				target_place = pl as Dictionary
-				break
+			if not (pl is Dictionary):
+				continue
+			var pd: Dictionary = pl as Dictionary
+			if not pd.has("territory"):
+				continue
+			if terr_fallback.is_empty():
+				terr_fallback = pd
+			if pd.get("site") is Dictionary:
+				if site_fallback.is_empty():
+					site_fallback = pd
+				if float((pd["site"] as Dictionary).get("base_output", 0.0)) > 0.0:
+					target_place = pd
+					break
+		if target_place.is_empty():
+			target_place = site_fallback if not site_fallback.is_empty() else terr_fallback
 		if not target_place.is_empty() and sects.size() >= 2:
 			var cur_t: String = str(target_place.get("territory", ""))
 			var new_t: String = str(sects[0].id) if str(sects[0].id) != cur_t else str(sects[1].id)
 			var transferred: bool = MapChange.transfer(s.db, str(target_place.id), new_t, 1200, 0, "test_transfer")
 			assert_true(transferred, "MapChange.transfer ok")
 			var cached_d: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, s.db)
-			assert_false(is_same(cached_c, cached_d), "MapChange.transfer invalidates WorldSimBackend geo cache")
+			assert_true(is_same(cached_c, cached_d), "MapChange.transfer delta-patches cached NativeWorldGeo in place")
+			var fresh_d: Dictionary = WorldSimBackend.bake_world_geo(gd, s.db)
+			assert_false(fresh_d.is_empty(), "fresh bake_world_geo succeeds after MapChange.transfer")
+			var cached_geo: RefCounted = cached_d["geo"] as RefCounted
+			var fresh_geo: RefCounted = fresh_d["geo"] as RefCounted
+			assert_eq(
+				int(cached_geo.call(&"get_province_count")),
+				int(fresh_geo.call(&"get_province_count")),
+				"patched geo province count matches fresh bake"
+			)
+			assert_eq(
+				cached_d["terr_names"] as PackedStringArray,
+				cached_geo.call(&"get_territory_names") as PackedStringArray,
+				"cached bundle terr_names stays synced with NativeWorldGeo"
+			)
+			var c_sites: Array = cached_d["site_places"] as Array
+			var f_sites: Array = fresh_d["site_places"] as Array
+			assert_eq(c_sites.size(), f_sites.size(), "patched site_places count matches fresh bake")
+			var n_sites: int = c_sites.size()
+			var n_regs: int = (cached_d["reg_recs"] as Array).size()
+			var target_idx: int = -1
+			var probe_res := PackedFloat64Array(); probe_res.resize(n_sites)
+			var probe_hst := PackedByteArray(); probe_hst.resize(n_sites); probe_hst.fill(2)
+			var probe_scar := PackedFloat64Array(); probe_scar.resize(n_sites); probe_scar.fill(1.0)
+			var probe_w := PackedFloat64Array(); probe_w.resize(n_sites); probe_w.fill(1.0)
+			var probe_wp := PackedFloat64Array(); probe_wp.resize(n_sites)
+			var probe_sp := PackedInt32Array(); probe_sp.resize(n_sites); probe_sp.fill(0)
+			var unit_pi := PackedFloat64Array(); unit_pi.resize(n_regs); unit_pi.fill(1.0)
+			for si in n_sites:
+				var sd: Dictionary = c_sites[si] as Dictionary
+				assert_eq(str(sd.get("id", "")), str((f_sites[si] as Dictionary).get("id", "")), "site order matches fresh bake")
+				var s_rec: Dictionary = sd.get("site", {}) as Dictionary
+				probe_res[si] = maxf(1.0, float(s_rec.get("reserve_max", 100.0)))
+				probe_wp[si] = 10.0 + float(si)
+				if str(sd.get("id", "")) == str(target_place.id):
+					target_idx = si
+			var probe_params := {
+				"advance": false,
+				"reg_pi_herb": unit_pi, "reg_pi_ore": unit_pi, "reg_pi_beast": unit_pi, "reg_pi_spec": unit_pi,
+				"site_reserve": probe_res, "site_holder_state": probe_hst, "site_scar": probe_scar,
+				"site_works_prod": probe_wp, "site_spoils": probe_sp, "site_settle_w": probe_w,
+			}
+			var c_mp: Dictionary = WorldSimBackend.step_map_production(cached_geo, probe_params)
+			var f_mp: Dictionary = WorldSimBackend.step_map_production(fresh_geo, probe_params)
+			assert_eq(c_mp["site_last_output"], f_mp["site_last_output"], "patched site_last_output matches fresh bake")
+			assert_eq(c_mp["reg_prod_res"], f_mp["reg_prod_res"], "patched reg_prod_res matches fresh bake")
+			var extract_terr_map := func(bundle: Dictionary, mp_out: Dictionary) -> Dictionary:
+				var tn: PackedStringArray = bundle["terr_names"] as PackedStringArray
+				var rn: PackedStringArray = bundle["res_names"] as PackedStringArray
+				var tpr: PackedFloat64Array = mp_out["terr_prod_res"] as PackedFloat64Array
+				var n_r: int = rn.size()
+				var out_map: Dictionary = {}
+				for ti in tn.size():
+					var row: Dictionary = {}
+					var base: int = ti * n_r
+					for rk in n_r:
+						var v: float = tpr[base + rk]
+						if v != 0.0:
+							row[rn[rk]] = v
+					if not row.is_empty():
+						out_map[tn[ti]] = row
+				return out_map
+			assert_eq(
+				extract_terr_map.call(cached_d, c_mp),
+				extract_terr_map.call(fresh_d, f_mp),
+				"patched territory production attribution is bit-identical to fresh bake"
+			)
+			if target_idx >= 0:
+				var iso_wp := PackedFloat64Array(); iso_wp.resize(n_sites); iso_wp.fill(-1.0)
+				iso_wp[target_idx] = 100.0
+				probe_params["site_works_prod"] = iso_wp
+				var c_iso: Dictionary = extract_terr_map.call(cached_d, WorldSimBackend.step_map_production(cached_geo, probe_params))
+				var f_iso: Dictionary = extract_terr_map.call(fresh_d, WorldSimBackend.step_map_production(fresh_geo, probe_params))
+				assert_eq(c_iso, f_iso, "single-site patched territory attribution matches fresh bake")
+				if target_place.get("site") is Dictionary and float((target_place["site"] as Dictionary).get("base_output", 0.0)) > 0.0:
+					assert_eq(c_iso.size(), 1, "transferred site attributes output to exactly one territory")
+					assert_true(c_iso.has(new_t), "transferred site attributes output to new territory %s" % new_t)
 
 	s.shutdown()
 

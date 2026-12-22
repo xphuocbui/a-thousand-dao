@@ -197,7 +197,7 @@ func test_c9_gate_2_multi_decree_game_season_cooldown_and_warning() -> void:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	track_session(s)
-	var boot: Dictionary = s.new_game(11, {}, null, "observer")
+	var boot: Dictionary = s.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer")
 	assert_true(bool(boot.get("ok", false)), "observer boot ok")
 	s.enable_sandbox_mode()
 	for _i in 4:
@@ -515,7 +515,7 @@ func test_c9_gate_7_god_rollback_replay_hash_identity() -> void:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	track_session(s)
-	var boot: Dictionary = s.new_game(11, {}, null, "observer")
+	var boot: Dictionary = s.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer")
 	assert_true(bool(boot.get("ok", false)), "observer boot ok")
 	s.enable_sandbox_mode()
 	for _w in 4:
@@ -663,13 +663,8 @@ func test_c10_gate_9_prose_jargon_double_prep_and_bare_vi_leaks() -> void:
 
 
 func test_c10_gate_10_p4_11b_stale_warning_cleared_after_rollback() -> void:
-	var gd: GameData = game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	track_session(s)
-	var boot: Dictionary = s.new_game(11, {}, null, "observer")
-	assert_true(bool(boot.get("ok", false)), "observer boot ok")
+	var s: GameSession = track_session(TestFixtures.cached_small_session(11, {"start_mode": "observer"}))
+	assert_true(s.db != null, "observer boot ok")
 	s.enable_sandbox_mode()
 
 	var drawer: _GodModeDrawer = auto_free(_GodModeDrawer.new())
@@ -709,13 +704,8 @@ func test_c10_gate_10_p4_11b_stale_warning_cleared_after_rollback() -> void:
 
 
 func test_c10_gate_11_en_god_mode_zero_vi_realm_lineage_tokens() -> void:
-	var gd: GameData = game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	track_session(s)
-	var boot: Dictionary = s.new_game(23, {}, null, "observer")
-	assert_true(bool(boot.get("ok", false)), "observer boot ok")
+	var s: GameSession = track_session(TestFixtures.cached_small_session(23, {"start_mode": "observer"}))
+	assert_true(s.db != null, "observer boot ok")
 	s.enable_sandbox_mode()
 
 	var titans: Array = Array(GameQuery.find_characters(s, {"preset": "top_titans", "living_only": true, "page": 0, "page_size": 3}).get("rows", []))

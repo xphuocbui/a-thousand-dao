@@ -3,6 +3,7 @@ extends RefCounted
 ## Unified offline event template source across [code]events_templates.json[/code],
 
 const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd")
+const _NpcEventFastPath = preload("res://src/gameplay/events/npc_event_fast_path.gd")
 
 var _gd: GameData
 var _db: WorldDB
@@ -37,6 +38,7 @@ var _season_known_built: bool = false
 var _season_known_frozen: bool = false
 var _season_by_sect: Dictionary = {}
 var _season_sect_lazy: Dictionary = {}
+var _season_sect_ords_lazy: Dictionary = {}
 var _season_ord_map: Dictionary = {}
 var _season_ord_next: int = 0
 var _season_met_att_recs: Array = []
@@ -46,13 +48,6 @@ var _season_known_set: Dictionary = {}
 var _season_living_snap: Array = []
 var _season_extra_ord: int = 0
 var _season_cast_by_key: Dictionary = {}
-var _kn_cache_db_id: int = 0
-var _kn_cache_ev_tbl_ref: Variant = null
-var _kn_cache_ev_diff: int = -1
-var _kn_cache_ev_idx_size: int = -1
-var _kn_ev_recs: Array = []
-var _kn_ev_ords: PackedInt32Array = PackedInt32Array()
-var _kn_ev_set: Dictionary = {}
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
@@ -107,6 +102,7 @@ func set_npc_season_cache(
 ) -> void:
 	_season_by_sect = by_sect
 	_season_sect_lazy = {}
+	_season_sect_ords_lazy = {}
 	_season_ord_map = {}
 	_season_ord_next = 0
 	_season_met_att_recs = []
@@ -126,6 +122,7 @@ func set_npc_season_cache(
 func set_npc_season_ord_cache(ord_map: Dictionary, ord_next: int, met_att_recs: Array) -> void:
 	_season_by_sect = {}
 	_season_sect_lazy = {}
+	_season_sect_ords_lazy = {}
 	_season_ord_map = ord_map
 	_season_ord_next = ord_next
 	_season_met_att_recs = met_att_recs
@@ -175,65 +172,11 @@ func _season_sect_members(sect_id: String) -> Array:
 	if hit_l is Array:
 		return hit_l as Array
 	if _db != null and _db.is_inheritance_index_ready() and not _season_ord_map.is_empty():
-		var raw: Array = []
-		var packed := PackedInt64Array()
-		var ord_m: Dictionary = _season_ord_map
-		var bucket_v: Variant = _db.inheritance_by_sect_view().get(sect_id)
-		if bucket_v is Array:
-			var barr: Array = bucket_v as Array
-			var bn: int = barr.size()
-			raw.resize(bn)
-			packed.resize(bn)
-			var cnt: int = 0
-			for i in bn:
-				var p: Dictionary = barr[i]
-				if p["alive"] and not p.get("is_beast", false) and p.get("sect_id") == sect_id:
-					var pid: Variant = p["id"]
-					var ov: Variant = ord_m.get(pid)
-					var oi: int
-					if ov == null:
-						oi = _season_ord_next
-						_season_ord_next += 1
-						ord_m[pid] = oi
-					else:
-						oi = int(ov)
-					raw[cnt] = p
-					packed[cnt] = (oi << 24) | cnt
-					cnt += 1
-			if cnt != bn:
-				raw.resize(cnt)
-				packed.resize(cnt)
-		var pl_id: String = _db.player_id()
-		if pl_id != "":
-			var pl: Dictionary = _db.peek_record("people", pl_id)
-			if (
-				not pl.is_empty()
-				and pl.get("alive", false)
-				and not pl.get("is_beast", false)
-				and pl.get("sect_id") == sect_id
-			):
-				var ov_p: Variant = ord_m.get(pl_id)
-				var oi_p: int
-				if ov_p == null:
-					oi_p = _season_ord_next
-					_season_ord_next += 1
-					ord_m[pl_id] = oi_p
-				else:
-					oi_p = int(ov_p)
-				var idx_p: int = raw.size()
-				raw.append(pl)
-				packed.append((oi_p << 24) | idx_p)
-		var rn: int = raw.size()
-		var sorted: Array
-		if rn <= 1:
-			sorted = raw
-		else:
-			packed.sort()
-			sorted = []
-			sorted.resize(rn)
-			for i in rn:
-				sorted[i] = raw[packed[i] & 0xFFFFFF]
+		var res_s: Array = _NpcEventFastPath.season_sect_members(_db, sect_id, _season_ord_map, _season_ord_next)
+		_season_ord_next = int(res_s[1])
+		var sorted: Array = res_s[0] as Array
 		_season_sect_lazy[sect_id] = sorted
+		_season_sect_ords_lazy[sect_id] = res_s[2] as PackedInt32Array
 		return sorted
 	_ensure_season_by_sect()
 	var hit_f: Variant = _season_by_sect.get(sect_id)
@@ -303,9 +246,12 @@ func _ensure_season_known() -> void:
 	_season_known = []
 	if _db != null:
 		if not _season_ord_map.is_empty() and _db.is_living_index_ready():
-			_sync_known_event_cache()
+			var kn_res: Array = _NpcEventFastPath.sync_known_event_recs(_db, _season_ord_map, _season_ord_next)
+			var kn_recs: Array = kn_res[0] as Array
+			var kn_set: Dictionary = kn_res[1] as Dictionary
+			_season_ord_next = int(kn_res[2])
 			if _season_met_att_recs.is_empty():
-				_season_known = _kn_ev_recs
+				_season_known = kn_recs
 			else:
 				var extra: Array = []
 				var seen_ex := {}
@@ -313,13 +259,13 @@ func _ensure_season_known() -> void:
 					var p: Dictionary = p_v as Dictionary
 					if p.get("alive", false) and not p.get("is_beast", false):
 						var pid: String = str(p["id"])
-						if not _kn_ev_set.has(pid) and not seen_ex.has(pid):
+						if not kn_set.has(pid) and not seen_ex.has(pid):
 							seen_ex[pid] = true
 							extra.append(p)
 				if extra.is_empty():
-					_season_known = _kn_ev_recs
+					_season_known = kn_recs
 				else:
-					var merged: Array = _kn_ev_recs.duplicate()
+					var merged: Array = kn_recs.duplicate()
 					merged.append_array(extra)
 					_season_known = _sort_recs_by_ord(merged)
 		else:
@@ -332,128 +278,6 @@ func _ensure_season_known() -> void:
 	_season_known_built = true
 
 
-func _sync_known_event_cache() -> void:
-	var db_id: int = _db.get_instance_id()
-	var ev_tbl: Dictionary = _db.table_view("events")
-	var cur_ev_total: int = ev_tbl.size()
-	var cur_next_id: int = _db.next_id_of("events")
-	var cur_diff: int = cur_next_id - cur_ev_total
-	var ev_idx: Dictionary = _db.event_index_view()
-	var cur_idx_size: int = ev_idx.size()
-	var living_d: Dictionary = _db.living_table_view()
-	if (
-		_kn_cache_db_id != db_id
-		or not is_same(_kn_cache_ev_tbl_ref, ev_tbl)
-		or cur_diff != _kn_cache_ev_diff
-		or cur_idx_size < _kn_cache_ev_idx_size
-		or cur_idx_size <= 128
-		or _kn_cache_ev_idx_size < 0
-	):
-		_kn_cache_db_id = db_id
-		_kn_cache_ev_tbl_ref = ev_tbl
-		_kn_cache_ev_diff = cur_diff
-		_kn_cache_ev_idx_size = cur_idx_size
-		var raw: Array = []
-		var packed := PackedInt64Array()
-		var kset := {}
-		var ord_m: Dictionary = _season_ord_map
-		for k in ev_idx:
-			var p_v: Variant = living_d.get(k)
-			if p_v == null:
-				continue
-			var p: Dictionary = p_v as Dictionary
-			if not p["alive"] or p.get("is_beast"):
-				continue
-			var eb: Variant = ev_idx[k]
-			if eb is Array and not (eb as Array).is_empty():
-				kset[k] = true
-				var ov: Variant = ord_m.get(k)
-				var oi: int
-				if ov == null:
-					oi = _season_ord_next
-					_season_ord_next += 1
-					ord_m[k] = oi
-				else:
-					oi = int(ov)
-				packed.append((oi << 24) | raw.size())
-				raw.append(p)
-		var n_s: int = raw.size()
-		var sorted: Array = []
-		var ords := PackedInt32Array()
-		if n_s > 0:
-			packed.sort()
-			sorted.resize(n_s)
-			ords.resize(n_s)
-			for i in n_s:
-				var pk: int = packed[i]
-				sorted[i] = raw[pk & 0xFFFFFF]
-				ords[i] = pk >> 24
-		_kn_ev_recs = sorted
-		_kn_ev_ords = ords
-		_kn_ev_set = kset
-		return
-	# Incremental path: compact dead entries from _kn_ev_recs, then insert only newly added ev_idx tail keys.
-	var recs: Array = _kn_ev_recs
-	var ords: PackedInt32Array = _kn_ev_ords
-	var kset: Dictionary = _kn_ev_set
-	var w: int = 0
-	var n_r: int = recs.size()
-	for i in n_r:
-		var p: Dictionary = recs[i]
-		if p["alive"]:
-			if w != i:
-				recs[w] = p
-				ords[w] = ords[i]
-			w += 1
-		else:
-			kset.erase(p["id"])
-	if w != n_r:
-		recs.resize(w)
-		ords.resize(w)
-	if cur_idx_size > _kn_cache_ev_idx_size:
-		var ev_keys: Array = ev_idx.keys()
-		var ord_m: Dictionary = _season_ord_map
-		for i in range(_kn_cache_ev_idx_size, cur_idx_size):
-			var k: Variant = ev_keys[i]
-			if kset.has(k):
-				continue
-			var p_v: Variant = living_d.get(k)
-			if p_v == null:
-				continue
-			var p: Dictionary = p_v as Dictionary
-			if not p.get("alive", false) or p.get("is_beast", false):
-				continue
-			var eb: Variant = ev_idx[k]
-			if not (eb is Array) or (eb as Array).is_empty():
-				continue
-			kset[k] = true
-			var ov: Variant = ord_m.get(k)
-			var oi: int
-			if ov == null:
-				oi = _season_ord_next
-				_season_ord_next += 1
-				ord_m[k] = oi
-			else:
-				oi = int(ov)
-			var cur_n: int = recs.size()
-			if cur_n == 0 or oi > ords[cur_n - 1]:
-				recs.append(p)
-				ords.append(oi)
-			else:
-				var lo: int = 0
-				var hi: int = cur_n
-				while lo < hi:
-					var mid: int = (lo + hi) >> 1
-					if ords[mid] < oi:
-						lo = mid + 1
-					else:
-						hi = mid
-				recs.insert(lo, p)
-				ords.insert(lo, oi)
-		_kn_cache_ev_idx_size = cur_idx_size
-		_kn_ev_ords = ords
-
-
 ## Clears the seasonal NPC lookup cache at the end of run_npc_season.
 func end_npc_season_cache() -> void:
 	_season_cache_active = false
@@ -462,6 +286,7 @@ func end_npc_season_cache() -> void:
 	_season_known_frozen = false
 	_season_by_sect = {}
 	_season_sect_lazy = {}
+	_season_sect_ords_lazy = {}
 	_season_ord_map = {}
 	_season_ord_next = 0
 	_season_met_att_recs = []
@@ -2091,17 +1916,12 @@ func _pick_wild_authored_beast(place_id: String, realm: int, root_id: String, rn
 
 func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String = "") -> String:
 	var mode: String = str(spec.get("mode", "none"))
-	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
-	var realm: int = clampi(
-		int(Dictionary(ctx.get("player", {})).get("realm_index", 0)) + int(spec.get("realm_offset", 0)),
-		0,
-		_gd.realms().size() - 1
-	)
-	var place_id: String = str(Dictionary(ctx.get("place", {})).get("id", ""))
-	var sect_id: String = str(Dictionary(ctx.get("sect", {})).get("id", ""))
+	if mode == "none" or mode == "":
+		return ""
+	var pl_v: Variant = ctx.get("player")
+	var pl_d: Dictionary = pl_v as Dictionary if pl_v is Dictionary else {}
+	var root_id: String = str(pl_d.get("id", ""))
 	match mode:
-		"none", "":
-			return ""
 		"bound":
 			if bound_npc_id == "":
 				return "!"
@@ -2116,10 +1936,15 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				return "!"
 			return bound_npc_id
 		"new":
+			var realm_n: int = clampi(
+				int(pl_d.get("realm_index", 0)) + int(spec.get("realm_offset", 0)), 0, _gd.realms().size() - 1
+			)
+			var loc_vn: Variant = ctx.get("place")
+			var place_id_n: String = str((loc_vn as Dictionary).get("id", "")) if loc_vn is Dictionary else ""
 			var new_opts: Dictionary = {
-				"realm_index": realm,
+				"realm_index": realm_n,
 				"archetype": str(spec.get("archetype", "")),
-				"location_id": place_id,
+				"location_id": place_id_n,
 				"created_by": "event",
 			}
 			var spec_name: String = str(spec.get("name", ""))
@@ -2130,16 +1955,23 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				new_opts["gender"] = spec_gender
 			return _joined(_builds.create_person(rng, new_opts), ctx)
 		"beast":
-			var wild_id: String = _pick_wild_authored_beast(place_id, realm, root_id, rng)
+			var realm_b: int = clampi(
+				int(pl_d.get("realm_index", 0)) + int(spec.get("realm_offset", 0)), 0, _gd.realms().size() - 1
+			)
+			var loc_vb: Variant = ctx.get("place")
+			var place_id_b: String = str((loc_vb as Dictionary).get("id", "")) if loc_vb is Dictionary else ""
+			var wild_id: String = _pick_wild_authored_beast(place_id_b, realm_b, root_id, rng)
 			if wild_id != "":
 				return wild_id
 			return _joined(
 				_builds.create_person(
-					rng, {"realm_index": realm, "is_beast": true, "location_id": place_id, "created_by": "event"}
+					rng, {"realm_index": realm_b, "is_beast": true, "location_id": place_id_b, "created_by": "event"}
 				),
 				ctx
 			)
 		"existing_sect", "sect_mate":
+			var sec_v: Variant = ctx.get("sect")
+			var sect_id: String = str((sec_v as Dictionary).get("id", "")) if sec_v is Dictionary else ""
 			if sect_id == "":
 				return "!"
 			if _season_cache_active:
@@ -2149,18 +1981,19 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 					return "!"
 				var root_idx: int = -1
 				if root_id != "":
-					if not _season_ord_map.is_empty() and _season_sect_lazy.has(sect_id):
+					var sord_v: Variant = _season_sect_ords_lazy.get(sect_id)
+					if sord_v is PackedInt32Array and not _season_ord_map.is_empty():
 						var r_ov: Variant = _season_ord_map.get(root_id)
 						if r_ov != null:
 							var r_ord: int = int(r_ov)
+							var sords: PackedInt32Array = sord_v as PackedInt32Array
 							var lo: int = 0
 							var hi: int = sn - 1
 							while lo <= hi:
 								var mid: int = (lo + hi) >> 1
-								var m_id: String = str((slist[mid] as Dictionary)["id"])
-								var m_ord: int = int(_season_ord_map.get(m_id, -1))
+								var m_ord: int = sords[mid]
 								if m_ord == r_ord:
-									if m_id == root_id:
+									if str((slist[mid] as Dictionary)["id"]) == root_id:
 										root_idx = mid
 									break
 								elif m_ord < r_ord:
@@ -2178,8 +2011,10 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				var k_pick: int = rng.randi_range(0, eff_n - 1)
 				var pick_idx: int = (k_pick + 1) if (root_idx >= 0 and k_pick >= root_idx) else k_pick
 				var cand_m: Dictionary = slist[pick_idx]
-				if bool(cand_m.get("alive", false)) and str(cand_m.get("id", "")) != root_id:
-					return str(cand_m.id)
+				if bool(cand_m.get("alive", false)):
+					var cid: String = str(cand_m.get("id", ""))
+					if cid != root_id:
+						return cid
 				var mates_f: Array = []
 				for p in slist:
 					if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
@@ -2230,11 +2065,13 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				if known.is_empty():
 					return "!"
 				pick = RngUtils.pick(rng, known)
-			if mode == "existing_any" and place_id != "":
+			var loc_ve: Variant = ctx.get("place")
+			var place_id_e: String = str((loc_ve as Dictionary).get("id", "")) if (mode == "existing_any" and loc_ve is Dictionary) else ""
+			if place_id_e != "":
 				var pick_id: String = str(pick.id)
 				NpcTravelResolver.clear_travel(_db, pick_id)
 				pick = _db.get_record("people", pick_id)
-				pick["location_id"] = place_id
+				pick["location_id"] = place_id_e
 				_db.mark_s2_dirty(pick_id)
 				_db.mark_hook_dirty(pick_id)  # NPC Relationships rule 15a: a đạo lữ may have moved
 			return str(pick.id)
@@ -2243,11 +2080,13 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 			if pt_cands.is_empty():
 				return "!"
 			var pick_pt: Dictionary = RngUtils.pick(rng, pt_cands)
-			if place_id != "":
+			var loc_vp: Variant = ctx.get("place")
+			var place_id_p: String = str((loc_vp as Dictionary).get("id", "")) if loc_vp is Dictionary else ""
+			if place_id_p != "":
 				var pt_id: String = str(pick_pt.id)
 				NpcTravelResolver.clear_travel(_db, pt_id)
 				pick_pt = _db.get_record("people", pt_id)
-				pick_pt["location_id"] = place_id
+				pick_pt["location_id"] = place_id_p
 				_db.mark_s2_dirty(pt_id)
 				_db.mark_hook_dirty(pt_id)
 			return str(pick_pt.id)

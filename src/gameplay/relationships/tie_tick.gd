@@ -12,6 +12,7 @@ extends RefCounted
 ## end {a, b, reason}; repay {debtor, creditor}; notability {pid}.
 
 const QUEUE := "w_tie_queue"
+const _WorldSimBackendExt = preload("res://src/gameplay/world/world_sim_backend_ext.gd")
 
 ## The last run's timings in microseconds (S8b whole, and its hook pass), for AC-NR-31's measurement.
 static var last_us: Array = [0, 0]
@@ -30,7 +31,7 @@ static func enqueue(db: WorldDB, change: Dictionary) -> void:
 
 ## The queued changes (not yet applied).
 static func queued(db: WorldDB) -> Array:
-	return db.get_record("world", QUEUE).get("items", [])
+	return db.peek_record("world", QUEUE).get("items", [])
 
 
 ## S8b for [param season] (an absolute season). Returns the ids of the events logged.
@@ -38,10 +39,18 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	if not Ties.enabled(gd):
 		return []
 	var t_run: int = Time.get_ticks_usec()
-	var items: Array = queued(db).duplicate()
-	var q: Dictionary = db.get_record("world", QUEUE)
+	var q: Dictionary = db.peek_record("world", QUEUE)
+	var items: Array = []
 	if not q.is_empty():
-		q["items"] = []
+		var q_items: Variant = q.get("items", null)
+		if q_items is Array and not (q_items as Array).is_empty():
+			items = q_items as Array
+			q["items"] = []
+	if items.is_empty():
+		var t_hook_empty: int = Time.get_ticks_usec()
+		hook_pass(gd, db, season)
+		last_us = [Time.get_ticks_usec() - t_run, Time.get_ticks_usec() - t_hook_empty]
+		return []
 	var dead_set := {}
 	for it in items:
 		if str(it.kind) == "death":
@@ -70,12 +79,42 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 				touched[str(it.b)] = true
 			"repay":
 				_repay(gd, db, it, season, touched)
-	for pid in touched:
-		Ties.sweep(gd, db, str(pid), season)
+	var c_run: Dictionary = Ties.cfg(gd)
+	var rates_run: Dictionary = c_run.get("rate", {}) as Dictionary
+	if not touched.is_empty():
+		if not db.is_tie_index_ready():
+			db.ties_of_any("")
+		var sweep_cands_v: Variant = _WorldSimBackendExt.ties_sweep_and_harden_batch({
+			"mode": 0,
+			"touched": touched,
+			"ties_tbl": db.table_view(Ties.TABLE),
+			"tie_index": db.tie_index_view(),
+			"season": season,
+			"rate_friend": int(rates_run.get("friend", 0)),
+			"rate_rival": int(rates_run.get("rival", 0)),
+			"rate_enmity": int(rates_run.get("enmity", 0)),
+			"rate_debt": int(rates_run.get("debt", 0)),
+			"rates": rates_run,
+			"return_tie_rids": true,
+			"preserve_pid_order": true,
+		})
+		var sweep_done: bool = false
+		if sweep_cands_v is Dictionary:
+			var sr_d: Dictionary = sweep_cands_v as Dictionary
+			var sr_v: Variant = sr_d.get("tie_rids", null)
+			if sr_v is PackedStringArray:
+				Ties.sweep_tie_rids(gd, db, sr_v as PackedStringArray, season, c_run)
+				sweep_done = true
+		if not sweep_done:
+			if sweep_cands_v is PackedStringArray:
+				for spid in sweep_cands_v as PackedStringArray:
+					Ties.sweep(gd, db, spid, season)
+			else:
+				for pid in touched:
+					Ties.sweep(gd, db, str(pid), season)
 	for it in live:
 		if str(it.kind) == "notability" and not Ties.notable(gd, db, str(it.pid)):
 			_evict_to_limit(gd, db, str(it.pid), season)
-	var c_run: Dictionary = Ties.cfg(gd)
 	var later: Array = []
 	for it in live:
 		var k_it: String = str(it.kind)
@@ -107,8 +146,39 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 				touched[b_id] = true
 	for it in later:
 		_apply(gd, db, it, season, touched)
-	for pid in _sort_ids(touched.keys()):
-		harden(gd, db, str(pid), season)
+	if not touched.is_empty():
+		if not db.is_tie_index_ready():
+			db.ties_of_any("")
+		var feud_thresh_run: int = 100 * int(c_run.feud_threshold)
+		var harden_cands_v: Variant = _WorldSimBackendExt.ties_sweep_and_harden_batch({
+			"mode": 1,
+			"touched": touched,
+			"ties_tbl": db.table_view(Ties.TABLE),
+			"tie_index": db.tie_index_view(),
+			"season": season,
+			"rate_enmity": int(rates_run.get("enmity", 0)),
+			"feud_thresh": feud_thresh_run,
+			"return_tie_rids": true,
+			"preserve_pid_order": true,
+		})
+		var harden_done: bool = false
+		if harden_cands_v is Dictionary:
+			var hr_d: Dictionary = harden_cands_v as Dictionary
+			var hr_v: Variant = hr_d.get("tie_rids", null)
+			if hr_v is PackedStringArray:
+				_harden_tie_rids(gd, db, c_run, feud_thresh_run, hr_v as PackedStringArray, season)
+				harden_done = true
+		if not harden_done:
+			if harden_cands_v is PackedStringArray:
+				var hc: PackedStringArray = harden_cands_v as PackedStringArray
+				if hc.size() == 1:
+					harden(gd, db, hc[0], season)
+				elif hc.size() > 1:
+					for pid in _sort_ids(Array(hc)):
+						harden(gd, db, str(pid), season)
+			else:
+				for pid in _sort_ids(touched.keys()):
+					harden(gd, db, str(pid), season)
 	var t_hook: int = Time.get_ticks_usec()
 	hook_pass(gd, db, season)
 	last_us = [Time.get_ticks_usec() - t_run, Time.get_ticks_usec() - t_hook]
@@ -151,11 +221,19 @@ static func _exists(gd: GameData, db: WorldDB, it: Dictionary, season: int) -> b
 	return _exists_cfg(Ties.cfg(gd), db, it, season)
 
 
+static func _peek_tie(db: WorldDB, a: String, b: String) -> Dictionary:
+	var rid_v: Variant = db.tie_pair_view().get(WorldDB.tie_key(a, b), null)
+	if rid_v == null:
+		return {}
+	var rec_v: Variant = db.table_view(Ties.TABLE).get(rid_v, null)
+	return rec_v as Dictionary if rec_v is Dictionary else {}
+
+
 static func _exists_cfg(c: Dictionary, db: WorldDB, it: Dictionary, season: int) -> bool:
 	if str(it.kind) == "debt":
-		var r: Dictionary = db.tie_between(str(it.debtor), str(it.creditor))
+		var r: Dictionary = _peek_tie(db, str(it.debtor), str(it.creditor))
 		return not r.is_empty() and Ties.debt_s(c, r, season) > 0
-	var rec: Dictionary = db.tie_between(str(it.holder), str(it.other))
+	var rec: Dictionary = _peek_tie(db, str(it.holder), str(it.other))
 	return (
 		not rec.is_empty()
 		and str(rec.get("soft", {}).get("kind", "")) == str(it.sk)
@@ -209,7 +287,7 @@ static func _betray(gd: GameData, db: WorldDB, it: Dictionary, season: int, touc
 		a,
 		b,
 		"enmity",
-		int(it.get("delta", Ties.cfg(gd).delta.betrayal_enmity)),
+		int(it["delta"]) if it.has("delta") else int(Ties.cfg(gd).delta.betrayal_enmity),
 		season,
 		{"deed": true, "cause": it.get("cause", {"kind": "betrayal"})}
 	)
@@ -257,13 +335,19 @@ static func _evict_to_limit(gd: GameData, db: WorldDB, pid: String, season: int)
 ## Rule 11: every enmity [param pid] holds (or is held at) whose current strength reaches feud_threshold becomes a
 ## pinned blood feud on the same record, that direction only.
 static func harden(gd: GameData, db: WorldDB, pid: String, season: int) -> void:
-	var raw: Array = db.ties_of_any(pid)
-	if raw.is_empty():
+	if not db.is_tie_index_ready():
+		db.ties_of_any("")
+	var bkt_v: Variant = db.tie_index_view().get(pid, null)
+	if not (bkt_v is Dictionary) or (bkt_v as Dictionary).is_empty():
 		return
+	var ties_tbl: Dictionary = db.table_view(Ties.TABLE)
 	var c: Dictionary = Ties.cfg(gd)
 	var thresh: int = 100 * int(c.feud_threshold)
 	var hits: Array = []
-	for r0 in raw:
+	for rid in bkt_v as Dictionary:
+		var r0: Variant = ties_tbl.get(rid, null)
+		if not (r0 is Dictionary):
+			continue
 		var rec0: Dictionary = r0 as Dictionary
 		var sv: Variant = rec0.get("soft", null)
 		if sv is Dictionary and str((sv as Dictionary).get("kind", "")) == "enmity":
@@ -289,25 +373,41 @@ static func harden(gd: GameData, db: WorldDB, pid: String, season: int) -> void:
 		for i in keyed.size():
 			hits[i] = keyed[i][2]
 	for rec_v in hits:
-		var rec: Dictionary = rec_v as Dictionary
-		var soft: Dictionary = rec.get("soft", {})
-		if str(soft.get("kind", "")) != "enmity":
-			continue
-		for h in Dictionary(soft.dir).keys():
-			if Ties.soft_s(c, rec, str(h), season) >= thresh:
-				var target: String = Ties._other(rec, str(h))
-				Ties.set_feud(
-					gd,
-					db,
-					str(h),
-					target,
-					season,
-					{"inherited": false, "generation": 0, "cause": soft.dir[h].get("cause", {})}
-				)
-				rec = db.tie_between(str(h), target)
-				soft = rec.get("soft", {})
-				if str(soft.get("kind", "")) != "enmity":
-					break
+		_harden_rec(gd, db, c, thresh, rec_v as Dictionary, season)
+
+
+## Fast path for pre-filtered, canonically sorted tie record IDs from WorldSimCore.ties_sweep_and_harden_batch.
+static func _harden_tie_rids(
+	gd: GameData, db: WorldDB, c: Dictionary, thresh: int, tie_rids: PackedStringArray, season: int
+) -> void:
+	if tie_rids.is_empty():
+		return
+	var ties_tbl: Dictionary = db.table_view(Ties.TABLE)
+	for rid in tie_rids:
+		var rv: Variant = ties_tbl.get(rid, null)
+		if rv is Dictionary:
+			_harden_rec(gd, db, c, thresh, rv as Dictionary, season)
+
+
+static func _harden_rec(gd: GameData, db: WorldDB, c: Dictionary, thresh: int, rec: Dictionary, season: int) -> void:
+	var soft: Dictionary = rec.get("soft", {})
+	if str(soft.get("kind", "")) != "enmity":
+		return
+	for h in Dictionary(soft.dir).keys():
+		if Ties.soft_s(c, rec, str(h), season) >= thresh:
+			var target: String = Ties._other(rec, str(h))
+			Ties.set_feud(
+				gd,
+				db,
+				str(h),
+				target,
+				season,
+				{"inherited": false, "generation": 0, "cause": soft.dir[h].get("cause", {})}
+			)
+			rec = _peek_tie(db, str(h), target)
+			soft = rec.get("soft", {})
+			if str(soft.get("kind", "")) != "enmity":
+				break
 
 
 ## The dead person's close ties (kin, master, disciples, kết nghĩa, đạo lữ) by kind, and their records.
@@ -399,15 +499,20 @@ static func _inherit(
 	var disciples: Array = _eldest_first(db, close.disciples)
 	var nf: int = int(c.inherit_feud_max)
 	var nm: int = int(c.mourner_max)
-	var other_kin: Array = close.kin.filter(func(x): return not children.has(x))
-	var mourn_order: Array = (
-		Array(close.dao_lu)
-		+ Array(close.master)
-		+ children
-		+ _eldest_first(db, other_kin)
-		+ Array(close.ket_nghia)
-		+ disciples
-	)
+	var child_set := {}
+	for ch in children:
+		child_set[ch] = true
+	var other_kin: Array = []
+	for kx in close.kin:
+		if not child_set.has(kx):
+			other_kin.append(kx)
+	var mourn_order: Array = []
+	mourn_order.append_array(close.dao_lu)
+	mourn_order.append_array(close.master)
+	mourn_order.append_array(children)
+	mourn_order.append_array(_eldest_first(db, other_kin))
+	mourn_order.append_array(close.ket_nghia)
+	mourn_order.append_array(disciples)
 	var base_struck := {did: true}
 	for x in dead_set:
 		base_struck[str(x)] = true
@@ -419,7 +524,7 @@ static func _inherit(
 			var so: String = str(o)
 			if struck.has(so):
 				continue
-			var r: Dictionary = db.tie_between(so, killer)
+			var r: Dictionary = _peek_tie(db, so, killer)
 			if r.is_empty():
 				continue
 			if Dictionary(r.get("feud", {})).has(so):
@@ -435,14 +540,20 @@ static func _inherit(
 						return int(x[0]) > int(y[0])
 					return int(x[1]) < int(y[1]) if int(x[1]) != int(y[1]) else str(x[2]) < str(y[2])
 			)
-		var avengers: Array = av.map(func(ae): return ae[2])
+		var avengers: Array = []
+		var avenger_set := {}
+		avengers.resize(av.size())
+		for ai in av.size():
+			var aid_v: Variant = av[ai][2]
+			avengers[ai] = aid_v
+			avenger_set[aid_v] = true
 		var heirs: Array = []
 		_uniq_add(heirs, avengers, struck, nf)
 		_uniq_add(heirs, children, struck, nf)
 		_uniq_add(heirs, disciples, struck, nf)
 		var taken: Dictionary = struck.duplicate()
 		for h in heirs:
-			var own: bool = avengers.has(h)
+			var own: bool = avenger_set.has(h)
 			Ties.set_feud(
 				gd,
 				db,
@@ -583,7 +694,7 @@ static func _inherit(
 
 
 static func _hates(gd: GameData, db: WorldDB, who: String, target: String, season: int) -> bool:
-	var r: Dictionary = db.tie_between(who, target)
+	var r: Dictionary = _peek_tie(db, who, target)
 	if r.is_empty():
 		return false
 	return (
@@ -760,7 +871,7 @@ static func _recompute_person_hook_gd(
 
 static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false) -> void:
 	var c: Dictionary = Ties.cfg(gd)
-	var meta: Dictionary = db.get_record("world", "w_tie_rows")
+	var meta: Dictionary = db.peek_record("world", "w_tie_rows")
 	if meta.is_empty():
 		meta = {"id": "w_tie_rows", "holders": {}}
 		db.add("world", meta)

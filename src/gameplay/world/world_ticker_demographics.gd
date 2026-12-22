@@ -6,6 +6,7 @@ const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 const _QCommon = preload("res://src/gameplay/session/query_common.gd")
 const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
 const _PruningIndex = preload("res://src/gameplay/world/world_pruning_index.gd")
+const _DemographicsFast = preload("res://src/gameplay/world/world_demographics_fast.gd")
 
 ## Default seasons per year fallback when cultivation_rules does not override it.
 const SEASONS_PER_YEAR := 4
@@ -97,6 +98,8 @@ var tick_met_set: Dictionary = {}
 var tick_year: int = 0
 var in_tick: bool = false
 var tick_active_consignors: Variant = null
+var _tick_texts: Dictionary = {}
+var _tick_has_traits: bool = false
 var _wild_beasts_dirty: bool = false
 static var settled_cache: Dictionary = {}
 
@@ -114,6 +117,8 @@ func begin_tick(player_id: String, met_set: Dictionary, year: int = 0) -> void:
 	tick_year = year
 	in_tick = true
 	tick_active_consignors = null
+	_tick_texts = _gd.world_gen().history.texts
+	_tick_has_traits = _gd.registry.has_file(NpcTraits.FILE)
 
 
 ## Clears transient per-tick filters at the end of a tick pass.
@@ -123,6 +128,8 @@ func end_tick() -> void:
 	tick_year = 0
 	in_tick = false
 	tick_active_consignors = null
+	_tick_texts = {}
+	_tick_has_traits = false
 
 
 func _current_world_year() -> int:
@@ -204,43 +211,21 @@ func needs_auction_death_cleanup(pid_s: String) -> bool:
 
 ## An NPC dies of old age: delegates to [method npc_death]. Returns the ids of the events logged.
 func old_age_death(
-	p: Dictionary,
-	year: int,
-	season: int,
-	living_list: Variant = null,
-	inh_idx: Variant = null,
-	money_opt: MoneyLedger = null
+	p: Dictionary, year: int, season: int, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null
 ) -> Array:
 	return npc_death(
-		p,
-		year,
-		season,
-		"Thọ nguyên cạn kiệt",
-		"old_age",
-		"",
-		"tick_death",
+		p, year, season, "Thọ nguyên cạn kiệt", "old_age", "", "tick_death",
 		{"a": p.id, "realm": _gd.realm(int(p.realm_index)).name, "realm_index": int(p.realm_index)},
-		living_list,
-		inh_idx,
-		money_opt
+		living_list, inh_idx, money_opt
 	)
 
 
 ## An NPC dies of [param cause_key] (shown as [param cause]). Returns the ids of the events.
 func npc_death(
-	p: Dictionary,
-	year: int,
-	season: int,
-	cause: String,
-	cause_key: String,
-	killer: String,
-	text_id: String,
-	args: Dictionary,
-	living_list: Variant = null,
-	inh_idx: Variant = null,
-	money_opt: MoneyLedger = null
+	p: Dictionary, year: int, season: int, cause: String, cause_key: String, killer: String, text_id: String,
+	args: Dictionary, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null
 ) -> Array:
-	var texts: Dictionary = _gd.world_gen().history.texts
+	var texts: Dictionary = _tick_texts if in_tick else _gd.world_gen().history.texts
 	var news: Array = []
 	var pid_s: String = str(p.id)
 	var is_beast_rec: bool = bool(p.get("is_beast", false))
@@ -253,15 +238,17 @@ func npc_death(
 	if not is_beast_rec and needs_auction_death_cleanup(pid_s):
 		_MarketAuctions.on_person_death(_db, pid_s, null)
 	_db.sync_purse(pid_s)
-	p["estate_at_death"] = float(p.get("linh_thach", 0.0))
-	if not is_beast_rec or float(p.get("linh_thach", 0.0)) > 0.0:
+	var lt: float = float(p.get("linh_thach", 0.0))
+	p["estate_at_death"] = lt
+	var o_bkt: Variant = _db.owner_index_view().get(pid_s) if (not is_beast_rec and _db.is_owner_index_ready()) else null
+	var has_items: bool = not is_beast_rec and (not _db.is_owner_index_ready() or (o_bkt is Dictionary and not (o_bkt as Dictionary).is_empty()))
+	var need_money: bool = lt > 0.0 and _db.count(WorldEconomy.TABLE) > 0
+	if has_items or need_money:
 		heir = killer if killer != "" else Inheritance.heir_of(_db, _gd, p, living_list, inh_idx)
-		if _db.count(WorldEconomy.TABLE) > 0:
+		if need_money:
 			var defer_ht: bool = (
-				not is_beast_rec
-				and int(p.get("realm_index", 0)) >= 4
-				and cause_key != "old_age"
-				and _db.has_record("world", "w_meta")
+				not is_beast_rec and int(p.get("realm_index", 0)) >= 4
+				and cause_key != "old_age" and _db.has_record("world", "w_meta")
 			)
 			WorldMoney.settle_death(
 				_gd, _db, money_opt if money_opt != null else MoneyLedger.new(_db, player), p, heir, defer_ht
@@ -286,7 +273,9 @@ func npc_death(
 		p["is_natal"] = false
 		p["bond_years"] = 0.0
 	else:
-		release_npc_beasts(p)
+		var beasts_v: Variant = p.get("beasts")
+		if beasts_v is Array and not (beasts_v as Array).is_empty():
+			release_npc_beasts(p)
 		BuildGenerator.clear_natal_bond(p)
 	_db.put("people", p)
 	if not is_beast_rec:
@@ -295,25 +284,21 @@ func npc_death(
 	InteractionService.on_npc_death(_db, pid_s, year, season)
 	var death_eid: String = log_event(year, season, text_id, texts, args)
 	news.append(death_eid)
-	TieTick.enqueue(
-		_db,
-		{
-			"kind": "death",
-			"dead": pid_s,
-			"killer": killer,
-			"known": killer != "",
-			"cause": cause_key,
-			"place": death_place,
-			"event": death_eid
-		}
-	)
+	TieTick.enqueue(_db, {
+		"kind": "death", "dead": pid_s, "killer": killer, "known": killer != "",
+		"cause": cause_key, "place": death_place, "event": death_eid
+	})
 	if not is_beast_rec:
-		var moved_ids: Array = _db.items_on_death(p.id, death_place, killer, heir)
+		var moved_ids: Array = _db.items_on_death(p.id, death_place, killer, heir) if has_items else []
+		if not has_items:
+			var eq_v: Variant = p.get("equipped")
+			if not (eq_v is Array) or not (eq_v as Array).is_empty(): p["equipped"] = []
+			var es_v: Variant = p.get("equip_slots")
+			if not (es_v is Dictionary) or not (es_v as Dictionary).is_empty(): p["equip_slots"] = {}
 		for mid_v in moved_ids:
 			var mid: String = str(mid_v)
 			var it_after: Dictionary = _db.peek_record("items", mid)
-			if it_after.is_empty():
-				continue
+			if it_after.is_empty(): continue
 			var new_owner: String = str(it_after.get("owner_id", ""))
 			var prov_action: String = "lost"
 			var new_holder: String = ""
@@ -324,26 +309,16 @@ func npc_death(
 				prov_action = "inherited"
 				new_holder = heir
 			var prov_res: Dictionary = ItemFactory.record_provenance(
-				_db,
-				mid,
-				prov_action,
-				year,
-				season,
-				{
-					"person_id": new_holder,
-					"from_person_id": pid_s,
-					"place_id": death_place,
-					"cause_ref": death_eid,
-				},
+				_db, mid, prov_action, year, season,
+				{"person_id": new_holder, "from_person_id": pid_s, "place_id": death_place, "cause_ref": death_eid},
 				prov_action != "lost"
 			)
 			var prov_eid: String = str(prov_res.get("event_id", ""))
-			if prov_eid != "":
-				news.append(prov_eid)
-		var succ: String = _succeed_leader(p, living_list, inh_idx, MapChange.abs_season(year, season, _gd))
-		if succ != "":
-			news.append(log_event(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
-		if was_leader or (succ != "" and prev_sid != ""):
+			if prov_eid != "": news.append(prov_eid)
+		if was_leader:
+			var succ: String = _succeed_leader(p, living_list, inh_idx, MapChange.abs_season(year, season, _gd))
+			if succ != "":
+				news.append(log_event(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
 			var succ_cause: String = cause_key if cause_key != "" else "death"
 			var succ_eid: String = SectPolitics.record_sect_succession_change(
 				_db, prev_sid, pid_s, succ, succ_cause, year, season, succ == "", death_eid
@@ -366,15 +341,49 @@ static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) 
 
 
 func _bereave(dead: Dictionary, year: int, season: int, cause_key: String = "", killer: String = "") -> void:
-	apply_widow_transition(_gd, _db, dead)
+	var did: String = str(dead.id)
+	var close_ids := PackedStringArray()
+	var tie_src: Array = []
+	var has_dao_lu: bool = false
+	var use_ix: bool = _db.is_tie_index_ready()
+	if use_ix:
+		var ix_bkt: Variant = _db.tie_index_view().get(did, null)
+		if not (ix_bkt is Dictionary) or (ix_bkt as Dictionary).is_empty(): return
+		var ties_tbl: Dictionary = _db.table_view("ties")
+		for rid in ix_bkt as Dictionary:
+			var tr_v: Variant = ties_tbl.get(rid, null)
+			if not (tr_v is Dictionary): continue
+			var tr: Dictionary = tr_v as Dictionary
+			var pin_v: Variant = tr.get("pin", null)
+			if not (pin_v is Dictionary) or (pin_v as Dictionary).is_empty(): continue
+			var pin: Dictionary = pin_v as Dictionary
+			var is_dl: bool = pin.has("dao_lu")
+			if is_dl: has_dao_lu = true
+			if is_dl or pin.has("su_do") or pin.has("kin") or pin.has("ket_nghia"):
+				var ta: String = str(tr.get("a", ""))
+				close_ids.append(str(tr.get("b", "")) if ta == did else ta)
+	else:
+		var cl: Dictionary = TieTick.close_ties(_db, did)
+		tie_src = cl.all
+		has_dao_lu = not (cl.dao_lu as Array).is_empty()
+	if has_dao_lu: apply_widow_transition(_gd, _db, dead)
+	var has_traits: bool = _tick_has_traits if in_tick else _gd.registry.has_file(NpcTraits.FILE)
+	if not has_traits or (close_ids.is_empty() and tie_src.is_empty()): return
 	var is_violent_kill: bool = killer != "" and (cause_key == "duel" or cause_key == "murder" or cause_key == "combat")
-	for pid in TieTick.close_ties(_db, str(dead.id)).all:
+	var abs_s: int = MapChange.abs_season(year, season)
+	var people_tbl: Dictionary = _db.table_view("people")
+	var iter_ids: Variant = close_ids if use_ix else tie_src
+	for pid in iter_ids:
 		var spid: String = str(pid)
+		var pv: Variant = people_tbl.get(spid, null)
+		if not (pv is Dictionary) or not bool((pv as Dictionary).get("alive", false)) or bool((pv as Dictionary).get("is_player", false)): continue
 		var p: Dictionary = _db.get_record("people", spid)
-		if bool(p.get("alive", false)):
-			if is_violent_kill and spid != killer:
-				grant(p, "grudge", year, season, killer)
-			grant(p, "grieving", year, season)
+		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)): continue
+		_db.sync_purse(spid)
+		if is_violent_kill and spid != killer: NpcTraits.grant(_gd, p, "grudge", abs_s, killer, _db)
+		NpcTraits.grant(_gd, p, "grieving", abs_s, "", _db)
+		_db.put("people", p)
+		_db.mark_s2_dirty(spid)
 
 
 ## Demographics helper `grant` for [WorldTicker].
@@ -438,16 +447,17 @@ func _parent_traits_for(parent: Dictionary, co_parent: Dictionary = {}) -> Array
 func _enroll_newborn_blood_lineage(child_id: String, parent: Dictionary, co_parent: Dictionary = {}) -> void:
 	if _db == null or child_id == "":
 		return
+	var plid: String = str(parent.get("dao_lineage_id", "")).strip_edges() if not parent.is_empty() else ""
+	var clid: String = str(co_parent.get("dao_lineage_id", "")).strip_edges() if not co_parent.is_empty() else ""
+	if plid == "" and clid == "":
+		return
 	var w_rec: Dictionary = _db.peek_record("world", WorldLedgers.WORLD_ID)
 	if w_rec.is_empty() or not (w_rec.get("dao_lineages") is Dictionary):
 		return
 	var lineages: Dictionary = w_rec["dao_lineages"] as Dictionary
 	if lineages.is_empty():
 		return
-	for par in [parent, co_parent]:
-		if not (par is Dictionary) or (par as Dictionary).is_empty():
-			continue
-		var lid: String = str((par as Dictionary).get("dao_lineage_id", "")).strip_edges()
+	for lid in [plid, clid]:
 		if lid == "":
 			continue
 		var lin_v: Variant = lineages.get(lid, null)
@@ -462,7 +472,9 @@ func _spawn_stub(
 	skip_pow: bool,
 	idx: Dictionary,
 	sect: Dictionary = {},
-	master_id: String = ""
+	master_id: String = "",
+	cur_year: int = -1,
+	now_s: int = -1
 ) -> Dictionary:
 	var has_sect: bool = not sect.is_empty()
 	var opts := {
@@ -475,7 +487,7 @@ func _spawn_stub(
 		"birthplace": str(stub.birthplace),
 		"linh_can": stub.linh_can,
 		"take_linh_can": true,
-		"skip_power": skip_pow,
+		"skip_power": skip_pow, "tree_alloc_budget_ms": 0.0,
 		"thien_phu": stub.thien_phu,
 	}
 	if has_sect:
@@ -489,9 +501,12 @@ func _spawn_stub(
 	if has_sect:
 		sect.members.append(pid)
 	var rec: Dictionary = _db.get_record("people", pid)
-	_stamp_born_year(rec)
+	if cur_year > 0:
+		if int(rec.get("born_year", 0)) <= 0: rec["born_year"] = cur_year - int(floor(float(rec.get("age", 16.0))))
+	else:
+		_stamp_born_year(rec)
 	if not par_rec.is_empty():
-		Families.link_with_spouse(_gd, _db, rec, par_rec, Ties.now(_db), false, idx, str(co_par.get("id", "")))
+		Families.link_with_spouse(_gd, _db, rec, par_rec, now_s if now_s >= 0 else Ties.now(_db), false, idx, str(co_par.get("id", "")))
 		_enroll_newborn_blood_lineage(pid, par_rec, co_par)
 	return rec
 
@@ -535,13 +550,16 @@ func intake(
 	var master_cache: Dictionary = {}
 	var pool: Array = []
 	var all_born: Array = []
+	var now_s: int = Ties.now(_db)
+	var cur_year: int = _current_world_year()
+	_builds.begin_intake_cache()
 	for i in n:
 		var parent: Dictionary = {}
 		if share > 0.0 and rng.randf() < share:
 			if not idx_built:
 				if not prebuilt_fam.is_empty():
 					idx = Families.index_from_prebuilt(
-						prebuilt_fam.kids, prebuilt_fam.eligible, float(prebuilt_fam.min_age), int(prebuilt_fam.cap)
+						prebuilt_fam.kids, prebuilt_fam.eligible, float(prebuilt_fam.min_age), int(prebuilt_fam.cap), _db
 					)
 				else:
 					var fam_src: Array = living_opt
@@ -554,14 +572,13 @@ func intake(
 					idx = Families.index_star(_gd, _db, 16.0, fam_src)
 				idx_built = true
 			if not idx.is_empty():
-				parent = Families.pick_parent(_gd, idx, "*", 16.0, "birth:%d:%d" % [Ties.now(_db), i])
+				parent = Families.pick_parent(_gd, idx, "*", 16.0, "birth:%d:%d" % [now_s, i])
 		if not parent.is_empty():
 			var bp_id: String = str(parent.get("location_id", ""))
 			var parent_place: Dictionary = _db.peek_record("places", bp_id) if bp_id != "" else {}
 			var lc: LinhCan = LinhCan.roll(_gd, rng, LinhCan.province_land(_gd, parent_place))
-			var psect: Dictionary = (
-				_db.get_record("sects", str(parent.get("sect_id", ""))) if str(parent.get("sect_id", "")) != "" else {}
-			)
+			var p_sid: String = str(parent.get("sect_id", ""))
+			var psect: Dictionary = _db.get_record("sects", p_sid) if p_sid != "" else {}
 			if not psect.is_empty() and str(psect.get("status", "active")) != "active":
 				psect = {}
 			if not psect.is_empty() and SectAdmission.admits_outer(_gd, psect, lc):
@@ -580,7 +597,7 @@ func intake(
 							"birthplace": bp_id,
 							"linh_can": lc,
 							"take_linh_can": true,
-							"skip_power": skip_pow,
+							"skip_power": skip_pow, "tree_alloc_budget_ms": 0.0,
 							"master_id": SectEconomy.pick_master(_gd, _db, psect, 0, rng, master_cache),
 							"parent_traits": _parent_traits_for(parent, co_par_p),
 						}
@@ -588,9 +605,10 @@ func intake(
 				)
 				psect.members.append(pid_p)
 				var rec_p: Dictionary = _db.get_record("people", pid_p)
-				_stamp_born_year(rec_p)
+				if cur_year > 0 and int(rec_p.get("born_year", 0)) <= 0:
+					rec_p["born_year"] = cur_year - int(floor(float(rec_p.get("age", 16.0))))
 				Families.link_with_spouse(
-					_gd, _db, rec_p, parent, Ties.now(_db), false, idx, str(co_par_p.get("id", ""))
+					_gd, _db, rec_p, parent, now_s, false, idx, str(co_par_p.get("id", ""))
 				)
 				_enroll_newborn_blood_lineage(pid_p, parent, co_par_p)
 				all_born.append(rec_p)
@@ -687,14 +705,15 @@ func intake(
 				for stub in res.admitted.get(str(s.id), []):
 					all_born.append(
 						_spawn_stub(
-							rng, stub, skip_pow, idx, s, SectEconomy.pick_master(_gd, _db, s, 0, rng, master_cache)
+							rng, stub, skip_pow, idx, s, SectEconomy.pick_master(_gd, _db, s, 0, rng, master_cache), cur_year, now_s
 						)
 					)
 			for stub in res.loose:
-				all_born.append(_spawn_stub(rng, stub, skip_pow, idx))
+				all_born.append(_spawn_stub(rng, stub, skip_pow, idx, {}, "", cur_year, now_s))
 		else:
 			for stub in pool:
-				all_born.append(_spawn_stub(rng, stub, skip_pow, idx))
+				all_born.append(_spawn_stub(rng, stub, skip_pow, idx, {}, "", cur_year, now_s))
+	_builds.end_intake_cache()
 	if track_counts:
 		var r_cnt_in: int = maxi(1, _gd.realms().size())
 		var max_rl_in: int = r_cnt_in - 1
@@ -797,7 +816,7 @@ func replenish_wild_beasts(force_check: bool = false, target_count: int = WILD_B
 				"location_id": loc_id,
 				"age": brng.randf_range(age_lo, age_hi),
 				"created_by": "wild_refill",
-				"skip_power": skip_pow,
+				"skip_power": skip_pow, "tree_alloc_budget_ms": 0.0,
 			}
 		)
 		var rec: Dictionary = _db.get_record("people", pid)
@@ -873,7 +892,7 @@ func new_cultivator(rng: RandomNumberGenerator, parent: Dictionary = {}, idx: Di
 	var bp_rec: Dictionary = _weighted_place(rng, settled_info.places, settled_info.weights)
 	var bp_id: String = str(bp_rec.get("id", ""))
 	var lc: LinhCan = LinhCan.roll(_gd, rng, LinhCan.province_land(_gd, bp_rec))
-	var opts := {"realm_index": 0, "stage": 0, "age": 16.0, "location_id": bp_id, "birthplace": bp_id, "linh_can": lc}
+	var opts := {"realm_index": 0, "stage": 0, "age": 16.0, "location_id": bp_id, "birthplace": bp_id, "linh_can": lc, "tree_alloc_budget_ms": 0.0}
 	var sects: Array = _db.all("sects").filter(func(s): return str(s.get("status", "active")) == "active")
 	var sect: Dictionary = {}
 	if not sects.is_empty() and rng.randf() < float(ProgressionEdges.config(_gd).npc.intake_sect_share):
@@ -909,7 +928,7 @@ func _birth_to_parent(
 		"location_id": bp_id,
 		"birthplace": bp_id,
 		"linh_can": lc,
-		"parent_traits": _parent_traits_for(parent, co_par)
+		"parent_traits": _parent_traits_for(parent, co_par), "tree_alloc_budget_ms": 0.0
 	}
 	var psect: Dictionary = (
 		_db.get_record("sects", str(parent.get("sect_id", ""))) if str(parent.get("sect_id", "")) != "" else {}
@@ -1282,6 +1301,17 @@ func tick_procedural_marriages(
 	var kids_ready: bool = _db.is_kids_index_ready()
 	var kids_view: Dictionary = _db.kids_index_view() if kids_ready else {}
 	_ensure_surname_cache(_gd)
+	var s_key: String = seed_str
+	if s_key == "" and _db.has_record("world", "w_meta"):
+		s_key = str(_db.get_record("world", "w_meta").get("seed", ""))
+	var nat_sel: Dictionary = _DemographicsFast.select_procedural_marriage_pairs(
+		_db, buckets, age_by_pid, blocked_tie_pairs, blocked_endpoints, su_do_masters, ties_tbl,
+		cap_pairs, max_realm_gap, max_age_gap, s_key, year, season, abs_season, eff_player_id,
+		kids_ready, kids_view, _surname_compound_set, _surname_max_words
+	)
+	if not nat_sel.is_empty():
+		_DemographicsFast.commit_selected_pairs(_gd, _db, nat_sel, year, season, abs_season, tick_met_set, logged, news)
+		return logged
 	var bkeys: Array = []
 	for bk in buckets:
 		var grp_chk: Array = buckets[bk] as Array
@@ -1291,9 +1321,6 @@ func tick_procedural_marriages(
 		return logged
 	bkeys.sort()
 
-	var s_key: String = seed_str
-	if s_key == "" and _db.has_record("world", "w_meta"):
-		s_key = str(_db.get_record("world", "w_meta").get("seed", ""))
 	var mrng: RandomNumberGenerator = RngUtils.keyed_rng("proc_marriage:%s:%d:%d" % [s_key, year, season])
 	var active_bkeys: Array = RngUtils.shuffled(mrng, bkeys)
 	var bucket_states: Dictionary = {}
@@ -1371,6 +1398,8 @@ func tick_procedural_marriages(
 			var f_surs: Array[String] = st["f_surs"] as Array[String]
 			var f_meta_init: PackedByteArray = st["f_meta_init"] as PackedByteArray
 			var next_free: PackedInt32Array = st["next_free"] as PackedInt32Array
+			st["f_meta_init"] = PackedByteArray()
+			st["next_free"] = PackedInt32Array()
 			var head_free: int = int(st["head_free"])
 			var mi: int = int(st["mi"])
 			var matched_here: bool = false
@@ -1494,8 +1523,9 @@ func tick_procedural_marriages(
 						fi = next_fi
 						continue
 					var b: Dictionary = s_females[fi] as Dictionary
-					var res: Dictionary = Ties.add_pinned(_gd, _db, mid, fid, "dao_lu", abs_season, true)
-					if not bool(res.get("ok", false)) or bool(res.get("already_spouses", false)):
+					if not _DemographicsFast.commit_procedural_marriage(
+						_gd, _db, mid, fid, m, b, m_rl, f_rl, year, season, abs_season, tick_met_set, logged, news
+					):
 						prev_fi = fi
 						fi = next_fi
 						continue
@@ -1503,58 +1533,11 @@ func tick_procedural_marriages(
 						head_free = next_fi
 					else:
 						next_free[prev_fi] = next_fi
-					_db.sync_age(mid)
-					_db.sync_age(fid)
-					_db.sync_purse(mid)
-					_db.sync_purse(fid)
-					m["marital_status"] = "married"
-					b["marital_status"] = "married"
-					_db.put("people", m)
-					_db.put("people", b)
 					formed += 1
 					matched_here = true
-					var a_name: String = str(m.get("name", mid))
-					var b_name: String = str(b.get("name", fid))
-					var loc_id: String = str(m.get("location_id", ""))
-					var loc_rec: Dictionary = _db.get_record("places", loc_id) if loc_id != "" else {}
-					var pl_name: String = str(loc_rec.get("name", loc_id)) if not loc_rec.is_empty() else "Cửu Châu"
-					var is_news: bool = (
-						tick_met_set.has(mid)
-						or tick_met_set.has(fid)
-						or m_rl >= 2
-						or f_rl >= 2
-						or str(m.get("cast_key", "")) != ""
-						or str(b.get("cast_key", "")) != ""
-					)
-					var tparams := {
-						"year": year,
-						"season": season,
-						"a": a_name,
-						"a_id": mid,
-						"b": b_name,
-						"b_id": fid,
-						"place": pl_name,
-						"place_id": loc_id,
-					}
-					var eid: String = _db.log_event(
-						year,
-						season,
-						"tick_npc_marriage",
-						"%s và %s kết thành đạo lữ tại %s." % [a_name, b_name, pl_name],
-						[mid, fid],
-						[loc_id] if loc_id != "" else [],
-						[],
-						{
-							"news": is_news,
-							"newsworthy": is_news,
-							"text_key": "history.tick_npc_marriage",
-							"text_params": tparams,
-						}
-					)
-					logged.append(eid)
-					if is_news and news is Array:
-						(news as Array).append(eid)
 					break
+			st["f_meta_init"] = f_meta_init
+			st["next_free"] = next_free
 			st["mi"] = mi
 			st["head_free"] = head_free
 			if matched_here and mi < s_males.size() and head_free >= 0:
@@ -1567,37 +1550,40 @@ func tick_procedural_marriages(
 func settled_places() -> Dictionary:
 	var db_id: int = _db.get_instance_id()
 	var p_ver: int = _db.places_version()
-	var places_tbl: Dictionary = _db.table_view("places")
-	var n_pl: int = places_tbl.size()
-	var h_cnt: int = 0
-	var h_sig: int = 0
-	var idx_p: int = 0
-	for p_v in places_tbl.values():
-		idx_p += 1
-		if bool((p_v as Dictionary).get("hidden", false)):
-			h_cnt += 1
-			h_sig = (h_sig * 31 + idx_p) & 0x3fffffff
+	var n_pl: int = _db.table_view("places").size()
 	var hit: Variant = settled_cache.get(db_id)
 	if hit is Dictionary:
 		var hd: Dictionary = hit as Dictionary
 		if (
-			is_instance_id_valid(db_id)
-			and is_same(hd.get("db"), _db)
-			and is_same(hd.get("gd"), _gd)
-			and int(hd.get("p_ver", -1)) == p_ver
-			and int(hd.get("n_pl", -1)) == n_pl
-			and int(hd.get("h_cnt", -1)) == h_cnt
-			and int(hd.get("h_sig", -1)) == h_sig
+			is_instance_id_valid(db_id) and is_same(hd.get("db"), _db) and is_same(hd.get("gd"), _gd)
+			and int(hd.get("p_ver", -1)) == p_ver and int(hd.get("n_pl", -1)) == n_pl
 		):
-			return hd.get("out", {}) as Dictionary
+			var ok: bool = true
+			if not bool(hd.get("fb", false)):
+				for p in (hd["vis"] as Array):
+					if bool((p as Dictionary).get("hidden", false)):
+						ok = false
+						break
+			if ok:
+				for p in (hd["hid"] as Array):
+					if not bool((p as Dictionary).get("hidden", false)):
+						ok = false
+						break
+			if ok:
+				return hd["out"] as Dictionary
 	var cont_cfg: Dictionary = _gd.world_gen().get("continent", {})
 	var settled_kinds: Array = Array(cont_cfg.get("settled_kinds", []))
 	var settle_w_cfg: Dictionary = Dictionary(cont_cfg.get("settle_weight", {}))
 	var places: Array = []
+	var hid_settled: Array = []
 	for p in _db.all("places"):
-		if str(p.get("kind", "")) in settled_kinds and not bool(p.get("hidden", false)):
-			places.append(p)
-	if places.is_empty():
+		if str(p.get("kind", "")) in settled_kinds:
+			if bool(p.get("hidden", false)):
+				hid_settled.append(p)
+			else:
+				places.append(p)
+	var fb: bool = places.is_empty()
+	if fb:
 		places = _db.all("places").duplicate()
 	places.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
@@ -1615,7 +1601,7 @@ func settled_places() -> Dictionary:
 		total += wv
 		cum[i] = total
 	var out := {"places": places, "weights": weights, "cum": cum, "total": total}
-	settled_cache[db_id] = {"db": _db, "gd": _gd, "p_ver": p_ver, "n_pl": n_pl, "h_cnt": h_cnt, "h_sig": h_sig, "out": out}
+	settled_cache[db_id] = {"db": _db, "gd": _gd, "p_ver": p_ver, "n_pl": n_pl, "fb": fb, "vis": places, "hid": hid_settled, "out": out}
 	return out
 
 
@@ -1723,7 +1709,7 @@ func log_event(year: int, season: int, type: String, texts: Dictionary, refs: Di
 	var people: Array = []
 	var places: Array = []
 	var text_params: Dictionary = {"year": year, "season": season}
-	for key in refs.keys():
+	for key in refs:
 		var raw_v: Variant = refs[key]
 		if raw_v is int or raw_v is float or raw_v is bool:
 			text_params[key] = raw_v
@@ -1755,7 +1741,7 @@ func log_event(year: int, season: int, type: String, texts: Dictionary, refs: Di
 	var ev_rec: Dictionary = _db.get_record("events", eid)
 	if not ev_rec.is_empty():
 		ev_rec["text_key"] = text_key
-		ev_rec["text_params"] = text_params.duplicate(true)
+		ev_rec["text_params"] = text_params
 	return eid
 
 
@@ -1781,10 +1767,10 @@ func _is_newsworthy(type: String, people: Array, refs: Dictionary) -> bool:
 			if int(p.get("realm_index", 0)) >= 2 or str(p.get("cast_key", "")) != "":
 				return true
 			var sid: String = str(p.get("sect_id", ""))
-			return sid != "" and str(_db.get_record("sects", sid).get("leader_id", "")) == vid
+			return sid != "" and str(_db.peek_record("sects", sid).get("leader_id", "")) == vid
 		"tick_succession":
 			var sid: String = str(_db.peek_record("people", str(refs.get("a", ""))).get("sect_id", ""))
-			return sid != "" and str(_db.get_record("sects", sid).get("kind", "")) == "great"
+			return sid != "" and str(_db.peek_record("sects", sid).get("kind", "")) == "great"
 		"tick_duel":
 			for k in ["a", "b"]:
 				var p: Dictionary = _db.peek_record("people", str(refs.get(k, "")))

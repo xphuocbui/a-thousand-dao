@@ -3,7 +3,7 @@ extends RefCounted
 ## Session-layer orchestrator for per-WorldDB static cache eviction (ADR-0014, ADR-0006).
 ##
 ## Inverts the dependency between [WorldDB] and higher-level gameplay/economy modules by
-## registering all 21 static `evict_db_cache(db_id)` / dead-weakref prune callbacks into
+## registering all 22 static `evict_db_cache(db_id)` / dead-weakref prune callbacks into
 ## [WorldDB] via [method WorldDB.register_cache_evictor].
 
 const _NativePack := preload("res://src/gameplay/combat/fight/native/native_pack.gd")
@@ -44,6 +44,7 @@ static func ensure_registered() -> void:
 		WorldDB.register_cache_evictor(&"NpcAgencyEngine", Callable(_NpcAgencyEngine, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"NpcTravelResolver", Callable(_NpcTravelResolver, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"NpcWorldPull", Callable(_NpcWorldPull, "evict_db_cache"))
+		WorldDB.register_cache_evictor(&"S8FastCache", Callable(S8FastCache, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"NativePack", Callable(SessionTeardown, "_evict_native_pack"))
 		_registered = true
 	_reg_mutex.unlock()

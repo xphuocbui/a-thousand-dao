@@ -1451,7 +1451,7 @@ static func form_ruin(
 	place_rec["status"] = ruin_status
 	if detach_market:
 		place_rec["market"] = false
-	db.put("places", place_rec)
+	db.bump_places_version()
 
 	var ruin_entry: Dictionary = {}
 	var was_merged: bool = merge_idx >= 0

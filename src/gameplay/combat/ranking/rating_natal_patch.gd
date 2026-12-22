@@ -9,8 +9,215 @@ extends RefCounted
 const _EMPTY_DICT := {}
 const _EMPTY_ARR := []
 const _DEFAULT_AUX := ["", ""]
+const _PROV_LUT_STRIDE := 16
 ## Sentinel hash for the default empty 2-slot `aux_tech == ["", ""]` (avoids `Array.hash()` for 95%+ of NPCs).
 const _HASH_EMPTY_AUX2 := -9223372036854775805
+
+static var _prov_lut_cache: Dictionary = {}
+
+
+static func _get_prov_base_lut(service: RatingService, max_r: int) -> PackedFloat64Array:
+	var sid: int = service.get_instance_id()
+	var ver: String = service._data_version
+	var cached_v: Variant = _prov_lut_cache.get(sid, null)
+	if cached_v is Array:
+		var ca: Array = cached_v as Array
+		if (ca[0] as WeakRef).get_ref() == service and int(ca[1]) == max_r and str(ca[2]) == ver:
+			return ca[3] as PackedFloat64Array
+	if _prov_lut_cache.size() >= 16:
+		var drop: Array = []
+		for k in _prov_lut_cache:
+			if ((_prov_lut_cache[k] as Array)[0] as WeakRef).get_ref() == null:
+				drop.append(k)
+		for k in drop:
+			_prov_lut_cache.erase(k)
+	var lut := PackedFloat64Array()
+	lut.resize((max_r + 1) * _PROV_LUT_STRIDE)
+	for r in range(max_r + 1):
+		var base_off: int = r * _PROV_LUT_STRIDE
+		for st in _PROV_LUT_STRIDE:
+			lut[base_off + st] = service._provisional_base(r, st)
+	_prov_lut_cache[sid] = [weakref(service), max_r, ver, lut]
+	return lut
+
+
+## Non-self-capturing default combat sheet callable for [RatingService] (avoids closure ref cycle).
+static func default_sheet_fn(gd_r: GameData, db_r: WorldDB) -> Callable:
+	return func(c: Character) -> StatSheet: return StatSheet.build_combat(c, gd_r, db_r, null)
+
+
+## Computes non-natal build signature from already-serialized [param json_s] without a second `JSON.stringify`.
+static func non_natal_sig_from_json(
+	json_s: String, nat_bucket: int, nat_paused: bool, parts: Array, nat_part_idx: int, hash_fn: Callable
+) -> String:
+	var np_s: String = "true" if nat_paused else "false"
+	var nat_tok: String = '["natal",%d,%s]' % [nat_bucket, np_s]
+	var nat_pos: int = json_s.rfind(nat_tok)
+	if nat_pos >= 0:
+		var rep_s: String = json_s.substr(0, nat_pos) + ('["natal",-1,%s]' % np_s) + json_s.substr(nat_pos + nat_tok.length())
+		return str(hash_fn.call(rep_s))
+	parts[nat_part_idx] = ["natal", -1, nat_paused]
+	return str(hash_fn.call(JSON.stringify(parts, "", true)))
+
+
+## Runs C++17 `WorldSimBackend.scan_rating_refresh_fast` (with `collect_opts`, provisional LUT, and native
+## dead-key sweeps) and merges `needs_gd` + `plan_collect` with 100% bit-exact parity.
+## Returns `0` to fall back to GDScript, `1` if native scan ran (GDScript dead sweeps still needed), or `2` if
+## native scan AND native dead-key sweeps (`_active_ids`, `_compiled`, `_mirror_baseline_cache`) all completed.
+static func run_native_refresh_scan(
+	service: RatingService,
+	liv: Array,
+	ratings_tbl: Dictionary,
+	max_r: int,
+	season_key: int,
+	collecting: bool,
+	plan_collect: Dictionary
+) -> int:
+	if service._db == null or liv.is_empty():
+		return 0
+	var c_nr: int = int(plan_collect.get("nr", service._n_realms)) if collecting else service._n_realms
+	var c_region: String = str(plan_collect.get("region", "")) if collecting else ""
+	var c_places: Dictionary = (
+		plan_collect.get("places_tbl", _EMPTY_DICT) as Dictionary if collecting else _EMPTY_DICT
+	)
+	var liv_dict: Dictionary = service._db.living_table_view()
+	var collect_opts: Dictionary = {
+		"collect": collecting,
+		"prov_base_lut": _get_prov_base_lut(service, max_r),
+		"prov_stride": _PROV_LUT_STRIDE,
+		"skip_by_id": true,
+		"living_tbl": liv_dict,
+		"sweep_active": service._active_ids,
+		"sweep_compiled": service._compiled,
+		"sweep_mirror": service._mirror_baseline_cache,
+	}
+	if collecting:
+		var top_mask: int = 0
+		for tr_i in service._top_realms:
+			var ri_t: int = int(tr_i)
+			if ri_t >= 0 and ri_t < 62:
+				top_mask |= (1 << ri_t)
+		collect_opts["region"] = c_region
+		collect_opts["places_tbl"] = c_places
+		collect_opts["nr"] = c_nr
+		collect_opts["top_realms_mask"] = top_mask
+		collect_opts["kd_realm"] = RatingService.KD_REALM
+	var nat_scan: Dictionary = WorldSimBackend.scan_rating_refresh_fast(
+		liv,
+		ratings_tbl,
+		service._db.table_view("items"),
+		service._db.table_view("people"),
+		service._data_version,
+		max_r,
+		season_key,
+		service._now_season(),
+		service._spy,
+		service._natal_sig_step,
+		service._native_sig_fp,
+		collect_opts
+	)
+	if nat_scan.is_empty():
+		return 0
+	if collecting:
+		if (
+			not nat_scan.has("by_realm")
+			or not nat_scan.has("waiting_hi")
+			or not nat_scan.has("waiting_lo")
+			or not nat_scan.has("top")
+			or not nat_scan.has("kd_fighters")
+		):
+			return 0
+		if (
+			(nat_scan["by_realm"] as Array).size() != c_nr
+			or (nat_scan["waiting_hi"] as Array).size() != c_nr
+			or (nat_scan["waiting_lo"] as Array).size() != c_nr
+		):
+			return 0
+	var needs_gd: Array = nat_scan.get("needs_gd", _EMPTY_ARR) as Array
+	var miss_fps: Array = nat_scan.get("miss_fps", _EMPTY_ARR) as Array
+	service.sig_cache_hits += int(nat_scan.get("rated_skips", 0))
+	var c_wh: Array = nat_scan["waiting_hi"] as Array if collecting else _EMPTY_ARR
+	var c_wl: Array = nat_scan["waiting_lo"] as Array if collecting else _EMPTY_ARR
+	var c_by_realm: Array = nat_scan["by_realm"] as Array if collecting else _EMPTY_ARR
+	var c_top: Array = nat_scan["top"] as Array if collecting else _EMPTY_ARR
+	var c_kd: Array = nat_scan["kd_fighters"] as Array if collecting else _EMPTY_ARR
+	var c_waiting: int = int(nat_scan.get("waiting_total", 0)) if collecting else 0
+	for ni in needs_gd.size():
+		var p: Dictionary = needs_gd[ni] as Dictionary
+		var pid_v: Variant = p.get("id", "")
+		var pid_s: String = pid_v as String if pid_v is String else str(pid_v)
+		var r_p: Dictionary = service._refresh_person_fast(p, ratings_tbl, max_r)
+		if r_p.is_empty() or r_p.get("state") == RatingService.GONE:
+			service._active_ids.erase(pid_s)
+			service._native_sig_fp.erase(pid_s)
+		elif r_p.get("state") == RatingService.RATED and ni < miss_fps.size() and miss_fps[ni] is Array:
+			var fp_arr: Array = miss_fps[ni] as Array
+			fp_arr[0] = r_p.get("sig", "")
+			service._native_sig_fp[pid_s] = fp_arr
+		else:
+			service._native_sig_fp.erase(pid_s)
+		if collecting and p.get("alive", true) == true and not bool(p.get("is_player", false)):
+			var st_c: Variant = r_p.get("state", "")
+			if st_c == RatingService.STALE or st_c == RatingService.PROVISIONAL:
+				var ri: int = int(p.get("realm_index", 0))
+				var r_bkt: int = clampi(ri, 0, c_nr - 1)
+				var in_reg: bool = false
+				if c_region != "":
+					var pl_v: Variant = c_places.get(str(p.get("location_id", "")), null)
+					in_reg = pl_v is Dictionary and str((pl_v as Dictionary).get("region_id", "")) == c_region
+				if in_reg:
+					(c_wh[r_bkt] as Array).append(p)
+				else:
+					(c_wl[r_bkt] as Array).append(p)
+				c_waiting += 1
+	if collecting:
+		plan_collect["waiting_hi"] = c_wh
+		plan_collect["waiting_lo"] = c_wl
+		plan_collect["by_realm"] = c_by_realm
+		plan_collect["by_id"] = service._db.table_view("people")
+		plan_collect["top"] = c_top
+		plan_collect["kd_fighters"] = c_kd
+		plan_collect["waiting_total"] = c_waiting
+	if nat_scan.has("dead_active") and nat_scan.has("dead_comp") and nat_scan.has("dead_mir"):
+		var dead_act: Array = nat_scan["dead_active"] as Array
+		if not dead_act.is_empty():
+			var erase_act: Array = []
+			for aid_v in dead_act:
+				var aid: String = aid_v if aid_v is String else str(aid_v)
+				var p_d: Dictionary = service._db.peek_record("people", aid)
+				if p_d.is_empty():
+					continue
+				if season_key >= 0 and int(p_d.get("joined_season", -1)) == season_key:
+					continue
+				var gone_rec: Dictionary = service._refresh_person_fast(p_d, ratings_tbl, max_r)
+				if gone_rec.is_empty() or str(gone_rec.get("state", "")) == RatingService.GONE:
+					erase_act.append(aid_v)
+			for aid_v in erase_act:
+				service._active_ids.erase(aid_v)
+				service._native_sig_fp.erase(aid_v)
+		var dead_cmp: Array = nat_scan["dead_comp"] as Array
+		if not dead_cmp.is_empty():
+			var orphan_cmp: Array = []
+			var gone_cmp: Array = []
+			for cid_v in dead_cmp:
+				if not service._compiled.has(cid_v):
+					continue
+				var p_c: Dictionary = service._db.peek_record("people", cid_v if cid_v is String else str(cid_v))
+				if p_c.is_empty():
+					orphan_cmp.append(cid_v)
+				elif (
+					not (season_key >= 0 and int(p_c.get("joined_season", -1)) == season_key)
+					and not bool(p_c.get("alive", true))
+				):
+					gone_cmp.append(p_c)
+			for p_c in gone_cmp:
+				service._refresh_person_fast(p_c as Dictionary, ratings_tbl, max_r)
+			for cid_v in orphan_cmp:
+				service._compiled.erase(cid_v)
+		for mid_v in nat_scan["dead_mir"] as Array:
+			service._mirror_baseline_cache.erase(mid_v)
+		return 2
+	return 1
 
 
 ## Order-independent, int-normalized 64-bit hash of a sect/region `halls` Dictionary (`_HASH_EMPTY` when absent/empty).
@@ -349,21 +556,213 @@ static func cache_eq_item_hashes(
 				plan_item_h[eid] = 0
 
 
-## Read-only peek of a freshly valid cached `[code]{profile, build, sig, eph}[/code]` entry for mirror planning,
-## returning `{}` when absent, dead, or invalidated against the current `people` record in `_db`.
-static func peek_compiled_for_mirror(service: RatingService, id: String) -> Dictionary:
+## Computes `[full_mirror_sig, non_natal_mirror_sig, nat_eff]` for [param person] so mirror baseline
+## caches survive seasonal Natal nurture increments without rebuilding [method FighterCompiler.build_swap_baseline].
+static func mirror_sig_parts(service: RatingService, person: Dictionary) -> Array:
+	var pid_v: Variant = person.get("id", "")
+	var pid: String = pid_v if pid_v is String else str(pid_v)
+	var sig: String = service.build_sig(person)
+	var nn_sig: String = service._non_natal_build_sig(pid, sig)
+	var ep: Array = service._compile_ephemeral_parts(person)
+	var full_eph: String = str(ep[0])
+	var nn_eph: String = str(ep[1])
+	var nat_eff: int = int(ep[2])
+	return [sig + "|" + full_eph, nn_sig + "|" + nn_eph, nat_eff]
+
+
+static func _refresh_character_natal(c: Character, d: Dictionary) -> void:
+	if d.has("natal_item_id") or d.has("natal_seasons") or d.has("natal_paused"):
+		var nid_v: Variant = d.get("natal_item_id", "")
+		c.natal_item_id = nid_v if nid_v is String else str(nid_v)
+		c.natal_seasons = maxi(0, int(d.get("natal_seasons", 0)))
+		c.natal_paused = bool(d.get("natal_paused", false))
+	elif str(d.get("nurtured_id", "")) != "":
+		c.natal_item_id = str(d.get("nurtured_id", ""))
+		c.natal_seasons = maxi(0, int(d.get("nurture_years", 0)) * 4)
+		c.natal_paused = false
+	else:
+		c.natal_item_id = ""
+		c.natal_seasons = 0
+		c.natal_paused = false
+	c.natal_base_seasons = maxi(0, int(d.get("natal_base_seasons", 0)))
+	c.natal_anchor_season = int(d.get("natal_anchor_season", -1))
+	c.age = float(d.get("age", c.age))
+	c.vitality = float(d.get("vitality", c.vitality))
+	var loc_v: Variant = d.get("location_id", "")
+	c.location_id = loc_v if loc_v is String else str(loc_v)
+
+
+## Read-only peek of a freshly valid (or exact Natal-fast-patched) cached
+## `[code]{profile, build, sig, eph, nn_sig, nat_eff, natal_meta}[/code]` entry for mirror planning,
+## returning `{}` when absent, dead, or non-natal-invalidated against the current `people` record in `_db`.
+static func peek_compiled_for_mirror(
+	service: RatingService, id: String, person_override: Dictionary = _EMPTY_DICT, nat_h: Dictionary = _EMPTY_DICT
+) -> Dictionary:
 	if service == null or id == "" or not service._compiled.has(id):
 		return _EMPTY_DICT
 	var hit: Dictionary = service._compiled[id] as Dictionary
 	if hit.is_empty() or hit.get("profile", null) == null or not (hit.get("build", null) is Dictionary):
 		return _EMPTY_DICT
-	if service._db != null:
-		var person: Dictionary = service._db.peek_record("people", id)
-		if person.is_empty() or not bool(person.get("alive", true)):
+	var person: Dictionary = person_override
+	if person.is_empty() and service._db != null:
+		person = service._db.peek_record("people", id)
+	if not person.is_empty():
+		if not bool(person.get("alive", true)):
 			return _EMPTY_DICT
-		if service.build_sig(person) != str(hit.get("sig", "")) or service._compile_ephemeral_key(person) != str(hit.get("eph", "")):
-			return _EMPTY_DICT
+		var cur_sig: String = service.build_sig(person)
+		var ep: Array = service._compile_ephemeral_parts(person)
+		var cur_eph: String = str(ep[0])
+		var cur_nn_eph: String = str(ep[1])
+		var cur_nat_eff: int = int(ep[2])
+		var cur_nn_sig: String = service._non_natal_build_sig(id, cur_sig)
+		if cur_sig == str(hit.get("sig", "")) and cur_eph == str(hit.get("eph", "")):
+			return {
+				"profile": hit["profile"], "build": hit["build"], "sig": cur_sig, "eph": cur_eph,
+				"nn_sig": cur_nn_sig + "|" + cur_nn_eph, "nat_eff": cur_nat_eff,
+				"natal_meta": hit.get("natal_meta", _EMPTY_DICT),
+			}
+		if (
+			str(hit.get("non_natal_sig", "")) == cur_nn_sig
+			and str(hit.get("non_natal_eph", "")) == cur_nn_eph
+			and int(hit.get("nat_eff", -1)) != cur_nat_eff
+		):
+			var nh: Dictionary = nat_h if not nat_h.is_empty() else plan_native_handles(service)
+			if not nh.is_empty():
+				var patched: Dictionary = try_fast_patch(nh["core"], nh["nk"], nh["nlib"], hit, cur_nat_eff)
+				if bool(patched.get("ok", false)):
+					return {
+						"profile": patched["profile"], "build": patched["build"], "sig": cur_sig, "eph": cur_eph,
+						"nn_sig": cur_nn_sig + "|" + cur_nn_eph, "nat_eff": cur_nat_eff,
+						"natal_meta": patched.get("meta", _EMPTY_DICT),
+					}
+		return _EMPTY_DICT
+	elif service._db != null:
+		return _EMPTY_DICT
 	return {"profile": hit["profile"], "build": hit["build"], "sig": str(hit.get("sig", "")), "eph": str(hit.get("eph", ""))}
+
+
+## Resolves or updates a cached mirror swap baseline (`{baseline, build_a, prof_a}`) for [param npc],
+## preserving 100% bit-exactness while reusing [param baseline]'s item-independent `pre_sheet` across
+## seasonal Natal nurture increments (`non_natal_sig + "|" + non_natal_eph` unchanged).
+static func resolve_mirror_baseline(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	tree: DaoDoTree,
+	baseline_cache: Variant,
+	sig_fn: Callable,
+	nat_h: Dictionary,
+	pre_sig_info: Variant,
+	compile_fn: Callable,
+	evict_fn: Callable
+) -> Dictionary:
+	var npc_id: String = str(npc.get("id", ""))
+	var has_cache: bool = baseline_cache is Dictionary and npc_id != ""
+	var rs_peek: RatingService = sig_fn.get_object() as RatingService if (sig_fn.is_valid() and sig_fn.get_object() is RatingService) else null
+	var cur_sig: String = ""
+	var cur_nn_sig: String = ""
+	var cur_nat_eff: int = 0
+	var use_sig: bool = false
+	if has_cache:
+		if pre_sig_info is Array and (pre_sig_info as Array).size() >= 3:
+			var pa: Array = pre_sig_info as Array
+			cur_sig = str(pa[0])
+			cur_nn_sig = str(pa[1])
+			cur_nat_eff = int(pa[2])
+			use_sig = cur_sig != ""
+		elif pre_sig_info is String and (pre_sig_info as String) != "":
+			cur_sig = pre_sig_info as String
+			use_sig = true
+		elif rs_peek != null:
+			var mp: Array = mirror_sig_parts(rs_peek, npc)
+			cur_sig = str(mp[0])
+			cur_nn_sig = str(mp[1])
+			cur_nat_eff = int(mp[2])
+			use_sig = true
+		elif sig_fn.is_valid():
+			cur_sig = str(sig_fn.call(npc))
+			use_sig = true
+	if has_cache and (baseline_cache as Dictionary).has(npc_id):
+		var cached: Dictionary = (baseline_cache as Dictionary)[npc_id] as Dictionary
+		var exact_sig: bool = not use_sig or not cached.has("_sig") or str(cached.get("_sig", "")) == cur_sig
+		if exact_sig:
+			var c_base: Variant = cached.get("baseline", null)
+			var c_ba: Variant = cached.get("build_a", cached.get("build", null))
+			var c_pa: Variant = cached.get("prof_a", cached.get("profile", null))
+			if c_base is Dictionary and c_ba is Dictionary and not (c_ba as Dictionary).is_empty() and c_pa is RefCounted:
+				return {"baseline": c_base, "build_a": c_ba, "prof_a": c_pa}
+			if c_ba is Dictionary and not (c_ba as Dictionary).is_empty() and c_pa is RefCounted:
+				var bl_f: Dictionary = FighterCompiler.build_swap_baseline(npc, gd, db, tree, {"for_ranking": true, "include_diagram": true})
+				cached["baseline"] = bl_f
+				if use_sig:
+					cached["_sig"] = cur_sig
+					if cur_nn_sig != "":
+						cached["_nn_sig"] = cur_nn_sig
+						cached["_nat_eff"] = cur_nat_eff
+				return {"baseline": bl_f, "build_a": c_ba, "prof_a": c_pa}
+		elif cur_nn_sig != "" and str(cached.get("_nn_sig", "")) == cur_nn_sig and cached.get("baseline", null) is Dictionary:
+			var bl_n: Dictionary = cached["baseline"] as Dictionary
+			var cb_n: Character = bl_n.get("c_base", null) as Character
+			if cb_n != null and cb_n.name == str(npc.get("name", "")):
+				_refresh_character_natal(cb_n, npc)
+				var build_n: Dictionary = {}
+				var prof_n: RefCounted = null
+				var meta_n: Dictionary = cached.get("_natal_meta", _EMPTY_DICT) as Dictionary
+				if not meta_n.is_empty() and not nat_h.is_empty():
+					var patched: Dictionary = try_fast_patch(
+						nat_h["core"], nat_h["nk"], nat_h["nlib"],
+						{"profile": cached.get("prof_a"), "build": cached.get("build_a"), "natal_meta": meta_n},
+						cur_nat_eff
+					)
+					if bool(patched.get("ok", false)):
+						build_n = patched["build"] as Dictionary
+						prof_n = patched["profile"] as RefCounted
+						meta_n = patched.get("meta", _EMPTY_DICT) as Dictionary
+				if prof_n == null and rs_peek != null:
+					var rp_n: Dictionary = peek_compiled_for_mirror(rs_peek, npc_id, npc, nat_h)
+					if not rp_n.is_empty() and rp_n.get("build") is Dictionary and rp_n.get("profile") is RefCounted:
+						build_n = rp_n["build"] as Dictionary
+						prof_n = rp_n["profile"] as RefCounted
+						meta_n = rp_n.get("natal_meta", _EMPTY_DICT) as Dictionary
+				if prof_n == null:
+					build_n = FighterCompiler.character_build_file_with_item_swap(
+						bl_n, "", "", "", {"for_ranking": true, "include_diagram": true}
+					)
+					prof_n = compile_fn.call(gd, build_n, nat_h) as RefCounted
+				if prof_n != null:
+					bl_n["build_a"] = build_n
+					cached["build_a"] = build_n
+					cached["prof_a"] = prof_n
+					cached["_sig"] = cur_sig
+					cached["_nat_eff"] = cur_nat_eff
+					if not meta_n.is_empty():
+						cached["_natal_meta"] = meta_n
+					return {"baseline": bl_n, "build_a": build_n, "prof_a": prof_n}
+	var baseline: Dictionary = FighterCompiler.build_swap_baseline(npc, gd, db, tree, {"for_ranking": true, "include_diagram": true})
+	var build_a: Dictionary = baseline.build_a
+	var prof_a: RefCounted = null
+	var meta_c: Dictionary = _EMPTY_DICT
+	if rs_peek != null:
+		var rp_c: Dictionary = peek_compiled_for_mirror(rs_peek, npc_id, npc, nat_h)
+		if not rp_c.is_empty() and rp_c.get("profile") is RefCounted:
+			prof_a = rp_c["profile"] as RefCounted
+			meta_c = rp_c.get("natal_meta", _EMPTY_DICT) as Dictionary
+	if prof_a == null:
+		prof_a = compile_fn.call(gd, build_a, nat_h) as RefCounted
+	if has_cache and prof_a != null:
+		var bc_d: Dictionary = baseline_cache as Dictionary
+		if use_sig and bc_d.size() >= 512 and not bc_d.has(npc_id):
+			evict_fn.call(bc_d, db)
+		var ent_c: Dictionary = {"baseline": baseline, "build_a": build_a, "prof_a": prof_a}
+		if use_sig:
+			ent_c["_sig"] = cur_sig
+			if cur_nn_sig != "":
+				ent_c["_nn_sig"] = cur_nn_sig
+				ent_c["_nat_eff"] = cur_nat_eff
+			if not meta_c.is_empty():
+				ent_c["_natal_meta"] = meta_c
+		bc_d[npc_id] = ent_c
+	return {} if prof_a == null else {"baseline": baseline, "build_a": build_a, "prof_a": prof_a}
 
 
 ## Returns cached native FightCore handles (`{core, nk, nlib}`) for reuse by mirror planners, or `{}` if unavailable.

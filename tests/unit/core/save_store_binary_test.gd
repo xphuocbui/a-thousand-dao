@@ -1,7 +1,8 @@
 extends DaoTestSuite
-## Unit tests for binary `TTDB` v1 (`var_to_bytes` + Zstd) saves, legacy backward compatibility,
-## security hardening (`allow_objects = false`, zip-bomb & corrupt rejection), telemetry accuracy,
-## lazy `WorldDB._event_index` rebuild on `from_dict`, and `WorldDB.sweep_dead_kids_index()`.
+## Unit tests for binary `TTDB` v2 (native key-interned + Zstd) & `TTDB` v1 (`var_to_bytes` + Zstd)
+## saves, legacy backward compatibility, security hardening (`allow_objects = false`, zip-bomb & corrupt
+## rejection), telemetry accuracy, lazy `WorldDB._event_index` rebuild on `from_dict`, and
+## `WorldDB.sweep_dead_kids_index()`.
 
 var _tmp_dir: String = ""
 var _seq: int = 0
@@ -40,6 +41,22 @@ static func _craft_ttdb_frame(raw_var: PackedByteArray, override_uncompressed_le
 	out[4] = version
 	var ulen: int = raw_var.size() if override_uncompressed_len < 0 else override_uncompressed_len
 	out.encode_u32(5, ulen)
+	out.append_array(compressed)
+	return out
+
+
+static func _craft_ttdb_v2_frame(body_bytes: PackedByteArray, override_uncompressed_len: int = -1, flags: int = 1) -> PackedByteArray:
+	var compressed: PackedByteArray = body_bytes.compress(FileAccess.COMPRESSION_ZSTD)
+	var out := PackedByteArray()
+	out.resize(SaveBinaryCodec.V2_HEADER_SIZE)
+	out[0] = SaveBinaryCodec.MAGIC_0
+	out[1] = SaveBinaryCodec.MAGIC_1
+	out[2] = SaveBinaryCodec.MAGIC_2
+	out[3] = SaveBinaryCodec.MAGIC_3
+	out[4] = SaveBinaryCodec.FORMAT_VERSION_V2
+	var ulen: int = body_bytes.size() if override_uncompressed_len < 0 else override_uncompressed_len
+	out.encode_u32(5, ulen)
+	out.encode_u32(9, flags)
 	out.append_array(compressed)
 	return out
 
@@ -90,12 +107,15 @@ func test_ttdb_roundtrip_exact_equality_and_header_format() -> void:
 	assert_false(FileAccess.file_exists(abs_path + ".swap"), "no leftover .swap")
 
 	var raw_disk: PackedByteArray = FileAccess.get_file_as_bytes(abs_path)
-	assert_true(raw_disk.size() > SaveBinaryCodec.HEADER_SIZE, "on-disk file includes header + zstd payload")
+	var has_v2: bool = SaveBinaryCodec.has_native_v2()
+	var expected_hdr: int = SaveBinaryCodec.V2_HEADER_SIZE if has_v2 else SaveBinaryCodec.HEADER_SIZE
+	var expected_ver: int = SaveBinaryCodec.FORMAT_VERSION_V2 if has_v2 else SaveBinaryCodec.FORMAT_VERSION_V1
+	assert_true(raw_disk.size() > expected_hdr, "on-disk file includes header + zstd payload")
 	assert_eq(raw_disk[0], 0x54, "magic byte 0 == 'T'")
 	assert_eq(raw_disk[1], 0x54, "magic byte 1 == 'T'")
 	assert_eq(raw_disk[2], 0x44, "magic byte 2 == 'D'")
 	assert_eq(raw_disk[3], 0x42, "magic byte 3 == 'B'")
-	assert_eq(raw_disk[4], 1, "format_version == 1")
+	assert_eq(raw_disk[4], expected_ver, "format_version == %d" % expected_ver)
 	assert_true(SaveStore.is_ttdb_bytes(raw_disk), "SaveStore.is_ttdb_bytes detects TTDB magic")
 	assert_false(SaveStore.is_gzip_bytes(raw_disk), "TTDB bytes do not match gzip magic")
 
@@ -115,6 +135,18 @@ func test_ttdb_roundtrip_exact_equality_and_header_format() -> void:
 	assert_eq(doc["flag_true"], true, "true preserved")
 	assert_eq(doc["flag_false"], false, "false preserved")
 	assert_eq(Dictionary(doc["db"]["tables"]["people"]).size(), 120, "all 120 nested people preserved")
+
+	# Explicit TTDB v1 backward-compatibility roundtrip via SaveBinaryCodec.encode() + SaveStore.read()
+	var v1_enc: Dictionary = SaveBinaryCodec.encode(payload)
+	assert_true(bool(v1_enc["ok"]), "explicit TTDB v1 encode succeeds")
+	var v1_bytes: PackedByteArray = v1_enc["bytes"] as PackedByteArray
+	assert_eq(v1_bytes[4], SaveBinaryCodec.FORMAT_VERSION_V1, "explicit SaveBinaryCodec.encode emits v1")
+	assert_eq(SaveBinaryCodec.decode(v1_bytes), payload, "explicit TTDB v1 decode roundtrips identically")
+	var v1_path: String = reader.describe_path("legacy_ttdb_v1")
+	var v1f := FileAccess.open(v1_path, FileAccess.WRITE)
+	v1f.store_buffer(v1_bytes)
+	v1f.close()
+	assert_eq(reader.read("legacy_ttdb_v1"), payload, "SaveStore.read transparently reads legacy TTDB v1")
 
 	# Also verify use_binary_saves opt-in flag
 	var bin_opt := SaveStore.new(_tmp_dir)
@@ -332,15 +364,26 @@ func test_allow_objects_false_security_enforcement() -> void:
 func test_telemetry_byte_counts_and_size_warnings_accuracy() -> void:
 	var payload: Dictionary = _rich_payload()
 	var expected_raw_len: int = var_to_bytes(payload).size()
+	var has_v2: bool = SaveBinaryCodec.has_native_v2()
 
 	var writer := SaveStore.new(_tmp_dir)
 	assert_eq(writer.write_binary("telemetry_slot", payload), OK, "write_binary succeeds")
 	var disk_bytes: PackedByteArray = FileAccess.get_file_as_bytes(writer.describe_path("telemetry_slot"))
-	assert_eq(
-		writer.last_write_uncompressed_bytes,
-		expected_raw_len,
-		"last_write_uncompressed_bytes matches exact var_to_bytes() length"
-	)
+	if has_v2:
+		assert_eq(disk_bytes[4], SaveBinaryCodec.FORMAT_VERSION_V2, "write_binary writes TTDB v2 when native v2 is available")
+		assert_true(
+			writer.last_write_uncompressed_bytes > 0 and writer.last_write_uncompressed_bytes < expected_raw_len,
+			"TTDB v2 key-interned uncompressed bytes (%d) < var_to_bytes() length (%d)" % [
+				writer.last_write_uncompressed_bytes, expected_raw_len
+			]
+		)
+	else:
+		assert_eq(disk_bytes[4], SaveBinaryCodec.FORMAT_VERSION_V1, "write_binary falls back to TTDB v1 without native v2")
+		assert_eq(
+			writer.last_write_uncompressed_bytes,
+			expected_raw_len,
+			"last_write_uncompressed_bytes matches exact var_to_bytes() length"
+		)
 	assert_eq(
 		writer.last_write_stored_bytes,
 		disk_bytes.size(),
@@ -353,6 +396,22 @@ func test_telemetry_byte_counts_and_size_warnings_accuracy() -> void:
 		]
 	)
 	assert_eq(writer.last_write_size_warning, "", "no warning emitted below thresholds")
+
+	# Verify force_gdscript fallback writes TTDB v1 with exact var_to_bytes() uncompressed telemetry.
+	var prev_force: bool = WorldSimBackend.force_gdscript
+	WorldSimBackend.force_gdscript = true
+	var fb_writer := SaveStore.new(_tmp_dir)
+	var fb_err: int = fb_writer.write_binary("telemetry_v1_fallback", payload)
+	var fb_disk: PackedByteArray = FileAccess.get_file_as_bytes(fb_writer.describe_path("telemetry_v1_fallback"))
+	WorldSimBackend.force_gdscript = prev_force
+	assert_eq(fb_err, OK, "force_gdscript write_binary falls back cleanly")
+	assert_eq(fb_disk[4], SaveBinaryCodec.FORMAT_VERSION_V1, "force_gdscript writes TTDB v1 header")
+	assert_eq(
+		fb_writer.last_write_uncompressed_bytes,
+		expected_raw_len,
+		"force_gdscript last_write_uncompressed_bytes matches exact var_to_bytes() length"
+	)
+	assert_eq(fb_writer.last_write_stored_bytes, fb_disk.size(), "force_gdscript stored_bytes matches disk file")
 
 	# 50% threshold warning accuracy
 	var warn_writer := SaveStore.new(_tmp_dir)
@@ -370,6 +429,287 @@ func test_telemetry_byte_counts_and_size_warnings_accuracy() -> void:
 	var tight_raw_reader := SaveStore.new(_tmp_dir)
 	tight_raw_reader.max_compressed_read_bytes = writer.last_write_stored_bytes - 1
 	assert_true(tight_raw_reader.read("telemetry_slot") == null, "rejects TTDB file exceeding max_compressed_read_bytes")
+
+
+func test_ttdb_v2_roundtrip_and_security() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	var prev_force: bool = WorldSimBackend.force_gdscript
+	var obj := RefCounted.new()
+
+	var p_bytes := PackedByteArray([0, 1, 127, 255])
+	var p_i32 := PackedInt32Array([-2147483648, 0, 42, 2147483647])
+	var p_i64 := PackedInt64Array([-4242424242424242421, 0, 9007199254740993])
+	var p_f32 := PackedFloat32Array([-1.5, 0.0, 3.25])
+	var p_f64 := PackedFloat64Array([-0.000123456789, 0.0, 14.123456789012344])
+	var p_str := PackedStringArray(["", "Hàn Lập", "万道长生"])
+	var p_v2 := PackedVector2Array([Vector2(-1.5, 2.25), Vector2(0.0, 9.0)])
+	var p_v3 := PackedVector3Array([Vector3(1.0, -2.0, 3.5)])
+	var p_col := PackedColorArray([Color(0.25, 0.5, 0.75, 1.0)])
+	var p_v4 := PackedVector4Array([Vector4(1.0, 2.0, 3.0, 4.0)])
+
+	var ordered_str_dict: Dictionary = {"z_key": 1, "a_key": 2, "m_key": 3, "b_key": 4}
+	var ordered_mixed_dict: Dictionary = {2: "two", 0: "zero", 1: "one", &"sn_k": "name_val"}
+	var rich_v2: Dictionary = {
+		"int_zero": 0,
+		"float_zero": 0.0,
+		"int_one": 1,
+		"float_one": 1.0,
+		"int_small": 42,
+		"float_small": 42.0,
+		"int64_pos": 9007199254740993,
+		"int64_neg": -4242424242424242421,
+		"double_precise": 14.123456789012344,
+		"str_val": "Hàn Lập — Tu Sĩ",
+		"str_empty": "",
+		"sn_val": &"realm_nguyen_anh",
+		"sn_empty": &"",
+		"p_bytes": p_bytes,
+		"p_i32": p_i32,
+		"p_i64": p_i64,
+		"p_f32": p_f32,
+		"p_f64": p_f64,
+		"p_str": p_str,
+		"p_v2": p_v2,
+		"p_v3": p_v3,
+		"p_col": p_col,
+		"p_v4": p_v4,
+		"ordered_str": ordered_str_dict,
+		"ordered_mixed": ordered_mixed_dict,
+		"rich": _rich_payload(),
+	}
+
+	var enc: Dictionary = SaveBinaryCodec.encode_v2(rich_v2)
+	assert_true(bool(enc["ok"]), "encode_v2 succeeds on rich typed payload")
+	var raw_v2: PackedByteArray = enc["bytes"] as PackedByteArray
+	var has_v2: bool = SaveBinaryCodec.has_native_v2()
+
+	if not has_v2:
+		# Graceful v1 fallback when native world_core v2 is unavailable
+		assert_eq(raw_v2[4], SaveBinaryCodec.FORMAT_VERSION_V1, "encode_v2 falls back to v1 when native v2 absent")
+		assert_eq(SaveBinaryCodec.decode(raw_v2), rich_v2, "v1 fallback roundtrips identically")
+		return
+
+	# Native TTDB v2 header and roundtrip fidelity
+	assert_true(raw_v2.size() > SaveBinaryCodec.V2_HEADER_SIZE, "TTDB v2 frame includes 13-byte header + body")
+	assert_eq(raw_v2[4], SaveBinaryCodec.FORMAT_VERSION_V2, "encode_v2 emits format version 2")
+	assert_eq(raw_v2.decode_u32(5), int(enc["uncompressed_bytes"]), "v2 header uncompressed_len matches telemetry")
+	assert_eq(raw_v2.decode_u32(9), 1, "v2 header flags == 1 (Zstd)")
+	assert_eq(SaveBinaryCodec.decode(raw_v2) is Dictionary, true, "decode handles TTDB v2")
+
+	var loaded: Dictionary = SaveBinaryCodec.decode(raw_v2) as Dictionary
+	assert_eq(typeof(loaded["int_zero"]), TYPE_INT, "v2 preserves int 0")
+	assert_eq(typeof(loaded["float_zero"]), TYPE_FLOAT, "v2 preserves float 0.0")
+	assert_eq(typeof(loaded["int_one"]), TYPE_INT, "v2 preserves int 1")
+	assert_eq(typeof(loaded["float_one"]), TYPE_FLOAT, "v2 preserves float 1.0")
+	assert_eq(typeof(loaded["int_small"]), TYPE_INT, "v2 preserves int 42")
+	assert_eq(typeof(loaded["float_small"]), TYPE_FLOAT, "v2 preserves float 42.0")
+	assert_eq(int(loaded["int64_pos"]), 9007199254740993, "v2 preserves 64-bit positive int")
+	assert_eq(int(loaded["int64_neg"]), -4242424242424242421, "v2 preserves 64-bit negative int")
+	assert_eq(float(loaded["double_precise"]), 14.123456789012344, "v2 preserves double precision float")
+	assert_eq(typeof(loaded["str_val"]), TYPE_STRING, "v2 preserves String type")
+	assert_eq(str(loaded["str_val"]), "Hàn Lập — Tu Sĩ", "v2 preserves UTF-8 String value")
+	assert_eq(typeof(loaded["str_empty"]), TYPE_STRING, "v2 preserves empty String type")
+	assert_eq(typeof(loaded["sn_val"]), TYPE_STRING_NAME, "v2 preserves StringName type")
+	assert_eq(loaded["sn_val"], &"realm_nguyen_anh", "v2 preserves StringName value")
+	assert_eq(typeof(loaded["sn_empty"]), TYPE_STRING_NAME, "v2 preserves empty StringName type")
+	assert_eq(loaded["p_bytes"], p_bytes, "v2 preserves PackedByteArray")
+	assert_eq(loaded["p_i32"], p_i32, "v2 preserves PackedInt32Array")
+	assert_eq(loaded["p_i64"], p_i64, "v2 preserves PackedInt64Array")
+	assert_eq(loaded["p_f32"], p_f32, "v2 preserves PackedFloat32Array")
+	assert_eq(loaded["p_f64"], p_f64, "v2 preserves PackedFloat64Array")
+	assert_eq(loaded["p_str"], p_str, "v2 preserves PackedStringArray")
+	assert_eq(loaded["p_v2"], p_v2, "v2 preserves PackedVector2Array")
+	assert_eq(loaded["p_v3"], p_v3, "v2 preserves PackedVector3Array")
+	assert_eq(loaded["p_col"], p_col, "v2 preserves PackedColorArray")
+	assert_eq(loaded["p_v4"], p_v4, "v2 preserves PackedVector4Array")
+	assert_eq((loaded["ordered_str"] as Dictionary).keys(), ordered_str_dict.keys(), "v2 preserves string-key dict insertion order")
+	assert_eq((loaded["ordered_mixed"] as Dictionary).keys(), ordered_mixed_dict.keys(), "v2 preserves mixed-key dict insertion order")
+	assert_eq(typeof((loaded["ordered_mixed"] as Dictionary).keys()[3]), TYPE_STRING_NAME, "v2 preserves StringName key type in mixed dict")
+
+	# Security: non-Dictionary roots, Objects (value & Dict key), cycles, and depth >= 1024
+	assert_false(bool(SaveBinaryCodec.encode_v2([1, 2, 3])["ok"]), "encode_v2 rejects Array root")
+	assert_false(bool(SaveBinaryCodec.encode_v2(42)["ok"]), "encode_v2 rejects int root")
+	assert_false(bool(SaveBinaryCodec.encode_v2(obj)["ok"]), "encode_v2 rejects Object root")
+	assert_false(bool(SaveBinaryCodec.encode_v2({"obj": obj})["ok"]), "encode_v2 rejects direct Object value")
+	assert_false(bool(SaveBinaryCodec.encode_v2({"nested": [{"deep": obj}]})["ok"]), "encode_v2 rejects nested Object")
+	assert_false(bool(SaveBinaryCodec.encode_v2({obj: 1})["ok"]), "encode_v2 rejects direct Object Dict key")
+	assert_false(bool(SaveBinaryCodec.encode_v2({[obj]: 1})["ok"]), "encode_v2 rejects nested Object in Dict key")
+	assert_eq(store.write_binary("v2_bad_obj", {"obj": obj}), ERR_INVALID_DATA, "write_binary rejects Object via v2")
+	assert_false(FileAccess.file_exists(store.describe_path("v2_bad_obj")), "rejected v2 write creates no file")
+
+	var cyc_arr: Array = []
+	cyc_arr.append(cyc_arr)
+	var cyc_dict: Dictionary = {}
+	cyc_dict["self"] = cyc_dict
+	var cyc_mut_a: Array = []
+	var cyc_mut_d: Dictionary = {"a": cyc_mut_a}
+	cyc_mut_a.append(cyc_mut_d)
+	assert_false(bool(SaveBinaryCodec.encode_v2({"c": cyc_arr})["ok"]), "encode_v2 rejects cyclic Array")
+	assert_false(bool(SaveBinaryCodec.encode_v2(cyc_dict)["ok"]), "encode_v2 rejects cyclic Dictionary")
+	assert_false(bool(SaveBinaryCodec.encode_v2(cyc_mut_d)["ok"]), "encode_v2 rejects mutually cyclic containers")
+	cyc_arr.clear()
+	cyc_dict.clear()
+	cyc_mut_a.clear()
+	cyc_mut_d.clear()
+
+	# Depth >= 1024 rejected
+	var deep_root: Dictionary = {}
+	var cur: Dictionary = deep_root
+	for _i in 1025:
+		var nxt: Dictionary = {}
+		cur["k"] = nxt
+		cur = nxt
+	assert_false(bool(SaveBinaryCodec.encode_v2(deep_root)["ok"]), "encode_v2 rejects depth >= 1024")
+	assert_eq(store.write_binary("v2_too_deep", deep_root), ERR_INVALID_DATA, "write_binary rejects depth >= 1024")
+
+	# Zip-bomb, mismatched length, bad flags, bad body magic, truncated, and corrupt Zstd rejection
+	var small_enc: Dictionary = SaveBinaryCodec.encode_v2({"k": "v"})
+	assert_true(bool(small_enc["ok"]), "small encode_v2 succeeds")
+	var small_v2: PackedByteArray = small_enc["bytes"] as PackedByteArray
+	var small_ulen: int = int(small_enc["uncompressed_bytes"])
+	var small_body: PackedByteArray = small_v2.slice(SaveBinaryCodec.V2_HEADER_SIZE).decompress(small_ulen, FileAccess.COMPRESSION_ZSTD)
+	assert_eq(small_body.size(), small_ulen, "precondition: extracted TKV2 body")
+	assert_eq(small_body[0], SaveBinaryCodec.V2_BODY_MAGIC_0, "body magic 'T'")
+	assert_eq(small_body[1], SaveBinaryCodec.V2_BODY_MAGIC_1, "body magic 'K'")
+	assert_eq(small_body[2], SaveBinaryCodec.V2_BODY_MAGIC_2, "body magic 'V'")
+	assert_eq(small_body[3], SaveBinaryCodec.V2_BODY_MAGIC_3, "body magic '2'")
+
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, SaveStore.MAX_DECOMPRESSED_READ_BYTES + 4)) == null,
+		"decode rejects v2 zip-bomb > 256 MiB"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, 8192), 4096) == null,
+		"decode rejects v2 zip-bomb exceeding custom cap"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, small_ulen + 16)) == null,
+		"decode rejects v2 mismatched uncompressed_len > actual"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, small_ulen - 1)) == null,
+		"decode rejects v2 mismatched uncompressed_len < actual"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, -1, 0x10)) == null,
+		"decode rejects v2 unknown flag bit 0x10"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, -1, 0x08)) == null,
+		"decode rejects v2 unsupported checksum flag bit 0x08"
+	)
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(small_body, -1, 0x02)) == null,
+		"decode rejects v2 unsupported compression mode 0x02"
+	)
+	var bad_magic_body: PackedByteArray = small_body.duplicate()
+	bad_magic_body[0] = 0x58 # 'X'
+	assert_true(
+		SaveBinaryCodec.decode(_craft_ttdb_v2_frame(bad_magic_body)) == null,
+		"decode rejects v2 body without TKV2 magic"
+	)
+	for trunc_len in [4, 8, 12, 13, small_v2.size() - 3]:
+		assert_true(
+			SaveBinaryCodec.decode(small_v2.slice(0, trunc_len)) == null,
+			"decode rejects truncated v2 frame of length %d" % trunc_len
+		)
+	var corrupt_v2: PackedByteArray = PackedByteArray([
+		0x54, 0x54, 0x44, 0x42, 0x02,
+		0x10, 0x00, 0x00, 0x00,
+		0x01, 0x00, 0x00, 0x00,
+		0xFF, 0xEE, 0xDD, 0xCC,
+	])
+	assert_true(SaveBinaryCodec.decode(corrupt_v2) == null, "decode rejects corrupt Zstd v2 payload")
+
+	# On-disk SaveStore.read rejects v2 zip-bomb exceeding custom cap
+	var bomb_v2_path: String = store.describe_path("zip_bomb_v2")
+	assert_eq(
+		DirAccess.make_dir_recursive_absolute(bomb_v2_path.get_base_dir()),
+		OK,
+		"creates parent directory for %s" % bomb_v2_path
+	)
+	var bf := FileAccess.open(bomb_v2_path, FileAccess.WRITE)
+	assert_true(bf != null, "opens %s for writing" % bomb_v2_path)
+	if bf != null:
+		bf.store_buffer(_craft_ttdb_v2_frame(small_body, 8192))
+		bf.close()
+	var tight_reader := SaveStore.new(_tmp_dir)
+	tight_reader.max_decompressed_read_bytes = 4096
+	assert_true(tight_reader.read("zip_bomb_v2") == null, "SaveStore.read rejects v2 zip-bomb exceeding custom cap")
+
+	# With force_gdscript = true, decode returns null on v2 frames and encode_v2 falls back to v1
+	WorldSimBackend.force_gdscript = true
+	var v2_decode_forced: Variant = SaveBinaryCodec.decode(raw_v2)
+	var fb_enc: Dictionary = SaveBinaryCodec.encode_v2({"k": "v"})
+	WorldSimBackend.force_gdscript = prev_force
+	assert_true(v2_decode_forced == null, "decode returns null for TTDB v2 when force_gdscript is true")
+	assert_true(bool(fb_enc["ok"]), "encode_v2 falls back to v1 when force_gdscript is true")
+	assert_eq((fb_enc["bytes"] as PackedByteArray)[4], SaveBinaryCodec.FORMAT_VERSION_V1, "force_gdscript fallback emits v1")
+
+
+static func _append_varuint(buf: PackedByteArray, val: int) -> void:
+	var v: int = val
+	while v >= 0x80:
+		buf.append((v & 0x7F) | 0x80)
+		v >>= 7
+	buf.append(v)
+
+
+func test_ttdb_v2_rejects_nested_container_oom_bombs() -> void:
+	# REV-OPUS P1-2: deeply nested OP_ARRAY / OP_DICT / OP_DICT_STRKEYS with large counts backed by
+	# a single shared run of trailing 0x00 (OP_NIL) bytes compress into tiny (~57 B) TTDB v2 Zstd
+	# frames. Without a shared remaining-node budget, 1022 nested OP_ARRAY(100000) calls allocate
+	# ~102.2M Variant slots (~2.4 GiB) against the same rem() before hitting EOF.
+	var nest_depth: int = 1022
+	var trailing_zeros := PackedByteArray()
+	trailing_zeros.resize(100000)
+	trailing_zeros.fill(0)
+
+	# 1) Nested OP_ARRAY bomb: "TKV2" + u32_le(0) + OP_DICT(1){0: ...} + 1022 * (OP_ARRAY, varuint(100000)) + 100000 * 0x00
+	var arr_body := PackedByteArray([
+		SaveBinaryCodec.V2_BODY_MAGIC_0, SaveBinaryCodec.V2_BODY_MAGIC_1,
+		SaveBinaryCodec.V2_BODY_MAGIC_2, SaveBinaryCodec.V2_BODY_MAGIC_3,
+		0x00, 0x00, 0x00, 0x00,
+		0x11, 0x01, 0x03,
+	])
+	for _i in nest_depth:
+		arr_body.append(0x10)
+		_append_varuint(arr_body, 100000)
+	arr_body.append_array(trailing_zeros)
+	var arr_bomb_v2: PackedByteArray = _craft_ttdb_v2_frame(arr_body)
+	assert_true(arr_bomb_v2.size() < 256, "nested OP_ARRAY bomb compresses cleanly into a tiny frame (%d B)" % arr_bomb_v2.size())
+	assert_true(SaveBinaryCodec.decode(arr_bomb_v2) == null, "decode rejects 1022-deep OP_ARRAY(100000) OOM bomb cleanly")
+
+	# 2) Nested OP_DICT bomb: "TKV2" + u32_le(0) + OP_DICT(1){0: ...} + 1022 * (OP_DICT, varuint(50000)) + 100000 * 0x00
+	var dict_body := PackedByteArray([
+		SaveBinaryCodec.V2_BODY_MAGIC_0, SaveBinaryCodec.V2_BODY_MAGIC_1,
+		SaveBinaryCodec.V2_BODY_MAGIC_2, SaveBinaryCodec.V2_BODY_MAGIC_3,
+		0x00, 0x00, 0x00, 0x00,
+		0x11, 0x01, 0x03,
+	])
+	for _i in nest_depth:
+		dict_body.append(0x11)
+		_append_varuint(dict_body, 50000)
+	dict_body.append_array(trailing_zeros)
+	var dict_bomb_v2: PackedByteArray = _craft_ttdb_v2_frame(dict_body)
+	assert_true(dict_bomb_v2.size() < 256, "nested OP_DICT bomb compresses cleanly into a tiny frame (%d B)" % dict_bomb_v2.size())
+	assert_true(SaveBinaryCodec.decode(dict_bomb_v2) == null, "decode rejects 1022-deep OP_DICT(50000) bomb cleanly")
+
+	# 3) Nested OP_DICT_STRKEYS bomb: 1-entry string table {"k"} + OP_DICT_STRKEYS(1){"k": ...} + 1022 * (OP_DICT_STRKEYS, varuint(50000), kid=0) + 100000 * 0x00
+	var dict_sk_body := PackedByteArray([
+		SaveBinaryCodec.V2_BODY_MAGIC_0, SaveBinaryCodec.V2_BODY_MAGIC_1,
+		SaveBinaryCodec.V2_BODY_MAGIC_2, SaveBinaryCodec.V2_BODY_MAGIC_3,
+		0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x6B,
+		0x12, 0x01, 0x00,
+	])
+	for _i in nest_depth:
+		dict_sk_body.append(0x12)
+		_append_varuint(dict_sk_body, 50000)
+		dict_sk_body.append(0x00)
+	dict_sk_body.append_array(trailing_zeros)
+	var dict_sk_bomb_v2: PackedByteArray = _craft_ttdb_v2_frame(dict_sk_body)
+	assert_true(dict_sk_bomb_v2.size() < 256, "nested OP_DICT_STRKEYS bomb compresses cleanly into a tiny frame (%d B)" % dict_sk_bomb_v2.size())
+	assert_true(SaveBinaryCodec.decode(dict_sk_bomb_v2) == null, "decode rejects 1022-deep OP_DICT_STRKEYS(50000) bomb cleanly")
 
 
 func test_session_save_to_store_uses_ttdb_and_roundtrips_deterministically() -> void:

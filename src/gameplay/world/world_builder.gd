@@ -1152,6 +1152,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 	var redraws: int = 0
 	var loose_count: int = 0
 	var created_pids: Array = []
+	var master_index: Dictionary = _WbCache.build_master_index(_db, active_sects)
 	for sect in active_sects:
 		var sid: String = str(sect.id)
 		var skey: String = str(sect.get("key", sid))
@@ -1272,7 +1273,6 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 				opts["sect_id"] = csid
 				opts["sect_rank"] = rank
 				opts["location_id"] = str(chosen_sect.hq_place_id)
-				opts["skip_power"] = true
 				if rng.randf() < float(_gd.world_gen().sects.member_archetype_share):
 					opts["archetype"] = str(chosen_sect.specialty)
 				var pid: String = _builds.create_person(rng, opts)
@@ -1284,8 +1284,9 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 				random_by_sect[csid] = int(random_by_sect[csid]) + 1
 				if Dictionary(own_ground_set[csid]).has(bp_id_final):
 					local_by_sect[csid] = int(local_by_sect[csid]) + 1
-				_join(rec, chosen_sect, r, k_realm, false)
-				_builds.refresh_power(pid)
+				_WbCache.join_member(
+					self, rec, chosen_sect, r, k_realm, master_index, str(birthplace.get("kind", "")), true, false
+				)
 			else:
 				loose_count += 1
 				var bp_reg: String = str(birthplace.get("region_id", ""))
@@ -1414,76 +1415,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 
 
 func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int, do_refresh_power: bool = true) -> void:
-	var lo: int = mini(maxi(current_year - int(floor(float(rec.age))) + 16, int(sect.founded_year)), current_year)
-	rec["joined_year"] = lo + RngUtils.stable_hash("%s:join:%d:%d" % [_seed, realm, k]) % (current_year - lo + 1)
-	if float(RngUtils.stable_hash("%s:master:%s" % [_seed, rec.id]) % 10000) / 10000.0 >= float(_cfg.master_share):
-		return
-	var masters: Array = []
-	for mid in sect.members:
-		var m: Dictionary = _db.get_record("people", str(mid))
-		if (
-			not m.is_empty()
-			and str(m.id) != str(rec.id)
-			and int(m.realm_index) > realm
-			and int(m.get("joined_year", m.get("born_year", 0))) <= int(rec.joined_year)
-		):
-			masters.append(m)
-	if masters.is_empty():
-		return
-	var pick: Dictionary = masters[RngUtils.stable_hash("%s:master_pick:%s" % [_seed, rec.id]) % masters.size()]
-	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
-	Ties.set_master(_gd, _db, str(rec.id), str(pick.id), current_year * spy)
-	if rec.has("npc_traits") and not rec.has("cast_key") and _gd.registry.has_file(NpcTraits.FILE):
-		var bp_id: String = str(rec.get("birthplace", ""))
-		var bp_kind: String = str(_db.get_record("places", bp_id).get("kind", "")) if bp_id != "" else ""
-		rec["npc_traits"] = NpcTraits.roll(
-			_gd,
-			_builds.trait_key(str(rec.id)),
-			str(rec.get("archetype", "")),
-			true,
-			pick.get("npc_traits", {}).get("personality", []),
-			rec.get("thien_phu", {}),
-			{
-				"realm_index": int(rec.get("realm_index", 0)),
-				"linh_can": rec.get("linh_can", {}),
-				"birthplace_kind": bp_kind,
-				"parents": [],
-				"now": current_year * spy
-			}
-		)
-		var nb_cfg: Dictionary = _gd.world_gen().get("npc_builds", {})
-		var call_sk: String = str(
-			nb_cfg.get("calling_skills", BuildGenerator.default_calling_skills()).get(
-				str(rec.npc_traits.get("calling", "")), ""
-			)
-		)
-		if call_sk != "":
-			var sks: Dictionary = rec.get("skills", {}) if rec.get("skills") is Dictionary else {}
-			var cur_v: Variant = sks.get(call_sk, null)
-			var cur_lv: int = (
-				int((cur_v as Dictionary).get("level", 0))
-				if cur_v is Dictionary
-				else (int(cur_v) if (cur_v is int or cur_v is float) else 0)
-			)
-			if cur_lv < 1:
-				var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
-				var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
-				sks[call_sk] = {
-					"level":
-					clampi(
-						(
-							int(nb_cfg.get("skill_level_base", 1))
-							+ int(rec.get("realm_index", 0)) * int(nb_cfg.get("skill_level_per_realm", 2))
-						),
-						lv_min,
-						lv_max
-					),
-					"xp": 0.0
-				}
-				rec["skills"] = sks
-		_builds.ensure_npc_talisman_pouch(str(rec.id), _seed)
-		if do_refresh_power:
-			_builds.refresh_power(str(rec.id))
+	_WbCache.join_member(self, rec, sect, realm, k, {}, _WbCache.BP_KIND_UNSET, false, do_refresh_power)
 
 
 func _wild_home_in_region(

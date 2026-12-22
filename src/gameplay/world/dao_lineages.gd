@@ -115,14 +115,107 @@ const _TREE_BRANCH_CAP: int = 12
 ## Per-WorldDB lazy reverse index `db_id -> {lineage_id: {pid: true}}` so S2 dirtying on
 ## lineage eviction / renown tier shifts runs in O(holders) instead of scanning all 5,000 people.
 static var _holders_by_db: Dictionary = {}
+## Per-WorldDB reverse index `db_id -> {obj_ref, lins_ref, lins_size, by_heir, by_founder}`
+## so `on_person_death` exits in O(1) when the deceased is neither heir nor founder.
+static var _role_idx_by_db: Dictionary = {}
+static var _evictor_reg: bool = false
 
 
-## Evicts cached lineage holder indices for [param db_id] (or all DBs when `db_id < 0`).
+static func _ensure_evictor() -> void:
+	if not _evictor_reg:
+		_evictor_reg = true
+		WorldDB.register_cache_evictor(&"DaoLineages", Callable(DaoLineages, "evict_db_cache"))
+
+
+## Evicts cached lineage holder and role indices for [param db_id] (or all DBs when `db_id < 0`).
 static func evict_db_cache(db_id: int) -> void:
 	if db_id < 0:
 		_holders_by_db.clear()
+		_role_idx_by_db.clear()
 	else:
 		_holders_by_db.erase(db_id)
+		_role_idx_by_db.erase(db_id)
+
+
+## Invalidates the per-DB `by_heir`/`by_founder` reverse index (e.g. after native C++ clan creation).
+static func invalidate_role_index(db_id: int) -> void:
+	if db_id < 0:
+		_role_idx_by_db.clear()
+	else:
+		_role_idx_by_db.erase(db_id)
+
+
+static func _role_map_add(rmap: Dictionary, pid: String, lid: String) -> void:
+	if pid == "" or lid == "":
+		return
+	var b_v: Variant = rmap.get(pid, null)
+	if b_v is Dictionary:
+		(b_v as Dictionary)[lid] = true
+	else:
+		rmap[pid] = {lid: true}
+
+
+static func _role_map_remove(rmap: Dictionary, pid: String, lid: String) -> void:
+	if pid == "" or lid == "":
+		return
+	var b_v: Variant = rmap.get(pid, null)
+	if b_v is Dictionary:
+		var bd: Dictionary = b_v as Dictionary
+		bd.erase(lid)
+		if bd.is_empty():
+			rmap.erase(pid)
+
+
+static func _ensure_role_index(db: WorldDB, lineages: Dictionary) -> Dictionary:
+	var db_id: int = db.get_instance_id()
+	var ev: Variant = _role_idx_by_db.get(db_id, null)
+	if ev is Dictionary:
+		var ent: Dictionary = ev as Dictionary
+		var wr: Variant = ent.get("obj_ref", null)
+		if (
+			wr is WeakRef and is_same((wr as WeakRef).get_ref(), db)
+			and is_same(ent.get("lins_ref"), lineages)
+			and int(ent.get("lins_size", -1)) == lineages.size()
+		):
+			return ent
+	_ensure_evictor()
+	if _role_idx_by_db.size() >= 16:
+		var dead_k: Array = []
+		for k in _role_idx_by_db:
+			var dv: Variant = _role_idx_by_db[k]
+			if not (dv is Dictionary) or not ((dv as Dictionary).get("obj_ref") is WeakRef) or ((dv as Dictionary)["obj_ref"] as WeakRef).get_ref() == null:
+				dead_k.append(k)
+		for k in dead_k: _role_idx_by_db.erase(k)
+		if _role_idx_by_db.size() >= 16: _role_idx_by_db.clear()
+	var by_heir: Dictionary = {}
+	var by_founder: Dictionary = {}
+	for raw_lid in lineages:
+		var lv: Variant = lineages[raw_lid]
+		if not (lv is Dictionary):
+			continue
+		var ld: Dictionary = lv as Dictionary
+		var lid_s: String = str(raw_lid)
+		_role_map_add(by_heir, str(ld.get("heir_id", "")).strip_edges(), lid_s)
+		_role_map_add(by_founder, str(ld.get("founder_id", "")).strip_edges(), lid_s)
+	var built := {
+		"obj_ref": weakref(db),
+		"lins_ref": lineages,
+		"lins_size": lineages.size(),
+		"by_heir": by_heir,
+		"by_founder": by_founder,
+	}
+	_role_idx_by_db[db_id] = built
+	return built
+
+
+static func _role_idx_drop_lineage(db: WorldDB, lid: String, ld: Dictionary, new_size: int) -> void:
+	var ev: Variant = _role_idx_by_db.get(db.get_instance_id(), null)
+	if not (ev is Dictionary):
+		return
+	var ent: Dictionary = ev as Dictionary
+	_role_map_remove(ent["by_heir"] as Dictionary, str(ld.get("heir_id", "")).strip_edges(), lid)
+	_role_map_remove(ent["by_founder"] as Dictionary, str(ld.get("founder_id", "")).strip_edges(), lid)
+	ent["lins_size"] = new_size
 
 
 ## Returns the per-WorldDB reverse lineage holder index (`lineage_id -> {pid: true}`) for C++ batch fast-paths.
@@ -137,6 +230,7 @@ static func _ensure_holders_index(db: WorldDB) -> Dictionary:
 		return idx_v as Dictionary
 	if _holders_by_db.size() >= 16:
 		_holders_by_db.clear()
+	_ensure_evictor()
 	var idx: Dictionary = {}
 	var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
 	for raw_p in living_src:
@@ -222,6 +316,8 @@ static func enforce_cap(db: WorldDB, max_cap: int = MAX_LINEAGES) -> int:
 			var dv: Variant = lineages.get(drop_id, null)
 			var mems: Array = Array((dv as Dictionary).get("member_ids", [])) if dv is Dictionary else []
 			lineages.erase(drop_id)
+			if dv is Dictionary:
+				_role_idx_drop_lineage(db, drop_id, dv as Dictionary, lineages.size())
 			_mark_all_lineage_holders_s2_dirty(db, drop_id, mems)
 			var idx_ev_v: Variant = _holders_by_db.get(db.get_instance_id(), null)
 			if idx_ev_v is Dictionary:
@@ -357,6 +453,12 @@ static func register_lineage(
 		"heir_id": "",
 	}
 	lineages[lin_id] = entry
+	var ridx_reg_v: Variant = _role_idx_by_db.get(db.get_instance_id(), null)
+	if ridx_reg_v is Dictionary:
+		var ridx_reg: Dictionary = ridx_reg_v as Dictionary
+		if is_same(ridx_reg.get("lins_ref"), lineages):
+			_role_map_add(ridx_reg["by_founder"] as Dictionary, founder_id.strip_edges(), lin_id)
+			ridx_reg["lins_size"] = lineages.size()
 	_bind_person_lineage(founder, lin_id, clean_kind, db, founder_id)
 	db.set_person_flag_raw(founder_id, "has_ledger_or_biography_milestone", true)
 	db.mark_s2_only_dirty(founder_id)
@@ -450,6 +552,11 @@ static func enroll_member(db: WorldDB, lineage_id: String, pid: String) -> bool:
 			heir_alive = hp_v is Dictionary and bool((hp_v as Dictionary).get("alive", false))
 		if heir_id == "" or not heir_alive:
 			lin["heir_id"] = pid
+			var ridx_en_v: Variant = _role_idx_by_db.get(db.get_instance_id(), null)
+			if ridx_en_v is Dictionary and is_same((ridx_en_v as Dictionary).get("lins_ref"), lineages):
+				var bh_en: Dictionary = (ridx_en_v as Dictionary)["by_heir"] as Dictionary
+				_role_map_remove(bh_en, heir_id.strip_edges(), lineage_id)
+				_role_map_add(bh_en, pid.strip_edges(), lineage_id)
 
 	_bind_person_lineage(p, lineage_id, kind, db, pid)
 	db.mark_s2_only_dirty(pid)
@@ -473,27 +580,42 @@ static func on_person_death(
 	if lineages_ro.is_empty():
 		return changed_ids
 
+	var ridx: Dictionary = _ensure_role_index(db, lineages_ro)
+	var by_heir_ro: Dictionary = ridx["by_heir"] as Dictionary
+	var by_founder_ro: Dictionary = ridx["by_founder"] as Dictionary
+	var h_bkt_v: Variant = by_heir_ro.get(dead_id, null)
+	var f_bkt_v: Variant = by_founder_ro.get(dead_id, null)
+	if h_bkt_v == null and f_bkt_v == null:
+		return changed_ids
+
 	var people_tbl: Dictionary = db.table_view("people")
 	var affected_lids: Array[String] = []
-	for raw_lid in lineages_ro:
-		var lv: Variant = lineages_ro[raw_lid]
-		if not (lv is Dictionary):
-			continue
-		var ld: Dictionary = lv as Dictionary
-		var cur_heir: String = str(ld.get("heir_id", "")).strip_edges()
-		var cur_founder: String = str(ld.get("founder_id", "")).strip_edges()
-		var needs_succ: bool = false
-		if cur_heir == dead_id:
-			needs_succ = true
-		elif cur_founder == dead_id:
+	var seen_lids: Dictionary = {}
+	if h_bkt_v is Dictionary:
+		for raw_hlid in h_bkt_v as Dictionary:
+			var hlid: String = str(raw_hlid)
+			var lv_h: Variant = lineages_ro.get(hlid, null)
+			if lv_h is Dictionary and str((lv_h as Dictionary).get("heir_id", "")).strip_edges() == dead_id:
+				seen_lids[hlid] = true
+				affected_lids.append(hlid)
+	if f_bkt_v is Dictionary:
+		for raw_flid in f_bkt_v as Dictionary:
+			var flid: String = str(raw_flid)
+			if seen_lids.has(flid):
+				continue
+			var lv_f: Variant = lineages_ro.get(flid, null)
+			if not (lv_f is Dictionary):
+				continue
+			var ld_f: Dictionary = lv_f as Dictionary
+			if str(ld_f.get("founder_id", "")).strip_edges() != dead_id:
+				continue
+			var cur_heir_f: String = str(ld_f.get("heir_id", "")).strip_edges()
 			var heir_alive: bool = false
-			if cur_heir != "" and cur_heir != dead_id:
-				var hp_v: Variant = people_tbl.get(cur_heir, null)
+			if cur_heir_f != "" and cur_heir_f != dead_id:
+				var hp_v: Variant = people_tbl.get(cur_heir_f, null)
 				heir_alive = hp_v is Dictionary and bool((hp_v as Dictionary).get("alive", false))
 			if not heir_alive:
-				needs_succ = true
-		if needs_succ:
-			affected_lids.append(str(raw_lid))
+				affected_lids.append(flid)
 	if affected_lids.is_empty():
 		return changed_ids
 	affected_lids.sort()
@@ -502,7 +624,7 @@ static func on_person_death(
 	var lineages: Dictionary = rec["dao_lineages"] as Dictionary
 	var has_dirty_age: bool = db.has_dirty_ages()
 	var s2_ages: PackedFloat64Array = db.s2_age_view() if has_dirty_age else PackedFloat64Array()
-	var s2_dirty: PackedByteArray = (db.get("_s2_age_dirty") as PackedByteArray) if has_dirty_age else PackedByteArray()
+	var s2_dirty: PackedByteArray = db.s2_age_dirty_view() if has_dirty_age else PackedByteArray()
 	var pslot: Dictionary = db.person_slots_view() if has_dirty_age else {}
 	var any_changed: bool = false
 
@@ -558,8 +680,12 @@ static func on_person_death(
 				best_realm = cr
 				best_age = ca
 
-		if str(lin.get("heir_id", "")) != best_id:
+		var prev_heir_l: String = str(lin.get("heir_id", ""))
+		if prev_heir_l != best_id:
 			lin["heir_id"] = best_id
+			if is_same(ridx.get("lins_ref"), lineages):
+				_role_map_remove(by_heir_ro, prev_heir_l.strip_edges(), lid)
+				_role_map_add(by_heir_ro, best_id, lid)
 			if best_id != "" and not members.has(best_id):
 				if members.size() >= MAX_MEMBER_IDS:
 					var f_id: String = str(lin.get("founder_id", ""))
@@ -1226,6 +1352,7 @@ static func _evict_one_lineage(db: WorldDB, lineages: Dictionary) -> bool:
 		return true
 	var evicted_members: Array = Array((evicted_v as Dictionary).get("member_ids", []))
 	lineages.erase(best_id)
+	_role_idx_drop_lineage(db, best_id, evicted_v as Dictionary, lineages.size())
 	_mark_all_lineage_holders_s2_dirty(db, best_id, evicted_members)
 	var idx_ev_v: Variant = _holders_by_db.get(db.get_instance_id(), null)
 	if idx_ev_v is Dictionary:

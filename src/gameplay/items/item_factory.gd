@@ -133,24 +133,23 @@ func _caches() -> Dictionary:
 		var hit: Variant = _gd_cache.get(gid)
 		if (
 			hit is Dictionary
-			and is_instance_id_valid(gid)
-			and is_same(instance_from_id(gid), _gd)
+			and (hit as Dictionary).get("_wr") is WeakRef
+			and is_same(((hit as Dictionary)["_wr"] as WeakRef).get_ref(), _gd)
 			and _sources_match(hit as Dictionary, reg, cl, ce, art, cp)
 		):
 			_cache_mutex.unlock()
 			return hit as Dictionary
 		_cache_mutex.unlock()
 		var built: Dictionary = _build_caches(reg, cl, ce, art, cp)
+		built["_wr"] = weakref(_gd)
 		_cache_mutex.lock()
-		if _gd_cache.size() >= _MAX_CACHE:
-			var dead_ids: Array = []
-			for cid in _gd_cache:
-				if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
-					dead_ids.append(cid)
-			for cid in dead_ids:
-				_gd_cache.erase(cid)
-			if _gd_cache.size() >= _MAX_CACHE:
-				_gd_cache.clear()
+		var dead_ids: Array = []
+		for cid in _gd_cache:
+			var hv: Variant = _gd_cache[cid]
+			if not (hv is Dictionary) or not ((hv as Dictionary).get("_wr") is WeakRef) or ((hv as Dictionary)["_wr"] as WeakRef).get_ref() == null:
+				dead_ids.append(cid)
+		for cid in dead_ids: _gd_cache.erase(cid)
+		if _gd_cache.size() >= _MAX_CACHE: _gd_cache.clear()
 		_gd_cache[gid] = built
 		_cache_mutex.unlock()
 		return built

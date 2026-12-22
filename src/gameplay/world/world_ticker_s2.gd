@@ -435,6 +435,33 @@ func _s2_apply_new_bt_fate(sl: int, f_realm: int, f_ok: bool, f_auth: bool, slot
 	)
 
 
+func _s2_stage_up_prep(p: Dictionary, rl_s: int, old_stage: int, sync_slot: int) -> void:
+	var st_stride: int = stage_stride
+	var old_cl: int = clampi(old_stage, 0, st_stride - 1)
+	if not p.has("level_peak"):
+		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + old_cl]))
+	var next_st: int = old_stage + 1
+	var next_cl: int = clampi(next_st, 0, st_stride - 1)
+	p["stage"] = next_st
+	p["level"] = stage_first_lv[rl_s * st_stride + next_cl]
+	if sync_slot >= 0:
+		_db.sync_age_slot(sync_slot)
+
+
+func _s2_stage_up_lens(p: Dictionary) -> Vector3i:
+	var cap_v: Variant = p.get("capabilities")
+	var cap_len: int = (cap_v as Array).size() if cap_v is Array else 0
+	var lc_v: Variant = p.get("linh_can")
+	var road_len: int = (
+		((lc_v as Dictionary).get("road") as Dictionary).size()
+		if (lc_v is Dictionary and (lc_v as Dictionary).get("road") is Dictionary)
+		else 0
+	)
+	var ways_v: Variant = p.get("ways_unlocked")
+	var ways_len: int = (ways_v as Array).size() if ways_v is Array else 0
+	return Vector3i(cap_len, road_len, ways_len)
+
+
 ## Applies a within-realm stage-up (`old_stage -> old_stage + 1`) to person record [param p],
 ## shared identically by both Native S2 and Forced-GDScript S2 to preserve bit-identical parity.
 ## Non-beast NPCs route through [method BuildGenerator.on_stage_up] so incremental Đạo Đồ points
@@ -450,34 +477,13 @@ func apply_stage_up_record(
 	update_power: bool,
 	sync_slot: int = -1
 ) -> bool:
-	var st_stride: int = stage_stride
-	var old_cl: int = clampi(old_stage, 0, st_stride - 1)
-	if not p.has("level_peak"):
-		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + old_cl]))
-	var next_st: int = old_stage + 1
-	var next_cl: int = clampi(next_st, 0, st_stride - 1)
-	var new_level: int = stage_first_lv[rl_s * st_stride + next_cl]
-	p["stage"] = next_st
-	p["level"] = new_level
-	if sync_slot >= 0:
-		_db.sync_age_slot(sync_slot)
+	_s2_stage_up_prep(p, rl_s, old_stage, sync_slot)
 	if bool(p.get("is_beast", false)):
 		_builds.refresh_power(pid_s)
 		return false
-	var old_cap_v: Variant = p.get("capabilities")
-	var old_cap_len: int = (old_cap_v as Array).size() if old_cap_v is Array else 0
-	var old_lc_v: Variant = p.get("linh_can")
-	var old_road_len: int = ((old_lc_v as Dictionary).get("road") as Dictionary).size() if (old_lc_v is Dictionary and (old_lc_v as Dictionary).get("road") is Dictionary) else 0
-	var old_ways_v: Variant = p.get("ways_unlocked")
-	var old_ways_len: int = (old_ways_v as Array).size() if old_ways_v is Array else 0
-	_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
-	var new_cap_v: Variant = p.get("capabilities")
-	var new_cap_len: int = (new_cap_v as Array).size() if new_cap_v is Array else 0
-	var new_lc_v: Variant = p.get("linh_can")
-	var new_road_len: int = ((new_lc_v as Dictionary).get("road") as Dictionary).size() if (new_lc_v is Dictionary and (new_lc_v as Dictionary).get("road") is Dictionary) else 0
-	var new_ways_v: Variant = p.get("ways_unlocked")
-	var new_ways_len: int = (new_ways_v as Array).size() if new_ways_v is Array else 0
-	return new_cap_len == old_cap_len and new_road_len == old_road_len and new_ways_len == old_ways_len
+	var old_lens: Vector3i = _s2_stage_up_lens(p)
+	_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, 0.0, p)
+	return _s2_stage_up_lens(p) == old_lens
 
 
 func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season: int, update_power: bool) -> void:
@@ -491,6 +497,68 @@ func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season:
 		_db.mark_ag_dirty_slot(sl)
 	else:
 		_db.mark_s2_dirty_slot(sl)
+
+
+func _s2_flush_stage_up_batch(
+	b_recs: Array,
+	b_slots: PackedInt32Array,
+	b_old_lens: Array,
+	seed_str: String,
+	abs_season: int,
+	update_power: bool
+) -> void:
+	var count: int = b_recs.size()
+	if count == 0:
+		return
+	if count == 1:
+		var p0: Dictionary = b_recs[0] as Dictionary
+		_builds.on_stage_up(str(p0["id"]), seed_str, abs_season, update_power, 0.0, p0)
+	else:
+		_builds.on_stage_up_batch(b_recs, seed_str, abs_season, update_power, 0.0)
+	for i in count:
+		if _s2_stage_up_lens(b_recs[i] as Dictionary) == (b_old_lens[i] as Vector3i):
+			_db.mark_ag_dirty_slot(b_slots[i])
+		else:
+			_db.mark_s2_dirty_slot(b_slots[i])
+	b_recs.clear()
+	b_slots.resize(0)
+	b_old_lens.clear()
+
+
+func _s2_apply_stage_ups_batch(
+	stage_slots: PackedInt32Array,
+	slot_recs: Array,
+	seed_str: String,
+	abs_season: int,
+	update_power: bool
+) -> void:
+	if (
+		stage_slots.size() < 2
+		or BuildGenerator.force_gdscript_allocator
+		or NativeDaoDoAllocator.force_gdscript
+	):
+		for sl in stage_slots:
+			_s2_apply_stage_up(sl, slot_recs, seed_str, abs_season, update_power)
+		return
+	var b_recs: Array = []
+	var b_slots := PackedInt32Array()
+	var b_old_lens: Array = []
+	for sl in stage_slots:
+		var p: Dictionary = slot_recs[sl]
+		var pid_s: String = str(p["id"])
+		var rl_s: int = int(p["realm_index"])
+		var old_stage: int = int(p.get("stage", 0))
+		if bool(p.get("is_beast", false)):
+			_s2_flush_stage_up_batch(b_recs, b_slots, b_old_lens, seed_str, abs_season, update_power)
+			_s2_stage_up_prep(p, rl_s, old_stage, sl)
+			_builds.refresh_power(pid_s)
+			_db.mark_s2_dirty_slot(sl)
+			continue
+		_s2_stage_up_prep(p, rl_s, old_stage, sl)
+		b_recs.append(p)
+		b_slots.append(sl)
+		b_old_lens.append(_s2_stage_up_lens(p))
+	_s2_flush_stage_up_batch(b_recs, b_slots, b_old_lens, seed_str, abs_season, update_power)
 
 
 func _s2_apply_breakthrough(
@@ -602,13 +670,18 @@ func _s2_process_sparse_events(
 			_s2_apply_new_bt_fate(
 				seg_new_bt[fi], seg_new_bt_r[fi], seg_new_bt_ok[fi] != 0, seg_new_bt_auth[fi] != 0, slot_recs
 			)
-		for sl in seg_stage:
-			_s2_apply_stage_up(sl, slot_recs, seed_str, abs_season, update_power)
+		if seg_stage.size() >= 2:
+			_s2_apply_stage_ups_batch(seg_stage, slot_recs, seed_str, abs_season, update_power)
+		else:
+			for sl in seg_stage:
+				_s2_apply_stage_up(sl, slot_recs, seed_str, abs_season, update_power)
 		for sl in seg_bt:
 			_s2_apply_breakthrough(sl, slot_recs, year, season, seed_str, abs_season, update_power, texts, news)
 		return
+	var batch_stages: bool = seg_stage.size() >= 2
 	if res.has("sparse_ops"):
 		var sparse_ops: PackedInt32Array = res.sparse_ops
+		var pending_stage := PackedInt32Array()
 		for op in sparse_ops:
 			var op_kind: int = op & 7
 			var op_idx: int = op >> 3
@@ -616,6 +689,9 @@ func _s2_process_sparse_events(
 				0:
 					_s2_apply_fade(seg_fade[op_idx], slot_recs, abs_season)
 				1:
+					if not pending_stage.is_empty():
+						_s2_apply_stage_ups_batch(pending_stage, slot_recs, seed_str, abs_season, update_power)
+						pending_stage.resize(0)
 					_s2_apply_death(seg_death[op_idx], slot_recs, year, season, money, news, inh_box)
 				2:
 					_s2_apply_waning(
@@ -637,11 +713,19 @@ func _s2_process_sparse_events(
 						slot_recs
 					)
 				5:
-					_s2_apply_stage_up(seg_stage[op_idx], slot_recs, seed_str, abs_season, update_power)
+					if batch_stages:
+						pending_stage.append(seg_stage[op_idx])
+					else:
+						_s2_apply_stage_up(seg_stage[op_idx], slot_recs, seed_str, abs_season, update_power)
 				6:
+					if not pending_stage.is_empty():
+						_s2_apply_stage_ups_batch(pending_stage, slot_recs, seed_str, abs_season, update_power)
+						pending_stage.resize(0)
 					_s2_apply_breakthrough(
 						seg_bt[op_idx], slot_recs, year, season, seed_str, abs_season, update_power, texts, news
 					)
+		if not pending_stage.is_empty():
+			_s2_apply_stage_ups_batch(pending_stage, slot_recs, seed_str, abs_season, update_power)
 		return
 	var raw_lists: Array = [seg_fade, seg_death, seg_waning, seg_orphan, seg_new_bt, seg_stage, seg_bt]
 	var active_kinds := PackedInt32Array()
@@ -654,6 +738,7 @@ func _s2_process_sparse_events(
 	var n_active: int = active_kinds.size()
 	var curs := PackedInt32Array()
 	curs.resize(n_active)
+	var pending_merge_stage := PackedInt32Array()
 	while true:
 		var best_pos: int = 0x7FFFFFFF
 		var best_ai: int = -1
@@ -671,6 +756,9 @@ func _s2_process_sparse_events(
 			0:
 				_s2_apply_fade(seg_fade[idx], slot_recs, abs_season)
 			1:
+				if not pending_merge_stage.is_empty():
+					_s2_apply_stage_ups_batch(pending_merge_stage, slot_recs, seed_str, abs_season, update_power)
+					pending_merge_stage.resize(0)
 				_s2_apply_death(seg_death[idx], slot_recs, year, season, money, news, inh_box)
 			2:
 				_s2_apply_waning(
@@ -683,11 +771,19 @@ func _s2_process_sparse_events(
 					seg_new_bt[idx], seg_new_bt_r[idx], seg_new_bt_ok[idx] != 0, seg_new_bt_auth[idx] != 0, slot_recs
 				)
 			5:
-				_s2_apply_stage_up(seg_stage[idx], slot_recs, seed_str, abs_season, update_power)
+				if batch_stages:
+					pending_merge_stage.append(seg_stage[idx])
+				else:
+					_s2_apply_stage_up(seg_stage[idx], slot_recs, seed_str, abs_season, update_power)
 			6:
+				if not pending_merge_stage.is_empty():
+					_s2_apply_stage_ups_batch(pending_merge_stage, slot_recs, seed_str, abs_season, update_power)
+					pending_merge_stage.resize(0)
 				_s2_apply_breakthrough(
 					seg_bt[idx], slot_recs, year, season, seed_str, abs_season, update_power, texts, news
 				)
+	if not pending_merge_stage.is_empty():
+		_s2_apply_stage_ups_batch(pending_merge_stage, slot_recs, seed_str, abs_season, update_power)
 
 
 ## S2 simulation helper `run_s2_people_native` for [WorldTicker].
@@ -931,11 +1027,10 @@ func run_s2_people_native(
 				s2_params.erase("econ_mults")
 				s2_params.erase("econ_recs")
 			res = _WorldSimBackend.step_s2_people_cached(s2_params)
-			for tk in ["rng", "slot_recs", "econ_recs", "person_slot"]:
-				s2_params.erase(tk)
+			s2_params.clear()
 		else:
 			res = _db.run_s2_step_inplace(s2_params)
-			s2_params.erase("rng")
+			s2_params.clear()
 		if res.is_empty() or not res.has("resume_idx") or not res.has("age") or not res.has("soa_slot"):
 			if seg_count == 0:
 				return {"ok": false}

@@ -30,12 +30,14 @@ var _mods: Dictionary = {}
 var _scoped: Array = []
 var _held_effects: Array = []
 var _gd: GameData = null
+var _meta: Dictionary = {}
 var _units_cache: Dictionary = {}
 ## Numeric-only fast mode for CombatPower.compute_total (no Breakdown/source strings; exact integer grid sums).
 var _numeric: bool = false
 ## Combat fast mode (build_combat / build_combat_pre_item): tracks both all-source and non-item integer sums
 var _combat_mode: bool = false
 var _split_item_sums: bool = false
+var _no_item_shared: bool = false
 var _building: bool = false
 var _num_sums: Dictionary = {}
 var _num_sums_no_item: Dictionary = {}
@@ -52,6 +54,7 @@ var _scoped_sums: Dictionary = {}
 var _scoped_meta: Dictionary = {}
 var _scoped_built: bool = false
 var _scoped_shared: bool = false
+var _has_scoped_convert: bool = false
 var _cached_control: Variant = null
 var _cached_control_arts: Array = []
 var _cached_control_eq: Array = []
@@ -62,6 +65,7 @@ static var _gd_units_cache: Dictionary = {}  # gid -> {reg, src, units, non_figh
 static var _last_gd_id: int = 0
 static var _last_meta: Dictionary = {}
 static var _last_frozen: bool = false
+static var _empty_meta: Dictionary = {}
 const _MAX_UNITS_CACHE: int = 64
 const _MODE_FULL := 0
 const _MODE_NUMERIC := 1
@@ -70,94 +74,60 @@ const _MODE_COMBAT_PRE_ITEM := 2
 
 static func _gd_meta_for(gd: GameData) -> Dictionary:
 	if gd == null:
-		return {
-			"units": {},
-			"non_fight_labels": {},
-			"t_min": 1.0,
-			"t_max": 150.0,
-			"pair_pct": 0.0,
-			"cycle": PackedStringArray(),
-			"hall_lut": {},
-			"combat_effects": {},
-			"curve_ceil_keys": {}
-		}
+		_units_mutex.lock()
+		if _empty_meta.is_empty():
+			var empty_d := {
+				"frozen": true, "units": {}, "non_fight_labels": {}, "labels": {}, "t_min": 1.0, "t_max": 150.0,
+				"pair_pct": 0.0, "cycle": PackedStringArray(), "hall_lut": {}, "pb_kinds": {},
+				"combat_effects": {}, "curve_ceil_keys": {}, "el_effects": {}, "variant_parents": {},
+				"bonus_curves": {}, "bonus_ceilings": {}, "items_sets": {}, "has_traits": false,
+				"has_creatures": false, "has_talismans": false, "has_attrs": false, "bcs": null,
+				"hd": {}, "phu_bao_pen": -30.0, "tree_bt_k": 0.0, "sheet_from_fx": {}, "set_pieces": {},
+			}
+			for ek in empty_d:
+				if empty_d[ek] is Dictionary:
+					(empty_d[ek] as Dictionary).make_read_only()
+			empty_d.make_read_only()
+			_empty_meta = empty_d
+		var em_out: Dictionary = _empty_meta
+		_units_mutex.unlock()
+		return em_out
 	var gid: int = gd.get_instance_id()
 	var is_frz: bool = gd.is_frozen()
 	_units_mutex.lock()
-	if (
-		gid == _last_gd_id
-		and is_instance_id_valid(gid)
-		and is_same(instance_from_id(gid), gd)
-		and not _last_meta.is_empty()
-	):
-		if _last_frozen and is_frz:
-			var fast_frz: Dictionary = _last_meta
-			_units_mutex.unlock()
-			return fast_frz
-		var reg_fast: DataRegistry = gd.registry
-		var src_f: Variant = (
-			gd.file("character_stat_labels")
-			if (reg_fast != null and reg_fast.has_file("character_stat_labels"))
-			else null
-		)
-		var attr_f: Variant = (
-			gd.attributes() if (reg_fast != null and reg_fast.has_file("character_attributes")) else null
-		)
-		var pb_f: Variant = (
-			gd.file(ProvinceBuildings.FILE)
-			if (reg_fast != null and reg_fast.has_file(ProvinceBuildings.FILE))
-			else null
-		)
-		var el_f: Variant = (
-			gd.elements_file() if (reg_fast != null and reg_fast.has_file("character_elements")) else null
-		)
-		var fx_f: Variant = (
-			gd.file("combat_effects") if (reg_fast != null and reg_fast.has_file("combat_effects")) else null
-		)
-		if (
-			is_same(_last_meta.reg, reg_fast)
-			and is_same(_last_meta.src, src_f)
-			and is_same(_last_meta.get("attr_src", null), attr_f)
-			and is_same(_last_meta.get("pb_src", null), pb_f)
-			and is_same(_last_meta.get("el_src", null), el_f)
-			and is_same(_last_meta.get("fx_src", null), fx_f)
-		):
-			_last_frozen = is_frz
-			var fast_m: Dictionary = _last_meta
-			_units_mutex.unlock()
-			return fast_m
+	if gid == _last_gd_id and _last_frozen and is_frz and not _last_meta.is_empty() and is_same((_last_meta["_wr"] as WeakRef).get_ref(), gd):
+		var fast_frz: Dictionary = _last_meta; _units_mutex.unlock(); return fast_frz
+	if is_frz:
+		var f_entry: Variant = _gd_units_cache.get(gid, null)
+		if f_entry is Dictionary and bool((f_entry as Dictionary).get("frozen", false)) and is_same(((f_entry as Dictionary)["_wr"] as WeakRef).get_ref(), gd):
+			var fed: Dictionary = f_entry as Dictionary
+			_last_gd_id = gid; _last_meta = fed; _last_frozen = true; _units_mutex.unlock(); return fed
+	_units_mutex.unlock()
 	var reg: DataRegistry = gd.registry
-	var src_v: Variant = (
-		gd.file("character_stat_labels") if (reg != null and reg.has_file("character_stat_labels")) else null
-	)
-	var attr_v: Variant = gd.attributes() if (reg != null and reg.has_file("character_attributes")) else null
-	var pb_v: Variant = (
-		gd.file(ProvinceBuildings.FILE) if (reg != null and reg.has_file(ProvinceBuildings.FILE)) else null
-	)
-	var el_v: Variant = gd.elements_file() if (reg != null and reg.has_file("character_elements")) else null
-	var fx_v: Variant = gd.file("combat_effects") if (reg != null and reg.has_file("combat_effects")) else null
+	var hr: bool = reg != null
+	var src_v: Variant = gd.file("character_stat_labels") if (hr and reg.has_file("character_stat_labels")) else null
+	var attr_v: Variant = gd.attributes() if (hr and reg.has_file("character_attributes")) else null
+	var pb_v: Variant = gd.file(ProvinceBuildings.FILE) if (hr and reg.has_file(ProvinceBuildings.FILE)) else null
+	var el_v: Variant = gd.elements_file() if (hr and reg.has_file("character_elements")) else null
+	var fx_v: Variant = gd.file("combat_effects") if (hr and reg.has_file("combat_effects")) else null
+	var is_v: Variant = gd.file("items_sets") if (hr and reg.has_file("items_sets")) else null
+	var tal_v: Variant = gd.file(Talismans.CONFIG_FILE) if (hr and reg.has_file(Talismans.CONFIG_FILE)) else null
+	var dd_v: Variant = gd.dao_do_config() if (hr and reg.has_file("dao_do_tree")) else null
+	_units_mutex.lock()
 	var entry: Variant = _gd_units_cache.get(gid, null)
-	if entry is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+	if entry is Dictionary and is_same(((entry as Dictionary)["_wr"] as WeakRef).get_ref(), gd) and (not is_frz or bool((entry as Dictionary).get("frozen", false))):
 		var ed: Dictionary = entry as Dictionary
-		if (
-			is_same(ed.get("reg", null), reg)
-			and is_same(ed.get("src", null), src_v)
-			and is_same(ed.get("attr_src", null), attr_v)
-			and is_same(ed.get("pb_src", null), pb_v)
-			and is_same(ed.get("el_src", null), el_v)
-			and is_same(ed.get("fx_src", null), fx_v)
-		):
-			_last_gd_id = gid
-			_last_meta = ed
-			_last_frozen = is_frz
-			_units_mutex.unlock()
-			return ed
+		if is_same(ed.get("reg", null), reg) and is_same(ed.get("src", null), src_v) and is_same(ed.get("attr_src", null), attr_v) and is_same(ed.get("pb_src", null), pb_v) and is_same(ed.get("el_src", null), el_v) and is_same(ed.get("fx_src", null), fx_v) and is_same(ed.get("is_src", null), is_v) and is_same(ed.get("tal_src", null), tal_v) and is_same(ed.get("dd_src", null), dd_v):
+			_last_gd_id = gid; _last_meta = ed; _last_frozen = is_frz and bool(ed.get("frozen", false)); _units_mutex.unlock(); return ed
 	_units_mutex.unlock()
 	var src: Dictionary = src_v as Dictionary if src_v is Dictionary else {}
 	var attr_src: Dictionary = attr_v as Dictionary if attr_v is Dictionary else {}
 	var pb_src: Dictionary = pb_v as Dictionary if pb_v is Dictionary else {}
 	var el_src: Dictionary = el_v as Dictionary if el_v is Dictionary else {}
 	var fx_src: Dictionary = fx_v as Dictionary if fx_v is Dictionary else {}
+	var is_src: Dictionary = is_v as Dictionary if is_v is Dictionary else {}
+	var tal_src: Dictionary = tal_v as Dictionary if tal_v is Dictionary else {}
+	var dd_src: Dictionary = dd_v as Dictionary if dd_v is Dictionary else {}
 	var units_dict: Dictionary = {}
 	var non_fight_labels: Dictionary = {}
 	var labels_v: Variant = src.get("labels", null)
@@ -175,9 +145,10 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 			var ks: String = str(k)
 			units_dict[ks] = 1.0 / gd.stat_precision(ks)
 	var derived: Dictionary = attr_src.get("derived", {})
+	var lc_attr: Dictionary = attr_src.get("linh_can", {})
 	var t_min: float = float(derived.get("effective_talent_min", 1.0))
 	var t_max: float = float(derived.get("effective_talent_max", 150.0))
-	var pair_pct: float = float(Dictionary(attr_src.get("linh_can", {})).get("pair_bonus_pct", 0.0))
+	var pair_pct: float = float(lc_attr.get("pair_bonus_pct", 0.0))
 	var raw_cycle: Array = Array(el_src.get("cycle", []))
 	var cycle := PackedStringArray()
 	cycle.resize(raw_cycle.size())
@@ -207,40 +178,74 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 					s_stats.append(str(st))
 					s_vals.append(float((ss_v as Dictionary)[st]))
 			if not m_stats.is_empty() or not s_stats.is_empty():
-				hall_lut[str(hk)] = [m_stats, m_vals, s_stats, s_vals]
+				var h_row: Array = [m_stats, m_vals, s_stats, s_vals]
+				h_row.make_read_only()
+				hall_lut[str(hk)] = h_row
+	var curves_d: Dictionary = attr_src.get("bonus_curves", {}) if attr_src.get("bonus_curves", null) is Dictionary else {}
+	var ceils_d: Dictionary = attr_src.get("bonus_ceilings", {}) if attr_src.get("bonus_ceilings", null) is Dictionary else {}
 	var cc_keys: Dictionary = {}
-	var curves_v: Variant = attr_src.get("bonus_curves", null)
-	if curves_v is Dictionary:
-		for ck in curves_v as Dictionary:
-			if float((curves_v as Dictionary)[ck]) > 0.0:
-				cc_keys[str(ck)] = true
-	var ceils_v: Variant = attr_src.get("bonus_ceilings", null)
-	if ceils_v is Dictionary:
-		for ck in ceils_v as Dictionary:
-			if float((ceils_v as Dictionary)[ck]) >= 0.0:
-				cc_keys[str(ck)] = true
+	for ck in curves_d:
+		if float(curves_d[ck]) > 0.0:
+			cc_keys[str(ck)] = true
+	for ck in ceils_d:
+		if float(ceils_d[ck]) >= 0.0:
+			cc_keys[str(ck)] = true
+	var fx_effects: Dictionary = fx_src.get("effects", {}) if fx_src.get("effects") is Dictionary else {}
+	var sheet_from_fx: Dictionary = {}
+	for ef_k in fx_effects:
+		var ev: Variant = fx_effects[ef_k]
+		if not (ev is Dictionary) or (ev as Dictionary).get("not_run", false): continue
+		var sf_v: Variant = (ev as Dictionary).get("sheet_from", null)
+		if sf_v is Array and not (sf_v as Array).is_empty():
+			var tuples: Array = []
+			for f_raw in sf_v as Array:
+				var fd: Dictionary = f_raw as Dictionary
+				var t: Array = [fd.from if fd.from is String else str(fd.from), fd.key if fd.key is String else str(fd.key), float(fd.factor)]
+				t.make_read_only(); tuples.append(t)
+			tuples.make_read_only()
+			sheet_from_fx[ef_k as String if ef_k is String else str(ef_k)] = tuples
+	var set_pieces: Dictionary = {}
+	var sets_raw: Variant = is_src.get("sets", null)
+	if sets_raw is Array:
+		for s_raw in sets_raw as Array:
+			if s_raw is Dictionary and (s_raw as Dictionary).get("pieces") is Array:
+				for pc_raw in (s_raw as Dictionary)["pieces"] as Array:
+					set_pieces[pc_raw as String if pc_raw is String else str(pc_raw)] = true
+	for ro_d in [units_dict, non_fight_labels, hall_lut, cc_keys, sheet_from_fx, set_pieces]:
+		(ro_d as Dictionary).make_read_only()
+	var pb_cfg_d: Dictionary = tal_src.get("phu_bao", {}) if tal_src.get("phu_bao", null) is Dictionary else {}
 	var meta := {
-		"reg": reg,
-		"src": src_v,
-		"attr_src": attr_v,
-		"pb_src": pb_v,
-		"el_src": el_v,
-		"fx_src": fx_v,
-		"units": units_dict,
-		"non_fight_labels": non_fight_labels,
-		"t_min": t_min,
-		"t_max": t_max,
-		"pair_pct": pair_pct,
-		"cycle": cycle,
-		"hall_lut": hall_lut,
-		"combat_effects": fx_src.get("effects", {}),
-		"curve_ceil_keys": cc_keys,
+		"_wr": weakref(gd), "frozen": is_frz, "reg": reg, "src": src_v, "attr_src": attr_v, "pb_src": pb_v,
+		"el_src": el_v, "fx_src": fx_v, "is_src": is_v, "tal_src": tal_v, "dd_src": dd_v,
+		"units": units_dict, "non_fight_labels": non_fight_labels,
+		"labels": labels_v as Dictionary if labels_v is Dictionary else {},
+		"t_min": t_min, "t_max": t_max, "pair_pct": pair_pct, "cycle": cycle,
+		"hall_lut": hall_lut, "pb_kinds": kinds_v as Dictionary if kinds_v is Dictionary else {},
+		"combat_effects": fx_effects, "curve_ceil_keys": cc_keys,
+		"sheet_from_fx": sheet_from_fx, "set_pieces": set_pieces,
+		"el_effects": el_src.get("element_effects", {}),
+		"variant_parents": lc_attr.get("variant_parents", {}),
+		"bonus_curves": curves_d, "bonus_ceilings": ceils_d, "items_sets": is_src,
+		"has_traits": hr and reg.has_file(NpcTraits.FILE),
+		"has_creatures": hr and reg.has_file("creatures_linh_thu"),
+		"has_talismans": hr and reg.has_file(Talismans.CONFIG_FILE),
+		"has_attrs": hr and reg.has_file("character_attributes"),
+		"bcs": derived.get("blood_commands_spirit", null),
+		"hd": derived.get("heart_demon_strength", {}),
+		"phu_bao_pen": float(pb_cfg_d.get("exhaustion_cultivation_speed_pct", -30.0)),
+		"tree_bt_k": float(dd_src.get("tree_breakthrough_k", 0.0)),
 	}
+	meta.make_read_only()
 	_units_mutex.lock()
+	var prev_e: Variant = _gd_units_cache.get(gid, null)
+	if not is_frz and prev_e is Dictionary and bool((prev_e as Dictionary).get("frozen", false)) and is_same(((prev_e as Dictionary)["_wr"] as WeakRef).get_ref(), gd):
+		var ped: Dictionary = prev_e as Dictionary
+		_last_gd_id = gid; _last_meta = ped; _last_frozen = true; _units_mutex.unlock(); return ped
 	if _gd_units_cache.size() >= _MAX_UNITS_CACHE:
 		var dead_ids: Array = []
 		for cid in _gd_units_cache:
-			if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+			var cv: Variant = _gd_units_cache[cid]
+			if not (cv is Dictionary) or not ((cv as Dictionary).get("_wr") is WeakRef) or ((cv as Dictionary)["_wr"] as WeakRef).get_ref() == null:
 				dead_ids.append(cid)
 		for cid in dead_ids:
 			_gd_units_cache.erase(cid)
@@ -395,6 +400,9 @@ func add_quantized_plain_sums(
 		if check_cc:
 			_track_numeric_sign(st, q)
 		if fill_units and not ucache.has(st):
+			if ucache.is_read_only():
+				ucache = ucache.duplicate()
+				_units_cache = ucache
 			ucache[st] = units_arr[sidx]
 
 
@@ -428,32 +436,90 @@ func _merge_held_effects(raw_fx: Array) -> Array:
 
 func _apply_effect_static_lines(fx_lib: Dictionary, fx_names: Array, src_fmt: String, kind: String, mode: int) -> void:
 	for ename in fx_names:
-		var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+		var es: String = ename if ename is String else str(ename)
+		var e: Dictionary = fx_lib.get(es.split(" (")[0] if es.contains(" (") else es, {})
 		if e.is_empty() or e.get("not_run"):
 			continue
 		for ln in e.get("lines", []):
 			var sc: Variant = ln.get("scope", null)
-			var st: String = str(ln.key)
+			var st: String = ln.key if ln.key is String else str(ln.key)
 			var val: float = float(ln.value)
 			if mode == _MODE_FULL:
-				add_mod(src_fmt % ename, st, val, kind, Array(sc) if sc != null else [])
+				add_mod(src_fmt % es, st, val, kind, Array(sc) if sc != null else [])
 			elif sc == null or (sc is Array and (sc as Array).is_empty()):
 				add_mod_num(st, val)
 			elif mode == _MODE_COMBAT_PRE_ITEM:
 				add_scoped_combat_mod(st, val, sc as Array)
 
 
+## Returns true iff this sheet carries at least one scoped modifier for [param stat] (O(1) for `"convert_pct"`).
+func has_scoped_stat(stat: String) -> bool:
+	if stat == "convert_pct":
+		return _has_scoped_convert
+	for m in scoped_lines():
+		if str(m.stat) == stat:
+			return true
+	return false
+
+
+static func _append_combat_kv(out: Array, key_s: String, v: float) -> void:
+	if key_s == "art_cost_pct" and absf(v) > 95.0:
+		var rem: float = v
+		while absf(rem) > 95.0:
+			var chunk: float = 95.0 if rem > 0.0 else -95.0
+			out.append({"key": key_s, "value": chunk})
+			rem -= chunk
+		if absf(rem) > 1e-12: out.append({"key": key_s, "value": rem})
+	else:
+		out.append({"key": key_s, "value": v})
+
+
+## Appends non-zero non-item combat modifier lines in exact [param combat_keys] order directly into [param out]
+## (bit-exact IEEE-754 match to looping [method total_except_kind] with [constant KIND_ITEM] and chunking `art_cost_pct`).
+func append_non_item_combat_lines(combat_keys: Array[String], out: Array) -> void:
+	if _combat_mode:
+		var sums: Dictionary = _num_sums_no_item if _split_item_sums else _num_sums
+		if sums.is_empty(): return
+		var ucache: Dictionary = _units_cache
+		var gd_ref: GameData = _gd
+		for key_s: String in combat_keys:
+			var nv: Variant = sums.get(key_s)
+			if nv == null or int(nv) == 0: continue
+			var u_v: Variant = ucache.get(key_s)
+			var u: float = float(u_v) if u_v != null else ((1.0 / gd_ref.stat_precision(key_s)) if gd_ref != null else 100.0)
+			_append_combat_kv(out, key_s, float(int(nv)) / u)
+		return
+	for key_s: String in combat_keys:
+		var v: float = total_except_kind(key_s, KIND_ITEM)
+		if v != 0.0: _append_combat_kv(out, key_s, v)
+
+
 func _apply_effect_sheet_from(fx_lib: Dictionary, fx_names: Array, src_fmt: String, kind: String, mode: int) -> void:
+	if mode != _MODE_FULL and _meta.has("sheet_from_fx"):
+		var sf_map: Dictionary = _meta["sheet_from_fx"] as Dictionary
+		if sf_map.is_empty():
+			return
+		for ename in fx_names:
+			var es: String = ename if ename is String else str(ename)
+			var tuples_v: Variant = sf_map.get(es.split(" (")[0] if es.contains(" (") else es, null)
+			if tuples_v == null:
+				continue
+			for t_raw in tuples_v as Array:
+				var t: Array = t_raw as Array
+				add_mod_num(t[1] as String, total(t[0] as String) * float(t[2]))
+		return
 	for ename in fx_names:
-		var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+		var es: String = ename if ename is String else str(ename)
+		var e: Dictionary = fx_lib.get(es.split(" (")[0] if es.contains(" (") else es, {})
 		if e.is_empty() or e.get("not_run"):
 			continue
 		for f in e.get("sheet_from", []):
-			var val: float = total(str(f.from)) * float(f.factor)
+			var val: float = total(f.from if f.from is String else str(f.from)) * float(f.factor)
+			var fk: String = f.key if f.key is String else str(f.key)
 			if mode == _MODE_FULL:
-				add_mod(src_fmt % ename, str(f.key), val, kind)
+				add_mod(src_fmt % es, fk, val, kind)
 			else:
-				add_mod_num(str(f.key), val)
+				add_mod_num(fk, val)
 
 
 static func _run_phases(
@@ -464,6 +530,7 @@ static func _run_phases(
 	sheet._numeric = (mode != _MODE_FULL)
 	sheet._combat_mode = (mode == _MODE_COMBAT_PRE_ITEM)
 	var meta: Dictionary = _gd_meta_for(gd)
+	sheet._meta = meta
 	if gd != null:
 		sheet._units_cache = meta.units as Dictionary
 		sheet._curve_ceil_keys = meta.curve_ceil_keys as Dictionary
@@ -505,7 +572,7 @@ static func _run_phases(
 						sheet.add_mod_num(str(line.stat), float(line.value))
 	var fx_lib: Dictionary = meta.combat_effects as Dictionary
 	var held_fx: Array = []
-	if tree != null:
+	if tree != null and not c.tree_nodes.is_empty():
 		if mode == _MODE_FULL:
 			tree.add_mods_to_sheet(c, gd, sheet)
 		elif mode == _MODE_NUMERIC:
@@ -550,7 +617,7 @@ static func _run_phases(
 	if not c.formations.is_empty():
 		Formations.add_mods(c, gd, sheet, db)
 	# Phase 4: Traits & Tribulation
-	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
+	if not c.npc_traits.is_empty() and bool(meta.has_traits):
 		if mode == _MODE_FULL:
 			sheet._add_trait_mods(c)
 		else:
@@ -590,64 +657,16 @@ static func _run_phases(
 			sheet._add_mount_mod(c, db)
 		if c.sealing_exhaustion_seasons > 0:
 			sheet._add_sealing_exhaustion_mod(c)
-		sheet._num_sums_no_item = sheet._num_sums.duplicate()
+		sheet._num_sums_no_item = sheet._num_sums
+		sheet._no_item_shared = true
 		sheet._split_item_sums = true
 		return
 	# Phase 7: Controlled Worn Artifacts & Sets
 	if db != null and not c.equipped.is_empty():
 		if mode == _MODE_NUMERIC:
-			var non_fight: Dictionary = meta.non_fight_labels as Dictionary
-			var ctrl_pair: Array = CombatPower.controlled_with_arts(c, gd, db, sheet)
-			var ctrl: Dictionary = ctrl_pair[0] as Dictionary
-			var used_arts: Array = ctrl_pair[1] as Array
-			sheet._set_cached_control(c, ctrl, used_arts)
-			if not used_arts.is_empty():
-				var worn: Dictionary = {}
-				var sums: Dictionary = sheet._num_sums
-				var isums: Dictionary = sheet._item_num_sums
-				var ucache: Dictionary = sheet._units_cache
-				var check_cc: bool = not sheet._curve_ceil_keys.is_empty()
-				for raw_art in used_arts:
-					var art: Dictionary = raw_art as Dictionary
-					var named_v: Variant = art.get("named")
-					if named_v is String and (named_v as String) != "":
-						worn[named_v as String] = true
-					var aff_v: Variant = art.get("affixes")
-					if aff_v is Array and not (aff_v as Array).is_empty():
-						for a in aff_v as Array:
-							var ad: Dictionary = a as Dictionary
-							var sc: Variant = ad.get("scope")
-							if sc == null or (sc is Array and (sc as Array).is_empty()):
-								var lst: String = ad.stat if ad.stat is String else str(ad.stat)
-								if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
-									var u_v: Variant = ucache.get(lst)
-									var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
-									var q: int = int(floorf(float(ad.value) * u + 1e-6))
-									sums[lst] = int(sums.get(lst, 0)) + q
-									isums[lst] = int(isums.get(lst, 0)) + q
-									if check_cc:
-										sheet._track_numeric_sign(lst, q)
-					var mod_v: Variant = art.get("modifiers")
-					if mod_v is Array and not (mod_v as Array).is_empty():
-						for m in mod_v as Array:
-							var md: Dictionary = m as Dictionary
-							var sc: Variant = md.get("scope")
-							if sc == null or (sc is Array and (sc as Array).is_empty()):
-								var lst: String = md.key if md.key is String else str(md.key)
-								if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
-									var u_v: Variant = ucache.get(lst)
-									var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
-									var q: int = int(floorf(float(md.value) * u + 1e-6))
-									sums[lst] = int(sums.get(lst, 0)) + q
-									isums[lst] = int(isums.get(lst, 0)) + q
-									if check_cc:
-										sheet._track_numeric_sign(lst, q)
-				if not worn.is_empty():
-					sheet._add_set_lines_numeric(gd, worn, non_fight)
-				if not c.side_tree_ranks.is_empty():
-					SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_ITEM)
+			sheet._apply_items_numeric(c, gd, db, true)
 		else:
-			var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
+			var labels: Dictionary = meta.labels as Dictionary
 			var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
 			sheet._set_cached_control(c, ctrl)
 			var used: Array = ctrl.used
@@ -703,6 +722,7 @@ static func build_combat_pre_item(
 	var sheet := StatSheet.new()
 	_run_phases(sheet, c, gd, db, tree, edge_override, _MODE_COMBAT_PRE_ITEM)
 	sheet.scoped_lines()  # materialize once so all clones share the immutable sorted array
+	sheet._scoped.make_read_only()
 	sheet._building = false
 	return sheet
 
@@ -711,6 +731,7 @@ static func build_combat_pre_item(
 func clone_and_apply_items(c: Character, gd: GameData, db: WorldDB) -> StatSheet:
 	var copy := StatSheet.new()
 	copy._gd = _gd
+	copy._meta = _meta
 	copy._units_cache = _units_cache
 	copy._t_min = _t_min
 	copy._t_max = _t_max
@@ -720,52 +741,84 @@ func clone_and_apply_items(c: Character, gd: GameData, db: WorldDB) -> StatSheet
 	copy._split_item_sums = true
 	copy._building = true
 	copy._num_sums = _num_sums.duplicate()
-	copy._num_sums_no_item = _num_sums_no_item.duplicate()
+	copy._num_sums_no_item = copy._num_sums if _no_item_shared else _num_sums_no_item.duplicate()
+	copy._no_item_shared = _no_item_shared
 	copy._curve_ceil_keys = _curve_ceil_keys
 	copy._meta_cc_loaded = _meta_cc_loaded
-	copy._num_pos = {} if _num_pos.is_empty() else _num_pos.duplicate()
-	copy._num_neg = {} if _num_neg.is_empty() else _num_neg.duplicate()
+	if not _num_pos.is_empty():
+		copy._num_pos = _num_pos.duplicate()
+	if not _num_neg.is_empty():
+		copy._num_neg = _num_neg.duplicate()
 	copy._held_effects = _held_effects
 	copy._scoped = _scoped
 	copy._scoped_sums = _scoped_sums
 	copy._scoped_meta = _scoped_meta
 	copy._scoped_built = _scoped_built
 	copy._scoped_shared = true
+	copy._has_scoped_convert = _has_scoped_convert
 	copy._apply_items_and_post_combat(c, gd, db)
 	copy._building = false
 	return copy
 
 
+func _apply_items_numeric(c: Character, gd: GameData, db: WorldDB, track_item_sums: bool) -> void:
+	var non_fight: Dictionary = _meta.non_fight_labels as Dictionary
+	var ctrl_pair: Array = CombatPower.controlled_with_arts(c, gd, db, self)
+	var ctrl: Dictionary = ctrl_pair[0] as Dictionary
+	var used_arts: Array = ctrl_pair[1] as Array
+	_set_cached_control(c, ctrl, used_arts)
+	if used_arts.is_empty():
+		return
+	var need_ni_dup: bool = not track_item_sums and _no_item_shared
+	var worn: Dictionary = {}
+	var sums: Dictionary = _num_sums
+	var isums: Dictionary = _item_num_sums
+	var ucache: Dictionary = _units_cache
+	var check_cc: bool = not _curve_ceil_keys.is_empty() or not _meta_cc_loaded
+	for raw_art in used_arts:
+		var art: Dictionary = raw_art as Dictionary
+		var named_v: Variant = art.get("named")
+		if named_v is String and (named_v as String) != "":
+			worn[named_v as String] = true
+		for field_pair in [["affixes", "stat"], ["modifiers", "key"]]:
+			var list_v: Variant = art.get(field_pair[0])
+			if not (list_v is Array) or (list_v as Array).is_empty(): continue
+			var key_field: String = field_pair[1]
+			for item_row in list_v as Array:
+				var rd: Dictionary = item_row as Dictionary
+				var sc: Variant = rd.get("scope")
+				if sc != null and not (sc is Array and (sc as Array).is_empty()): continue
+				var raw_st: Variant = rd[key_field]
+				var lst: String = raw_st if raw_st is String else str(raw_st)
+				if _ARTIFACT_LOCAL_SET.has(lst) or not non_fight.has(lst): continue
+				if need_ni_dup:
+					_num_sums_no_item = sums.duplicate(); _no_item_shared = false; need_ni_dup = false
+				var u_v: Variant = ucache.get(lst)
+				var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
+				var q: int = int(floorf(float(rd.value) * u + 1e-6))
+				sums[lst] = int(sums.get(lst, 0)) + q
+				if track_item_sums: isums[lst] = int(isums.get(lst, 0)) + q
+				if check_cc and q != 0: _track_numeric_sign(lst, q)
+	if not worn.is_empty():
+		_add_set_lines_numeric(gd, worn, non_fight, track_item_sums)
+	if not c.side_tree_ranks.is_empty():
+		SideTree.add_mods_to_sheet(c, gd, db, self, SideTree.KIND_ITEM)
+
+
 func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> void:
 	if db != null and not c.equipped.is_empty():
-		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
-		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, self)
-		_set_cached_control(c, ctrl)
-		var used: Array = ctrl.used
-		if not used.is_empty():
-			_add_set_lines_combat(gd, db, used, labels)
-			for item_id in used:
-				var art: Dictionary = db.get_record("items", item_id)
-				for line in ItemStats.lines(art):
-					var lst: String = str(line.stat)
-					if (
-						not _ARTIFACT_LOCAL_SET.has(lst)
-						and labels.has(lst)
-						and not labels[lst].get("fight_only", false)
-					):
-						_add_item_mod_num(lst, float(line.value))
-			if not c.side_tree_ranks.is_empty():
-				SideTree.add_mods_to_sheet(c, gd, db, self, SideTree.KIND_ITEM)
+		_apply_items_numeric(c, gd, db, false)
 	if not _held_effects.is_empty():
-		var lib: Dictionary = gd.file("combat_effects").get("effects", {})
-		_apply_effect_sheet_from(lib, _held_effects, "", "", _MODE_COMBAT_PRE_ITEM)
+		_apply_effect_sheet_from(_meta.combat_effects as Dictionary, _held_effects, "", "", _MODE_COMBAT_PRE_ITEM)
 
 
 func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
+	if c.tree_nodes.is_empty():
+		return
 	var scales: Dictionary = {}
 	var lc: LinhCan = c.linh_can
-	var fx: Dictionary = gd.element_effects()
-	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var fx: Dictionary = _meta.el_effects as Dictionary
+	var parents: Dictionary = _meta.variant_parents as Dictionary
 	var gate_checked: bool = false
 	var gate: bool = false
 	var nodes_map: Dictionary = tree.nodes
@@ -794,7 +847,7 @@ func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
 			scale = tree.node_scale_for(nd, lc, gd, fx, parents, gate)
 			scales[ak] = scale
 		for m in mods_arr:
-			var st: String = str(m.stat)
+			var st: String = m.stat if m.stat is String else str(m.stat)
 			var u_v: Variant = ucache.get(st)
 			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
 			var q: int = int(floorf(float(m.value) * scale * u + 1e-6))
@@ -804,6 +857,8 @@ func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
 				_track_numeric_sign(st, q)
 			elif q != 0:
 				var sc_arr: Array = sc as Array
+				if st == "convert_pct":
+					_has_scoped_convert = true
 				var sk: String = scope_key(st, sc_arr)
 				if s_sums.has(sk):
 					s_sums[sk] = int(s_sums[sk]) + q
@@ -818,6 +873,8 @@ func _add_scoped_combat(stat: String, value: float, scope: Array) -> void:
 	var q: int = int(floorf(value * u + 1e-6))
 	if q == 0:
 		return
+	if stat == "convert_pct":
+		_has_scoped_convert = true
 	if _scoped_shared:
 		_scoped_sums = _scoped_sums.duplicate()
 		_scoped_meta = _scoped_meta.duplicate()
@@ -844,6 +901,9 @@ func _track_numeric_sign(stat: String, q: int) -> void:
 
 
 func _add_item_mod_num(stat: String, value: float) -> void:
+	if _no_item_shared:
+		_num_sums_no_item = _num_sums.duplicate()
+		_no_item_shared = false
 	var u: float = _units(stat)
 	var q: int = int(floorf(value * u + 1e-6))
 	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
@@ -860,8 +920,19 @@ func _add_item_mod_num_numeric(stat: String, value: float) -> void:
 		_cached_control = null
 
 
-func _add_set_lines_numeric(gd: GameData, worn: Dictionary, non_fight: Dictionary) -> void:
-	var data: Dictionary = gd.file("items_sets")
+func _add_set_lines_numeric(gd: GameData, worn: Dictionary, non_fight: Dictionary, track_item_sums: bool = true) -> void:
+	if _meta.has("set_pieces"):
+		var sp: Dictionary = _meta["set_pieces"] as Dictionary
+		if sp.is_empty():
+			return
+		var any_in_set: bool = false
+		for wk in worn:
+			if sp.has(wk):
+				any_in_set = true
+				break
+		if not any_in_set:
+			return
+	var data: Dictionary = _meta.items_sets as Dictionary if not _meta.is_empty() else gd.file("items_sets")
 	var sets_v: Variant = data.get("sets")
 	if not (sets_v is Array) or (sets_v as Array).is_empty():
 		return
@@ -883,40 +954,12 @@ func _add_set_lines_numeric(gd: GameData, worn: Dictionary, non_fight: Dictionar
 				var sc: Variant = ld.get("scope", null)
 				if sc != null and sc is Array and not (sc as Array).is_empty():
 					continue
-				var stat: String = str(ld.key)
+				var stat: String = ld.key if ld.key is String else str(ld.key)
 				if non_fight.has(stat):
-					_add_item_mod_num_numeric(stat, float(ld.value))
-
-
-func _add_set_lines_combat(gd: GameData, db: WorldDB, used: Array, labels: Dictionary) -> void:
-	var worn := {}
-	for item_id in used:
-		var named: String = str(db.get_record("items", item_id).get("named", ""))
-		if named != "":
-			worn[named] = true
-	if worn.is_empty():
-		return
-	var data: Dictionary = gd.file("items_sets")
-	if data.get("sets", []).is_empty():
-		return
-	var need: int = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
-	for s in data.sets:
-		var n: int = 0
-		for pc in s.pieces:
-			if worn.has(str(pc)):
-				n += 1
-		if n < need:
-			continue
-		for b in s.get("bonuses", []):
-			if n < int(b.get("pieces", need)):
-				continue
-			for line in b.get("modifiers", []):
-				var sc: Variant = line.get("scope", null)
-				if sc != null and sc is Array and not (sc as Array).is_empty():
-					continue
-				var stat: String = str(line.key)
-				if labels.has(stat) and not labels[stat].get("fight_only", false):
-					_add_item_mod_num(stat, float(line.value))
+					if track_item_sums:
+						_add_item_mod_num_numeric(stat, float(ld.value))
+					else:
+						_add_item_mod_num(stat, float(ld.value))
 
 
 ## Fast integer-grid accumulator for numeric-only sheets (identical quantization to add_mod + _sum).
@@ -924,7 +967,7 @@ func add_mod_num(stat: String, value: float) -> void:
 	var u: float = _units(stat)
 	var q: int = int(floorf(value * u + 1e-6))
 	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
-	if _split_item_sums:
+	if _split_item_sums and not _no_item_shared:
 		_num_sums_no_item[stat] = int(_num_sums_no_item.get(stat, 0)) + q
 	_track_numeric_sign(stat, q)
 	if not _building and _CONTROL_STATS.has(stat):
@@ -947,7 +990,7 @@ func _add_set_lines(gd: GameData, db: WorldDB, used: Array, labels: Dictionary) 
 			worn[named] = true
 	if worn.is_empty():
 		return
-	var data: Dictionary = gd.file("items_sets")
+	var data: Dictionary = _meta.items_sets as Dictionary if not _meta.is_empty() else gd.file("items_sets")
 	if data.get("sets", []).is_empty():
 		return
 	var need: int = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
@@ -1006,7 +1049,7 @@ func _add_hall_mods(c: Character, db: WorldDB) -> void:
 	if halls.is_empty():
 		return
 	var at_seat: bool = c.location_id == str(s.get("hq_place_id", ""))
-	var kinds: Dictionary = _gd.file(ProvinceBuildings.FILE).get("kinds", {})
+	var kinds: Dictionary = _meta.pb_kinds as Dictionary if not _meta.is_empty() else _gd.file(ProvinceBuildings.FILE).get("kinds", {})
 	for k in halls:
 		var ks: String = str(k)
 		var kd: Dictionary = kinds.get(ks, {})
@@ -1099,11 +1142,10 @@ func _add_capability_mods(c: Character) -> void:
 	if c.has_capability(4):
 		var cap4_vit: int = 300
 		var cap4_atk: float = -20.0
-		if _gd != null and _gd.registry != null and _gd.registry.has_file("character_attributes"):
-			var bcs: Variant = (_gd.attributes().get("derived", {}) as Dictionary).get("blood_commands_spirit", null)
-			if bcs is Dictionary:
-				cap4_vit = int((bcs as Dictionary).get("vitality_threshold", 300))
-				cap4_atk = float((bcs as Dictionary).get("attack_pct", -20.0))
+		var bcs: Variant = _meta.bcs if not _meta.is_empty() else ((_gd.attributes().get("derived", {}) as Dictionary).get("blood_commands_spirit", null) if (_gd != null and _gd.registry != null and _gd.registry.has_file("character_attributes")) else null)
+		if bcs is Dictionary:
+			cap4_vit = int((bcs as Dictionary).get("vitality_threshold", 300))
+			cap4_atk = float((bcs as Dictionary).get("attack_pct", -20.0))
 		if int(roundf(c.vitality * 1000.0)) < cap4_vit:
 			add_mod("Huyết Ngự Linh", "attack_pct", cap4_atk)
 	if c.has_capability(13):
@@ -1115,7 +1157,7 @@ func _add_capability_mods(c: Character) -> void:
 		var slot_delta: float = float(cap17.get("params", {}).get("bonus_slots", -1.0))
 		add_mod(str(cap17.get("name", "Thú Hồn Hợp Thể")), "bonus_slots", slot_delta)
 	if c.has_capability(25):
-		var hd: Dictionary = _gd.attributes().derived.heart_demon_strength
+		var hd: Dictionary = _meta.hd as Dictionary if not _meta.is_empty() else _gd.attributes().derived.heart_demon_strength
 		add_mod("Tâm Ma Hóa Lực", "qi_deviation_pct", float(hd.deviation_pct))
 		if c.tam_ma > float(hd.threshold):
 			add_mod("Tâm Ma Hóa Lực", "attack_pct", c.tam_ma / float(hd.divisor))
@@ -1123,7 +1165,7 @@ func _add_capability_mods(c: Character) -> void:
 
 ## Spirit Beasts Rule 6 (AC-SB-06): non-stacking travel_speed_pct from the single highest living
 func _add_mount_mod(c: Character, db: WorldDB) -> void:
-	if _gd == null or _gd.registry == null or not _gd.registry.has_file("creatures_linh_thu"):
+	if _gd == null or not (bool(_meta.has_creatures) if not _meta.is_empty() else (_gd.registry != null and _gd.registry.has_file("creatures_linh_thu"))):
 		return
 	var best: Dictionary = BeastKeeper.best_mount(c, _gd, db)
 	if not best.is_empty() and float(best.bonus_pct) > 0.0:
@@ -1134,10 +1176,9 @@ func _add_mount_mod(c: Character, db: WorldDB) -> void:
 func _add_sealing_exhaustion_mod(c: Character) -> void:
 	if c == null or c.sealing_exhaustion_seasons <= 0:
 		return
-	var pen: float = -30.0
-	if _gd != null and _gd.registry != null and _gd.registry.has_file(Talismans.CONFIG_FILE):
-		var pb_cfg: Dictionary = _gd.file(Talismans.CONFIG_FILE).get("phu_bao", {})
-		pen = float(pb_cfg.get("exhaustion_cultivation_speed_pct", -30.0))
+	var pen: float = float(_meta.phu_bao_pen) if not _meta.is_empty() else -30.0
+	if _meta.is_empty() and _gd != null and _gd.registry != null and _gd.registry.has_file(Talismans.CONFIG_FILE):
+		pen = float(_gd.file(Talismans.CONFIG_FILE).get("phu_bao", {}).get("exhaustion_cultivation_speed_pct", -30.0))
 	if pen != 0.0:
 		add_mod("Sealing Exhaustion (%d seasons)" % c.sealing_exhaustion_seasons, "cultivation_speed_pct", pen)
 
@@ -1166,6 +1207,8 @@ func add_mod(source: String, stat: String, value: float, kind: String = "", scop
 	if not _building and _CONTROL_STATS.has(stat):
 		_cached_control = null
 	if not scope.is_empty():
+		if stat == "convert_pct":
+			_has_scoped_convert = true
 		_scoped.append(
 			{"source": source, "stat": stat, "value": _quantize(stat, value), "kind": kind, "scope": scope.duplicate()}
 		)
@@ -1270,7 +1313,7 @@ func tree_breakthrough() -> float:
 	var raw: float = tree_breakthrough_raw()
 	if _gd == null or raw <= 0.0:
 		return raw
-	var k: float = float(_gd.dao_do_config().tree_breakthrough_k)
+	var k: float = float(_meta.tree_bt_k) if not _meta.is_empty() else float(_gd.dao_do_config().tree_breakthrough_k)
 	return k * log(1.0 + raw / k)
 
 
@@ -1282,6 +1325,9 @@ func tree_breakthrough_raw() -> float:
 ## Every scoped line, in the order added: {source, stat, value, kind, scope}.
 func scoped_lines() -> Array:
 	if _combat_mode and not _scoped_built:
+		if _scoped_sums.is_empty():
+			_scoped_built = true
+			return _scoped
 		var keys: Array = _scoped_sums.keys()
 		keys.sort()
 		var out: Array = []
@@ -1343,8 +1389,8 @@ func has_flag(stat: String) -> bool:
 ## True iff this sheet recorded a held Đạo Đồ keystone/crown Effect whose base name matches
 func has_held_effect(effect_name: String) -> bool:
 	for ename in _held_effects:
-		var s: String = str(ename)
-		if s == effect_name or s.split(" (")[0] == effect_name:
+		var s: String = ename if ename is String else str(ename)
+		if s == effect_name or (s.contains(" (") and s.split(" (")[0] == effect_name):
 			return true
 	return false
 
@@ -1386,12 +1432,16 @@ func clamp_note(stat: String) -> String:
 
 ## The bonus-curve scale k of a key (bonus_curves), or 0 when the key is not curved.
 func _curve(stat: String) -> float:
+	if not _meta.is_empty():
+		return float((_meta.bonus_curves as Dictionary).get(stat, 0.0))
 	if _gd == null:
 		return 0.0
 	return float(_gd.attributes().get("bonus_curves", {}).get(stat, 0.0))
 
 
 func _ceiling(stat: String) -> float:
+	if not _meta.is_empty():
+		return float((_meta.bonus_ceilings as Dictionary).get(stat, -1.0))
 	if _gd == null:
 		return -1.0
 	return float(_gd.attributes().bonus_ceilings.get(stat, -1.0))

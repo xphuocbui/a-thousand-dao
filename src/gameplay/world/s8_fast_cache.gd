@@ -9,6 +9,7 @@ extends RefCounted
 const _MAX_DB_ENTRIES := 16
 const _MAX_DOC_ENTRIES := 8
 
+static var _evictor_reg: bool = false
 static var _swe_sched_by_gd: Dictionary = {}
 static var _swe_cursor_by_db: Dictionary = {}
 static var _swe_idx_by_db: Dictionary = {}
@@ -18,6 +19,13 @@ static var _ev_met_by_db: Dictionary = {}
 static var _elo_by_db: Dictionary = {}
 static var _ag_pull_by_db: Dictionary = {}
 static var _tr_vsets_by_db: Dictionary = {}
+static var _intro_partners_by_db: Dictionary = {}
+
+
+static func _ensure_evictor() -> void:
+	if not _evictor_reg:
+		_evictor_reg = true
+		WorldDB.register_cache_evictor(&"S8FastCache", Callable(S8FastCache, "evict_db_cache"))
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id] (or all entries when `< 0`).
@@ -30,6 +38,7 @@ static func evict_db_cache(db_id: int = -1) -> void:
 		_elo_by_db.clear()
 		_ag_pull_by_db.clear()
 		_tr_vsets_by_db.clear()
+		_intro_partners_by_db.clear()
 		return
 	_swe_cursor_by_db.erase(db_id)
 	_swe_idx_by_db.erase(db_id)
@@ -38,6 +47,7 @@ static func evict_db_cache(db_id: int = -1) -> void:
 	_elo_by_db.erase(db_id)
 	_ag_pull_by_db.erase(db_id)
 	_tr_vsets_by_db.erase(db_id)
+	_intro_partners_by_db.erase(db_id)
 
 
 static func _prune_weak_cache(cache: Dictionary, cap: int) -> void:
@@ -298,6 +308,24 @@ static func _parse_tie_tokens_raw(slot: Dictionary) -> Array:
 	return tokens
 
 
+static func _compile_tie_tokens_raw(tokens: Array) -> Array:
+	var out: Array = []
+	for tok_v in tokens:
+		var tok: String = str(tok_v)
+		if tok == "friend" or tok == "rival" or tok == "enmity":
+			out.append([0, tok, 0.0])
+		elif tok == "debt":
+			out.append([1, "", 0.0])
+		elif tok.begins_with("min_friend:") or tok.begins_with("min_rival:"):
+			var parts: PackedStringArray = tok.split(":", true, 1)
+			out.append([4, parts[0].substr(4), float(parts[1].strip_edges()) - 1e-6])
+		elif tok.begins_with("pinned:"):
+			out.append([2, tok.substr(7).strip_edges(), 0.0])
+		elif tok.begins_with("not_pinned:"):
+			out.append([3, tok.substr(11).strip_edges(), 0.0])
+	return out
+
+
 static func _tie_tokens_need_existing(tokens: Array) -> bool:
 	for tok_v in tokens:
 		var tok: String = str(tok_v)
@@ -321,6 +349,8 @@ static func cast_life_compiled(doc: Dictionary) -> Dictionary:
 	var scenarios: Array = doc["scenarios"] as Array if doc.get("scenarios", null) is Array else []
 	var sc_compiled: Array = []
 	sc_compiled.resize(scenarios.size())
+	var sc_buckets: Array = [[], [], [], [], [], [], [], []]
+	var sc_bmin_y := PackedInt32Array(); sc_bmin_y.resize(8); sc_bmin_y.fill(999999999)
 	var sc_min_year: int = 999999999
 	for i in scenarios.size():
 		if not (scenarios[i] is Dictionary):
@@ -372,6 +402,7 @@ static func cast_life_compiled(doc: Dictionary) -> Dictionary:
 					if ts != "": traits_any.append(ts)
 			var ws: String = str(slot.get("war_side", "")).strip_edges().to_lower()
 			var toks: Array = _parse_tie_tokens_raw(slot) if s_i > 0 else []
+			var parsed_toks: Array = _compile_tie_tokens_raw(toks) if not toks.is_empty() else []
 			var needs_tie: bool = s_i > 0 and _tie_tokens_need_existing(toks)
 			if needs_tie: any_needs_tie = true
 			var use_sect_idx: bool = s_i > 0 and (bool(slot.get("same_sect", sc_same_sect)) or (req_war and ws == "same"))
@@ -381,7 +412,7 @@ static func cast_life_compiled(doc: Dictionary) -> Dictionary:
 				"gender": str(slot.get("gender", "")).strip_edges(), "traits_any": traits_any,
 				"war_side": ws, "same_sect": bool(slot.get("same_sect", sc_same_sect)),
 				"different_sect": bool(slot.get("different_sect", false)),
-				"tie_tokens": toks, "needs_tie": needs_tie,
+				"tie_tokens": toks, "parsed_toks": parsed_toks, "needs_tie": needs_tie,
 				"use_sect_idx": use_sect_idx, "use_reg_idx": s_i > 0 and not use_sect_idx and same_reg,
 				"req_war_unary": req_war and (s_i == 0 or (ws != "same" and ws != "enemy")),
 			}
@@ -400,6 +431,18 @@ static func cast_life_compiled(doc: Dictionary) -> Dictionary:
 			"any_needs_tie": any_needs_tie, "outcomes": out_arr,
 			"eligible_shape": sc_id != "" and valid_slots and not actors.is_empty() and not out_arr.is_empty(),
 		}
+		var sc_el: Dictionary = sc_compiled[i] as Dictionary
+		if bool(sc_el["eligible_shape"]):
+			var rs_i: int = int(sc_el["season"])
+			if rs_i < 4:
+				var s_lo: int = rs_i if rs_i >= 0 else 0
+				var s_hi: int = rs_i + 1 if rs_i >= 0 else 4
+				for sb in range(s_lo, s_hi):
+					for wb in range(1 if req_war else 0, 2):
+						var bk: int = sb * 2 + wb
+						(sc_buckets[bk] as Array).append(i)
+						if ymin < sc_bmin_y[bk]: sc_bmin_y[bk] = ymin
+	for bk in 8: sc_buckets[bk] = PackedInt32Array(sc_buckets[bk] as Array)
 	if sc_min_year == 999999999: sc_min_year = 0
 
 	var crt_arr: Array = doc["courtship_arcs"] as Array if doc.get("courtship_arcs", null) is Array else []
@@ -422,6 +465,7 @@ static func cast_life_compiled(doc: Dictionary) -> Dictionary:
 
 	var compiled := {
 		"doc_ref": doc, "sc_compiled": sc_compiled, "sc_min_year": sc_min_year,
+		"sc_buckets": sc_buckets, "sc_bmin_y": sc_bmin_y,
 		"crt_stage_maps": crt_stage_maps, "crt_min_year": crt_min_year,
 	}
 	if cacheable:
@@ -448,20 +492,66 @@ static func _add_bucket(tbl: Dictionary, key: Variant, idx: int) -> void:
 		tbl[key] = [idx]
 
 
+const _CL_TRAIT_BUCKETS: PackedStringArray = ["personality", "fate", "gained", "path", "lifestyle", "health"]
+
+
+## Lazily extracts and caches a featured candidate's trait set from `_prec["npc_traits"]`.
+static func cast_life_cand_traits(cand: Dictionary, cidx: Dictionary = {}) -> Dictionary:
+	var cached: Variant = cand.get("traits", null)
+	if cached is Dictionary:
+		return cached as Dictionary
+	var tr_set := {}
+	var prec_v: Variant = cand.get("_prec", null)
+	if prec_v is Dictionary:
+		var ntd_v: Variant = (prec_v as Dictionary).get("npc_traits", null)
+		if ntd_v is Dictionary and not (ntd_v as Dictionary).is_empty():
+			var ntd: Dictionary = ntd_v as Dictionary
+			for tk in _CL_TRAIT_BUCKETS:
+				var arr_v: Variant = ntd.get(tk, null)
+				if arr_v is Array:
+					for item in arr_v as Array:
+						if item is String:
+							if not (item as String).is_empty(): tr_set[item] = true
+						elif item is Dictionary:
+							var tid_v: Variant = (item as Dictionary).get("id", "")
+							if tid_v != null and tid_v != "": tr_set[str(tid_v)] = true
+			var call_v: Variant = ntd.get("calling", null)
+			if call_v != null and call_v != "":
+				var call_s: String = (call_v as String if call_v is String else str(call_v)).strip_edges()
+				if call_s != "": tr_set[call_s] = true
+	cand["traits"] = tr_set
+	if not cidx.is_empty(): cidx["traits_touched"] = true
+	return tr_set
+
+
+static func _ensure_cand_by_trait(cidx: Dictionary) -> Dictionary:
+	var by_trait: Dictionary = cidx["by_trait"] as Dictionary
+	if bool(cidx.get("by_trait_ready", false)):
+		return by_trait
+	var cands: Array = cidx["cands"] as Array
+	for i in cands.size():
+		var tr_d: Dictionary = cast_life_cand_traits(cands[i] as Dictionary, cidx)
+		for tk in tr_d: _add_bucket(by_trait, tk, i)
+	cidx["by_trait_ready"] = true
+	cidx["traits_touched"] = true
+	return by_trait
+
+
 ## Builds inverted lookup indices over [param candidates] (in exact sorted `roster` order).
+## Defers `by_trait` extraction until a scenario slot actually filters by `traits_any`.
 static func cast_life_build_cand_index(candidates: Array) -> Dictionary:
 	var n: int = candidates.size()
-	var by_ck := {}; var by_sect := {}; var by_trait := {}
+	var by_ck := {}; var by_pid := {}; var by_sect := {}; var by_trait := {}
 	var by_reg := {}; var by_rcid := {}; var by_gender := {}
 	var realms := PackedInt32Array(); var rcids := PackedInt32Array()
 	var pids := PackedStringArray(); var g_arr := PackedStringArray()
-	var seen_stamp := PackedInt32Array()
+	var seen_stamp: Array = []
 	realms.resize(n); rcids.resize(n); pids.resize(n); g_arr.resize(n); seen_stamp.resize(n)
 	seen_stamp.fill(0)
 	for i in n:
 		var c: Dictionary = candidates[i] as Dictionary
 		by_ck[str(c.ck)] = i
-		pids[i] = str(c.pid)
+		pids[i] = str(c.pid); by_pid[pids[i]] = true
 		realms[i] = int(c.realm)
 		var g: String = str(c.gender)
 		g_arr[i] = g
@@ -475,18 +565,16 @@ static func cast_life_build_cand_index(candidates: Array) -> Dictionary:
 		var rcid: int = int(c.region_cid)
 		rcids[i] = rcid
 		if rcid >= 0: _add_bucket(by_rcid, rcid, i)
-		var tr_d: Dictionary = c.traits as Dictionary
-		if not tr_d.is_empty():
-			for tk in tr_d: _add_bucket(by_trait, tk, i)
 	return {
-		"cands": candidates, "n": n, "by_ck": by_ck, "by_sect": by_sect, "by_trait": by_trait,
-		"by_reg": by_reg, "by_rcid": by_rcid, "by_gender": by_gender, "realms": realms,
-		"rcids": rcids, "pids": pids, "genders": g_arr, "seen_stamp": seen_stamp, "stamp": [0],
+		"cands": candidates, "n": n, "by_ck": by_ck, "by_pid": by_pid, "by_sect": by_sect, "by_trait": by_trait,
+		"by_trait_ready": false, "traits_touched": false, "by_reg": by_reg, "by_rcid": by_rcid,
+		"by_gender": by_gender, "realms": realms, "rcids": rcids, "pids": pids, "genders": g_arr,
+		"seen_stamp": seen_stamp, "stamp": [0],
 	}
 
 
-static func _append_unique_idx(idx: int, stamp_arr: PackedInt32Array, stamp_v: int, out: Array) -> void:
-	if stamp_arr[idx] != stamp_v:
+static func _append_unique_idx(idx: int, stamp_arr: Array, stamp_v: int, out: Array) -> void:
+	if int(stamp_arr[idx]) != stamp_v:
 		stamp_arr[idx] = stamp_v
 		out.append(idx)
 
@@ -520,7 +608,7 @@ static func cast_life_filter_slot_pool(
 
 	var stamp_box: Array = cidx["stamp"] as Array
 	var stamp_v: int = int(stamp_box[0]) + 1
-	var stamp_arr: PackedInt32Array = cidx["seen_stamp"] as PackedInt32Array
+	var stamp_arr: Array = cidx["seen_stamp"] as Array
 	if stamp_v >= 0x7fffffff:
 		stamp_arr.fill(0); stamp_v = 1
 	stamp_box[0] = stamp_v
@@ -539,7 +627,7 @@ static func cast_life_filter_slot_pool(
 			if bs_v is Array:
 				for ci in bs_v as Array: _append_unique_idx(int(ci), stamp_arr, stamp_v, src_idxs)
 	elif has_tr:
-		var by_trait: Dictionary = cidx["by_trait"] as Dictionary
+		var by_trait: Dictionary = _ensure_cand_by_trait(cidx)
 		for tk in traits_any:
 			var bt_v: Variant = by_trait.get(tk, null)
 			if bt_v is Array:
@@ -581,7 +669,7 @@ static func cast_life_filter_slot_pool(
 		if has_sect and not sect_set.has(str(cand.sect_key)) and not sect_set.has(str(cand.sect_id)):
 			continue
 		if has_tr:
-			var cand_tr: Dictionary = cand.traits as Dictionary
+			var cand_tr: Dictionary = cast_life_cand_traits(cand, cidx)
 			var ok_tr: bool = false
 			for tk in traits_any:
 				if cand_tr.has(tk): ok_tr = true; break
@@ -837,6 +925,8 @@ static func event_prepare_met_att(
 		if not pl_chk.is_empty() and pl_chk.get("alive", false) and not pl_chk.get("is_beast", false) and (pl_chk.get("attitude") or pl_chk.get("met_player")):
 			met_att_recs.append(pl_chk)
 	if skip_full:
+		if ma_pids.is_empty() and not has_met:
+			return [met_att_recs, extra_must, o_pids]
 		if not ma_pids.is_empty() or has_met:
 			var seen_ex := {}
 			var drop_ma: Array = []
@@ -1350,3 +1440,55 @@ static func travel_cached_vsets_and_masks(db: WorldDB, snap: Dictionary) -> Dict
 	_prune_weak_cache(_tr_vsets_by_db, _MAX_DB_ENTRIES)
 	_tr_vsets_by_db[db_id] = st
 	return st
+
+
+static func _person_intro_has(cache_d: Dictionary, p: Dictionary, pid: String, other: String) -> bool:
+	var ll_v: Variant = p.get("life_ledger", null)
+	var mem_v: Variant = p.get("memories", null)
+	var has_ll: bool = ll_v is Array and not (ll_v as Array).is_empty()
+	var has_m: bool = mem_v is Array and not (mem_v as Array).is_empty()
+	if not has_ll and not has_m: return false
+	var ll_n: int = (ll_v as Array).size() if has_ll else 0
+	var ll_h: Variant = (ll_v as Array)[0] if has_ll else null
+	var ll_t: Variant = (ll_v as Array)[ll_n - 1] if has_ll else null
+	var m_n: int = (mem_v as Array).size() if has_m else 0
+	var m_h: Variant = (mem_v as Array)[0] if has_m else null
+	var m_t: Variant = (mem_v as Array)[m_n - 1] if has_m else null
+	var cv: Variant = cache_d.get(pid, null)
+	if cv is Array:
+		var e: Array = cv as Array
+		if is_same(e[0], ll_v) and int(e[1]) == ll_n and is_same(e[2], ll_t) and is_same(e[3], ll_h) and is_same(e[4], mem_v) and int(e[5]) == m_n and is_same(e[6], m_t) and is_same(e[7], m_h):
+			return (e[8] as Dictionary).has(other)
+	var partners := {}
+	if has_ll:
+		for raw_e in ll_v as Array:
+			if raw_e is Dictionary:
+				var oid: String = str((raw_e as Dictionary).get("other_id", "")).strip_edges()
+				if oid != "": partners[oid] = true
+	if has_m:
+		for raw_m in mem_v as Array:
+			if raw_m is Dictionary:
+				var mp_v: Variant = (raw_m as Dictionary).get("params", null)
+				if mp_v is Dictionary:
+					var ck_m: String = NpcMemories._memory_counterpart_key(mp_v as Dictionary)
+					if ck_m != "": partners[ck_m] = true
+	if cache_d.size() >= 2048: cache_d.clear()
+	cache_d[pid] = [ll_v, ll_n, ll_t, ll_h, mem_v, m_n, m_t, m_h, partners]
+	return partners.has(other)
+
+
+## Cached O(1) counterpart check for `Ties._pair_introduced_in_ledger_or_memories`.
+static func pair_introduced_in_ledger_or_memories(db: WorldDB, aid: String, bid: String) -> bool:
+	if db == null or aid == "" or bid == "": return false
+	var ppl_tbl: Dictionary = db.table_view("people")
+	var pa_v: Variant = ppl_tbl.get(aid, null)
+	var pb_v: Variant = ppl_tbl.get(bid, null)
+	var db_id: int = db.get_instance_id()
+	var st: Dictionary = _live_entry(_intro_partners_by_db, db_id, db)
+	if st.is_empty():
+		st = {"obj_ref": weakref(db), "by_pid": {}}
+		_ensure_evictor(); _prune_weak_cache(_intro_partners_by_db, _MAX_DB_ENTRIES)
+		_intro_partners_by_db[db_id] = st
+	var by_pid: Dictionary = st["by_pid"] as Dictionary
+	if pa_v is Dictionary and _person_intro_has(by_pid, pa_v as Dictionary, aid, bid): return true
+	return pb_v is Dictionary and _person_intro_has(by_pid, pb_v as Dictionary, bid, aid)

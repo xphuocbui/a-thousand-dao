@@ -3155,6 +3155,20 @@ void test_wave4_kernels() {
 		CHECK(out_sparse.stage.empty());
 		CHECK(out_sparse.bt_fate_realm.empty());
 		CHECK(out_sparse.bt_fate_ok.empty());
+
+		// Wave 5: inplace_age + sparse_commit parity (zero intermediate age vector copy)
+		std::vector<double> age_ip(age, age + 4);
+		wc::S2PeopleOutputs out_ip;
+		in.sparse_commit = true;
+		in.inplace_age = age_ip.data();
+		wc::solve_s2_people_batch(in, out_ip);
+		in.inplace_age = nullptr;
+		CHECK(out_ip.out_rng_state == out_dense.out_rng_state);
+		CHECK(age_ip == out_dense.age);
+		CHECK(out_ip.age.empty());
+		CHECK(out_ip.death_slots == out_dense.death_slots);
+		CHECK(out_ip.stage_up_slots == out_dense.stage_up_slots);
+		CHECK(out_ip.breakthrough_slots == out_dense.breakthrough_slots);
 	}
 
 	// 2. Event pulse prefilter exact merge + FNV-1a + PCG32 parity
@@ -3251,6 +3265,72 @@ void test_wave4_kernels() {
 	std::printf("[PASS] wave 4 kernels (S2 sparse_commit, event_pulse_prefilter, hook CSR) OK\n");
 }
 
+void test_wave6_kernels() {
+	// 1. Relational lull gate + partner selection FNV-1a/PCG32 determinism & boundedrand invariants
+	{
+		const std::string pid = "p42";
+		const int32_t season_abs = 5120;
+		const std::string full_gate = "rel_lull_gate:" + pid + ":" + std::to_string(season_abs);
+		const uint32_t h1 = wc::fnv1a_str(full_gate.data(), full_gate.size());
+		uint32_t h2 = wc::fnv1a_str("rel_lull_gate:", 14u);
+		h2 = wc::fnv1a_continue_str(h2, pid.data(), pid.size());
+		const std::string suf = ":" + std::to_string(season_abs);
+		h2 = wc::fnv1a_continue_str(h2, suf.data(), suf.size());
+		CHECK(h1 == h2);
+
+		wc::Pcg32 rng_a, rng_b;
+		rng_a.seed(static_cast<uint64_t>(h1));
+		rng_b.seed(static_cast<uint64_t>(h2));
+		const double r_a = static_cast<double>(rng_a.randf());
+		const double r_b = static_cast<double>(rng_b.randf());
+		CHECK(r_a == r_b && r_a >= 0.0 && r_a < 1.0);
+
+		const std::string full_pick = "rel_lull_pick:" + pid + ":" + std::to_string(season_abs);
+		rng_a.seed(static_cast<uint64_t>(wc::fnv1a_str(full_pick.data(), full_pick.size())));
+		const int32_t idx = wc::ag_detail::randi_range_0(rng_a, 7);
+		CHECK(idx >= 0 && idx < 7);
+
+		// Sect peer min-hash stability (order-independent)
+		rng_a.seed(static_cast<uint64_t>(wc::fnv1a_str(full_pick.data(), full_pick.size())));
+		const uint32_t salt = rng_a.next();
+		const std::vector<std::string> peers_fwd = { "p10", "p2", "p99", "p17" };
+		const std::vector<std::string> peers_rev = { "p17", "p99", "p2", "p10" };
+		auto pick_min_peer = [&](const std::vector<std::string> &ps) -> std::string {
+			std::string best;
+			uint32_t best_h = 0x7FFFFFFFu;
+			for (const auto &pr : ps) {
+				const uint32_t hp = wc::fnv1a_continue_str(salt, pr.data(), pr.size()) & 0x7FFFFFFFu;
+				if (best.empty() || hp < best_h || (hp == best_h && pr < best)) {
+					best_h = hp;
+					best = pr;
+				}
+			}
+			return best;
+		};
+		CHECK(pick_min_peer(peers_fwd) == pick_min_peer(peers_rev));
+	}
+
+	// 2. Auction non-artifact IEEE-754 WTP u-curve & clamping invariants (-ffp-contract=off)
+	{
+		const double eval_half = 0.35;
+		const double fodder_base = 0.55;
+		const double collector_bonus = 0.25;
+		const double upgrade_cap = 1.35;
+		const double g_eval = 0.65;
+		const double u = (1.0 + eval_half) * g_eval / (g_eval + eval_half);
+		CHECK_NEAR(u, 1.35 * 0.65 / 1.0, 1e-12);
+		const double mult_base = std::min<double>(upgrade_cap, fodder_base + std::max<double>(0.0, upgrade_cap - fodder_base) * u);
+		const double mult_coll = std::min<double>(upgrade_cap, (fodder_base + collector_bonus) + std::max<double>(0.0, upgrade_cap - (fodder_base + collector_bonus)) * u);
+		CHECK(mult_coll > mult_base && mult_coll <= upgrade_cap);
+		const int64_t v_app = 1000;
+		const int64_t v_base = std::max<int64_t>(1, static_cast<int64_t>(std::floor(static_cast<double>(v_app) * mult_base)));
+		const int64_t v_coll = std::max<int64_t>(1, static_cast<int64_t>(std::floor(static_cast<double>(v_app) * mult_coll)));
+		CHECK(v_coll > v_base && v_base > 0);
+	}
+
+	std::printf("[PASS] wave 6 kernels (rel_lull hash/min-peer, auction WTP u-curve) OK\n");
+}
+
 } // namespace
 
 int main() {
@@ -3264,6 +3344,7 @@ int main() {
 	test_adversarial_bounds_and_concurrency();
 	test_synthetic_six_realms();
 	test_wave4_kernels();
+	test_wave6_kernels();
 	std::printf("ALL WORLD_CORE SMOKE CHECKS PASSED\n");
 	return 0;
 }

@@ -81,13 +81,8 @@ func _make_person(pid: String, name_s: String, extra: Dictionary = {}) -> Dictio
 
 
 func test_c11_a_720p_vi_god_mode_drawer_zero_truncated_slider_labels() -> void:
-	var gd: GameData = game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	track_session(s)
-	var boot: Dictionary = s.new_game(11, {}, null, "observer")
-	assert_true(bool(boot.get("ok", false)), "observer boot ok")
+	var s: GameSession = track_session(TestFixtures.cached_small_session(11, {"start_mode": "observer"}))
+	assert_true(s.db != null, "observer boot ok")
 	s.enable_sandbox_mode()
 
 	var svp: SubViewport = auto_free(SubViewport.new())

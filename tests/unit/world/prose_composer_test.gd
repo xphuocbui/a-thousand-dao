@@ -1662,3 +1662,156 @@ func test_c10_renewed_bond_demoted_memory_and_zero_semicolons() -> void:
 		_assert_prose_clean(dm_en, "demoted EN %d" % i)
 		_assert_prose_clean(dm_vi, "demoted VI %d" % i)
 		assert_false(dm_en.contains("; ") or dm_vi.contains("; "), "demoted memory has zero semicolon joins")
+
+
+## Regression (REV-OPUS P1-3): `ProseComposerBatch.compose_bilingual_with_masks` must match
+## `ProseComposer.compose_event` and `ProseComposer.mask_event_headline` 100% byte-for-byte
+## across diverse `sect_succession` (`coup`, `violent`, `natural`, `fall`/`vacant`, etc.)
+## and general events on both pure GDScript and native backends.
+func test_prose_composer_batch_sect_succession_coup_and_general_parity() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var actors: Array[String] = [
+		"Lâm Thanh Hư", "Trần Mặc Vân", "Tô Hàn Nguyệt", "Bạch Diệc Phong",
+		"Cố Trường Thanh", "Lục Triều Ca", "Thẩm Uyên", "Diệp Cô Thành",
+	]
+	var sects: Array[String] = [
+		"Thiên Xu Tông", "Lạc Hà Tông", "Băng Tâm Cung", "Vân Tiêu Các",
+		"Xích Diễm Môn", "Huyền Minh Tông",
+	]
+	var places: Array[String] = [
+		"Thanh Hà Trấn", "Ngọc Tuyền Cốc", "Linh Vụ Sơn", "Cổ Chiến Trường", "",
+	]
+	var coup_kinds: Array[String] = ["coup", "rebellion", "revolt", "usurped", "violent", "duel", "tribulation", "slain", "combat", "war"]
+	var other_succ_kinds: Array[String] = ["natural", "old_age", "death", "fall", "vacant", "sect_dissolution", "dissolved", "default"]
+
+	var events: Array[Dictionary] = []
+	# Explicit event ID cited by REV-OPUS P1-3 (`ev_4_292`).
+	events.append({
+		"id": "ev_4_292",
+		"type": "sect_succession",
+		"data": {
+			"prose": {
+				"comp_id": "sect_succession",
+				"slots": {
+					"actor": "Lâm Thanh Hư",
+					"sect": "Thiên Xu Tông",
+					"place": "Linh Vụ Sơn",
+					"kind": "coup",
+					"outcome": "coup",
+					"realm": "ket_dan",
+					"trait_tag": "ambitious",
+					"motive": "ambition",
+				},
+			},
+		},
+	})
+	# 420 diverse coup / violent sect_succession events (covers both actor-initial and non-actor cores + leaving coda interactions).
+	for i in 420:
+		var sk: String = coup_kinds[0] if (i < 300) else coup_kinds[i % coup_kinds.size()]
+		var slots_c: Dictionary = {
+			"actor": actors[i % actors.size()],
+			"sect": sects[i % sects.size()],
+			"other_sect": sects[(i + 2) % sects.size()],
+			"place": places[i % places.size()],
+			"kind": sk,
+			"outcome": sk if (i % 3 != 0) else "",
+			"realm": _ALL_REALMS[i % _ALL_REALMS.size()],
+			"trait_tag": _ALL_TRAITS[i % _ALL_TRAITS.size()],
+			"motive": _ALL_MOTIVES[i % _ALL_MOTIVES.size()],
+		}
+		events.append({
+			"id": "ev_succ_coup_%d" % i,
+			"type": "sect_succession",
+			"data": {"prose": {"comp_id": "sect_succession", "slots": slots_c}},
+		})
+	# 60 diverse natural / fall / vacant / default sect_succession events.
+	for j in 60:
+		var ok_s: String = other_succ_kinds[j % other_succ_kinds.size()]
+		var actor_s: String = "" if (ok_s in ["vacant", "sect_dissolution", "dissolved"] or j % 7 == 0) else actors[(j + 3) % actors.size()]
+		events.append({
+			"id": "ev_succ_other_%d" % j,
+			"type": "sect_succession",
+			"data": {
+				"prose": {
+					"comp_id": "sect_succession",
+					"slots": {
+						"actor": actor_s,
+						"sect": sects[(j + 1) % sects.size()],
+						"place": places[(j + 1) % places.size()],
+						"kind": ok_s,
+						"outcome": ok_s,
+						"realm": _ALL_REALMS[(j + 2) % _ALL_REALMS.size()],
+						"trait_tag": _ALL_TRAITS[(j + 4) % _ALL_TRAITS.size()],
+						"motive": _ALL_MOTIVES[(j + 3) % _ALL_MOTIVES.size()],
+					},
+				},
+			},
+		})
+	# 40 diverse general events spanning major comp_ids.
+	var gen_specs: Array[Dictionary] = [
+		{"cid": "arc_stage", "slots": {"family": "blood_vendetta", "beat": 3}},
+		{"cid": "arc_fallback", "slots": {"outcome": "soft_pivot"}},
+		{"cid": "milestone_intent", "slots": {"kind": "seclusion_trial"}},
+		{"cid": "milestone_outcome", "slots": {"outcome": "forged_art", "name_parts": {"p": 0, "c": 1, "s": 2, "k": "art", "surname": "Lâm"}}},
+		{"cid": "memory_entry", "slots": {"mem_kind": "bereavement"}},
+		{"cid": "trait_shift", "slots": {"old_trait": "calm", "new_trait": "wrathful"}},
+		{"cid": "lineage_founded", "slots": {"kind": "blood", "lineage_parts": {"founder": "Lâm Thanh Hư", "kind": "blood", "style": 0}}},
+		{"cid": "coloc_duel", "slots": {"outcome": "lethal"}},
+		{"cid": "coloc_bond", "slots": {"outcome": "dao_lu"}},
+		{"cid": "coloc_betrayal", "slots": {"outcome": "ambush"}},
+		{"cid": "dynamic_era_shift", "slots": {"archetype": "warring_sects"}},
+		{"cid": "great_power_shift", "slots": {"kind": "hegemon_change"}},
+		{"cid": "ruin_formed", "slots": {"kind": "fallen_great_sect"}},
+		{"cid": "sect_shattered", "slots": {"kind": "war"}},
+		{"cid": "sect_schism", "slots": {"cause": "doctrine"}},
+		{"cid": "war_declared", "slots": {"kind": "border_claim"}},
+		{"cid": "war_ended", "slots": {"outcome": "exhaustion"}},
+		{"cid": "ht_ascended", "slots": {}},
+		{"cid": "ht_fallen", "slots": {"kind": "tribulation"}},
+		{"cid": "tie_end", "slots": {"tie_kind": "spouse", "reason": "divorced"}},
+	]
+	for g in 40:
+		var spec: Dictionary = gen_specs[g % gen_specs.size()]
+		var g_slots: Dictionary = (spec["slots"] as Dictionary).duplicate(true)
+		g_slots["actor"] = actors[g % actors.size()]
+		g_slots["target"] = actors[(g + 3) % actors.size()]
+		g_slots["sect"] = sects[g % sects.size()]
+		g_slots["other_sect"] = sects[(g + 1) % sects.size()]
+		g_slots["place"] = places[g % places.size()]
+		g_slots["realm"] = _ALL_REALMS[g % _ALL_REALMS.size()]
+		g_slots["trait_tag"] = _ALL_TRAITS[g % _ALL_TRAITS.size()]
+		g_slots["motive"] = _ALL_MOTIVES[g % _ALL_MOTIVES.size()]
+		var g_cid: String = str(spec["cid"])
+		events.append({
+			"id": "ev_gen_par_%d" % g,
+			"type": g_cid,
+			"data": {"prose": {"comp_id": g_cid, "slots": g_slots}},
+		})
+
+	assert_true(events.size() >= 200, "parity suite must cover >= 200 events (got %d)" % events.size())
+	var prev_force: bool = WorldSimBackend.force_gdscript
+	var mismatches: Array[String] = []
+	var mismatch_total: int = 0
+	for mode_idx in 2:
+		var use_gd: bool = (mode_idx == 0)
+		var mode_tag: String = "gdscript" if use_gd else "native"
+		WorldSimBackend.force_gdscript = use_gd
+		for ev in events:
+			var ref_en: String = ProseComposer.compose_event(loc_en, ev)
+			var ref_vi: String = ProseComposer.compose_event(loc_vi, ev)
+			var ref_men: String = ProseComposer.mask_event_headline(ref_en, loc_en, ev)
+			var ref_mvi: String = ProseComposer.mask_event_headline(ref_vi, loc_vi, ev)
+			var got: Dictionary = ProseComposerBatch.compose_bilingual_with_masks(loc_en, loc_vi, ev)
+			var got_en: String = str(got.get("en", ""))
+			var got_vi: String = str(got.get("vi", ""))
+			var got_men: String = str(got.get("masked_en", ""))
+			var got_mvi: String = str(got.get("masked_vi", ""))
+			if got_en != ref_en or got_vi != ref_vi or got_men != ref_men or got_mvi != ref_mvi:
+				mismatch_total += 1
+				if mismatches.size() < 10:
+					mismatches.append("%s %s:\n  ref_en=%s\n  got_en=%s\n  ref_vi=%s\n  got_vi=%s" % [
+						mode_tag, str(ev.get("id", "")), ref_en, got_en, ref_vi, got_vi,
+					])
+	WorldSimBackend.force_gdscript = prev_force
+	assert_eq(mismatch_total, 0, "ProseComposerBatch parity mismatch (%d total):\n%s" % [mismatch_total, "\n".join(mismatches)])

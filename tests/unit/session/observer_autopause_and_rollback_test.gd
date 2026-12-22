@@ -39,10 +39,12 @@ static func _make_gd() -> GameData:
 
 func _make_observer_session(seed_v: int = 5201) -> GameSession:
 	var gd: GameData = _make_gd()
-	var s := GameSession.new(gd, null)
+	var s := GameSession.new(gd, null, TestFixtures.tree())
 	track_session(s)
 	s.ratings_background = false
-	var r: Dictionary = s.new_game(seed_v, {"start_mode": "observer"}, null, "observer")
+	var r: Dictionary = s.new_game_with_world(
+		seed_v, {"start_mode": "observer"}, TestFixtures.cached_small_world(seed_v, false), "observer"
+	)
 	assert_true(bool(r.get("ok", false)), "observer session booted cleanly")
 	return s
 

@@ -62,8 +62,11 @@ static func _find_cinnabar_buttons(root: Node) -> Array[Button]:
 func before() -> void:
 	super.before()
 	var gd: GameData = _make_gd()
-	var s := GameSession.new(gd, null)
-	var r: Dictionary = s.new_game(23, {"start_mode": "observer"}, null, "observer")
+	var s := GameSession.new(gd, null, TestFixtures.tree())
+	s.ratings_background = false
+	var r: Dictionary = s.new_game_with_world(
+		23, {"start_mode": "observer"}, TestFixtures.cached_small_world(23, false), "observer"
+	)
 	assert_true(bool(r.get("ok", false)), "observer session booted cleanly")
 	var sb_r: Dictionary = s.enable_sandbox_mode()
 	assert_true(bool(sb_r.get("ok", false)), "sandbox mode enabled cleanly")
@@ -605,8 +608,12 @@ func test_p1_2_all_10_story_seeds_end_to_end_forward_reverse_and_occupied_refusa
 	for ord_v in orders:
 		var ord: Dictionary = ord_v as Dictionary
 		var tag: String = str(ord["tag"])
-		var s := GameSession.new(gd, null)
-		var nr: Dictionary = s.new_game(int(ord["seed_v"]), {"start_mode": "observer"}, null, "observer")
+		var s := GameSession.new(gd, null, TestFixtures.tree())
+		s.ratings_background = false
+		var seed_v: int = int(ord["seed_v"])
+		var nr: Dictionary = s.new_game_with_world(
+			seed_v, {"start_mode": "observer"}, TestFixtures.cached_small_world(seed_v, false), "observer"
+		)
 		assert_true(bool(nr.get("ok", false)), "%s: session booted" % tag)
 		assert_true(bool(s.enable_sandbox_mode().get("ok", false)), "%s: sandbox enabled" % tag)
 

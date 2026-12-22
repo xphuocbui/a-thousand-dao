@@ -26,6 +26,7 @@ const TABLE := "markets"
 const FILE := "economy"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
+const _EconFast := preload("res://src/gameplay/economy/economy_fast_helpers.gd")
 
 static var _kind_cache: Dictionary = {}
 static var _class_cache: Dictionary = {}
@@ -313,7 +314,7 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	_build_links(gd, db, grid)
 	_calibrate(gd, db)
 	_world_shares(db)
-	_quantize_market_prices(db, _sorted_markets(db))
+	_quantize_market_prices(db, _sorted_markets(db), float(gd.file(FILE).local.loc_band))
 	_sync_sect_price_indices(db)
 	snapshot_pool_starts(db)
 
@@ -351,7 +352,7 @@ static func _quantize_sect_investments(db: WorldDB) -> void:
 
 ## Quantizes all persisted region `price_index` / `p_loc` dictionaries and market class/crafted state
 ## at write time across both the native and GDScript economy paths (preserving 100% Native <-> GDScript parity).
-static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
+static func _quantize_market_prices(db: WorldDB, markets: Array, loc_band: float = -1.0) -> void:
 	_quantize_sect_investments(db)
 	for m_v in markets:
 		if not (m_v is Dictionary):
@@ -399,16 +400,12 @@ static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
 					rm["acc"] = _quantize_f6(float(rm["acc"]))
 				var pl_v: Variant = rm.get("p_loc", null)
 				if pl_v is Dictionary:
-					var pl: Dictionary = pl_v as Dictionary
-					for pk in pl.keys():
-						pl[pk] = _quantize_price_index(float(pl[pk]))
+					_EconFast.quantize_local_prices(pl_v as Dictionary, m_cls_v, loc_band)
 				var r_rec: Dictionary = db.peek_record("regions", str(rid))
 				if not r_rec.is_empty():
 					var rpi_v: Variant = r_rec.get("price_index", null)
 					if rpi_v is Dictionary and not is_same(rpi_v, pl_v):
-						var rpi: Dictionary = rpi_v as Dictionary
-						for pk2 in rpi.keys():
-							rpi[pk2] = _quantize_price_index(float(rpi[pk2]))
+						_EconFast.quantize_local_prices(rpi_v as Dictionary, m_cls_v, loc_band)
 
 
 ## Snapshots each market's current commons-pool balance into `m["pool_start_of_season"]`
@@ -673,7 +670,6 @@ static func _inputs(
 		for ki in kinds.size():
 			_in_k_floors[ki] = float(sub_floor.get(kinds[ki], 0.0))
 		gm_bundle = Provinces._good_meta_map(gd)
-	var cids: Array = m.classes.keys()
 	var lv: Dictionary = db.get_record("sects", str(m.sect_id)).get("levels", {})
 	var heads_by_region: Dictionary = heads_all if not heads_all.is_empty() else _heads(db, gd)
 	var wset_by_region: Dictionary = wset_all if not wset_all.is_empty() else _settlement_weight(gd, db)
@@ -681,9 +677,6 @@ static func _inputs(
 	var reached_g := {}
 	var need := {}
 	var regions := {}
-	for cid in cids:
-		reached[cid] = 0.0
-		reached_g[cid] = {}
 	for k in kinds:
 		need[k] = 0.0
 	var provs_of: Dictionary = (
@@ -735,7 +728,9 @@ static func _inputs(
 	m_cls_mask.fill(0)
 	reached_c.fill(0.0)
 	val_c.fill(0.0)
-	for cid in cids:
+	for cid in m.classes:
+		reached[cid] = 0.0
+		reached_g[cid] = {}
 		var ci_m: Variant = cls_to_idx.get(cid)
 		if ci_m != null:
 			m_cls_mask[int(ci_m)] = 1
@@ -1185,7 +1180,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		var row := {}
 		for cid in m.classes:
 			var c: Dictionary = m.classes[cid]
-			var k: String = str(c.get("kind", kind_of_class(cid)))
+			var k_v: Variant = c.get("kind", null)
+			var k: String = k_v as String if k_v is String else kind_of_class(cid)
 			c["tariff_in"] = 0.0
 			var s: float = hf * float(x.reached[cid])
 			var d_pre: float = (
@@ -1311,7 +1307,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		var tot_d := {}
 		for cid in m.classes:
 			var c: Dictionary = m.classes[cid]
-			var k: String = str(c.get("kind", kind_of_class(cid)))
+			var k_v: Variant = c.get("kind", null)
+			var k: String = k_v as String if k_v is String else kind_of_class(cid)
 			var r: Dictionary = p_m[cid]
 			var r_imp: float = float(r.imp)
 			var r_exp: float = float(r.exp)
@@ -1374,7 +1371,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		m["player"] = {}
 		m.season = int(m.season) + 1
 	_world_shares(db, markets)
-	_quantize_market_prices(db, markets)
+	_quantize_market_prices(db, markets, float(cfg.local.loc_band))
 	_sync_sect_price_indices(db)
 	_track_chronic_shortages(gd, db, cfg, markets)
 	_decay_black_market_heat(gd, db)
@@ -1532,12 +1529,6 @@ static func _season_native_tail(
 		if str(cls_cfg.order[ki]) != kind_list[ki]:
 			return false
 
-	var m_has_crafted := PackedByteArray()
-	m_has_crafted.resize(n_markets)
-	m_has_crafted.fill(0)
-	# Crafted classes settle in GDScript after C++ raw-market updates so inter-market crafted flows
-	# and shortage-adaptive plan expansion stay 100% identical between native and GDScript paths.
-	var any_has_crafted: bool = false
 	var cc_list: Array = craft_meta.get("cc_list", [])
 	var n_cc: int = int(craft_meta.get("n_craft_classes", 0))
 	var ck_names: PackedStringArray = craft_meta.get("ck_names", PackedStringArray())
@@ -1552,19 +1543,21 @@ static func _season_native_tail(
 		var pm: Dictionary = pre[mid] as Dictionary
 		for ci in n_cls:
 			var cid: String = cls_list[ci]
-			if (
-				not m_cls.has(cid)
-				or not pm.has(cid)
-				or str((m_cls[cid] as Dictionary).get("kind", kind_of_class(cid))) != kind_list[cls_kind[ci]]
-			):
+			var mc_v: Variant = m_cls.get(cid, null)
+			if not (mc_v is Dictionary) or not pm.has(cid):
+				return false
+			var mk_v: Variant = (mc_v as Dictionary).get("kind", null)
+			if (mk_v as String if mk_v is String else kind_of_class(cid)) != kind_list[cls_kind[ci]]:
 				return false
 		n_regions += ((ins[mid] as Dictionary).regions as Dictionary).size()
 
 	var basket_arr: Array = cfg.demand.basket
 	var tp_arr: Array = cfg.crafted.tp_by_realm
 	var n_realms: int = basket_arr.size()
-	if any_has_crafted and (n_realms <= 0 or tp_arr.size() < n_realms):
-		return false
+	var m_has_crafted: PackedByteArray = _EconFast.prepare_craft_flags(
+		markets, cc_list, cc_kind, ck_names, n_realms, tp_arr.size(), gd.realms().size()
+	)
+	var any_has_crafted: bool = not m_has_crafted.is_empty()
 
 	var mc_sz: int = n_markets * n_cls
 	var mg_sz: int = n_markets * n_goods
@@ -1757,6 +1750,7 @@ static func _season_native_tail(
 
 	var n_ck: int = ck_names.size()
 	var ck_has_classes: PackedByteArray = craft_meta.get("ck_has_classes", PackedByteArray())
+	var has_cr_flows: bool = false
 	if any_has_crafted:
 		if _ne_prev_wsh.size() < n_goods:
 			_ne_prev_wsh.resize(n_goods)
@@ -1894,6 +1888,7 @@ static func _season_native_tail(
 					"cr_deltap": float(cfg.crafted.delta_p),
 					"cr_fill_tol": float(cfg.crafted.fill_tol),
 					"cr_rho_ref": float(cfg.crafted.get("rho_ref", 0.0)),
+					"cr_shortage_plan_step_min": float(cfg.crafted.get("shortage_plan_step_min", 0.15)),
 					"m_heads": _ne_m_heads,
 					"m_fill": _ne_m_fill,
 					"m_mil_spend": _ne_m_mil_spend,
@@ -1913,6 +1908,7 @@ static func _season_native_tail(
 		if any_pl_cr:
 			params["mcc_pl_buy"] = mcc_pl_buy
 			params["mcc_pl_sell"] = mcc_pl_sell
+		has_cr_flows = _EconFast.pack_crafted_flows(markets, m_has_crafted, cc_list, mcc_sz, params)
 
 	var res: Dictionary = _WorldSimBackend.step_economy_markets(params)
 	if res.is_empty():
@@ -1969,19 +1965,10 @@ static func _season_native_tail(
 			c.exp = float(pr.exp)
 			c.stock = mc_stock_new[idx]
 		if any_has_crafted and m_has_crafted[mi] == 1:
-			var m_cr: Dictionary = m.crafted
-			var mcc_base: int = mi * n_cc
-			for cci in n_cc:
-				var cc: Dictionary = m_cr[cc_list[cci]]
-				var idx: int = mcc_base + cci
-				cc.p = mcc_p_new[idx]
-				cc.cover = mcc_cover_new[idx]
-				cc.s = mcc_s_new[idx]
-				cc.d = mcc_d_new[idx]
-				cc.stock = mcc_stock_new[idx]
-				cc.plan = mcc_plan_new[idx]
-				cc.plan_ref = mcc_plan_ref_new[idx]
-				cc.fill = mcc_fill_new[idx]
+			_EconFast.writeback_crafted_market(
+				m.crafted, cc_list, mi * n_cc, mcc_p_new, mcc_cover_new, mcc_s_new, mcc_d_new,
+				mcc_stock_new, mcc_plan_new, mcc_plan_ref_new, mcc_fill_new, has_cr_flows
+			)
 
 	for ri in n_regions:
 		var mi: int = _ne_reg_market[ri]
@@ -2036,7 +2023,7 @@ static func _season_native_tail(
 		m["player_last"] = m.get("player", {})
 		m["player"] = {}
 		m.season = int(m.season) + 1
-	_quantize_market_prices(db, markets)
+	_quantize_market_prices(db, markets, float(cfg.local.loc_band))
 	_sync_sect_price_indices(db)
 	_track_chronic_shortages(gd, db, cfg, markets)
 	_decay_black_market_heat(gd, db)
@@ -2046,20 +2033,18 @@ static func _season_native_tail(
 static func _write_crafted_price_indices(db: WorldDB, markets: Array, ins: Dictionary) -> void:
 	for m in markets:
 		var crafted_pi := {}
-		var kw := {}
+		var kw_num := {}
+		var kw_den := {}
 		for cid in m.get("crafted", {}):
 			var cc: Dictionary = m.crafted[cid]
 			var cp: float = float(cc.p)
 			crafted_pi[cid] = cp
 			var kk: String = str(cc.kind)
 			var cd_w: float = maxf(float(cc.d), 1e-6)
-			if not kw.has(kk):
-				kw[kk] = [cd_w * cp, cd_w]
-			else:
-				kw[kk][0] = float(kw[kk][0]) + cd_w * cp
-				kw[kk][1] = float(kw[kk][1]) + cd_w
-		for kk in kw:
-			crafted_pi[kk] = snappedf(float(kw[kk][0]) / maxf(float(kw[kk][1]), 1e-12), 0.000001)
+			kw_num[kk] = float(kw_num.get(kk, 0.0)) + cd_w * cp
+			kw_den[kk] = float(kw_den.get(kk, 0.0)) + cd_w
+		for kk in kw_num:
+			crafted_pi[kk] = snappedf(float(kw_num[kk]) / maxf(float(kw_den[kk]), 1e-12), 0.000001)
 		var x_reg_recs: Dictionary = (ins[str(m.id)] as Dictionary).get("reg_recs", {}) if ins.has(str(m.id)) else {}
 		for rid in m.regions:
 			var r: Dictionary = x_reg_recs[rid] as Dictionary if x_reg_recs.has(rid) else db.get_record("regions", rid)
@@ -2143,9 +2128,6 @@ static func _track_chronic_shortages(gd: GameData, db: WorldDB, cfg: Dictionary,
 		)
 		var active_shortages: Array = []
 		var place_id: String = str(m.get("primary_market_place_id", m.get("hub_place_id", "")))
-		var place_name: String = (
-			str(db.peek_record("places", place_id).get("name", place_id)) if place_id != "" else str(m.id)
-		)
 		var sid: String = str(m.get("sect_id", ""))
 		var ev_year: int = w_year if has_wmeta else (1200 + int(m_season / spy))
 		var ev_season: int = w_season if has_wmeta else posmod(m_season, spy)
@@ -2156,7 +2138,8 @@ static func _track_chronic_shortages(gd: GameData, db: WorldDB, cfg: Dictionary,
 			for cid_v in bucket:
 				var cid: String = str(cid_v)
 				var c: Dictionary = bucket[cid_v] as Dictionary
-				var kind: String = str(c.get("kind", kind_of_class(cid)))
+				var kind_v: Variant = c.get("kind", null)
+				var kind: String = kind_v as String if kind_v is String else kind_of_class(cid)
 				var p_max_k: float = float(p_max_map.get(kind, 1.8))
 				var p_val: float = float(c.get("p", 1.0))
 				var d_val: float = float(c.get("d", 0.0))
@@ -2168,6 +2151,9 @@ static func _track_chronic_shortages(gd: GameData, db: WorldDB, cfg: Dictionary,
 						var last_s: int = int(logged.get(cid, -999999))
 						if m_season - last_s >= cooldown_s:
 							logged[cid] = m_season
+							var place_name: String = (
+								str(db.peek_record("places", place_id).get("name", place_id)) if place_id != "" else str(m.id)
+							)
 							var cls_label: String = _shortage_class_label(cid, kind)
 							var cls_key: String = "ui.economy.class." + cid
 							db.log_event(

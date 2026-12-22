@@ -232,9 +232,10 @@ func test_mode_a_masterwork_art_reattunement_and_unbound_fuel_smoothing() -> voi
 	assert_true(sword_pool.size() >= 2, "phi_kiem fire G3 pool has >= 2 arts for swap test")
 	var start_art: String = str(sword_pool[0])
 	sword["arts"] = [start_art]
-	var orig_affixes: Array = Array(sword.get("affixes", [])).duplicate(true)
-	var orig_value: int = int(sword.get("value", 0))
 	var sword_id: String = db.add("items", sword)
+	var stored_sword: Dictionary = db.get_record("items", sword_id)
+	var orig_affixes: Array = Array(stored_sword.get("affixes", [])).duplicate(true)
+	var orig_value: int = int(stored_sword.get("value", 0))
 	_add_material(db, items, c.id, "han_thiet", 200)
 	_add_material(db, items, c.id, "dia_hoa_tinh", 200)
 

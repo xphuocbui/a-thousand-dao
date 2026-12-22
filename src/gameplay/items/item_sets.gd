@@ -45,11 +45,10 @@ static func clear_cache() -> void:
 
 
 static func _prune_if_full(cache: Dictionary) -> void:
-	if cache.size() < _MAX_CACHE_ENTRIES:
-		return
 	var dead: Array = []
 	for cid in cache:
-		if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+		var hv: Variant = cache[cid]
+		if not (hv is Dictionary) or not ((hv as Dictionary).get("_wr") is WeakRef) or ((hv as Dictionary)["_wr"] as WeakRef).get_ref() == null:
 			dead.append(cid)
 	for cid in dead:
 		cache.erase(cid)
@@ -62,11 +61,12 @@ static func _index_for(gd: GameData) -> Dictionary:
 	if gd.is_frozen():
 		_cache_mutex.lock()
 		var cached_f: Variant = _frozen_cache.get(gid, null)
-		if cached_f is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		if cached_f is Dictionary and (cached_f as Dictionary).get("_wr") is WeakRef and is_same(((cached_f as Dictionary)["_wr"] as WeakRef).get_ref(), gd):
 			_cache_mutex.unlock()
 			return cached_f as Dictionary
 		_cache_mutex.unlock()
 		var built_f: Dictionary = _build_index(gd)
+		built_f["_wr"] = weakref(gd)
 		_cache_mutex.lock()
 		_prune_if_full(_frozen_cache)
 		_frozen_cache[gid] = built_f
@@ -78,7 +78,7 @@ static func _index_for(gd: GameData) -> Dictionary:
 	var sets_arr: Array = _raw_sets(gd)
 	_cache_mutex.lock()
 	var cached_m: Variant = _mutable_cache.get(gid, null)
-	if cached_m is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+	if cached_m is Dictionary and (cached_m as Dictionary).get("_wr") is WeakRef and is_same(((cached_m as Dictionary)["_wr"] as WeakRef).get_ref(), gd):
 		var cm: Dictionary = cached_m as Dictionary
 		if (
 			is_same(cm.get("file_src", null), file_src)
@@ -89,6 +89,7 @@ static func _index_for(gd: GameData) -> Dictionary:
 			return cm
 	_cache_mutex.unlock()
 	var built_m: Dictionary = _build_index(gd)
+	built_m["_wr"] = weakref(gd)
 	built_m["file_src"] = file_src
 	built_m["source"] = sets_arr
 	built_m["source_len"] = sets_arr.size()

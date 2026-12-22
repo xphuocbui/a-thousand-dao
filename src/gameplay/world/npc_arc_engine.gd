@@ -24,6 +24,7 @@ extends RefCounted
 ## - ZERO UI signals emitted from this headless simulation kernel.
 
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
+const _NpcMilestones := preload("res://src/gameplay/world/npc_milestones.gd")
 
 const STATE_SEEDED := "SEEDED"
 const STATE_ABORTED := "ABORTED"
@@ -102,6 +103,8 @@ const _SOFT_PIVOT_OUTCOMES := {
 
 static var _arc_ev_nat_params: Dictionary = {}
 static var _arc_mem_nat_params: Dictionary = {}
+static var _tick_nat: Dictionary = {}
+const _EMPTY_DICT := {}
 
 const _TIER01_SENIOR_RANKS := {
 	"tong_chu": true,
@@ -388,6 +391,8 @@ static func bootstrap_y1200(
 	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
 	var sects_tbl: Dictionary = db.table_view("sects")
+	var events_tbl: Dictionary = db.table_view("events")
+	var places_empty: bool = places_tbl.is_empty()
 	var player_id: String = db.player_id()
 
 	# Gather canonical sorted living eligible pool once at worldgen (runs once per new game).
@@ -912,6 +917,7 @@ static func tick_season(
 	var stage_meta_by_vid: Dictionary = fam_idx["stage_meta_by_vid"] as Dictionary
 	var variant_meta_by_vid: Dictionary = fam_idx["variant_meta_by_vid"] as Dictionary
 	var title_fb_by_fam: Dictionary = fam_idx["title_fb_by_fam"] as Dictionary
+	var cause_key_by_fam: Dictionary = fam_idx["cause_key_by_fam"] as Dictionary
 	var is_romance_by_fam: Dictionary = fam_idx["is_romance_by_fam"] as Dictionary
 
 	var spy: int = _seasons_per_year(gd)
@@ -919,7 +925,7 @@ static func tick_season(
 	var default_year: int = abs_season / spy if abs_season >= 0 else 1200
 	var year: int = int(ctx.get("year", default_year))
 	var season: int = int(ctx.get("season", posmod(abs_season, spy)))
-	var player_id: String = str(ctx.get("player_id", db.player_id()))
+	var player_id: String = str(ctx.get("player_id", db.player_id())).strip_edges()
 	var ticker_obj: Object = ctx.get("ticker", null) as Object if ctx.get("ticker", null) is Object else null
 	var ratings_obj: Object = ctx.get("ratings", null) as Object if ctx.get("ratings", null) is Object else null
 	var money_v: Variant = ctx.get("money", null)
@@ -991,6 +997,8 @@ static func tick_season(
 	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
 	var sects_tbl: Dictionary = db.table_view("sects")
+	var events_tbl: Dictionary = db.table_view("events")
+	var places_empty: bool = places_tbl.is_empty()
 	var is_travel_wave: bool = posmod(abs_season, 4) == 0
 	var mat_v: Variant = ctx.get("matrix", null)
 	var matrix: _TravelCostMatrix = null
@@ -1041,20 +1049,47 @@ static func tick_season(
 
 	var tie_queue_box: Array = [null]
 	var duel_ratings_on: bool = false
-	if ratings_obj != null and ratings_obj.has_method("world_fight"):
-		duel_ratings_on = true if not ratings_obj.has_method("enabled") else bool(ratings_obj.call("enabled"))
+	var duel_ratings_fast: bool = false
+	var ratings_svc: RatingService = null
+	var ratings_tbl: Dictionary = {}
+	var r_floor_v: float = 0.4
+	var r_he: float = 400.0
 	var duel_has_rules: bool = false
 	var duel_k: float = 1.0
 	var duel_kv: float = 0.0
 	var duel_min_c: float = 0.05
 	var duel_max_c: float = 0.95
-	if not duel_ratings_on and gd.registry != null and gd.registry.has_file("combat_rules"):
+	if ratings_obj != null and ratings_obj.has_method("world_fight"):
+		duel_ratings_on = true if not ratings_obj.has_method("enabled") else bool(ratings_obj.call("enabled"))
+		if duel_ratings_on and ratings_obj is RatingService:
+			ratings_svc = ratings_obj as RatingService
+	var has_combat_rules: bool = gd.registry != null and gd.registry.has_file("combat_rules")
+	if ratings_svc != null and has_combat_rules:
+		var dcfg_r: Dictionary = gd.combat().duel
+		duel_ratings_fast = true
+		ratings_tbl = db.table_view(RatingService.TABLE)
+		r_floor_v = float(dcfg_r.injured_power_floor)
+		r_he = float(ratings_svc.knob("health_elo"))
+		duel_kv = float(dcfg_r.khi_van_per_point)
+		duel_min_c = float(dcfg_r.min_win_chance)
+		duel_max_c = float(dcfg_r.max_win_chance)
+	elif not duel_ratings_on and has_combat_rules:
 		var dcfg: Dictionary = gd.combat().duel
 		duel_has_rules = true
 		duel_k = float(dcfg.ratio_exponent)
 		duel_kv = float(dcfg.khi_van_per_point)
 		duel_min_c = float(dcfg.min_win_chance)
 		duel_max_c = float(dcfg.max_win_chance)
+	var nat_ev_ok: bool = WorldSimBackend.is_native_available() and not db.has_event_signal_listeners()
+	_tick_nat = {
+		"nat_ev_ok": nat_ev_ok,
+		"events_tbl": events_tbl,
+		"items_tbl": db.table_view("items"),
+		"ev_idx": db.event_index_view() if nat_ev_ok else _EMPTY_DICT,
+		"next_id": db.next_id_view() if nat_ev_ok else _EMPTY_DICT,
+		"pslot": db.person_slots_view() if nat_ev_ok else _EMPTY_DICT,
+		"trait_cat": NpcTraits.catalogue(gd) if (nat_ev_ok and gd.registry != null and gd.registry.has_file(NpcTraits.FILE)) else _EMPTY_DICT,
+	}
 
 	# Lazily built ONLY when w_observer_state exists and a stage duel commits.
 	var has_obs_state: bool = world_tbl.has("w_observer_state")
@@ -1179,8 +1214,8 @@ static func tick_season(
 				survivor_id = lead_b if a_pl else lead_a
 				fallen_id = lead_a if a_pl else lead_b
 			elif has_player:
-				var fam_id_c: String = str(arc.get("family", ""))
-				if bool(is_romance_by_fam.get(fam_id_c, false)):
+				var fam_id_cv: Variant = arc.get("family", "")
+				if bool(is_romance_by_fam.get(fam_id_cv if fam_id_cv is String else str(fam_id_cv), false)):
 					var a_court: bool = _CastLifeEngine.is_player_courting(db, gd, lead_a, player_id, [], abs_season)
 					var b_court: bool = not a_court and _CastLifeEngine.is_player_courting(db, gd, lead_b, player_id, [], abs_season)
 					if a_court or b_court:
@@ -1219,7 +1254,7 @@ static func tick_season(
 					var sv_rec_v: Variant = people_tbl.get(survivor_id, null)
 					if sv_rec_v is Dictionary:
 						var sv_loc: String = str((sv_rec_v as Dictionary).get("location_id", "")).strip_edges()
-						if sv_loc != "" and (places_tbl.has(sv_loc) or places_tbl.is_empty()):
+						if sv_loc != "" and (places_tbl.has(sv_loc) or places_empty):
 							pivot_place_p1 = sv_loc
 				var pv_eid: String = _log_arc_pivot_climax_event(
 					db,
@@ -1238,7 +1273,7 @@ static func tick_season(
 					pa_pv,
 					pb_pv,
 					pivot_place_p1,
-					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+					str(arc["last_event_id"] if arc.has("last_event_id") else arc.get("cause_ref", "")),
 					str(title_fb_by_fam.get(fam_id, "")),
 					cur_stage_fb,
 					pv_item_id,
@@ -1306,7 +1341,7 @@ static func tick_season(
 				lead_a,
 				lead_b,
 				place_id,
-				str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+				str(arc["last_event_id"] if arc.has("last_event_id") else arc.get("cause_ref", "")),
 				str(title_fb_by_fam.get(fam_id, "")),
 				cur_stage_fb
 			)
@@ -1368,12 +1403,14 @@ static func tick_season(
 		# Drain any legacy save arc that was persisted in the old Stage-4 `climax_committed` limbo
 		# without emitting a duplicate `s4_headline_key` event.
 		if (nat_act == 1) or (nat_act == 0 and cur_stage >= 4 and bool(arc.get("climax_committed", false))):
-			var fam_id_leg: String = str(arc.get("family", ""))
-			var vid_leg: String = str(arc.get("variant_id", ""))
+			var fleg_v: Variant = arc.get("family", "")
+			var fam_id_leg: String = fleg_v if fleg_v is String else str(fleg_v)
+			var vleg_v: Variant = arc.get("variant_id", "")
+			var vid_leg: String = vleg_v if vleg_v is String else str(vleg_v)
 			var var_leg: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id_leg, vid_leg)
 			var res_vid_leg: String = vid_leg if (vid_leg != "" and variant_meta_by_vid.has(vid_leg)) else str(var_leg.get("id", ""))
 			var vmeta_leg: Dictionary = variant_meta_by_vid.get(res_vid_leg, {}) as Dictionary
-			var leg_eid: String = str(arc.get("last_event_id", arc.get("cause_ref", "")))
+			var leg_eid: String = str(arc["last_event_id"] if arc.has("last_event_id") else arc.get("cause_ref", ""))
 			_mark_milestone_if_unset(db, pa, lead_a)
 			_mark_milestone_if_unset(db, pb, lead_b)
 			_record_arc_in_world_ledgers(db, arc, arc_id, fam_id_leg, lead_a, lead_b, pa, pb, place_id, year, season, spy, leg_eid)
@@ -1411,9 +1448,7 @@ static func tick_season(
 		var seasons_in_cur: int = maxi(0, abs_season - entered_s)
 		var do_soft_pivot: bool = nat_act == 2
 		if nat_act == 0:
-			var colocated: bool = (loc_a != "" and loc_a == loc_b) or (place_id != "" and loc_a == place_id and loc_b == place_id)
-			var lead_en_route: bool = _has_active_travel(pa) or _has_active_travel(pb)
-			if not colocated or lead_en_route:
+			if loc_a == "" or loc_a != loc_b or _has_active_travel(pa) or _has_active_travel(pb):
 				if seasons_in_cur < soft_pivot_s:
 					continue
 				var base_p_sp: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
@@ -1431,14 +1466,17 @@ static func tick_season(
 				do_soft_pivot = true
 		if do_soft_pivot:
 			var pivot_place: String = (
-				loc_a
-				if (loc_a != "" and (places_tbl.has(loc_a) or places_tbl.is_empty()))
-				else (loc_b if (loc_b != "" and (places_tbl.has(loc_b) or places_tbl.is_empty())) else place_id)
+				loc_a if (loc_a != "" and (places_empty or places_tbl.has(loc_a)))
+				else (loc_b if (loc_b != "" and (places_empty or places_tbl.has(loc_b))) else place_id)
 			)
-			var fam_id_sp: String = str(arc.get("family", ""))
-			var vid_sp: String = str(arc.get("variant_id", ""))
+			var fsp_v: Variant = arc.get("family", "")
+			var fam_id_sp: String = fsp_v if fsp_v is String else str(fsp_v)
+			var vsp_v: Variant = arc.get("variant_id", "")
+			var vid_sp: String = vsp_v if vsp_v is String else str(vsp_v)
 			var var_sp: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id_sp, vid_sp)
 			var outcome_sp: String = _soft_pivot_outcome_tag(fam_id_sp)
+			var sp_cause: String = str(arc["last_event_id"] if arc.has("last_event_id") else arc.get("cause_ref", ""))
+			var sp_title_fb: String = str(title_fb_by_fam.get(fam_id_sp, ""))
 			var sp_item_id: String = ""
 			var sp_item_name: String = ""
 			if fam_id_sp == "relic_scramble" or fam_id_sp == "hermit_inheritance":
@@ -1448,49 +1486,14 @@ static func tick_season(
 			var sp_eid: String
 			if cur_stage >= 2:
 				sp_eid = _log_arc_pivot_climax_event(
-					db,
-					people_tbl,
-					places_tbl,
-					year,
-					season,
-					arc_id,
-					fam_id_sp,
-					var_sp,
-					"soft_pivot",
-					lead_a,
-					lead_b,
-					lead_a,
-					lead_b,
-					pa,
-					pb,
-					pivot_place,
-					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
-					str(title_fb_by_fam.get(fam_id_sp, "")),
-					cur_stage,
-					sp_item_id,
-					sp_item_name,
-					outcome_sp
+					db, people_tbl, places_tbl, year, season, arc_id, fam_id_sp, var_sp, "soft_pivot",
+					lead_a, lead_b, lead_a, lead_b, pa, pb, pivot_place, sp_cause, sp_title_fb,
+					cur_stage, sp_item_id, sp_item_name, outcome_sp
 				)
 			else:
 				sp_eid = _log_arc_fallback_event(
-					db,
-					people_tbl,
-					places_tbl,
-					year,
-					season,
-					arc_id,
-					fam_id_sp,
-					var_sp,
-					"soft_pivot",
-					lead_a,
-					lead_b,
-					lead_a,
-					lead_b,
-					pivot_place,
-					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
-					str(title_fb_by_fam.get(fam_id_sp, "")),
-					cur_stage,
-					outcome_sp
+					db, people_tbl, places_tbl, year, season, arc_id, fam_id_sp, var_sp, "soft_pivot",
+					lead_a, lead_b, lead_a, lead_b, pivot_place, sp_cause, sp_title_fb, cur_stage, outcome_sp
 				)
 			if sp_eid != "":
 				event_ids.append(sp_eid)
@@ -1533,7 +1536,7 @@ static func tick_season(
 		# same place, sync `arc["place_id"]`, clear `stage1_pending`, log the Stage-1 beat, apply
 		# the Stage-1 tie, and reset `stage_entered_season = abs_season` (`seasons_in_stage = 0`).
 		if (nat_act == 3) or (nat_act == 0 and cur_stage == 1 and bool(arc.get("stage1_pending", false))):
-			if loc_a != "" and loc_a == loc_b and loc_a != place_id and (places_tbl.has(loc_a) or places_tbl.is_empty()):
+			if loc_a != "" and loc_a == loc_b and loc_a != place_id and (places_empty or places_tbl.has(loc_a)):
 				arc["place_id"] = loc_a
 				place_id = loc_a
 			arc.erase("stage1_pending")
@@ -1563,34 +1566,9 @@ static func tick_season(
 				s1_item_id = str(rinfo_s1.get("item_id", ""))
 				s1_item_name = str(rinfo_s1.get("item_name", ""))
 			var s1_eid: String = _log_arc_stage_event_fast(
-				db,
-				places_tbl,
-				year,
-				season,
-				arc_id,
-				fam_id_s1,
-				res_vid_s1,
-				str(vmeta_s1.get("title_key", "")),
-				smeta1,
-				s1_ev_type,
-				1,
-				lead_a,
-				lead_b,
-				pa,
-				pb,
-				place_id,
-				s1_cause,
-				title_fb_s1,
-				false,
-				"",
-				"",
-				false,
-				0.5,
-				0.0,
-				false,
-				false,
-				s1_item_id,
-				s1_item_name
+				db, places_tbl, year, season, arc_id, fam_id_s1, res_vid_s1, str(vmeta_s1.get("title_key", "")),
+				smeta1, s1_ev_type, 1, lead_a, lead_b, pa, pb, place_id, s1_cause, title_fb_s1,
+				false, "", "", false, 0.5, 0.0, false, false, s1_item_id, s1_item_name
 			)
 			if s1_eid != "":
 				event_ids.append(s1_eid)
@@ -1667,7 +1645,7 @@ static func tick_season(
 		var is_nonlethal_spar: bool = smeta["is_nonlethal_spar"] as bool
 		var lethal_cause: String = smeta["lethal_cause"] as String
 		var tie_eff: String = smeta["tie_effect"] as String
-		var cause_ref: String = str(arc.get("last_event_id", arc.get("cause_ref", "")))
+		var cause_ref: String = str(arc["last_event_id"] if arc.has("last_event_id") else arc.get("cause_ref", ""))
 
 		var is_lethal: bool = false
 		var winner_id: String = ""
@@ -1679,7 +1657,14 @@ static func tick_season(
 		if has_duel:
 			duels_count += 1
 			var a_won: bool
-			if duel_ratings_on:
+			if duel_ratings_fast:
+				var raw_c: float = ratings_svc.world_fight_chance_fast(
+					pa, pb, ratings_tbl, r_floor_v, r_he, duel_kv, duel_min_c, duel_max_c
+				)
+				roll_v = local_rng.randf()
+				a_won = roll_v < raw_c
+				chance_a = clampf(raw_c, 0.0, 1.0)
+			elif duel_ratings_on:
 				var duel_res: Dictionary = (
 					(ratings_obj as RatingService).world_fight(pa, pb, local_rng)
 					if ratings_obj is RatingService
@@ -1758,35 +1743,10 @@ static func tick_season(
 
 		# Commit stage chronicle event first (so cause_ref exists for replay, death & WorldLedgers).
 		var stage_eid: String = _log_arc_stage_event_fast(
-			db,
-			places_tbl,
-			year,
-			season,
-			arc_id,
-			fam_id,
-			resolved_vid,
-			str(vmeta.get("title_key", "")),
-			smeta,
-			eff_ev_type,
-			target_stage,
-			lead_a,
-			lead_b,
-			pa,
-			pb,
-			place_id,
-			cause_ref,
-			title_fb_s,
-			has_duel,
-			winner_id,
-			loser_id,
-			is_lethal,
-			chance_a,
-			roll_v,
-			is_upset,
-			talisman_saved,
-			stg_item_id,
-			stg_item_name,
-			is_lethal_mid_climax
+			db, places_tbl, year, season, arc_id, fam_id, resolved_vid, str(vmeta.get("title_key", "")),
+			smeta, eff_ev_type, target_stage, lead_a, lead_b, pa, pb, place_id, cause_ref, title_fb_s,
+			has_duel, winner_id, loser_id, is_lethal, chance_a, roll_v, is_upset, talisman_saved,
+			stg_item_id, stg_item_name, is_lethal_mid_climax
 		)
 		if stage_eid != "":
 			event_ids.append(stage_eid)
@@ -1805,17 +1765,20 @@ static func tick_season(
 				)
 
 		# Single death settlement via WorldTicker.npc_death() (AC-NA-09; MoneyLedger conserved).
-		var arc_cause_key: String = _arc_family_cause_key(fam_id)
+		var arc_cause_key: String = str(cause_key_by_fam[fam_id]) if cause_key_by_fam.has(fam_id) else _arc_family_cause_key(fam_id)
 		if stage_eid != "":
-			var stg_ev_ck: Dictionary = db.get_record("events", stage_eid)
-			if not stg_ev_ck.is_empty():
+			var stg_ev_v: Variant = events_tbl.get(stage_eid, null)
+			if stg_ev_v is Dictionary:
+				var stg_ev_ck: Dictionary = stg_ev_v as Dictionary
 				var sd_ck: Dictionary = stg_ev_ck.get("data", {}) as Dictionary if stg_ev_ck.get("data") is Dictionary else {}
 				sd_ck["cause_key"] = arc_cause_key
 				sd_ck["cause_kind"] = arc_cause_key
 				if sd_ck.get("prose") is Dictionary and (sd_ck["prose"] as Dictionary).get("slots") is Dictionary:
 					var s_sl: Dictionary = (sd_ck["prose"] as Dictionary)["slots"] as Dictionary
-					s_sl["cause_key"] = arc_cause_key
-					s_sl["cause_kind"] = arc_cause_key
+					if s_sl.get("cause_key") != arc_cause_key:
+						s_sl["cause_key"] = arc_cause_key
+					if s_sl.get("cause_kind") != arc_cause_key:
+						s_sl["cause_kind"] = arc_cause_key
 				stg_ev_ck["data"] = sd_ck
 		if is_lethal and loser_id != "":
 			deaths_count += 1
@@ -1964,6 +1927,7 @@ static func tick_season(
 	if matrix != null and places_tbl.size() > 1:
 		var reloc_max_s: int = mini(max_travel_seasons, _STAGE_RELOC_MAX_SEASONS)
 		var hook_dirty: Dictionary = hook_dirty_p1
+		var check_mortal_prot: bool = (not has_ctx_prot) or is_embodied_ctx
 		var conv_iter: Array
 		if used_nat_p1:
 			conv_iter = []
@@ -2009,8 +1973,8 @@ static func tick_season(
 				and not _has_active_travel(pb_s_v as Dictionary)
 				and not hook_dirty.has(sa_la)
 				and not hook_dirty.has(sa_lb)
-				and not _is_mortal_reloc_protected(db, pa_s_v as Dictionary, sa_la, player_id, has_ctx_prot, is_embodied_ctx, reveal_att_ctx, mortal_reloc_prot_ctx)
-				and not _is_mortal_reloc_protected(db, pb_s_v as Dictionary, sa_lb, player_id, has_ctx_prot, is_embodied_ctx, reveal_att_ctx, mortal_reloc_prot_ctx)
+				and (not check_mortal_prot or not _is_mortal_reloc_protected(db, pa_s_v as Dictionary, sa_la, player_id, has_ctx_prot, is_embodied_ctx, reveal_att_ctx, mortal_reloc_prot_ctx))
+				and (not check_mortal_prot or not _is_mortal_reloc_protected(db, pb_s_v as Dictionary, sa_lb, player_id, has_ctx_prot, is_embodied_ctx, reveal_att_ctx, mortal_reloc_prot_ctx))
 			):
 				local_rng.seed = RngUtils.stable_hash("arc_reloc:%s:%d:%s:%d" % [seed_str, abs_season, sa_aid, int(sa_d.get("stage", 1))])
 				var next_locus: String = _pick_next_stage_arc_place(
@@ -2027,7 +1991,7 @@ static func tick_season(
 					sa_pl = next_locus
 					pa_at_locus = false
 					pb_at_locus = false
-			if pa_ok and pb_ok and pa_loc != pb_loc:
+			if check_mortal_prot and pa_ok and pb_ok and pa_loc != pb_loc:
 				# If one lead is mortal-relocation-protected while the other is free, converge at the protected lead's place.
 				if not pa_at_locus and not _has_active_travel(pa_s_v as Dictionary) and _is_mortal_reloc_protected(db, pa_s_v as Dictionary, sa_la, player_id, has_ctx_prot, is_embodied_ctx, reveal_att_ctx, mortal_reloc_prot_ctx):
 					if pa_loc != "" and places_tbl.has(pa_loc) and matrix.eta_seasons(pb_loc, pa_loc, clampi(int((pb_s_v as Dictionary).get("realm_index", 0)), 0, 4), max_travel_seasons, 1.0) > 0:
@@ -2300,6 +2264,7 @@ static func tick_season(
 	db.put("world", arcs_rec)
 	_arc_ev_nat_params.clear()
 	_arc_mem_nat_params.clear()
+	_tick_nat.clear()
 
 	return {
 		"active_count": next_active.size(),
@@ -2363,6 +2328,8 @@ static func _validate_and_resolve_seed_request(
 	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
 	var sects_tbl: Dictionary = db.table_view("sects")
+	var events_tbl: Dictionary = db.table_view("events")
+	var places_empty: bool = places_tbl.is_empty()
 
 	var pa_v: Variant = people_tbl.get(pid_a, null) if pid_a != "" else null
 	if not (pa_v is Dictionary) or not _is_eligible_actor(pa_v as Dictionary, player_id):
@@ -2614,34 +2581,10 @@ static func _commit_in_tick_arc(
 		stage_cd = smeta["cooldown"] as int
 		tie_eff = smeta["tie_effect"] as String
 		ev_id = _log_arc_stage_event_fast(
-			db,
-			places_tbl,
-			year,
-			season,
-			arc_id,
-			fam_id,
-			vid_s,
-			str(vmeta.get("title_key", "")),
-			smeta,
-			"arc_stage_advance",
-			1,
-			pid_a,
-			pid_b,
-			pa,
-			pb,
-			place_id,
-			cause_ref,
-			str(title_fb_by_fam.get(fam_id, "")),
-			false,
-			"",
-			"",
-			false,
-			0.5,
-			0.0,
-			false,
-			false,
-			tk_item_id,
-			tk_item_name
+			db, places_tbl, year, season, arc_id, fam_id, vid_s, str(vmeta.get("title_key", "")),
+			smeta, "arc_stage_advance", 1, pid_a, pid_b, pa, pb, place_id, cause_ref,
+			str(title_fb_by_fam.get(fam_id, "")), false, "", "", false, 0.5, 0.0, false, false,
+			tk_item_id, tk_item_name
 		)
 	else:
 		var stage_def: Dictionary = (
@@ -2847,13 +2790,12 @@ static func _is_prodigy_rivalry_pair_valid(
 	var rb: int = int(pb.get("realm_index", 0))
 	if absi(ra - rb) > 1:
 		return false
-	if (
-		Ties.has_pin(db, id_a, id_b, "ket_nghia")
-		or Ties.has_pin(db, id_a, id_b, "dao_lu")
-		or Ties.has_pin(db, id_a, id_b, "su_do")
-		or Ties.has_pin(db, id_a, id_b, "kin")
-	):
-		return false
+	var t_pr: Dictionary = db.tie_between(id_a, id_b)
+	var pin_pr_v: Variant = t_pr.get("pin", null) if not t_pr.is_empty() else null
+	if pin_pr_v is Dictionary:
+		var pin_pr: Dictionary = pin_pr_v as Dictionary
+		if pin_pr.has("ket_nghia") or pin_pr.has("dao_lu") or pin_pr.has("su_do") or pin_pr.has("kin"):
+			return false
 	var age_a: float = _logical_age_readonly(db, pa, id_a, age_soa_dirty, slots_view_ro)
 	var age_b: float = _logical_age_readonly(db, pb, id_b, age_soa_dirty, slots_view_ro)
 	var max_age_gap: float = 150.0 if mini(ra, rb) >= 3 else 100.0
@@ -2954,18 +2896,20 @@ static func _pick_same_sect_peer_fast(
 			continue
 		if min_realm > 0 and int(pb.get("realm_index", 0)) < min_realm:
 			continue
+		var h: int = RngUtils.stable_hash_continue(pick_salt, cid) & 0x7FFFFFFF
+		if best_cid != "" and (h > best_h or (h == best_h and cid >= best_cid)):
+			continue
 		if has_used and used_pids.has(cid):
 			continue
 		if claims.has(cid) and _is_claimed_in_map(claims, cid, abs_season):
 			continue
 		if has_pcds and int(pair_cooldowns.get(_pair_key(pid_a, cid), -1)) > abs_season:
 			continue
-		if Ties.has_pin(db, pid_a, cid, "dao_lu"):
+		var t_ss: Dictionary = db.tie_between(pid_a, cid)
+		if not t_ss.is_empty() and t_ss.get("pin", null) is Dictionary and (t_ss["pin"] as Dictionary).has("dao_lu"):
 			continue
-		var h: int = RngUtils.stable_hash_continue(pick_salt, cid) & 0x7FFFFFFF
-		if best_cid == "" or h < best_h or (h == best_h and cid < best_cid):
-			best_h = h
-			best_cid = cid
+		best_h = h
+		best_cid = cid
 	return best_cid
 
 
@@ -3023,18 +2967,19 @@ static func _pick_su_do_partner_fast(
 			continue
 		if min_realm > 0 and int(pb.get("realm_index", 0)) < min_realm:
 			continue
+		var h: int = RngUtils.stable_hash_continue(pick_salt, other_id) & 0x7FFFFFFF
+		if best_other != "" and (h > best_h or (h == best_h and other_id >= best_other)):
+			continue
 		if has_used and used_pids.has(other_id):
 			continue
 		if claims.has(other_id) and _is_claimed_in_map(claims, other_id, abs_season):
 			continue
 		if has_pcds and int(pair_cooldowns.get(_pair_key(pid_a, other_id), -1)) > abs_season:
 			continue
-		var h: int = RngUtils.stable_hash_continue(pick_salt, other_id) & 0x7FFFFFFF
-		if best_other == "" or h < best_h or (h == best_h and other_id < best_other):
-			best_h = h
-			best_other = other_id
-			best_lead_a = master_id
-			best_lead_b = other_id if master_id == pid_a else pid_a
+		best_h = h
+		best_other = other_id
+		best_lead_a = master_id
+		best_lead_b = other_id if master_id == pid_a else pid_a
 
 	if best_other == "":
 		var direct_master: String = str(pa.get("master_id", "")).strip_edges()
@@ -3114,12 +3059,15 @@ static func _pick_hostile_tie_partner_fast(
 			continue
 		var td: Dictionary = raw_t as Dictionary
 		var prio: int = _hostile_tie_priority(td)
-		if prio <= 0:
+		if prio <= 0 or (best_cid != "" and prio < best_prio):
 			continue
 		var ta: String = str(td.get("a", ""))
 		var tb: String = str(td.get("b", ""))
 		var other_id: String = tb if ta == pid_a else (ta if tb == pid_a else "")
 		if other_id == "" or other_id == pid_a:
+			continue
+		var h: int = RngUtils.stable_hash_continue(pick_salt, other_id) & 0x7FFFFFFF
+		if best_cid != "" and prio == best_prio and (h > best_h or (h == best_h and other_id >= best_cid)):
 			continue
 		var pb_v: Variant = people_tbl.get(other_id, null)
 		if not (pb_v is Dictionary):
@@ -3139,14 +3087,9 @@ static func _pick_hostile_tie_partner_fast(
 			continue
 		if has_pcds and int(pair_cooldowns.get(_pair_key(pid_a, other_id), -1)) > abs_season:
 			continue
-		var h: int = RngUtils.stable_hash_continue(pick_salt, other_id) & 0x7FFFFFFF
-		if (
-			prio > best_prio
-			or (prio == best_prio and (best_cid == "" or h < best_h or (h == best_h and other_id < best_cid)))
-		):
-			best_prio = prio
-			best_h = h
-			best_cid = other_id
+		best_prio = prio
+		best_h = h
+		best_cid = other_id
 	return best_cid
 
 
@@ -3194,12 +3137,13 @@ static func _pick_organic_pair_fast(
 		var max_probes: int = 96 if (min_realm > 0 or is_romance or is_sect_schism or is_mentor_betrayal or is_prodigy_rivalry or is_fallen_revival) else 48
 		var used_nat_probe: bool = false
 		if not is_romance and WorldSimBackend.is_native_available():
+			var ag_nat_ok: bool = db.is_agency_native_ready()
 			var np_res: Dictionary = WorldSimBackend.arc_sample_o1_candidates({
-				"db_id": db.get_instance_id() if db.is_agency_native_ready() else 0,
+				"db_id": db.get_instance_id() if ag_nat_ok else 0,
 				"people_tbl": people_tbl,
 				"claims": claims,
-				"slot_recs": db.slot_records_view() if db.is_agency_native_ready() else [],
-				"slot_ids": db.slot_ids_view() if db.is_agency_native_ready() else PackedStringArray(),
+				"slot_recs": db.slot_records_view() if ag_nat_ok else [],
+				"slot_ids": db.slot_ids_view() if ag_nat_ok else PackedStringArray(),
 				"abs_season": abs_season,
 				"max_pid_num": max_pid_num,
 				"max_probes": max_probes,
@@ -3289,7 +3233,6 @@ static func _pick_organic_pair_fast(
 		return []
 
 	# Score lead_a candidates with family-appropriate affinity & late-era generational turnover.
-	var empty_used: Dictionary = {}
 	var has_pcds: bool = not pair_cooldowns.is_empty()
 	var best_a_idx: int = 0
 	var best_a_score: float = -100.0
@@ -3326,7 +3269,7 @@ static func _pick_organic_pair_fast(
 			if sect_a == "":
 				continue
 			var peer_b: String = _pick_same_sect_peer_fast(
-				db, claims, pair_cooldowns, empty_used, cand_a, sect_a, min_realm, player_id, abs_season, true, rng
+				db, claims, pair_cooldowns, _EMPTY_DICT, cand_a, sect_a, min_realm, player_id, abs_season, true, rng
 			)
 			if peer_b != "":
 				return [cand_a, peer_b]
@@ -3342,7 +3285,7 @@ static func _pick_organic_pair_fast(
 		for step in sample_n:
 			var idx: int = (best_a_idx + step) % sample_n
 			var sudo_pair: Dictionary = _pick_su_do_partner_fast(
-				db, people_tbl, claims, pair_cooldowns, empty_used, sample[idx], sample_recs[idx], min_realm, player_id, abs_season, true, rng
+				db, people_tbl, claims, pair_cooldowns, _EMPTY_DICT, sample[idx], sample_recs[idx], min_realm, player_id, abs_season, true, rng
 			)
 			if not sudo_pair.is_empty():
 				var mb_a: String = str(sudo_pair["lead_a"])
@@ -3390,7 +3333,7 @@ static func _pick_organic_pair_fast(
 			var idx: int = (best_a_idx + step) % sample_n
 			var cand_a: String = sample[idx]
 			var hostile_b: String = _pick_hostile_tie_partner_fast(
-				db, people_tbl, claims, pair_cooldowns, empty_used, cand_a, min_realm, player_id, abs_season, true, rng
+				db, people_tbl, claims, pair_cooldowns, _EMPTY_DICT, cand_a, min_realm, player_id, abs_season, true, rng
 			)
 			if hostile_b != "":
 				return [cand_a, hostile_b]
@@ -3497,7 +3440,6 @@ static func _pick_partner_fast(
 	var is_prodigy_rivalry: bool = fam_id == "prodigy_rivalry"
 	var is_blood_vendetta: bool = fam_id == "blood_vendetta"
 	var is_fallen_revival: bool = fam_id == "fallen_sect_revival"
-	var empty_used: Dictionary = {}
 
 	# Family-specific O(1) indexed partner resolution BEFORE random probing.
 	if is_sect_schism:
@@ -3506,12 +3448,12 @@ static func _pick_partner_fast(
 		if sect_a == "":
 			return ""
 		return _pick_same_sect_peer_fast(
-			db, claims, pair_cooldowns, empty_used, pid_a, sect_a, min_realm, player_id, abs_season, skip_traveling, rng
+			db, claims, pair_cooldowns, _EMPTY_DICT, pid_a, sect_a, min_realm, player_id, abs_season, skip_traveling, rng
 		)
 
 	if is_mentor_betrayal:
 		var sudo_pair: Dictionary = _pick_su_do_partner_fast(
-			db, people_tbl, claims, pair_cooldowns, empty_used, pid_a, pa, min_realm, player_id, abs_season, skip_traveling, rng
+			db, people_tbl, claims, pair_cooldowns, _EMPTY_DICT, pid_a, pa, min_realm, player_id, abs_season, skip_traveling, rng
 		)
 		if not sudo_pair.is_empty():
 			var mb_b_id: String = str(sudo_pair["lead_b"])
@@ -3524,7 +3466,7 @@ static func _pick_partner_fast(
 
 	if is_blood_vendetta:
 		var hostile_b: String = _pick_hostile_tie_partner_fast(
-			db, people_tbl, claims, pair_cooldowns, empty_used, pid_a, min_realm, player_id, abs_season, skip_traveling, rng
+			db, people_tbl, claims, pair_cooldowns, _EMPTY_DICT, pid_a, min_realm, player_id, abs_season, skip_traveling, rng
 		)
 		if hostile_b != "":
 			return hostile_b
@@ -3538,13 +3480,14 @@ static func _pick_partner_fast(
 
 	if use_o1_probes:
 		if not is_romance and not is_mentor_betrayal and not is_prodigy_rivalry and want_best_of <= 1 and WorldSimBackend.is_native_available():
+			var ag_nat_ok_p: bool = db.is_agency_native_ready()
 			var np_p: Dictionary = WorldSimBackend.arc_sample_o1_candidates({
-				"db_id": db.get_instance_id() if db.is_agency_native_ready() else 0,
+				"db_id": db.get_instance_id() if ag_nat_ok_p else 0,
 				"people_tbl": people_tbl,
 				"claims": claims,
 				"pair_cooldowns": pair_cooldowns,
-				"slot_recs": db.slot_records_view() if db.is_agency_native_ready() else [],
-				"slot_ids": db.slot_ids_view() if db.is_agency_native_ready() else PackedStringArray(),
+				"slot_recs": db.slot_records_view() if ag_nat_ok_p else [],
+				"slot_ids": db.slot_ids_view() if ag_nat_ok_p else PackedStringArray(),
 				"abs_season": abs_season,
 				"max_pid_num": max_pid_num,
 				"max_probes": 96,
@@ -3785,36 +3728,52 @@ static func _pick_bootstrap_pair(
 		return []
 
 	# 2) mentor_betrayal: su_do tie first (oriented master -> disciple), then seniority gap.
+	# Retry subsequent eligible candidates only when the first candidate cannot form a valid pair.
 	if is_mentor_betrayal:
-		var sudo_pair: Dictionary = _pick_su_do_partner_fast(
-			db, people_tbl, claims, empty_pcds, used_pids, pid_a, pa, min_realm, player_id, abs_season, false, rng
-		)
-		if not sudo_pair.is_empty():
-			var b_la: String = str(sudo_pair["lead_a"])
-			var b_lb: String = str(sudo_pair["lead_b"])
-			var b_pb_v: Variant = people_tbl.get(b_lb, null)
-			if b_pb_v is Dictionary and _mentor_betrayal_trait_weight(db, b_pb_v as Dictionary, b_lb, b_la) > 0.0:
-				return [b_la, b_lb]
-		for j in range(idx_a + 1, n):
-			var cid_b: String = pool[j]
-			if cid_b == pid_a or used_pids.has(cid_b) or _is_claimed_in_map(claims, cid_b, abs_season):
-				continue
-			var pb_v: Variant = people_tbl.get(cid_b, null)
-			if not (pb_v is Dictionary):
-				continue
-			var pb: Dictionary = pb_v as Dictionary
-			if not _is_eligible_actor(pb, player_id):
-				continue
-			if (
-				_has_seniority_over(db, pa, pid_a, pb, cid_b, false, empty_slots)
-				and _mentor_betrayal_trait_weight(db, pb, cid_b, pid_a) > 0.0
-			):
-				return [pid_a, cid_b]
-			if (
-				_has_seniority_over(db, pb, cid_b, pa, pid_a, false, empty_slots)
-				and _mentor_betrayal_trait_weight(db, pa, pid_a, cid_b) > 0.0
-			):
-				return [cid_b, pid_a]
+		for i_mb in range(idx_a, n):
+			var mb_a: String = pool[i_mb]
+			var mb_pa: Dictionary
+			if i_mb == idx_a:
+				mb_a = pid_a
+				mb_pa = pa
+			else:
+				if used_pids.has(mb_a) or _is_claimed_in_map(claims, mb_a, abs_season):
+					continue
+				var mb_pv: Variant = people_tbl.get(mb_a, null)
+				if not (mb_pv is Dictionary):
+					continue
+				mb_pa = mb_pv as Dictionary
+				if not _is_eligible_actor(mb_pa, player_id):
+					continue
+			var sudo_pair: Dictionary = _pick_su_do_partner_fast(
+				db, people_tbl, claims, empty_pcds, used_pids, mb_a, mb_pa, min_realm, player_id, abs_season, false, rng
+			)
+			if not sudo_pair.is_empty():
+				var b_la: String = str(sudo_pair["lead_a"])
+				var b_lb: String = str(sudo_pair["lead_b"])
+				var b_pb_v: Variant = people_tbl.get(b_lb, null)
+				if b_pb_v is Dictionary and _mentor_betrayal_trait_weight(db, b_pb_v as Dictionary, b_lb, b_la) > 0.0:
+					return [b_la, b_lb]
+			for j in range(i_mb + 1, n):
+				var cid_b: String = pool[j]
+				if cid_b == mb_a or used_pids.has(cid_b) or _is_claimed_in_map(claims, cid_b, abs_season):
+					continue
+				var pb_v: Variant = people_tbl.get(cid_b, null)
+				if not (pb_v is Dictionary):
+					continue
+				var pb: Dictionary = pb_v as Dictionary
+				if not _is_eligible_actor(pb, player_id):
+					continue
+				if (
+					_has_seniority_over(db, mb_pa, mb_a, pb, cid_b, false, empty_slots)
+					and _mentor_betrayal_trait_weight(db, pb, cid_b, mb_a) > 0.0
+				):
+					return [mb_a, cid_b]
+				if (
+					_has_seniority_over(db, pb, cid_b, mb_pa, mb_a, false, empty_slots)
+					and _mentor_betrayal_trait_weight(db, mb_pa, mb_a, cid_b) > 0.0
+				):
+					return [cid_b, mb_a]
 		return []
 
 	# 3) blood_vendetta: hostile tie partner first before random pool peer.
@@ -3974,14 +3933,12 @@ static func _arc_family_cause_key(fam_id: String) -> String:
 static func _is_spouse_pair_allowed_for_family(
 	db: WorldDB, pa: Dictionary, pb: Dictionary, pid_a: String, pid_b: String, fam_id: String
 ) -> bool:
-	var are_spouses: bool = (
-		Ties.has_pin(db, pid_a, pid_b, "dao_lu")
-		or str(pa.get("spouse_id", "")).strip_edges() == pid_b
-		or str(pb.get("spouse_id", "")).strip_edges() == pid_a
-	)
-	if not are_spouses:
+	if fam_id == "forbidden_bond" or fam_id == "mentor_betrayal":
 		return true
-	return fam_id == "forbidden_bond" or fam_id == "mentor_betrayal"
+	if str(pa.get("spouse_id", "")).strip_edges() == pid_b or str(pb.get("spouse_id", "")).strip_edges() == pid_a:
+		return false
+	var t_sp: Dictionary = db.tie_between(pid_a, pid_b)
+	return t_sp.is_empty() or not (t_sp.get("pin", null) is Dictionary and (t_sp["pin"] as Dictionary).has("dao_lu"))
 
 
 static func _settle_arc_duel_death(
@@ -4262,9 +4219,15 @@ static func _can_pair_romance_fast(
 		return false
 	if db.has_living_child_fast(pid_a, pid_b) or db.has_living_child_fast(pid_b, pid_a):
 		return false
-	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
+	var t_rm: Dictionary = db.tie_between(pid_a, pid_b)
+	var pin_rm_v: Variant = t_rm.get("pin", null) if not t_rm.is_empty() else null
+	if pin_rm_v is Dictionary:
+		var pin_rm: Dictionary = pin_rm_v as Dictionary
+		if pin_rm.has("kin") or pin_rm.has("su_do") or pin_rm.has("ket_nghia") or pin_rm.has("dao_lu"):
+			return false
+	if str(pa.get("spouse_id", "")).strip_edges() == pid_b or str(pb.get("spouse_id", "")).strip_edges() == pid_a:
 		return false
-	if Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+	if _NpcMemories.has_marriage_history_with(pa, pid_b, str(pb.get("cast_key", "")).strip_edges()) or _NpcMemories.has_marriage_history_with(pb, pid_a, str(pa.get("cast_key", "")).strip_edges()):
 		return false
 	if db.has_hook_ties(pid_a) and Ties.master_of(db, pid_a) == pid_b:
 		return false
@@ -4385,32 +4348,28 @@ static func _apply_stage_tie_effect(
 		"ket_nghia":
 			var pa_kn: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 			var pb_kn: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
-			var already_spouses: bool = (
-				Ties.has_pin(db, lead_a, lead_b, "dao_lu")
-				or (pa_kn is Dictionary and str((pa_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_b)
-				or (pb_kn is Dictionary and str((pb_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_a)
-			)
-			var is_su_do: bool = (
-				Ties.has_pin(db, lead_a, lead_b, "su_do")
-				or (pa_kn is Dictionary and str((pa_kn as Dictionary).get("master_id", "")).strip_edges() == lead_b)
-				or (pb_kn is Dictionary and str((pb_kn as Dictionary).get("master_id", "")).strip_edges() == lead_a)
-				or Ties.master_of(db, lead_a) == lead_b
-				or Ties.master_of(db, lead_b) == lead_a
-			)
-			if not already_spouses and not is_su_do and not Ties.has_pin(db, lead_a, lead_b, "ket_nghia"):
-				_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "ket_nghia", "authored": false})
-				return true
-			return false
+			var t_kn: Dictionary = db.tie_between(lead_a, lead_b)
+			var pin_kn: Dictionary = t_kn["pin"] as Dictionary if (not t_kn.is_empty() and t_kn.get("pin", null) is Dictionary) else _EMPTY_DICT
+			if (
+				pin_kn.has("dao_lu") or pin_kn.has("su_do") or pin_kn.has("ket_nghia")
+				or (pa_kn is Dictionary and (str((pa_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_b or str((pa_kn as Dictionary).get("master_id", "")).strip_edges() == lead_b))
+				or (pb_kn is Dictionary and (str((pb_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_a or str((pb_kn as Dictionary).get("master_id", "")).strip_edges() == lead_a))
+				or Ties.master_of(db, lead_a) == lead_b or Ties.master_of(db, lead_b) == lead_a
+			):
+				return false
+			_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "ket_nghia", "authored": false})
+			return true
 		"dao_lu":
 			var pa_v: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 			var pb_v: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
 			if pa_v is Dictionary and pb_v is Dictionary:
+				var dl_age_d: bool = db != null and db.has_dirty_ages() and db.is_people_soa_ready() and db.are_person_slots_ready()
+				var dl_slots: Dictionary = db.person_slots_view() if dl_age_d else _EMPTY_DICT
 				if (
-					not Ties.is_past_or_current_spouse(db, lead_a, lead_b)
-					and not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box)
+					not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box)
 					and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box)
-					and _is_single_romance_eligible(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season)
-					and _is_single_romance_eligible(db, gd, sects_tbl, pb_v as Dictionary, lead_b, player_id, abs_season)
+					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season, dl_age_d, dl_slots)
+					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pb_v as Dictionary, lead_b, player_id, abs_season, dl_age_d, dl_slots)
 					and _can_pair_romance_fast(db, sects_tbl, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, true)
 				):
 					# Commit dao_lu atomically via Ties.pin_dao_lu BEFORE returning true so
@@ -4424,17 +4383,15 @@ static func _apply_stage_tie_effect(
 			# save/reload never resurrects a betrayed master-disciple pin (AC-NA-14).
 			var pa_bt: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 			var pb_bt: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
+			var t_bt: Dictionary = db.tie_between(lead_a, lead_b)
+			var pin_bt: Dictionary = t_bt["pin"] as Dictionary if (not t_bt.is_empty() and t_bt.get("pin", null) is Dictionary) else _EMPTY_DICT
 			var had_pos_tie: bool = (
 				(pb_bt is Dictionary and str((pb_bt as Dictionary).get("master_id", "")) == lead_a)
 				or (pa_bt is Dictionary and str((pa_bt as Dictionary).get("master_id", "")) == lead_b)
-				or Ties.has_pin(db, lead_a, lead_b, "su_do")
-				or Ties.has_pin(db, lead_a, lead_b, "ket_nghia")
-				or Ties.has_pin(db, lead_a, lead_b, "dao_lu")
-				or Ties.has_pin(db, lead_a, lead_b, "ally")
+				or pin_bt.has("su_do") or pin_bt.has("ket_nghia") or pin_bt.has("dao_lu") or pin_bt.has("ally")
 			)
-			if not had_pos_tie:
-				var t_bt: Dictionary = db.tie_between(lead_a, lead_b)
-				var sf_bt: Variant = t_bt.get("soft", null) if not t_bt.is_empty() else null
+			if not had_pos_tie and not t_bt.is_empty():
+				var sf_bt: Variant = t_bt.get("soft", null)
 				if sf_bt is Dictionary:
 					var sk_bt: String = str((sf_bt as Dictionary).get("kind", "")).strip_edges().to_lower()
 					if sk_bt == "friend" or sk_bt == "ally":
@@ -4715,14 +4672,15 @@ static func _log_arc_stage_event_fast(
 	item_name: String = "",
 	is_pivot_climax: bool = false
 ) -> String:
-	var has_valid_item: bool = item_id != "" and db != null and db.table_view("items").has(item_id)
-	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
+	var in_tk: bool = not _tick_nat.is_empty()
+	var has_valid_item: bool = item_id != "" and db != null and ((_tick_nat["items_tbl"] as Dictionary) if in_tk else db.table_view("items")).has(item_id)
+	if (bool(_tick_nat["nat_ev_ok"]) if in_tk else (WorldSimBackend.is_native_available() and not db.has_event_signal_listeners())):
 		var np_e: Dictionary = _arc_ev_nat_params
 		np_e["mode"] = 0
-		np_e["events_tbl"] = db.table_view("events")
-		np_e["event_index"] = db.event_index_view()
-		np_e["event_index_ok"] = db.is_event_index_ready()
-		np_e["next_id"] = db.next_id_view()
+		np_e["events_tbl"] = _tick_nat["events_tbl"] if in_tk else db.table_view("events")
+		np_e["event_index"] = _tick_nat["ev_idx"] if in_tk else db.event_index_view()
+		np_e["event_index_ok"] = true if in_tk else db.is_event_index_ready()
+		np_e["next_id"] = _tick_nat["next_id"] if in_tk else db.next_id_view()
 		np_e["places_tbl"] = places_tbl
 		np_e["year"] = year
 		np_e["season"] = season
@@ -5321,6 +5279,7 @@ static func _reset_agent_life_beat_rec(db: WorldDB, pv: Variant, pid: String, ab
 				ag_ro["lull_anchor_season"] = abs_season
 			else:
 				ag_ro.erase("lull_anchor_season")
+			_NpcMilestones.note_dirty_anchor_pid(db, pid)
 	else:
 		db.set_person_agent_raw(pid, {"state": _AGENT_STATE_IDLE, "seasons_since_life_beat": 0}, false, true)
 
@@ -5375,20 +5334,21 @@ static func _record_arc_memories_and_drift(
 		eff_item_id = str(rinfo_m.get("item_id", ""))
 		eff_item_name = str(rinfo_m.get("item_name", ""))
 
-	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
+	var a_alive: bool = (not is_lethal or loser_id != lead_a) and bool(pa.get("alive", false)) and _is_notable_memory_subject(pa)
+	var b_alive: bool = (not is_lethal or loser_id != lead_b) and bool(pb.get("alive", false)) and _is_notable_memory_subject(pb)
+	if (not a_alive and not b_alive) or (stage_num < 3 and not (has_duel and is_upset)):
+		return
+	var in_tk_m: bool = not _tick_nat.is_empty()
+	if (bool(_tick_nat["nat_ev_ok"]) if in_tk_m else (WorldSimBackend.is_native_available() and not db.has_event_signal_listeners())):
 		var np_m: Dictionary = _arc_mem_nat_params
 		np_m["mode"] = 1
 		np_m["db_id"] = db.get_instance_id() if db.is_agency_native_ready() else 0
-		np_m["pslot"] = db.person_slots_view()
-		np_m["trait_cat"] = (
-			NpcTraits.catalogue(gd)
-			if (gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE))
-			else {}
-		)
-		np_m["events_tbl"] = db.table_view("events")
-		np_m["event_index"] = db.event_index_view()
-		np_m["event_index_ok"] = db.is_event_index_ready()
-		np_m["next_id"] = db.next_id_view()
+		np_m["pslot"] = _tick_nat["pslot"] if in_tk_m else db.person_slots_view()
+		np_m["trait_cat"] = _tick_nat["trait_cat"] if in_tk_m else (NpcTraits.catalogue(gd) if (gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE)) else _EMPTY_DICT)
+		np_m["events_tbl"] = _tick_nat["events_tbl"] if in_tk_m else db.table_view("events")
+		np_m["event_index"] = _tick_nat["ev_idx"] if in_tk_m else db.event_index_view()
+		np_m["event_index_ok"] = true if in_tk_m else db.is_event_index_ready()
+		np_m["next_id"] = _tick_nat["next_id"] if in_tk_m else db.next_id_view()
 		np_m["fam_id"] = fam_id
 		np_m["stage_num"] = stage_num
 		np_m["has_duel"] = has_duel
@@ -5431,11 +5391,6 @@ static func _record_arc_memories_and_drift(
 					if sp.size() == 2:
 						_NpcMemories.maybe_evolve_trait(db, sp[0], sp[1], abs_season, gd, year, season)
 			return
-	var a_alive: bool = (not is_lethal or loser_id != lead_a) and bool(pa.get("alive", false)) and _is_notable_memory_subject(pa)
-	var b_alive: bool = (not is_lethal or loser_id != lead_b) and bool(pb.get("alive", false)) and _is_notable_memory_subject(pb)
-	if not a_alive and not b_alive:
-		return
-
 	var name_a: String = str(pa.get("name", lead_a))
 	var name_b: String = str(pb.get("name", lead_b))
 
@@ -6107,6 +6062,7 @@ static func _index_families(doc: Dictionary, gd: GameData = null) -> Dictionary:
 	var stage_meta_by_vid: Dictionary = {}
 	var variant_meta_by_vid: Dictionary = {}
 	var title_fb_by_fam: Dictionary = {}
+	var cause_key_by_fam: Dictionary = {}
 	var is_romance_by_fam: Dictionary = {}
 	var default_lethal_by_fam: Dictionary = {}
 	var fams_v: Variant = doc.get("families", null)
@@ -6121,6 +6077,7 @@ static func _index_families(doc: Dictionary, gd: GameData = null) -> Dictionary:
 			by_id[fid] = fd
 			ordered.append(fd)
 			title_fb_by_fam[fid] = fid.replace("_", " ").capitalize()
+			cause_key_by_fam[fid] = _arc_family_cause_key(fid)
 			is_romance_by_fam[fid] = bool(fd.get("is_romance", false))
 			var def_lethal: String = str(fd.get("default_lethal_cause", "duel"))
 			default_lethal_by_fam[fid] = def_lethal
@@ -6210,6 +6167,7 @@ static func _index_families(doc: Dictionary, gd: GameData = null) -> Dictionary:
 		"stage_meta_by_vid": stage_meta_by_vid,
 		"variant_meta_by_vid": variant_meta_by_vid,
 		"title_fb_by_fam": title_fb_by_fam,
+		"cause_key_by_fam": cause_key_by_fam,
 		"is_romance_by_fam": is_romance_by_fam,
 		"default_lethal_by_fam": default_lethal_by_fam,
 		"fam_ids": fam_ids,

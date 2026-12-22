@@ -159,12 +159,16 @@ static func tick_world_season(
 	)
 	var announce_lead: int = maxi(1, int(cfg.get("auction_announce_seasons", 4)))
 	var s_abs: int = MapChange.abs_season(year, season, gd)
-	var pool_ctx: Dictionary = {}
+	var pool_ctx: Dictionary = {} if not (shared_econ_idx is Dictionary) else {"_shared_econ_idx": shared_econ_idx}
 
 	# 1. Pre-fire sweep: cancel fallen-sect auctions & dead NPC consignor lots.
+	var places_tbl: Dictionary = db.table_view("places")
+	var regs_tbl: Dictionary = db.table_view("regions")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var mkts_tbl: Dictionary = db.table_view(WorldEconomy.TABLE)
 	var active_aucs: Array = []
 	for auc in _Pool.active_auctions(db):
-		if _Pool.is_venue_closed(db, str(auc.get("place_id", ""))):
+		if MarketAuctions._is_venue_closed_tables(db, str(auc.get("place_id", "")), places_tbl, regs_tbl, sects_tbl, mkts_tbl):
 			cancel_auction(db, str(auc.id), null, "sect_fallen")
 			news.append(_Pool.log_auction_news(db, year, season, "auction_cancelled", auc,
 				"The scheduled Auction at %s was cancelled after its holding sect fell." % str(auc.get("place_name", auc.get("place_id", "")))))
@@ -186,13 +190,13 @@ static func tick_world_season(
 		)
 		if (
 			posmod(target_fire + phase, stagger_mod) != 0
-			or _Pool.is_venue_closed(db, pid)
+			or MarketAuctions._is_venue_closed_tables(db, pid, places_tbl, regs_tbl, sects_tbl, mkts_tbl)
 			or _Pool.find_auction(db, pid, target_fire) != ""
 		):
 			continue
-		var p: Dictionary = db.get_record("places", pid)
-		if not p.is_empty():
-			venues.append(p)
+		var p_v: Variant = places_tbl.get(pid)
+		if p_v is Dictionary and not (p_v as Dictionary).is_empty():
+			venues.append(p_v as Dictionary)
 
 	var to_open: Array = []
 	for auc in active_aucs:
@@ -219,7 +223,7 @@ static func tick_world_season(
 			gd, db, p, s_abs, target_fire, spy, game_seed, builds, pool_ctx
 		)
 		if auc_id != "":
-			var auc: Dictionary = db.get_record(_Pool.TABLE, auc_id)
+			var auc: Dictionary = db.peek_record(_Pool.TABLE, auc_id)
 			news.append(
 				_Pool.log_auction_news(
 					db,
@@ -293,7 +297,8 @@ static func auto_resolve_open_auctions(
 	player: Character,
 	s_abs: int,
 	_game_seed: int = 0,
-	builds: BuildGenerator = null
+	builds: BuildGenerator = null,
+	shared_econ_idx: Variant = null
 ) -> Dictionary:
 	var out := {"resolved_count": 0, "auction_ids": [], "notices": [], "results": []}
 	if gd == null or db == null or money == null or db.count(_Pool.TABLE) == 0:
@@ -303,7 +308,7 @@ static func auto_resolve_open_auctions(
 		if str(a.get("status", "")) == "open" and int(a.get("fire_season", 999999)) <= s_abs:
 			open_aucs.append(a)
 	open_aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
-	var pool_ctx: Dictionary = {}
+	var pool_ctx: Dictionary = {} if not (shared_econ_idx is Dictionary) else {"_shared_econ_idx": shared_econ_idx}
 	for auc in open_aucs:
 		if _Pool.is_venue_closed(db, str(auc.get("place_id", ""))):
 			cancel_auction(db, str(auc.id), player, "sect_fallen")
@@ -987,11 +992,15 @@ static func resolve_auction_npc_only(
 ) -> Dictionary:
 	if not (pool_ctx is Dictionary and bool((pool_ctx as Dictionary).get("_dead_lots_swept", false))):
 		_Pool.sweep_dead_npc_lots(db, auc)
+	var is_gs: bool = bool(auc.get("is_great_seat", false))
+	var auc_id: String = str(auc.get("id", ""))
+	var auc_place_id: String = str(auc.get("place_id", ""))
+	var player_id: String = player.id if player != null else ""
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary if auc.get("live_state", null) is Dictionary else {}
 	var sect_budgets_rem: Dictionary = (
 		ls["sect_budgets_rem"] as Dictionary
 		if (bool(ls.get("active", false)) and ls.get("sect_budgets_rem", null) is Dictionary)
-		else _Pool.init_sect_auction_budgets(gd, db, bool(auc.get("is_great_seat", false)))
+		else _Pool.init_sect_auction_budgets(gd, db, is_gs)
 	)
 	var lots: Array = auc.get("lots", []) as Array if auc.get("lots", null) is Array else []
 	var settled_lots: Array = []
@@ -1022,14 +1031,15 @@ static func resolve_auction_npc_only(
 	)
 	var pre_gs_visitors: Variant = (
 		_Bidding.great_seat_visitor_pool_cached(db, auc, 3, pool_ctx)
-		if bool(auc.get("is_great_seat", false))
+		if is_gs
 		else null
 	)
 
 	for i in lots.size():
-		if not (lots[i] is Dictionary):
+		var lot_v: Variant = lots[i]
+		if not (lot_v is Dictionary):
 			continue
-		var lot: Dictionary = lots[i] as Dictionary
+		var lot: Dictionary = lot_v as Dictionary
 		if str(lot.get("status", "pending")) != "pending":
 			continue
 		var reserve: int = maxi(1, int(lot.get("reserve", 1)))
@@ -1038,7 +1048,7 @@ static func resolve_auction_npc_only(
 		var active_leader_id: String = str(ls.get("leader_id", ""))
 		var use_active_english: bool = false
 		if i == active_lot_idx and active_leader_id != "":
-			if player != null and active_leader_id == player.id:
+			if player_id != "" and active_leader_id == player_id:
 				use_active_english = true
 			else:
 				for b_chk in Array(ls.get("bidders", [])):
@@ -1062,32 +1072,13 @@ static func resolve_auction_npc_only(
 					budget_idx = _Pool.build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
 				if budget_idx is Dictionary:
 					var bidx_d: Dictionary = budget_idx as Dictionary
-					var ec_v: Variant = auc.get("eval_cache", null)
-					if ec_v is Dictionary and not (ec_v as Dictionary).is_empty():
-						bidx_d["_eval_by_item"] = _Bidding.index_eval_cache_by_item(ec_v as Dictionary)
+					if eval_by_item is Dictionary: bidx_d["_eval_by_item"] = eval_by_item
 					_Pool.ensure_place_cache(db)
-					var a_place_id: String = str(auc.get("place_id", ""))
-					bidx_d["_place_id"] = a_place_id
-					bidx_d["_allowed_regs"] = _Pool._allowed_regs_map(
-						db, a_place_id, str(auc.get("region_id", "")), str(auc.get("market_sect_id", ""))
-					)
-					if bool(auc.get("is_great_seat", false)) and pool_ctx is Dictionary:
-						bidx_d["_gs_visitors"] = _Bidding._gs_visitors_shared(db, auc, pool_ctx)
+					bidx_d["_place_id"] = auc_place_id
+					bidx_d["_allowed_regs"] = _Pool._allowed_regs_map(db, auc_place_id, str(auc.get("region_id", "")), str(auc.get("market_sect_id", "")))
+					if is_gs: bidx_d["_gs_visitors"] = pre_gs_visitors as Array if pre_gs_visitors is Array else _Bidding._gs_visitors_shared(db, auc, pool_ctx)
 			var finalists: Array = _Bidding.select_lot_finalists(
-				gd,
-				db,
-				auc,
-				lot,
-				s_abs,
-				sect_budgets_rem,
-				builds,
-				auc_pool,
-				reserve_arr,
-				npc_tags_cache,
-				npc_combat_cache,
-				budget_idx,
-				eval_by_item,
-				pre_gs_visitors
+				gd, db, auc, lot, s_abs, sect_budgets_rem, builds, auc_pool, reserve_arr, npc_tags_cache, npc_combat_cache, budget_idx, eval_by_item, pre_gs_visitors
 			)
 			clr = _clear_npc_only(gd, finalists, reserve)
 
@@ -1095,13 +1086,13 @@ static func resolve_auction_npc_only(
 			gd, db, money, player, auc, lot, clr.winner, int(clr.hammer), s_abs, sect_budgets_rem, player_present
 		)
 		var cid_l: String = str(lot.get("consignor_id", ""))
-		var is_npc_c: bool = cid_l != "" and (player == null or cid_l != player.id)
+		var is_npc_c: bool = cid_l != "" and cid_l != player_id
 		if str(sres.get("status", "")) == "sold":
 			var wid_s: String = str(sres.get("winner_id", ""))
 			if wid_s != "":
 				npc_tags_cache.erase(wid_s)
 				npc_combat_cache.erase(wid_s)
-				if budget_idx is Dictionary and (player == null or wid_s != player.id):
+				if budget_idx is Dictionary and wid_s != player_id:
 					_Pool.update_auction_budget_idx(budget_idx as Dictionary, db, wid_s, reserve_arr)
 			if is_npc_c:
 				_mark_consignor_updated(pool_ctx, budget_idx, db, cid_l, reserve_arr)
@@ -1110,19 +1101,14 @@ static func resolve_auction_npc_only(
 			if had_rfee:
 				_mark_consignor_updated(pool_ctx, budget_idx, db, cid_l, reserve_arr)
 		settled_lots.append(sres)
-		if str(sres.get("notice", "")) != "":
-			notices.append(str(sres.notice))
+		var s_notice: String = str(sres.get("notice", ""))
+		if s_notice != "": notices.append(s_notice)
 
 	auc["status"] = "settled"
 	auc["settled_season"] = s_abs
 	auc["live_state"] = {"active": false, "sect_budgets_rem": sect_budgets_rem}
-	_Pool.mark_auction_inactive(db, str(auc.get("id", "")))
-	return {
-		"auction_id": str(auc.get("id", "")),
-		"place_id": str(auc.get("place_id", "")),
-		"settled_lots": settled_lots,
-		"notices": notices
-	}
+	_Pool.mark_auction_inactive(db, auc_id)
+	return {"auction_id": auc_id, "place_id": auc_place_id, "settled_lots": settled_lots, "notices": notices}
 
 
 # --- Place Claim Box & Death Cleanup Hooks ----------------------------------------
@@ -1352,6 +1338,7 @@ static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 	var out: Array = []
 	if db == null or person_id == "" or db.count(_Pool.TABLE) == 0:
 		return out
+	var items_tbl: Dictionary = db.table_view("items")
 	for auc in _Pool.active_auctions(db):
 		var st: String = str(auc.get("status", ""))
 		for raw_l in Array(auc.get("lots", [])):
@@ -1360,8 +1347,9 @@ static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 			var lot: Dictionary = raw_l as Dictionary
 			if str(lot.get("consignor_id", "")) == person_id and str(lot.get("status", "pending")) == "pending":
 				var iid: String = str(lot.get("item_id", ""))
-				var it: Dictionary = db.get_record("items", iid)
-				if not it.is_empty():
+				var it_v: Variant = items_tbl.get(iid)
+				if it_v is Dictionary and not (it_v as Dictionary).is_empty():
+					var it: Dictionary = it_v as Dictionary
 					(
 						out
 						. append(
@@ -1559,8 +1547,9 @@ static func _settle_lot(
 			_Pool.refund_person_deposit(db, consignor_id, reserved_fee, null)
 		lot["reserved_listing_fee"] = 0
 
-	var holder_id: String = _Pool.active_holder_sect_id(db, place_id)
-	var market_sect_id: String = MoneyLedger.market_sect_of(db, place_id)
+	var hm: Array[String] = MarketAuctions._active_holder_and_market_sect(db, place_id)
+	var holder_id: String = hm[0]
+	var market_sect_id: String = hm[1]
 	var fee_target: String = (
 		("sect:" + holder_id) if holder_id != "" else (("pool:" + market_sect_id) if market_sect_id != "" else "")
 	)

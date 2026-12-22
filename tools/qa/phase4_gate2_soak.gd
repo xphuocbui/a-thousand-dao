@@ -14,8 +14,26 @@ const _ArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
 const _SessionPersistence := preload("res://src/gameplay/session/session_persistence.gd")
 const _Loc := preload("res://src/ui/l10n/loc.gd")
 const _ProseComposer := preload("res://src/gameplay/world/prose_composer.gd")
+const _ProseComposerBatch := preload("res://src/gameplay/world/prose_composer_batch.gd")
+const _SaveBinaryCodec := preload("res://src/core/save/save_binary_codec.gd")
 const _StorytellerRules := preload("res://src/gameplay/world/storyteller_rules.gd")
 const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd")
+
+static var _re_vi_dao: RegEx = null
+static var _re_en_semi_ing: RegEx = null
+static var _re_en_semi_gerund_cl: RegEx = null
+static var _re_en_semi_past: RegEx = null
+static var _re_en_semi_adv: RegEx = null
+static var _re_en_semi_prep: RegEx = null
+static var _re_en_finite_verb: RegEx = null
+static var _re_en_double_through: RegEx = null
+static var _re_en_chained_dash_part: RegEx = null
+static var _re_en_double_along: RegEx = null
+static var _re_en_double_responding: RegEx = null
+static var _re_en_hardly_had: RegEx = null
+static var _re_en_when: RegEx = null
+static var _re_en_for_their_own: RegEx = null
+static var _re_en_of_ruined_abode: RegEx = null
 
 const _RAW_ID_RE_PATTERN := "\\b(?:arc|ruin|lin|war|iv|evt|ev)_[A-Za-z0-9_]+\\b"
 const _RAW_REASON_RE_PATTERN := "\\b(?:partner_died|target_died|holder_died|natural_death|actor_died|actor_possessed|player_courting|soft_pivot|tick_duel_kill|tick_death|npc_agency_death|npc_event|tie_end|arc_climax|arc_stage|milestone_outcome|milestone_climax|relic_forged|relic_claimed|lineage_founded|sect_shattered|sect_schism)\\b"
@@ -261,6 +279,126 @@ const _LIFE_BEAT_EVENT_TYPES := {
 	"artifact_looted": true,
 }
 
+const _WAR_END_EVENT_TYPES := {
+	"sect_war_ended": true,
+	"sect_war_won": true,
+	"sect_war_failed": true,
+	"sect_truce": true,
+	"sect_treaty_signed": true,
+	"war_ended": true,
+	"war_end": true,
+	"peace_treaty": true,
+}
+
+const _AP_WATCH_COUNTS := [0, 4, 16]
+const _AP_WATCH_NONZERO := [4, 16]
+const _AP_NPC_TRIGGER_KEYS := {
+	"watched_npc_death": true,
+	"watched_npc_duel": true,
+	"watched_betrayal": true,
+	"watched_milestone": true,
+	"watched_npc_arc_climax": true,
+	"watched_npc_realm_breakthrough": true,
+	"watched_npc_major_bond": true,
+}
+const _AP_IGNORE_EMPTY_WL_KEYS := {
+	"watched_sect_war_or_treaty": true,
+	"watched_sect_succession_or_rebellion": true,
+	"watched_arc_stage_advance": true,
+	"run_until_target_reached": true,
+}
+const _AP_DUEL_CHECK_TYPES := {
+	"tick_duel": true,
+	"tick_duel_kill": true,
+	"duel": true,
+	"cast_life": true,
+	"forced_duel": true,
+	"coloc_duel": true,
+	"arc_duel": true,
+	"arc_climax": true,
+}
+const _AP_DUEL_LINK_TYPES := {
+	"tick_duel_kill": true,
+	"npc_agency_death": true,
+	"sect_succession": true,
+	"tick_succession": true,
+}
+const _AP_DATA_PERSON_KEYS: PackedStringArray = [
+	"person_id", "pid", "a_id", "b_id", "betrayer", "betrayed",
+	"victim_id", "dead_id", "loser", "loser_id", "actor_id", "target_id",
+	"a", "b", "lead_a", "lead_b", "survivor", "fallen",
+]
+const _ARCH_EVENT_PERSON_KEYS: PackedStringArray = [
+	"person_id", "a", "b", "winner", "winner_id", "loser", "loser_id",
+	"actor_id", "target_id", "founder_id", "lead_a", "lead_b",
+	"protege_id", "survivor_id", "fallen_id",
+]
+
+const _REL_WIDOW_TYPES := {
+	"widowed": true,
+	"divorced": true,
+	"spouse_died": true,
+	"bereavement": true,
+}
+const _REL_DEATH_TYPES := {
+	"tick_death": true,
+	"death": true,
+	"npc_agency_death": true,
+	"tick_duel_kill": true,
+}
+const _REL_TIE_END_REASONS := {
+	"death": true,
+	"partner_died": true,
+	"target_died": true,
+	"holder_died": true,
+	"died": true,
+	"natural_death": true,
+	"divorced": true,
+	"dissolved": true,
+	"betrayed": true,
+}
+const _REL_SWORN_KINDS := {
+	"sworn": true,
+	"ket_nghia": true,
+}
+const _REL_MARRIAGE_TYPES := {
+	"marriage": true,
+	"tick_npc_marriage": true,
+	"dao_lu": true,
+}
+const _REL_MARRIAGE_KINDS := {
+	"dao_lu": true,
+	"marriage": true,
+	"spouse": true,
+}
+const _REL_DISCIPLE_TYPES := {
+	"disciple": true,
+	"took_protege": true,
+}
+const _REL_DISCIPLE_KINDS := {
+	"su_do": true,
+	"master_disciple": true,
+}
+const _REL_BOND_COMP_IDS := {
+	"coloc_bond": true,
+	"bond_formed": true,
+}
+const _REL_MS_OUTCOME_TYPES := {
+	"milestone_climax": true,
+	"milestone_outcome": true,
+}
+const _REL_MS_OUTCOME_COMPS := {
+	"milestone_outcome": true,
+	"milestone_complete": true,
+}
+const _REL_PARTNER_KEYS: PackedStringArray = [
+	"a", "b", "actor_id", "target_id", "partner_id",
+	"other_id", "protege_id", "disciple_id", "master_id", "spouse_id",
+]
+const _LEDGER_PARTNER_KEYS: PackedStringArray = [
+	"other_id", "partner_id", "target_id", "actor_id",
+]
+
 const _FAMILIES: PackedStringArray = [
 	"blood_vendetta",
 	"forbidden_bond",
@@ -378,6 +516,11 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 	var raw_rb_late_seed: String = _arg(args, "--god-rollback-late-seed", "11")
 	var raw_rb_warmup_s: String = _arg(args, "--god-rollback-warmup-seasons", "8")
 	var raw_rb_replay_s: String = _arg(args, "--god-rollback-replay-seasons", "8")
+	var raw_rb_mode: String = _arg(args, "--god-rollback-mode", "all").strip_edges().to_lower()
+	if raw_rb_mode != "warmup" and raw_rb_mode != "shard":
+		raw_rb_mode = "all"
+	var raw_rb_sh_idx: String = _arg(args, "--god-rollback-shard-index", "0")
+	var raw_rb_sh_cnt: String = _arg(args, "--god-rollback-shard-count", "1")
 	return {
 		"seed": int(raw_seed) if raw_seed.is_valid_int() else 11,
 		"seasons": seasons_v,
@@ -395,6 +538,14 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		"god_rollback_late_seed": int(raw_rb_late_seed) if raw_rb_late_seed.is_valid_int() else 11,
 		"god_rollback_warmup_seasons": maxi(1, int(raw_rb_warmup_s) if raw_rb_warmup_s.is_valid_int() else 8),
 		"god_rollback_replay_seasons": maxi(1, int(raw_rb_replay_s) if raw_rb_replay_s.is_valid_int() else 8),
+		"god_rollback_mode": raw_rb_mode,
+		"god_rollback_save_baseline": _arg(args, "--god-rollback-save-baseline", ""),
+		"god_rollback_load_baseline": _arg(args, "--god-rollback-load-baseline", ""),
+		"god_rollback_shard_index": int(raw_rb_sh_idx) if raw_rb_sh_idx.is_valid_int() else 0,
+		"god_rollback_shard_count": maxi(1, int(raw_rb_sh_cnt) if raw_rb_sh_cnt.is_valid_int() else 1),
+		"god_rollback_include_batch": args.has("--god-rollback-include-batch"),
+		"god_rollback_include_eviction": args.has("--god-rollback-include-eviction"),
+		"god_rollback_tag": _arg(args, "--god-rollback-tag", ""),
 		"section_breakdown": args.has("--section-breakdown"),
 		"keep_save_at": int(raw_keep_at) if raw_keep_at.is_valid_int() else -1,
 		"keep_save_at_map": keep_at_map,
@@ -464,7 +615,9 @@ static func _pair_key(a: String, b: String) -> String:
 	return (a + "|" + b) if a < b else (b + "|" + a)
 
 
-static func _collect_census(gd: GameData, db: WorldDB, cur_year: int, flush_ages: bool = true) -> Dictionary:
+static func _collect_census(
+	gd: GameData, db: WorldDB, cur_year: int, flush_ages: bool = true, cached_living: Variant = null
+) -> Dictionary:
 	if flush_ages:
 		db.flush_all_ages()
 	var realms_n: int = gd.realms().size()
@@ -486,7 +639,8 @@ static func _collect_census(gd: GameData, db: WorldDB, cur_year: int, flush_ages
 			if hq_id != "":
 				hq_by_sid[str(raw_sid)] = hq_id
 
-	for raw_p in db.living_raw():
+	var living_list: Array = (cached_living as Array) if (cached_living is Array) else db.living_raw()
+	for raw_p in living_list:
 		if not (raw_p is Dictionary):
 			continue
 		var p: Dictionary = raw_p as Dictionary
@@ -534,7 +688,7 @@ static func _collect_census(gd: GameData, db: WorldDB, cur_year: int, flush_ages
 	}
 
 
-static func _pre_tick_mission_est(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
+static func _build_mission_est_cfg(gd: GameData) -> Dictionary:
 	if not gd.registry.has_file(WorldEconomy.FILE):
 		return {}
 	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
@@ -548,8 +702,69 @@ static func _pre_tick_mission_est(gd: GameData, db: WorldDB, money: MoneyLedger)
 	pay_rl.resize(5)
 	for rl in 5:
 		pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
+	return {"mid_band": mid_band, "pay_rl": pay_rl}
 
-	var markets: Array = WorldEconomy._sorted_markets(db)
+
+static func _build_place_region_map(db: WorldDB) -> Dictionary:
+	var m: Dictionary = {}
+	var places_tbl: Dictionary = db.table_view("places")
+	for pl_id in places_tbl:
+		var pl_v: Variant = places_tbl[pl_id]
+		if pl_v is Dictionary:
+			var rid_v: Variant = (pl_v as Dictionary).get("region_id", "")
+			m[pl_id as String if pl_id is String else str(pl_id)] = rid_v as String if rid_v is String else str(rid_v)
+	return m
+
+
+static func _build_place_region_index(db: WorldDB) -> Dictionary:
+	var pr_map: Dictionary = {}
+	var rid_to_ridx: Dictionary = {"": 0}
+	var ridx_to_rid := PackedStringArray([""])
+	var place_to_ridx: Dictionary = {}
+	var places_tbl: Dictionary = db.table_view("places")
+	for pl_id in places_tbl:
+		var pl_v: Variant = places_tbl[pl_id]
+		if not (pl_v is Dictionary):
+			continue
+		var pl_s: String = pl_id as String if pl_id is String else str(pl_id)
+		var rid_v: Variant = (pl_v as Dictionary).get("region_id", "")
+		var rid_s: String = rid_v as String if rid_v is String else str(rid_v)
+		pr_map[pl_s] = rid_s
+		var ridx: int = 0
+		if rid_s != "":
+			var existing_v: Variant = rid_to_ridx.get(rid_s, null)
+			if existing_v != null:
+				ridx = int(existing_v)
+			else:
+				ridx = ridx_to_rid.size()
+				rid_to_ridx[rid_s] = ridx
+				ridx_to_rid.append(rid_s)
+		place_to_ridx[pl_s] = ridx
+	return {
+		"pr_map": pr_map,
+		"place_to_ridx": place_to_ridx,
+		"ridx_to_rid": ridx_to_rid,
+	}
+
+
+static func _pre_tick_mission_est(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	cached_pr_map: Dictionary = {},
+	cached_cfg: Dictionary = {},
+	cached_want_by_region: Variant = null,
+	pre_markets: Variant = null
+) -> Dictionary:
+	var econ_cfg: Dictionary = cached_cfg if not cached_cfg.is_empty() else _build_mission_est_cfg(gd)
+	if econ_cfg.is_empty():
+		return {}
+	var mid_band: float = float(econ_cfg["mid_band"])
+	var pay_rl: PackedFloat64Array = econ_cfg["pay_rl"] as PackedFloat64Array
+
+	var markets: Array = pre_markets as Array if pre_markets is Array else WorldEconomy._sorted_markets(db)
+	if markets.is_empty():
+		return {}
 	var reg_to_msid: Dictionary = {}
 	var pool_pre: Dictionary = {}
 	var want_by_msid: Dictionary = {}
@@ -560,22 +775,46 @@ static func _pre_tick_mission_est(gd: GameData, db: WorldDB, money: MoneyLedger)
 		for rid in m.regions:
 			reg_to_msid[str(rid)] = msid
 
-	var pr_map: Dictionary = WorldEconomy.place_region_map(db)
-	for p in db.living_raw():
-		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
-			continue
-		var rid: String = str(pr_map.get(str(p.get("location_id", "")), ""))
-		var msid_v: Variant = reg_to_msid.get(rid)
-		if msid_v != null:
-			var msid_s: String = str(msid_v)
-			var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
-			want_by_msid[msid_s] = float(want_by_msid[msid_s]) + pay_rl[rl]
+	if cached_want_by_region is Dictionary:
+		var wbr: Dictionary = cached_want_by_region as Dictionary
+		for rid_k in reg_to_msid:
+			if wbr.has(rid_k):
+				var msid_s: String = str(reg_to_msid[rid_k])
+				want_by_msid[msid_s] = float(want_by_msid[msid_s]) + float(wbr[rid_k])
+	else:
+		var pr_map: Dictionary = cached_pr_map if not cached_pr_map.is_empty() else WorldEconomy.place_region_map(db)
+		var lslots: PackedInt32Array = db.ensure_living_slots()
+		var srecs: Array = db.slot_records_view()
+		for sl in lslots:
+			var pv: Variant = srecs[sl]
+			if not (pv is Dictionary):
+				continue
+			var p: Dictionary = pv as Dictionary
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			var loc_v: Variant = p.get("location_id", "")
+			var loc_s: String = loc_v as String if loc_v is String else str(loc_v)
+			var rid_v: Variant = pr_map.get(loc_s, "")
+			var rid: String = rid_v as String if rid_v is String else str(rid_v)
+			var msid_v: Variant = reg_to_msid.get(rid, null)
+			if msid_v != null:
+				var msid_s: String = msid_v as String if msid_v is String else str(msid_v)
+				var rl: int = int(p.get("realm_index", 0))
+				if rl < 0:
+					rl = 0
+				elif rl > 4:
+					rl = 4
+				want_by_msid[msid_s] = float(want_by_msid[msid_s]) + pay_rl[rl]
 
 	var mission_est: Dictionary = {}
 	for msid in pool_pre:
 		var budget: float = float(pool_pre[msid]) / mid_band
 		mission_est[msid] = minf(budget, float(want_by_msid.get(msid, 0.0)))
 	return mission_est
+
+
+static func _json_utf8_size(v: Variant) -> int:
+	return JSON.stringify(v, "", false, true).to_utf8_buffer().size()
 
 
 static func _measure_save_checkpoint(
@@ -585,7 +824,9 @@ static func _measure_save_checkpoint(
 	season_num: int,
 	seed_v: int,
 	keep_store_dir: String = "",
-	include_sections: bool = false
+	include_sections: bool = false,
+	out_doc_box: Array = [],
+	capture_doc: bool = false
 ) -> Dictionary:
 	var keep_file: bool = keep_store_dir != ""
 	var store := SaveStore.new(keep_store_dir if keep_file else "user://phase4_gate2_tmp")
@@ -595,9 +836,23 @@ static func _measure_save_checkpoint(
 		else "gate2_s%d_n%d_pid%d" % [seed_v, season_num, OS.get_process_id()]
 	)
 
+	var doc: Dictionary = {}
 	var ts0: int = Time.get_ticks_usec()
-	var w_err: int = session.save_to_store(store, slot)
+	var w_err: int
+	if include_sections or capture_doc:
+		if session.db == null or (session.player == null and not session.is_observer_mode()):
+			w_err = ERR_INVALID_PARAMETER
+		else:
+			doc = _SessionPersistence.to_dict(session, false)
+			if store.write_format == SaveStore.FORMAT_AUTO and store.compress_saves:
+				w_err = store.write_binary(slot, doc)
+			else:
+				w_err = store.write(slot, doc)
+	else:
+		w_err = session.save_to_store(store, slot)
 	var save_s: float = float(Time.get_ticks_usec() - ts0) / 1_000_000.0
+	if capture_doc and not doc.is_empty():
+		out_doc_box.append(doc)
 
 	var ttdb_uncompressed_bytes: int = store.last_write_uncompressed_bytes
 	var ttdb_stored_bytes: int = store.last_write_stored_bytes
@@ -617,45 +872,94 @@ static func _measure_save_checkpoint(
 		store.delete(slot)
 
 	# Separate binary TTDB sizes (`ttdb_uncompressed_bytes` / `ttdb_stored_bytes`) from UTF-8 JSON
-	# section sizes. Only serialize full JSON when explicitly requested (--section-breakdown) or at
-	# the final checkpoint season so `b_other` and `utf8_mib` are strictly apples-to-apples UTF-8 JSON bytes.
+	# section sizes. Reuse the already-serialized `doc` and sum exact JSON UTF-8 byte lengths in a
+	# single per-section pass (zero second `to_dict()` call and zero full-DB `JSON.stringify(doc)`).
 	var save_version: int = GameSession.SAVE_VERSION
 	var full_json_bytes: int = 0
 	var sections_bytes: Dictionary = {}
 	var other_detail: Dictionary = {}
 	if include_sections:
-		var doc: Dictionary = _SessionPersistence.to_dict(session, false)
+		if doc.is_empty():
+			doc = _SessionPersistence.to_dict(session, false)
 		save_version = int(doc.get("version", GameSession.SAVE_VERSION))
-		full_json_bytes = JSON.stringify(doc, "", false, true).to_utf8_buffer().size()
-		var db_d: Dictionary = doc.get("db", {}) as Dictionary if doc.get("db", null) is Dictionary else {}
-		var tables: Dictionary = db_d.get("tables", {}) as Dictionary if db_d.get("tables", null) is Dictionary else {}
-		var world_tbl: Dictionary = tables.get("world", {}) as Dictionary if tables.get("world", null) is Dictionary else {}
+		var db_v: Variant = doc.get("db", null)
+		var db_d: Dictionary = db_v as Dictionary if db_v is Dictionary else {}
+		var tables_v: Variant = db_d.get("tables", null)
+		var tables: Dictionary = tables_v as Dictionary if tables_v is Dictionary else {}
+		var world_v: Variant = tables.get("world", null)
+		var world_tbl: Dictionary = world_v as Dictionary if world_v is Dictionary else {}
 
-		var b_people: int = JSON.stringify(tables.get("people", {}), "", false, true).to_utf8_buffer().size()
-		var b_events: int = JSON.stringify(tables.get("events", {}), "", false, true).to_utf8_buffer().size()
-		var b_ties: int = JSON.stringify(tables.get("ties", {}), "", false, true).to_utf8_buffer().size()
-		var b_items: int = JSON.stringify(tables.get("items", {}), "", false, true).to_utf8_buffer().size()
-		var b_npc_arcs: int = JSON.stringify(world_tbl.get(WorldDB.NPC_ARCS_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
-		var b_ledgers: int = JSON.stringify(world_tbl.get("w_world_ledgers", {}), "", false, true).to_utf8_buffer().size()
-		var b_observer: int = JSON.stringify(world_tbl.get(GameSession.OBSERVER_STATE_RECORD_ID, {}), "", false, true).to_utf8_buffer().size()
+		var b_people: int = 2
+		var b_events: int = 2
+		var b_ties: int = 2
+		var b_items: int = 2
+		var b_npc_arcs: int = 2
+		var b_ledgers: int = 2
+		var b_observer: int = 2
+		var b_world_other: int = 0
+
+		var b_world_json: int = 2
+		var w_first: bool = true
+		for wk in world_tbl:
+			var wks: String = str(wk)
+			var wb: int = _json_utf8_size(world_tbl[wk])
+			if not w_first:
+				b_world_json += 1
+			w_first = false
+			b_world_json += _json_utf8_size(wks) + 1 + wb
+			if wks == WorldDB.NPC_ARCS_RECORD_ID:
+				b_npc_arcs = wb
+			elif wks == "w_world_ledgers":
+				b_ledgers = wb
+			elif wks == GameSession.OBSERVER_STATE_RECORD_ID:
+				b_observer = wb
+			else:
+				b_world_other += wb + wks.to_utf8_buffer().size() + 4
+		other_detail["world_other"] = b_world_other
+
+		var b_tables_json: int = 2
+		var t_first: bool = true
+		for tname in tables:
+			var ts: String = str(tname)
+			var tb: int = b_world_json if (ts == "world" and tables[tname] is Dictionary) else _json_utf8_size(tables[tname])
+			if not t_first:
+				b_tables_json += 1
+			t_first = false
+			b_tables_json += _json_utf8_size(ts) + 1 + tb
+			if ts == "people":
+				b_people = tb
+			elif ts == "events":
+				b_events = tb
+			elif ts == "ties":
+				b_ties = tb
+			elif ts == "items":
+				b_items = tb
+			elif ts != "world" and tb >= 10240:
+				other_detail[ts] = tb
+
+		var b_db_json: int = 2
+		if db_v is Dictionary:
+			var d_first: bool = true
+			for dk in db_d:
+				var dks: String = str(dk)
+				var db_item_b: int = b_tables_json if (dks == "tables" and tables_v is Dictionary) else _json_utf8_size(db_d[dk])
+				if not d_first:
+					b_db_json += 1
+				d_first = false
+				b_db_json += _json_utf8_size(dks) + 1 + db_item_b
+
+		full_json_bytes = 2
+		var r_first: bool = true
+		for rk in doc:
+			var rks: String = str(rk)
+			var rb: int = b_db_json if (rks == "db" and db_v is Dictionary) else _json_utf8_size(doc[rk])
+			if not r_first:
+				full_json_bytes += 1
+			r_first = false
+			full_json_bytes += _json_utf8_size(rks) + 1 + rb
 
 		var tracked_sum: int = b_people + b_events + b_ties + b_items + b_npc_arcs + b_ledgers + b_observer
 		var b_other: int = maxi(0, full_json_bytes - tracked_sum)
-
-		for tname in tables:
-			var ts: String = str(tname)
-			if ts == "people" or ts == "events" or ts == "ties" or ts == "items" or ts == "world":
-				continue
-			var tb: int = JSON.stringify(tables[tname], "", false, true).to_utf8_buffer().size()
-			if tb >= 10240:
-				other_detail[ts] = tb
-		var b_world_other: int = 0
-		for wk in world_tbl:
-			var wks: String = str(wk)
-			if wks == WorldDB.NPC_ARCS_RECORD_ID or wks == "w_world_ledgers" or wks == GameSession.OBSERVER_STATE_RECORD_ID:
-				continue
-			b_world_other += JSON.stringify(world_tbl[wk], "", false, true).to_utf8_buffer().size() + wks.to_utf8_buffer().size() + 4
-		other_detail["world_other"] = b_world_other
 		sections_bytes = {
 			"people": b_people,
 			"events": b_events,
@@ -666,6 +970,8 @@ static func _measure_save_checkpoint(
 			"w_observer_state": b_observer,
 			"other": b_other,
 		}
+	if not capture_doc:
+		doc = {}
 
 	var ttdb_uncompressed_mib: float = float(ttdb_uncompressed_bytes) / 1048576.0
 	var ttdb_stored_mib: float = float(ttdb_stored_bytes) / 1048576.0
@@ -705,6 +1011,8 @@ static func _measure_save_checkpoint(
 
 
 static func _clean_param_keys_sig(params: Dictionary) -> String:
+	if params.is_empty():
+		return "OK:"
 	var keys: Array = []
 	for k in params:
 		var v: Variant = params[k]
@@ -713,7 +1021,7 @@ static func _clean_param_keys_sig(params: Dictionary) -> String:
 		var vs: String = v as String
 		if vs.is_empty() or vs.find("{") >= 0 or vs.find("[") >= 0 or vs.find("MISSING:") >= 0:
 			return ""
-		keys.append(str(k))
+		keys.append(k as String if k is String else str(k))
 	keys.sort()
 	return "OK:" + ",".join(keys)
 
@@ -747,95 +1055,169 @@ static func _check_ghost_text(
 	loc_vi: RefCounted,
 	token_re: RegEx,
 	clean_shape_cache: Dictionary = {},
-	cache_stats: Dictionary = {}
+	cache_stats: Dictionary = {},
+	pre_etype: String = "",
+	pre_data: Variant = null
 ) -> Array:
 	var issues: Array = []
-	var eid: String = str(ev.get("id", ""))
-	var etype: String = str(ev.get("type", ""))
-	var raw_text: String = str(ev.get("text", ""))
+	var eid_v: Variant = ev.get("id", "")
+	var eid: String = eid_v as String if eid_v is String else str(eid_v)
+	var etype: String = pre_etype
+	if etype == "":
+		var et_v: Variant = ev.get("type", "")
+		etype = et_v as String if et_v is String else str(et_v)
+	var raw_text_v: Variant = ev.get("text", "")
+	var raw_text: String = raw_text_v as String if raw_text_v is String else str(raw_text_v)
 	var raw_clean: bool = true
-	if _has_ghost_token(raw_text, token_re):
+	if not raw_text.is_empty() and _has_ghost_token(raw_text, token_re):
 		raw_clean = false
 		issues.append({"eid": eid, "type": etype, "locale": "raw", "sample": raw_text.left(140)})
 
-	var d_v: Variant = ev.get("data", null)
-	var has_d: bool = d_v is Dictionary
-	var d: Dictionary = d_v as Dictionary if has_d else {}
-	var tk: String = str(ev.get("text_key", d.get("text_key", ""))).strip_edges()
+	var has_d: bool = false
+	var d: Dictionary = {}
+	if pre_data is Dictionary:
+		has_d = true
+		d = pre_data as Dictionary
+	else:
+		var d_v: Variant = ev.get("data", null)
+		has_d = d_v is Dictionary
+		if has_d:
+			d = d_v as Dictionary
+	var tk_raw_v: Variant = ev.get("text_key", d.get("text_key", "") if has_d else "")
+	var tk_raw: String = tk_raw_v as String if tk_raw_v is String else str(tk_raw_v)
+	var tk: String = tk_raw
+	if not tk_raw.is_empty():
+		var t0: int = tk_raw.unicode_at(0)
+		var t1: int = tk_raw.unicode_at(tk_raw.length() - 1)
+		if t0 <= 32 or t0 >= 127 or t1 <= 32 or t1 >= 127:
+			tk = tk_raw.strip_edges()
 	var can_cache_shape: bool = false
 	var param_sig: String = ""
 	if raw_clean and tk != "":
 		var has_suffixes: bool = (
 			_has_non_empty_array(ev, "text_suffixes")
 			or _has_non_empty_array(ev, "text_suffix_keys")
-			or _has_non_empty_array(d, "text_suffixes")
-			or _has_non_empty_array(d, "text_suffix_keys")
+			or (has_d and (_has_non_empty_array(d, "text_suffixes") or _has_non_empty_array(d, "text_suffix_keys")))
 		)
-		var l10n_domain: String = str(ev.get("l10n_domain", d.get("l10n_domain", ""))).strip_edges()
-		var is_swe: bool = str(d.get("scripted_event_id", "")).strip_edges() != ""
-		var is_cl: bool = bool(d.get("cast_life", false))
-		var authored_id: String = str(d.get("id", "")).strip_edges()
+		var l10n_domain: String = str(ev.get("l10n_domain", d.get("l10n_domain", "") if has_d else "")).strip_edges()
+		var is_swe: bool = has_d and str(d.get("scripted_event_id", "")).strip_edges() != ""
+		var is_cl: bool = has_d and bool(d.get("cast_life", false))
+		var authored_id: String = str(d.get("id", "")).strip_edges() if has_d else ""
 		if not has_suffixes and l10n_domain == "" and not is_swe and not is_cl and authored_id == "":
-			var raw_params_v: Variant = ev.get("text_params", d.get("text_params", {}))
+			var raw_params_v: Variant = ev.get("text_params", d.get("text_params", {}) if has_d else {})
 			if raw_params_v is Dictionary:
 				param_sig = _clean_param_keys_sig(raw_params_v as Dictionary)
 				can_cache_shape = param_sig != ""
 
-	for pair in [["en", loc_en], ["vi", loc_vi]]:
-		var code: String = str(pair[0])
-		var shape_key: String = (etype + "\t" + tk + "\t" + code + "\t" + param_sig) if can_cache_shape else ""
-		if can_cache_shape and clean_shape_cache.has(shape_key):
-			if not cache_stats.is_empty():
+	var base_shape_key: String = (etype + "\t" + tk + "\t" + param_sig) if can_cache_shape else ""
+	var cached_mask: int = int(clean_shape_cache.get(base_shape_key, 0)) if can_cache_shape else 0
+	var track_stats: bool = not cache_stats.is_empty()
+	if can_cache_shape and cached_mask == 3:
+		if track_stats:
+			cache_stats["hits"] = int(cache_stats.get("hits", 0)) + 2
+		return issues
+
+	var is_arc_tk: bool = has_d and tk.begins_with("npc_emergent_arcs.")
+	var arc_parts: PackedStringArray = tk.split(".") if is_arc_tk else PackedStringArray()
+	for loc_i in 2:
+		var loc_bit: int = 1 if loc_i == 0 else 2
+		if can_cache_shape and (cached_mask & loc_bit) != 0:
+			if track_stats:
 				cache_stats["hits"] = int(cache_stats.get("hits", 0)) + 1
 			continue
 
+		var code: String = "en" if loc_i == 0 else "vi"
+		var loc_inst: RefCounted = loc_en if loc_i == 0 else loc_vi
 		var locale_clean: bool = true
-		var loc_inst: RefCounted = pair[1] as RefCounted
 		var rendered: String = str(loc_inst.call("render_chronicle", ev))
 		if _has_ghost_token(rendered, token_re):
 			locale_clean = false
 			issues.append({"eid": eid, "type": etype, "locale": code + ":chronicle", "sample": rendered.left(140)})
 
-		if has_d and tk.begins_with("npc_emergent_arcs."):
-			var parts: PackedStringArray = tk.split(".")
-			if parts.size() >= 3:
-				var tpl: String = str(loc_inst.call("resolve_optional_data", parts[0], parts[1], parts[2]))
-				if tpl.is_empty() or tpl.find("[MISSING:") >= 0:
+		if is_arc_tk and arc_parts.size() >= 3:
+			var tpl: String = str(loc_inst.call("resolve_optional_data", arc_parts[0], arc_parts[1], arc_parts[2]))
+			if tpl.is_empty() or tpl.find("[MISSING:") >= 0:
+				locale_clean = false
+				issues.append({"eid": eid, "type": etype, "locale": code + ":arc_key", "sample": "missing:" + tk})
+			else:
+				var params_v: Variant = d.get("text_params", {})
+				var params: Dictionary = params_v as Dictionary if params_v is Dictionary else {}
+				var sub: String = str(loc_inst.call("substitute_tokens", tpl, params))
+				if _has_ghost_token(sub, token_re):
 					locale_clean = false
-					issues.append({"eid": eid, "type": etype, "locale": code + ":arc_key", "sample": "missing:" + tk})
-				else:
-					var params_v: Variant = d.get("text_params", {})
-					var params: Dictionary = params_v as Dictionary if params_v is Dictionary else {}
-					var sub: String = str(loc_inst.call("substitute_tokens", tpl, params))
-					if _has_ghost_token(sub, token_re):
-						locale_clean = false
-						issues.append({"eid": eid, "type": etype, "locale": code + ":arc_sub", "sample": sub.left(140)})
+					issues.append({"eid": eid, "type": etype, "locale": code + ":arc_sub", "sample": sub.left(140)})
 
 		if can_cache_shape and locale_clean:
-			clean_shape_cache[shape_key] = true
-			if not cache_stats.is_empty():
+			cached_mask |= loc_bit
+			clean_shape_cache[base_shape_key] = cached_mask
+			if track_stats:
 				cache_stats["stores"] = int(cache_stats.get("stores", 0)) + 1
 	return issues
 
 
 static func _prefix_stem(text: String, max_words: int = 3) -> String:
-	var cleaned: String = (
-		text.to_lower()
-		.replace(",", " ")
-		.replace(";", " ")
-		.replace(":", " ")
-		.replace("—", " ")
-		.replace(".", " ")
-		.replace("(", " ")
-		.replace(")", " ")
-	)
-	var raw_words: PackedStringArray = cleaned.split(" ", false)
-	var take: PackedStringArray = PackedStringArray()
-	for w in raw_words:
-		if not w.is_empty():
-			take.append(w)
-			if take.size() >= max_words:
-				break
+	var n: int = text.length()
+	if n == 0:
+		return ""
+	# Match exact separator set of original `.replace()` chain + `.split(" ", false)`:
+	# ' '(32), ','(44), ';'(59), ':'(58), '—'(8212), '.'(46), '('(40), ')'(41).
+	if max_words == 3:
+		var w0: String = ""
+		var w1: String = ""
+		var w2: String = ""
+		var wc: int = 0
+		var ws3: int = -1
+		for i in n:
+			var c3: int = text.unicode_at(i)
+			var is_sep3: bool = (
+				c3 == 32 or c3 == 44 or c3 == 59 or c3 == 58
+				or c3 == 8212 or c3 == 46 or c3 == 40 or c3 == 41
+			)
+			if is_sep3:
+				if ws3 >= 0:
+					var tok: String = text.substr(ws3, i - ws3).to_lower()
+					if wc == 0:
+						w0 = tok
+						wc = 1
+					elif wc == 1:
+						w1 = tok
+						wc = 2
+					else:
+						w2 = tok
+						return w0 + " " + w1 + " " + w2
+					ws3 = -1
+			elif ws3 < 0:
+				ws3 = i
+		if ws3 >= 0:
+			var tail_tok: String = text.substr(ws3, n - ws3).to_lower()
+			if wc == 0:
+				return tail_tok
+			if wc == 1:
+				return w0 + " " + tail_tok
+			return w0 + " " + w1 + " " + tail_tok
+		if wc == 0:
+			return ""
+		if wc == 1:
+			return w0
+		return w0 + " " + w1
+	var take := PackedStringArray()
+	var word_start: int = -1
+	for i in n:
+		var c: int = text.unicode_at(i)
+		var is_sep: bool = (
+			c == 32 or c == 44 or c == 59 or c == 58
+			or c == 8212 or c == 46 or c == 40 or c == 41
+		)
+		if is_sep:
+			if word_start >= 0:
+				take.append(text.substr(word_start, i - word_start).to_lower())
+				if take.size() >= max_words:
+					return " ".join(take)
+				word_start = -1
+		elif word_start < 0:
+			word_start = i
+	if word_start >= 0:
+		take.append(text.substr(word_start, n - word_start).to_lower())
 	return " ".join(take)
 
 
@@ -843,10 +1225,12 @@ static func _shannon_entropy_bits(counts: Dictionary, total: int) -> float:
 	if total <= 1:
 		return 0.0
 	var h: float = 0.0
-	for raw_c in counts.values():
-		var p: float = float(raw_c) / float(total)
+	var tot_f: float = float(total)
+	var log2_v: float = log(2.0)
+	for ck in counts:
+		var p: float = float(counts[ck]) / tot_f
 		if p > 0.0:
-			h -= p * (log(p) / log(2.0))
+			h -= p * (log(p) / log2_v)
 	return h
 
 
@@ -884,12 +1268,25 @@ static func _measure_prose_corpus(headlines: Array, masked_headlines: Array = []
 		}
 	var exact_counts: Dictionary = {}
 	var stem_counts: Dictionary = {}
+	var slice_counts: Dictionary = {}
+	var use_slice: bool = n > 2500
+	var next_si: int = 0
+	var next_idx_s: int = 0 if use_slice else -1
 	for i in n:
-		var h: String = str(headlines[i])
+		var hv: Variant = headlines[i]
+		var h: String = hv as String if hv is String else str(hv)
 		exact_counts[h] = int(exact_counts.get(h, 0)) + 1
-		var stem_src: String = str(masked_headlines[i]) if use_masked else h
+		var stem_src: String = h
+		if use_masked:
+			var mv: Variant = masked_headlines[i]
+			stem_src = mv as String if mv is String else str(mv)
 		var stem: String = _prefix_stem(stem_src, 3)
 		stem_counts[stem] = int(stem_counts.get(stem, 0)) + 1
+		if use_slice:
+			while i == next_idx_s:
+				slice_counts[stem] = int(slice_counts.get(stem, 0)) + 1
+				next_si += 1
+				next_idx_s = int(floorf(float(next_si) * float(n) / 2500.0)) if next_si < 2500 else -1
 
 	var h_headline: float = _normalized_shannon_entropy(exact_counts, n)
 	var h_stem_bits: float = _shannon_entropy_bits(stem_counts, n)
@@ -898,36 +1295,40 @@ static func _measure_prose_corpus(headlines: Array, masked_headlines: Array = []
 		if stem_counts.size() > 1
 		else 0.0
 	)
-	var h_stem_2500: float = _normalized_shannon_entropy(stem_counts, n)
-	if n > 2500:
-		var slice_counts: Dictionary = {}
-		for si in 2500:
-			var idx_s: int = int(floorf(float(si) * float(n) / 2500.0))
-			var s_src: String = str(masked_headlines[idx_s]) if use_masked else str(headlines[idx_s])
-			var st: String = _prefix_stem(s_src, 3)
-			slice_counts[st] = int(slice_counts.get(st, 0)) + 1
-		h_stem_2500 = _normalized_shannon_entropy(slice_counts, 2500)
+	var h_stem_2500: float = _normalized_shannon_entropy(slice_counts, 2500) if use_slice else _normalized_shannon_entropy(stem_counts, n)
 	var h_stem: float = h_stem_2500
 
-	var stem_pairs: Array = []
-	for sk in stem_counts:
-		stem_pairs.append({"stem": str(sk), "count": int(stem_counts[sk])})
-	stem_pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ca: int = int(a["count"])
-		var cb: int = int(b["count"])
-		if ca != cb:
-			return ca > cb
-		return str(a["stem"]) < str(b["stem"])
-	)
+	var top_stems: Array[String] = []
+	var top_counts: Array[int] = []
+	for sk_raw in stem_counts:
+		var sk: String = sk_raw as String if sk_raw is String else str(sk_raw)
+		var sc: int = int(stem_counts[sk_raw])
+		if top_counts.size() == 10:
+			var min_c: int = top_counts[9]
+			if sc < min_c or (sc == min_c and sk >= top_stems[9]):
+				continue
+		var ins_pos: int = top_counts.size()
+		while ins_pos > 0:
+			var prev_c: int = top_counts[ins_pos - 1]
+			if sc > prev_c or (sc == prev_c and sk < top_stems[ins_pos - 1]):
+				ins_pos -= 1
+			else:
+				break
+		top_counts.insert(ins_pos, sc)
+		top_stems.insert(ins_pos, sk)
+		if top_counts.size() > 10:
+			top_counts.pop_back()
+			top_stems.pop_back()
 	var top10_sum: int = 0
 	var top10_list: Array = []
-	for idx in mini(10, stem_pairs.size()):
-		var item: Dictionary = stem_pairs[idx] as Dictionary
-		top10_sum += int(item["count"])
+	var n_f: float = float(n)
+	for idx in top_counts.size():
+		var c_top: int = top_counts[idx]
+		top10_sum += c_top
 		top10_list.append({
-			"stem": str(item["stem"]),
-			"count": int(item["count"]),
-			"share_pct": snappedf(100.0 * float(int(item["count"])) / float(n), 0.01),
+			"stem": top_stems[idx],
+			"count": c_top,
+			"share_pct": snappedf(100.0 * float(c_top) / n_f, 0.01),
 		})
 
 	var top10_share: float = float(top10_sum) / float(n)
@@ -953,10 +1354,77 @@ static func _measure_prose_corpus(headlines: Array, masked_headlines: Array = []
 	}
 
 
+static func _resolve_prose_place_sect_names(
+	ev: Dictionary,
+	db: WorldDB,
+	place_name_cache: Dictionary,
+	sect_name_cache: Dictionary,
+	pre_data: Variant = null,
+	pre_slots: Variant = null
+) -> Array:
+	var data_d: Dictionary = {}
+	if pre_data is Dictionary:
+		data_d = pre_data as Dictionary
+	else:
+		var data_v: Variant = ev.get("data", null)
+		if data_v is Dictionary:
+			data_d = data_v as Dictionary
+	var slots: Dictionary = {}
+	if pre_slots is Dictionary:
+		slots = pre_slots as Dictionary
+	else:
+		var prose_v: Variant = data_d.get("prose", null)
+		if prose_v is Dictionary:
+			var sl_v: Variant = (prose_v as Dictionary).get("slots", null)
+			if sl_v is Dictionary:
+				slots = sl_v as Dictionary
+	var place_id_v: Variant = slots.get("place_id", "")
+	var place_id: String = (place_id_v as String if place_id_v is String else str(place_id_v)).strip_edges()
+	if place_id.is_empty():
+		var pl_v: Variant = ev.get("places", null)
+		if pl_v is Array and not (pl_v as Array).is_empty():
+			var pl0_v: Variant = (pl_v as Array)[0]
+			place_id = (pl0_v as String if pl0_v is String else str(pl0_v)).strip_edges()
+	var sect_id_v: Variant = slots.get("sect_id", data_d.get("sect_id", ""))
+	var sect_id: String = (sect_id_v as String if sect_id_v is String else str(sect_id_v)).strip_edges()
+	var place_name_v: Variant = slots.get("place", "")
+	var place_name: String = (place_name_v as String if place_name_v is String else str(place_name_v)).strip_edges()
+	if place_name.is_empty() and place_id != "" and db != null:
+		if place_name_cache.has(place_id):
+			place_name = place_name_cache[place_id] as String
+		else:
+			var prec: Dictionary = db.peek_record("places", place_id)
+			place_name = str(prec.get("name", "")).strip_edges()
+			place_name_cache[place_id] = place_name
+	var sect_name_v: Variant = slots.get("sect", "")
+	var sect_name: String = (sect_name_v as String if sect_name_v is String else str(sect_name_v)).strip_edges()
+	if sect_name.is_empty() and sect_id != "" and db != null:
+		if sect_name_cache.has(sect_id):
+			sect_name = sect_name_cache[sect_id] as String
+		else:
+			var srec: Dictionary = db.peek_record("sects", sect_id)
+			sect_name = str(srec.get("name", "")).strip_edges()
+			sect_name_cache[sect_id] = sect_name
+	return [place_name, sect_name]
+
+
 static func _check_prose_grammar_lint(
-	text: String, locale: String, comp_id: String, ev: Dictionary, db: WorldDB, masked_text: String = ""
+	text: String,
+	locale: String,
+	comp_id: String,
+	ev: Dictionary,
+	db: WorldDB,
+	masked_text: String = "",
+	place_name_cache: Dictionary = {},
+	sect_name_cache: Dictionary = {},
+	pre_resolved_names: Variant = null
 ) -> String:
-	var trimmed: String = text.strip_edges()
+	var tlen: int = text.length()
+	if tlen == 0:
+		return ""
+	var c0: int = text.unicode_at(0)
+	var cl: int = text.unicode_at(tlen - 1)
+	var trimmed: String = text if (c0 > 32 and c0 < 127 and cl > 32 and cl < 127) else text.strip_edges()
 	if trimmed.is_empty():
 		return ""
 	# 1. Explicit VI bare-particle check (zero broken "Càng <Name>", "Đích <Name>", "Vừa <Name>", etc.).
@@ -964,56 +1432,77 @@ static func _check_prose_grammar_lint(
 	# at sentence start (`<NAME> ...`) are not falsely flagged while genuine bare-particle frames (`Đoạn <NAME>`)
 	# are still strictly caught.
 	if locale == "vi":
-		var lead_src: String = masked_text.strip_edges() if not masked_text.strip_edges().is_empty() else trimmed
-		var cleaned: String = lead_src.replace(",", " ").replace(":", " ").replace(";", " ")
-		var words: PackedStringArray = cleaned.split(" ", false)
-		if not words.is_empty() and _VI_FORBIDDEN_BARE_PARTICLES.has(str(words[0]).to_lower()):
-			return "vi_bare_particle:" + str(words[0])
+		var lead_src: String = trimmed
+		var mlen: int = masked_text.length()
+		if mlen > 0:
+			var mc0: int = masked_text.unicode_at(0)
+			var mcl: int = masked_text.unicode_at(mlen - 1)
+			lead_src = masked_text if (mc0 > 32 and mc0 < 127 and mcl > 32 and mcl < 127) else masked_text.strip_edges()
+			if lead_src.is_empty():
+				lead_src = trimmed
+		var ln: int = lead_src.length()
+		var w0_start: int = -1
+		var w0_end: int = ln
+		for li in ln:
+			var lc: int = lead_src.unicode_at(li)
+			# Exact separator set: ' '(32), ','(44), ':'(58), ';'(59).
+			if lc == 32 or lc == 44 or lc == 58 or lc == 59:
+				if w0_start >= 0:
+					w0_end = li
+					break
+			elif w0_start < 0:
+				w0_start = li
+		if w0_start >= 0:
+			var w0: String = lead_src.substr(w0_start, w0_end - w0_start)
+			if _VI_FORBIDDEN_BARE_PARTICLES.has(w0.to_lower()):
+				return "vi_bare_particle:" + w0
 	# 2. Explicit double-location / double-sect check (strictly <= 1 location/sect phrase per headline).
 	if comp_id != "ruin_formed" and comp_id != "great_power_shift":
-		var data_v: Variant = ev.get("data", null)
-		var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-		var prose_v: Variant = data_d.get("prose", null)
-		var slots: Dictionary = (prose_v as Dictionary).get("slots", {}) as Dictionary if prose_v is Dictionary and (prose_v as Dictionary).get("slots") is Dictionary else {}
-		var place_id: String = str(slots.get("place_id", "")).strip_edges()
-		if place_id.is_empty():
-			var pl_arr: Array = Array(ev.get("places", [])) if ev.get("places") is Array else []
-			if not pl_arr.is_empty():
-				place_id = str(pl_arr[0]).strip_edges()
-		var sect_id: String = str(slots.get("sect_id", data_d.get("sect_id", ""))).strip_edges()
-		var place_name: String = str(slots.get("place", "")).strip_edges()
-		if place_name.is_empty() and place_id != "" and db != null:
-			var prec: Dictionary = db.peek_record("places", place_id)
-			place_name = str(prec.get("name", "")).strip_edges()
-		var sect_name: String = str(slots.get("sect", "")).strip_edges()
-		if sect_name.is_empty() and sect_id != "" and db != null:
-			var srec: Dictionary = db.peek_record("sects", sect_id)
-			sect_name = str(srec.get("name", "")).strip_edges()
-		if place_name.length() >= 3 and trimmed.count(place_name) > 1:
-			return "double_place:" + place_name
-		if sect_name.length() >= 3 and trimmed.count(sect_name) > 1:
-			return "double_sect:" + sect_name
+		var names_pair: Array = (
+			pre_resolved_names as Array
+			if pre_resolved_names is Array and (pre_resolved_names as Array).size() >= 2
+			else _resolve_prose_place_sect_names(ev, db, place_name_cache, sect_name_cache)
+		)
+		var place_name: String = names_pair[0] as String if names_pair[0] is String else str(names_pair[0])
+		var sect_name: String = names_pair[1] as String if names_pair[1] is String else str(names_pair[1])
+		var has_place: bool = false
+		var p_len: int = place_name.length()
+		if p_len >= 3:
+			var p_pos: int = trimmed.find(place_name)
+			if p_pos >= 0:
+				if trimmed.find(place_name, p_pos + p_len) >= 0:
+					return "double_place:" + place_name
+				has_place = true
+		var has_sect: bool = false
+		var s_len: int = sect_name.length()
+		if s_len >= 3:
+			var s_pos: int = trimmed.find(sect_name)
+			if s_pos >= 0:
+				if trimmed.find(sect_name, s_pos + s_len) >= 0:
+					return "double_sect:" + sect_name
+				has_sect = true
 		if (
-			place_name.length() >= 3
-			and sect_name.length() >= 3
+			has_place
+			and has_sect
 			and place_name != sect_name
 			and not place_name.contains(sect_name)
 			and not sect_name.contains(place_name)
-			and trimmed.contains(place_name)
-			and trimmed.contains(sect_name)
 		):
 			return "double_location_and_sect:%s+%s" % [place_name, sect_name]
 	return ""
 
 
-static func _check_prose_line_hygiene(text: String, token_re: RegEx, raw_id_re: RegEx) -> String:
-	if text.strip_edges().is_empty():
+static func _check_prose_line_hygiene(text: String, _token_re: RegEx, raw_id_re: RegEx) -> String:
+	if text.is_empty():
+		return "empty"
+	var c0: int = text.unicode_at(0)
+	if (c0 <= 32 or c0 >= 127) and text.strip_edges().is_empty():
 		return "empty"
 	if text.contains("[MISSING:"):
 		return "missing_key"
-	if text.contains("{") or text.contains("}") or token_re.search(text) != null:
+	if text.contains("{") or text.contains("}"):
 		return "unfilled_token"
-	if raw_id_re.search(text) != null:
+	if text.contains("_") and raw_id_re.search(text) != null:
 		return "raw_id_leak"
 	return ""
 
@@ -1101,9 +1590,10 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 		if low_work.contains(leak_tok):
 			return true
 	# Catch untranslated capitalized Vietnamese Dao names (e.g. "Cân Bằng Dao", "Âm Dương Đạo").
-	var re_vi_dao := RegEx.new()
-	re_vi_dao.compile("(?i)\\S*[" + _VI_DAO_CHARS + "]\\S*\\s+(?:dao|đạo)\\b|\\b(?:dao|đạo)\\s+of\\s+\\S*[" + _VI_DAO_CHARS + "]\\S*")
-	if re_vi_dao.search(work) != null:
+	if _re_vi_dao == null:
+		_re_vi_dao = RegEx.new()
+		_re_vi_dao.compile("(?i)\\S*[" + _VI_DAO_CHARS + "]\\S*\\s+(?:dao|đạo)\\b|\\b(?:dao|đạo)\\s+of\\s+\\S*[" + _VI_DAO_CHARS + "]\\S*")
+	if _re_vi_dao.search(work) != null:
 		return true
 	var cur_word: String = ""
 	var n: int = work.length()
@@ -1134,18 +1624,19 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 static func _has_en_semicolon_fragment(en_txt: String) -> String:
 	if en_txt.is_empty() or not en_txt.contains("; "):
 		return ""
-	var re_ing := RegEx.new()
-	re_ing.compile(_EN_SEMICOLON_FRAG_ING_RE_PATTERN)
-	var re_gerund_cl := RegEx.new()
-	re_gerund_cl.compile(_EN_SEMICOLON_GERUND_CLAUSE_RE_PATTERN)
-	var re_past := RegEx.new()
-	re_past.compile(_EN_SEMICOLON_FRAG_PAST_RE_PATTERN)
-	var re_adv := RegEx.new()
-	re_adv.compile(_EN_SEMICOLON_FRAG_ADVERB_RE_PATTERN)
-	var re_prep := RegEx.new()
-	re_prep.compile(_EN_SEMICOLON_FRAG_PREP_RE_PATTERN)
-	var re_fin := RegEx.new()
-	re_fin.compile(_EN_FINITE_VERB_RE_PATTERN)
+	if _re_en_semi_ing == null:
+		_re_en_semi_ing = RegEx.new()
+		_re_en_semi_ing.compile(_EN_SEMICOLON_FRAG_ING_RE_PATTERN)
+		_re_en_semi_gerund_cl = RegEx.new()
+		_re_en_semi_gerund_cl.compile(_EN_SEMICOLON_GERUND_CLAUSE_RE_PATTERN)
+		_re_en_semi_past = RegEx.new()
+		_re_en_semi_past.compile(_EN_SEMICOLON_FRAG_PAST_RE_PATTERN)
+		_re_en_semi_adv = RegEx.new()
+		_re_en_semi_adv.compile(_EN_SEMICOLON_FRAG_ADVERB_RE_PATTERN)
+		_re_en_semi_prep = RegEx.new()
+		_re_en_semi_prep.compile(_EN_SEMICOLON_FRAG_PREP_RE_PATTERN)
+		_re_en_finite_verb = RegEx.new()
+		_re_en_finite_verb.compile(_EN_FINITE_VERB_RE_PATTERN)
 
 	var parts: PackedStringArray = en_txt.split("; ")
 	for pi in range(1, parts.size()):
@@ -1160,13 +1651,13 @@ static func _has_en_semicolon_fragment(en_txt: String) -> String:
 		if raw_seg.is_empty():
 			continue
 		var low: String = raw_seg.to_lower()
-		if re_ing.search(low) != null and re_gerund_cl.search(low) == null:
+		if _re_en_semi_ing.search(low) != null and _re_en_semi_gerund_cl.search(low) == null:
 			return "semi_ing:" + raw_seg.left(48)
-		if re_adv.search(low) != null:
+		if _re_en_semi_adv.search(low) != null:
 			return "semi_adv_part:" + raw_seg.left(48)
-		if re_past.search(low) != null:
+		if _re_en_semi_past.search(low) != null:
 			return "semi_past_part:" + raw_seg.left(48)
-		if re_prep.search(low) != null and not low.contains(", ") and re_fin.search(low) == null:
+		if _re_en_semi_prep.search(low) != null and not low.contains(", ") and _re_en_finite_verb.search(low) == null:
 			return "semi_prep_frag:" + raw_seg.left(48)
 	return ""
 
@@ -1191,17 +1682,19 @@ static func _has_vi_slang_leak(vi_txt: String) -> bool:
 static func _has_en_double_through(en_txt: String) -> bool:
 	if en_txt.is_empty() or en_txt.to_lower().count("through") < 2:
 		return false
-	var re := RegEx.new()
-	re.compile(_EN_DOUBLE_THROUGH_RE_PATTERN)
-	return re.search(en_txt.to_lower()) != null
+	if _re_en_double_through == null:
+		_re_en_double_through = RegEx.new()
+		_re_en_double_through.compile(_EN_DOUBLE_THROUGH_RE_PATTERN)
+	return _re_en_double_through.search(en_txt.to_lower()) != null
 
 
 static func _has_en_chained_dash_participles(en_txt: String) -> bool:
 	if en_txt.is_empty() or not en_txt.contains("—") or not en_txt.contains(","):
 		return false
-	var re := RegEx.new()
-	re.compile(_EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN)
-	return re.search(en_txt.to_lower()) != null
+	if _re_en_chained_dash_part == null:
+		_re_en_chained_dash_part = RegEx.new()
+		_re_en_chained_dash_part.compile(_EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN)
+	return _re_en_chained_dash_part.search(en_txt.to_lower()) != null
 
 
 static func _has_vi_cac_nguoi(vi_txt: String) -> bool:
@@ -1218,31 +1711,36 @@ static func _audit_en_micro_grammar(en_txt: String) -> Array[String]:
 		return hits
 	var low: String = en_txt.to_lower()
 	if low.count("along") >= 2:
-		var re_along := RegEx.new()
-		re_along.compile(_EN_DOUBLE_ALONG_RE_PATTERN)
-		if re_along.search(low) != null:
+		if _re_en_double_along == null:
+			_re_en_double_along = RegEx.new()
+			_re_en_double_along.compile(_EN_DOUBLE_ALONG_RE_PATTERN)
+		if _re_en_double_along.search(low) != null:
 			hits.append("double_along")
 	if low.count("responding") >= 2:
-		var re_resp := RegEx.new()
-		re_resp.compile(_EN_DOUBLE_RESPONDING_RE_PATTERN)
-		if re_resp.search(low) != null:
+		if _re_en_double_responding == null:
+			_re_en_double_responding = RegEx.new()
+			_re_en_double_responding.compile(_EN_DOUBLE_RESPONDING_RE_PATTERN)
+		if _re_en_double_responding.search(low) != null:
 			hits.append("double_responding")
 	if low.contains("hardly had"):
-		var re_hh := RegEx.new()
-		re_hh.compile("\\bhardly had\\b")
-		var re_when := RegEx.new()
-		re_when.compile("\\bwhen\\b")
-		if re_hh.search(low) != null and re_when.search(low) == null:
+		if _re_en_hardly_had == null:
+			_re_en_hardly_had = RegEx.new()
+			_re_en_hardly_had.compile("\\bhardly had\\b")
+			_re_en_when = RegEx.new()
+			_re_en_when.compile("\\bwhen\\b")
+		if _re_en_hardly_had.search(low) != null and _re_en_when.search(low) == null:
 			hits.append("hardly_had_without_when")
 	if low.contains("for their own"):
-		var re_fto := RegEx.new()
-		re_fto.compile(_EN_FOR_THEIR_OWN_RE_PATTERN)
-		if re_fto.search(low) != null:
+		if _re_en_for_their_own == null:
+			_re_en_for_their_own = RegEx.new()
+			_re_en_for_their_own.compile(_EN_FOR_THEIR_OWN_RE_PATTERN)
+		if _re_en_for_their_own.search(low) != null:
 			hits.append("for_their_own")
 	if low.contains("of ruined abode"):
-		var re_ora := RegEx.new()
-		re_ora.compile(_EN_OF_RUINED_ABODE_RE_PATTERN)
-		if re_ora.search(low) != null:
+		if _re_en_of_ruined_abode == null:
+			_re_en_of_ruined_abode = RegEx.new()
+			_re_en_of_ruined_abode.compile(_EN_OF_RUINED_ABODE_RE_PATTERN)
+		if _re_en_of_ruined_abode.search(low) != null:
 			hits.append("of_ruined_abode")
 	if low.contains("ruined ruined "):
 		hits.append("double_ruined_prefix")
@@ -1475,7 +1973,9 @@ static func _audit_semantic_ledger(
 	chosen: Array[String],
 	loc_en: RefCounted,
 	loc_vi: RefCounted,
-	end_year: int
+	end_year: int,
+	cached_bios_en: Dictionary = {},
+	cached_bios_vi: Dictionary = {}
 ) -> Dictionary:
 	var subject_present_v: int = 0
 	var tie_intro_v: int = 0
@@ -1487,6 +1987,7 @@ static func _audit_semantic_ledger(
 	var bio_coda_dir_v: int = 0
 	var samples: Array = []
 	var people_tbl: Dictionary = db.table_view("people")
+	var events_tbl: Dictionary = db.table_view("events")
 
 	var add_sample := func(kind: String, pid: String, eid: String, detail: String) -> void:
 		if samples.size() < 16:
@@ -1498,12 +1999,20 @@ static func _audit_semantic_ledger(
 			continue
 		var pname: String = str(p.get("name", "")).strip_edges()
 		var ledger_arr: Array = Array(p.get("life_ledger", [])) if p.get("life_ledger") is Array else []
-		var bio_en: Dictionary = _QueryChronicle.biography(session, pid, {
-			"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
-		})
-		var bio_vi: Dictionary = _QueryChronicle.biography(session, pid, {
-			"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
-		})
+		var bio_en: Dictionary = (
+			cached_bios_en[pid] as Dictionary
+			if cached_bios_en.has(pid)
+			else _QueryChronicle.biography(session, pid, {
+				"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
+			})
+		)
+		var bio_vi: Dictionary = (
+			cached_bios_vi[pid] as Dictionary
+			if cached_bios_vi.has(pid)
+			else _QueryChronicle.biography(session, pid, {
+				"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
+			})
+		)
 		var evs_en: Array = Array(bio_en.get("events", []))
 		var evs_vi: Array = Array(bio_vi.get("events", []))
 		var vi_by_id: Dictionary = {}
@@ -1519,6 +2028,38 @@ static func _audit_semantic_ledger(
 		var breakthrough_years: Array[int] = []
 		var arc_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
 		var kill_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
+
+		# Pre-index life_ledger partner references (sorted by year, season) and kind->years
+		# once per character to avoid O(events * ledger) rescans.
+		var sorted_ledger_refs: Array = []
+		var ledger_years_by_kind: Dictionary = {}
+		for raw_le in ledger_arr:
+			if raw_le is Dictionary:
+				var le: Dictionary = raw_le as Dictionary
+				var ly_k: int = int(le.get("y", le.get("year", 99999)))
+				var ly_m: int = int(le.get("y", le.get("year", -9999)))
+				var lsn_k: int = int(le.get("sn", le.get("season", 0)))
+				var lk_s: String = str(le.get("kind", "")).strip_edges().to_lower()
+				if lk_s != "":
+					if not ledger_years_by_kind.has(lk_s):
+						ledger_years_by_kind[lk_s] = [ly_m]
+					else:
+						(ledger_years_by_kind[lk_s] as Array).append(ly_m)
+				for pk_l in _LEDGER_PARTNER_KEYS:
+					var op_l: String = str(le.get(pk_l, "")).strip_edges()
+					if op_l != "" and op_l != pid and _is_person_id_ref(op_l):
+						sorted_ledger_refs.append([ly_k, lsn_k, op_l])
+		sorted_ledger_refs.sort_custom(func(a: Array, b: Array) -> bool:
+			var ya: int = int(a[0])
+			var yb: int = int(b[0])
+			if ya != yb:
+				return ya < yb
+			return int(a[1]) < int(b[1])
+		)
+		var ledger_cursor: int = 0
+		var ledger_refs_n: int = sorted_ledger_refs.size()
+		var prev_ey_l: int = -999999
+		var prev_esn_l: int = -999999
 
 		for ei in evs_en.size():
 			var ev: Dictionary = evs_en[ei] as Dictionary
@@ -1536,16 +2077,19 @@ static func _audit_semantic_ledger(
 			var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
 
 			# Include earlier life_ledger partner references before checking first-meeting leaks.
-			for raw_le in ledger_arr:
-				if raw_le is Dictionary:
-					var le: Dictionary = raw_le as Dictionary
-					var ly_k: int = int(le.get("y", le.get("year", 99999)))
-					var lsn_k: int = int(le.get("sn", le.get("season", 0)))
-					if ly_k < ey or (ly_k == ey and lsn_k < esn):
-						for pk_l in ["other_id", "partner_id", "target_id", "actor_id"]:
-							var op_l: String = str(le.get(pk_l, "")).strip_edges()
-							if op_l != "" and op_l != pid and _is_person_id_ref(op_l):
-								known_others[op_l] = true
+			if ey < prev_ey_l or (ey == prev_ey_l and esn < prev_esn_l):
+				ledger_cursor = 0
+			prev_ey_l = ey
+			prev_esn_l = esn
+			while ledger_cursor < ledger_refs_n:
+				var lref: Array = sorted_ledger_refs[ledger_cursor] as Array
+				var ly_r: int = int(lref[0])
+				var lsn_r: int = int(lref[1])
+				if ly_r < ey or (ly_r == ey and lsn_r < esn):
+					known_others[str(lref[2])] = true
+					ledger_cursor += 1
+				else:
+					break
 
 			# 1. subject_present (personal-subject beats only; exclude static multi-actor scripted chronicles & sect_succession where pid may be departed leader)
 			var is_scripted_multi: bool = str(d.get("scripted_event_id", "")).strip_edges() != ""
@@ -1569,9 +2113,11 @@ static func _audit_semantic_ledger(
 				var tp_d: Dictionary = d.get("text_params", {}) as Dictionary if d.get("text_params") is Dictionary else {}
 				var tk_any: String = str(sl.get("tie_kind", d.get("tie_kind", d.get("part", tp_d.get("tie_kind", tp_d.get("part", "")))))).strip_edges()
 				if tk_any == "" and db != null and eid != "":
-					var raw_te: Dictionary = db.peek_record("events", eid)
-					var raw_td: Dictionary = raw_te.get("data", {}) as Dictionary if raw_te.get("data") is Dictionary else {}
-					tk_any = str(raw_td.get("tie_kind", raw_td.get("part", ""))).strip_edges()
+					var raw_te_v: Variant = events_tbl.get(eid, null)
+					if raw_te_v is Dictionary:
+						var raw_td_v: Variant = (raw_te_v as Dictionary).get("data", null)
+						if raw_td_v is Dictionary:
+							tk_any = str((raw_td_v as Dictionary).get("tie_kind", (raw_td_v as Dictionary).get("part", ""))).strip_edges()
 				var en_te_low: String = en_t.to_lower()
 				var has_named_bond_phrase: bool = (
 					not en_te_low.contains("all ties between")
@@ -1635,14 +2181,14 @@ static func _audit_semantic_ledger(
 				else:
 					match_kinds = ["sect_promoted", "sect_promotion", "sect_elder", "sect_leader_changed", "sect_succession", "sect_defect"]
 				var has_led_match: bool = false
-				for raw_le2 in ledger_arr:
-					if not (raw_le2 is Dictionary):
-						continue
-					var le2: Dictionary = raw_le2 as Dictionary
-					var lk2: String = str(le2.get("kind", "")).strip_edges().to_lower()
-					var ly2: int = int(le2.get("y", le2.get("year", -9999)))
-					if absi(ly2 - ey) <= 1 and match_kinds.has(lk2):
-						has_led_match = true
+				for mk_l in match_kinds:
+					var yrs_v: Variant = ledger_years_by_kind.get(mk_l, null)
+					if yrs_v is Array:
+						for ly2_v in yrs_v as Array:
+							if absi(int(ly2_v) - ey) <= 1:
+								has_led_match = true
+								break
+					if has_led_match:
 						break
 				if not has_led_match:
 					sect_change_missing_ledger_v += 1
@@ -2063,33 +2609,116 @@ static func _live_money_gap_abs(session: GameSession) -> float:
 	return absf(float(fresh_ledger.season_check().get("gap", 0.0)))
 
 
+static func _write_ttdb_file(raw_path: String, data: Dictionary) -> Dictionary:
+	var abs_path: String = _resolve_out_path(raw_path)
+	if abs_path == "":
+		return {"ok": false, "bytes": 0, "error": "empty_path"}
+	var enc: Dictionary = _SaveBinaryCodec.encode(data)
+	if not bool(enc.get("ok", false)):
+		return {"ok": false, "bytes": 0, "error": str(enc.get("error", "encode_failed"))}
+	var parent: String = abs_path.get_base_dir()
+	if parent != "":
+		DirAccess.make_dir_recursive_absolute(parent)
+	var f := FileAccess.open(abs_path, FileAccess.WRITE)
+	if f == null:
+		return {"ok": false, "bytes": 0, "error": "open_write_failed:" + abs_path}
+	var bytes: PackedByteArray = enc["bytes"] as PackedByteArray
+	f.store_buffer(bytes)
+	f.close()
+	return {"ok": true, "bytes": bytes.size(), "path": abs_path, "error": ""}
+
+
+static func _read_ttdb_file(raw_path: String) -> Dictionary:
+	var abs_path: String = _resolve_out_path(raw_path)
+	if abs_path == "" or not FileAccess.file_exists(abs_path):
+		return {}
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(abs_path)
+	if bytes.is_empty():
+		return {}
+	var dec: Variant = _SaveBinaryCodec.decode(bytes)
+	return dec as Dictionary if dec is Dictionary else {}
+
+
 static func _run_single_god_rollback_sweep(
 	gd: GameData,
 	tree: DaoDoTree,
 	seed_v: int,
 	warmup_seasons: int,
 	replay_seasons: int,
-	cp_dir: String
+	cp_dir: String,
+	opts: Dictionary = {}
 ) -> Dictionary:
 	var t0: int = Time.get_ticks_usec()
+	var rb_mode: String = str(opts.get("mode", "all")).strip_edges().to_lower()
+	if rb_mode != "warmup" and rb_mode != "shard":
+		rb_mode = "all"
+	var is_shard: bool = (rb_mode == "shard")
+	var shard_index: int = int(opts.get("shard_index", 0))
+	var shard_count: int = int(opts.get("shard_count", 1))
+	var run_batch: bool = true if rb_mode == "all" else bool(opts.get("include_batch", false))
+	var run_eviction: bool = true if rb_mode == "all" else bool(opts.get("include_eviction", false))
+	var sweep_tag: String = str(opts.get("tag", ""))
+	var save_baseline_path: String = str(opts.get("save_baseline_path", ""))
+	var load_baseline_path: String = str(opts.get("load_baseline_path", ""))
+
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var session := GameSession.new(gd, llm, tree)
 	session.ratings_background = false
-	var init_r: Dictionary = session.new_game(seed_v, {}, null, "observer")
-	if not bool(init_r.get("ok", false)):
-		printerr("GOD_RB_ERR seed=%d warmup=%d new_game failed: %s" % [seed_v, warmup_seasons, str(init_r)])
-		return {"ok": false, "error": "new_game_failed", "seed": seed_v, "warmup_seasons": warmup_seasons}
-	session.enable_sandbox_mode()
-	for _s in warmup_seasons:
-		var sr: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
-		if not bool(sr.get("ok", false)):
-			printerr("GOD_RB_ERR seed=%d warmup=%d step=%d failed: %s" % [seed_v, warmup_seasons, _s, str(sr)])
+	var baseline_snap: Dictionary = {}
+
+	if is_shard:
+		baseline_snap = _read_ttdb_file(load_baseline_path)
+		if baseline_snap.is_empty():
 			session.shutdown()
-			return {"ok": false, "error": "warmup_step_failed", "seed": seed_v, "warmup_seasons": warmup_seasons}
+			printerr("GOD_RB_ERR seed=%d warmup=%d failed to read baseline: %s" % [seed_v, warmup_seasons, load_baseline_path])
+			return {"ok": false, "all_ok": false, "error": "load_baseline_failed", "tag": sweep_tag, "seed": seed_v, "warmup_seasons": warmup_seasons}
+		var load_r: Dictionary = session.load_dict(baseline_snap, false, true)
+		if not bool(load_r.get("ok", false)):
+			session.shutdown()
+			printerr("GOD_RB_ERR seed=%d warmup=%d load_dict failed: %s" % [seed_v, warmup_seasons, str(load_r)])
+			return {"ok": false, "all_ok": false, "error": "load_dict_failed", "tag": sweep_tag, "seed": seed_v, "warmup_seasons": warmup_seasons}
+	else:
+		var init_r: Dictionary = session.new_game(seed_v, {}, null, "observer")
+		if not bool(init_r.get("ok", false)):
+			session.shutdown()
+			printerr("GOD_RB_ERR seed=%d warmup=%d new_game failed: %s" % [seed_v, warmup_seasons, str(init_r)])
+			return {"ok": false, "all_ok": false, "error": "new_game_failed", "tag": sweep_tag, "seed": seed_v, "warmup_seasons": warmup_seasons}
+		session.enable_sandbox_mode()
+		for _s in warmup_seasons:
+			var sr: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
+			if not bool(sr.get("ok", false)):
+				printerr("GOD_RB_ERR seed=%d warmup=%d step=%d failed: %s" % [seed_v, warmup_seasons, _s, str(sr)])
+				session.shutdown()
+				return {"ok": false, "all_ok": false, "error": "warmup_step_failed", "tag": sweep_tag, "seed": seed_v, "warmup_seasons": warmup_seasons}
+		baseline_snap = session.to_dict(false)
 
 	var start_year: int = session.year
 	var start_season: int = session.season_index()
+
+	if rb_mode == "warmup":
+		var wr: Dictionary = _write_ttdb_file(save_baseline_path, baseline_snap)
+		session.shutdown()
+		var wr_ok: bool = bool(wr.get("ok", false))
+		var warm_wall_s: float = snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01)
+		print("[GodRollback warmup tag=%s seed=%d Y%d w=%d] ok=%s bytes=%d wall=%.2fs path=%s" % [
+			sweep_tag, seed_v, start_year, warmup_seasons, str(wr_ok), int(wr.get("bytes", 0)), warm_wall_s, str(wr.get("path", save_baseline_path))
+		])
+		return {
+			"probe": "god_rollback_warmup",
+			"ok": wr_ok,
+			"all_ok": wr_ok,
+			"tag": sweep_tag,
+			"seed": seed_v,
+			"warmup_seasons": warmup_seasons,
+			"start_year": start_year,
+			"start_season": start_season,
+			"baseline_path": str(wr.get("path", save_baseline_path)),
+			"baseline_bytes": int(wr.get("bytes", 0)),
+			"error": str(wr.get("error", "")),
+			"wall_s": warm_wall_s,
+		}
+
 	var decrees: Array[Dictionary] = _build_all_25_decree_specs(session)
 	var expected_ops: PackedStringArray = GodModeOps.supported_ops()
 	var seen_ops: Dictionary = {}
@@ -2111,8 +2740,8 @@ static func _run_single_god_rollback_sweep(
 		var spv: Dictionary = session.story_seed_preview(spf, {})
 		if not bool(spv.get("ok", false)):
 			preflight_bad.append("seed:%s=%s" % [spf, str(spv.get("reason", ""))])
-	print("[GodRollback seed=%d Y%d w=%d] Preflight: %d decrees + %d seeds | bad=%d %s" % [
-		seed_v, start_year, warmup_seasons, decrees.size(), story_seeds.size(), preflight_bad.size(), str(preflight_bad)
+	print("[GodRollback seed=%d Y%d w=%d mode=%s sh=%d/%d] Preflight: %d decrees + %d seeds | bad=%d %s" % [
+		seed_v, start_year, warmup_seasons, rb_mode, shard_index, shard_count, decrees.size(), story_seeds.size(), preflight_bad.size(), str(preflight_bad)
 	])
 
 	var store := SaveStore.new(cp_dir)
@@ -2124,12 +2753,15 @@ static func _run_single_god_rollback_sweep(
 
 	# Helper closure to test one decree or story seed:
 	# normal cooldown path (`force=false`) -> apply -> step 8 seasons -> rollback -> replay -> step 8 seasons -> verify hash identity.
-	# IMPORTANT (Cycle 11): re-bind a fresh `MoneyLedger.new(session.db, null)` after every rollback/step!
+	# Reuses `cp_r.checkpoint.state_hash` and `rb_r.state_hash` to avoid redundant hashes, and resets
+	# the harness between entries via in-memory `session.load_dict(baseline_snap, false, true)`.
 	var run_one_entry := func(kind: String, lbl: String, op_or_seed: String, params: Dictionary) -> Dictionary:
-		var h_before: String = session.compute_state_hash()
 		var cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, lbl, op_or_seed, false)
 		var cp_ok: bool = bool(cp_r.get("ok", false)) and bool(cp_r.get("created", false))
 		var cp_entry_saved: Dictionary = cp_r.get("checkpoint", {}) as Dictionary
+		var h_before: String = str(cp_entry_saved.get("state_hash", ""))
+		if h_before == "":
+			h_before = session.compute_state_hash()
 		var app_r: Dictionary = (
 			session.run_story_seed(op_or_seed, params)
 			if kind == "story_seed"
@@ -2150,7 +2782,9 @@ static func _run_single_god_rollback_sweep(
 
 		var rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
 		var rb_ok: bool = bool(rb_r.get("ok", false))
-		var h_rollback: String = session.compute_state_hash()
+		var h_rollback: String = str(rb_r.get("state_hash", ""))
+		if h_rollback == "":
+			h_rollback = session.compute_state_hash()
 		var gap_rollback: float = _live_money_gap_abs(session)
 		var orphans_rb: int = _check_orphaned_ripples(session)
 
@@ -2171,10 +2805,9 @@ static func _run_single_god_rollback_sweep(
 		var gap_replay: float = _live_money_gap_abs(session)
 		var orphans_replay: int = _check_orphaned_ripples(session)
 
-		if not cp_entry_saved.is_empty():
-			var reset_r: Dictionary = session._rollback_divine_checkpoint_entry(cp_entry_saved, cp_dir)
-			if not bool(reset_r.get("ok", false)):
-				printerr("[GodRollback seed=%d Y%d] WARNING reset after %s failed: %s" % [seed_v, start_year, lbl, str(reset_r)])
+		var reset_r: Dictionary = session.load_dict(baseline_snap, false, true)
+		if not bool(reset_r.get("ok", false)):
+			printerr("[GodRollback seed=%d Y%d] WARNING reset after %s failed: %s" % [seed_v, start_year, lbl, str(reset_r)])
 		var rb_match: bool = h_rollback == h_before
 		var rep_match: bool = h_replay_sim == h_after_sim
 		var worst_gap: float = maxf(gap_after, maxf(gap_rollback, gap_replay))
@@ -2218,150 +2851,201 @@ static func _run_single_god_rollback_sweep(
 		}
 
 	# 1. All 25 Decrees (normal cooldown path + 8-season run1 + rollback + replay + 8-season run2)
+	var entry_idx: int = 0
 	for dec in decrees:
-		var res_d: Dictionary = run_one_entry.call("decree", str(dec["label"]), str(dec["op"]), dec["params"] as Dictionary)
-		if not bool(res_d["ok"]):
-			all_ok = false
-		per_decree_results.append(res_d)
+		var run_dec: bool = (not is_shard) or (shard_index >= 0 and shard_count > 0 and (entry_idx % shard_count) == shard_index)
+		if run_dec:
+			var res_d: Dictionary = run_one_entry.call("decree", str(dec["label"]), str(dec["op"]), dec["params"] as Dictionary)
+			if is_shard:
+				res_d["entry_index"] = entry_idx
+			if not bool(res_d["ok"]):
+				all_ok = false
+			per_decree_results.append(res_d)
+		entry_idx += 1
 
 	# 2. All 10 Story Seeds (normal cooldown path + 8-season run1 + rollback + replay + 8-season run2)
 	for sid_seed in story_seeds:
-		var res_s: Dictionary = run_one_entry.call("story_seed", sid_seed, sid_seed, {})
-		if not bool(res_s["ok"]):
-			all_ok = false
-		per_seed_results.append(res_s)
+		var run_ss: bool = (not is_shard) or (shard_index >= 0 and shard_count > 0 and (entry_idx % shard_count) == shard_index)
+		if run_ss:
+			var res_s: Dictionary = run_one_entry.call("story_seed", sid_seed, sid_seed, {})
+			if is_shard:
+				res_s["entry_index"] = entry_idx
+			if not bool(res_s["ok"]):
+				all_ok = false
+			per_seed_results.append(res_s)
+		entry_idx += 1
 
 	# 3. 7-Decree Batch Sequence Check (from pristine baseline)
-	var batch_ops: Array[Dictionary] = []
-	for want_op in ["set_storyteller_rules", "grant_stones", "drain_stones", "drop_relic_lure", "create_cultivator", "bless_bloodline", "shatter_sect"]:
-		for d_find in decrees:
-			if str(d_find["op"]) == want_op:
-				batch_ops.append(d_find)
-				break
-	var batch_h_before: String = session.compute_state_hash()
-	var batch_cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, "full_batch", "batch", false)
-	var batch_cp_saved: Dictionary = batch_cp_r.get("checkpoint", {}) as Dictionary
-	var batch_apply_ok: bool = true
-	var batch_failed_ops: Array[String] = []
-	for dec_b in batch_ops:
-		var br: Dictionary = session.god_mode_op(str(dec_b["op"]), dec_b["params"] as Dictionary)
-		if not bool(br.get("ok", false)):
-			batch_apply_ok = false
-			batch_failed_ops.append("apply:" + str(dec_b["op"]) + ":" + str(br.get("reason", "")))
-	for _bs1 in 4:
-		session.observer_step("1x", {"preset": "quiet"}, {})
-	var batch_h_after_sim: String = _hash_without_checkpoint_meta(session)
-	var batch_gap: float = _live_money_gap_abs(session)
-	var batch_orphans: int = _check_orphaned_ripples(session)
-	var batch_rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
-	var batch_h_rollback: String = session.compute_state_hash()
-	var batch_gap_rb: float = _live_money_gap_abs(session)
-	var batch_rep_ok: bool = true
-	for dec_r in batch_ops:
-		var rr: Dictionary = session.god_mode_op(str(dec_r["op"]), dec_r["params"] as Dictionary)
-		if not bool(rr.get("ok", false)):
-			batch_rep_ok = false
-			batch_failed_ops.append("replay:" + str(dec_r["op"]) + ":" + str(rr.get("reason", "")))
-	for _bs2 in 4:
-		session.observer_step("1x", {"preset": "quiet"}, {})
-	var batch_h_replay_sim: String = _hash_without_checkpoint_meta(session)
-	var batch_gap_rep: float = _live_money_gap_abs(session)
-	var batch_orphans_rep: int = _check_orphaned_ripples(session)
-	var batch_gap_max: float = maxf(batch_gap, maxf(batch_gap_rb, batch_gap_rep))
-	var batch_ok: bool = (
-		bool(batch_cp_r.get("created", false))
-		and batch_apply_ok
-		and bool(batch_rb_r.get("ok", false))
-		and batch_rep_ok
-		and batch_h_rollback == batch_h_before
-		and batch_h_replay_sim == batch_h_after_sim
-		and batch_gap_max <= 1e-5
-		and batch_orphans == 0
-		and batch_orphans_rep == 0
-	)
-	if not batch_ok:
-		all_ok = false
-	max_gap = maxf(max_gap, batch_gap_max)
-	max_orphans = maxi(max_orphans, maxi(batch_orphans, batch_orphans_rep))
-	if not batch_cp_saved.is_empty():
-		session._rollback_divine_checkpoint_entry(batch_cp_saved, cp_dir)
+	var batch_out: Dictionary = {}
+	if run_batch:
+		var batch_ops: Array[Dictionary] = []
+		for want_op in ["set_storyteller_rules", "grant_stones", "drain_stones", "drop_relic_lure", "create_cultivator", "bless_bloodline", "shatter_sect"]:
+			for d_find in decrees:
+				if str(d_find["op"]) == want_op:
+					batch_ops.append(d_find)
+					break
+		var batch_cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, "full_batch", "batch", false)
+		var batch_cp_saved: Dictionary = batch_cp_r.get("checkpoint", {}) as Dictionary
+		var batch_h_before: String = str(batch_cp_saved.get("state_hash", ""))
+		if batch_h_before == "":
+			batch_h_before = session.compute_state_hash()
+		var batch_apply_ok: bool = true
+		var batch_failed_ops: Array[String] = []
+		for dec_b in batch_ops:
+			var br: Dictionary = session.god_mode_op(str(dec_b["op"]), dec_b["params"] as Dictionary)
+			if not bool(br.get("ok", false)):
+				batch_apply_ok = false
+				batch_failed_ops.append("apply:" + str(dec_b["op"]) + ":" + str(br.get("reason", "")))
+		for _bs1 in 4:
+			session.observer_step("1x", {"preset": "quiet"}, {})
+		var batch_h_after_sim: String = _hash_without_checkpoint_meta(session)
+		var batch_gap: float = _live_money_gap_abs(session)
+		var batch_orphans: int = _check_orphaned_ripples(session)
+		var batch_rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
+		var batch_h_rollback: String = str(batch_rb_r.get("state_hash", ""))
+		if batch_h_rollback == "":
+			batch_h_rollback = session.compute_state_hash()
+		var batch_gap_rb: float = _live_money_gap_abs(session)
+		var batch_rep_ok: bool = true
+		for dec_r in batch_ops:
+			var rr: Dictionary = session.god_mode_op(str(dec_r["op"]), dec_r["params"] as Dictionary)
+			if not bool(rr.get("ok", false)):
+				batch_rep_ok = false
+				batch_failed_ops.append("replay:" + str(dec_r["op"]) + ":" + str(rr.get("reason", "")))
+		for _bs2 in 4:
+			session.observer_step("1x", {"preset": "quiet"}, {})
+		var batch_h_replay_sim: String = _hash_without_checkpoint_meta(session)
+		var batch_gap_rep: float = _live_money_gap_abs(session)
+		var batch_orphans_rep: int = _check_orphaned_ripples(session)
+		var batch_gap_max: float = maxf(batch_gap, maxf(batch_gap_rb, batch_gap_rep))
+		var batch_ok: bool = (
+			bool(batch_cp_r.get("created", false))
+			and batch_apply_ok
+			and bool(batch_rb_r.get("ok", false))
+			and batch_rep_ok
+			and batch_h_rollback == batch_h_before
+			and batch_h_replay_sim == batch_h_after_sim
+			and batch_gap_max <= 1e-5
+			and batch_orphans == 0
+			and batch_orphans_rep == 0
+		)
+		if not batch_ok:
+			all_ok = false
+		max_gap = maxf(max_gap, batch_gap_max)
+		max_orphans = maxi(max_orphans, maxi(batch_orphans, batch_orphans_rep))
+		session.load_dict(baseline_snap, false, true)
+		batch_out = {
+			"ok": batch_ok,
+			"failed_ops": batch_failed_ops,
+			"hash_before_decree": batch_h_before,
+			"hash_after_decree": batch_h_after_sim,
+			"hash_after_rollback": batch_h_rollback,
+			"hash_after_replay": batch_h_replay_sim,
+			"rollback_hash_match": batch_h_rollback == batch_h_before,
+			"replay_hash_match": batch_h_replay_sim == batch_h_after_sim,
+			"money_gap_after_run1": batch_gap,
+			"money_gap_after_rollback": batch_gap_rb,
+			"money_gap_after_replay": batch_gap_rep,
+			"money_gap_abs": batch_gap_max,
+			"orphaned_ripples": maxi(batch_orphans, batch_orphans_rep),
+		}
 
 	# 4. 3-Slot Eviction & Explicit-Slot Rollback Test (4 consecutive decrees via normal cooldown path)
-	var ev_places: Array = GameQuery.known_places(session)
-	var ev_place_id: String = str((ev_places[0] as Dictionary).get("id", "")) if not ev_places.is_empty() else ""
-	var ev_titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 3}).get("rows", []))
-	var ev_pid: String = str((ev_titans[0] as Dictionary).get("id", "")) if not ev_titans.is_empty() else ""
-	var ev_sects: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 8)
-	var ev_sid: String = str((ev_sects[0] as Dictionary).get("id", "")) if not ev_sects.is_empty() else ""
-	var ev_seq: Array[Dictionary] = [
-		{"label": "evict_d1", "op": "grant_stones", "params": {"target_id": ev_pid, "amount": 1111}},
-		{"label": "evict_d2", "op": "shift_land_qi", "params": {"place_id": ev_place_id, "qi_mult_divine": 1.4}},
-		{"label": "evict_d3", "op": "drop_relic_lure", "params": {"place_id": ev_place_id, "tier": 1, "element": "hoa"}},
-		{"label": "evict_d4", "op": "edit_sect_treasury", "params": {"sect_id": ev_sid, "delta_stones": 2222}},
-	]
-	var ev_records: Array = []
-	var ev_all_created: bool = true
-	var ev_all_applied: bool = true
-	for ei in ev_seq.size():
-		var es: Dictionary = ev_seq[ei]
-		var pre_h: String = session.compute_state_hash()
-		var e_cp: Dictionary = session.create_divine_checkpoint(cp_dir, str(es["label"]), str(es["op"]), false)
-		var e_created: bool = bool(e_cp.get("ok", false)) and bool(e_cp.get("created", false))
-		if not e_created:
-			ev_all_created = false
-		var e_cp_meta: Dictionary = e_cp.get("checkpoint", {}) as Dictionary
-		var e_slot_name: String = str(e_cp_meta.get("slot", ""))
-		var e_slot_idx: int = session.parse_divine_checkpoint_slot_index(e_slot_name)
-		var e_app: Dictionary = session.god_mode_op(str(es["op"]), es["params"] as Dictionary)
-		if not bool(e_app.get("ok", false)):
-			ev_all_applied = false
-		ev_records.append({
-			"label": str(es["label"]),
-			"slot_name": e_slot_name,
-			"slot_index": e_slot_idx,
-			"created": e_created,
-			"apply_ok": bool(e_app.get("ok", false)),
-			"pre_hash": pre_h,
-		})
-		if ei < ev_seq.size() - 1:
-			for _adv in 4:
-				session.observer_step("1x", {"preset": "quiet"}, {})
-	var cps_after_4: Array = session.list_divine_checkpoints()
-	var remaining_labels: Array[String] = []
-	for raw_cp_rem in cps_after_4:
-		if raw_cp_rem is Dictionary:
-			remaining_labels.append(str((raw_cp_rem as Dictionary).get("decree_label", "")))
-	var oldest_evicted: bool = not remaining_labels.has("evict_d1")
-	var kept_2_3_4: bool = (
-		remaining_labels.has("evict_d2")
-		and remaining_labels.has("evict_d3")
-		and remaining_labels.has("evict_d4")
-	)
-	var d2_rec: Dictionary = ev_records[1] as Dictionary
-	var d2_slot_idx: int = int(d2_rec["slot_index"])
-	var explicit_rb_r: Dictionary = session.rollback_divine_checkpoint_by_slot(d2_slot_idx, cp_dir)
-	var explicit_rb_hash: String = session.compute_state_hash()
-	var explicit_gap: float = _live_money_gap_abs(session)
-	max_gap = maxf(max_gap, explicit_gap)
-	var explicit_rb_ok: bool = (
-		bool(explicit_rb_r.get("ok", false))
-		and bool(explicit_rb_r.get("hash_matched", false))
-		and explicit_rb_hash == str(d2_rec["pre_hash"])
-		and explicit_gap <= 1e-5
-	)
-	var slot_eviction_ok: bool = (
-		ev_all_created
-		and ev_all_applied
-		and cps_after_4.size() == 3
-		and oldest_evicted
-		and kept_2_3_4
-		and explicit_rb_ok
-	)
-	if not slot_eviction_ok:
-		all_ok = false
-	print("[GodRollback seed=%d Y%d] slot_eviction: ok=%s remaining=%d %s oldest_evicted=%s explicit_rb_slot%d=%s gap=%s" % [
-		seed_v, start_year, str(slot_eviction_ok), cps_after_4.size(), str(remaining_labels), str(oldest_evicted), d2_slot_idx, str(explicit_rb_ok), String.num_scientific(explicit_gap)
-	])
+	var evict_out: Dictionary = {}
+	if run_eviction:
+		var ev_places: Array = GameQuery.known_places(session)
+		var ev_place_id: String = str((ev_places[0] as Dictionary).get("id", "")) if not ev_places.is_empty() else ""
+		var ev_titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 3}).get("rows", []))
+		var ev_pid: String = str((ev_titans[0] as Dictionary).get("id", "")) if not ev_titans.is_empty() else ""
+		var ev_sects: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 8)
+		var ev_sid: String = str((ev_sects[0] as Dictionary).get("id", "")) if not ev_sects.is_empty() else ""
+		var ev_seq: Array[Dictionary] = [
+			{"label": "evict_d1", "op": "grant_stones", "params": {"target_id": ev_pid, "amount": 1111}},
+			{"label": "evict_d2", "op": "shift_land_qi", "params": {"place_id": ev_place_id, "qi_mult_divine": 1.4}},
+			{"label": "evict_d3", "op": "drop_relic_lure", "params": {"place_id": ev_place_id, "tier": 1, "element": "hoa"}},
+			{"label": "evict_d4", "op": "edit_sect_treasury", "params": {"sect_id": ev_sid, "delta_stones": 2222}},
+		]
+		var ev_records: Array = []
+		var ev_all_created: bool = true
+		var ev_all_applied: bool = true
+		for ei in ev_seq.size():
+			var es: Dictionary = ev_seq[ei]
+			var e_cp: Dictionary = session.create_divine_checkpoint(cp_dir, str(es["label"]), str(es["op"]), false)
+			var e_created: bool = bool(e_cp.get("ok", false)) and bool(e_cp.get("created", false))
+			if not e_created:
+				ev_all_created = false
+			var e_cp_meta: Dictionary = e_cp.get("checkpoint", {}) as Dictionary
+			var pre_h: String = str(e_cp_meta.get("state_hash", ""))
+			if pre_h == "":
+				pre_h = session.compute_state_hash()
+			var e_slot_name: String = str(e_cp_meta.get("slot", ""))
+			var e_slot_idx: int = session.parse_divine_checkpoint_slot_index(e_slot_name)
+			var e_app: Dictionary = session.god_mode_op(str(es["op"]), es["params"] as Dictionary)
+			if not bool(e_app.get("ok", false)):
+				ev_all_applied = false
+			ev_records.append({
+				"label": str(es["label"]),
+				"slot_name": e_slot_name,
+				"slot_index": e_slot_idx,
+				"created": e_created,
+				"apply_ok": bool(e_app.get("ok", false)),
+				"pre_hash": pre_h,
+			})
+			if ei < ev_seq.size() - 1:
+				for _adv in 4:
+					session.observer_step("1x", {"preset": "quiet"}, {})
+		var cps_after_4: Array = session.list_divine_checkpoints()
+		var remaining_labels: Array[String] = []
+		for raw_cp_rem in cps_after_4:
+			if raw_cp_rem is Dictionary:
+				remaining_labels.append(str((raw_cp_rem as Dictionary).get("decree_label", "")))
+		var oldest_evicted: bool = not remaining_labels.has("evict_d1")
+		var kept_2_3_4: bool = (
+			remaining_labels.has("evict_d2")
+			and remaining_labels.has("evict_d3")
+			and remaining_labels.has("evict_d4")
+		)
+		var d2_rec: Dictionary = ev_records[1] as Dictionary
+		var d2_slot_idx: int = int(d2_rec["slot_index"])
+		var explicit_rb_r: Dictionary = session.rollback_divine_checkpoint_by_slot(d2_slot_idx, cp_dir)
+		var explicit_rb_hash: String = str(explicit_rb_r.get("state_hash", ""))
+		if explicit_rb_hash == "":
+			explicit_rb_hash = session.compute_state_hash()
+		var explicit_gap: float = _live_money_gap_abs(session)
+		max_gap = maxf(max_gap, explicit_gap)
+		var explicit_rb_ok: bool = (
+			bool(explicit_rb_r.get("ok", false))
+			and bool(explicit_rb_r.get("hash_matched", false))
+			and explicit_rb_hash == str(d2_rec["pre_hash"])
+			and explicit_gap <= 1e-5
+		)
+		var slot_eviction_ok: bool = (
+			ev_all_created
+			and ev_all_applied
+			and cps_after_4.size() == 3
+			and oldest_evicted
+			and kept_2_3_4
+			and explicit_rb_ok
+		)
+		if not slot_eviction_ok:
+			all_ok = false
+		print("[GodRollback seed=%d Y%d] slot_eviction: ok=%s remaining=%d %s oldest_evicted=%s explicit_rb_slot%d=%s gap=%s" % [
+			seed_v, start_year, str(slot_eviction_ok), cps_after_4.size(), str(remaining_labels), str(oldest_evicted), d2_slot_idx, str(explicit_rb_ok), String.num_scientific(explicit_gap)
+		])
+		evict_out = {
+			"ok": slot_eviction_ok,
+			"all_created_normal_path": ev_all_created,
+			"all_applied": ev_all_applied,
+			"slots_after_4_decrees": cps_after_4.size(),
+			"remaining_labels": remaining_labels,
+			"oldest_evicted": oldest_evicted,
+			"kept_2_3_4": kept_2_3_4,
+			"explicit_rollback_slot": d2_slot_idx,
+			"explicit_rollback_ok": explicit_rb_ok,
+			"explicit_rollback_money_gap_abs": explicit_gap,
+			"explicit_rollback_reason": "" if explicit_rb_ok else str(explicit_rb_r.get("reason", "hash_mismatch")),
+			"issued": ev_records,
+		}
 
 	# Clean up all temporary checkpoint saves.
 	for raw_cp in session.list_divine_checkpoints():
@@ -2374,7 +3058,7 @@ static func _run_single_god_rollback_sweep(
 		store.delete("divine_checkpoint_%s_%d" % [scope_tag, s_idx])
 	session.shutdown()
 
-	return {
+	var result := {
 		"seed": seed_v,
 		"warmup_seasons": warmup_seasons,
 		"start_year": start_year,
@@ -2393,36 +3077,33 @@ static func _run_single_god_rollback_sweep(
 		"wall_s": snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01),
 		"per_decree": per_decree_results,
 		"per_story_seed": per_seed_results,
-		"batch_sequence": {
-			"ok": batch_ok,
-			"failed_ops": batch_failed_ops,
-			"hash_before_decree": batch_h_before,
-			"hash_after_decree": batch_h_after_sim,
-			"hash_after_rollback": batch_h_rollback,
-			"hash_after_replay": batch_h_replay_sim,
-			"rollback_hash_match": batch_h_rollback == batch_h_before,
-			"replay_hash_match": batch_h_replay_sim == batch_h_after_sim,
-			"money_gap_after_run1": batch_gap,
-			"money_gap_after_rollback": batch_gap_rb,
-			"money_gap_after_replay": batch_gap_rep,
-			"money_gap_abs": batch_gap_max,
-			"orphaned_ripples": maxi(batch_orphans, batch_orphans_rep),
-		},
-		"slot_eviction": {
-			"ok": slot_eviction_ok,
-			"all_created_normal_path": ev_all_created,
-			"all_applied": ev_all_applied,
-			"slots_after_4_decrees": cps_after_4.size(),
-			"remaining_labels": remaining_labels,
-			"oldest_evicted": oldest_evicted,
-			"kept_2_3_4": kept_2_3_4,
-			"explicit_rollback_slot": d2_slot_idx,
-			"explicit_rollback_ok": explicit_rb_ok,
-			"explicit_rollback_money_gap_abs": explicit_gap,
-			"explicit_rollback_reason": "" if explicit_rb_ok else str(explicit_rb_r.get("reason", "hash_mismatch")),
-			"issued": ev_records,
-		},
+		"batch_sequence": batch_out,
+		"slot_eviction": evict_out,
 	}
+	if is_shard:
+		result["probe"] = "god_rollback_soak_shard"
+		result["tag"] = sweep_tag
+		result["shard_index"] = shard_index
+		result["shard_count"] = shard_count
+		result["include_batch"] = run_batch
+		result["include_eviction"] = run_eviction
+		result["preflight_bad"] = preflight_bad
+	return result
+
+
+static func _write_god_rollback_json(out_json: String, report: Dictionary) -> void:
+	if out_json != "":
+		var abs_out: String = _resolve_out_path(out_json)
+		var parent: String = abs_out.get_base_dir()
+		if parent != "":
+			DirAccess.make_dir_recursive_absolute(parent)
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify(report, "  ", true, true))
+			f.close()
+			print("[GodRollback] Report written to %s" % abs_out)
+	else:
+		print(JSON.stringify(report))
 
 
 static func _run_god_rollback_soak(cfg: Dictionary) -> int:
@@ -2444,6 +3125,34 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	var late_s: int = int(cfg.get("god_rollback_late_seasons", 720))
 	var late_seed: int = int(cfg.get("god_rollback_late_seed", 11))
 	var replay_seasons: int = int(cfg.get("god_rollback_replay_seasons", 8))
+	var rb_mode: String = str(cfg.get("god_rollback_mode", "all")).strip_edges().to_lower()
+	var out_json: String = str(cfg.get("out_json", ""))
+
+	if rb_mode == "warmup" or rb_mode == "shard":
+		var sw_seed: int = int(rb_seeds[0]) if not rb_seeds.is_empty() else int(cfg["seed"])
+		var sw_tag: String = str(cfg.get("god_rollback_tag", "")).strip_edges()
+		if sw_tag == "":
+			sw_tag = "early_s%d" % sw_seed
+		var single_res: Dictionary = _run_single_god_rollback_sweep(
+			gd,
+			tree,
+			sw_seed,
+			warmup_s,
+			replay_seasons,
+			base_cp_dir,
+			{
+				"mode": rb_mode,
+				"tag": sw_tag,
+				"save_baseline_path": str(cfg.get("god_rollback_save_baseline", "")),
+				"load_baseline_path": str(cfg.get("god_rollback_load_baseline", "")),
+				"shard_index": int(cfg.get("god_rollback_shard_index", 0)),
+				"shard_count": int(cfg.get("god_rollback_shard_count", 1)),
+				"include_batch": bool(cfg.get("god_rollback_include_batch", false)),
+				"include_eviction": bool(cfg.get("god_rollback_include_eviction", false)),
+			}
+		)
+		_write_god_rollback_json(out_json, single_res)
+		return 0 if bool(single_res.get("all_ok", single_res.get("ok", false))) else 1
 
 	var sweep_specs: Array[Dictionary] = []
 	for sv in rb_seeds:
@@ -2496,18 +3205,7 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		"slot_eviction": primary.get("slot_eviction", {}),
 		"sweeps": sweeps,
 	}
-	var out_json: String = str(cfg.get("out_json", ""))
-	if out_json != "":
-		var parent: String = out_json.get_base_dir()
-		if parent != "":
-			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(parent))
-		var f := FileAccess.open(out_json, FileAccess.WRITE)
-		if f != null:
-			f.store_string(JSON.stringify(report, "  ", true, true))
-			f.close()
-			print("[GodRollback] Report written to %s" % out_json)
-	else:
-		print(JSON.stringify(report))
+	_write_god_rollback_json(out_json, report)
 	return 0 if all_ok else 1
 
 
@@ -2618,13 +3316,8 @@ static func _collect_cast_memories_and_bios(
 	var kind_counts: Array = []
 	var bio_cands: Array = []
 
-	var sorted_pids: Array[String] = []
 	for raw_pid in people_tbl:
-		sorted_pids.append(str(raw_pid))
-	sorted_pids.sort()
-
-	for pid in sorted_pids:
-		var pv: Variant = people_tbl.get(pid, null)
+		var pv: Variant = people_tbl[raw_pid]
 		if not (pv is Dictionary):
 			continue
 		var p: Dictionary = pv as Dictionary
@@ -2633,6 +3326,7 @@ static func _collect_cast_memories_and_bios(
 		var ck: String = str(p.get("cast_key", "")).strip_edges()
 		if ck == "":
 			continue
+		var pid: String = str(raw_pid)
 		var lived_age: float = float(p.get("age", 0.0))
 		if lived_age < 100.0 and p.has("death_age"):
 			lived_age = maxf(lived_age, float(p.get("death_age", 0.0)))
@@ -3746,20 +4440,38 @@ static func _is_person_id_ref(s: String) -> bool:
 
 static func _extract_other_partner_ids_from_event(ev: Dictionary, pid: String) -> Array[String]:
 	var out: Array[String] = []
-	for raw_p in Array(ev.get("people", [])):
-		var ps: String = str(raw_p).strip_edges()
-		if ps != "" and ps != pid and _is_person_id_ref(ps) and not out.has(ps):
-			out.append(ps)
-	var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
-	var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
-	var sl: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
-	var tp: Dictionary = d.get("text_params", {}) as Dictionary if d.get("text_params") is Dictionary else {}
-	for src in [d, sl, tp]:
-		for k in ["a", "b", "actor_id", "target_id", "partner_id", "other_id", "protege_id", "disciple_id", "master_id", "spouse_id"]:
-			var v: String = str((src as Dictionary).get(k, "")).strip_edges()
-			if v != "" and v != pid and _is_person_id_ref(v):
-				if not out.has(v):
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array:
+		for raw_p in ppl_v as Array:
+			var ps: String = str(raw_p).strip_edges()
+			if ps != "" and ps != pid and _is_person_id_ref(ps) and not out.has(ps):
+				out.append(ps)
+	var d_v: Variant = ev.get("data", null)
+	if d_v is Dictionary:
+		var d: Dictionary = d_v as Dictionary
+		for k in _REL_PARTNER_KEYS:
+			if d.has(k):
+				var v: String = str(d[k]).strip_edges()
+				if v != "" and v != pid and _is_person_id_ref(v) and not out.has(v):
 					out.append(v)
+		var prose_v: Variant = d.get("prose", null)
+		if prose_v is Dictionary:
+			var sl_v: Variant = (prose_v as Dictionary).get("slots", null)
+			if sl_v is Dictionary:
+				var sl: Dictionary = sl_v as Dictionary
+				for k in _REL_PARTNER_KEYS:
+					if sl.has(k):
+						var v: String = str(sl[k]).strip_edges()
+						if v != "" and v != pid and _is_person_id_ref(v) and not out.has(v):
+							out.append(v)
+		var tp_v: Variant = d.get("text_params", null)
+		if tp_v is Dictionary:
+			var tp: Dictionary = tp_v as Dictionary
+			for k in _REL_PARTNER_KEYS:
+				if tp.has(k):
+					var v: String = str(tp[k]).strip_edges()
+					if v != "" and v != pid and _is_person_id_ref(v) and not out.has(v):
+						out.append(v)
 	return out
 
 
@@ -3777,21 +4489,40 @@ static func _audit_biography_relationship_integrity(
 	var disciple_partners: Dictionary = {}
 	var seen_eids: Dictionary = {}
 
+	var people_tbl: Dictionary = db.table_view("people") if db != null else {}
 	var sorted_evs: Array = []
+	var needs_sort: bool = false
+	var prev_y: int = -2147483648
+	var prev_s: int = -2147483648
+	var prev_id: String = ""
+	var has_prev_ev: bool = false
 	for raw_ev in Array(bio_en.get("events", [])):
 		if raw_ev is Dictionary:
-			sorted_evs.append(raw_ev)
-	sorted_evs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ya: int = int(a.get("year", 0))
-		var yb: int = int(b.get("year", 0))
-		if ya != yb:
-			return ya < yb
-		var sa: int = int(a.get("season", 0))
-		var sb: int = int(b.get("season", 0))
-		if sa != sb:
-			return sa < sb
-		return str(a.get("id", "")) < str(b.get("id", ""))
-	)
+			var ev_ord: Dictionary = raw_ev as Dictionary
+			var cy: int = int(ev_ord.get("year", 0))
+			var cs: int = int(ev_ord.get("season", 0))
+			var id_ord_v: Variant = ev_ord.get("id", "")
+			var cid_ord: String = id_ord_v as String if id_ord_v is String else str(id_ord_v)
+			if has_prev_ev and not needs_sort:
+				if cy < prev_y or (cy == prev_y and (cs < prev_s or (cs == prev_s and cid_ord < prev_id))):
+					needs_sort = true
+			prev_y = cy
+			prev_s = cs
+			prev_id = cid_ord
+			has_prev_ev = true
+			sorted_evs.append(ev_ord)
+	if needs_sort:
+		sorted_evs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ya: int = int(a.get("year", 0))
+			var yb: int = int(b.get("year", 0))
+			if ya != yb:
+				return ya < yb
+			var sa: int = int(a.get("season", 0))
+			var sb: int = int(b.get("season", 0))
+			if sa != sb:
+				return sa < sb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+		)
 
 	var active_spouses: Dictionary = {} # partner_id -> marriage_year
 	var last_spouse_id: String = ""
@@ -3803,75 +4534,136 @@ static func _audit_biography_relationship_integrity(
 
 	for raw_ev in sorted_evs:
 		var ev: Dictionary = raw_ev as Dictionary
-		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
+		var eid_v: Variant = ev.get("id", ev.get("event_id", ""))
+		var eid: String = (eid_v as String if eid_v is String else str(eid_v)).strip_edges()
 		if eid != "":
 			if seen_eids.has(eid):
 				continue
 			seen_eids[eid] = true
 		var ev_year: int = int(ev.get("year", 0))
-		var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
-		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
-		var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
-		var cid: String = str(prose.get("comp_id", "")).strip_edges().to_lower()
-		var sl: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
-		var tk: String = str(sl.get("tie_kind", d.get("tie_kind", ""))).strip_edges().to_lower()
-		var oc: String = str(sl.get("outcome", d.get("outcome", sl.get("kind", d.get("kind", ""))))).strip_edges().to_lower()
-		var mk: String = str(sl.get("mem_kind", d.get("mem_kind", d.get("ledger_kind", "")))).strip_edges().to_lower()
-		var rsn: String = str(d.get("reason", sl.get("reason", ""))).strip_edges().to_lower()
-		var ev_txt_low: String = str(ev.get("text", "")).to_lower()
+		var etype_v: Variant = ev.get("type", "")
+		var etype: String = etype_v as String if etype_v is String else str(etype_v)
+		if not etype.is_empty():
+			etype = etype.strip_edges().to_lower()
+		var d_v: Variant = ev.get("data", null)
+		var has_d: bool = d_v is Dictionary and not (d_v as Dictionary).is_empty()
+		var d: Dictionary = d_v as Dictionary if has_d else {}
+		var cid: String = ""
+		var tk: String = ""
+		var oc: String = ""
+		var mk: String = ""
+		var rsn: String = ""
+		if has_d:
+			var prose_v: Variant = d.get("prose", null)
+			var has_prose: bool = prose_v is Dictionary and not (prose_v as Dictionary).is_empty()
+			var prose: Dictionary = prose_v as Dictionary if has_prose else {}
+			var sl_v: Variant = prose.get("slots", null) if has_prose else null
+			var has_sl: bool = sl_v is Dictionary and not (sl_v as Dictionary).is_empty()
+			var sl: Dictionary = sl_v as Dictionary if has_sl else {}
+			if has_prose:
+				var cid_v: Variant = prose.get("comp_id", "")
+				var cid_s: String = cid_v as String if cid_v is String else str(cid_v)
+				if not cid_s.is_empty():
+					cid = cid_s.strip_edges().to_lower()
+			var tk_v: Variant = sl.get("tie_kind", d.get("tie_kind", "")) if has_sl else d.get("tie_kind", "")
+			var tk_s: String = tk_v as String if tk_v is String else str(tk_v)
+			if not tk_s.is_empty():
+				tk = tk_s.strip_edges().to_lower()
+			var oc_v: Variant = sl.get("outcome", d.get("outcome", sl.get("kind", d.get("kind", "")))) if has_sl else d.get("outcome", d.get("kind", ""))
+			var oc_s: String = oc_v as String if oc_v is String else str(oc_v)
+			if not oc_s.is_empty():
+				oc = oc_s.strip_edges().to_lower()
+			var mk_v: Variant = sl.get("mem_kind", d.get("mem_kind", d.get("ledger_kind", ""))) if has_sl else d.get("mem_kind", d.get("ledger_kind", ""))
+			var mk_s: String = mk_v as String if mk_v is String else str(mk_v)
+			if not mk_s.is_empty():
+				mk = mk_s.strip_edges().to_lower()
+			var rsn_v: Variant = d.get("reason", sl.get("reason", "")) if has_sl else d.get("reason", "")
+			var rsn_s: String = rsn_v as String if rsn_v is String else str(rsn_v)
+			if not rsn_s.is_empty():
+				rsn = rsn_s.strip_edges().to_lower()
+
+		var is_bond_cid: bool = _REL_BOND_COMP_IDS.has(cid)
+		var is_tie_formed: bool = etype == "tie_formed"
+		var is_sworn: bool = (
+			etype == "sworn_bond"
+			or (is_tie_formed and _REL_SWORN_KINDS.has(tk))
+			or (is_bond_cid and (_REL_SWORN_KINDS.has(oc) or _REL_SWORN_KINDS.has(tk)))
+		)
+		var is_marriage: bool = (
+			_REL_MARRIAGE_TYPES.has(etype)
+			or (is_tie_formed and _REL_MARRIAGE_KINDS.has(tk))
+			or (is_bond_cid and (_REL_MARRIAGE_KINDS.has(oc) or _REL_MARRIAGE_KINDS.has(tk)))
+		)
+		var is_disciple: bool = (
+			_REL_DISCIPLE_TYPES.has(etype)
+			or (_REL_MS_OUTCOME_TYPES.has(etype) and oc == "took_protege")
+			or (is_tie_formed and _REL_DISCIPLE_KINDS.has(tk))
+			or (is_bond_cid and (_REL_DISCIPLE_KINDS.has(oc) or _REL_DISCIPLE_KINDS.has(tk)))
+			or (_REL_MS_OUTCOME_COMPS.has(cid) and oc == "took_protege")
+		)
+		var has_active_spouses: bool = not active_spouses.is_empty()
+		if not (is_sworn or is_marriage or is_disciple) and not has_active_spouses:
+			continue
+
+		var ev_txt_low: String = ""
+		var is_widow_base: bool = false
+		var is_death_cand: bool = false
+		if has_active_spouses:
+			is_widow_base = (
+				_REL_WIDOW_TYPES.has(etype)
+				or _REL_WIDOW_TYPES.has(mk)
+				or (etype == "tie_end" and _REL_TIE_END_REASONS.has(rsn))
+			)
+			if not is_widow_base:
+				ev_txt_low = str(ev.get("text", "")).to_lower()
+				if not ev_txt_low.is_empty():
+					is_widow_base = (
+						ev_txt_low.contains("widow")
+						or ev_txt_low.contains("divorc")
+						or ev_txt_low.contains("late spouse")
+						or ev_txt_low.contains("dao companion passed")
+						or ev_txt_low.contains("spouse passed")
+						or ev_txt_low.contains("mourned")
+					)
+			is_death_cand = _REL_DEATH_TYPES.has(etype)
+
+		if not (is_sworn or is_marriage or is_disciple) and not is_widow_base and not is_death_cand:
+			continue
+
 		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+		var is_widow_or_loss: bool = has_active_spouses and (is_widow_base or (is_death_cand and not others.is_empty()))
 
 		# Detect widowed / divorced / spouse-death / bereavement beats before checking new marriages.
-		var is_widow_or_loss: bool = (
-			etype in ["widowed", "divorced", "spouse_died", "bereavement"]
-			or mk in ["widowed", "divorced", "spouse_died", "bereavement"]
-			or (etype == "tie_end" and rsn in ["death", "partner_died", "target_died", "holder_died", "died", "natural_death", "divorced", "dissolved", "betrayed"])
-			or (etype in ["tick_death", "death", "npc_agency_death", "tick_duel_kill"] and not others.is_empty())
-			or ev_txt_low.contains("widow")
-			or ev_txt_low.contains("divorc")
-			or ev_txt_low.contains("late spouse")
-			or ev_txt_low.contains("dao companion passed")
-			or ev_txt_low.contains("spouse passed")
-			or ev_txt_low.contains("mourned")
-		)
-		if is_widow_or_loss and not active_spouses.is_empty():
+		if is_widow_or_loss:
 			var cleared_any: bool = false
 			for oid_l in others:
 				if active_spouses.has(oid_l):
 					active_spouses.erase(oid_l)
 					widowed_since_last_marriage = true
 					cleared_any = true
-			if not cleared_any and (etype in ["widowed", "divorced", "spouse_died", "bereavement"] or mk in ["widowed", "divorced", "spouse_died", "bereavement"] or ev_txt_low.contains("widow") or ev_txt_low.contains("divorc") or ev_txt_low.contains("mourned")):
-				widowed_since_last_marriage = true
-				# Clear any active spouse whose DB record is deceased (or all active spouses when db is null).
-				var to_erase: Array = []
-				for sp_k in active_spouses:
-					if db == null:
-						to_erase.append(sp_k)
-					else:
-						var srec_d: Dictionary = db.peek_record("people", str(sp_k))
-						if srec_d.is_empty() or not bool(srec_d.get("alive", true)):
+			if not cleared_any:
+				if ev_txt_low.is_empty():
+					ev_txt_low = str(ev.get("text", "")).to_lower()
+				if (
+					_REL_WIDOW_TYPES.has(etype)
+					or _REL_WIDOW_TYPES.has(mk)
+					or ev_txt_low.contains("widow")
+					or ev_txt_low.contains("divorc")
+					or ev_txt_low.contains("mourned")
+				):
+					widowed_since_last_marriage = true
+					# Clear any active spouse whose DB record is deceased (or all active spouses when db is null).
+					var to_erase: Array = []
+					for sp_k in active_spouses:
+						if db == null:
 							to_erase.append(sp_k)
-				for ek in to_erase:
-					active_spouses.erase(ek)
+						else:
+							var srec_v: Variant = people_tbl.get(str(sp_k), null)
+							if not (srec_v is Dictionary) or not bool((srec_v as Dictionary).get("alive", true)):
+								to_erase.append(sp_k)
+					for ek in to_erase:
+						active_spouses.erase(ek)
 
-		var is_sworn: bool = (
-			etype == "sworn_bond"
-			or (etype == "tie_formed" and tk in ["sworn", "ket_nghia"])
-			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["sworn", "ket_nghia"] or tk in ["sworn", "ket_nghia"]))
-		)
-		var is_marriage: bool = (
-			etype in ["marriage", "tick_npc_marriage", "dao_lu"]
-			or (etype == "tie_formed" and tk in ["dao_lu", "marriage", "spouse"])
-			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["dao_lu", "marriage", "spouse"] or tk in ["dao_lu", "marriage", "spouse"]))
-		)
-		var is_disciple: bool = (
-			etype in ["disciple", "took_protege"]
-			or (etype in ["milestone_climax", "milestone_outcome"] and oc == "took_protege")
-			or (etype == "tie_formed" and tk in ["su_do", "master_disciple"])
-			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["su_do", "master_disciple"] or tk in ["su_do", "master_disciple"]))
-			or (cid in ["milestone_outcome", "milestone_complete"] and oc == "took_protege")
-		)
 		if not (is_sworn or is_marriage or is_disciple):
 			continue
 		for other_id in others:
@@ -3890,8 +4682,9 @@ static func _audit_biography_relationship_integrity(
 							continue
 						var prior_alive: bool = true
 						if db != null:
-							var sp_rec: Dictionary = db.peek_record("people", psp_s)
-							if not sp_rec.is_empty():
+							var sp_rec_v: Variant = people_tbl.get(psp_s, null)
+							if sp_rec_v is Dictionary:
+								var sp_rec: Dictionary = sp_rec_v as Dictionary
 								var sp_alive_now: bool = bool(sp_rec.get("alive", true))
 								var sp_dy: int = int(sp_rec.get("death_year", sp_rec.get("died_year", -1)))
 								if not sp_alive_now and (sp_dy < 0 or sp_dy <= ev_year):
@@ -3960,8 +4753,8 @@ static func _audit_biography_relationship_integrity(
 				sworn_partners[other_d] = true
 			if bool(pin_d.get("dao_lu", false)):
 				spouse_partners[other_d] = true
-				var orec_s: Dictionary = db.peek_record("people", other_d)
-				if not orec_s.is_empty() and bool(orec_s.get("alive", false)):
+				var orec_s_v: Variant = people_tbl.get(other_d, null)
+				if orec_s_v is Dictionary and bool((orec_s_v as Dictionary).get("alive", false)):
 					live_living_spouses[other_d] = true
 			if str(pin_d.get("su_do", "")).strip_edges() != "":
 				disciple_partners[other_d] = true
@@ -4029,6 +4822,140 @@ static func _current_git_write_tree() -> String:
 		if not s.is_empty():
 			return s
 	return "unknown"
+
+
+static func _index_archived_events_by_pid(obs_d: Dictionary) -> Dictionary:
+	var by_pid: Dictionary = {}
+	var arch_v: Variant = obs_d.get("archived_events", null)
+	if arch_v == null:
+		return by_pid
+	var flat_evs: Array = []
+	if arch_v is Array:
+		flat_evs = arch_v as Array
+	elif arch_v is Dictionary:
+		var arch_d: Dictionary = arch_v as Dictionary
+		for raw_k in arch_d:
+			var entry_v: Variant = arch_d[raw_k]
+			if entry_v is Dictionary:
+				var ed: Dictionary = entry_v as Dictionary
+				if ed.has("type") or ed.has("people") or ed.has("year"):
+					flat_evs.append(ed)
+				else:
+					for sub_v in ed.values():
+						if sub_v is Dictionary:
+							flat_evs.append(sub_v)
+			elif entry_v is Array:
+				for sub_a in entry_v as Array:
+					if sub_a is Dictionary:
+						flat_evs.append(sub_a)
+	for raw_ev in flat_evs:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		var seen_pids: Dictionary = {}
+		var ppl_v: Variant = ev.get("people", null)
+		if ppl_v is Array:
+			for raw_p in ppl_v as Array:
+				var ps: String = raw_p as String if raw_p is String else str(raw_p)
+				if ps != "" and not seen_pids.has(ps):
+					seen_pids[ps] = true
+					if not by_pid.has(ps):
+						by_pid[ps] = [ev]
+					else:
+						(by_pid[ps] as Array).append(ev)
+		var data_v: Variant = ev.get("data", null)
+		if data_v is Dictionary:
+			var d: Dictionary = data_v as Dictionary
+			for k in _ARCH_EVENT_PERSON_KEYS:
+				var kv: Variant = d.get(k, null)
+				if kv != null:
+					var ks: String = kv as String if kv is String else str(kv)
+					if ks != "" and not seen_pids.has(ks):
+						seen_pids[ks] = true
+						if not by_pid.has(ks):
+							by_pid[ks] = [ev]
+						else:
+							(by_pid[ks] as Array).append(ev)
+	return by_pid
+
+
+static func _ap_ev_realm_index(ev: Dictionary, data_d: Dictionary, people_tbl: Dictionary) -> int:
+	var r1: Variant = data_d.get("realm_index", null)
+	if typeof(r1) in [TYPE_INT, TYPE_FLOAT]:
+		return int(r1)
+	var refs_v: Variant = data_d.get("refs", null)
+	if refs_v is Dictionary:
+		var r2: Variant = (refs_v as Dictionary).get("realm_index", null)
+		if typeof(r2) in [TYPE_INT, TYPE_FLOAT]:
+			return int(r2)
+	var tp_v: Variant = data_d.get("text_params", null)
+	if tp_v is Dictionary:
+		var r3: Variant = (tp_v as Dictionary).get("realm_index", null)
+		if typeof(r3) in [TYPE_INT, TYPE_FLOAT]:
+			return int(r3)
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array and not (ppl_v as Array).is_empty():
+		var p0_v: Variant = (ppl_v as Array)[0]
+		var p0: String = p0_v as String if p0_v is String else str(p0_v)
+		if p0 != "":
+			var pv: Variant = people_tbl.get(p0, null)
+			if pv is Dictionary and (pv as Dictionary).has("realm_index"):
+				return int((pv as Dictionary).get("realm_index", -1))
+	return -1
+
+
+static func _ap_ev_watch_mask(
+	ev: Dictionary, data_d: Dictionary, wset_4: Dictionary, wset_16: Dictionary
+) -> int:
+	var mask: int = 0
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array:
+		for raw_p in ppl_v as Array:
+			var ps: String = raw_p as String if raw_p is String else str(raw_p)
+			if ps != "":
+				if (mask & 1) == 0 and wset_4.has(ps):
+					mask |= 1
+				if (mask & 2) == 0 and wset_16.has(ps):
+					mask |= 2
+				if mask == 3:
+					return 3
+	if data_d.is_empty():
+		return mask
+	var refs_v: Variant = data_d.get("refs", null)
+	if refs_v is Dictionary:
+		var refs_d: Dictionary = refs_v as Dictionary
+		var ra_v: Variant = refs_d.get("a", null)
+		if ra_v != null:
+			var ra: String = ra_v as String if ra_v is String else str(ra_v)
+			if ra != "":
+				if (mask & 1) == 0 and wset_4.has(ra):
+					mask |= 1
+				if (mask & 2) == 0 and wset_16.has(ra):
+					mask |= 2
+				if mask == 3:
+					return 3
+		var rb_v: Variant = refs_d.get("b", null)
+		if rb_v != null:
+			var rb: String = rb_v as String if rb_v is String else str(rb_v)
+			if rb != "":
+				if (mask & 1) == 0 and wset_4.has(rb):
+					mask |= 1
+				if (mask & 2) == 0 and wset_16.has(rb):
+					mask |= 2
+				if mask == 3:
+					return 3
+	for dk in _AP_DATA_PERSON_KEYS:
+		var dv_v: Variant = data_d.get(dk, null)
+		if dv_v != null:
+			var dv: String = dv_v as String if dv_v is String else str(dv_v)
+			if dv != "":
+				if (mask & 1) == 0 and wset_4.has(dv):
+					mask |= 1
+				if (mask & 2) == 0 and wset_16.has(dv):
+					mask |= 2
+				if mask == 3:
+					return 3
+	return mask
 
 
 static func _audit_random_cast_biographies(
@@ -4116,16 +5043,85 @@ static func _audit_random_cast_biographies(
 	var dump_bios: Array = []
 
 	# Full-Cast Relationship Integrity Audit across ALL Special Cast (`eligible_pool`, not just 20 sampled!).
+	# Fast raw-event path for non-sampled cast avoids ProseComposer rendering, lineage_tree, cache churn,
+	# repeated archived_events checks (when empty), and redundant pre-sort before relationship auditing.
 	var chosen_set: Dictionary = {}
 	for cp in chosen:
 		chosen_set[cp] = true
+	var obs_v_chk: Variant = db.table_view("world").get(GameSession.OBSERVER_STATE_RECORD_ID, null)
+	var has_arch_evs: bool = false
+	var arch_by_pid: Dictionary = {}
+	if obs_v_chk is Dictionary:
+		var arch_v_chk: Variant = (obs_v_chk as Dictionary).get("archived_events", null)
+		if arch_v_chk is Array:
+			has_arch_evs = not (arch_v_chk as Array).is_empty()
+		elif arch_v_chk is Dictionary:
+			has_arch_evs = not (arch_v_chk as Dictionary).is_empty()
+		if has_arch_evs:
+			arch_by_pid = _index_archived_events_by_pid(obs_v_chk as Dictionary)
+	var ev_idx_all: Dictionary = db.event_index_view()
+	var events_tbl_all: Dictionary = db.table_view("events")
 	for all_pid in candidates:
 		if chosen_set.has(all_pid):
 			continue
-		var bio_all_en: Dictionary = _QueryChronicle.biography(session, all_pid, {
-			"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
-		})
-		var rel_chk_all: Dictionary = _audit_biography_relationship_integrity(db, bio_all_en, all_pid)
+		var p_all_v: Variant = people_tbl.get(all_pid, null)
+		var p_all: Dictionary = p_all_v as Dictionary if p_all_v is Dictionary else {}
+		var ll_v_all: Variant = p_all.get("life_ledger", null)
+		var has_ll_all: bool = ll_v_all is Array and not (ll_v_all as Array).is_empty()
+		var raw_evs_all: Array = []
+		var seen_raw_eids: Dictionary = {}
+		var ids_v: Variant = ev_idx_all.get(all_pid, null)
+		if ids_v is Array:
+			for raw_eid in ids_v as Array:
+				var eid_s: String = raw_eid as String if raw_eid is String else str(raw_eid)
+				if eid_s == "" or seen_raw_eids.has(eid_s):
+					continue
+				seen_raw_eids[eid_s] = true
+				var ev_raw_v: Variant = events_tbl_all.get(eid_s, null)
+				if ev_raw_v is Dictionary and not (ev_raw_v as Dictionary).is_empty():
+					if not has_ll_all:
+						var eva0: Dictionary = ev_raw_v as Dictionary
+						var et0_v: Variant = eva0.get("type", "")
+						var et0: String = et0_v as String if et0_v is String else str(et0_v)
+						if (et0 == "tie_end" or (et0.length() > 7 and et0.findn("tie_end") >= 0)) and _QueryChronicle._is_noisy_faded_tie_end(eva0):
+							continue
+					raw_evs_all.append(ev_raw_v)
+		if has_arch_evs:
+			var arch_list_v: Variant = arch_by_pid.get(all_pid, null)
+			if arch_list_v is Array:
+				for raw_aev in arch_list_v as Array:
+					var aev: Dictionary = raw_aev as Dictionary
+					var aeid_v: Variant = aev.get("id", aev.get("event_id", ""))
+					var aeid: String = (aeid_v as String if aeid_v is String else str(aeid_v)).strip_edges()
+					if aeid != "":
+						if seen_raw_eids.has(aeid):
+							continue
+						seen_raw_eids[aeid] = true
+					var copy_aev: Dictionary = aev
+					if aeid != "" and not aev.has("id"):
+						copy_aev = aev.duplicate(false)
+						copy_aev["id"] = aeid
+					if not has_ll_all:
+						var aet_v: Variant = copy_aev.get("type", "")
+						var aet: String = aet_v as String if aet_v is String else str(aet_v)
+						if (aet == "tie_end" or (aet.length() > 7 and aet.findn("tie_end") >= 0)) and _QueryChronicle._is_noisy_faded_tie_end(copy_aev):
+							continue
+					raw_evs_all.append(copy_aev)
+		var filtered_evs_all: Array = raw_evs_all
+		if has_ll_all:
+			raw_evs_all = _QueryChronicle._merge_life_ledger_into_events(db, p_all, all_pid, raw_evs_all)
+			filtered_evs_all = []
+			for raw_ev_a in raw_evs_all:
+				if not (raw_ev_a is Dictionary):
+					continue
+				var eva: Dictionary = raw_ev_a as Dictionary
+				var eta_v: Variant = eva.get("type", "")
+				var eta: String = eta_v as String if eta_v is String else str(eta_v)
+				if (eta == "tie_end" or (eta.length() > 7 and eta.findn("tie_end") >= 0)) and _QueryChronicle._is_noisy_faded_tie_end(eva):
+					continue
+				filtered_evs_all.append(eva)
+		var bio_raw_stub := {"events": filtered_evs_all, "ties": []}
+		var rel_chk_all: Dictionary = _audit_biography_relationship_integrity(db, bio_raw_stub, all_pid)
 		rel_sworn_spouse_hits += int(rel_chk_all["sworn_and_spouse_violations"])
 		rel_dup_marriage_hits += int(rel_chk_all["duplicate_same_spouse_marriages"])
 		rel_spouse_disciple_hits += int(rel_chk_all["spouse_as_disciple_violations"])
@@ -4136,6 +5132,8 @@ static func _audit_random_cast_biographies(
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs_a)
 
+	var cached_bios_en: Dictionary = {}
+	var cached_bios_vi: Dictionary = {}
 	for idx in chosen.size():
 		var pid: String = chosen[idx]
 		var p: Dictionary = people_tbl[pid] as Dictionary
@@ -4145,6 +5143,8 @@ static func _audit_random_cast_biographies(
 		var bio_vi: Dictionary = _QueryChronicle.biography(session, pid, {
 			"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
 		})
+		cached_bios_en[pid] = bio_en
+		cached_bios_vi[pid] = bio_vi
 		var rel_chk: Dictionary = _audit_biography_relationship_integrity(db, bio_en, pid)
 		rel_sworn_spouse_hits += int(rel_chk["sworn_and_spouse_violations"])
 		rel_dup_marriage_hits += int(rel_chk["duplicate_same_spouse_marriages"])
@@ -4204,8 +5204,8 @@ static func _audit_random_cast_biographies(
 			if (
 				raw_reason_re.search(en_t) != null
 				or raw_reason_re.search(vi_t) != null
-				or token_re.search(en_t) != null
-				or token_re.search(vi_t) != null
+				or (en_t.contains("{") and token_re.search(en_t) != null)
+				or (vi_t.contains("{") and token_re.search(vi_t) != null)
 				or en_t.contains("[MISSING:")
 				or vi_t.contains("[MISSING:")
 			):
@@ -4335,7 +5335,7 @@ static func _audit_random_cast_biographies(
 	for bbk in bio_body_counts:
 		if int(bio_body_counts[bbk]) >= 2:
 			verbatim_bio_body_reuse += 1
-	var semantic_audit: Dictionary = _audit_semantic_ledger(session, db, chosen, loc_en, loc_vi, end_year)
+	var semantic_audit: Dictionary = _audit_semantic_ledger(session, db, chosen, loc_en, loc_vi, end_year, cached_bios_en, cached_bios_vi)
 
 	return {
 		"eligible_pool": candidates.size(),
@@ -4720,6 +5720,7 @@ static func _run(cfg: Dictionary) -> int:
 	# across 4 split points (`s=200`, `s=500`, `s=seasons-16`, plus deterministic seed-derived 4th split)
 	# with per-section SHA-256 diagnostics 1 season after split (`s+1`) and at `end_season`.
 	var sr_split_seasons: Array[int] = []
+	var sr_split_season_set: Dictionary = {}
 	if verify_save_reload and seasons >= 32:
 		if seasons >= 600:
 			sr_split_seasons = [200, 500, seasons - 16]
@@ -4729,6 +5730,8 @@ static func _run(cfg: Dictionary) -> int:
 			sr_split_seasons.sort()
 		else:
 			sr_split_seasons = [seasons - 16]
+		for sp_s in sr_split_seasons:
+			sr_split_season_set[sp_s] = true
 	var sr_active_splits: Dictionary = {} # split_season -> {session_a, session_b, save_ok, load_a_ok, load_b_ok, steps_a_ok, steps_b_ok, end_season, s1_checked, s1_diag}
 	var sr_split_results: Array = []
 	var wars_declared_total: int = 0
@@ -4804,6 +5807,8 @@ static func _run(cfg: Dictionary) -> int:
 	var prose_bare_particle_violations: int = 0
 	var prose_double_location_violations: int = 0
 	var prose_grammar_lint_samples: Array = []
+	var prose_place_name_cache: Dictionary = {}
+	var prose_sect_name_cache: Dictionary = {}
 	var y1350_headline_samples: Array = []
 	var y1350_comp_sample_counts: Dictionary = {}
 	var ticker_us_total: int = 0
@@ -4891,6 +5896,78 @@ static func _run(cfg: Dictionary) -> int:
 	var late1370_arcs_lead_a_inferred: int = 0
 	var late1370_arcs_any_inferred: int = 0
 
+	var cached_pr_ver: int = -1
+	var cached_pr_map: Dictionary = {}
+	var cached_place_to_ridx: Dictionary = {}
+	var cached_ridx_to_rid := PackedStringArray()
+	var want_by_ridx := PackedFloat64Array()
+	var cached_econ_cfg: Dictionary = _build_mission_est_cfg(gd)
+	var econ_pay_rl: PackedFloat64Array = cached_econ_cfg.get("pay_rl", PackedFloat64Array()) as PackedFloat64Array
+	var cached_want_by_region: Variant = null
+	var cached_want_pr_ver: int = -1
+	var cached_mkt_cnt: int = -1
+	var cached_markets: Array = []
+	var cached_pool_keys: PackedStringArray = PackedStringArray()
+	var cached_mkt_sids: PackedStringArray = PackedStringArray()
+	var ap_story_prefs: Dictionary = {"preset": "story"}
+	var ap_empty_run_until: Dictionary = {}
+	# Pre-index enabled auto-pause triggers once so the 800-season loop skips irrelevant events in O(1).
+	var ap_eff_prefs: Dictionary = session._effective_auto_pause_prefs(ap_story_prefs)
+	var ap_story_filters: Dictionary = session._story_auto_pause_filters()
+	var ap_cat_idx: Dictionary = session._auto_pause_catalog_index()
+	var ap_by_type: Dictionary = ap_cat_idx["by_type"] as Dictionary
+	var ap_era_enabled: bool = ap_cat_idx["era_cat"] is Dictionary and bool(ap_eff_prefs.get("world_era_change", false))
+	var ap_real_era_shift_only: bool = bool(ap_story_filters.get("real_era_shift_only", true))
+	var ap_catastrophe_enabled: bool = bool(ap_eff_prefs.get("world_catastrophe_or_cycle", false))
+	var ap_ht_enabled: bool = bool(ap_eff_prefs.get("world_realm_ascension_hoa_than_plus", false))
+	var ap_ht_min_realm: int = 4
+	var ap_ht_cat_v: Variant = (ap_cat_idx["by_key"] as Dictionary).get("world_realm_ascension_hoa_than_plus", null)
+	if ap_ht_cat_v is Dictionary:
+		ap_ht_min_realm = int((ap_ht_cat_v as Dictionary).get("min_realm_index", 4))
+	var ap_global_uncond_types: Dictionary = {}
+	var ap_ht_types: Dictionary = {}
+	var ap_era_types: Dictionary = {}
+	var ap_npc_types: Dictionary = {}
+	var ap_only_betrayal_types: Dictionary = {}
+	var ap_only_cast_life_duel: bool = false
+	for ap_et_raw in ap_by_type:
+		var ap_et: String = ap_et_raw as String if ap_et_raw is String else str(ap_et_raw)
+		var ap_cands: Array = ap_by_type[ap_et_raw] as Array
+		var has_uncond_g: bool = false
+		var has_ht_g: bool = false
+		var has_era_g: bool = false
+		var has_npc_t: bool = false
+		var enabled_npc_keys: Dictionary = {}
+		for raw_c in ap_cands:
+			var ck_ap: String = str((raw_c as Dictionary).get("key", ""))
+			if not bool(ap_eff_prefs.get(ck_ap, false)) or _AP_IGNORE_EMPTY_WL_KEYS.has(ck_ap):
+				continue
+			if _AP_NPC_TRIGGER_KEYS.has(ck_ap):
+				has_npc_t = true
+				enabled_npc_keys[ck_ap] = true
+			elif ck_ap == "world_realm_ascension_hoa_than_plus":
+				has_ht_g = true
+			elif ck_ap == "world_era_change":
+				has_era_g = true
+			elif ck_ap == "great_power_shift" or ck_ap == "era_shift" or ck_ap == "world_catastrophe_or_cycle" or ck_ap == "world_artifact_forged_or_claimed":
+				has_uncond_g = true
+		if has_uncond_g:
+			ap_global_uncond_types[ap_et] = true
+		if has_ht_g:
+			ap_ht_types[ap_et] = true
+		if has_era_g:
+			ap_era_types[ap_et] = true
+		if has_npc_t:
+			ap_npc_types[ap_et] = true
+			if not has_uncond_g and not has_ht_g and not has_era_g and enabled_npc_keys.size() == 1:
+				if enabled_npc_keys.has("watched_betrayal"):
+					ap_only_betrayal_types[ap_et] = true
+				elif ap_et == "cast_life" and enabled_npc_keys.has("watched_npc_duel"):
+					ap_only_cast_life_duel = true
+	var ap_wset_4: Dictionary = (ap_watch_configs[4] as Dictionary)["watch_set"] as Dictionary
+	var ap_wset_16: Dictionary = (ap_watch_configs[16] as Dictionary)["watch_set"] as Dictionary
+	var realms_n: int = maxi(1, gd.realms().size())
+	var final_db_flushed: bool = false
 	var money := MoneyLedger.new(session.db, session.player if run_mode == "mortal" else null)
 	print("[Gate2] Starting mode=%s seed=%d seasons=%d ratings=%s ratings_bg=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
 		run_mode, seed_v, seasons, str(ratings_on), str(ratings_bg), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
@@ -4910,7 +5987,30 @@ static func _run(cfg: Dictionary) -> int:
 			if not session.is_observer_mode():
 				_maybe_adopt_mortal_heir(gd, session, mortal_diag)
 			money = MoneyLedger.new(session.db, session.player)
-		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money)
+		var cur_pr_ver: int = session.db.places_version()
+		if cur_pr_ver != cached_pr_ver:
+			var pr_idx_d: Dictionary = _build_place_region_index(session.db)
+			cached_pr_map = pr_idx_d["pr_map"] as Dictionary
+			cached_place_to_ridx = pr_idx_d["place_to_ridx"] as Dictionary
+			cached_ridx_to_rid = pr_idx_d["ridx_to_rid"] as PackedStringArray
+			want_by_ridx.resize(cached_ridx_to_rid.size())
+			cached_pr_ver = cur_pr_ver
+		var cur_mkt_cnt: int = session.db.count(WorldEconomy.TABLE)
+		if cur_mkt_cnt != cached_mkt_cnt:
+			cached_markets = WorldEconomy._sorted_markets(session.db)
+			cached_pool_keys.resize(cached_markets.size())
+			cached_mkt_sids.resize(cached_markets.size())
+			for mi in cached_markets.size():
+				var msid_c: String = str(cached_markets[mi].sect_id)
+				cached_mkt_sids[mi] = msid_c
+				cached_pool_keys[mi] = "pool:" + msid_c
+			cached_mkt_cnt = cur_mkt_cnt
+		var want_cache_for_s: Variant = (
+			cached_want_by_region
+			if (run_mode != "mortal" and cached_want_by_region is Dictionary and cached_want_pr_ver == cur_pr_ver)
+			else null
+		)
+		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money, cached_pr_map, cached_econ_cfg, want_cache_for_s, cached_markets)
 		var ev_next_before: int = session.db.next_id_of("events")
 		var pre_tick_alive_16: Dictionary = {}
 		var pre_people_tbl: Dictionary = session.db.table_view("people")
@@ -4918,7 +6018,7 @@ static func _run(cfg: Dictionary) -> int:
 			var wpv: Variant = pre_people_tbl.get(wpid_pre, null)
 			if wpv is Dictionary and bool((wpv as Dictionary).get("alive", false)):
 				pre_tick_alive_16[wpid_pre] = true
-		for wc_pre in [4, 16]:
+		for wc_pre in _AP_WATCH_NONZERO:
 			var wset_pre: Dictionary = (ap_watch_configs[wc_pre] as Dictionary)["watch_set"] as Dictionary
 			for wp_pre in wset_pre:
 				if not pre_tick_alive_16.has(wp_pre):
@@ -5004,11 +6104,20 @@ static func _run(cfg: Dictionary) -> int:
 
 		# Pool cover check every season
 		if not mission_est.is_empty():
-			for m in WorldEconomy._sorted_markets(session.db):
-				var msid: String = str(m.sect_id)
-				var m_cash: float = float(mission_est.get(msid, 0.0))
+			var post_mkt_cnt: int = session.db.count(WorldEconomy.TABLE)
+			if post_mkt_cnt != cached_mkt_cnt:
+				cached_markets = WorldEconomy._sorted_markets(session.db)
+				cached_pool_keys.resize(cached_markets.size())
+				cached_mkt_sids.resize(cached_markets.size())
+				for mi_p in cached_markets.size():
+					var msid_cp: String = str(cached_markets[mi_p].sect_id)
+					cached_mkt_sids[mi_p] = msid_cp
+					cached_pool_keys[mi_p] = "pool:" + msid_cp
+				cached_mkt_cnt = post_mkt_cnt
+			for mi_cov in cached_mkt_sids.size():
+				var m_cash: float = float(mission_est.get(cached_mkt_sids[mi_cov], 0.0))
 				if m_cash > 1e-6:
-					var cov: float = money.balance("pool:" + msid) / m_cash
+					var cov: float = money.balance(cached_pool_keys[mi_cov]) / m_cash
 					pool_min_cover = minf(pool_min_cover, cov)
 					if cov < 2.0 - 1e-6:
 						pool_below_2s_count += 1
@@ -5017,20 +6126,114 @@ static func _run(cfg: Dictionary) -> int:
 		var abs_s: int = session.season_index()
 		var ev_next_after: int = session.db.next_id_of("events")
 		var ev_tbl: Dictionary = session.db.table_view("events")
-		var season_events_batch: Array = []
+		var post_people_tbl: Dictionary = session.db.table_view("people")
+		var ap_ev_0: Array = []
+		var ap_ev_4: Array = []
+		var ap_ev_16: Array = []
+		var ap_link_evs: Array = []
+		var ap_has_duel_0: bool = false
+		var ap_has_duel_4: bool = false
+		var ap_has_duel_16: bool = false
 		for eid_n in range(ev_next_before, ev_next_after):
 			var eid: String = "e%d" % eid_n
 			var ev_v: Variant = ev_tbl.get(eid, null)
 			if not (ev_v is Dictionary):
 				continue
 			var ev: Dictionary = ev_v as Dictionary
-			season_events_batch.append(ev)
-			var etype: String = str(ev.get("type", ""))
+			var etype_v: Variant = ev.get("type", "")
+			var etype: String = etype_v as String if etype_v is String else str(etype_v)
 			var data_v: Variant = ev.get("data", null)
 			var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+			if _AP_DUEL_LINK_TYPES.has(etype):
+				ap_link_evs.append(ev)
+			var ap_is_global: bool = false
+			if ap_global_uncond_types.has(etype):
+				if etype == "great_power_shift":
+					var gp_k_raw: String = str(data_d.get("kind", data_d.get("shift_kind", ""))).strip_edges().to_lower()
+					if gp_k_raw == "":
+						var gp_pv: Variant = data_d.get("prose", null)
+						if gp_pv is Dictionary and (gp_pv as Dictionary).get("slots") is Dictionary:
+							gp_k_raw = str(((gp_pv as Dictionary)["slots"] as Dictionary).get("kind", "")).strip_edges().to_lower()
+					ap_is_global = (
+						bool(data_d.get("is_major", false))
+						or bool(data_d.get("is_hegemon_change", false))
+						or gp_k_raw in ["hegemon_changed", "hegemon_change", "sect_shattered", "sect_schism"]
+					)
+				elif etype == "divine_intervention":
+					ap_is_global = ap_catastrophe_enabled and str(data_d.get("op", "")) == "trigger_world_cycle"
+				else:
+					ap_is_global = true
+			if not ap_is_global and ap_ht_enabled and ap_ht_types.has(etype):
+				if etype == "player_ascended":
+					ap_is_global = true
+				elif etype != "divine_intervention" or str(data_d.get("op", "")) == "advance_realm":
+					if _ap_ev_realm_index(ev, data_d, post_people_tbl) >= ap_ht_min_realm:
+						ap_is_global = true
+			if not ap_is_global and ap_era_enabled:
+				if ap_era_types.has(etype):
+					ap_is_global = (not ap_real_era_shift_only) or GameSession._is_real_dynamic_age_shift(etype, data_d)
+				elif data_d.has("world_eras") and GameSession._has_world_eras_payload(data_d):
+					ap_is_global = (not ap_real_era_shift_only) or GameSession._is_real_dynamic_age_shift(etype, data_d)
+			if ap_is_global:
+				var is_dt_g: bool = _AP_DUEL_CHECK_TYPES.has(etype)
+				ap_ev_0.append(ev)
+				ap_ev_4.append(ev)
+				ap_ev_16.append(ev)
+				if is_dt_g:
+					ap_has_duel_0 = true
+					ap_has_duel_4 = true
+					ap_has_duel_16 = true
+			elif ap_npc_types.has(etype):
+				var ap_npc_ok: bool = true
+				if etype == "divine_intervention" and str(data_d.get("op", "")) != "advance_realm":
+					ap_npc_ok = false
+				elif ap_only_betrayal_types.has(etype):
+					if etype == "tie_end":
+						var br_v: Variant = data_d.get("reason", data_d.get("end_reason", ""))
+						var br_s: String = (br_v as String if br_v is String else str(br_v)).strip_edges().to_lower()
+						var bt_v: Variant = data_d.get("text_key", "")
+						var bt_s: String = (bt_v as String if bt_v is String else str(bt_v)).strip_edges().to_lower()
+						ap_npc_ok = (
+							br_s == "betrayed" or br_s == "betrayal"
+							or bool(data_d.get("betrayed", false))
+							or bt_s.ends_with(".betrayed") or bt_s.ends_with(".betrayal")
+						)
+					elif etype == "npc_agency":
+						var na_pv: Variant = data_d.get("prose", null)
+						var na_pd: Dictionary = na_pv as Dictionary if na_pv is Dictionary else {}
+						var na_cid: String = str(na_pd.get("comp_id", "")).strip_edges().to_lower()
+						var na_sv: Variant = na_pd.get("slots", null)
+						var na_sd: Dictionary = na_sv as Dictionary if na_sv is Dictionary else {}
+						var na_out: String = str(na_sd.get("outcome", data_d.get("outcome", ""))).strip_edges().to_lower()
+						var na_kind: String = str(data_d.get("kind", "")).strip_edges().to_lower()
+						ap_npc_ok = (
+							(na_cid == "coloc_betrayal" and na_out == "betrayal")
+							or (na_kind == "coloc_betrayal" and (na_out == "" or na_out == "betrayal"))
+						)
+				elif ap_only_cast_life_duel and etype == "cast_life":
+					var cl_cat: String = str(data_d.get("category", ""))
+					var cl_out: String = str(data_d.get("outcome", "")).to_lower()
+					ap_npc_ok = (
+						cl_cat == "war"
+						or cl_out.contains("duel")
+						or bool(data_d.get("duel", false))
+						or str(data_d.get("replay_id", "")) != ""
+					)
+				if ap_npc_ok:
+					var wmask: int = _ap_ev_watch_mask(ev, data_d, ap_wset_4, ap_wset_16)
+					if wmask != 0:
+						var is_dt_n: bool = _AP_DUEL_CHECK_TYPES.has(etype)
+						if (wmask & 1) != 0:
+							ap_ev_4.append(ev)
+							if is_dt_n:
+								ap_has_duel_4 = true
+						if (wmask & 2) != 0:
+							ap_ev_16.append(ev)
+							if is_dt_n:
+								ap_has_duel_16 = true
 			if etype == "sect_war" or etype == "war_declared":
 				wars_declared_total += 1
-			elif etype in ["sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "war_ended", "war_end", "peace_treaty"]:
+			elif _WAR_END_EVENT_TYPES.has(etype):
 				wars_ended_total += 1
 				if session.year >= 1350:
 					y1350_war_ended_count += 1
@@ -5069,7 +6272,8 @@ static func _run(cfg: Dictionary) -> int:
 						seen_ht_asc_pids[bt_pid] = true
 						ht_ascensions_total += 1
 			var is_arc_ev: bool = etype.begins_with("arc_")
-			var is_swe_ev: bool = str(data_d.get("scripted_event_id", "")) != ""
+			var swe_v: Variant = data_d.get("scripted_event_id", null)
+			var is_swe_ev: bool = swe_v != null and ((swe_v as String) != "" if swe_v is String else str(swe_v) != "")
 			var is_cl_ev: bool = bool(data_d.get("cast_life", false))
 
 			if is_arc_ev:
@@ -5108,7 +6312,7 @@ static func _run(cfg: Dictionary) -> int:
 				cast_life_events_checked += 1
 
 			if is_arc_ev or is_swe_ev or is_cl_ev:
-				var issues: Array = _check_ghost_text(ev, loc_en, loc_vi, token_re, ghost_shape_cache, ghost_cache_stats)
+				var issues: Array = _check_ghost_text(ev, loc_en, loc_vi, token_re, ghost_shape_cache, ghost_cache_stats, etype, data_v)
 				if not issues.is_empty():
 					ghost_text_violations += issues.size()
 					for iss in issues:
@@ -5117,14 +6321,26 @@ static func _run(cfg: Dictionary) -> int:
 
 			if etype == "trait_shift":
 				trait_shifts_total += 1
-			if _ProseComposer.has_composer_payload(ev):
-				var p_meta: Dictionary = data_d.get("prose", {}) as Dictionary if data_d.get("prose") is Dictionary else {}
-				var p_cid: String = str(p_meta.get("comp_id", ""))
+			var p_meta_v: Variant = data_d.get("prose", null)
+			var p_meta: Dictionary = p_meta_v as Dictionary if p_meta_v is Dictionary else {}
+			if p_meta.is_empty():
+				var top_p_v: Variant = ev.get("prose", null)
+				if top_p_v is Dictionary:
+					p_meta = top_p_v as Dictionary
+			var p_cid_v: Variant = p_meta.get("comp_id", "") if not p_meta.is_empty() else ""
+			var p_cid: String = p_cid_v as String if p_cid_v is String else str(p_cid_v)
+			var has_prose_payload: bool = not p_cid.is_empty() and ((p_cid.unicode_at(0) > 32 and p_cid.unicode_at(0) < 127) or not p_cid.strip_edges().is_empty())
+			if has_prose_payload:
 				prose_by_comp_id[p_cid] = int(prose_by_comp_id.get(p_cid, 0)) + 1
-				var en_h: String = _ProseComposer.compose_event(loc_en, ev, session.db)
-				var vi_h: String = _ProseComposer.compose_event(loc_vi, ev, session.db)
-				var masked_en_h: String = _ProseComposer.mask_event_headline(en_h, loc_en, ev, session.db)
-				var masked_vi_h: String = _ProseComposer.mask_event_headline(vi_h, loc_vi, ev, session.db)
+				var bi_res: Dictionary = _ProseComposerBatch.compose_bilingual_with_masks(loc_en, loc_vi, ev, session.db)
+				var en_h_v: Variant = bi_res.get("en", "")
+				var en_h: String = en_h_v as String if en_h_v is String else str(en_h_v)
+				var vi_h_v: Variant = bi_res.get("vi", "")
+				var vi_h: String = vi_h_v as String if vi_h_v is String else str(vi_h_v)
+				var men_h_v: Variant = bi_res.get("masked_en", "")
+				var masked_en_h: String = men_h_v as String if men_h_v is String else str(men_h_v)
+				var mvi_h_v: Variant = bi_res.get("masked_vi", "")
+				var masked_vi_h: String = mvi_h_v as String if mvi_h_v is String else str(mvi_h_v)
 				prose_corpus_en.append(en_h)
 				prose_corpus_vi.append(vi_h)
 				prose_masked_en.append(masked_en_h)
@@ -5141,8 +6357,13 @@ static func _run(cfg: Dictionary) -> int:
 					prose_hygiene_violations += 1
 					if prose_hygiene_samples.size() < 12:
 						prose_hygiene_samples.append({"eid": eid, "comp_id": p_cid, "locale": "vi", "reason": vi_hyg, "text": vi_h.left(140)})
-				var en_gl: String = _check_prose_grammar_lint(en_h, "en", p_cid, ev, session.db, masked_en_h)
-				var vi_gl: String = _check_prose_grammar_lint(vi_h, "vi", p_cid, ev, session.db, masked_vi_h)
+				var pre_names_pair: Array = (
+					_resolve_prose_place_sect_names(ev, session.db, prose_place_name_cache, prose_sect_name_cache, data_d, p_meta.get("slots", null))
+					if (p_cid != "ruin_formed" and p_cid != "great_power_shift")
+					else ["", ""]
+				)
+				var en_gl: String = _check_prose_grammar_lint(en_h, "en", p_cid, ev, session.db, masked_en_h, prose_place_name_cache, prose_sect_name_cache, pre_names_pair)
+				var vi_gl: String = _check_prose_grammar_lint(vi_h, "vi", p_cid, ev, session.db, masked_vi_h, prose_place_name_cache, prose_sect_name_cache, pre_names_pair)
 				if en_gl != "":
 					prose_grammar_lint_violations += 1
 					if en_gl.begins_with("double_"):
@@ -5187,7 +6408,7 @@ static func _run(cfg: Dictionary) -> int:
 				var ppl_v: Variant = ev.get("people", null)
 				if ppl_v is Array:
 					for raw_pid in ppl_v as Array:
-						var pid_s: String = str(raw_pid)
+						var pid_s: String = raw_pid as String if raw_pid is String else str(raw_pid)
 						if tracked_cast_16.has(pid_s):
 							# Guard against post-death memorial/scripted references (e.g. p1 s=5300).
 							if pre_tick_alive_16.has(pid_s):
@@ -5205,87 +6426,195 @@ static func _run(cfg: Dictionary) -> int:
 								if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
 									arr_all.append(abs_s)
 
+		# Pre-check dead auto-watched slots (`4` & `16`) before running the auto-pause audit so
+		# watch counts with zero matching events AND zero dead watched slots skip `_collect_observer_auto_pause`.
+		var dead_slots_by_wc: Dictionary = {}
+		var any_dead_rf: bool = false
+		for wc_rf_chk in _AP_WATCH_NONZERO:
+			var apc_rf_chk: Dictionary = ap_watch_configs[wc_rf_chk] as Dictionary
+			var wlist_rf_chk: Array = (apc_rf_chk["override"] as Dictionary)["watchlist_npcs"] as Array
+			var dead_slots_chk: Array[int] = []
+			for li_chk in wlist_rf_chk.size():
+				var wpid_rf_chk: String = str((wlist_rf_chk[li_chk] as Dictionary).get("pid", ""))
+				var wrec_rf_chk: Variant = post_people_tbl.get(wpid_rf_chk, null)
+				if not (wrec_rf_chk is Dictionary) or not bool((wrec_rf_chk as Dictionary).get("alive", false)):
+					dead_slots_chk.append(li_chk)
+			if not dead_slots_chk.is_empty():
+				dead_slots_by_wc[wc_rf_chk] = dead_slots_chk
+				any_dead_rf = true
+
 		# Read-only default-toggle ("story") Observer auto-pause audit for 0, 4, and 16 watched cast members.
 		# Save/restore live cooldown fields on `session` so every watch-count audit uses real per-trigger
 		# cooldowns without mutating live simulation or save/reload state.
-		var saved_ap_last_s: int = session._last_story_auto_pause_season
-		var saved_ap_last_trig: Dictionary = session._last_story_trigger_pause_season.duplicate(true)
-		for wc_k in [0, 4, 16]:
-			var apc: Dictionary = ap_watch_configs[wc_k] as Dictionary
-			var pre_alive_wc: Dictionary = {}
-			var wset_wc: Dictionary = apc["watch_set"] as Dictionary
-			for wp_k in wset_wc:
-				if pre_tick_alive_16.has(wp_k):
-					pre_alive_wc[wp_k] = true
-			session._last_story_auto_pause_season = int(apc["last_pause_season"])
-			session._last_story_trigger_pause_season = (apc["last_trigger_season"] as Dictionary).duplicate(true)
-			var ap_eval: Dictionary = session._collect_observer_auto_pause(
-				season_events_batch, {"preset": "story"}, {}, abs_s, pre_alive_wc, apc["override"] as Dictionary
-			)
-			if bool(ap_eval.get("pause_triggered", false)):
-				var ap_has_non_ru: bool = false
-				for raw_ap_mr in Array(ap_eval.get("all_matches", [])):
-					if raw_ap_mr is Dictionary and str((raw_ap_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
-						ap_has_non_ru = true
-						break
-				if ap_has_non_ru:
-					apc["last_pause_season"] = abs_s
-					var lts_d: Dictionary = apc["last_trigger_season"] as Dictionary
-					for raw_ap_mr2 in Array(ap_eval.get("all_matches", [])):
-						if raw_ap_mr2 is Dictionary:
-							var ap_tk2: String = str((raw_ap_mr2 as Dictionary).get("trigger_key", ""))
-							if ap_tk2 != "" and ap_tk2 != "run_until_target_reached":
-								lts_d[ap_tk2] = abs_s
-				apc["pauses_total"] = int(apc["pauses_total"]) + 1
-				var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
-				var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
-				var wmap: Dictionary = apc["by_50y_window"] as Dictionary
-				if not wmap.has(win_key):
-					wmap[win_key] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
-				var wd: Dictionary = wmap[win_key] as Dictionary
-				wd["pauses"] = int(wd["pauses"]) + 1
-				var wd_by_t: Dictionary = wd["by_trigger_id"] as Dictionary
-				var g_by_t: Dictionary = apc["by_trigger_id"] as Dictionary
-				var ap_rows: Array = Array(Dictionary(ap_eval.get("pause_banner", {})).get("rows", []))
-				for raw_ar in ap_rows:
-					if raw_ar is Dictionary:
-						var tkey: String = str((raw_ar as Dictionary).get("trigger_key", "unknown"))
-						apc["triggers_total"] = int(apc["triggers_total"]) + 1
-						g_by_t[tkey] = int(g_by_t.get(tkey, 0)) + 1
-						wd["triggers"] = int(wd["triggers"]) + 1
-						wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
-		session._last_story_auto_pause_season = saved_ap_last_s
-		session._last_story_trigger_pause_season = saved_ap_last_trig
+		var need_any_ap_call: bool = (
+			not ap_ev_0.is_empty()
+			or not ap_ev_4.is_empty()
+			or not ap_ev_16.is_empty()
+			or any_dead_rf
+		)
+		if need_any_ap_call:
+			var saved_ap_last_s: int = session._last_story_auto_pause_season
+			var saved_ap_last_trig: Dictionary = session._last_story_trigger_pause_season.duplicate(false)
+			for wc_k in _AP_WATCH_COUNTS:
+				var ap_ev_wc: Array = ap_ev_0 if wc_k == 0 else (ap_ev_4 if wc_k == 4 else ap_ev_16)
+				var has_dead_wc: bool = dead_slots_by_wc.has(wc_k)
+				if ap_ev_wc.is_empty() and not has_dead_wc:
+					continue
+				var apc: Dictionary = ap_watch_configs[wc_k] as Dictionary
+				var pre_alive_wc: Dictionary = {}
+				if has_dead_wc:
+					var wset_wc: Dictionary = apc["watch_set"] as Dictionary
+					for wp_k in wset_wc:
+						if pre_tick_alive_16.has(wp_k):
+							pre_alive_wc[wp_k] = true
+				var ap_call_evs: Array = ap_ev_wc
+				var ap_has_duel_wc: bool = ap_has_duel_0 if wc_k == 0 else (ap_has_duel_4 if wc_k == 4 else ap_has_duel_16)
+				if ap_has_duel_wc and not ap_link_evs.is_empty():
+					var seen_ap_ids: Dictionary = {}
+					for raw_ae in ap_ev_wc:
+						var ae_id_v: Variant = (raw_ae as Dictionary).get("id", "")
+						var ae_id: String = ae_id_v as String if ae_id_v is String else str(ae_id_v)
+						if ae_id != "":
+							seen_ap_ids[ae_id] = true
+					var extra_added: bool = false
+					for raw_le in ap_link_evs:
+						var le_id_v: Variant = (raw_le as Dictionary).get("id", "")
+						var le_id: String = le_id_v as String if le_id_v is String else str(le_id_v)
+						if le_id != "" and not seen_ap_ids.has(le_id):
+							if not extra_added:
+								ap_call_evs = ap_ev_wc.duplicate()
+								extra_added = true
+							seen_ap_ids[le_id] = true
+							ap_call_evs.append(raw_le)
+				session._last_story_auto_pause_season = int(apc["last_pause_season"])
+				session._last_story_trigger_pause_season = (apc["last_trigger_season"] as Dictionary).duplicate(false)
+				var ap_eval: Dictionary = session._collect_observer_auto_pause(
+					ap_call_evs, ap_story_prefs, ap_empty_run_until, abs_s, pre_alive_wc, apc["override"] as Dictionary
+				)
+				if bool(ap_eval.get("pause_triggered", false)):
+					var ap_has_non_ru: bool = false
+					for raw_ap_mr in Array(ap_eval.get("all_matches", [])):
+						if raw_ap_mr is Dictionary and str((raw_ap_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
+							ap_has_non_ru = true
+							break
+					if ap_has_non_ru:
+						apc["last_pause_season"] = abs_s
+						var lts_d: Dictionary = apc["last_trigger_season"] as Dictionary
+						for raw_ap_mr2 in Array(ap_eval.get("all_matches", [])):
+							if raw_ap_mr2 is Dictionary:
+								var ap_tk2: String = str((raw_ap_mr2 as Dictionary).get("trigger_key", ""))
+								if ap_tk2 != "" and ap_tk2 != "run_until_target_reached":
+									lts_d[ap_tk2] = abs_s
+					apc["pauses_total"] = int(apc["pauses_total"]) + 1
+					var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
+					var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
+					var wmap: Dictionary = apc["by_50y_window"] as Dictionary
+					if not wmap.has(win_key):
+						wmap[win_key] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
+					var wd: Dictionary = wmap[win_key] as Dictionary
+					wd["pauses"] = int(wd["pauses"]) + 1
+					var wd_by_t: Dictionary = wd["by_trigger_id"] as Dictionary
+					var g_by_t: Dictionary = apc["by_trigger_id"] as Dictionary
+					var ap_rows: Array = Array(Dictionary(ap_eval.get("pause_banner", {})).get("rows", []))
+					for raw_ar in ap_rows:
+						if raw_ar is Dictionary:
+							var tkey: String = str((raw_ar as Dictionary).get("trigger_key", "unknown"))
+							apc["triggers_total"] = int(apc["triggers_total"]) + 1
+							g_by_t[tkey] = int(g_by_t.get(tkey, 0)) + 1
+							wd["triggers"] = int(wd["triggers"]) + 1
+							wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
+			session._last_story_auto_pause_season = saved_ap_last_s
+			session._last_story_trigger_pause_season = saved_ap_last_trig
 
 		# Read-only auto-refill for dead auto-assigned watched slots inside `ap_watch_configs` (4 & 16),
 		# mirroring GameSession's auto-refill UI behavior without touching simulation or RNG (`ADR-0002`).
-		var post_people_tbl: Dictionary = session.db.table_view("people")
-		for wc_rf in [4, 16]:
-			var apc_rf: Dictionary = ap_watch_configs[wc_rf] as Dictionary
-			var wset_rf: Dictionary = apc_rf["watch_set"] as Dictionary
-			var ov_rf: Dictionary = apc_rf["override"] as Dictionary
-			var wlist_rf: Array = ov_rf["watchlist_npcs"] as Array
-			var dead_slots: Array[int] = []
-			for li in wlist_rf.size():
-				var wpid_rf: String = str((wlist_rf[li] as Dictionary).get("pid", ""))
-				var wrec_rf: Variant = post_people_tbl.get(wpid_rf, null)
-				if not (wrec_rf is Dictionary) or not bool((wrec_rf as Dictionary).get("alive", false)):
-					dead_slots.append(li)
-			if not dead_slots.is_empty():
+		# Unified single post-tick living-slots pass handles: (1) seasonal KD/NA/HT min-max tracking,
+		# (2) auto-refill candidates when any watched slot died, (3) non-milestone annual census bounds
+		# (eliminating a second living pass and ~580k `s2_age_of` calls across 193 years), and
+		# (4) next season's observer-mode `want_by_region` estimate for `_pre_tick_mission_est`.
+		var is_annual: bool = (s_i % spy == 0)
+		var is_milestone: bool = is_annual and (s_i == 120 or s_i == 240 or s_i == 400 or s_i == 600 or s_i == 700 or s_i == 800 or s_i == seasons)
+		var need_annual_census_scan: bool = is_annual and not is_milestone
+		var need_want_by_region: bool = (run_mode != "mortal" and s_i < seasons and econ_pay_rl.size() >= 5)
+		var post_pr_ver: int = session.db.places_version()
+		if need_want_by_region and post_pr_ver != cached_pr_ver:
+			var pr_idx_post: Dictionary = _build_place_region_index(session.db)
+			cached_pr_map = pr_idx_post["pr_map"] as Dictionary
+			cached_place_to_ridx = pr_idx_post["place_to_ridx"] as Dictionary
+			cached_ridx_to_rid = pr_idx_post["ridx_to_rid"] as PackedStringArray
+			want_by_ridx.resize(cached_ridx_to_rid.size())
+			cached_pr_ver = post_pr_ver
+		if need_want_by_region:
+			want_by_ridx.fill(0.0)
+		var pay0: float = econ_pay_rl[0] if need_want_by_region else 0.0
+		var pay1: float = econ_pay_rl[1] if need_want_by_region else 0.0
+		var pay2: float = econ_pay_rl[2] if need_want_by_region else 0.0
+		var pay3: float = econ_pay_rl[3] if need_want_by_region else 0.0
+		var pay4: float = econ_pay_rl[4] if need_want_by_region else 0.0
+		var s_kd_cnt: int = 0
+		var s_na_cnt: int = 0
+		var s_ht_cnt: int = 0
+		var s_living_np_cnt: int = 0
+		var s_na_np_cnt: int = 0
+		var s_ht_np_cnt: int = 0
+		var post_living_slots: PackedInt32Array = session.db.ensure_living_slots()
+		var post_slot_recs: Array = session.db.slot_records_view()
+		var live_cast_cands_rf: Array[String] = []
+		for sl_post in post_living_slots:
+			var raw_lp_s: Variant = post_slot_recs[sl_post]
+			if not (raw_lp_s is Dictionary):
+				continue
+			var pd_s: Dictionary = raw_lp_s as Dictionary
+			if not bool(pd_s.get("alive", false)) or bool(pd_s.get("is_beast", false)):
+				continue
+			var rl_s: int = int(pd_s.get("realm_index", 0))
+			if rl_s == 2:
+				s_kd_cnt += 1
+			elif rl_s == 3:
+				s_na_cnt += 1
+			elif rl_s == 4:
+				s_ht_cnt += 1
+			var is_pl_s: bool = bool(pd_s.get("is_player", false))
+			if not is_pl_s:
+				if need_annual_census_scan:
+					s_living_np_cnt += 1
+					var rl_cl: int = clampi(rl_s, 0, realms_n - 1)
+					if rl_cl == 3:
+						s_na_np_cnt += 1
+					elif rl_cl == 4:
+						s_ht_np_cnt += 1
+				if need_want_by_region:
+					var loc_v_s: Variant = pd_s.get("location_id", "")
+					var loc_k_s: String = loc_v_s as String if loc_v_s is String else str(loc_v_s)
+					var ridx_s: int = int(cached_place_to_ridx.get(loc_k_s, 0))
+					var add_pay: float = pay0 if rl_s <= 0 else (pay1 if rl_s == 1 else (pay2 if rl_s == 2 else (pay3 if rl_s == 3 else pay4)))
+					want_by_ridx[ridx_s] += add_pay
+				if any_dead_rf:
+					var lpid_s: String = str(pd_s.get("id", ""))
+					if lpid_s != "" and str(pd_s.get("cast_key", "")).strip_edges() != "":
+						live_cast_cands_rf.append(lpid_s)
+		if need_want_by_region:
+			var next_want_by_region: Dictionary = {}
+			for ri_w in cached_ridx_to_rid.size():
+				var wv: float = want_by_ridx[ri_w]
+				if wv != 0.0:
+					next_want_by_region[cached_ridx_to_rid[ri_w]] = wv
+			cached_want_by_region = next_want_by_region
+			cached_want_pr_ver = post_pr_ver
+		if any_dead_rf:
+			live_cast_cands_rf.sort()
+			for wc_rf in _AP_WATCH_NONZERO:
+				if not dead_slots_by_wc.has(wc_rf):
+					continue
+				var dead_slots: Array = dead_slots_by_wc[wc_rf] as Array
+				var apc_rf: Dictionary = ap_watch_configs[wc_rf] as Dictionary
+				var wset_rf: Dictionary = apc_rf["watch_set"] as Dictionary
+				var ov_rf: Dictionary = apc_rf["override"] as Dictionary
+				var wlist_rf: Array = ov_rf["watchlist_npcs"] as Array
 				var used_rf: Dictionary = wset_rf.duplicate()
-				var live_cands_rf: Array[String] = []
-				for raw_lp in session.db.living_raw():
-					if not (raw_lp is Dictionary):
-						continue
-					var lpd: Dictionary = raw_lp as Dictionary
-					var lpid: String = str(lpd.get("id", ""))
-					if lpid == "" or used_rf.has(lpid) or bool(lpd.get("is_beast", false)) or bool(lpd.get("is_player", false)):
-						continue
-					if str(lpd.get("cast_key", "")).strip_edges() != "":
-						live_cands_rf.append(lpid)
-				live_cands_rf.sort()
 				var cand_cursor: int = 0
-				for slot_i in dead_slots:
+				for slot_i_v in dead_slots:
+					var slot_i: int = int(slot_i_v)
 					var old_pid: String = str((wlist_rf[slot_i] as Dictionary).get("pid", ""))
 					var repl_pid: String = ""
 					# 1. Prefer living heir/disciple/tie partner of the deceased auto-watched character.
@@ -5300,9 +6629,11 @@ static func _run(cfg: Dictionary) -> int:
 										repl_pid = o_rf
 										break
 					# 2. Fallback to next deterministic living un-watched special cast member.
-					if repl_pid == "" and cand_cursor < live_cands_rf.size():
-						repl_pid = live_cands_rf[cand_cursor]
+					while repl_pid == "" and cand_cursor < live_cast_cands_rf.size():
+						var cand_pid: String = live_cast_cands_rf[cand_cursor]
 						cand_cursor += 1
+						if not used_rf.has(cand_pid):
+							repl_pid = cand_pid
 					if repl_pid != "":
 						wset_rf.erase(old_pid)
 						wset_rf[repl_pid] = true
@@ -5326,7 +6657,7 @@ static func _run(cfg: Dictionary) -> int:
 			invariant_violations += 1
 
 		var seen_actors_s: Dictionary = {}
-		var people_tbl: Dictionary = session.db.table_view("people")
+		var people_tbl: Dictionary = post_people_tbl
 		for raw_arc in active_arr:
 			if not (raw_arc is Dictionary):
 				invariant_violations += 1
@@ -5404,28 +6735,18 @@ static func _run(cfg: Dictionary) -> int:
 					if born_a_inf >= 1350 or born_b_inf >= 1350:
 						late1370_arcs_any_inferred += 1
 
-		# Track active Great Sect cap invariant every season (`<= 9`, AC-DA-05).
+		# Track active Great Sect cap invariant every season (`<= 9`, AC-DA-05) without `.values()` alloc.
 		var active_greats_s: int = 0
-		for sv_s in session.db.table_view("sects").values():
-			if sv_s is Dictionary and str((sv_s as Dictionary).get("status", "")) == "active" and str((sv_s as Dictionary).get("kind", "")) == "great":
-				active_greats_s += 1
+		var sects_tbl_s: Dictionary = session.db.table_view("sects")
+		for raw_sid_s in sects_tbl_s:
+			var sv_s: Variant = sects_tbl_s[raw_sid_s]
+			if sv_s is Dictionary:
+				var sd_s: Dictionary = sv_s as Dictionary
+				if sd_s.get("status", "") == "active" and sd_s.get("kind", "") == "great":
+					active_greats_s += 1
 		max_active_great_sects = maxi(max_active_great_sects, active_greats_s)
 
-		# Track true seasonal NA/KD/HT min-max across EVERY season (Cycle 11).
-		var s_kd_cnt: int = 0
-		var s_na_cnt: int = 0
-		var s_ht_cnt: int = 0
-		for raw_lp_s in session.db.living_raw():
-			if raw_lp_s is Dictionary:
-				var pd_s: Dictionary = raw_lp_s as Dictionary
-				if bool(pd_s.get("alive", false)) and not bool(pd_s.get("is_beast", false)):
-					var rl_s: int = int(pd_s.get("realm_index", 0))
-					if rl_s == 2:
-						s_kd_cnt += 1
-					elif rl_s == 3:
-						s_na_cnt += 1
-					elif rl_s == 4:
-						s_ht_cnt += 1
+		# Track true seasonal NA/KD/HT min-max across EVERY season (Cycle 11, folded into post_living pass above).
 		na_min = mini(na_min, s_na_cnt)
 		na_max = maxi(na_max, s_na_cnt)
 		kd_seasonal_min = mini(kd_seasonal_min, s_kd_cnt)
@@ -5433,21 +6754,20 @@ static func _run(cfg: Dictionary) -> int:
 		ht_min = mini(ht_min, s_ht_cnt)
 		ht_max = maxi(ht_max, s_ht_cnt)
 
-		# Sample census bounds annually (using SoA age slots without flushing on non-milestone seasons)
-		if s_i % spy == 0:
-			var is_milestone: bool = s_i == 120 or s_i == 240 or s_i == 400 or s_i == 600 or s_i == 700 or s_i == 800 or s_i == seasons
-			var c_yr: Dictionary = _collect_census(gd, session.db, session.year, is_milestone)
-			living_min = mini(living_min, int(c_yr["living_cultivators"]))
-			living_max = maxi(living_max, int(c_yr["living_cultivators"]))
-			na_min = mini(na_min, int(c_yr["nguyen_anh"]))
-			na_max = maxi(na_max, int(c_yr["nguyen_anh"]))
-			var cur_ht: int = int(c_yr["hoa_than"])
-			ht_min = mini(ht_min, cur_ht)
-			ht_max = maxi(ht_max, cur_ht)
-			ht_final = cur_ht
-			ht_samples.append(cur_ht)
-
+		# Sample census bounds annually; reuse counts folded into `post_living` on non-milestone seasons.
+		if is_annual:
 			if is_milestone:
+				var c_yr: Dictionary = _collect_census(gd, session.db, session.year, true, null)
+				living_min = mini(living_min, int(c_yr["living_cultivators"]))
+				living_max = maxi(living_max, int(c_yr["living_cultivators"]))
+				na_min = mini(na_min, int(c_yr["nguyen_anh"]))
+				na_max = maxi(na_max, int(c_yr["nguyen_anh"]))
+				var cur_ht: int = int(c_yr["hoa_than"])
+				ht_min = mini(ht_min, cur_ht)
+				ht_max = maxi(ht_max, cur_ht)
+				ht_final = cur_ht
+				ht_samples.append(cur_ht)
+
 				var y_key: String = "Y%d" % session.year
 				census_samples[y_key] = c_yr
 				var cast_alive: int = 0
@@ -5468,19 +6788,59 @@ static func _run(cfg: Dictionary) -> int:
 					"fixed_total": initial_fixed_ids.size(),
 					"fixed_pct": snappedf(100.0 * float(fixed_alive) / float(maxi(1, initial_fixed_ids.size())), 0.1),
 				}
+			else:
+				living_min = mini(living_min, s_living_np_cnt)
+				living_max = maxi(living_max, s_living_np_cnt)
+				na_min = mini(na_min, s_na_np_cnt)
+				na_max = maxi(na_max, s_na_np_cnt)
+				ht_min = mini(ht_min, s_ht_np_cnt)
+				ht_max = maxi(ht_max, s_ht_np_cnt)
+				ht_final = s_ht_np_cnt
+				ht_samples.append(s_ht_np_cnt)
+
+		# Save-size & load-time checkpoints (always measure final `seasons` save when `--save-check` is on).
+		# Run before `sr_active_splits` / `sr_split_seasons` so overlapping seasons (notably Y200 s=800)
+		# reuse the single serialized `doc` for `compute_dict_state_hash` instead of calling `to_dict()` twice.
+		var want_final_save: bool = (s_i == seasons and bool(cfg.get("save_check", true)))
+		var want_ckpt_now: bool = save_ckpts.has(s_i) or keep_at_map.has(s_i) or want_final_save
+		var has_split_end_now: bool = false
+		if not sr_active_splits.is_empty():
+			for sp_chk in sr_active_splits:
+				if s_i == int((sr_active_splits[sp_chk] as Dictionary)["end_season"]):
+					has_split_end_now = true
+					break
+		var want_split_start_now: bool = sr_split_season_set.has(s_i)
+		var ckpt_doc_box: Array = []
+		if want_ckpt_now:
+			var yr_offset: int = int(s_i / spy)
+			var ck_key: String = "Y%d_s%d" % [yr_offset, s_i]
+			var keep_dir: String = str(cfg["keep_save_dir"]) if keep_at_map.has(s_i) else ""
+			var inc_sec_now: bool = section_breakdown or (s_i == last_ckpt_season) or (s_i == seasons)
+			var t_sc: int = Time.get_ticks_usec()
+			save_samples[ck_key] = _measure_save_checkpoint(
+				gd, tree, session, s_i, seed_v, keep_dir,
+				inc_sec_now, ckpt_doc_box, has_split_end_now or want_split_start_now
+			)
+			save_ckpt_us += Time.get_ticks_usec() - t_sc
+			if s_i == seasons and (not ckpt_doc_box.is_empty() or bool((save_samples[ck_key] as Dictionary).get("write_ok", false))):
+				final_db_flushed = true
 
 		# Sequential on-disk Save -> Reload -> Continue (16 seasons) verification so at most 2
 		# sessions sit in memory simultaneously (saves ~2.0 GB peak RSS vs holding A+B live!).
+		# Lazy section hashing: only run `_hash_save_sections` if `o_h != ha` or `ha != hb`.
+		var cached_o_h: String = ""
 		var finished_splits: Array[int] = []
 		for sp_k in sr_active_splits:
 			var st: Dictionary = sr_active_splits[sp_k] as Dictionary
-			if s_i == int(sp_k) + 1 and not bool(st.get("s1_checked", false)):
-				st["s1_checked"] = true
-				st["orig_s1_hashes"] = _hash_save_sections(session)
 			if s_i == int(st["end_season"]):
-				var o_h: String = session.compute_state_hash()
-				var orig_end_hashes: Dictionary = _hash_save_sections(session)
-				var orig_s1_hashes: Dictionary = st.get("orig_s1_hashes", {}) as Dictionary
+				if cached_o_h == "":
+					if not ckpt_doc_box.is_empty():
+						cached_o_h = GameSession.compute_dict_state_hash(ckpt_doc_box[0] as Dictionary)
+					else:
+						cached_o_h = session.compute_state_hash()
+					if s_i == seasons:
+						final_db_flushed = true
+				var o_h: String = cached_o_h
 				var sr_store_r: SaveStore = st.get("store", null) as SaveStore
 				var sr_slot_r: String = str(st.get("slot", ""))
 				var w_ok_r: bool = bool(st.get("save_ok", false))
@@ -5491,49 +6851,94 @@ static func _run(cfg: Dictionary) -> int:
 				var steps_b_ok_r: bool = true
 				var ha: String = ""
 				var hb: String = ""
-				var rel_s1_hashes: Dictionary = {}
-				var rel_end_hashes: Dictionary = {}
 
 				if w_ok_r and sr_store_r != null and sr_slot_r != "":
 					var llm_a := LlmService.new(gd)
 					llm_a.enabled = false
 					var sa_seq := GameSession.new(gd, llm_a, tree)
-					sa_seq.ratings_background = false
+					sa_seq.ratings_background = ratings_bg
+					sa_seq.observer_full_stride_overlap = false
 					la_ok_r = bool(sa_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false))
 					if la_ok_r:
-						for step_idx in range(1, n_steps + 1):
+						for _step_idx in range(1, n_steps + 1):
 							if not _step_reloaded_session_one_season(sa_seq, run_mode):
 								steps_a_ok_r = false
-							if step_idx == 1:
-								rel_s1_hashes = _hash_save_sections(sa_seq)
 						if steps_a_ok_r:
+							# Do NOT call `_finish_ratings(false)` here: `compute_state_hash()` drains `_rating_batch`
+							# into `rating_current` to match `session.compute_state_hash()` bit-for-bit.
 							ha = sa_seq.compute_state_hash()
-							if ha != o_h:
-								rel_end_hashes = _hash_save_sections(sa_seq)
 					sa_seq.shutdown()
 					sa_seq = null
 
 					var llm_b := LlmService.new(gd)
 					llm_b.enabled = false
 					var sb_seq := GameSession.new(gd, llm_b, tree)
-					sb_seq.ratings_background = false
+					sb_seq.ratings_background = ratings_bg
+					sb_seq.observer_full_stride_overlap = false
 					lb_ok_r = bool(sb_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false))
 					if lb_ok_r:
 						for _step_b in range(1, n_steps + 1):
 							if not _step_reloaded_session_one_season(sb_seq, run_mode):
 								steps_b_ok_r = false
 						if steps_b_ok_r:
+							# Do NOT call `_finish_ratings(false)` here: `compute_state_hash()` drains `_rating_batch`
+							# into `rating_current` to match `session.compute_state_hash()` bit-for-bit.
 							hb = sb_seq.compute_state_hash()
 					sb_seq.shutdown()
 					sb_seq = null
+
+				var per_sec_eq: Dictionary = {}
+				var div_s1: Array = []
+				var div_end: Array = []
+				var all_match: bool = (o_h != "" and o_h == ha and ha == hb)
+				if all_match:
+					for sec_ok in _SAVE_HASH_SECTIONS:
+						per_sec_eq[str(sec_ok)] = true
+					per_sec_eq["world_other"] = true
+				elif o_h != ha or ha != hb:
+					# Zero happy-path overhead: only run s+1 / end diagnostics when hashes diverge.
+					# When sa_seq and sb_seq diverge (ha != hb), compare two fresh reloaded sessions at s+1.
+					var orig_end_hashes: Dictionary = _hash_save_sections(session)
+					var rel_end_hashes: Dictionary = {}
+					var rel_s1_a_hashes: Dictionary = {}
+					if w_ok_r and sr_store_r != null and sr_slot_r != "":
+						var llm_d := LlmService.new(gd)
+						llm_d.enabled = false
+						var sd_seq := GameSession.new(gd, llm_d, tree)
+						sd_seq.ratings_background = ratings_bg
+						sd_seq.observer_full_stride_overlap = false
+						if bool(sd_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false)):
+							var steps_d_ok: bool = true
+							for step_d in range(1, n_steps + 1):
+								if not _step_reloaded_session_one_season(sd_seq, run_mode):
+									steps_d_ok = false
+								elif step_d == 1 and ha != hb:
+									rel_s1_a_hashes = _hash_save_sections(sd_seq)
+							if steps_d_ok:
+								rel_end_hashes = _hash_save_sections(sd_seq)
+						sd_seq.shutdown()
+						sd_seq = null
+						if ha != hb and not rel_s1_a_hashes.is_empty():
+							var llm_e := LlmService.new(gd)
+							llm_e.enabled = false
+							var se_seq := GameSession.new(gd, llm_e, tree)
+							se_seq.ratings_background = ratings_bg
+							se_seq.observer_full_stride_overlap = false
+							if bool(se_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false)):
+								if _step_reloaded_session_one_season(se_seq, run_mode):
+									var rel_s1_b_hashes: Dictionary = _hash_save_sections(se_seq)
+									var s1_diag: Dictionary = _compare_section_hashes(rel_s1_a_hashes, rel_s1_b_hashes)
+									div_s1 = s1_diag.get("divergent_sections", []) as Array
+							se_seq.shutdown()
+							se_seq = null
+					if not rel_end_hashes.is_empty():
+						var end_diag: Dictionary = _compare_section_hashes(orig_end_hashes, rel_end_hashes)
+						per_sec_eq = end_diag.get("per_section_equal", {}) as Dictionary
+						div_end = end_diag.get("divergent_sections", []) as Array
+
+				if w_ok_r and sr_store_r != null and sr_slot_r != "":
 					sr_store_r.delete(sr_slot_r)
 
-				var s1_diag: Dictionary = _compare_section_hashes(orig_s1_hashes, rel_s1_hashes) if not rel_s1_hashes.is_empty() else {}
-				var end_diag: Dictionary = (
-					_compare_section_hashes(orig_end_hashes, rel_end_hashes)
-					if (o_h != ha and not rel_end_hashes.is_empty())
-					else {"per_section_equal": (s1_diag.get("per_section_equal", {}) as Dictionary).duplicate(), "divergent_sections": [], "all_equal": o_h == ha}
-				)
 				sr_split_results.append({
 					"split_season": int(sp_k),
 					"end_season": int(st["end_season"]),
@@ -5542,39 +6947,32 @@ static func _run(cfg: Dictionary) -> int:
 					"reloaded_hash_b": hb,
 					"save_reload_continue_bit_identical": (w_ok_r and la_ok_r and steps_a_ok_r and o_h != "" and o_h == ha),
 					"reloaded_vs_reloaded_bit_identical": (la_ok_r and lb_ok_r and steps_a_ok_r and steps_b_ok_r and ha != "" and ha == hb),
-					"per_section_equal": s1_diag.get("per_section_equal", {}),
-					"divergent_sections_s1": s1_diag.get("divergent_sections", []),
-					"divergent_sections_end": end_diag.get("divergent_sections", []),
+					"per_section_equal": per_sec_eq,
+					"divergent_sections_s1": div_s1,
+					"divergent_sections_end": div_end,
 				})
 				finished_splits.append(int(sp_k))
 		for fk in finished_splits:
 			sr_active_splits.erase(fk)
-		if sr_split_seasons.has(s_i):
+		if want_split_start_now:
 			var sr_store := SaveStore.new("user://phase4_gate2_sr_tmp")
 			var sr_slot: String = "sr_s%d_%s_n%d_pid%d" % [seed_v, preset_name, s_i, OS.get_process_id()]
-			var sr_w_err: int = session.save_to_store(sr_store, sr_slot)
+			var sr_w_err: int
+			if not ckpt_doc_box.is_empty():
+				if sr_store.write_format == SaveStore.FORMAT_AUTO and sr_store.compress_saves:
+					sr_w_err = sr_store.write_binary(sr_slot, ckpt_doc_box[0] as Dictionary)
+				else:
+					sr_w_err = sr_store.write(sr_slot, ckpt_doc_box[0] as Dictionary)
+			else:
+				sr_w_err = session.save_to_store(sr_store, sr_slot)
 			var w_ok: bool = (sr_w_err == OK)
 			sr_active_splits[s_i] = {
 				"store": sr_store,
 				"slot": sr_slot,
 				"save_ok": w_ok,
-				"s1_checked": false,
-				"orig_s1_hashes": {},
 				"end_season": mini(seasons, s_i + 16),
 			}
-
-		# Save-size & load-time checkpoints (always measure final `seasons` save when `--save-check` is on).
-		var want_final_save: bool = (s_i == seasons and bool(cfg.get("save_check", true)))
-		if save_ckpts.has(s_i) or keep_at_map.has(s_i) or want_final_save:
-			var yr_offset: int = int(s_i / spy)
-			var ck_key: String = "Y%d_s%d" % [yr_offset, s_i]
-			var keep_dir: String = str(cfg["keep_save_dir"]) if keep_at_map.has(s_i) else ""
-			var t_sc: int = Time.get_ticks_usec()
-			save_samples[ck_key] = _measure_save_checkpoint(
-				gd, tree, session, s_i, seed_v, keep_dir,
-				section_breakdown or (s_i == last_ckpt_season) or (s_i == seasons)
-			)
-			save_ckpt_us += Time.get_ticks_usec() - t_sc
+		ckpt_doc_box.clear()
 
 		if s_i % 40 == 0 or s_i == seasons:
 			var diag_now: Dictionary = _capture_ratings_diag(session)
@@ -5755,8 +7153,9 @@ static func _run(cfg: Dictionary) -> int:
 	cross_en_corpus.append_array(Array(random_bios_audit.get("en_texts_for_cross_audit", [])))
 	var cross_5gram_audit: Dictionary = _audit_cross_corpus_5gram_repeats(cross_en_corpus)
 
-	# Compute final state hash (flush SoA cleanly first)
-	session.db.to_dict(false)
+	# Compute final state hash (flush SoA cleanly first unless already flushed at final season)
+	if not final_db_flushed:
+		session.db.to_dict(false)
 	var sim_hash: String = WorldTicker.sim_projection_hash(session.db)
 	var arcs_hash: String = str(RngUtils.stable_hash(JSON.stringify(session.db.npc_arcs(), "", true, true)))
 	var diag_end: Dictionary = _capture_ratings_diag(session)
@@ -5782,7 +7181,12 @@ static func _run(cfg: Dictionary) -> int:
 	var arc_non_climax_pct: float = snappedf(
 		100.0 * float(maxi(0, total_closed_arcs - arc_climax_total)) / float(maxi(1, total_closed_arcs)), 0.1
 	)
-	var census_end_d: Dictionary = census_samples.get("Y%d" % session.year, _collect_census(gd, session.db, session.year)) as Dictionary
+	var end_y_key: String = "Y%d" % session.year
+	var census_end_d: Dictionary = (
+		census_samples[end_y_key] as Dictionary
+		if census_samples.has(end_y_key)
+		else _collect_census(gd, session.db, session.year)
+	)
 	var kd_start: int = int((census_samples["Y1200"] as Dictionary).get("ket_dan", 0))
 	var kd_end: int = int(census_end_d.get("ket_dan", 0))
 	var kd_drift_pct: float = snappedf(100.0 * float(kd_end - kd_start) / float(maxi(1, kd_start)), 0.1)
@@ -6691,6 +8095,7 @@ static func _profile_observer_run(
 	var init_res: Dictionary = session.new_game_with_world(seed_v, {}, pre_db, "observer")
 	var init_s: float = float(Time.get_ticks_usec() - t_init0) / 1_000_000.0
 	if not bool(init_res.get("ok", false)):
+		session.shutdown()
 		return {"ok": false, "error": str(init_res)}
 
 	for _w in warmup:
@@ -6819,6 +8224,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 	])
 
 	var base_snap: Dictionary = {}
+	var base_ttdb := PackedByteArray()
 	if mode == "all" or mode == "perf" or mode == "ac_og_25":
 		var t_wg0: int = Time.get_ticks_usec()
 		var rng_wg := RandomNumberGenerator.new()
@@ -6826,16 +8232,30 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		var builder := WorldBuilder.new(gd_on, tree)
 		var base_db: WorldDB = builder.generate(rng_wg, str(seed_v))
 		var wg_s: float = float(Time.get_ticks_usec() - t_wg0) / 1_000_000.0
-		base_snap = base_db.to_dict(false)
+		var raw_snap: Dictionary = base_db.to_dict(false)
+		var enc_base: Dictionary = _SaveBinaryCodec.encode(raw_snap)
+		if bool(enc_base.get("ok", false)):
+			base_ttdb = enc_base["bytes"] as PackedByteArray
+		else:
+			base_snap = raw_snap
+		raw_snap = {}
 		out["worldgen_s"] = snappedf(wg_s, 0.01)
 		out["memory_y1201"] = _sample_memory_mb()
-		print("[Gate5b] Generated base world seed=%d in %.2fs (living=%d) | mem_y1201=%s" % [
-			seed_v, wg_s, base_db.living().size(), str(out["memory_y1201"])
+		print("[Gate5b] Generated base world seed=%d in %.2fs (living=%d, ttdb_bytes=%d) | mem_y1201=%s" % [
+			seed_v, wg_s, base_db.living().size(), base_ttdb.size(), str(out["memory_y1201"])
 		])
+		base_db = null
+
+	var clone_base_db := func() -> WorldDB:
+		if not base_ttdb.is_empty():
+			var dec_v: Variant = _SaveBinaryCodec.decode(base_ttdb)
+			if dec_v is Dictionary:
+				return WorldDB.from_dict(dec_v as Dictionary, false, false)
+		return WorldDB.from_dict(base_snap, true, false)
 
 	if mode == "all" or mode == "perf":
 		# 1. Observer 10x Ratings-ON (warmup=4, 40s, stride=4, budget=6000, multi-worker ratings_background=true)
-		var db_on: WorldDB = WorldDB.from_dict(base_snap, true, false)
+		var db_on: WorldDB = clone_base_db.call()
 		var res_on: Dictionary = _profile_observer_run(gd_on, tree, db_on, seed_v, warmup, seasons, true)
 		if not bool(res_on.get("ok", false)):
 			printerr("[Gate5b] ERROR perf ratings=on: " + str(res_on))
@@ -6854,7 +8274,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		var gd_off: GameData = _load_gd(data_dir, false)
 		if gd_off == null:
 			return 1
-		var db_off: WorldDB = WorldDB.from_dict(base_snap, true, false)
+		var db_off: WorldDB = clone_base_db.call()
 		var res_off: Dictionary = _profile_observer_run(gd_off, tree, db_off, seed_v, warmup, seasons, false)
 		if not bool(res_off.get("ok", false)):
 			printerr("[Gate5b] ERROR perf ratings=off: " + str(res_off))
@@ -6872,7 +8292,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 	if mode == "all" or mode == "ac_og_25":
 		# 3. AC-OG-25 Ranking-Quality Benchmark (40s from Y1200, warmup=0, Seed 11 full world):
 		#    Observer default (stride=4, budget=6000) vs Reference (stride=1, budget=60000) + Rising Contender (<=2 strides)
-		var db_obs: WorldDB = WorldDB.from_dict(base_snap, true, false)
+		var db_obs: WorldDB = clone_base_db.call()
 		var res_obs: Dictionary = _profile_observer_run(gd_on, tree, db_obs, seed_v, 0, seasons, true)
 		if not bool(res_obs.get("ok", false)):
 			printerr("[Gate5b] ERROR ac_og_25 obs: " + str(res_obs))
@@ -6882,7 +8302,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		var gd_ref: GameData = _load_gd(data_dir, true, 1, 60000)
 		if gd_ref == null:
 			return 1
-		var db_ref: WorldDB = WorldDB.from_dict(base_snap, true, false)
+		var db_ref: WorldDB = clone_base_db.call()
 		var res_ref: Dictionary = _profile_observer_run(gd_ref, tree, db_ref, seed_v, 0, seasons, true)
 		if not bool(res_ref.get("ok", false)):
 			printerr("[Gate5b] ERROR ac_og_25 ref: " + str(res_ref))
@@ -6898,13 +8318,14 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 				overlap += 1
 
 		# Rising contender test on 3rd independent clone (stride=4, budget=6000, bg=true)
-		var db_c: WorldDB = WorldDB.from_dict(base_snap, true, false)
+		var db_c: WorldDB = clone_base_db.call()
 		var llm_c := LlmService.new(gd_on)
 		llm_c.enabled = false
 		var s_c := GameSession.new(gd_on, llm_c, tree)
 		s_c.ratings_background = true
 		var init_c: Dictionary = s_c.new_game_with_world(seed_v, {}, db_c, "observer")
 		if not bool(init_c.get("ok", false)):
+			s_c.shutdown()
 			printerr("[Gate5b] ERROR ac_og_25 contender init: " + str(init_c))
 			return 1
 		var top50_pre: Array[String] = _top_n_living_rated_ids(s_c, 50)
@@ -6970,6 +8391,10 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			float(res_obs["seasons_per_s"]), float(res_obs["bench_wall_s"]),
 			overlap, contender_pid, entered_season, entered_strides
 		])
+
+	# Release baseline snapshot buffers before measuring Y1400 save-load RSS.
+	base_snap = {}
+	base_ttdb = PackedByteArray()
 
 	if mode == "all" or mode == "load":
 		# 4. Release-Build Y1400 (200y) Save Load Time (3 trials: cold + 2 warm)

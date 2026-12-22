@@ -377,7 +377,8 @@ func test_ac4_talent_place_season_ctx_and_mutation_invalidations() -> void:
 		Discovery.discover(gd, db, mk, holder_char, slot_id, 1, 0, "test")
 		assert_false((TalentPlace._place_q_world[db_id] as Dictionary).has(target_l3_id), "Discovery.discover L3 activation invalidates place_q")
 
-	# 5. CaveAbode._npc_ruin invalidates place_q + geo_cache on reuse, and _grid_for keys by gd.
+	# 5. CaveAbode._npc_ruin invalidates place_q and bumps places_version on reuse;
+	#    geo_cache stays live with fresh-bake parity for non-producing ruins and invalidates when old_had_prod.
 	var gd2 := TestFixtures.clone_game_data([], gd)
 	var g1: ContinentGrid = CaveAbode._grid_for(gd)
 	var g2: ContinentGrid = CaveAbode._grid_for(gd2)
@@ -387,6 +388,7 @@ func test_ac4_talent_place_season_ctx_and_mutation_invalidations() -> void:
 	var cap: int = int(CaveAbode.cfg(gd).get("ruin_cap", 40))
 	var seed_place: Dictionary = db.find("places", func(p): return p.has("tile") and str(p.get("region_id", "")) != "")[0]
 	var first_ruin_id: String = ""
+	var second_ruin_id: String = ""
 	for ri in cap:
 		var rid: String = db.add("places", {
 			"name": "Ruin %d" % ri, "kind": "abode", "npc_ruin": true, "ruin_season": ri,
@@ -395,15 +397,49 @@ func test_ac4_talent_place_season_ctx_and_mutation_invalidations() -> void:
 		})
 		if ri == 0:
 			first_ruin_id = rid
-	WorldSimBackend.pack_world_geo_cached(gd, db)
+		elif ri == 1:
+			second_ruin_id = rid
+	var cached_before: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, db)
 	if WorldSimBackend.is_native_available():
 		assert_true(WorldSimBackend._geo_cache.has(db_id), "geo_cache warmed before _npc_ruin")
+	var places_ver_before: int = db.places_version()
+	var geo_places_ver_before: int = db.geo_places_version()
 	TalentPlace._place_q_world[db_id][first_ruin_id] = 555.0
 	var dead_hermit := {"id": "p_hermit_ruin", "name": "Ẩn Sĩ", "location_id": str(seed_place.id)}
 	var reused_id: String = CaveAbode._npc_ruin(gd, db, dead_hermit, 4, 999)
 	assert_eq(reused_id, first_ruin_id, "oldest ruin reused at ruin_cap")
 	assert_false((TalentPlace._place_q_world[db_id] as Dictionary).has(reused_id), "_npc_ruin reuse invalidates place_q")
-	assert_false(WorldSimBackend._geo_cache.has(db_id), "_npc_ruin reuse invalidates WorldSimBackend geo_cache")
+	assert_eq(db.places_version(), places_ver_before + 1, "_npc_ruin non-prod reuse bumps places_version")
+	assert_eq(db.geo_places_version(), geo_places_ver_before, "_npc_ruin non-prod reuse keeps geo_places_version unchanged")
+	if WorldSimBackend.is_native_available():
+		assert_true(WorldSimBackend._geo_cache.has(db_id), "_npc_ruin non-prod reuse preserves live geo_cache")
+		var cached_after: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, db)
+		var fresh_after: Dictionary = WorldSimBackend.bake_world_geo(gd, db)
+		assert_true(is_same(cached_before, cached_after), "_npc_ruin non-prod reuse returns cached geo bundle")
+		assert_eq(
+			int((cached_after["geo"] as RefCounted).call(&"get_province_count")),
+			int((fresh_after["geo"] as RefCounted).call(&"get_province_count")),
+			"retained geo_cache province count matches fresh bake after non-prod ruin reuse"
+		)
+		assert_eq(
+			cached_after["terr_names"] as PackedStringArray,
+			fresh_after["terr_names"] as PackedStringArray,
+			"retained geo_cache terr_names matches fresh bake after non-prod ruin reuse"
+		)
+		assert_eq((cached_after["site_places"] as Array).size(), (fresh_after["site_places"] as Array).size(), "retained geo_cache site count matches fresh bake")
+		assert_eq((cached_after["hs_places"] as Array).size(), (fresh_after["hs_places"] as Array).size(), "retained geo_cache herb_site count matches fresh bake")
+		assert_eq((cached_after["loc_places"] as Array).size(), (fresh_after["loc_places"] as Array).size(), "retained geo_cache local count matches fresh bake")
+
+	# Reusing a ruin that carries a producing-place key (old_had_prod == true) must still invalidate geo_cache.
+	if cap >= 2 and second_ruin_id != "" and WorldSimBackend.is_native_available():
+		var ruin2: Dictionary = db.peek_record("places", second_ruin_id)
+		ruin2["local"] = {"ore": "", "s_top": 0.0, "herbs": []}
+		WorldSimBackend.pack_world_geo_cached(gd, db)
+		assert_true(WorldSimBackend._geo_cache.has(db_id), "geo_cache warmed before prod-tagged ruin reuse")
+		var dead_hermit_2 := {"id": "p_hermit_ruin_2", "name": "Ẩn Sĩ II", "location_id": str(seed_place.id)}
+		var reused_id_2: String = CaveAbode._npc_ruin(gd, db, dead_hermit_2, 4, 1000)
+		assert_eq(reused_id_2, second_ruin_id, "second oldest ruin reused when tagged with local")
+		assert_false(WorldSimBackend._geo_cache.has(db_id), "_npc_ruin reuse with old_had_prod invalidates WorldSimBackend geo_cache")
 
 
 func test_ac4_great_projects_density_cache_manifest_di_lazy_pv_and_land_qi_parity() -> void:

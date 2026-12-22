@@ -169,6 +169,22 @@ static func reposition_cash_entry(entries: Array, ent: Dictionary, old_cm: int, 
 	sort_cash_desc(entries)
 
 
+static func _reposition_in_slice(entries: Array, ent: Dictionary, old_cm: int, new_cm: int, nid: String) -> void:
+	var n: int = entries.size()
+	if n == 0:
+		return
+	var idx: int = _lower_bound_cash(entries, old_cm, nid)
+	if idx >= n or str((entries[idx] as Dictionary)["nid"]) != nid:
+		return
+	var ok_left: bool = idx == 0 or _entry_strictly_before(entries[idx - 1] as Dictionary, new_cm, nid)
+	var ok_right: bool = idx + 1 == n or _entry_strictly_after(entries[idx + 1] as Dictionary, new_cm, nid)
+	if ok_left and ok_right:
+		return
+	entries.remove_at(idx)
+	var ins: int = _lower_bound_cash(entries, new_cm, nid)
+	entries.insert(ins, ent)
+
+
 ## Keeps cached Great-Seat visitor index (`bidx["_gs_vis_idx"]`) synchronized in O(log n) when an NPC's purse changes.
 static func update_gs_vis_idx(bidx: Dictionary, npc_id: String, reserve_arr: Array) -> void:
 	if not bidx.has("_gs_vis_idx"):
@@ -186,29 +202,33 @@ static func update_gs_vis_idx(bidx: Dictionary, npc_id: String, reserve_arr: Arr
 	var old_cm: int = int(ent["cash_max"])
 	if new_cm == old_cm:
 		return
-	vidx.erase("_r3_c")
-	vidx.erase("_r3_e")
-	vidx.erase("_r4_c")
-	vidx.erase("_r4_e")
-	vidx.erase("_r4_strict_c")
-	vidx.erase("_r4_strict_e")
-	var vis_cash: Array = vidx["cash_entries"] as Array
 	var is_elder: bool = bool(ent["is_elder"])
+	var ent_r: int = int(ent["realm"])
+	# Reposition all affected slices BEFORE mutating ent["cash_max"] so binary search stays sorted.
+	if ent_r >= 3:
+		if vidx.has("_r3_c"):
+			_reposition_in_slice(vidx["_r3_c"] as Array, ent, old_cm, new_cm, npc_id)
+		if is_elder:
+			if vidx.has("_r3_e"):
+				_reposition_in_slice(vidx["_r3_e"] as Array, ent, old_cm, new_cm, npc_id)
+			if vidx.has("_r4_c"):
+				_reposition_in_slice(vidx["_r4_c"] as Array, ent, old_cm, new_cm, npc_id)
+			if vidx.has("_r4_e"):
+				_reposition_in_slice(vidx["_r4_e"] as Array, ent, old_cm, new_cm, npc_id)
+	if ent_r >= 4:
+		if vidx.has("_r4_strict_c"):
+			_reposition_in_slice(vidx["_r4_strict_c"] as Array, ent, old_cm, new_cm, npc_id)
+		if not is_elder and vidx.has("_r4_c"):
+			_reposition_in_slice(vidx["_r4_c"] as Array, ent, old_cm, new_cm, npc_id)
+		if is_elder and vidx.has("_r4_strict_e"):
+			_reposition_in_slice(vidx["_r4_strict_e"] as Array, ent, old_cm, new_cm, npc_id)
+	var vis_cash: Array = vidx["cash_entries"] as Array
 	if not is_elder:
 		reposition_cash_entry(vis_cash, ent, old_cm, new_cm)
 		return
 	var vis_elders: Array = vidx["elders"] as Array
-	var rm_c: bool = remove_cash_entry_sorted(vis_cash, old_cm, npc_id)
-	var rm_e: bool = remove_cash_entry_sorted(vis_elders, old_cm, npc_id)
-	ent["cash_max"] = new_cm
-	if rm_c:
-		insert_cash_entry_sorted(vis_cash, ent)
-	else:
-		sort_cash_desc(vis_cash)
-	if rm_e:
-		insert_cash_entry_sorted(vis_elders, ent)
-	else:
-		sort_cash_desc(vis_elders)
+	_reposition_in_slice(vis_elders, ent, old_cm, new_cm, npc_id)
+	reposition_cash_entry(vis_cash, ent, old_cm, new_cm)
 
 
 ## Builds (once per auction) and caches `bidx["_gs_vis_idx"]` sorted by `(cash_max DESC, nid ASC)`.
@@ -1229,92 +1249,203 @@ static func build_master_entry(gd: GameData, db: WorldDB, sect: Dictionary) -> A
 # --- Shared Per-Season Great-Seat Visitor Pool (S7b_auctions) ---------------------
 
 
+## Gathers living non-player, non-beast NPCs per wanted region using native C++17
+## [code]WorldSimCore.gather_auction_region_pools[/code] over People Sim SoA (`~0.12 ms`).
+## Returns `{}` when native or People Sim SoA is unavailable or a region id is missing.
+static func gather_season_regions_native(db: WorldDB, reg_list: Array[String]) -> Dictionary:
+	if db == null or reg_list.is_empty() or not WorldSimBackend.is_native_available() or not db.is_people_soa_ready():
+		return {}
+	db.flush_s2_dirty_queue()
+	var slot_recs: Array = db.slot_records_view()
+	var s2_flags: PackedByteArray = db.s2_flags_view()
+	var s2_reg_idx: PackedInt32Array = db.s2_reg_idx_view()
+	var r2i_s2: Dictionary = db.s2_reg_to_idx_view()
+	var n_slots: int = slot_recs.size()
+	var n_r_s2: int = r2i_s2.size()
+	if n_slots == 0 or s2_flags.size() != n_slots or s2_reg_idx.size() != n_slots or n_r_s2 == 0:
+		return {}
+	var regs_tbl: Dictionary = db.table_view("regions")
+	var w_mask := PackedByteArray(); w_mask.resize(n_r_s2)
+	var r_ids := PackedStringArray(); r_ids.resize(n_r_s2)
+	var any_w: bool = false
+	for rk in reg_list:
+		var ridx_v: Variant = r2i_s2.get(rk, null)
+		if ridx_v == null:
+			if not regs_tbl.has(rk): continue
+			return {}
+		var ridx: int = int(ridx_v)
+		if ridx < 0 or ridx >= n_r_s2: return {}
+		w_mask[ridx] = 1; r_ids[ridx] = rk; any_w = true
+	if not any_w: return {}
+	return WorldSimBackend.gather_auction_region_pools(slot_recs, s2_flags, s2_reg_idx, w_mask, r_ids)
+
+
+## Populates [param reg_top_ids], [param reg_top_map], [param reg_top_cut], [param reg_rich], and
+## [param reg_elders] from C++ [method gather_season_regions_native] buckets without scanning the
+## full world in GDScript. Matches the `use_soa` / `living_raw()` filtering and tie-break semantics.
+static func populate_season_regions_from_native(
+	nat_by_reg: Dictionary, reg_list: Array[String], reg_flags: PackedByteArray,
+	reg_min_thresh: PackedInt32Array, reg_min_purse: PackedFloat64Array,
+	reg_top_ids: Array, reg_top_map: Array, reg_top_cut: Array[String],
+	reg_rich: Array, reg_elders: Array, res_f: PackedFloat64Array, r_max: int, ann_k: int
+) -> void:
+	for ridx in reg_list.size():
+		var fl: int = reg_flags[ridx]
+		if fl == 0: continue
+		var bucket_v: Variant = nat_by_reg.get(reg_list[ridx], null)
+		if not (bucket_v is Array) or (bucket_v as Array).is_empty(): continue
+		var check_ann: bool = (fl & 1) != 0
+		var check_open: bool = (fl & 2) != 0
+		var check_eld: bool = (fl & 4) != 0
+		var tids: Array = reg_top_ids[ridx] as Array if check_ann else []
+		var tmap: Dictionary = reg_top_map[ridx] as Dictionary if check_ann else {}
+		var cut_s: String = reg_top_cut[ridx] if check_ann else ""
+		var min_p: float = reg_min_purse[ridx] if check_open else 0.0
+		var min_t: int = reg_min_thresh[ridx] if check_open else 0
+		var rich_arr: Array = reg_rich[ridx] as Array if check_open else []
+		var eld_arr: Array = reg_elders[ridx] as Array if check_eld else []
+		for raw_p in bucket_v as Array:
+			var p: Dictionary = raw_p as Dictionary
+			var pid_s: String = ""
+			var alive_ok: bool = false
+			if check_ann:
+				var pid_v: Variant = p.get("id")
+				pid_s = pid_v as String if pid_v is String else ("" if pid_v == null else str(pid_v))
+				if pid_s != "" and pid_s < cut_s:
+					if not bool(p.get("alive", false)): continue
+					alive_ok = true
+					tids.append(pid_s); tmap[pid_s] = p
+					var tsz: int = tids.size()
+					if tsz == ann_k and cut_s == "\uffff":
+						tids.sort(); cut_s = tids[ann_k - 1]
+					elif tsz >= 128:
+						tids.sort(); tids.resize(ann_k); cut_s = tids[ann_k - 1]
+			if check_open:
+				var lt_v: Variant = p.get("linh_thach")
+				var purse: float = float(lt_v) if lt_v != null else 0.0
+				var rich_cand: bool = purse >= min_p
+				var rk_v: Variant = p.get("sect_rank") if check_eld else null
+				var elder_cand: bool = check_eld and (rk_v == "truong_lao" or rk_v == "tong_chu")
+				if rich_cand or elder_cand:
+					if not alive_ok and not bool(p.get("alive", false)): continue
+					if not check_ann:
+						var pv2: Variant = p.get("id")
+						pid_s = pv2 as String if pv2 is String else ("" if pv2 == null else str(pv2))
+					if pid_s == "": continue
+					if rich_cand:
+						var ri_v: Variant = p.get("realm_index")
+						if int(floor(purse - res_f[clampi(0 if ri_v == null else int(ri_v), 0, r_max)])) >= min_t:
+							rich_arr.append(p)
+					if elder_cand: eld_arr.append(p)
+		if check_ann: reg_top_cut[ridx] = cut_s
+
+
+static func _append_gs_core_row(p: Dictionary, pid: String, r: int, core_by_id: Dictionary) -> void:
+	var rk: Variant = p.get("sect_rank", "")
+	var loc_v: Variant = p.get("location_id")
+	core_by_id[pid] = [p, pid, r, rk == "truong_lao" or rk == "tong_chu", loc_v as String if loc_v is String else ("" if loc_v == null else str(loc_v))]
+
+
+static func _build_gs_core_pool(db: WorldDB, pool_ctx: Variant, use_core_pool: bool) -> Array:
+	var core_by_id: Dictionary = {}
+	var built_fast: bool = false
+	if db.is_people_soa_ready():
+		db.flush_s2_dirty_queue()
+		var slot_recs: Array = db.slot_records_view()
+		var s2_flags: PackedByteArray = db.s2_flags_view()
+		var s2_realm: PackedInt32Array = db.s2_realm_view()
+		var n_slots: int = slot_recs.size()
+		if n_slots > 0 and s2_flags.size() == n_slots and s2_realm.size() == n_slots:
+			var slot_ids: PackedStringArray = db.slot_ids_view() if db.are_person_slots_ready() else PackedStringArray()
+			var use_slot_ids: bool = slot_ids.size() == n_slots
+			built_fast = true
+			for sl in n_slots:
+				if (s2_flags[sl] & 7) != 1: continue
+				var r: int = s2_realm[sl]
+				if use_core_pool and r < 2: continue
+				var p_v: Variant = slot_recs[sl]
+				if not (p_v is Dictionary): continue
+				var p: Dictionary = p_v as Dictionary
+				if p.is_empty() or not bool(p.get("alive", false)): continue
+				var pid: String = slot_ids[sl] if use_slot_ids else ""
+				if pid == "":
+					var pid_v: Variant = p.get("id")
+					pid = pid_v as String if pid_v is String else ("" if pid_v == null else str(pid_v))
+				if pid != "": _append_gs_core_row(p, pid, r, core_by_id)
+	if not built_fast and pool_ctx is Dictionary and (pool_ctx as Dictionary).get("_shared_econ_idx", null) is Dictionary:
+		var sxd: Dictionary = (pool_ctx as Dictionary)["_shared_econ_idx"] as Dictionary
+		if sxd.has("soa_recs") and sxd.has("soa_rl"):
+			var soa_recs: Array = sxd["soa_recs"] as Array
+			var soa_rl: PackedInt32Array = sxd["soa_rl"] as PackedInt32Array
+			if soa_recs.size() == soa_rl.size():
+				built_fast = true
+				for k in soa_recs.size():
+					if use_core_pool and soa_rl[k] < 2: continue
+					var p_v: Variant = soa_recs[k]
+					if not (p_v is Dictionary): continue
+					var p: Dictionary = p_v as Dictionary
+					if p.is_empty() or not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)): continue
+					var r: int = int(p.get("realm_index", 0))
+					if use_core_pool and r < 2: continue
+					var pid: String = str(p.get("id", ""))
+					if pid != "": _append_gs_core_row(p, pid, r, core_by_id)
+	if not built_fast:
+		for p in db.living_raw():
+			if p.is_empty() or not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)): continue
+			var r: int = int(p.get("realm_index", 0))
+			if use_core_pool and r < 2: continue
+			var pid: String = str(p.get("id", ""))
+			if pid != "": _append_gs_core_row(p, pid, r, core_by_id)
+	var core_ids := PackedStringArray(core_by_id.keys())
+	if core_ids.size() > 1: core_ids.sort()
+	var core_pool: Array = []; core_pool.resize(core_ids.size())
+	for i in core_ids.size(): core_pool[i] = core_by_id[core_ids[i]]
+	return core_pool
+
+
 ## Builds or retrieves a season-shared Great-Seat visitor pool via [param pool_ctx].
-## Scans `db.living_raw()` at most ONCE per season for `realm_index >= 2` NPCs (cached in
+## Scans People Sim SoA (`s2_flags` + `s2_realm`, falling back to `shared_econ_idx` `soa_recs`/`soa_rl`
+## then `db.living_raw()`) at most ONCE per season for `realm_index >= 2` NPCs (cached in
 ## `pool_ctx["_gs_core_pool"]`), then caches per-`(market_sect_id, region_id, min_realm)`
 ## filtered arrays sorted by ascending NPC id in `pool_ctx["_gs_visitors_by_key"]`.
 static func gs_visitors_shared(
-	db: WorldDB,
-	auc: Dictionary,
-	pool_ctx: Variant,
-	place_reg: Dictionary,
-	exclude_id: String = "",
-	min_realm: int = 3
+	db: WorldDB, auc: Dictionary, pool_ctx: Variant, place_reg: Dictionary, exclude_id: String = "", min_realm: int = 3
 ) -> Array:
-	if db == null:
-		return []
+	if db == null: return []
 	var seat_rid: String = str(auc.get("region_id", ""))
 	var msid: String = str(auc.get("market_sect_id", ""))
 	var cache_key: String = "%s|%s|%d" % [msid, seat_rid, min_realm]
 	var can_cache: bool = exclude_id == "" and pool_ctx is Dictionary
 	if can_cache:
-		var pcd: Dictionary = pool_ctx as Dictionary
-		var by_key_v: Variant = pcd.get("_gs_visitors_by_key", null)
+		var by_key_v: Variant = (pool_ctx as Dictionary).get("_gs_visitors_by_key", null)
 		if by_key_v is Dictionary and (by_key_v as Dictionary).has(cache_key):
 			return (by_key_v as Dictionary)[cache_key] as Array
 	var mkt_regions: Dictionary = {}
 	if msid != "":
-		var m_rec: Dictionary = db.peek_record(WorldEconomy.TABLE, WorldEconomy.market_id(msid))
-		var mr_v: Variant = m_rec.get("regions", null)
+		var mr_v: Variant = db.peek_record(WorldEconomy.TABLE, WorldEconomy.market_id(msid)).get("regions", null)
 		if mr_v is Dictionary:
-			for rid_k in mr_v as Dictionary:
-				mkt_regions[str(rid_k)] = true
+			for rid_k in mr_v as Dictionary: mkt_regions[str(rid_k)] = true
 	var use_core_pool: bool = min_realm >= 2
 	var core_pool: Array
 	if use_core_pool and pool_ctx is Dictionary and (pool_ctx as Dictionary).has("_gs_core_pool"):
 		core_pool = (pool_ctx as Dictionary)["_gs_core_pool"] as Array
 	else:
-		core_pool = []
-		var core_ids := PackedStringArray()
-		var core_by_id: Dictionary = {}
-		for p in db.living_raw():
-			if (
-				p.is_empty()
-				or not bool(p.get("alive", false))
-				or bool(p.get("is_player", false))
-				or bool(p.get("is_beast", false))
-			):
-				continue
-			var r: int = int(p.get("realm_index", 0))
-			if use_core_pool and r < 2:
-				continue
-			var pid: String = str(p.get("id", ""))
-			if pid == "":
-				continue
-			var rk: Variant = p.get("sect_rank", "")
-			var is_elder: bool = rk == "truong_lao" or rk == "tong_chu"
-			core_ids.append(pid)
-			core_by_id[pid] = [p, pid, r, is_elder, str(p.get("location_id", ""))]
-		if core_ids.size() > 1:
-			core_ids.sort()
-		core_pool.resize(core_ids.size())
-		for i in core_ids.size():
-			core_pool[i] = core_by_id[core_ids[i]]
-		if use_core_pool and pool_ctx is Dictionary:
-			(pool_ctx as Dictionary)["_gs_core_pool"] = core_pool
+		core_pool = _build_gs_core_pool(db, pool_ctx, use_core_pool)
+		if use_core_pool and pool_ctx is Dictionary: (pool_ctx as Dictionary)["_gs_core_pool"] = core_pool
 	var out: Array = []
 	var has_mkt_regs: bool = not mkt_regions.is_empty()
+	var has_ex: bool = exclude_id != ""
 	for row_v in core_pool:
 		var row: Array = row_v as Array
-		var pid: String = row[1] as String
-		if exclude_id != "" and pid == exclude_id:
-			continue
+		if has_ex and (row[1] as String) == exclude_id: continue
 		var r: int = int(row[2])
 		if r >= 4 or (r >= min_realm and bool(row[3])):
 			out.append(row[0])
-			continue
-		if r >= 2 and has_mkt_regs:
+		elif r >= 2 and has_mkt_regs:
 			var pr: String = str(place_reg.get(row[4] as String, ""))
-			if pr != "" and pr != seat_rid and mkt_regions.has(pr):
-				out.append(row[0])
+			if pr != "" and pr != seat_rid and mkt_regions.has(pr): out.append(row[0])
 	if can_cache:
 		var pcd2: Dictionary = pool_ctx as Dictionary
-		var by_key: Dictionary = (
-			pcd2["_gs_visitors_by_key"] as Dictionary
-			if pcd2.has("_gs_visitors_by_key")
-			else {}
-		)
-		if not pcd2.has("_gs_visitors_by_key"):
-			pcd2["_gs_visitors_by_key"] = by_key
-		by_key[cache_key] = out
+		if not pcd2.has("_gs_visitors_by_key"): pcd2["_gs_visitors_by_key"] = {}
+		(pcd2["_gs_visitors_by_key"] as Dictionary)[cache_key] = out
 	return out

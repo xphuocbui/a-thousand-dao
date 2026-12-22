@@ -1,29 +1,66 @@
 class_name SaveBinaryCodec
 extends RefCounted
-## Binary `TTDB` v1 envelope codec (`var_to_bytes` + Zstd) for fast, deterministic saves.
+## Binary `TTDB` envelope codec for fast, deterministic saves.
 ##
-## Wire format (little-endian):
+## Wire format v1 (default, little-endian):
 ## - Bytes 0..3: ASCII magic `TTDB` (`0x54 0x54 0x44 0x42`)
 ## - Byte 4: `uint8` format version (`1`)
 ## - Bytes 5..8: `uint32` little-endian uncompressed `var_to_bytes` payload length
 ## - Bytes 9..end: Zstd-compressed `var_to_bytes(payload)` payload
 ##
+## Wire format v2 (reserved native key-interned path for `WorldSimCore` `OPT-17B`, little-endian):
+## - Bytes 0..3: ASCII magic `TTDB` (`0x54 0x54 0x44 0x42`)
+## - Byte 4: `uint8` format version (`2`)
+## - Bytes 5..8: `uint32` little-endian uncompressed v2 payload length
+## - Bytes 9..12: `uint32` little-endian flags (bits 0..2 compression mode, bit 3 checksum; mask `0x0F`)
+## - Bytes 13..end: compressed key-interned payload whose uncompressed body starts with `TKV2`
+##
+## Why v1 remains the pure-GDScript default:
+## - Pure-GDScript per-value serialization over ~15k people / ~30k items / ~27k-91k events is slower
+##   than Godot's C++ `var_to_bytes()` / `bytes_to_var()`, and existing tests pin `FORMAT_VERSION == 1`.
+## - [method encode_v2] and `decode()` v2 routing dispatch directly to native `WorldSimCore` when
+##   `encode_ttdb_v2` / `decode_ttdb_v2` are bound (with safe v1 fallback on [method encode_v2]).
+##
 ## Security invariants:
-## - Strictly uses Godot's object-disabled `var_to_bytes()` / `bytes_to_var()` (`allow_objects = false`).
-## - Rejects non-Dictionary roots and any embedded `TYPE_OBJECT` (including `EncodedObjectAsID`).
-## - Strictly validates `uncompressed_len <= max_uncompressed_bytes` BEFORE calling `decompress()`.
+## - v1 strictly uses Godot's object-disabled `var_to_bytes()` / `bytes_to_var()` (`allow_objects = false`)
+##   and unconditionally scans decoded graphs with [method _contains_object] (D-OPT-17).
+## - Rejects non-Dictionary roots, any embedded `TYPE_OBJECT` (including `EncodedObjectAsID`),
+##   cycles, and nesting depth >= [constant MAX_CONTAINER_DEPTH] (`1024`).
+## - Strictly validates `uncompressed_len <= max_uncompressed_bytes` BEFORE calling `decompress()`
+##   or native v2 decoding.
 
 ## 4-byte ASCII magic header `TTDB`.
 const MAGIC_0: int = 0x54
 const MAGIC_1: int = 0x54
 const MAGIC_2: int = 0x44
 const MAGIC_3: int = 0x42
-## Current binary envelope format version.
+## Default binary envelope format version (kept at `1` for existing tests and pure-GDScript speed).
 const FORMAT_VERSION: int = 1
-## Fixed header length in bytes (`4 magic + 1 version + 4 uncompressed_len`).
+## Explicit alias for `TTDB` v1 (`var_to_bytes` + Zstd).
+const FORMAT_VERSION_V1: int = 1
+## Explicit version constant for native key-interned `TTDB` v2 (`OPT-17B`).
+const FORMAT_VERSION_V2: int = 2
+## Fixed v1 header length in bytes (`4 magic + 1 version + 4 uncompressed_len`).
 const HEADER_SIZE: int = 9
+## Fixed v2 header length in bytes (`4 magic + 1 version + 4 uncompressed_len + 4 flags`).
+const V2_HEADER_SIZE: int = 13
+## 4-byte ASCII body magic `TKV2` expected at offset 0 of decompressed `TTDB` v2 payloads.
+const V2_BODY_MAGIC_0: int = 0x54
+const V2_BODY_MAGIC_1: int = 0x4B
+const V2_BODY_MAGIC_2: int = 0x56
+const V2_BODY_MAGIC_3: int = 0x32
+## Defined flag bitmask for `TTDB` v2 header bytes 9..12 (rejects spoofed v1 Zstd headers in O(1)).
+const V2_KNOWN_FLAGS_MASK: int = 0x0F
+## Maximum allowed container nesting depth matching native `WorldSimCore::contains_object_variant`.
+const MAX_CONTAINER_DEPTH: int = 1024
 ## Default maximum uncompressed payload size (`256 MiB`) matching [constant SaveStore.MAX_DECOMPRESSED_READ_BYTES].
 const DEFAULT_MAX_UNCOMPRESSED_BYTES: int = 268435456
+
+
+## True if native `WorldSimCore` exposes `encode_ttdb_v2` and `decode_ttdb_v2` (`OPT-17B`).
+static func has_native_v2() -> bool:
+	var core: RefCounted = WorldSimBackend.get_core()
+	return core != null and core.has_method(&"encode_ttdb_v2") and core.has_method(&"decode_ttdb_v2")
 
 
 ## True if [param bytes] begins with the 4-byte `TTDB` magic header.
@@ -94,17 +131,64 @@ static func encode(data: Variant) -> Dictionary:
 	}
 
 
-## Decodes a `TTDB` v1 Zstd binary envelope back into a Dictionary, or returns `null` on any error.
-## Strictly enforces [param max_uncompressed_bytes] BEFORE Zstd decompression (zip-bomb defense),
-## uses `bytes_to_var()` with `allow_objects = false`, and rejects non-Dictionary roots or any
-## embedded `TYPE_OBJECT` (including `EncodedObjectAsID`).
+## Encodes a Dictionary [param data] into a `TTDB` v2 key-interned envelope via native
+## `WorldSimCore.encode_ttdb_v2` when available, or falls back to [method encode] (`TTDB` v1)
+## when native v2 is absent or GDScript fallback is forced.
+## Never falls back to v1 when native v2 explicitly rejects a payload (e.g. `TYPE_OBJECT`/cycle).
+static func encode_v2(data: Variant) -> Dictionary:
+	if typeof(data) != TYPE_DICTIONARY:
+		return {
+			"ok": false,
+			"bytes": PackedByteArray(),
+			"uncompressed_bytes": 0,
+			"stored_bytes": 0,
+			"error": "SaveBinaryCodec.encode_v2 requires a Dictionary root.",
+		}
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core == null or not core.has_method(&"encode_ttdb_v2"):
+		return encode(data)
+	var native_res: Variant = core.call(&"encode_ttdb_v2", data)
+	if not (native_res is Dictionary):
+		return {
+			"ok": false,
+			"bytes": PackedByteArray(),
+			"uncompressed_bytes": 0,
+			"stored_bytes": 0,
+			"error": "SaveBinaryCodec.encode_v2 native encoder returned non-Dictionary result.",
+		}
+	var res_d: Dictionary = native_res as Dictionary
+	if (
+		res_d.has("ok")
+		and res_d.has("bytes")
+		and res_d.has("uncompressed_bytes")
+		and res_d.has("stored_bytes")
+		and res_d.has("error")
+	):
+		return res_d
+	return {
+		"ok": false,
+		"bytes": PackedByteArray(),
+		"uncompressed_bytes": 0,
+		"stored_bytes": 0,
+		"error": "SaveBinaryCodec.encode_v2 native encoder returned malformed result.",
+	}
+
+
+## Decodes a `TTDB` v1 Zstd envelope (or `TTDB` v2 key-interned envelope when native
+## `WorldSimCore.decode_ttdb_v2` is bound) back into a Dictionary, or returns `null` on any error.
+## Strictly enforces [param max_uncompressed_bytes] BEFORE decompression (zip-bomb defense).
+## v1 uses `bytes_to_var()` with `allow_objects = false` and unconditional [method _contains_object];
+## v2 rejects `TYPE_OBJECT`, cycles, and depth >= [constant MAX_CONTAINER_DEPTH] by construction.
 static func decode(bytes: PackedByteArray, max_uncompressed_bytes: int = DEFAULT_MAX_UNCOMPRESSED_BYTES) -> Variant:
 	if bytes.size() <= HEADER_SIZE or not is_ttdb_bytes(bytes):
 		return null
-	if bytes[4] != FORMAT_VERSION:
+	var cap: int = max_uncompressed_bytes if max_uncompressed_bytes >= 0 else DEFAULT_MAX_UNCOMPRESSED_BYTES
+	var ver: int = bytes[4]
+	if ver == FORMAT_VERSION_V2:
+		return _decode_v2(bytes, cap)
+	if ver != FORMAT_VERSION_V1:
 		return null
 	var uncompressed_len: int = bytes.decode_u32(5)
-	var cap: int = max_uncompressed_bytes if max_uncompressed_bytes >= 0 else DEFAULT_MAX_UNCOMPRESSED_BYTES
 	if uncompressed_len < 4 or uncompressed_len > cap or (uncompressed_len & 3) != 0:
 		return null
 	var compressed: PackedByteArray = bytes.slice(HEADER_SIZE)
@@ -123,18 +207,40 @@ static func decode(bytes: PackedByteArray, max_uncompressed_bytes: int = DEFAULT
 	return decoded
 
 
+static func _decode_v2(bytes: PackedByteArray, max_uncompressed_bytes: int) -> Variant:
+	if bytes.size() <= V2_HEADER_SIZE:
+		return null
+	var uncompressed_len: int = bytes.decode_u32(5)
+	if uncompressed_len < 4 or uncompressed_len > max_uncompressed_bytes:
+		return null
+	var flags: int = bytes.decode_u32(9)
+	if (flags & ~V2_KNOWN_FLAGS_MASK) != 0:
+		return null
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core == null or not core.has_method(&"decode_ttdb_v2"):
+		return null
+	var decoded: Variant = core.call(&"decode_ttdb_v2", bytes, max_uncompressed_bytes)
+	if typeof(decoded) != TYPE_DICTIONARY:
+		return null
+	return decoded
+
+
 ## Iterative check for any `TYPE_OBJECT` nested anywhere inside Dictionaries (keys or values) or Arrays,
 ## plus cyclic/excessive-depth rejection. Delegates to native `WorldSimCore.contains_object_variant` when available.
 static func _contains_object(root: Variant) -> bool:
+	var root_t: int = typeof(root)
+	if root_t == TYPE_OBJECT:
+		return true
+	if root_t != TYPE_DICTIONARY and root_t != TYPE_ARRAY:
+		return false
 	var native_res: Variant = WorldSimBackend.contains_object_variant(root)
 	if native_res is bool:
 		return native_res as bool
 	var stack: Array = [root]
-	var depths: PackedInt32Array = PackedInt32Array([0])
+	var depths: Array[int] = [0]
 	while not stack.is_empty():
 		var cur: Variant = stack.pop_back()
-		var depth: int = depths[depths.size() - 1]
-		depths.resize(depths.size() - 1)
+		var depth: int = int(depths.pop_back())
 		var t: int = typeof(cur)
 		if t == TYPE_OBJECT:
 			return true
@@ -142,7 +248,7 @@ static func _contains_object(root: Variant) -> bool:
 			var d: Dictionary = cur as Dictionary
 			if d.is_empty():
 				continue
-			if depth >= 1024:
+			if depth >= MAX_CONTAINER_DEPTH:
 				return true
 			for k in d:
 				var kt: int = typeof(k)
@@ -162,7 +268,7 @@ static func _contains_object(root: Variant) -> bool:
 			var a: Array = cur as Array
 			if a.is_empty():
 				continue
-			if depth >= 1024:
+			if depth >= MAX_CONTAINER_DEPTH:
 				return true
 			for item in a:
 				var it: int = typeof(item)

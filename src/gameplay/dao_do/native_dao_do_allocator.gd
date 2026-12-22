@@ -231,6 +231,7 @@ static var _core: RefCounted = null
 static var _graph_cache: Dictionary = {}
 static var _config_cache: Dictionary = {}
 static var _node_class_cache: Dictionary = {}
+static var force_gdscript: bool = false
 
 
 ## Returns true when the native [code]DaoDoAllocator[/code] GDExtension class is registered in [ClassDB].
@@ -328,6 +329,11 @@ static func pack_config_cached(gd: GameData) -> RefCounted:
 	var ca: Dictionary = gd.file("character_attributes")
 	var dc: Dictionary = gd.file("dao_do_capabilities")
 	var fx: Dictionary = gd.file("combat_effects")
+	var reg: DataRegistry = gd.registry
+	var cl: Variant = gd.file("combat_library") if (reg != null and reg.has_file("combat_library")) else null
+	var ceng: Variant = gd.file("combat_engine") if (reg != null and reg.has_file("combat_engine")) else null
+	var inamed: Variant = gd.file("items_named") if (reg != null and reg.has_file("items_named")) else null
+	var isets: Variant = gd.file("items_sets") if (reg != null and reg.has_file("items_sets")) else null
 	_mutex.lock()
 	var existing: Variant = _config_cache.get(gid, null)
 	if existing is Dictionary:
@@ -341,12 +347,16 @@ static func pack_config_cached(gd: GameData) -> RefCounted:
 			and is_same(ed.get("ca", null), ca)
 			and is_same(ed.get("dc", null), dc)
 			and is_same(ed.get("fx", null), fx)
+			and is_same(ed.get("cl", null), cl)
+			and is_same(ed.get("ceng", null), ceng)
+			and is_same(ed.get("inamed", null), inamed)
+			and is_same(ed.get("isets", null), isets)
 		):
 			var hit: RefCounted = ed.get("handle") as RefCounted
 			_mutex.unlock()
 			return hit
 	_mutex.unlock()
-	var desc: Dictionary = _build_config_desc(wg, dt, ce, ca, dc, fx)
+	var desc: Dictionary = _build_config_desc(wg, dt, ce, ca, dc, fx, cl, ceng, inamed, isets)
 	var handle_v: Variant = core.call(&"pack_config", desc)
 	if not (handle_v is RefCounted):
 		return null
@@ -358,7 +368,19 @@ static func pack_config_cached(gd: GameData) -> RefCounted:
 	_mutex.lock()
 	if _config_cache.size() >= _MAX_CACHE_ENTRIES:
 		_prune_dead_ids(_config_cache)
-	_config_cache[gid] = {"handle": handle, "wg": wg, "dt": dt, "ce": ce, "ca": ca, "dc": dc, "fx": fx}
+	_config_cache[gid] = {
+		"handle": handle,
+		"wg": wg,
+		"dt": dt,
+		"ce": ce,
+		"ca": ca,
+		"dc": dc,
+		"fx": fx,
+		"cl": cl,
+		"ceng": ceng,
+		"inamed": inamed,
+		"isets": isets,
+	}
 	_mutex.unlock()
 	return handle
 
@@ -563,6 +585,187 @@ static func allocate_record_packed(
 	stats["scans"] = 0
 	stats["budget_exceeded"] = bool(res["budget_exceeded"])
 	return true
+
+
+## Executes native C++17 [code]DaoDoAllocator.allocate_stage_ups_batch[/code] over [param recs] in one GDExtension
+## crossing using cached packed graph/config handles. Returns [code]{}[/code] when disabled, unavailable, or invalid.
+static func allocate_stage_ups_batch(
+	gd: GameData,
+	tree: DaoDoTree,
+	recs: Array,
+	tree_points: PackedInt32Array,
+	focuses: Array,
+	profiles: Array,
+	grow_seed: String,
+	budget_ms_override: float = 0.0,
+	items_tbl: Dictionary = {},
+	allow_synergy_ks: bool = true
+) -> Dictionary:
+	if force_gdscript or gd == null or tree == null or recs.is_empty() or tree_points.size() != recs.size():
+		return {}
+	if not is_available():
+		return {}
+	var core: RefCounted = get_allocator()
+	if core == null or not core.has_method(&"allocate_stage_ups_batch"):
+		return {}
+	var ngraph: RefCounted = pack_graph_cached(tree)
+	if ngraph == null:
+		return {}
+	var ncfg: RefCounted = pack_config_cached(gd)
+	if ncfg == null:
+		return {}
+	return allocate_stage_ups_batch_packed(
+		core, ngraph, ncfg, recs, tree_points, focuses, profiles, grow_seed, budget_ms_override, items_tbl, allow_synergy_ks
+	)
+
+
+## Pre-packed entry point for [method allocate_stage_ups_batch] reusing cached [param core], [param ngraph], and [param ncfg].
+static func allocate_stage_ups_batch_packed(
+	core: RefCounted,
+	ngraph: RefCounted,
+	ncfg: RefCounted,
+	recs: Array,
+	tree_points: PackedInt32Array,
+	focuses: Array,
+	profiles: Array,
+	grow_seed: String,
+	budget_ms_override: float = 0.0,
+	items_tbl: Dictionary = {},
+	allow_synergy_ks: bool = true
+) -> Dictionary:
+	var n: int = recs.size()
+	if (
+		force_gdscript
+		or core == null
+		or ngraph == null
+		or ncfg == null
+		or n == 0
+		or tree_points.size() != n
+		or not core.has_method(&"allocate_stage_ups_batch")
+	):
+		return {}
+	var res_v: Variant = core.call(
+		&"allocate_stage_ups_batch",
+		ngraph,
+		ncfg,
+		recs,
+		tree_points,
+		focuses,
+		profiles,
+		grow_seed,
+		budget_ms_override,
+		items_tbl,
+		allow_synergy_ks
+	)
+	if not (res_v is Dictionary):
+		return {}
+	var res: Dictionary = res_v as Dictionary
+	if res.is_empty():
+		return {}
+	var ok_v: Variant = res.get("ok", null)
+	var oo_v: Variant = res.get("opened_offsets", null)
+	var on_v: Variant = res.get("opened_nodes", null)
+	var co_v: Variant = res.get("caps_offsets", null)
+	var nc_v: Variant = res.get("new_caps", null)
+	var ri_v: Variant = res.get("road_npc_indices", null)
+	var rg_v: Variant = res.get("road_grants", null)
+	var rf_v: Variant = res.get("road_finals", null)
+	var be_v: Variant = res.get("budget_exceeded", null)
+	var pu_v: Variant = res.get("pushes", null)
+	var po_v: Variant = res.get("pops", null)
+	if (
+		not (ok_v is PackedByteArray)
+		or not (oo_v is PackedInt32Array)
+		or not (on_v is PackedInt32Array)
+		or not (co_v is PackedInt32Array)
+		or not (nc_v is PackedInt32Array)
+		or not (ri_v is PackedInt32Array)
+		or not (rg_v is Array)
+		or not (rf_v is Array)
+		or not (be_v is PackedByteArray)
+		or not (pu_v is PackedInt32Array)
+		or not (po_v is PackedInt32Array)
+	):
+		return {}
+	var road_n: int = (ri_v as PackedInt32Array).size()
+	if (
+		(ok_v as PackedByteArray).size() != n
+		or (oo_v as PackedInt32Array).size() != n + 1
+		or (co_v as PackedInt32Array).size() != n + 1
+		or (be_v as PackedByteArray).size() != n
+		or (pu_v as PackedInt32Array).size() != n
+		or (po_v as PackedInt32Array).size() != n
+		or (rf_v as Array).size() != road_n
+		or (rg_v as Array).size() != road_n
+	):
+		return {}
+	return res
+
+
+## Applies one CSR result slice from [method allocate_stage_ups_batch_packed] back onto person record [param rec],
+## mirroring [method allocate_record_packed] mutation-for-mutation.
+static func apply_stage_up_batch_slice(
+	rec: Dictionary,
+	gd: GameData,
+	new_tp: int,
+	bi: int,
+	opened_offsets: PackedInt32Array,
+	opened_nodes: PackedInt32Array,
+	caps_offsets: PackedInt32Array,
+	new_caps: PackedInt32Array,
+	road_final: Dictionary
+) -> void:
+	var tn_v: Variant = rec.get("tree_nodes", null)
+	var tn_arr: Array = tn_v as Array if tn_v is Array else []
+	if not (tn_v is Array):
+		rec["tree_nodes"] = tn_arr
+	var ob: int = opened_offsets[bi]
+	var oe: int = opened_offsets[bi + 1]
+	for oi in range(ob, oe):
+		tn_arr.append(opened_nodes[oi])
+	rec["tree_points"] = new_tp - (oe - ob)
+	if not road_final.is_empty():
+		var lc_v: Variant = rec.get("linh_can", null)
+		var lc: Dictionary = lc_v as Dictionary if lc_v is Dictionary else {}
+		var lc_elements: Dictionary
+		var lc_variants: Dictionary
+		var lc_road: Dictionary
+		if not (lc_v is Dictionary):
+			lc = {"elements": {}, "variants": {}, "road": {}, "rolled": [], "declined": []}
+			rec["linh_can"] = lc
+			lc_elements = lc["elements"] as Dictionary
+			lc_variants = lc["variants"] as Dictionary
+			lc_road = lc["road"] as Dictionary
+		else:
+			var els_v: Variant = lc.get("elements", null)
+			lc_elements = els_v as Dictionary if els_v is Dictionary else {}
+			var vars_v: Variant = lc.get("variants", null)
+			lc_variants = vars_v as Dictionary if vars_v is Dictionary else {}
+			var road_v: Variant = lc.get("road", null)
+			if road_v is Dictionary:
+				lc_road = road_v as Dictionary
+			else:
+				lc_road = {}
+				lc["road"] = lc_road
+		for k in road_final:
+			lc_road[k] = float(road_final[k])
+		if not lc_variants.is_empty():
+			var tmp_lc := LinhCan.new()
+			tmp_lc.elements = lc_elements
+			tmp_lc.variants = lc_variants
+			tmp_lc.road = lc_road
+			tmp_lc.recompute_derived(gd)
+	var cb: int = caps_offsets[bi]
+	var ce: int = caps_offsets[bi + 1]
+	if ce > cb:
+		var cap_v: Variant = rec.get("capabilities", null)
+		var cap_arr: Array = cap_v as Array if cap_v is Array else []
+		if not (cap_v is Array):
+			rec["capabilities"] = cap_arr
+		for ci in range(cb, ce):
+			var cap_id: int = new_caps[ci]
+			if not cap_arr.has(cap_id):
+				cap_arr.append(cap_id)
 
 
 static func _count_edges(tree: DaoDoTree) -> int:
@@ -831,6 +1034,16 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 	grant_offsets.resize(n + 1)
 	var grant_keys := PackedStringArray()
 	var grant_weights := PackedFloat64Array()
+	var node_block_inv := PackedFloat64Array()
+	node_block_inv.resize(n)
+	var node_evade_inv := PackedFloat64Array()
+	node_evade_inv.resize(n)
+	var node_stack_tags := PackedInt32Array()
+	node_stack_tags.resize(n)
+	var node_conv_offsets := PackedInt32Array()
+	node_conv_offsets.resize(n + 1)
+	var node_conv_targets := PackedStringArray()
+	var node_conv_values := PackedFloat64Array()
 	var idx: int = 0
 	for raw_id_v in tree.nodes:
 		var nd: Dictionary = tree.nodes[raw_id_v]
@@ -868,10 +1081,48 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 				for gk in grd:
 					grant_keys.append(str(gk))
 					grant_weights.append(float(grd[gk]))
+		node_conv_offsets[idx] = node_conv_targets.size()
+		var mods_v: Variant = nd.get("mods", null)
+		if mods_v is Array:
+			var block_v: float = 0.0
+			var evade_v: float = 0.0
+			var st_tags: int = 0
+			for m_v in mods_v as Array:
+				if not (m_v is Dictionary):
+					continue
+				var md: Dictionary = m_v as Dictionary
+				var st_k: String = str(md.get("stat", ""))
+				if st_k == "block_rating" or st_k == "block_pct":
+					var sc_v: Variant = md.get("scope", null)
+					if not (sc_v is Array) or (sc_v as Array).is_empty():
+						block_v += float(md.get("value", 0.0))
+				elif st_k == "evade_pct":
+					var sc_v2: Variant = md.get("scope", null)
+					if not (sc_v2 is Array) or (sc_v2 as Array).is_empty():
+						evade_v += float(md.get("value", 0.0))
+				elif st_k == "convert_pct":
+					var sc_v3: Variant = md.get("scope", null)
+					if sc_v3 is Array:
+						var cval: float = float(md.get("value", 0.0))
+						for raw_s in sc_v3 as Array:
+							var ss: String = str(raw_s).strip_edges().to_lower()
+							if ss.begins_with("physical>"):
+								node_conv_targets.append(ss.substr(9))
+								node_conv_values.append(cval)
+				elif st_k == "stack_grant":
+					var sc_v4: Variant = md.get("scope", null)
+					if sc_v4 is Array:
+						for raw_s in sc_v4 as Array:
+							var tl: String = str(raw_s).strip_edges().to_lower()
+							st_tags |= int(TAG_BITS.get(tl, 0))
+			node_block_inv[idx] = block_v
+			node_evade_inv[idx] = evade_v
+			node_stack_tags[idx] = st_tags
 		idx += 1
 	area_id_offsets[n] = area_id_strs.size()
 	adj_offsets[n] = adj_raw_dsts.size()
 	grant_offsets[n] = grant_keys.size()
+	node_conv_offsets[n] = node_conv_targets.size()
 	return {
 		"node_ids": node_ids,
 		"kind_idx": kind_idx,
@@ -899,11 +1150,27 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 		"ks_forbid_el": cls["ks_forbid_el"],
 		"ks_req_el": cls["ks_req_el"],
 		"ks_req_tag": cls["ks_req_tag"],
+		"node_block_inv": node_block_inv,
+		"node_evade_inv": node_evade_inv,
+		"node_stack_tags": node_stack_tags,
+		"node_conv_offsets": node_conv_offsets,
+		"node_conv_targets": node_conv_targets,
+		"node_conv_values": node_conv_values,
+		"start_of": tree.start_of,
 	}
 
 
 static func _build_config_desc(
-	wg: Dictionary, dt: Dictionary, ce: Dictionary, ca: Dictionary, dc: Dictionary, fx: Dictionary
+	wg: Dictionary,
+	dt: Dictionary,
+	ce: Dictionary,
+	ca: Dictionary,
+	dc: Dictionary,
+	fx: Dictionary,
+	cl: Variant = null,
+	ceng: Variant = null,
+	inamed: Variant = null,
+	isets: Variant = null
 ) -> Dictionary:
 	var nb_v: Variant = wg.get("npc_builds")
 	var nb: Dictionary = nb_v as Dictionary if nb_v is Dictionary else {}
@@ -939,7 +1206,7 @@ static func _build_config_desc(
 	var caps: Array = caps_v as Array if caps_v is Array else []
 	var effs_v: Variant = fx.get("effects")
 	var effs: Dictionary = effs_v as Dictionary if effs_v is Dictionary else {}
-	return {
+	var desc: Dictionary = {
 		"kind_scores": kind_scores,
 		"focus_weight": float(nb.get("tree_focus_weight", 2.0)),
 		"score_jitter": float(nb.get("tree_score_jitter", 0.5)),
@@ -957,3 +1224,32 @@ static func _build_config_desc(
 		"capabilities": caps,
 		"combat_effects": effs,
 	}
+	if cl is Dictionary:
+		desc["combat_library"] = cl
+	if ceng is Dictionary:
+		desc["combat_engine"] = ceng
+	if inamed is Dictionary:
+		desc["items_named"] = inamed
+	if isets is Dictionary:
+		desc["items_sets"] = isets
+	var arch_arr_v: Variant = wg.get("archetypes")
+	if arch_arr_v is Array:
+		var arch_focus: Dictionary = {}
+		for a_v in arch_arr_v as Array:
+			if not (a_v is Dictionary):
+				continue
+			var ad: Dictionary = a_v as Dictionary
+			var aid: String = str(ad.get("id", ""))
+			if aid == "" or arch_focus.has(aid):
+				continue
+			var tf_v: Variant = ad.get("tree_focus")
+			var tf := PackedStringArray()
+			if tf_v is Array:
+				for f in tf_v as Array:
+					if f is String or f is StringName:
+						var fs: String = String(f)
+						if fs != "" and not tf.has(fs):
+							tf.append(fs)
+			arch_focus[aid] = tf
+		desc["archetype_focus"] = arch_focus
+	return desc

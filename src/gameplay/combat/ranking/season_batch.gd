@@ -118,6 +118,8 @@ var diag_upsert_ms: float = 0.0
 var diag_exec_ms: float = 0.0
 var diag_apply_ms: float = 0.0
 var diag_threads_used: int = 0
+## Non-serialized compact-snapshot background compile plan executed inside [method run] when `background_mode` is true.
+var bg_compile: RefCounted = null
 ## Tasks that ran in worker processes, and those that fell back to threads (for measurements and tests).
 var worker_tasks: int = 0
 var _use_pool := false
@@ -571,17 +573,17 @@ static func start_observer_ratings(s: Object, abs_s: int, full_overlap: bool) ->
 	var obs_budget: int = clampi(int(rat_cfg.get("observer_season_fight_budget", 6000)), b_min, b_max)
 	if posmod(abs_s - anchor, stride) == 0:
 		s._rating_batch = s.ratings.plan_season(
-			s.seed_value, abs_s, s.year, s.season, null, null, obs_budget, true, full_overlap
+			s.seed_value, abs_s, s.year, s.season, null, null, obs_budget, true, full_overlap, s.ratings_background
 		)
 		rc["planned_season"] = abs_s
 		st["rating_cursor"] = rc
 		s.db.put("world", st)
 		launch_if_bg(s._rating_batch, s.ratings_background)
 		if full_overlap and s._has_t2_announced_auction(abs_s):
-			s._rating_mirror_batch = s.ratings.plan_mirror_only_batch(s.seed_value, abs_s)
+			s._rating_mirror_batch = s.ratings.plan_mirror_only_batch(s.seed_value, abs_s, s.ratings_background)
 			launch_if_bg(s._rating_mirror_batch, s.ratings_background)
 	elif s._has_t2_announced_auction(abs_s):
-		var mb: SeasonBatch = s.ratings.plan_mirror_only_batch(s.seed_value, abs_s)
+		var mb: SeasonBatch = s.ratings.plan_mirror_only_batch(s.seed_value, abs_s, s.ratings_background)
 		if full_overlap:
 			s._rating_batch = null
 			s._rating_mirror_batch = mb
@@ -638,6 +640,8 @@ func run(threaded: bool) -> void:
 	if pool != null and _cancel_token != null:
 		pool.set_cancel_token(_cancel_token)
 	_use_pool = pool != null and not _cancelled and pool.begin(builds)
+	if bg_compile != null and not _cancelled:
+		RatingBgCompile.execute(self, bg_compile as RatingBgCompile.Plan)
 	if _use_pool and pool != null:
 		diag_threads_used = maxi(diag_threads_used, pool.workers)
 	var left: int = panel_budget

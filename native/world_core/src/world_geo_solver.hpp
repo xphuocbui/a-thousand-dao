@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace wc {
@@ -214,6 +216,13 @@ struct WorldGeoTopology {
 	std::vector<int32_t> site_sres_gi;       // good index or -1
 	std::vector<int32_t> site_sres_idx;      // resource index for by_region/by_territory or -1
 	std::vector<int32_t> site_split_group;   // index into ss_* or -1
+
+	// Optional string-ID lookup maps populated by bake() for O(delta) in-place territory/grade patching.
+	std::unordered_map<std::string, int32_t> place_id_to_site_idx;
+	std::unordered_map<std::string, int32_t> place_id_to_hs_idx;
+	std::unordered_map<std::string, int32_t> place_id_to_loc_idx;
+	std::unordered_map<std::string, int32_t> terr_id_to_idx;
+	std::vector<std::string> terr_names_utf8;
 };
 
 // Bit-identical province events roll (Provinces.events).

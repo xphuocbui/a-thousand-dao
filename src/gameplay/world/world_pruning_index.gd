@@ -4,43 +4,39 @@ extends RefCounted
 ## Strictly non-persistent and evicted cleanly via [method WorldDB.evict_all_caches].
 
 const _PruningFast = preload("res://src/gameplay/world/world_pruning_fast.gd")
+const _TRANSIENT_INTENT_TYPES := {"milestone_intent": true}
+const _TRANSIENT_INTENT_KEEP_YEARS := 1
+const _SHORT_RETENTION_LIFE_TYPES := {
+	"milestone_outcome": true, "trait_shift": true, "lineage_founded": true,
+}
+const _SHORT_RETENTION_LIFE_KEEP_YEARS := 2
+const _ROUTINE_COLOC_DUEL_KEEP_YEARS := 2
 const _FAST_PRUNE_AGENCY_TYPES := {
-	"npc_agency": true,
-	"arc_seeded": true,
-	"arc_stage": true,
-	"arc_stage_advance": true,
-	"arc_duel": true,
-	"arc_climax": true,
-	"arc_resolved": true,
-	"arc_aborted": true,
-	"arc_fallback": true,
-	"arc_fallback_resolved": true,
-	"coloc_duel": true,
-	"npc_agency_death": true,
-	"tie_formed": true,
-	"tie_end": true,
-	"npc_event": true,
-	"province_blight": true,
-	"province_raid": true,
-	"province_beast_tide": true,
-	"sect_works": true,
-	"tick_item_decay": true,
+	"npc_agency": true, "arc_seeded": true, "arc_stage": true, "arc_stage_advance": true,
+	"arc_duel": true, "arc_climax": true, "arc_resolved": true, "arc_aborted": true,
+	"arc_fallback": true, "arc_fallback_resolved": true, "coloc_duel": true,
+	"npc_agency_death": true, "tie_formed": true, "tie_end": true, "npc_event": true,
+	"province_blight": true, "province_raid": true, "province_beast_tide": true,
+	"sect_works": true, "tick_item_decay": true, "milestone_intent": true,
+	"milestone_outcome": true, "trait_shift": true, "lineage_founded": true,
 }
 const _EXPIRING_NEWS_TYPES := {
-	"npc_event": true,
-	"auction_announced": true,
-	"auction_settled": true,
+	"npc_event": true, "auction_announced": true, "auction_settled": true,
+	"tie_end": true, "sect_feud": true, "sect_pact": true,
+	"sect_treaty_signed": true, "sect_war_battle": true,
+}
+const _EXPIRED_NON_NEWS_TICK_TYPES := {
+	"tick_death": true, "tick_duel_kill": true, "tick_duel": true,
+	"tick_npc_marriage": true, "tick_item_decay": true,
 }
 const _PERMANENT_MILESTONE_EVENT_TYPES := {
-	"realm_breakthrough": true,
-	"tribulation": true,
-	"codex_milestone": true,
-	"sect_founded": true,
-	"sect_fallen": true,
-	"npc_dao_way": true,
-	"dao_glimpse": true,
-	"dao_capstone": true,
-	"treasure_lost": true,
+	"realm_breakthrough": true, "tribulation": true, "codex_milestone": true,
+	"sect_founded": true, "sect_fallen": true, "sect_shattered": true,
+	"npc_dao_way": true, "dao_glimpse": true, "dao_capstone": true,
+	"dynamic_era_shift": true, "great_power_shift": true, "ruin_formed": true,
+	"era_dao_congress": true, "era_apex_cultivator": true,
+	"era_spirit_vein_surge": true, "era_frontier_omen": true,
+	"cast_life": true, "cast_arrival": true,
 }
 
 const _MAX_DB_ENTRIES := 16
@@ -259,6 +255,18 @@ static func _is_truthy(v: Variant) -> bool:
 	return true
 
 
+static func _is_expiring_rel_lull_cast_life(ev_type: String, data: Dictionary) -> bool:
+	if ev_type != "cast_life" or data.is_empty() or not _is_truthy(data.get("rel_lull_kind", "")):
+		return false
+	return not (
+		_is_truthy(data.get("tier", null)) or _is_truthy(data.get("authored", false))
+		or _is_truthy(data.get("scripted", false)) or _is_truthy(data.get("chronicle", false))
+		or _is_truthy(data.get("secret", false)) or _is_truthy(data.get("divine", false))
+		or _is_truthy(data.get("id", null)) or _is_truthy(data.get("milestone", false))
+		or _is_truthy(data.get("milestone_id", null)) or _is_truthy(data.get("fact", false))
+	)
+
+
 ## Returns true if an event can never be pruned based solely on intrinsic event fields
 ## (ignoring `player_id`, retention cutoffs, ties, active arcs, and watch state).
 static func is_intrinsically_protected_event(ev: Dictionary) -> bool:
@@ -266,56 +274,69 @@ static func is_intrinsically_protected_event(ev: Dictionary) -> bool:
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
 	var data_v: Variant = ev.get("data", null)
 	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-	var news_v: Variant = data.get("news", false)
-	if _is_truthy(news_v):
-		if ev_type == "tie_end" and news_v is String:
-			var ns_low: String = (news_v as String).strip_edges().to_lower()
-			if ns_low != "" and ns_low != "evicted" and ns_low != "faded":
+	var news_v: Variant = data.get("news", null)
+	if news_v != null and (typeof(news_v) != TYPE_BOOL or (news_v as bool)) and _is_truthy(news_v):
+		if ev_type == "tie_end":
+			if bool(data.get("has_pin", false)) and str(data.get("tie_kind", "")) == "dao_lu":
 				return true
 		elif not _EXPIRING_NEWS_TYPES.has(ev_type):
 			return true
-	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type):
+	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type) or _is_expiring_rel_lull_cast_life(ev_type, data):
 		return (
-			_is_truthy(data.get("chronicle", false))
-			or _is_truthy(data.get("secret", false))
-			or _is_truthy(data.get("divine", false))
-			or _is_truthy(data.get("tier", null))
-			or _is_truthy(data.get("id", null))
-			or _is_truthy(data.get("milestone", false))
-			or _is_truthy(data.get("milestone_id", null))
-			or _is_truthy(data.get("fact", false))
+			_is_truthy(data.get("chronicle", false)) or _is_truthy(data.get("secret", false))
+			or _is_truthy(data.get("divine", false)) or _is_truthy(data.get("tier", null))
+			or _is_truthy(data.get("id", null)) or _is_truthy(data.get("milestone", false))
+			or _is_truthy(data.get("milestone_id", null)) or _is_truthy(data.get("fact", false))
 		)
-	if (
-		ev_type == "chronicle"
-		or ev_type == "hidden"
-		or ev_type == "divine_intervention"
+	return (
+		ev_type == "chronicle" or ev_type == "hidden" or ev_type == "divine_intervention"
 		or _PERMANENT_MILESTONE_EVENT_TYPES.has(ev_type)
-		or _is_truthy(data.get("chronicle", false))
-		or _is_truthy(data.get("secret", false))
-		or _is_truthy(data.get("divine", false))
-		or data.has("tier")
-		or data.has("id")
-		or _is_truthy(data.get("milestone", false))
-		or data.has("milestone_id")
+		or _is_truthy(data.get("chronicle", false)) or _is_truthy(data.get("secret", false))
+		or _is_truthy(data.get("divine", false)) or data.has("tier") or data.has("id")
+		or _is_truthy(data.get("milestone", false)) or data.has("milestone_id")
 		or _is_truthy(data.get("fact", false))
-	):
-		return true
-	return false
+	)
 
 
 static func _classify_event_bucket(ev: Dictionary) -> int:
-	# Returns 0 = permanently protected (skip), 1 = agency_buckets, 2 = normal_buckets.
+	# 0=permanent, 1=agency_buckets, 2=normal_buckets, 3=short_buckets, 4=intent_buckets.
 	if is_intrinsically_protected_event(ev):
 		return 0
 	var ev_type_v: Variant = ev.get("type", "")
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
+	if _TRANSIENT_INTENT_TYPES.has(ev_type):
+		return 4
+	if _SHORT_RETENTION_LIFE_TYPES.has(ev_type):
+		return 3
+	var data_v: Variant = ev.get("data", null)
+	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	if ev_type == "coloc_duel":
+		return 1 if (data.get("lethal") == true or data.get("upset") == true) else 3
+	if ev_type == "npc_agency":
+		var ag_k: String = str(data.get("kind", "")).strip_edges().to_lower()
+		return 3 if (ag_k == "coloc_trade" or ag_k == "coloc_bond" or ag_k == "coloc_duel") else 1
+	if ev_type == "tie_end":
+		var news_v: Variant = data.get("news", null)
+		if news_v != null and (typeof(news_v) != TYPE_BOOL or (news_v as bool)) and _is_truthy(news_v):
+			if typeof(news_v) == TYPE_STRING:
+				var ns_low: String = (news_v as String).strip_edges().to_lower()
+				if ns_low == "" or ns_low == "evicted" or ns_low == "faded" or ns_low.begins_with("feud_end_"):
+					return 1
+			return 2
+		return 1
 	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type):
-		if ev_type == "npc_event":
-			var data_v: Variant = ev.get("data", null)
-			if data_v is Dictionary and _is_truthy((data_v as Dictionary).get("news", false)):
-				return 2
 		return 1
 	return 2
+
+
+static func _bucket_for_cls(idx_entry: Dictionary, b_cls: int) -> Dictionary:
+	if b_cls == 1:
+		return idx_entry["agency_buckets"] as Dictionary
+	if b_cls == 3:
+		return idx_entry["short_buckets"] as Dictionary
+	if b_cls == 4:
+		return idx_entry["intent_buckets"] as Dictionary
+	return idx_entry["normal_buckets"] as Dictionary
 
 
 static func _append_to_bucket(buckets: Dictionary, ev_year: int, eid: String) -> void:
@@ -329,7 +350,7 @@ static func _append_to_bucket(buckets: Dictionary, ev_year: int, eid: String) ->
 static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_id: String) -> bool:
 	var ev_type_v: Variant = ev.get("type", "")
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type):
+	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type) or _is_expiring_rel_lull_cast_life(ev_type, data):
 		if (
 			_is_truthy(data.get("chronicle", false)) or _is_truthy(data.get("secret", false))
 			or _is_truthy(data.get("divine", false)) or _is_truthy(data.get("tier", null))
@@ -353,56 +374,71 @@ static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_
 	return false
 
 
-## Inlined S11 header/age eligibility predicate (eliminates per-event Callable dispatch).
+## Inlined S11 header/age eligibility predicate (100% parity with Grand-Sim v2 retention rules).
 static func is_event_past_retention_and_unprotected_header(
 	ev: Dictionary, cur_year: int, keep_years: int, npc_agency_keep_years: int, player_id: String
 ) -> bool:
 	var ev_year: int = int(ev.get("year", cur_year))
 	var ev_type_v: Variant = ev.get("type", "")
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
+	var eff_ag: int = maxi(1, npc_agency_keep_years)
 	var cutoff_year: int = cur_year - keep_years
-	if _FAST_PRUNE_AGENCY_TYPES.has(ev_type):
-		if ev_year >= cur_year - maxi(1, npc_agency_keep_years):
+	var agency_cutoff_year: int = cur_year - eff_ag
+	var data_v: Variant = ev.get("data", null)
+	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	if _TRANSIENT_INTENT_TYPES.has(ev_type):
+		if ev_year >= cur_year - _TRANSIENT_INTENT_KEEP_YEARS:
+			return false
+	elif _SHORT_RETENTION_LIFE_TYPES.has(ev_type):
+		if ev_year >= cur_year - mini(eff_ag, _SHORT_RETENTION_LIFE_KEEP_YEARS):
+			return false
+	elif ev_type == "coloc_duel":
+		if ev_year >= cur_year - mini(eff_ag, _ROUTINE_COLOC_DUEL_KEEP_YEARS):
+			return false
+		if (data.get("lethal") == true or data.get("upset") == true) and ev_year >= agency_cutoff_year:
+			return false
+	elif ev_type == "npc_agency":
+		if ev_year >= cur_year - mini(eff_ag, _ROUTINE_COLOC_DUEL_KEEP_YEARS):
+			return false
+		var ag_kind: String = str(data.get("kind", "")).strip_edges().to_lower()
+		var is_routine_ag: bool = ag_kind == "coloc_trade" or ag_kind == "coloc_bond" or ag_kind == "coloc_duel"
+		if not is_routine_ag and ev_year >= agency_cutoff_year:
+			return false
+	elif _FAST_PRUNE_AGENCY_TYPES.has(ev_type):
+		if ev_year >= agency_cutoff_year:
+			return false
+	elif ev_type == "cast_life":
+		if keep_years <= 0 or ev_year >= cutoff_year or not _is_expiring_rel_lull_cast_life(ev_type, data):
 			return false
 	elif keep_years <= 0 or ev_year >= cutoff_year:
 		return false
-	var data_v: Variant = ev.get("data", null)
-	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-	var news_v: Variant = data.get("news", false)
-	var is_immortal_news: bool = _is_truthy(news_v)
-	if is_immortal_news:
-		if ev_type == "tie_end" and news_v is String:
-			var ns_low: String = (news_v as String).strip_edges().to_lower()
-			if ns_low == "" or ns_low == "evicted" or ns_low == "faded":
+	var news_v: Variant = data.get("news", null)
+	if news_v != null and (typeof(news_v) != TYPE_BOOL or (news_v as bool)):
+		var is_immortal_news: bool = _is_truthy(news_v)
+		if is_immortal_news:
+			if ev_type == "tie_end":
+				if bool(data.get("has_pin", false)) and str(data.get("tie_kind", "")) == "dao_lu":
+					return false
+				if keep_years > 0 and ev_year < cutoff_year:
+					is_immortal_news = false
+				elif typeof(news_v) == TYPE_STRING:
+					var ns_low: String = (news_v as String).strip_edges().to_lower()
+					if ns_low == "" or ns_low == "evicted" or ns_low == "faded":
+						is_immortal_news = false
+					elif ns_low.begins_with("feud_end_") and ev_year < agency_cutoff_year:
+						is_immortal_news = false
+			elif ev_type == "npc_event":
+				var npc_ev_cutoff: int = cur_year - mini(keep_years, eff_ag) if keep_years > 0 else agency_cutoff_year
+				if ev_year < npc_ev_cutoff:
+					is_immortal_news = false
+			elif _EXPIRING_NEWS_TYPES.has(ev_type) and keep_years > 0 and ev_year < cutoff_year:
 				is_immortal_news = false
-		elif _EXPIRING_NEWS_TYPES.has(ev_type) and keep_years > 0 and ev_year < cutoff_year:
-			is_immortal_news = false
-	return not (is_immortal_news or _is_protected_event_header(ev, data, player_id))
+		if is_immortal_news:
+			return false
+	return not _is_protected_event_header(ev, data, player_id)
 
 
 static func _rebuild_event_index(db: WorldDB, events_tbl: Dictionary, cur_next_id: int, cur_year: int, player_id: String) -> Dictionary:
-	var agency_buckets: Dictionary = {}
-	var normal_buckets: Dictionary = {}
-	var player_held: Dictionary = {}
-	for raw_eid in events_tbl:
-		var ev_v: Variant = events_tbl[raw_eid]
-		if not (ev_v is Dictionary):
-			continue
-		var ev: Dictionary = ev_v as Dictionary
-		var cls: int = _classify_event_bucket(ev)
-		if cls == 0:
-			continue
-		var eid: String = raw_eid as String if raw_eid is String else str(raw_eid)
-		if player_id != "":
-			var ev_ppl_v: Variant = ev.get("people", null)
-			if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
-				player_held[eid] = [cls, int(ev.get("year", cur_year))]
-				continue
-		var ev_year: int = int(ev.get("year", cur_year))
-		if cls == 1:
-			_append_to_bucket(agency_buckets, ev_year, eid)
-		else:
-			_append_to_bucket(normal_buckets, ev_year, eid)
 	var prev_v: Variant = _event_idx_by_db.get(db.get_instance_id(), null)
 	var prev_pver: int = int((prev_v as Dictionary).get("ev_pruned_ver", 0)) + 1 if prev_v is Dictionary else 1
 	var entry := {
@@ -410,13 +446,44 @@ static func _rebuild_event_index(db: WorldDB, events_tbl: Dictionary, cur_next_i
 		"last_next_id": cur_next_id,
 		"last_count": events_tbl.size(),
 		"last_player_id": player_id,
-		"agency_buckets": agency_buckets,
-		"normal_buckets": normal_buckets,
-		"player_held": player_held,
+		"agency_buckets": {},
+		"normal_buckets": {},
+		"short_buckets": {},
+		"intent_buckets": {},
+		"player_held": {},
 		"tie_held": {},
 		"last_ties_ver": -2,
 		"ev_pruned_ver": prev_pver,
 	}
+	var player_held: Dictionary = entry["player_held"] as Dictionary
+	var nat_rb: int = WorldSimBackend.sync_event_index_inc({
+		"events_tbl": events_tbl,
+		"agency_buckets": entry["agency_buckets"],
+		"normal_buckets": entry["normal_buckets"],
+		"short_buckets": entry["short_buckets"],
+		"intent_buckets": entry["intent_buckets"],
+		"player_held": player_held,
+		"cur_year": cur_year,
+		"player_id": player_id,
+		"full_rebuild": true,
+	})
+	if nat_rb != 1:
+		for raw_eid in events_tbl:
+			var ev_v: Variant = events_tbl[raw_eid]
+			if not (ev_v is Dictionary):
+				continue
+			var ev: Dictionary = ev_v as Dictionary
+			var cls: int = _classify_event_bucket(ev)
+			if cls == 0:
+				continue
+			var eid: String = raw_eid as String if raw_eid is String else str(raw_eid)
+			var ev_year: int = int(ev.get("year", cur_year))
+			if player_id != "":
+				var ev_ppl_v: Variant = ev.get("people", null)
+				if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
+					player_held[eid] = [cls, ev_year]
+					continue
+			_append_to_bucket(_bucket_for_cls(entry, cls), ev_year, eid)
 	register_evictor()
 	_prune_weak_map(_event_idx_by_db, _MAX_DB_ENTRIES)
 	_event_idx_by_db[db.get_instance_id()] = entry
@@ -446,23 +513,17 @@ static func sync_event_index(db: WorldDB, events_tbl: Dictionary, cur_year: int,
 	):
 		return _rebuild_event_index(db, events_tbl, cur_next_id, cur_year, player_id)
 
-	var agency_buckets: Dictionary = entry["agency_buckets"] as Dictionary
-	var normal_buckets: Dictionary = entry["normal_buckets"] as Dictionary
 	var player_held: Dictionary = entry["player_held"] as Dictionary
 	if str(entry.get("last_player_id", "")) != player_id:
 		restore_tie_held_if_changed(entry, -1)
 		if not player_held.is_empty():
 			for ph_eid in player_held:
 				var info: Array = player_held[ph_eid] as Array
-				if int(info[0]) == 1:
-					_append_to_bucket(agency_buckets, int(info[1]), str(ph_eid))
-				else:
-					_append_to_bucket(normal_buckets, int(info[1]), str(ph_eid))
+				_append_to_bucket(_bucket_for_cls(entry, int(info[0])), int(info[1]), str(ph_eid))
 			player_held.clear()
 		if player_id != "":
-			for b_pair in [[1, agency_buckets], [2, normal_buckets]]:
-				var b_cls: int = int(b_pair[0])
-				var b_dict: Dictionary = b_pair[1] as Dictionary
+			for b_cls in [1, 2, 3, 4]:
+				var b_dict: Dictionary = _bucket_for_cls(entry, b_cls)
 				var empty_ys: Array = []
 				for y_key in b_dict:
 					var arr: Array = b_dict[y_key] as Array
@@ -487,25 +548,38 @@ static func sync_event_index(db: WorldDB, events_tbl: Dictionary, cur_year: int,
 		entry["last_player_id"] = player_id
 
 	if cur_next_id > last_next_id:
-		for n_id in range(last_next_id, cur_next_id):
-			var eid: String = "e" + str(n_id)
-			var ev_v: Variant = events_tbl.get(eid, null)
-			if not (ev_v is Dictionary):
-				return _rebuild_event_index(db, events_tbl, cur_next_id, cur_year, player_id)
-			var ev: Dictionary = ev_v as Dictionary
-			var cls: int = _classify_event_bucket(ev)
-			if cls == 0:
-				continue
-			var ev_year: int = int(ev.get("year", cur_year))
-			if player_id != "":
-				var ev_ppl_v: Variant = ev.get("people", null)
-				if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
-					player_held[eid] = [cls, ev_year]
+		var nat_inc: int = WorldSimBackend.sync_event_index_inc({
+			"events_tbl": events_tbl,
+			"agency_buckets": entry["agency_buckets"],
+			"normal_buckets": entry["normal_buckets"],
+			"short_buckets": entry["short_buckets"],
+			"intent_buckets": entry["intent_buckets"],
+			"player_held": player_held,
+			"last_next_id": last_next_id,
+			"cur_next_id": cur_next_id,
+			"cur_year": cur_year,
+			"player_id": player_id,
+			"full_rebuild": false,
+		})
+		if nat_inc == 0:
+			return _rebuild_event_index(db, events_tbl, cur_next_id, cur_year, player_id)
+		elif nat_inc < 0:
+			for n_id in range(last_next_id, cur_next_id):
+				var eid: String = "e" + str(n_id)
+				var ev_v: Variant = events_tbl.get(eid, null)
+				if not (ev_v is Dictionary):
+					return _rebuild_event_index(db, events_tbl, cur_next_id, cur_year, player_id)
+				var ev: Dictionary = ev_v as Dictionary
+				var cls: int = _classify_event_bucket(ev)
+				if cls == 0:
 					continue
-			if cls == 1:
-				_append_to_bucket(agency_buckets, ev_year, eid)
-			else:
-				_append_to_bucket(normal_buckets, ev_year, eid)
+				var ev_year: int = int(ev.get("year", cur_year))
+				if player_id != "":
+					var ev_ppl_v: Variant = ev.get("people", null)
+					if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
+						player_held[eid] = [cls, ev_year]
+						continue
+				_append_to_bucket(_bucket_for_cls(entry, cls), ev_year, eid)
 		entry["last_next_id"] = cur_next_id
 		entry["last_count"] = cur_count
 	return entry
@@ -524,11 +598,9 @@ static func restore_tie_held_if_changed(idx_entry: Dictionary, ties_ver: int) ->
 		return
 	var tie_held: Dictionary = idx_entry["tie_held"] as Dictionary
 	if not tie_held.is_empty():
-		var ag_b: Dictionary = idx_entry["agency_buckets"] as Dictionary
-		var nm_b: Dictionary = idx_entry["normal_buckets"] as Dictionary
 		for th_eid in tie_held:
 			var info: Array = tie_held[th_eid] as Array
-			_append_to_bucket(ag_b if int(info[0]) == 1 else nm_b, int(info[1]), th_eid as String)
+			_append_to_bucket(_bucket_for_cls(idx_entry, int(info[0])), int(info[1]), th_eid as String)
 		tie_held.clear()
 	idx_entry["last_ties_ver"] = ties_ver
 
@@ -545,11 +617,34 @@ static func collect_aged_event_candidates(
 	header_fn: Callable = Callable()
 ) -> Dictionary:
 	var use_fn: bool = header_fn.is_valid()
-	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
+	var eff_ag: int = maxi(1, npc_agency_keep_years)
+	var agency_cutoff_year: int = year - eff_ag
 	var cutoff_year: int = year - keep_years
-	var scan_specs: Array = [[1, idx_entry["agency_buckets"] as Dictionary, agency_cutoff_year]]
+	var ag_scan_cutoff: int = maxi(agency_cutoff_year, cutoff_year) if keep_years > 0 else agency_cutoff_year
+	var scan_specs: Array = [
+		[4, idx_entry["intent_buckets"] as Dictionary, year - _TRANSIENT_INTENT_KEEP_YEARS],
+		[3, idx_entry["short_buckets"] as Dictionary, year - mini(eff_ag, _SHORT_RETENTION_LIFE_KEEP_YEARS)],
+		[1, idx_entry["agency_buckets"] as Dictionary, ag_scan_cutoff],
+	]
 	if keep_years > 0:
 		scan_specs.append([2, idx_entry["normal_buckets"] as Dictionary, cutoff_year])
+	if not use_fn:
+		var nat_ag: Dictionary = WorldSimBackend.collect_aged_event_candidates({
+			"events_tbl": events_tbl,
+			"agency_buckets": idx_entry["agency_buckets"],
+			"normal_buckets": idx_entry["normal_buckets"],
+			"short_buckets": idx_entry["short_buckets"],
+			"intent_buckets": idx_entry["intent_buckets"],
+			"player_held": idx_entry["player_held"],
+			"year": year,
+			"keep_years": keep_years,
+			"eff_ag": eff_ag,
+			"player_id": player_id,
+		})
+		if not nat_ag.is_empty():
+			nat_ag["scan_specs"] = scan_specs
+			nat_ag["native_packed"] = true
+			return nat_ag
 	var player_held: Dictionary = idx_entry["player_held"] as Dictionary
 	var candidates: Array = []
 	var has_agency: bool = false
@@ -572,24 +667,37 @@ static func collect_aged_event_candidates(
 					continue
 				var ev: Dictionary = ev_v as Dictionary
 				var pass_hdr: bool = (
-					bool(header_fn.call(ev, year, keep_years, npc_agency_keep_years, player_id))
+					bool(header_fn.call(ev, year, keep_years, eff_ag, player_id))
 					if use_fn
-					else is_event_past_retention_and_unprotected_header(ev, year, keep_years, npc_agency_keep_years, player_id)
+					else is_event_past_retention_and_unprotected_header(ev, year, keep_years, eff_ag, player_id)
 				)
 				if not pass_hdr:
-					if player_id != "" and not is_intrinsically_protected_event(ev):
-						var ev_ppl_v: Variant = ev.get("people", null)
-						if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
-							player_held[eid_c] = [b_cls, y_int]
+					if not is_intrinsically_protected_event(ev):
+						var held_by_pl: bool = false
+						if player_id != "":
+							var ev_ppl_v: Variant = ev.get("people", null)
+							if ev_ppl_v is Array and (ev_ppl_v as Array).has(player_id):
+								player_held[eid_c] = [b_cls, y_int]
+								held_by_pl = true
+						if not held_by_pl:
+							arr[w] = eid_c
+							w += 1
 					continue
 				var ev_type_v: Variant = ev.get("type", "")
 				var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-				var is_fe: bool = _FAST_PRUNE_AGENCY_TYPES.has(ev_type) or _EXPIRING_NEWS_TYPES.has(ev_type)
+				var data_v: Variant = ev.get("data", null)
+				var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+				var is_fe: bool = (
+					_FAST_PRUNE_AGENCY_TYPES.has(ev_type)
+					or _EXPIRING_NEWS_TYPES.has(ev_type)
+					or _EXPIRED_NON_NEWS_TICK_TYPES.has(ev_type)
+					or _is_expiring_rel_lull_cast_life(ev_type, data)
+				)
 				if is_fe:
 					has_agency = true
 				else:
 					has_non_agency = true
-				candidates.append([eid_c, ev, ev_type, is_fe, b_cls, y_int])
+				candidates.append([eid_c, ev, ev_type, data, is_fe, b_cls, y_int])
 				arr[w] = eid_c
 				w += 1
 			if w == 0:
@@ -609,6 +717,8 @@ static func collect_aged_event_candidates(
 ## Removes pruned and permanently exempt event ids from scanned age buckets.
 static func drop_event_bucket_eids(scan_specs: Array, drop_set: Dictionary) -> void:
 	if drop_set.is_empty():
+		return
+	if WorldSimBackend.is_native_available() and WorldSimBackend.sync_event_index_inc({"drop_specs": scan_specs, "drop_set": drop_set}) > 0:
 		return
 	for spec in scan_specs:
 		var b_dict: Dictionary = spec[1] as Dictionary
@@ -875,7 +985,21 @@ static func cached_wild_places(
 	register_evictor()
 	var db_id: int = db.get_instance_id()
 	var places_tbl: Dictionary = db.table_view("places")
+	var p_ver: int = db.places_version()
 	var n_pl: int = places_tbl.size()
+	var hit_v: Variant = _wild_places_by_db.get(db_id, null)
+	if hit_v is Dictionary:
+		var hd: Dictionary = hit_v as Dictionary
+		var wr_v: Variant = hd.get("ref", null)
+		if (
+			wr_v is WeakRef
+			and is_same((wr_v as WeakRef).get_ref(), db)
+			and int(hd.get("p_ver", -1)) == p_ver
+			and int(hd.get("n_pl", -1)) == n_pl
+			and hd.get("wk") == wild_kinds
+			and hd.get("pk") == preferred_kinds
+		):
+			return hd["out"] as Dictionary
 	var h_cnt: int = 0
 	var h_sig: int = 0
 	var idx_p: int = 0
@@ -885,18 +1009,20 @@ static func cached_wild_places(
 		if p_v is Dictionary and bool((p_v as Dictionary).get("hidden", false)):
 			h_cnt += 1
 			h_sig = (h_sig * 31 + idx_p) & 0x3fffffff
-	var hit_v: Variant = _wild_places_by_db.get(db_id, null)
 	if hit_v is Dictionary:
-		var hd: Dictionary = hit_v as Dictionary
-		var wr_v: Variant = hd.get("ref", null)
+		var hd2: Dictionary = hit_v as Dictionary
+		var wr_v2: Variant = hd2.get("ref", null)
 		if (
-			wr_v is WeakRef
-			and is_same((wr_v as WeakRef).get_ref(), db)
-			and int(hd.get("n_pl", -1)) == n_pl
-			and int(hd.get("h_cnt", -1)) == h_cnt
-			and int(hd.get("h_sig", -1)) == h_sig
+			wr_v2 is WeakRef
+			and is_same((wr_v2 as WeakRef).get_ref(), db)
+			and int(hd2.get("n_pl", -1)) == n_pl
+			and int(hd2.get("h_cnt", -1)) == h_cnt
+			and int(hd2.get("h_sig", -1)) == h_sig
+			and hd2.get("wk") == wild_kinds
+			and hd2.get("pk") == preferred_kinds
 		):
-			return hd["out"] as Dictionary
+			hd2["p_ver"] = p_ver
+			return hd2["out"] as Dictionary
 	var wild_places: Array = []
 	for pk in places_tbl:
 		var pl_v: Variant = places_tbl[pk]
@@ -927,9 +1053,12 @@ static func cached_wild_places(
 	_prune_weak_map(_wild_places_by_db, _MAX_DB_ENTRIES)
 	_wild_places_by_db[db_id] = {
 		"ref": weakref(db),
+		"p_ver": p_ver,
 		"n_pl": n_pl,
 		"h_cnt": h_cnt,
 		"h_sig": h_sig,
+		"wk": wild_kinds,
+		"pk": preferred_kinds,
 		"out": out,
 	}
 	return out

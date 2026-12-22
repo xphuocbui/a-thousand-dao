@@ -476,6 +476,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var money: MoneyLedger = null
 	if _db.count(WorldEconomy.TABLE) > 0:
 		money = MoneyLedger.new(_db, player)
+		# money_in_world() uses C++ gather_money_old_purses on authoritative people.linh_thach (_purse_buf is sparse).
 		money.open_season()
 	var has_meta: bool = _db.has_record("world", "w_meta")
 	var seed_str: String = str(_db.get_record("world", "w_meta").get("seed", "")) if has_meta else ""
@@ -1152,11 +1153,19 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				region_pop_count,
 				sect_realm_counts
 			)
-		if not SectPolitics.last_founded_founders.is_empty():
+		var fp_list: Array = SectPolitics.last_founded_founders
+		var fp_idx_by_id: Dictionary = {}
+		var use_fp_map: bool = fp_list.size() > 1 and not soa_recs.is_empty()
+		if not fp_list.is_empty():
 			soa_sect_ids = soa_sect_ids.duplicate()
 			soa_sid_to_idx = soa_sid_to_idx.duplicate()
 			_geo_n_sects = -1
-		for fp in SectPolitics.last_founded_founders:
+			if use_fp_map:
+				for idx_i in soa_recs.size():
+					var r_id: Variant = (soa_recs[idx_i] as Dictionary).get("id")
+					if r_id != null and not fp_idx_by_id.has(r_id):
+						fp_idx_by_id[r_id] = idx_i
+		for fp in fp_list:
 			_db.note_inh_sect(fp)
 			var fsid: String = str(fp.get("sect_id", ""))
 			if fsid != "":
@@ -1165,11 +1174,19 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					fsi = soa_sect_ids.size()
 					soa_sid_to_idx[fsid] = fsi
 					soa_sect_ids.append(fsid)
-				for idx_i in soa_recs.size():
-					if is_same(soa_recs[idx_i], fp):
-						soa_sect[idx_i] = fsi
-						soa_s5[idx_i] = fsi * r_count + soa_rl[idx_i] + 1
-						break
+				var hit_i: int = -1
+				var fp_id: Variant = fp.get("id") if use_fp_map else null
+				var raw_hi: int = int(fp_idx_by_id.get(fp_id, -1)) if (use_fp_map and fp_id != null) else -1
+				if raw_hi >= 0 and is_same(soa_recs[raw_hi], fp):
+					hit_i = raw_hi
+				elif not use_fp_map or fp_id == null or raw_hi >= 0:
+					for idx_i in soa_recs.size():
+						if is_same(soa_recs[idx_i], fp):
+							hit_i = idx_i
+							break
+				if hit_i >= 0:
+					soa_sect[hit_i] = fsi
+					soa_s5[hit_i] = fsi * r_count + soa_rl[hit_i] + 1
 				var frl: int = clampi(int(fp.get("realm_index", 0)), 0, max_realm_idx)
 				var fsc: Variant = sect_realm_counts.get(fsid)
 				if fsc == null:
@@ -1191,8 +1208,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			prebuilt_fam = {
 				"kids": s4_fam_kids, "eligible": s4_fam_eligible, "min_age": fam_min_age_s2, "cap": fam_cap_s2
 			}
-	if fam_share_s2 > 0.0 and prebuilt_fam.is_empty() and _db.has_dirty_ages():
-		_db.flush_all_ages()
 	var s4_born: Array = _demographics.intake(
 		rng,
 		cultivators,
@@ -1428,17 +1443,17 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			t0 = Time.get_ticks_usec()
 		last_money = WorldMoney.season(_gd, _db, money, year, season, shared_econ_idx)
 		if _db.is_econ_dirty():
-			# Flush deferred prov/stone_boost immediately so mid-run to_dict()/save_to_store()/get_record()
-			# can never freeze stale values when an NPC later gets soa_mult == -1.0 (Cycle 10 sr/r2r fix).
-			_db.flush_econ_fields()
+			if _db.is_people_soa_ready():
+				_db.flush_econ_fields_and_sync_s2(soa_slot, soa_recs)
+				_s2.s2_saw_econ_dirty = false
+			else:
+				_db.flush_econ_fields()
 			_db.clear_econ_mult()
 			WorldMoney._soa_mult_buf = PackedFloat64Array()
+		elif _db.is_people_soa_ready():
+			_s2.s2_saw_econ_dirty = false
+			_db.refresh_s2_prov_sb_from_soa(soa_slot, soa_recs)
 		if _db.is_people_soa_ready():
-			if _db.is_econ_dirty():
-				_s2.s2_saw_econ_dirty = true
-			else:
-				_s2.s2_saw_econ_dirty = false
-				_db.refresh_s2_prov_sb_from_soa(soa_slot, soa_recs)
 			if bool(shared_econ_idx.get("has_deserted", false)):
 				var des_si: Dictionary = {}
 				for sid_d in shared_econ_idx.get("deserted_sects", {}):
@@ -1739,12 +1754,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		_Pruning.prune_expired_event_state(_db, abs_season, player_id)
 		_db.sweep_dead_kids_index()
 		_record_s11_watch_retained(
-			_db,
-			year,
-			player_id,
-			int(cfg.get("news_keep_years", 50)),
-			agency_keep_years,
-			int(cfg.get("retain_full_years", 10))
+			_db, year, player_id, int(cfg.get("news_keep_years", 50)), agency_keep_years, int(cfg.get("retain_full_years", 10)), s11_ctx
 		)
 	elif season == 1:
 		var lost_decay_yrs_s1: int = 30
@@ -2427,16 +2437,8 @@ static func _extract_observer_person_id(entry: Variant) -> String:
 	return _Pruning.extract_observer_person_id(entry)
 
 
-static func _collect_watched_or_memorial_ids(world_view: Dictionary, people_view: Dictionary) -> Dictionary:
-	var nat_w: Variant = WorldSimBackend.collect_watched_people(people_view, world_view)
-	if nat_w is Dictionary:
-		return nat_w as Dictionary
-	var out: Dictionary = _Pruning.collect_observer_state_watched_ids(world_view)
-	for pid_k in people_view:
-		var prec_v: Variant = people_view[pid_k]
-		if prec_v is Dictionary and bool((prec_v as Dictionary).get("observer_watched", false)):
-			out[str(pid_k)] = true
-	return out
+static func _collect_watched_or_memorial_ids(world_view: Dictionary, people_view: Dictionary, db: WorldDB = null) -> Dictionary:
+	return _Pruning._PruningFast.collect_watched_people_fast(db, world_view, people_view)
 
 
 static func _collect_non_watch_protected_entities_readonly(
@@ -2607,89 +2609,66 @@ static func _collect_chronicle_or_bio_people_readonly(
 
 
 static func _record_s11_watch_retained(
-	db: WorldDB,
-	year: int,
-	player_id: String,
-	news_keep_years: int,
-	npc_agency_keep_years: int,
-	dead_retain_full_years: int
+	db: WorldDB, year: int, player_id: String, _news_keep_years: int, _npc_agency_keep_years: int, dead_retain_full_years: int, s11_ctx: Dictionary = {}
 ) -> void:
 	if db == null:
 		return
 	var db_id: int = db.get_instance_id()
 	var world_view: Dictionary = db.table_view("world")
 	var people_view: Dictionary = db.table_view("people")
-	var watched_or_memorial: Dictionary = _collect_watched_or_memorial_ids(world_view, people_view)
+	var watched_or_memorial: Dictionary = _collect_watched_or_memorial_ids(world_view, people_view, db)
 	if watched_or_memorial.is_empty():
 		_s11_watch_retained_by_db.erase(db_id)
 		return
-
-	# Pre-filter dead watched candidates (O(|watched|)) before scanning ties/events/world tables.
 	var dead_watch_cands: Array[String] = []
+	var ctx_prot: Dictionary = s11_ctx.get("protected_entities", {}) as Dictionary if s11_ctx.get("protected_entities") is Dictionary else {}
 	if dead_retain_full_years > 0:
 		for w_pid_v in watched_or_memorial:
 			var w_pid: String = w_pid_v as String if w_pid_v is String else str(w_pid_v)
+			if ctx_prot.has(w_pid):
+				continue
 			var prec_v: Variant = people_view.get(w_pid, null)
 			if not (prec_v is Dictionary):
 				continue
 			var prec: Dictionary = prec_v as Dictionary
 			if (
-				bool(prec.get("alive", true))
-				or bool(prec.get("compacted", false))
-				or bool(prec.get("is_player", false))
-				or bool(prec.get("prior_player", false))
-				or bool(prec.get("prior_life", false))
-				or bool(prec.get("was_player", false))
+				bool(prec.get("alive", true)) or bool(prec.get("compacted", false))
+				or bool(prec.get("is_player", false)) or bool(prec.get("prior_player", false))
+				or bool(prec.get("prior_life", false)) or bool(prec.get("was_player", false))
 			):
 				continue
 			var dy_v: Variant = prec.get("death_year", prec.get("died_year", null))
 			if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= dead_retain_full_years:
 				continue
 			if (
-				str(prec.get("cast_key", "")) != ""
-				or bool(prec.get("fixed", false))
+				str(prec.get("cast_key", "")) != "" or bool(prec.get("fixed", false))
 				or str(prec.get("created_by", "")) in ["cast", "history"]
-				or bool(prec.get("met_player", false))
-				or int(prec.get("attitude", 0)) != 0
-				or bool(prec.get("divine_touched", false))
-				or _Pruning._has_durable_milestones(prec)
+				or bool(prec.get("met_player", false)) or int(prec.get("attitude", 0)) != 0
+				or bool(prec.get("divine_touched", false)) or _Pruning._has_durable_milestones(prec)
 			):
 				continue
 			dead_watch_cands.append(w_pid)
-
-	# Watch-only event retention is always empty (`is_watch_only_retained_event` always returns false
-	# because expired watched events are archived into `w_observer_state["archived_events"]` and pruned identically).
 	if dead_watch_cands.is_empty():
-		_s11_watch_retained_by_db[db_id] = {
-			"ref": weakref(db),
-			"year": year,
-			"dead": {},
-			"events": {},
-		}
+		_s11_watch_retained_by_db[db_id] = {"ref": weakref(db), "year": year, "dead": {}, "events": {}}
 		return
-
-	var non_watch_protected: Dictionary = _collect_non_watch_protected_entities_readonly(
-		db, world_view, people_view, player_id
-	)
-	var watch_dead: Dictionary = {}
-	var events_view: Dictionary = db.table_view("events")
-	var tied_people: Dictionary = _collect_tied_people_readonly(db)
-	var chronicle_bio_people: Dictionary = _collect_chronicle_or_bio_people_readonly(events_view, player_id)
+	var use_tie_ix: bool = db.is_tie_index_ready()
+	var use_ev_ix: bool = db.is_event_index_ready()
+	var tied_people: Dictionary = {} if use_tie_ix else _collect_tied_people_readonly(db)
+	var chronicle_bio_people: Dictionary = {} if use_ev_ix else _collect_chronicle_or_bio_people_readonly(db.table_view("events"), player_id)
+	var survivors: Array[String] = []
 	for w_pid in dead_watch_cands:
-		if (
-			non_watch_protected.has(w_pid)
-			or tied_people.has(w_pid)
-			or chronicle_bio_people.has(w_pid)
-		):
+		if (tied_people.has(w_pid) if not use_tie_ix else (_Pruning._PruningFast.first_live_tie_rid(db, w_pid) != "")):
 			continue
-		watch_dead[w_pid] = true
-
-	_s11_watch_retained_by_db[db_id] = {
-		"ref": weakref(db),
-		"year": year,
-		"dead": watch_dead,
-		"events": {},
-	}
+		if (chronicle_bio_people.has(w_pid) if not use_ev_ix else (_Pruning._PruningFast.classify_event_blocker(db, w_pid, player_id) != "")):
+			continue
+		survivors.append(w_pid)
+	var watch_dead: Dictionary = {}
+	if not survivors.is_empty():
+		var non_watch_protected: Dictionary = _collect_non_watch_protected_entities_readonly(db, world_view, people_view, player_id)
+		for w_pid in survivors:
+			if not non_watch_protected.has(w_pid):
+				watch_dead[w_pid] = true
+	_s11_watch_retained_by_db[db_id] = {"ref": weakref(db), "year": year, "dead": watch_dead, "events": {}}
 
 
 ## Computes the canonical logical-age SHA-256 simulation projection hash for [param db] (ADR-0017).
@@ -2714,7 +2693,7 @@ static func sim_projection_hash(
 	var events_view: Dictionary = db.table_view("events")
 	var player_id: String = db.player_id()
 
-	var watched_or_memorial: Dictionary = _collect_watched_or_memorial_ids(world_view, people_view)
+	var watched_or_memorial: Dictionary = _collect_watched_or_memorial_ids(world_view, people_view, db)
 	var cur_year: int = 0
 	var clock_v: Variant = world_view.get("w_clock", null)
 	var ties_meta_v: Variant = world_view.get("w_ties", null)

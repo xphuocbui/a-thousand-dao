@@ -25,19 +25,21 @@ func _make_loc(locale_code: String) -> Loc:
 
 
 func _make_live_observer_session(seed_val: int = 4403) -> GameSession:
-	var gd: GameData = game_data()
+	var gd: GameData = TestFixtures.small_game_data(false)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	track_session(s)
 	s.ratings_background = false
-	s.new_game(
+	s.new_game_with_world(
 		seed_val,
 		{
 			"start_mode": "observer",
 			"playthrough_mode": "continue",
 			"tribulation_enabled": false,
-		}
+		},
+		TestFixtures.cached_world(seed_val, gd),
+		"observer"
 	)
 	var db: WorldDB = s.db
 	var places_tbl: Dictionary = db.table_view("places")

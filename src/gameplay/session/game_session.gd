@@ -28,6 +28,7 @@ const SAVE_VERSION := 3
 const SAVE_VERSIONS_READ := [3]
 ## Canonical 5-state Observer & Sandbox session modes persisted in `world:w_observer_state` (ADR-0017 Decision 1.1).
 const _NpcArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
+const _WorldSimBackendExt := preload("res://src/gameplay/world/world_sim_backend_ext.gd")
 const MODE_MORTAL_PLAY := "MORTAL_PLAY"
 const MODE_OBSERVER_READONLY := "OBSERVER_READONLY"
 const MODE_POST_DEATH_OBSERVER := "POST_DEATH_OBSERVER"
@@ -1724,7 +1725,7 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	if player.natal_item_id != "" or player.natal_attuned_this_season:
 		out["natal"] = Refinery.step_natal_nourishment(gd, db, player, sheet())
 	# Event Engine (#23): expire flags and clear prior-season leftovers BEFORE yearly/new-season hooks enqueue.
-	_EventStore.expire_flags(db, s_idx)
+	if db.count("event_flags") > 0: _EventStore.expire_flags(db, s_idx)
 	if event_engine != null:
 		event_engine.end_of_season_cleanup(year, season)
 	if year_rolled:
@@ -13047,8 +13048,8 @@ func shutdown() -> void:
 		resolver.session_ref = null
 		resolver.ascension_fn = Callable()
 	if ratings != null:
-		ratings._compiled.clear()
-		ratings._plan_sigs.clear()
+		ratings.clear_caches()
+		ratings.sheet_fn = Callable()
 	if db != null:
 		evict_db_caches(db.get_instance_id())
 
@@ -14043,8 +14044,8 @@ func observer_state() -> Dictionary:
 
 ## Read-only. Strictly display-only rating freshness snapshot for Observer Mode pauses and HUD readouts.
 ## NEVER calls `_finish_ratings(true)` or mutates the live rating table (ADR-0017 Decision 3.3).
-func observer_refresh_ratings() -> Dictionary:
-	var obs: Dictionary = observer_state_summary()
+func observer_refresh_ratings(obs_override: Dictionary = {}) -> Dictionary:
+	var obs: Dictionary = obs_override if not obs_override.is_empty() else observer_state_summary()
 	var rc: Dictionary = Dictionary(obs.get("rating_cursor", {}))
 	var applied_s: int = int(rc.get("applied_season", -1))
 	var planned_s: int = int(rc.get("planned_season", -1))
@@ -14636,12 +14637,8 @@ static func _canonicalize_for_hash(v: Variant) -> Variant:
 			out_a[i] = _canonicalize_for_hash(a[i])
 		return out_a
 	if t in [
-		TYPE_PACKED_BYTE_ARRAY,
-		TYPE_PACKED_INT32_ARRAY,
-		TYPE_PACKED_INT64_ARRAY,
-		TYPE_PACKED_FLOAT32_ARRAY,
-		TYPE_PACKED_FLOAT64_ARRAY,
-		TYPE_PACKED_STRING_ARRAY,
+		TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY,
+		TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_STRING_ARRAY,
 	]:
 		var pa: Array = Array(v)
 		var out_pa: Array = []
@@ -14655,6 +14652,9 @@ static func _canonicalize_for_hash(v: Variant) -> Variant:
 ## Computes a deterministic canonical SHA-256 hash of a serialized session dictionary (normalizing
 ## JSON float/int whole numbers so in-memory saves and reloaded JSON saves match bit-identically).
 static func compute_dict_state_hash(state_dict: Dictionary) -> String:
+	var nat_h: String = _WorldSimBackendExt.canonical_sha256(state_dict, true)
+	if nat_h != "":
+		return nat_h
 	var clean: Dictionary = state_dict
 	if state_dict.has("frontend"):
 		clean = state_dict.duplicate(false)
@@ -15420,7 +15420,7 @@ func _pass_world_only_season() -> Dictionary:
 		year += 1
 		out["year_rolled"] = true
 	var s_idx: int = season_index()
-	_EventStore.expire_flags(db, s_idx)
+	if db.count("event_flags") > 0: _EventStore.expire_flags(db, s_idx)
 	if event_engine != null:
 		event_engine.end_of_season_cleanup(year, season)
 	# 3. Ratings & World Tick (every-season _roll_ratings -> ticker.tick -> par manuals -> pavilion leaks -> _start_ratings).
@@ -17917,7 +17917,7 @@ func observer_step(
 		_emit_event("observer_auto_pause", pause_banner)
 
 	var obs_snap: Dictionary = observer_state_summary()
-	var rating_freshness: Dictionary = observer_refresh_ratings()
+	var rating_freshness: Dictionary = observer_refresh_ratings(obs_snap)
 	var news_ids: Array = Array(step_res.get("news", [])).duplicate()
 	var recap_delta: Array = _build_observer_recap_delta(
 		season_events, news_ids, Array(ap_res.get("all_matches", [])), obs_snap, abs_s
@@ -17926,32 +17926,28 @@ func observer_step(
 	var wl_npcs: Array = Array(obs_snap.get("watchlist_npcs", []))
 	var star_by_pid: Dictionary = {}
 	var watchlist_rows: Array = []
+	var wl_row_by_pid: Dictionary = {}
 	for raw_w in wl_npcs:
-		if watchlist_rows.size() >= 32:
-			break
+		if watchlist_rows.size() >= 32: break
 		var wpid: String = str((raw_w as Dictionary).get("pid", "")) if raw_w is Dictionary else str(raw_w)
-		if wpid == "":
-			continue
-		var wstar: int = (
-			clampi(int((raw_w as Dictionary).get("star_level", (raw_w as Dictionary).get("star", 2))), 1, 2)
-			if raw_w is Dictionary
-			else 2
-		)
+		if wpid == "": continue
+		var wstar: int = clampi(int((raw_w as Dictionary).get("star_level", (raw_w as Dictionary).get("star", 2))), 1, 2) if raw_w is Dictionary else 2
 		star_by_pid[wpid] = wstar
-		watchlist_rows.append(_observer_person_row_readonly(wpid, wstar, true))
+		var wrow: Dictionary = _observer_person_row_readonly(wpid, wstar, true)
+		wl_row_by_pid[wpid] = wrow; watchlist_rows.append(wrow)
 
 	var spot_src: Array = Array(obs_snap.get("spotlight_npcs", []))
-	if spot_src.is_empty():
-		spot_src = wl_npcs
+	if spot_src.is_empty(): spot_src = wl_npcs
 	var spotlight_rows: Array = []
 	for raw_sp in spot_src:
-		if spotlight_rows.size() >= 4:
-			break
+		if spotlight_rows.size() >= 4: break
 		var spid: String = str((raw_sp as Dictionary).get("pid", "")) if raw_sp is Dictionary else str(raw_sp)
-		if spid == "":
-			continue
-		var sstar: int = int(star_by_pid.get(spid, 2))
-		spotlight_rows.append(_observer_person_row_readonly(spid, sstar, false))
+		if spid == "": continue
+		if wl_row_by_pid.has(spid):
+			var wcopy: Dictionary = (wl_row_by_pid[spid] as Dictionary).duplicate(false)
+			wcopy.erase("star_level"); spotlight_rows.append(wcopy)
+		else:
+			spotlight_rows.append(_observer_person_row_readonly(spid, int(star_by_pid.get(spid, 2)), false))
 
 	var news_unread_seen: Dictionary = {}
 	for raw_nid in news_ids:
@@ -17985,10 +17981,10 @@ func observer_step(
 		"playthrough_status": playthrough_status,
 		"sandbox_mode": is_sandbox_mode(),
 		"watchlist": {
-			"npcs": wl_npcs.duplicate(true),
-			"sects": Array(obs_snap.get("watchlist_sects", [])).duplicate(true),
-			"arcs": Array(obs_snap.get("watchlist_arcs", [])).duplicate(true),
-			"spotlights": Array(obs_snap.get("spotlight_npcs", [])).duplicate(true),
+			"npcs": wl_npcs,
+			"sects": Array(obs_snap.get("watchlist_sects", [])),
+			"arcs": Array(obs_snap.get("watchlist_arcs", [])),
+			"spotlights": Array(obs_snap.get("spotlight_npcs", [])),
 		},
 		"spotlight_rows": spotlight_rows,
 		"watchlist_rows": watchlist_rows,
@@ -17996,7 +17992,7 @@ func observer_step(
 		"world_markers": _collect_observer_world_markers_readonly(abs_s),
 		"news_unread": news_unread_seen.size(),
 		"watch_count": wl_npcs.size(),
-		"memorials": Array(obs_snap.get("memorials", [])).duplicate(true),
+		"memorials": Array(obs_snap.get("memorials", [])),
 		"pause_triggered": pause_triggered,
 		"pause_banner": pause_banner.duplicate(true),
 		"recap_delta": recap_delta,

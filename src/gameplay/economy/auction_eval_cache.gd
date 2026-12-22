@@ -9,6 +9,11 @@ const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.g
 const _ItemSets := preload("res://src/gameplay/items/item_sets.gd")
 
 const _MAX_DBS: int = 32
+const _EMPTY_DICT: Dictionary = {}
+const _EMPTY_ARR: Array = []
+const _EMPTY_DICT_HASH: int = (TYPE_DICTIONARY << 32) | (1 << 40)
+const _EMPTY_ARR_HASH: int = (TYPE_ARRAY << 32) | (1 << 40)
+const _MIX_MASK: int = 0x00FFFFFFFFFFFFFF
 
 static var _evictor_registered: bool = false
 static var _mt_tags_by_db: Dictionary = {}
@@ -502,33 +507,78 @@ static func put_mt_base_assign(
 	m[nid] = [gid, eq_dup, eq_slots.duplicate(), res, refs]
 
 
+static func _as_str(v: Variant) -> String:
+	if v is String:
+		return v as String
+	return "" if v == null else str(v)
+
+
 static func _content_hash(v: Variant) -> int:
 	if v == null:
 		return -1
-	var h: int
 	if v is Dictionary:
-		h = (v as Dictionary).hash()
-	elif v is Array:
-		h = (v as Array).hash()
-	else:
-		h = hash(v)
-	return (typeof(v) << 32) | (h & 0xFFFFFFFF)
+		var d: Dictionary = v as Dictionary
+		if d.is_empty():
+			return _EMPTY_DICT_HASH
+		return (TYPE_DICTIONARY << 32) | (d.hash() & 0xFFFFFFFF)
+	if v is Array:
+		var a: Array = v as Array
+		if a.is_empty():
+			return _EMPTY_ARR_HASH
+		return (TYPE_ARRAY << 32) | (a.hash() & 0xFFFFFFFF)
+	return (typeof(v) << 32) | (hash(v) & 0xFFFFFFFF)
+
+
+static func _mix_tech_slot(h: int, slot_key: String, ev: Variant) -> int:
+	h = ((h * 31) ^ hash(slot_key)) & _MIX_MASK
+	if ev == null:
+		return ((h * 31) ^ 0x5A) & _MIX_MASK
+	if not (ev is Dictionary):
+		return ((h * 31) ^ _content_hash(ev)) & _MIX_MASK
+	var ed: Dictionary = ev as Dictionary
+	h = ((h * 31) ^ ed.size()) & _MIX_MASK
+	h = ((h * 31) ^ int(ed.get("layer", 0))) & _MIX_MASK
+	h = ((h * 31) ^ _content_hash(ed.get("id", null))) & _MIX_MASK
+	h = ((h * 31) ^ int(bool(ed.get("adapted_copy", false)))) & _MIX_MASK
+	var def_v: Variant = ed.get("def", null)
+	if def_v is Dictionary:
+		var dd: Dictionary = def_v as Dictionary
+		if dd.is_empty():
+			return ((h * 31) ^ _EMPTY_DICT_HASH) & _MIX_MASK
+		h = ((h * 31) ^ dd.size()) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("id", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("tech_id", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("tier", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("names", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("bonuses", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("passives", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("abilities", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("effects", null))) & _MIX_MASK
+		h = ((h * 31) ^ _content_hash(dd.get("arts", null))) & _MIX_MASK
+		return h
+	return ((h * 31) ^ _content_hash(def_v)) & _MIX_MASK
 
 
 ## Lightweight non-JSON structural fingerprint for persisting `diag_slot_count` / `diag_arts` /
-## `diag_best_known_fit` across seasons on main thread. Hashes mutable sub-containers recursively
-## (`techniques`, `tree_nodes`, `linh_can`, `halls`, `tie_rows`, buffs, `perks`, `formations`,
-## `npc_traits`) and includes slotted technique layer signature `l_sig` matching
-## `BuildGenerator._build_alloc_profile_from_rec`.
+## `diag_best_known_fit` across seasons on main thread. Short-circuits empty containers before
+## `.hash()`, narrows `techniques` hashing to slotted keys (`main_tech`/`second_tech`/`aux_tech`)
+## and fields read by `BuildGenerator._build_alloc_profile_from_rec` / `FighterCompiler` /
+## `MarketEval`, preserves full mutation sensitivity on `tree_nodes`, `linh_can`, `halls`,
+## `tie_rows`, buffs, `perks`, `formations`, and `npc_traits`, and computes `l_sig` in one pass.
 static func diag_eval_sig(db: WorldDB, npc: Dictionary) -> Array:
 	var eq_v: Variant = npc.get("equipped", null)
-	var eq_arr: Array = eq_v as Array if eq_v is Array else []
-	var items_tbl: Dictionary = db.table_view("items") if db != null else {}
-	var eq_refs: Array = []
-	eq_refs.resize(eq_arr.size())
-	for i in eq_arr.size():
-		eq_refs[i] = items_tbl.get(eq_arr[i], null)
-	var sid: String = str(npc.get("sect_id", ""))
+	var eq_arr: Array = eq_v as Array if eq_v is Array else _EMPTY_ARR
+	var eq_dup: Array = _EMPTY_ARR
+	var eq_refs: Array = _EMPTY_ARR
+	if not eq_arr.is_empty():
+		var eq_n: int = eq_arr.size()
+		eq_dup = eq_arr.duplicate()
+		eq_refs = []
+		eq_refs.resize(eq_n)
+		var items_tbl: Dictionary = db.table_view("items") if db != null else _EMPTY_DICT
+		for i in eq_n:
+			eq_refs[i] = items_tbl.get(eq_arr[i], null)
+	var sid: String = _as_str(npc.get("sect_id", ""))
 	var halls_v: Variant = null
 	if db != null and sid != "":
 		var sr_v: Variant = db.table_view("sects").get(sid, null)
@@ -537,27 +587,69 @@ static func diag_eval_sig(db: WorldDB, npc: Dictionary) -> Array:
 	var diag_v: Variant = npc.get("diagram", null)
 	var kd_v: Variant = npc.get("known_diagrams", null)
 	var tn_v: Variant = npc.get("tree_nodes", null)
+	var tn_sz: int = 0
+	var tn_hash: int = -1
+	if tn_v is Array:
+		var tn_a: Array = tn_v as Array
+		tn_sz = tn_a.size()
+		tn_hash = _EMPTY_ARR_HASH if tn_sz == 0 else tn_a.hash()
 	var cap_v: Variant = npc.get("capabilities", null)
 	var tech_v: Variant = npc.get("techniques", null)
 	var aux_v: Variant = npc.get("aux_tech", null)
 	var eqs_v: Variant = npc.get("equip_slots", null)
 	var slt_v: Variant = npc.get("slotted_talismans", null)
 	var lc_v: Variant = npc.get("linh_can", null)
-	var mk: String = str(npc.get("main_tech", ""))
-	var sk2: String = str(npc.get("second_tech", ""))
-	var aux_arr: Array = aux_v as Array if aux_v is Array else []
-	var techs_d: Dictionary = tech_v as Dictionary if tech_v is Dictionary else {}
+	var mk: String = _as_str(npc.get("main_tech", ""))
+	var sk2: String = _as_str(npc.get("second_tech", ""))
+	var aux_arr: Array = aux_v as Array if aux_v is Array else _EMPTY_ARR
+	var techs_sz: int = 0
+	var tech_hash: int = -1
 	var l_sig: int = 0
-	if not techs_d.is_empty():
-		var mk_v: Variant = techs_d.get(mk, null)
-		var sk2_v: Variant = techs_d.get(sk2, null)
-		l_sig = (
-			(int((mk_v as Dictionary).get("layer", 0)) if mk_v is Dictionary else 0) * 97
-			+ (int((sk2_v as Dictionary).get("layer", 0)) if sk2_v is Dictionary else 0)
-		)
-		for ax in aux_arr:
-			var ax_v: Variant = techs_d.get(str(ax), null)
-			l_sig = l_sig * 31 + (int((ax_v as Dictionary).get("layer", 0)) if ax_v is Dictionary else 0)
+	if tech_v is Dictionary:
+		var techs_d: Dictionary = tech_v as Dictionary
+		techs_sz = techs_d.size()
+		if techs_sz == 0:
+			tech_hash = _EMPTY_DICT_HASH
+		else:
+			var mk_v: Variant = techs_d.get(mk, null) if mk != "" else null
+			var sk2_v: Variant = techs_d.get(sk2, null) if sk2 != "" else null
+			l_sig = (
+				(int((mk_v as Dictionary).get("layer", 0)) if mk_v is Dictionary else 0) * 97
+				+ (int((sk2_v as Dictionary).get("layer", 0)) if sk2_v is Dictionary else 0)
+			)
+			var th: int = (techs_sz * 31 + 17) & _MIX_MASK
+			if mk != "":
+				th = _mix_tech_slot(th, mk, mk_v)
+			if sk2 != "":
+				th = _mix_tech_slot(th, sk2, sk2_v)
+			if not aux_arr.is_empty():
+				for ax in aux_arr:
+					var ax_s: String = _as_str(ax)
+					var ax_v: Variant = techs_d.get(ax_s, null) if ax_s != "" else null
+					l_sig = l_sig * 31 + (int((ax_v as Dictionary).get("layer", 0)) if ax_v is Dictionary else 0)
+					if ax_s != "":
+						th = _mix_tech_slot(th, ax_s, ax_v)
+			tech_hash = (TYPE_DICTIONARY << 32) | ((th ^ (th >> 32)) & 0xFFFFFFFF)
+	elif tech_v != null:
+		tech_hash = _content_hash(tech_v)
+	var eqs_dup: Dictionary = _EMPTY_DICT
+	if eqs_v is Dictionary:
+		var eqs_d: Dictionary = eqs_v as Dictionary
+		if not eqs_d.is_empty():
+			eqs_dup = eqs_d.duplicate()
+	var cap_dup: Array = _EMPTY_ARR
+	if cap_v is Array:
+		var cap_a: Array = cap_v as Array
+		if not cap_a.is_empty():
+			cap_dup = cap_a.duplicate()
+	var kd_dup: Array = _EMPTY_ARR
+	if kd_v is Array:
+		var kd_a: Array = kd_v as Array
+		if not kd_a.is_empty():
+			kd_dup = kd_a.duplicate()
+	var slt_sz: int = (slt_v as Array).size() if slt_v is Array else 0
+	var diag_id: String = _as_str((diag_v as Dictionary).get("id", "")) if diag_v is Dictionary else ""
+	var aux_dup: Array = aux_arr.duplicate() if not aux_arr.is_empty() else _EMPTY_ARR
 	return [
 		int(npc.get("realm_index", 0)),
 		int(npc.get("stage", 0)),
@@ -565,22 +657,22 @@ static func diag_eval_sig(db: WorldDB, npc: Dictionary) -> Array:
 		bool(npc.get("is_beast", false)),
 		mk,
 		sk2,
-		aux_arr.duplicate(),
-		_content_hash(tech_v),
-		techs_d.size(),
-		eq_arr.duplicate(),
+		aux_dup,
+		tech_hash,
+		techs_sz,
+		eq_dup,
 		eq_refs,
-		(eqs_v as Dictionary).duplicate() if eqs_v is Dictionary else {},
-		(tn_v as Array).size() if tn_v is Array else 0,
-		(tn_v as Array).hash() if tn_v is Array else -1,
-		(cap_v as Array).duplicate() if cap_v is Array else [],
-		(slt_v as Array).size() if slt_v is Array else 0,
-		str((diag_v as Dictionary).get("id", "")) if diag_v is Dictionary else "",
-		(kd_v as Array).duplicate() if kd_v is Array else [],
+		eqs_dup,
+		tn_sz,
+		tn_hash,
+		cap_dup,
+		slt_sz,
+		diag_id,
+		kd_dup,
 		_content_hash(lc_v),
 		sid,
 		_content_hash(halls_v),
-		str(npc.get("natal_item_id", npc.get("nurtured_id", ""))),
+		_as_str(npc.get("natal_item_id", npc.get("nurtured_id", ""))),
 		int(npc.get("natal_seasons", 0)),
 		bool(npc.get("natal_paused", false)),
 		_content_hash(npc.get("tie_rows", null)),
@@ -602,6 +694,8 @@ static func _diag_sig_eq(a: Array, b: Array) -> bool:
 	for i in n:
 		var va: Variant = a[i]
 		var vb: Variant = b[i]
+		if is_same(va, vb):
+			continue
 		if i == 10:
 			var ra: Array = va as Array
 			var rb: Array = vb as Array
@@ -783,18 +877,30 @@ static func lot_g_eval_bounds(
 
 
 ## Computes the exact upper bound on `g_eval` across Great-Seat artifact visitors using `eval_cache`.
-static func max_artifact_g_eval(eval_cache: Dictionary, item_id: String, is_gs: bool, art_tier: int) -> float:
+static func max_artifact_g_eval(
+	eval_cache: Dictionary, item_id: String, is_gs: bool, art_tier: int, eval_by_item: Variant = null
+) -> float:
 	var max_g: float = 0.80 if (is_gs and art_tier >= 4) else 0.70
 	if not eval_cache.is_empty():
-		var suf: String = "|" + item_id
-		for raw_k in eval_cache:
-			var ks: String = raw_k if raw_k is String else str(raw_k)
-			if ks.ends_with(suf):
-				var ev: Variant = eval_cache[raw_k]
-				if ev is Dictionary:
-					var gv: float = float((ev as Dictionary).get("g_eval", 0.0))
-					if gv > max_g:
-						max_g = gv
+		if eval_by_item is Dictionary:
+			var nids_v: Variant = (eval_by_item as Dictionary).get(item_id, null)
+			if nids_v is PackedStringArray or nids_v is Array:
+				for raw_nid in nids_v:
+					var ev_i: Variant = eval_cache.get((raw_nid if raw_nid is String else str(raw_nid)) + "|" + item_id, null)
+					if ev_i is Dictionary:
+						var gv_i: float = float((ev_i as Dictionary).get("g_eval", 0.0))
+						if gv_i > max_g:
+							max_g = gv_i
+		else:
+			var suf: String = "|" + item_id
+			for raw_k in eval_cache:
+				var ks: String = raw_k if raw_k is String else str(raw_k)
+				if ks.ends_with(suf):
+					var ev: Variant = eval_cache[raw_k]
+					if ev is Dictionary:
+						var gv: float = float((ev as Dictionary).get("g_eval", 0.0))
+						if gv > max_g:
+							max_g = gv
 	return minf(1.0, max_g)
 
 

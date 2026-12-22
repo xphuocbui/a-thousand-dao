@@ -85,6 +85,10 @@ var _relic_owner_pids: Dictionary = {}
 var _relic_on: bool = false
 ## Monotonic counter bumped whenever any record in `places` is written or removed.
 var _places_ver: int = 0
+var _geo_places_ver: int = 0
+var _quests_ver: int = 0
+var _qrefs_cache_ver: int = -1
+var _qrefs_cache: Dictionary = {}
 ## Incremental Agency Tie Index (Phase 3 Story 3.3b): avoids scanning ~7,625 ties every season.
 var _ag_tie_on: bool = false
 var _ag_tie_meta: Dictionary = {}           # rid -> [a, b, static_mask, static_strong, is_feud_dict, soft_code]
@@ -464,8 +468,17 @@ func flush_all_purses() -> void:
 
 
 ## True when at least one person slot may hold a deferred `linh_thach` balance in `_purse_buf`.
-func has_dirty_purses() -> bool:
-	return _any_purse_dirty
+func has_dirty_purses() -> bool: return _any_purse_dirty
+## Clears `_purse_dirty` and syncs `_ag_person_flags` for slots already synced in-place by native solvers.
+func clear_dirty_purse_slots(slots: PackedInt32Array) -> void:
+	if not _any_purse_dirty or slots.is_empty(): return
+	var d_n: int = _purse_dirty.size(); var r_n: int = _slot_recs.size(); var f_n: int = _ag_person_flags.size() if _ag_soa_ready else 0
+	for sl in slots:
+		if sl >= 0 and sl < d_n and _purse_dirty[sl] == 1:
+			_purse_dirty[sl] = 0
+			if f_n > sl and sl < r_n and _slot_recs[sl] is Dictionary:
+				if float((_slot_recs[sl] as Dictionary).get("linh_thach", 0.0)) >= 200.0: _ag_person_flags[sl] |= AG_PF_LINH_THACH_200
+				else: _ag_person_flags[sl] &= ~AG_PF_LINH_THACH_200
 
 
 func _read_purse(pid: String, do_sync: bool) -> float:
@@ -562,21 +575,25 @@ func sync_age_slot(sl: int) -> void:
 
 ## Flushes all deferred [member _s2_age] entries back onto person Dictionaries.
 func flush_all_ages() -> void:
-	if not _any_age_dirty:
-		return
-	var rl_sz: int = _s2_ctx_realm_lifespans.size()
-	for sl in _s2_age_dirty.size():
-		if _s2_age_dirty[sl] == 1:
-			var rec: Variant = _slot_recs[sl]
-			if rec is Dictionary:
-				var d_rec: Dictionary = rec as Dictionary
-				var a_val: float = _s2_age[sl]
-				d_rec["age"] = a_val
-				if not bool(d_rec.get("is_beast", false)):
-					var r_idx: int = int(d_rec.get("realm_index", 0))
-					if r_idx >= 0 and r_idx < rl_sz and a_val >= 0.92 * _s2_ctx_realm_lifespans[r_idx]:
-						d_rec["aged_old"] = true
-			_s2_age_dirty[sl] = 0
+	if not _any_age_dirty: return
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core != null and core.has_method(&"flush_s2_ages_native"):
+		var tmp_ad: PackedByteArray = _s2_age_dirty; _s2_age_dirty = PackedByteArray()
+		var nres: Variant = core.call(&"flush_s2_ages_native", _slot_recs, _living_slots, _s2_age, tmp_ad, _s2_ctx_realm_lifespans)
+		if nres is Dictionary and (nres as Dictionary).has("age_dirty"):
+			_s2_age_dirty = (nres as Dictionary)["age_dirty"] as PackedByteArray
+			_any_age_dirty = false
+			return
+		_s2_age_dirty = tmp_ad
+	var rem: int = _s2_age_dirty.count(1); var d_sz: int = _s2_age_dirty.size(); var fs: int = 0
+	for sl in _living_slots:
+		if rem == 0: break
+		if sl >= 0 and sl < d_sz and _s2_age_dirty[sl] == 1:
+			sync_age_slot(sl); rem -= 1
+	while rem > 0:
+		fs = _s2_age_dirty.find(1, fs)
+		if fs < 0: break
+		sync_age_slot(fs); fs += 1; rem -= 1
 	_any_age_dirty = false
 
 
@@ -1020,14 +1037,11 @@ func s2_reg_to_idx_view() -> Dictionary:
 
 
 ## Monotonic counter incremented on every `places` write or removal.
-func places_version() -> int:
-	return _places_ver
-
-
-## Explicitly bumps the `places` version counter when callers mutate place records in place
-## (e.g. `MapChange.set_holder()` via `WorldSimBackend.invalidate_geo_cache()`).
-func bump_places_version() -> void:
-	_places_ver += 1
+func places_version() -> int: return _places_ver
+func bump_places_version() -> void: _places_ver += 1
+## Monotonic counter incremented only when producing places (`local`/`herb_site`/`site`) change.
+func geo_places_version() -> int: return _geo_places_ver
+func bump_geo_places_version() -> void: _geo_places_ver += 1
 
 
 ## Populates the 7 People Sim SoA input arrays required by [method TalentPlace.recompute] on [param params].
@@ -1151,6 +1165,7 @@ func commit_s2_step_result(res: Dictionary, living_slots_snap: PackedInt32Array,
 		if res.has("age_dirty"):
 			_s2_age_dirty = res.age_dirty as PackedByteArray
 			if bool(res.get("any_aged", false)): _any_age_dirty = true
+			for sl in seg_death_slots: sync_age_slot(sl)
 			return
 	else:
 		_s2_flags = res.flags as PackedByteArray
@@ -1193,6 +1208,7 @@ func commit_s2_step_result(res: Dictionary, living_slots_snap: PackedInt32Array,
 					_s2_age_dirty[sl_w] = 1
 					any_aged = true
 	if any_aged: _any_age_dirty = true
+	for sl in seg_death_slots: sync_age_slot(sl)
 
 
 ## Refreshes `_s2_prov_sb_mult` in place from [param soa_slots] and matching [param soa_recs].
@@ -1376,97 +1392,95 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	if gd != null and _s2_gd_id != cur_gd_id:
 		_load_s2_gd_luts(gd)
 		lut_changed = true
-	if ctx.has("r_count"):
-		_s2_ctx_r_count = int(ctx["r_count"])
-	if ctx.has("n_cap"):
-		_s2_ctx_n_cap = int(ctx["n_cap"])
-	if ctx.has("innate_vars"):
-		_s2_ctx_innate_vars = ctx["innate_vars"] as Dictionary
-	if ctx.has("perk_life_pct"):
-		_s2_ctx_perk_life_pct = ctx["perk_life_pct"] as Dictionary
-	if ctx.has("perk_valid"):
-		_s2_ctx_perk_valid = ctx["perk_valid"] as Dictionary
-	if ctx.has("cap_p_step_add"):
-		_s2_ctx_cap_p_step_add = ctx["cap_p_step_add"] as Dictionary
-	if ctx.has("pe_sr_from"):
-		_s2_ctx_pe_sr_from = float(ctx["pe_sr_from"])
-	if ctx.has("pe_sr_span"):
-		_s2_ctx_pe_sr_span = float(ctx["pe_sr_span"])
-	if ctx.has("pe_sr_w"):
-		_s2_ctx_pe_sr_w = float(ctx["pe_sr_w"])
-	if ctx.has("pe_sr_pv"):
-		_s2_ctx_pe_sr_pv = float(ctx["pe_sr_pv"])
-	if ctx.has("pe_sr_vm"):
-		_s2_ctx_pe_sr_vm = float(ctx["pe_sr_vm"])
-	if ctx.has("pe_sect_rank"):
-		_s2_ctx_pe_sect_rank = ctx["pe_sect_rank"] as Dictionary
-	if ctx.has("pe_rich_w"):
-		_s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
-	if ctx.has("pe_bless_w"):
-		_s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
-	# Decouple append-only sect additions from full `_build_all_s2_slots()` rebuilds when places/regions didn't reorder.
-	var sect_append_only: bool = false
+	if ctx.has("r_count"): _s2_ctx_r_count = int(ctx["r_count"])
+	if ctx.has("n_cap"): _s2_ctx_n_cap = int(ctx["n_cap"])
+	if ctx.has("innate_vars"): _s2_ctx_innate_vars = ctx["innate_vars"] as Dictionary
+	if ctx.has("perk_life_pct"): _s2_ctx_perk_life_pct = ctx["perk_life_pct"] as Dictionary
+	if ctx.has("perk_valid"): _s2_ctx_perk_valid = ctx["perk_valid"] as Dictionary
+	if ctx.has("cap_p_step_add"): _s2_ctx_cap_p_step_add = ctx["cap_p_step_add"] as Dictionary
+	if ctx.has("pe_sr_from"): _s2_ctx_pe_sr_from = float(ctx["pe_sr_from"])
+	if ctx.has("pe_sr_span"): _s2_ctx_pe_sr_span = float(ctx["pe_sr_span"])
+	if ctx.has("pe_sr_w"): _s2_ctx_pe_sr_w = float(ctx["pe_sr_w"])
+	if ctx.has("pe_sr_pv"): _s2_ctx_pe_sr_pv = float(ctx["pe_sr_pv"])
+	if ctx.has("pe_sr_vm"): _s2_ctx_pe_sr_vm = float(ctx["pe_sr_vm"])
+	if ctx.has("pe_sect_rank"): _s2_ctx_pe_sect_rank = ctx["pe_sect_rank"] as Dictionary
+	if ctx.has("pe_rich_w"): _s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
+	if ctx.has("pe_bless_w"): _s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
+	# Decouple append-only place/sect additions from full `_build_all_s2_slots()` rebuilds when tables didn't reorder.
+	var geo_append_only: bool = false
 	if (
-		_s2_soa_ready
-		and not lut_changed
-		and _s2_player_id == cur_pl_id
-		and _s2_last_counts[0] == n_pl
-		and _s2_last_counts[2] == n_rg
-		and n_se > _s2_last_counts[1]
-		and not ctx.has("geo_sig")
-		and not ctx.has("sid_to_idx")
-		and not ctx.has("place_to_idx")
-		and not ctx.has("pid_to_idx")
-		and not ctx.has("place_ridx")
+		_s2_soa_ready and not lut_changed and _s2_player_id == cur_pl_id
+		and _s2_last_counts[2] == n_rg and n_pl >= _s2_last_counts[0] and n_se >= _s2_last_counts[1]
+		and (n_pl > _s2_last_counts[0] or n_se > _s2_last_counts[1])
+		and not ctx.has("geo_sig") and not ctx.has("sid_to_idx") and not ctx.has("place_to_idx")
+		and not ctx.has("pid_to_idx") and not ctx.has("place_ridx")
 		and _s2_geo_sig == ("%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id])
 	):
+		var old_n_pl: int = _s2_last_counts[0]
 		var old_n_se: int = _s2_last_counts[1]
-		var prefix_ok: bool = _s2_ctx_sid_to_idx.size() == old_n_se
-		var si_k: int = 0
+		var prefix_ok: bool = true
+		if n_se > old_n_se:
+			prefix_ok = _s2_ctx_sid_to_idx.size() == old_n_se
+			var si_k: int = 0
+			if prefix_ok:
+				for sk in sects_tbl:
+					var sk_s: String = sk if sk is String else str(sk)
+					if si_k < old_n_se:
+						if int(_s2_ctx_sid_to_idx.get(sk_s, -1)) != si_k: prefix_ok = false; break
+					else: _s2_ctx_sid_to_idx[sk_s] = si_k
+					si_k += 1
+		if prefix_ok and n_pl > old_n_pl:
+			prefix_ok = _s2_ctx_place_to_idx.size() == old_n_pl
+			var pi_k: int = 0
+			var new_pks: Array[String] = []
+			var new_pvs: Array = []
+			if prefix_ok:
+				for pk in places_tbl:
+					var pk_s: String = pk if pk is String else str(pk)
+					if pi_k < old_n_pl:
+						if int(_s2_ctx_place_to_idx.get(pk_s, -1)) != pi_k: prefix_ok = false; break
+					else: new_pks.append(pk_s); new_pvs.append(places_tbl[pk])
+					pi_k += 1
+			if prefix_ok:
+				var old_pi2r: int = _s2_ctx_place_idx_to_ridx.size()
+				if old_pi2r < n_pl:
+					_s2_ctx_place_idx_to_ridx.resize(n_pl)
+					for ri_z in range(old_pi2r, n_pl): _s2_ctx_place_idx_to_ridx[ri_z] = -1
+				for ai in new_pks.size():
+					var npk: String = new_pks[ai]
+					var nidx: int = old_n_pl + ai
+					_s2_ctx_place_to_idx[npk] = nidx
+					var pl_v: Variant = new_pvs[ai]
+					var ridx_v: int = -1
+					if pl_v is Dictionary:
+						var rid_s: String = _str_field(pl_v as Dictionary, "region_id")
+						if rid_s != "": ridx_v = int(_s2_ctx_reg_to_idx.get(rid_s, -1))
+					_s2_ctx_place_ridx[npk] = ridx_v
+					_s2_ctx_place_idx_to_ridx[nidx] = ridx_v
 		if prefix_ok:
-			for sk in sects_tbl:
-				var sk_s: String = sk if sk is String else str(sk)
-				if si_k < old_n_se:
-					if int(_s2_ctx_sid_to_idx.get(sk_s, -1)) != si_k:
-						prefix_ok = false
-						break
-				else:
-					_s2_ctx_sid_to_idx[sk_s] = si_k
-				si_k += 1
-		if prefix_ok:
+			_s2_last_counts[0] = n_pl
 			_s2_last_counts[1] = n_se
 			_s2_geo_sig = eff_sig
-			sect_append_only = true
+			geo_append_only = true
 			if _s2_age.size() == _slot_recs.size():
 				_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
-				if not bool(ctx.get("skip_living_slots", false)):
-					ensure_living_slots()
+				if not bool(ctx.get("skip_living_slots", false)): ensure_living_slots()
 				return
 	var geo_changed: bool = (
 		not _s2_soa_ready
-		or _s2_geo_sig != eff_sig
-		or _s2_last_counts[0] != n_pl
-		or _s2_last_counts[1] != n_se
-		or _s2_last_counts[2] != n_rg
+		or _s2_geo_sig != eff_sig or _s2_last_counts[0] != n_pl or _s2_last_counts[1] != n_se or _s2_last_counts[2] != n_rg
 	)
-	if ctx.has("sid_to_idx"):
-		_s2_ctx_sid_to_idx = ctx["sid_to_idx"] as Dictionary
-	elif geo_changed and not sect_append_only:
-		_s2_ctx_sid_to_idx = _index_keys_map(sects_tbl)
+	if ctx.has("sid_to_idx"): _s2_ctx_sid_to_idx = ctx["sid_to_idx"] as Dictionary
+	elif geo_changed and not geo_append_only: _s2_ctx_sid_to_idx = _index_keys_map(sects_tbl)
 	var has_ctx_p2i: bool = ctx.has("place_to_idx") or ctx.has("pid_to_idx")
 	var has_ctx_pr: bool = ctx.has("place_ridx")
-	if ctx.has("place_to_idx"):
-		_s2_ctx_place_to_idx = ctx["place_to_idx"] as Dictionary
-	elif ctx.has("pid_to_idx"):
-		_s2_ctx_place_to_idx = ctx["pid_to_idx"] as Dictionary
-	elif geo_changed:
-		_s2_ctx_place_to_idx = _index_keys_map(places_tbl)
+	if ctx.has("place_to_idx"): _s2_ctx_place_to_idx = ctx["place_to_idx"] as Dictionary
+	elif ctx.has("pid_to_idx"): _s2_ctx_place_to_idx = ctx["pid_to_idx"] as Dictionary
+	elif geo_changed: _s2_ctx_place_to_idx = _index_keys_map(places_tbl)
 	if has_ctx_pr:
 		_s2_ctx_place_ridx = ctx["place_ridx"] as Dictionary
-		if ctx.has("reg_to_idx"):
-			_s2_ctx_reg_to_idx = ctx["reg_to_idx"] as Dictionary
-		elif geo_changed:
-			_s2_ctx_reg_to_idx = _index_keys_map(regs_tbl)
+		if ctx.has("reg_to_idx"): _s2_ctx_reg_to_idx = ctx["reg_to_idx"] as Dictionary
+		elif geo_changed: _s2_ctx_reg_to_idx = _index_keys_map(regs_tbl)
 	elif geo_changed:
 		var rmap: Dictionary = _index_keys_map(regs_tbl)
 		_s2_ctx_reg_to_idx = rmap
@@ -1476,46 +1490,30 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 			var ridx_v: int = -1
 			if pl_v is Dictionary:
 				var rid_s: String = _str_field(pl_v as Dictionary, "region_id")
-				if rid_s != "":
-					ridx_v = int(rmap.get(rid_s, -1))
+				if rid_s != "": ridx_v = int(rmap.get(rid_s, -1))
 			prmap[pk if pk is String else str(pk)] = ridx_v
 		_s2_ctx_place_ridx = prmap
 	if has_ctx_p2i or has_ctx_pr or geo_changed:
 		var max_pi: int = -1
-		for pk_m in _s2_ctx_place_to_idx:
-			max_pi = maxi(max_pi, int(_s2_ctx_place_to_idx[pk_m]))
+		for pk_m in _s2_ctx_place_to_idx: max_pi = maxi(max_pi, int(_s2_ctx_place_to_idx[pk_m]))
 		var pi2r := PackedInt32Array()
 		pi2r.resize(max_pi + 1)
 		pi2r.fill(-1)
 		for pk_m in _s2_ctx_place_to_idx:
 			var idx_m: int = int(_s2_ctx_place_to_idx[pk_m])
-			if idx_m >= 0:
-				pi2r[idx_m] = int(_s2_ctx_place_ridx.get(pk_m, -1))
+			if idx_m >= 0: pi2r[idx_m] = int(_s2_ctx_place_ridx.get(pk_m, -1))
 		_s2_ctx_place_idx_to_ridx = pi2r
 	var n_slots: int = _slot_recs.size()
 	var old_s2_n: int = _s2_age.size()
-	if (
-		_s2_soa_ready
-		and _s2_geo_sig == eff_sig
-		and _s2_player_id == cur_pl_id
-		and not lut_changed
-		and n_slots > old_s2_n
-	):
+	if _s2_soa_ready and _s2_geo_sig == eff_sig and _s2_player_id == cur_pl_id and not lut_changed and n_slots > old_s2_n:
 		_resize_s2_columns(n_slots)
 		for sl_new in range(old_s2_n, n_slots):
 			_s2_age_dirty[sl_new] = 0
 			_s2_dirty[sl_new] = 0
 			_sync_s2_slot(sl_new, cur_pl_id, sects_tbl, people_tbl, pslot)
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
-	elif (
-		not _s2_soa_ready
-		or _s2_geo_sig != eff_sig
-		or _s2_player_id != cur_pl_id
-		or lut_changed
-		or old_s2_n != n_slots
-	):
-		if _any_age_dirty:
-			flush_all_ages()
+	elif not _s2_soa_ready or _s2_geo_sig != eff_sig or _s2_player_id != cur_pl_id or lut_changed or old_s2_n != n_slots:
+		if _any_age_dirty: flush_all_ages()
 		_resize_s2_columns(n_slots)
 		_s2_age_dirty.fill(0)
 		_s2_dirty.fill(0)
@@ -2350,8 +2348,7 @@ func flush_econ_for(rid: String) -> void:
 
 ## Flushes all deferred `prov` and `stone_boost` values onto person records and clears the dirty flag.
 func flush_econ_fields() -> void:
-	if not _econ_dirty:
-		return
+	if not _econ_dirty: return
 	var core: RefCounted = WorldSimBackend.get_core()
 	if core != null and core.has_method(&"apply_econ_fields_batch"):
 		core.call(&"apply_econ_fields_batch", _econ_recs, _econ_mult, _econ_prov_max)
@@ -2360,9 +2357,25 @@ func flush_econ_fields() -> void:
 	var pmax: float = _econ_prov_max
 	var one_p: float = 1.0 + pmax
 	var inv_p: float = 1.0 / one_p if one_p > 0.0 else 1.0
-	for i in _econ_recs.size():
-		_write_econ_one(_econ_recs[i], _econ_mult[i], pmax, one_p, inv_p)
+	for i in _econ_recs.size(): _write_econ_one(_econ_recs[i], _econ_mult[i], pmax, one_p, inv_p)
 	_econ_dirty = false
+
+
+## Flushes deferred `prov`/`stone_boost` onto person dicts and updates `_s2_prov_sb_mult` in a single C++ pass.
+func flush_econ_fields_and_sync_s2(soa_slot: PackedInt32Array, soa_recs: Array) -> void:
+	var n_r: int = soa_recs.size()
+	var fused_ok: bool = _econ_dirty and _s2_soa_ready and _econ_recs.size() == n_r and _econ_mult.size() == n_r and soa_slot.size() == n_r and (n_r == 0 or is_same(_econ_recs, soa_recs))
+	if fused_ok:
+		var core: RefCounted = WorldSimBackend.get_core()
+		if core != null and core.has_method(&"apply_econ_fields_batch"):
+			var tmp_psb: PackedFloat64Array = _s2_prov_sb_mult
+			_s2_prov_sb_mult = PackedFloat64Array()
+			var out_psb: Variant = core.call(&"apply_econ_fields_batch", _econ_recs, _econ_mult, _econ_prov_max, soa_slot, tmp_psb)
+			_s2_prov_sb_mult = out_psb as PackedFloat64Array if (out_psb is PackedFloat64Array and not (out_psb as PackedFloat64Array).is_empty()) else tmp_psb
+			_econ_dirty = false
+			return
+	if _econ_dirty: flush_econ_fields()
+	if _s2_soa_ready: refresh_s2_prov_sb_from_soa(soa_slot, soa_recs)
 
 
 ## True when deferred economy multipliers (`_econ_recs` / `_econ_mult`) have not yet been flushed.
@@ -2493,6 +2506,9 @@ func _note_write(table: String, rid: String, record: Dictionary) -> void:
 		_note_tie_write(rid, record)
 	elif table == "places":
 		_places_ver += 1
+		var old_pw: Variant = _tables.places.get(rid, null)
+		if record.has("local") or record.has("herb_site") or record.has("site") or (old_pw is Dictionary and ((old_pw as Dictionary).has("local") or (old_pw as Dictionary).has("herb_site") or (old_pw as Dictionary).has("site"))): _geo_places_ver += 1
+	elif table == "quests": _quests_ver += 1
 
 
 ## Inserts a record, assigning an id unless the record already has one. Returns the id (or "" on invalid table).
@@ -3390,36 +3406,30 @@ func move_person_location_and_agent_fast(pid: String, dest_id: String, agent: Va
 	if not (rec_v is Dictionary):
 		return false
 	var rec: Dictionary = rec_v as Dictionary
+	var prev_loc_v: Variant = rec.get("location_id", "")
 	rec["location_id"] = dest_id
 	if agent == null:
 		rec.erase("agent")
 	else:
 		rec["agent"] = agent
-	if _s2_soa_ready and _slots_on:
+	if _slots_on and (_s2_soa_ready or _ag_soa_ready or _ag_native_synced):
 		var sl_v: Variant = _person_slot.get(pid)
 		if sl_v != null:
 			var sl: int = int(sl_v)
-			if sl >= 0 and sl < _s2_place_idx.size():
+			if _s2_soa_ready and sl >= 0 and sl < _s2_place_idx.size():
 				if dest_id != "":
 					var pidx: int = int(_s2_ctx_place_to_idx.get(dest_id, -1))
 					_s2_place_idx[sl] = pidx
-					_s2_reg_idx[sl] = (
-						_s2_ctx_place_idx_to_ridx[pidx]
-						if (pidx >= 0 and pidx < _s2_ctx_place_idx_to_ridx.size())
-						else int(_s2_ctx_place_ridx.get(dest_id, -1))
-					)
+					_s2_reg_idx[sl] = _s2_ctx_place_idx_to_ridx[pidx] if (pidx >= 0 and pidx < _s2_ctx_place_idx_to_ridx.size()) else int(_s2_ctx_place_ridx.get(dest_id, -1))
 				else:
 					_s2_place_idx[sl] = -1
 					_s2_reg_idx[sl] = -1
-	if (_ag_soa_ready or _ag_native_synced) and _slots_on:
-		var sl_v2: Variant = _person_slot.get(pid)
-		if sl_v2 != null:
-			var sl_i2: int = int(sl_v2)
 			if _ag_soa_ready:
-				_sync_ag_agent_slot(sl_i2, agent)
+				_sync_ag_agent_slot(sl, agent)
 			if _ag_native_synced:
-				_mark_ag_nat_dirty_slot(sl_i2)
-	mark_hook_dirty(pid)
+				_mark_ag_nat_agent_dirty_slot(sl)
+	if (prev_loc_v if prev_loc_v is String else str(prev_loc_v)) != dest_id:
+		mark_hook_dirty(pid)
 	return true
 
 
@@ -3580,6 +3590,9 @@ func remove(table: String, record_id: String) -> void:
 		_note_tie_remove(record_id)
 	elif table == "places":
 		_places_ver += 1
+		var old_pr: Variant = _tables.places.get(record_id, null)
+		if old_pr is Dictionary and ((old_pr as Dictionary).has("local") or (old_pr as Dictionary).has("herb_site") or (old_pr as Dictionary).has("site")): _geo_places_ver += 1
+	elif table == "quests": _quests_ver += 1
 	elif table == "events":
 		if _event_index_on:
 			_unindex_event(record_id)
@@ -4395,6 +4408,7 @@ func _collect_player_and_prior_ids() -> Dictionary:
 
 
 func _collect_open_quest_refs() -> Dictionary:
+	if _qrefs_cache_ver == _quests_ver: return _qrefs_cache
 	var open_qids: Dictionary = {}
 	var closed_qids: Dictionary = {}
 	var item_ids: Dictionary = {}
@@ -4407,15 +4421,12 @@ func _collect_open_quest_refs() -> Dictionary:
 		var qid: String = str(q.get("id", raw_qid)).strip_edges()
 		var st: String = str(q.get("status", ""))
 		if st in ["completed", "failed", "expired", "abandoned", "cancelled"]:
-			if qid != "":
-				closed_qids[qid] = true
+			if qid != "": closed_qids[qid] = true
 			continue
-		if qid != "":
-			open_qids[qid] = true
+		if qid != "": open_qids[qid] = true
 		for ik in ["item_id", "target_item_id", "unique_item_id", "relic_id", "artifact_id"]:
 			var iv: String = str(q.get(ik, "")).strip_edges()
-			if iv != "":
-				item_ids[iv] = true
+			if iv != "": item_ids[iv] = true
 		var steps_v: Variant = q.get("steps", null)
 		if steps_v is Array:
 			for raw_s in steps_v as Array:
@@ -4423,15 +4434,15 @@ func _collect_open_quest_refs() -> Dictionary:
 					var sd: Dictionary = raw_s as Dictionary
 					for sik in ["item_id", "unique_item_id", "target_item_id", "relic_id", "artifact_id"]:
 						var siv: String = str(sd.get(sik, "")).strip_edges()
-						if siv != "":
-							item_ids[siv] = true
+						if siv != "": item_ids[siv] = true
 		var sc_v: Variant = q.get("scopes", null)
 		if sc_v is Dictionary:
 			for sv in (sc_v as Dictionary).values():
 				var s_id: String = str(sv).strip_edges()
-				if s_id != "" and _tables.items.has(s_id):
-					item_ids[s_id] = true
-	return {"open_qids": open_qids, "closed_qids": closed_qids, "items": item_ids}
+				if s_id != "": item_ids[s_id] = true
+	_qrefs_cache = {"open_qids": open_qids, "closed_qids": closed_qids, "items": item_ids}
+	_qrefs_cache_ver = _quests_ver
+	return _qrefs_cache
 
 
 func _collect_active_arc_estate_refs() -> Dictionary:
@@ -4724,14 +4735,16 @@ func items_on_death(person_id: String, place_id: String, killer_id: String = "",
 	var taker_rec: Dictionary = get_record("people", taker) if taker != "" else {}
 	var taker_alive: bool = taker != "" and not taker_rec.is_empty() and bool(taker_rec.get("alive", false))
 	var taker_is_player: bool = not taker_rec.is_empty() and bool(taker_rec.get("is_player", false))
-	var player_ids: Dictionary = _collect_player_and_prior_ids()
-	var open_quest_refs: Dictionary = _collect_open_quest_refs()
-	var arc_refs: Dictionary = _collect_active_arc_estate_refs()
-	var active_arc_pids: Dictionary = arc_refs["pids"] as Dictionary
-	var active_arc_item_ids: Dictionary = arc_refs["items"] as Dictionary
-	var ledger_art_ids: Dictionary = _collect_ledger_artifact_ids()
-	var person_exempt: bool = _is_estate_sink_exempt_person(person_id, person, active_arc_pids, player_ids)
-	for item in items_of(person_id):
+	var owned: Array = items_of(person_id)
+	var can_sink: bool = not owned.is_empty() and not taker_alive and not taker_is_player and not _is_estate_sink_exempt_person(person_id, person, {}, {})
+	var player_ids: Dictionary = _collect_player_and_prior_ids() if can_sink else {}
+	var open_quest_refs: Dictionary = _collect_open_quest_refs() if can_sink else {}
+	var arc_refs: Dictionary = _collect_active_arc_estate_refs() if can_sink else {}
+	var active_arc_pids: Dictionary = (arc_refs["pids"] as Dictionary) if can_sink else {}
+	var active_arc_item_ids: Dictionary = (arc_refs["items"] as Dictionary) if can_sink else {}
+	var ledger_art_ids: Dictionary = _collect_ledger_artifact_ids() if can_sink else {}
+	var person_exempt: bool = (not can_sink) or _is_estate_sink_exempt_person(person_id, person, active_arc_pids, player_ids)
+	for item in owned:
 		var iid: String = _str_field(item, "id")
 		var is_bound: bool = bool(item.get("bound", false))
 		var to_taker: bool = taker != "" and not is_bound
@@ -6243,26 +6256,7 @@ func ensure_agency_soa(
 	var n_ambs: int = ids.size()
 
 	# Refresh cached place/sect lex ranks when table counts change.
-	var n_pl: int = _s2_ctx_place_to_idx.size()
-	var n_se: int = _s2_ctx_sid_to_idx.size()
-	if _ag_geo_lex_counts[0] != n_pl or _ag_geo_lex_counts[1] != n_se or _ag_place_lex_rank.size() != n_pl:
-		var p_ids := PackedStringArray()
-		p_ids.resize(n_pl)
-		for pk in _s2_ctx_place_to_idx:
-			var idx: int = int(_s2_ctx_place_to_idx[pk])
-			if idx >= 0 and idx < n_pl:
-				p_ids[idx] = pk if pk is String else str(pk)
-		_ag_place_idx_to_id = p_ids
-		_ag_place_lex_rank = WorldSimBackend.compute_lex_ranks(p_ids)
-		var s_ids := PackedStringArray()
-		s_ids.resize(n_se)
-		for sk in _s2_ctx_sid_to_idx:
-			var sidx: int = int(_s2_ctx_sid_to_idx[sk])
-			if sidx >= 0 and sidx < n_se:
-				s_ids[sidx] = sk if sk is String else str(sk)
-		_ag_sect_lex_rank = WorldSimBackend.compute_lex_ranks(s_ids)
-		_ag_geo_lex_counts[0] = n_pl
-		_ag_geo_lex_counts[1] = n_se
+	_refresh_ag_geo_lex_ranks()
 
 	var need_full: bool = (
 		not _ag_soa_ready
@@ -6509,10 +6503,9 @@ func is_agency_native_ready() -> bool: return _ag_native_synced
 ## Returns and clears pending dirty tie record IDs for native C++ `AgencyWorldState` / `ties_hook_pass_cached`.
 func take_ag_native_tie_dirty() -> Dictionary:
 	if not _ag_native_tie_ready or _ag_native_tie_dirty.is_empty(): return {}
-	# Retain dirty tie rids until sync_agency_native_state() runs so native
-	# agency_sync_state executes gd_cache.drop_su_do_rid() (world_sim_core.cpp:10257
-	# only calls st.tie_drop() during ties_hook_pass_cached).
-	return _ag_native_tie_dirty.duplicate()
+	var out: Dictionary = _ag_native_tie_dirty
+	_ag_native_tie_dirty = {}
+	return out
 ## Restores dirty tie record IDs after a native tie-hook fallback before syncing them.
 func restore_ag_native_tie_dirty(rids: Dictionary) -> void:
 	for dr in rids: _ag_native_tie_dirty[dr] = true
@@ -6573,6 +6566,27 @@ func apply_native_travel_moves(moved_slots: PackedInt32Array, moved_pidx: Packed
 		if sl >= 0 and sl < rsz: _s2_reg_idx[sl] = moved_ridx[i]
 
 
+func _refresh_ag_geo_lex_ranks() -> void:
+	var n_pl: int = _s2_ctx_place_to_idx.size()
+	var n_se: int = _s2_ctx_sid_to_idx.size()
+	if _ag_geo_lex_counts[0] != n_pl or _ag_geo_lex_counts[1] != n_se or _ag_place_lex_rank.size() != n_pl:
+		var p_ids := PackedStringArray()
+		p_ids.resize(n_pl)
+		for pk in _s2_ctx_place_to_idx:
+			var idx: int = int(_s2_ctx_place_to_idx[pk])
+			if idx >= 0 and idx < n_pl: p_ids[idx] = pk if pk is String else str(pk)
+		_ag_place_idx_to_id = p_ids
+		_ag_place_lex_rank = WorldSimBackend.compute_lex_ranks(p_ids)
+		var s_ids := PackedStringArray()
+		s_ids.resize(n_se)
+		for sk in _s2_ctx_sid_to_idx:
+			var sidx: int = int(_s2_ctx_sid_to_idx[sk])
+			if sidx >= 0 and sidx < n_se: s_ids[sidx] = sk if sk is String else str(sk)
+		_ag_sect_lex_rank = WorldSimBackend.compute_lex_ranks(s_ids)
+		_ag_geo_lex_counts[0] = n_pl
+		_ag_geo_lex_counts[1] = n_se
+
+
 ## Syncs the persistent C++ `AgencyWorldState` for this WorldDB (O(dirty) steady-state, skipping heavy
 ## GDScript S2 dirty flushes, `ensure_living_slots`, and GDScript Agency/Tie index rebuilds).
 func sync_agency_native_state(
@@ -6595,24 +6609,7 @@ func sync_agency_native_state(
 
 	var n_pl: int = _s2_ctx_place_to_idx.size()
 	var n_se: int = _s2_ctx_sid_to_idx.size()
-	if _ag_geo_lex_counts[0] != n_pl or _ag_geo_lex_counts[1] != n_se or _ag_place_lex_rank.size() != n_pl:
-		var p_ids := PackedStringArray()
-		p_ids.resize(n_pl)
-		for pk in _s2_ctx_place_to_idx:
-			var idx: int = int(_s2_ctx_place_to_idx[pk])
-			if idx >= 0 and idx < n_pl:
-				p_ids[idx] = pk if pk is String else str(pk)
-		_ag_place_idx_to_id = p_ids
-		_ag_place_lex_rank = WorldSimBackend.compute_lex_ranks(p_ids)
-		var s_ids := PackedStringArray()
-		s_ids.resize(n_se)
-		for sk in _s2_ctx_sid_to_idx:
-			var sidx: int = int(_s2_ctx_sid_to_idx[sk])
-			if sidx >= 0 and sidx < n_se:
-				s_ids[sidx] = sk if sk is String else str(sk)
-		_ag_sect_lex_rank = WorldSimBackend.compute_lex_ranks(s_ids)
-		_ag_geo_lex_counts[0] = n_pl
-		_ag_geo_lex_counts[1] = n_se
+	_refresh_ag_geo_lex_ranks()
 
 	if _ag_phase_prefix_hash < 0:
 		_ag_phase_prefix_hash = RngUtils.stable_hash("agency_phase:")

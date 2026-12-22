@@ -408,6 +408,12 @@ func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> vo
 	partner["aged_old"] = false
 	partner["visual_age_band"] = "youth"
 	partner["marital_status"] = "single"
+	# Separate non-disciple, non-spouse peer for brotherhood (3-way tie guard bars ket_nghia with su_do or dao_lu).
+	var sworn_peer: Dictionary = _spawn_here(s, {"realm_index": 1, "attitude": 20, "met_player": true, "npc_traits": {"personality": ["loyal", "humble"]}})
+	sworn_peer["age"] = 22.0
+	sworn_peer["aged_old"] = false
+	sworn_peer["visual_age_band"] = "youth"
+	sworn_peer["marital_status"] = "single"
 
 	# At attitude 20 (warm): companion, brotherhood, dao_lu are shown greyed with clear requirement reasons!
 	var pv_warm: Dictionary = GameQuery.person_verbs(s, str(ally.id))
@@ -421,6 +427,7 @@ func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> vo
 	# Raise attitude to 85 (close): all 4 bonds become ungreyed and succeed across seasons!
 	ally["attitude"] = 85
 	partner["attitude"] = 85
+	sworn_peer["attitude"] = 85
 	var pv_close: Dictionary = GameQuery.person_verbs(s, str(ally.id))
 	for bid in ["companion", "disciple", "brotherhood", "dao_lu"]:
 		var vb: Dictionary = _find_verb(pv_close, bid)
@@ -431,12 +438,14 @@ func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> vo
 	assert_true(bool(s.interact(str(ally.id), "companion").accepted), "companion formed")
 	assert_true(bool(s.interact(str(ally.id), "disciple").accepted), "disciple formed")
 	s._pass_season("")
-	assert_true(bool(s.interact(str(ally.id), "brotherhood").accepted), "brotherhood formed")
+	assert_false(bool(s.interact(str(ally.id), "brotherhood").get("ok", false)), "3-way tie guard rejects brotherhood on existing disciple")
+	assert_false(Ties.has_pin(s.db, s.player.id, str(ally.id), "ket_nghia"), "no ket_nghia pin stored on disciple")
+	assert_true(bool(s.interact(str(sworn_peer.id), "brotherhood").accepted), "brotherhood formed")
 	assert_true(bool(s.interact(str(partner.id), "dao_lu").accepted), "dao_lu formed")
 
 	assert_true(Ties.has_pin(s.db, s.player.id, str(ally.id), "companion"), "companion pin stored")
 	assert_eq(Ties.master_of(s.db, str(ally.id)), s.player.id, "su_do master stored")
-	assert_true(Ties.has_pin(s.db, s.player.id, str(ally.id), "ket_nghia"), "ket_nghia pin stored")
+	assert_true(Ties.has_pin(s.db, s.player.id, str(sworn_peer.id), "ket_nghia"), "ket_nghia pin stored")
 	assert_true(Ties.has_pin(s.db, s.player.id, str(partner.id), "dao_lu"), "dao_lu pin stored")
 
 	# After forming disciple and dao_lu, GameQuery greys disciple (living master) and structurally hides dao_lu.

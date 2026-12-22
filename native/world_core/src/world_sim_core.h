@@ -62,9 +62,15 @@ class NativeWorldGeo : public godot::RefCounted {
 public:
 	bool bake(const godot::Dictionary &desc);
 	bool set_event_seed(const godot::String &seed_s, const godot::PackedStringArray &prov_ids);
+	godot::Dictionary patch_place_territories(
+			const godot::PackedStringArray &place_ids,
+			const godot::PackedStringArray &new_territory_ids);
+	godot::Dictionary patch_site_grades(const godot::Dictionary &params);
 
 	godot::String get_error() const;
 	int32_t get_province_count() const;
+	int32_t get_territory_count() const;
+	godot::PackedStringArray get_territory_names() const;
 
 	godot::PackedInt32Array roll_province_events(
 			int64_t abs_s,
@@ -111,7 +117,12 @@ public:
 
 	double sum_living_purses(
 			const godot::PackedFloat64Array &purses,
-			const godot::PackedByteArray &alive_mask);
+			const godot::PackedByteArray &alive_mask,
+			double init_sum = 0.0);
+	double sum_living_purses_packed(
+			const godot::PackedFloat64Array &purses,
+			const godot::PackedByteArray &alive_mask,
+			double init_sum = 0.0);
 
 	godot::Dictionary step_economy_markets(const godot::Dictionary &params);
 
@@ -127,8 +138,11 @@ public:
 			double dust,
 			bool need_ex);
 
-	godot::Dictionary step_sect_attitudes(const godot::Dictionary &params);
+	godot::Dictionary step_sect_attitudes(
+			const godot::Dictionary &params,
+			const godot::Dictionary &extra = godot::Dictionary());
 	godot::Dictionary step_cave_abode(const godot::Dictionary &params);
+	godot::Dictionary step_cave_abode_cached(const godot::Dictionary &params);
 	godot::Dictionary step_s2_people_batch(const godot::Dictionary &params);
 	void evict_s2_cache(int64_t db_id);
 	godot::Dictionary step_s2_people_cached(const godot::Dictionary &params);
@@ -252,7 +266,9 @@ public:
 	godot::Dictionary milestone_commit_events_batch(const godot::Dictionary &params);
 	godot::Dictionary collect_watched_people(
 			const godot::Dictionary &people_tbl,
-			const godot::Dictionary &world_view);
+			const godot::Dictionary &world_view = godot::Dictionary());
+	godot::Dictionary collect_watched_people_fast(const godot::Dictionary &params);
+	godot::Dictionary prune_expired_event_state(const godot::Dictionary &params);
 	godot::Array scan_gc_mundane_items(
 			const godot::Dictionary &owner_ix,
 			const godot::Dictionary &items_tbl,
@@ -332,10 +348,12 @@ public:
 			const godot::Array &soa_recs,
 			const godot::PackedFloat64Array &final_purses,
 			const godot::PackedInt32Array &changed_indices);
-	void apply_econ_fields_batch(
+	godot::PackedFloat64Array apply_econ_fields_batch(
 			const godot::Array &econ_recs,
 			const godot::PackedFloat64Array &econ_mult,
-			double prov_max);
+			double prov_max,
+			const godot::PackedInt32Array &econ_slots = godot::PackedInt32Array(),
+			godot::PackedFloat64Array s2_prov_sb_mult = godot::PackedFloat64Array());
 	godot::Dictionary gather_s2_post_arrays(
 			const godot::Array &slot_recs,
 			const godot::PackedInt32Array &soa_slot,
@@ -403,12 +421,60 @@ public:
 			int32_t now_season,
 			double spy,
 			double natal_sig_step,
-			const godot::Dictionary &sig_fp_cache);
+			const godot::Dictionary &sig_fp_cache,
+			const godot::Dictionary &collect_opts = godot::Dictionary());
 
 	// Wave 4 Native Ties & EventEngine Kernels.
 	godot::Dictionary ties_hook_pass_cached(const godot::Dictionary &params);
 	godot::Dictionary event_pulse_prefilter(const godot::Dictionary &params);
 	godot::Dictionary event_filter_cand_meta(const godot::Dictionary &params);
+
+	// Wave 5.5 Native S11 Pruning Kernels.
+	godot::PackedStringArray scan_living_item_clutter(const godot::Dictionary &params);
+	int32_t sync_event_index_inc(const godot::Dictionary &params);
+	godot::Dictionary collect_aged_event_candidates(const godot::Dictionary &params);
+
+	// Wave 5.5 Focused C++17 Batch: Ties sweep/harden filter, EventEngine NPC batch filter, Streaming Canonical SHA-256.
+	godot::Variant ties_sweep_and_harden_batch(const godot::Dictionary &params);
+	godot::Dictionary event_filter_npc_batch(const godot::Dictionary &params);
+	godot::String canonical_sha256(const godot::Variant &v, bool strip_top_frontend = false);
+
+	// Wave 6 C++17 Batch: S7b non-artifact auction bidder filter/scoring, S8.3 relational lull & launch scan.
+	godot::Dictionary auction_filter_non_artifact_bidders(const godot::Dictionary &params);
+	godot::Dictionary milestone_scan_lull_and_launch(const godot::Dictionary &params);
+
+	// Wave 7 Batch 1 C++17 Kernels: Artifact Stage-1/2A pre-filter, S8 CastLife batch scenario matcher.
+	godot::Dictionary auction_filter_artifact_stage1(const godot::Dictionary &params);
+	godot::Dictionary cast_life_match_scenarios_batch(const godot::Dictionary &params);
+
+	// Wave 8 Batch 2 C++17 Kernels: S2 age flush, S8 procedural marriage selection, TTDB v2 binary save codec.
+	godot::Dictionary flush_s2_ages_native(
+			const godot::Array &slot_recs,
+			const godot::PackedInt32Array &living_slots,
+			const godot::PackedFloat64Array &age_buf,
+			godot::PackedByteArray age_dirty,
+			const godot::PackedFloat64Array &realm_lifespans = godot::PackedFloat64Array());
+	godot::Dictionary procedural_marriages_select_pairs(const godot::Dictionary &params);
+	godot::Dictionary encode_ttdb_v2(const godot::Variant &data);
+	godot::Variant decode_ttdb_v2(
+			const godot::PackedByteArray &bytes,
+			int64_t max_uncompressed_bytes = 268435456);
+
+	// Wave 9 C++17 Batch: Resident MoneyWorldCache (OPT-15B), S11 tie-cause scan,
+	// S8.3 tier-context builder, and OPT-16C bilingual prose composer batch renderer.
+	void invalidate_money_world_cache(int64_t db_id);
+	godot::Dictionary money_world_cache_sync_and_step(const godot::Dictionary &params);
+	godot::Dictionary scan_tie_cause_events_native(
+			const godot::Dictionary &ties_tbl,
+			const godot::Dictionary &event_ids_filter = godot::Dictionary());
+	godot::Dictionary build_tier_context_native(const godot::Dictionary &params);
+	bool prose_register_bilingual_banks(
+			const godot::String &cache_key,
+			const godot::Dictionary &en_bank,
+			const godot::Dictionary &vi_bank,
+			const godot::Dictionary &pair_bank = godot::Dictionary());
+	void evict_prose_cache(const godot::String &cache_key = godot::String());
+	godot::Dictionary prose_compose_bilingual_batch(const godot::Dictionary &params);
 
 protected:
 	static void _bind_methods();
@@ -434,6 +500,7 @@ private:
 	struct AgencyGodotCache;
 	struct MoneyWorldCache;
 	struct S2WorldCache;
+	struct ProseBilingualBankCache;
 	std::mutex agency_cache_mutex;
 	std::unordered_map<int64_t, std::shared_ptr<wc::AgencyWorldState>> agency_cache;
 	std::unordered_map<int64_t, std::shared_ptr<AgencyGodotCache>> agency_gd_cache;
@@ -444,10 +511,18 @@ private:
 	std::mutex s2_cache_mutex;
 	std::unordered_map<int64_t, std::shared_ptr<S2WorldCache>> s2_cache;
 	std::deque<int64_t> s2_cache_order;
+	std::mutex prose_cache_mutex;
+	std::unordered_map<std::string, std::shared_ptr<ProseBilingualBankCache>> prose_cache;
+	std::deque<std::string> prose_cache_order;
 	struct AgencyKeyPool;
 	std::unique_ptr<AgencyKeyPool> ag_keys;
 	std::mutex ag_keys_mutex;
 	const AgencyKeyPool &get_ag_keys();
+	std::mutex mp_key_mutex;
+	godot::PackedStringArray mp_res_names_cached;
+	std::vector<godot::Variant> mp_res_keys_cached;
+	godot::PackedStringArray mp_good_names_cached;
+	std::vector<godot::Variant> mp_good_keys_cached;
 	std::shared_ptr<wc::AgencyWorldState> get_or_create_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
 	std::shared_ptr<wc::AgencyWorldState> find_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
 	std::shared_ptr<MoneyWorldCache> get_or_create_money_cache(int64_t db_id);

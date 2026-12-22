@@ -117,7 +117,7 @@ const PRODIGY_MAX_COUNT := 2
 
 ## Returns a deep copy of the persisted `world:w_evergreen_cycles` state record from [param db].
 static func state(db: WorldDB) -> Dictionary:
-	return _empty_state() if db == null else _load_state(db).duplicate(true)
+	return _empty_state() if db == null else _load_state(db)
 
 
 ## Pure read query returning live active evergreen cycles for `GameSession` / `MapScreen`
@@ -128,8 +128,8 @@ static func get_active_cycles(
 ) -> Array:
 	if db == null or not db.has_record("world", WORLD_STATE_ID):
 		return []
-	var st: Dictionary = _load_state(db)
-	var raw_active: Array = Array(st.get("active_cycles", []))
+	var raw_ac_v: Variant = db.peek_record("world", WORLD_STATE_ID).get("active_cycles", null)
+	var raw_active: Array = raw_ac_v as Array if raw_ac_v is Array else []
 	var out: Array = []
 	for raw_entry in raw_active:
 		if not (raw_entry is Dictionary):
@@ -347,7 +347,7 @@ static func tick_season(
 		return []
 	var resolved_seed: String = seed_str
 	if resolved_seed == "" and db.has_record("world", "w_meta"):
-		resolved_seed = str(db.get_record("world", "w_meta").get("seed", ""))
+		resolved_seed = str(db.peek_record("world", "w_meta").get("seed", ""))
 	var s_key: String = resolved_seed if resolved_seed != "" else "default"
 
 	# Non-Spring seasons fire persisted pending Grand Auctions, settle expired open Sect Tournaments,
@@ -887,7 +887,7 @@ static func _tick_jittered_era_omens(
 		if ei >= 0 and ((start_kind_base + ei) % 4) == 3:
 			var omen_id: String = "era_frontier_omen_%d" % ei
 			var target_y: int = jitter_era_omen_schedule(s_key, preset_tag, omen_id, cand_y)
-			var state_rec: Dictionary = db.get_record("world", WorldTicker.LIVING_ERA_STATE_ID)
+			var state_rec: Dictionary = db.peek_record("world", WorldTicker.LIVING_ERA_STATE_ID)
 			var fired: Dictionary = Dictionary(state_rec.get("fired", {})).duplicate(true) if not state_rec.is_empty() else {}
 			var base_k: String = str(cand_y)
 			var tgt_k: String = str(target_y)
@@ -1056,7 +1056,7 @@ static func _fire_secret_realm(
 	var site_id: String = str(site.get("id", ""))
 	var site_name: String = str(site.get("name", site_id))
 	var reg_id: String = str(site.get("region_id", ""))
-	var reg_rec: Dictionary = db.get_record("regions", reg_id) if reg_id != "" else {}
+	var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
 	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Thiên Nguyên"
 	var fallen_origin_name: String = str(site.get("_fallen_sect_name", ""))
 	var schedule_state: Dictionary = MapChange.realm_state(site, abs_season, s_key)
@@ -1274,7 +1274,7 @@ static func _secret_realm_candidates(db: WorldDB, abs_season: int = -1, s_key: S
 		var hq_id: String = str((fs as Dictionary).get("hq_place_id", ""))
 		if hq_id == "" or by_id.has(hq_id):
 			continue
-		var pl: Dictionary = db.get_record("places", hq_id)
+		var pl: Dictionary = db.peek_record("places", hq_id)
 		if pl.is_empty() or not _is_site_accessible_and_open(pl, abs_season, s_key):
 			continue
 		by_id[hq_id] = true
@@ -1474,7 +1474,7 @@ static func _fire_beast_tide(
 	var reg_id: String = str(best_reg.get("id", ""))
 	var reg_name: String = str(best_reg.get("name", reg_id))
 	var holder_id: String = str(best_reg.get("holder", ""))
-	var holder_rec: Dictionary = db.get_record("sects", holder_id) if holder_id != "" else {}
+	var holder_rec: Dictionary = db.peek_record("sects", holder_id) if holder_id != "" else {}
 	var holder_name: String = str(holder_rec.get("name", "Tán Tu Liên Minh")) if not holder_rec.is_empty() else "Tán Tu Liên Minh"
 	var forced_mode_s: String = str(forced_opts.get("mode", "")).strip_edges().to_lower()
 	var mode: String = (
@@ -1890,7 +1890,7 @@ static func _schedule_live_grand_auction(
 			hit["consigned_auction_id"] = auc_id
 			hit["evergreen_grand_lot"] = true
 			var hid: String = db.add("items", hit)
-			var v_app_h: int = _MarketAuctionsPool.v_appraised_fast(gd, items, db.get_record("items", hid))
+			var v_app_h: int = _MarketAuctionsPool.v_appraised_fast(gd, items, db.peek_record("items", hid))
 			lot_seq += 1
 			lots.append(
 				{
@@ -1967,7 +1967,7 @@ static func _emit_grand_auction(
 	var sig_sect_key: String = str(ga_idx.signature_sect_key)
 
 	var mk_id: String = str(pending.get("place_id", ""))
-	var market: Dictionary = db.get_record("places", mk_id) if mk_id != "" else {}
+	var market: Dictionary = db.peek_record("places", mk_id) if mk_id != "" else {}
 	if market.is_empty():
 		var want_cid: int = int(pending.get("place_continent_id", -1))
 		var want_nm: String = str(pending.get("place_name", "")).strip_edges().to_lower()
@@ -1988,7 +1988,7 @@ static func _emit_grand_auction(
 	var venue_info: Dictionary = _QueryMarket.grand_auction_venue_info(venue) if not venue.is_empty() else {}
 
 	var reg_id: String = str(market.get("region_id", ""))
-	var reg_rec: Dictionary = db.get_record("regions", reg_id) if reg_id != "" else {}
+	var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
 	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Thiên Nguyên"
 
 	# Use venue host_sect ONLY when active, falling back to _ruling_sect_for_place.
@@ -2204,7 +2204,7 @@ static func _fire_sect_tournament(
 	var host_id: String = str(host.get("id", ""))
 	var host_name: String = str(host.get("name", host_id))
 	var hq_id: String = str(host.get("hq_place_id", ""))
-	var hq_rec: Dictionary = db.get_record("places", hq_id) if hq_id != "" else {}
+	var hq_rec: Dictionary = db.peek_record("places", hq_id) if hq_id != "" else {}
 	var hq_name: String = str(hq_rec.get("name", host_name)) if not hq_rec.is_empty() else host_name
 	var reg_id: String = str(hq_rec.get("region_id", host.get("region_id", "")))
 	var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
@@ -2571,7 +2571,7 @@ static func resolve_player_tournament_challenge(
 	if not bool(inc_info.found):
 		return {"ok": false, "reason": "no_incumbent", "nonlethal": true, "tournament": trn}
 	var inc_id: String = str(inc_info.id)
-	var inc_rec: Dictionary = db.get_record("people", inc_id)
+	var inc_rec: Dictionary = db.peek_record("people", inc_id)
 	var inc_name: String = str(inc_info.name)
 	var inc_label: String = str(inc_info.label)
 	trn["incumbent_id"] = inc_id
@@ -2666,7 +2666,7 @@ static func resolve_player_tournament_challenge(
 			mrec["contribution"] = int(mrec.get("contribution", 0)) + host_contrib_gained
 			db.put(SectMembers.TABLE, mrec)
 			# Conserved treasury prize purse (strictly MoneyLedger-conserved, <= 5% of host treasury).
-			var hsect: Dictionary = db.get_record("sects", host_id)
+			var hsect: Dictionary = db.peek_record("sects", host_id)
 			var h_treasury: float = maxf(0.0, float(hsect.get("treasury", 0.0)))
 			var prize_caps := [40.0, 160.0, 600.0, 2400.0, 9000.0]
 			var cap_v: float = float(prize_caps[clampi(player.realm_index, 0, prize_caps.size() - 1)])
@@ -3134,7 +3134,7 @@ static func _fire_prodigy_wave(
 			p["stage"] = st_i
 			p["level"] = Ladder.stage_first_level(gd, rl, st_i)
 			if builds != null:
-				builds.on_stage_up(pid, seed_for_build, abs_season, true, NAN, p)
+				builds.on_stage_up(pid, seed_for_build, abs_season, true, 0.0, p)
 		elif rl < max_bt_realm:
 			rl += 1
 			st_i = 0
@@ -3143,7 +3143,7 @@ static func _fire_prodigy_wave(
 			p["level"] = Ladder.stage_first_level(gd, rl, 0)
 			did_bt = true
 			if builds != null:
-				builds.on_breakthrough(pid, seed_for_build, abs_season, true)
+				builds.on_breakthrough(pid, seed_for_build, abs_season, true, 0.0)
 		else:
 			continue
 		db.sync_purse(pid)
@@ -3263,7 +3263,7 @@ static func _empty_state() -> Dictionary:
 
 
 static func _load_state(db: WorldDB) -> Dictionary:
-	var rec: Dictionary = db.get_record("world", WORLD_STATE_ID)
+	var rec: Dictionary = db.peek_record("world", WORLD_STATE_ID)
 	if rec.is_empty():
 		return _empty_state()
 	var c_v: Variant = rec.get("cycles", null)
@@ -3332,7 +3332,7 @@ static func _ruling_sect_for_place(db: WorldDB, place: Dictionary, reg_rec: Dict
 		str(place.get("sect_id", "")),
 	]:
 		if raw_sid != "":
-			var srec: Dictionary = db.get_record("sects", raw_sid)
+			var srec: Dictionary = db.peek_record("sects", raw_sid)
 			if not srec.is_empty() and str(srec.get("status", "active")) == "active":
 				return srec
 	var greats: Array = db.find("sects", func(s): return str(s.get("status", "active")) == "active" and str(s.get("kind", "")) == "great")

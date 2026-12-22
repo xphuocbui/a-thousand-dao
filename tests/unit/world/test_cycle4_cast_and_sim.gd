@@ -468,12 +468,12 @@ func test_c4b_5_kd_equilibrium_and_save_reload_continue_16_seasons_bit_identical
 	assert_true(ht_mult >= 0.5 and ht_mult <= 2.5, "HT gate multiplier stays within turnover band (got %s)" % str(ht_mult))
 
 	# Full Observer mode save -> reload -> continue 16 seasons bit-identical hash verification!
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var llm1 := LlmService.new(gd)
 	llm1.enabled = false
-	var live_sess := GameSession.new(gd, llm1, tree)
+	var live_sess := GameSession.new(gd, llm1, TestFixtures.tree())
+	track_session(live_sess)
 	live_sess.ratings_background = false
-	var init_r: Dictionary = live_sess.new_game(11, {}, null, "observer")
+	var init_r: Dictionary = live_sess.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer")
 	assert_true(bool(init_r.get("ok", false)), "observer new_game succeeded")
 
 	for _i in 20:
@@ -487,7 +487,8 @@ func test_c4b_5_kd_equilibrium_and_save_reload_continue_16_seasons_bit_identical
 
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var rel_sess := GameSession.new(gd, llm2, tree)
+	var rel_sess := GameSession.new(gd, llm2, TestFixtures.tree())
+	track_session(rel_sess)
 	rel_sess.ratings_background = false
 	var l_res: Dictionary = rel_sess.load_from_store(store, slot)
 	store.delete(slot)
@@ -785,12 +786,12 @@ func test_c5b_5_second_era_diversity_kd_nudge_non_sandbox_preset_and_story_catas
 	assert_true(demon_wins <= 5, "demon_tide no longer dominates Era #2 across standard seeds (got %d/12: %s)" % [demon_wins, str(era2_winners)])
 
 	# 3. set_initial_storyteller_preset: non-sandbox at startup (season <= 4), rejects invalid & post-startup.
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var sess := GameSession.new(gd, llm, tree)
+	var sess := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(sess)
 	sess.ratings_background = false
-	assert_true(bool(sess.new_game(11, {}, null, "observer").get("ok", false)), "observer new_game ok")
+	assert_true(bool(sess.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer").get("ok", false)), "observer new_game ok")
 	assert_false(sess.is_sandbox_mode(), "observer starts non-sandbox")
 
 	var bad_p: Dictionary = sess.set_initial_storyteller_preset("nonexistent_preset")
@@ -1255,12 +1256,12 @@ func test_c6b_5_era2_seed_diversity_shorter_chaotic_opening_kd_thermostat_and_ht
 
 func test_c6b_6_story_autopause_real_era_shift_only_cooldown_and_clean_lineage_ledger() -> void:
 	var gd: GameData = TestFixtures.game_data()
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var sess := GameSession.new(gd, llm, tree)
+	var sess := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(sess)
 	sess.ratings_background = false
-	assert_true(bool(sess.new_game(11, {}, null, "observer").get("ok", false)), "observer new_game ok")
+	assert_true(bool(sess.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer").get("ok", false)), "observer new_game ok")
 
 	# 1. Periodic era news events must NOT fire world_era_change under "story" preset!
 	var fake_era_evs := [
@@ -1314,12 +1315,12 @@ func test_c6b_6_story_autopause_real_era_shift_only_cooldown_and_clean_lineage_l
 
 func test_c6b_7_compacted_world_and_transient_ledger_save_reload_continue_bit_identical() -> void:
 	var gd: GameData = TestFixtures.game_data()
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var llm1 := LlmService.new(gd)
 	llm1.enabled = false
-	var live_sess := GameSession.new(gd, llm1, tree)
+	var live_sess := GameSession.new(gd, llm1, TestFixtures.tree())
+	track_session(live_sess)
 	live_sess.ratings_background = false
-	assert_true(bool(live_sess.new_game(11, {}, null, "observer").get("ok", false)), "observer new_game ok")
+	assert_true(bool(live_sess.new_game_with_world(11, {}, TestFixtures.cached_world(11, gd), "observer").get("ok", false)), "observer new_game ok")
 
 	# 1. Inject the exact s=784 transient-eligibility life_ledger case:
 	#    a living realm-1 NPC who holds an earlier life_ledger entry but is currently ineligible at save time.
@@ -1361,7 +1362,8 @@ func test_c6b_7_compacted_world_and_transient_ledger_save_reload_continue_bit_id
 	assert_eq(live_sess.save_to_store(store, slot), OK, "save_to_store OK")
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var rel_sess := GameSession.new(gd, llm2, tree)
+	var rel_sess := GameSession.new(gd, llm2, TestFixtures.tree())
+	track_session(rel_sess)
 	rel_sess.ratings_background = false
 	var l_res: Dictionary = rel_sess.load_from_store(store, slot)
 	store.delete(slot)

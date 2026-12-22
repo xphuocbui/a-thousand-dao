@@ -387,7 +387,10 @@ static func resolve_season(
 	var local_rng := RandomNumberGenerator.new()
 	local_rng.seed = 0
 	# Precompute observer watchlist set strictly for post-commit replay capture (NEVER consulted before commit!).
-	var obs_watchlist_set: Dictionary = _collect_obs_watchlist_set(db)
+	var world_tbl: Dictionary = db.table_view("world")
+	var obs_watchlist_set: Dictionary = _collect_obs_watchlist_set(db) if world_tbl.has("w_observer_state") else {}
+	var tie_pair_ro: Dictionary = db.tie_pair_view()
+	var pair_hist_cache: Dictionary = {}
 
 	# Hoist per-season encounter lookup tables (100% bit-identical, zero per-encounter overhead).
 	var met_set: Dictionary = {}
@@ -428,6 +431,7 @@ static func resolve_season(
 		"slight_enmity": slight_enmity_delta,
 		"close_fight_rival": close_fight_rival_delta,
 		"has_obs_watch": not obs_watchlist_set.is_empty(),
+		"tal_bonus": float(mortality_cfg.get("talisman_bonus", 0.25)),
 		"base_fatal": (
 			mortality_cfg.get("base_fatal", _DEFAULT_BASE_FATAL) as Dictionary
 			if mortality_cfg.get("base_fatal", null) is Dictionary
@@ -571,6 +575,9 @@ static func resolve_season(
 						outcome_w[bi + 2] = maxf(0.0, float(ws.get("bond", 0.28)))
 						outcome_w[bi + 3] = maxf(0.0, float(ws.get("trade", 0.26)))
 					_coloc_outcome_w_cfg_ref = outcome_weights_by_hook
+			var events_tbl_c: Dictionary = db.table_view("events") if use_chunk_native else {}
+			var ties_tbl_c: Dictionary = db.table_view(Ties.TABLE) if use_chunk_native else {}
+			var tie_pair_c: Dictionary = tie_pair_ro if use_chunk_native else {}
 			var chunk_params: Dictionary = _coloc_chunk_params
 			if use_chunk_native:
 				var re_arr: Array = duel_ctx["realm_escape"] as Array
@@ -611,7 +618,7 @@ static func resolve_season(
 					"elo_scale": 400.0, "elo_min_c": float(duel_ctx["min_c"]), "elo_max_c": float(duel_ctx["max_c"]),
 					"health_elo": float(duel_ctx["r_he"]), "injured_power_floor": float(duel_ctx["r_floor_v"]),
 					"slight_enmity": int(duel_ctx["slight_enmity"]), "close_fight_rival": int(duel_ctx["close_fight_rival"]),
-					"has_obs_watch": bool(duel_ctx["has_obs_watch"]), "talisman_bonus": float(mortality_cfg.get("talisman_bonus", 0.25)),
+					"has_obs_watch": bool(duel_ctx["has_obs_watch"]), "talisman_bonus": float(duel_ctx["tal_bonus"]),
 					"cautious_b": float(duel_ctx["cautious_b"]), "reckless_p": float(duel_ctx["reckless_p"]), "severe_inj": float(duel_ctx["severe_inj"]),
 					"cast_buf_max": float(duel_ctx["cast_buf_max"]), "cast_end_yr": float(duel_ctx["cast_end_yr"]), "cast_span_yr": float(duel_ctx["cast_span_yr"]),
 					"esc_floor": float(duel_ctx["esc_floor"]), "esc_cap": float(duel_ctx["esc_cap"]),
@@ -621,7 +628,7 @@ static func resolve_season(
 					"realm_escape": re_packed, "outcome_w": outcome_w, "trig_place_idx": trig_pidx, "trig_a_slot": trig_asl,
 					"trig_b_slot": trig_bsl, "trig_hook_code": trig_hk, "trig_rng_state": trig_rng, "trig_pair_flags": trig_pf,
 					"slot_ids": slot_ids, "place_idx_to_id": place_idx_to_id, "slot_recs": slot_recs, "places_tbl": places_tbl,
-					"events_tbl": db.table_view("events"), "event_index": db.event_index_view(), "next_id": db.next_id_view(),
+					"events_tbl": events_tbl_c, "event_index": db.event_index_view(), "next_id": db.next_id_view(),
 					"tie_queue": tq_arr, "met_set": met_set, "obs_watchlist_set": obs_watchlist_set,
 					"event_ids_out": event_ids, "promoted_pids_out": promoted_pids, "promoted_seen": promoted_seen,
 				}
@@ -640,13 +647,14 @@ static func resolve_season(
 				chunk_params["abs_season"] = abs_season
 				chunk_params["mem_dirty_out"] = nat_mem_dirty
 				chunk_params["trait_evolve_out"] = nat_trait_ops
-			var events_tbl_c: Dictionary = db.table_view("events") if use_inline_v2 else {}
+			var gd_eids_all: Array = []
 			var place_name_cache: Dictionary = {}
 			var ti: int = 0
 			var coloc_ctx_open: bool = false
 			var chunk_resume := {"db_id": db.get_instance_id(), "start_ti": 0}
 			while ti < n_trig:
 				if use_chunk_native:
+					var top_pre: int = nat_trait_ops.size()
 					var cres: Dictionary
 					if not coloc_ctx_open:
 						chunk_params["start_ti"] = ti
@@ -655,6 +663,8 @@ static func resolve_season(
 						chunk_resume["start_ti"] = ti
 						cres = WorldSimBackend.agency_resolve_coloc_chunk(chunk_resume)
 					if not cres.is_empty():
+						if not gd_eids_all.is_empty() and nat_trait_ops.size() > top_pre:
+							_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, top_pre)
 						out_encounters += int(cres["encounters"])
 						out_duels += int(cres["duels"])
 						out_ties_formed += int(cres["ties_formed"])
@@ -696,20 +706,16 @@ static func resolve_season(
 					var tot_o: float = w_let + w_sp + w_bd + w_tr
 					if tot_o > 0.0:
 						var ro_v: float = local_rng.randf() * tot_o
-						if ro_v < w_let:
-							outcome_code = 0
+						if ro_v < w_let: outcome_code = 0
 						else:
 							ro_v -= w_let
-							if ro_v < w_sp:
-								outcome_code = 1
+							if ro_v < w_sp: outcome_code = 1
 							else:
 								ro_v -= w_sp
 								outcome_code = 2 if ro_v < w_bd else 3
 				else:
 					var may_dao_lu: bool = hook_kind == "courtship" or (sl_a < n_stm_c and sl_b < n_stm_c and (stm_coloc[sl_a] & 4) != 0 and (stm_coloc[sl_b] & 4) != 0)
-					var outcome_s: String = _roll_outcome(
-						db, pa_ro, pb_ro, hook_kind, outcome_weights_by_hook, outcome_weights_default, local_rng, may_dao_lu
-					)
+					var outcome_s: String = _roll_outcome(db, pa_ro, pb_ro, hook_kind, outcome_weights_by_hook, outcome_weights_default, local_rng, may_dao_lu)
 					outcome_code = 0 if outcome_s == "lethal" else (1 if outcome_s == "spar" else (2 if outcome_s == "bond" else 3))
 
 				var pname_cached: String = ""
@@ -722,35 +728,13 @@ static func resolve_season(
 					place_name_cache[pidx_t] = pname_cached
 
 				if outcome_code <= 1:
+					if outcome_code == 0 and use_inline_v2 and not gd_eids_all.is_empty():
+						_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1)
 					out_duels += 1
 					var duel_out: Dictionary = _resolve_duel_encounter(
-						db,
-						gd,
-						people_tbl,
-						places_tbl,
-						obs_watchlist_set,
-						abs_season,
-						year,
-						season,
-						game_seed,
-						place_id,
-						pid_a,
-						pid_b,
-						hook_kind,
-						outcome_code == 0,
-						upset_threshold,
-						mortality_cfg,
-						ticker,
-						ratings,
-						ties_on,
-						local_rng,
-						pa_ro,
-						pb_ro,
-						duel_ctx,
-						tie_queue_box,
-						met_set,
-						event_ids,
-						pname_cached
+						db, gd, people_tbl, places_tbl, obs_watchlist_set, abs_season, year, season, game_seed,
+						place_id, pid_a, pid_b, hook_kind, outcome_code == 0, upset_threshold, mortality_cfg,
+						ticker, ratings, ties_on, local_rng, pa_ro, pb_ro, duel_ctx, tie_queue_box, met_set, event_ids, pname_cached
 					)
 					if bool(duel_out["died"]):
 						out_deaths += 1
@@ -760,68 +744,25 @@ static func resolve_season(
 						promoted_pids.append(up_pid)
 				elif outcome_code == 2:
 					var bond_out: Dictionary = _resolve_bond_encounter(
-						db,
-						gd,
-						people_tbl,
-						places_tbl,
-						feud_pair_set,
-						abs_season,
-						year,
-						season,
-						place_id,
-						pid_a,
-						pid_b,
-						hook_kind,
-						player_id,
-						ties_on,
-						local_rng,
-						pa_ro,
-						pb_ro,
-						met_set,
-						tie_queue_box,
-						pf_i,
-						sects_tbl,
-						sl_a,
-						sl_b,
-						event_ids,
-						pname_cached
+						db, gd, people_tbl, places_tbl, feud_pair_set, abs_season, year, season, place_id,
+						pid_a, pid_b, hook_kind, player_id, ties_on, local_rng, pa_ro, pb_ro, met_set,
+						tie_queue_box, pf_i, sects_tbl, sl_a, sl_b, event_ids, pname_cached, tie_pair_ro, pair_hist_cache
 					)
 					if bool(bond_out["tie_formed"]):
 						out_ties_formed += 1
 				else:
 					var trade_out: Dictionary = _resolve_trade_encounter(
-						db,
-						gd,
-						people_tbl,
-						places_tbl,
-						year,
-						season,
-						place_id,
-						pid_a,
-						pid_b,
-						hook_kind,
-						ties_on,
-						local_rng,
-						pa_ro,
-						pb_ro,
-						tie_queue_box,
-						met_set,
-						event_ids,
-						pname_cached
+						db, gd, people_tbl, places_tbl, year, season, place_id, pid_a, pid_b, hook_kind,
+						ties_on, local_rng, pa_ro, pb_ro, tie_queue_box, met_set, event_ids, pname_cached
 					)
 					if bool(trade_out["tie_formed"]):
 						out_ties_formed += 1
 				if use_inline_v2 and event_ids.size() > gd_ev_start:
-					var gd_eids: Array = event_ids.slice(gd_ev_start)
-					var gd_v2: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(
-						events_tbl_c, people_tbl, gd_eids, year, season, abs_season, db.table_view("ties"), db.tie_pair_view()
-					)
-					if not gd_v2.is_empty():
-						for dmp_g in gd_v2["mem_dirty_pids"] as PackedStringArray:
-							nat_mem_dirty.append(dmp_g)
-						for top_g in gd_v2["trait_evolve_ops"] as Array:
-							nat_trait_ops.append(top_g)
+					for ei_g in range(gd_ev_start, event_ids.size()):
+						gd_eids_all.append(event_ids[ei_g])
 				ti += 1
+			if use_inline_v2 and not gd_eids_all.is_empty():
+				_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1)
 			if coloc_ctx_open:
 				var cl_res: Dictionary = WorldSimBackend.agency_resolve_coloc_chunk({"db_id": db.get_instance_id(), "clear_ctx": true})
 				if cl_res.has("elo_slots"):
@@ -846,7 +787,7 @@ static func resolve_season(
 					for ex_c in extra_c:
 						event_ids.append(ex_c)
 			else:
-				_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
+				_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
 			return {
 				"encounters": out_encounters,
 				"duels": out_duels,
@@ -950,7 +891,8 @@ static func resolve_season(
 						promoted_pids.append(up_pid)
 				elif outcome == "bond":
 					var bond_out: Dictionary = _resolve_bond_encounter(
-						db, gd, people_tbl, places_tbl, feud_pair_set, abs_season, year, season, place_id, pid_a, pid_b, hook_kind, player_id, ties_on, local_rng
+						db, gd, people_tbl, places_tbl, feud_pair_set, abs_season, year, season, place_id, pid_a, pid_b, hook_kind, player_id, ties_on, local_rng,
+						null, null, {}, [], -1, null, -1, -1, null, "", tie_pair_ro, pair_hist_cache
 					)
 					if bool(bond_out.get("tie_formed", false)):
 						out_ties_formed += 1
@@ -965,7 +907,7 @@ static func resolve_season(
 					for eid in trade_out.get("event_ids", []):
 						event_ids.append(str(eid))
 
-		_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
+		_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
 		return {
 			"encounters": out_encounters,
 			"duels": out_duels,
@@ -1219,7 +1161,8 @@ static func resolve_season(
 					promoted_pids.append(up_pid)
 			elif outcome == "bond":
 				var bond_out: Dictionary = _resolve_bond_encounter(
-					db, gd, people_tbl, places_tbl, feud_pair_set, abs_season, year, season, place_id, pid_a, pid_b, hook_kind, player_id, ties_on, local_rng
+					db, gd, people_tbl, places_tbl, feud_pair_set, abs_season, year, season, place_id, pid_a, pid_b, hook_kind, player_id, ties_on, local_rng,
+					null, null, {}, [], -1, null, -1, -1, null, "", tie_pair_ro, pair_hist_cache
 				)
 				if bool(bond_out.get("tie_formed", false)):
 					out_ties_formed += 1
@@ -1234,7 +1177,7 @@ static func resolve_season(
 				for eid in trade_out.get("event_ids", []):
 					event_ids.append(str(eid))
 
-	_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
+	_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
 	return {
 		"encounters": out_encounters,
 		"duels": out_duels,
@@ -1273,6 +1216,23 @@ static func _first_personality_trait(p: Dictionary) -> String:
 	return ""
 
 
+static func _flush_gd_v2(
+	events_tbl: Dictionary, people_tbl: Dictionary, gd_eids_all: Array,
+	year: int, season: int, abs_season: int, ties_tbl: Dictionary, tie_pair: Dictionary,
+	nat_mem_dirty: Array, nat_trait_ops: Array, ins_at: int
+) -> void:
+	if gd_eids_all.is_empty(): return
+	var gv2: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(events_tbl, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl, tie_pair)
+	gd_eids_all.clear()
+	if gv2.is_empty(): return
+	for dmp_g in gv2["mem_dirty_pids"] as PackedStringArray: nat_mem_dirty.append(dmp_g)
+	var tops_g: Array = gv2["trait_evolve_ops"] as Array
+	if ins_at >= 0 and ins_at < nat_trait_ops.size():
+		for gi in tops_g.size(): nat_trait_ops.insert(ins_at + gi, tops_g[gi])
+	else:
+		nat_trait_ops.append_array(tops_g)
+
+
 ## Unified v2 post-pass running identically after BOTH native and GDScript co-location resolution
 ## so `NpcMemories`, bounded trait evolution, and `data["prose"]` descriptors preserve 100%
 ## bit-identical Native <-> GDScript parity with zero `observer_watched` branching.
@@ -1283,7 +1243,8 @@ static func _apply_v2_coloc_postpass(
 	abs_season: int,
 	year: int,
 	season: int,
-	people_tbl: Dictionary
+	people_tbl: Dictionary,
+	pair_hist_cache: Dictionary = {}
 ) -> void:
 	if db == null or event_ids.is_empty():
 		return
@@ -1488,7 +1449,7 @@ static func _apply_v2_coloc_postpass(
 			var existing_tie_b: Dictionary = db.tie_between(pid_a, pid_b) if db != null else {}
 			var is_known_pair_b: bool = bool(data.get("renewed_bond", false)) or not existing_tie_b.is_empty()
 			if not is_known_pair_b:
-				is_known_pair_b = _pair_has_prior_history(pa, pid_b) or _pair_has_prior_history(pb, pid_a)
+				is_known_pair_b = _pair_has_hist_cached(pa, pb, pid_a, pid_b, pair_hist_cache)
 			if is_known_pair_b:
 				sb_slots["renewed_bond"] = true
 			if not existing_tie_b.is_empty():
@@ -2552,21 +2513,22 @@ static func _resolve_duel_encounter(
 			if not duel_ctx.is_empty()
 			else _compute_fatal_chance(loser, hook_kind, year, mortality_cfg, 0.0)
 		)
-		var tal_item: Dictionary = _find_escape_or_shield_talisman(db, loser_id)
+		var tal_bonus: float = float(duel_ctx["tal_bonus"]) if not duel_ctx.is_empty() else float(mortality_cfg.get("talisman_bonus", 0.25))
 		var fatal_roll: float = rng.randf()
-		if not tal_item.is_empty():
-			var tal_bonus: float = float(mortality_cfg.get("talisman_bonus", 0.25))
-			var p_fatal_tal: float = (
-				_compute_fatal_chance_fast(loser, hook_kind, year, duel_ctx, tal_bonus)
-				if not duel_ctx.is_empty()
-				else _compute_fatal_chance(loser, hook_kind, year, mortality_cfg, tal_bonus)
-			)
-			is_lethal = fatal_roll < p_fatal_tal
-			if not is_lethal and fatal_roll < p_fatal_base:
-				talisman_saved = true
-				_consume_one_talisman(db, tal_item)
-		else:
-			is_lethal = fatal_roll < p_fatal_base
+		if fatal_roll < p_fatal_base or tal_bonus < 0.0:
+			var tal_item: Dictionary = _find_escape_or_shield_talisman(db, loser_id)
+			if not tal_item.is_empty():
+				var p_fatal_tal: float = (
+					_compute_fatal_chance_fast(loser, hook_kind, year, duel_ctx, tal_bonus)
+					if not duel_ctx.is_empty()
+					else _compute_fatal_chance(loser, hook_kind, year, mortality_cfg, tal_bonus)
+				)
+				is_lethal = fatal_roll < p_fatal_tal
+				if not is_lethal and fatal_roll < p_fatal_base:
+					talisman_saved = true
+					_consume_one_talisman(db, tal_item)
+			else:
+				is_lethal = fatal_roll < p_fatal_base
 
 	var is_upset: bool = winner_pre_chance < upset_threshold
 	var promoted_pid: String = ""
@@ -2698,7 +2660,7 @@ static func _resolve_duel_encounter(
 			loser_mut["death_season"] = season
 			db.put("people", loser_mut)
 			Families.apply_widow_transition(gd, db, loser_mut)
-			var deid_fb: String = db.log_event(
+			var deid_fb: String = db.log_event_owned(
 				year,
 				season,
 				"npc_agency_death",
@@ -2848,9 +2810,15 @@ static func _can_pair_marry_fast(
 		return false
 	if db.has_living_child_fast(pid_a, pid_b) or db.has_living_child_fast(pid_b, pid_a):
 		return false
-	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
+	var t_m: Dictionary = db.tie_between(pid_a, pid_b)
+	var pin_m_v: Variant = t_m.get("pin", null) if not t_m.is_empty() else null
+	if pin_m_v is Dictionary:
+		var pin_m: Dictionary = pin_m_v as Dictionary
+		if pin_m.has("kin") or pin_m.has("su_do") or pin_m.has("ket_nghia") or pin_m.has("dao_lu"):
+			return false
+	if str(pa.get("spouse_id", "")).strip_edges() == pid_b or str(pb.get("spouse_id", "")).strip_edges() == pid_a:
 		return false
-	if Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+	if _NpcMemories.has_marriage_history_with(pa, pid_b, str(pb.get("cast_key", "")).strip_edges()) or _NpcMemories.has_marriage_history_with(pb, pid_a, str(pa.get("cast_key", "")).strip_edges()):
 		return false
 	if db.has_hook_ties(pid_a):
 		if Ties.master_of(db, pid_a) == pid_b or Ties.dao_lu_of(db, pid_a) != "":
@@ -2902,7 +2870,9 @@ static func _resolve_bond_encounter(
 	sl_a: int = -1,
 	sl_b: int = -1,
 	event_ids_out: Variant = null,
-	place_name_in: String = ""
+	place_name_in: String = "",
+	tie_pair_in: Variant = null,
+	pair_hist_cache: Dictionary = {}
 ) -> Dictionary:
 	var pa: Dictionary = pa_in as Dictionary if pa_in is Dictionary else (people_tbl.get(pid_a, {}) as Dictionary)
 	var pb: Dictionary = pb_in as Dictionary if pb_in is Dictionary else (people_tbl.get(pid_b, {}) as Dictionary)
@@ -2929,17 +2899,20 @@ static func _resolve_bond_encounter(
 			else Ties.notable(gd, db, pid_b)
 		)
 		var either_notable: bool = notable_a_b or notable_b_b
-		var has_dl: bool = (
-			((pair_flags & 1) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "dao_lu")
-		) or (str(pa.get("spouse_id", "")) == pid_b or str(pb.get("spouse_id", "")) == pid_a)
-		var has_kn: bool = ((pair_flags & 2) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "ket_nghia")
-		var has_sd: bool = (
-			((pair_flags & 8) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "su_do")
-		) or (str(pa.get("master_id", "")) == pid_b or str(pb.get("master_id", "")) == pid_a)
-		var pending_either_dl: bool = (
-			Ties.has_pending_dao_lu_in_queue(db, pid_a, tie_queue_box)
-			or Ties.has_pending_dao_lu_in_queue(db, pid_b, tie_queue_box)
-		)
+		var t_bond: Dictionary = {}
+		var has_tie_rec: bool = pair_flags > 0 or (pair_flags >= 0 and tie_pair_in is Dictionary and (tie_pair_in as Dictionary).has(WorldDB.tie_key(pid_a, pid_b)))
+		var has_dl: bool = (pair_flags & 1) != 0 if pair_flags >= 0 else false
+		var has_kn: bool = (pair_flags & 2) != 0 if pair_flags >= 0 else false
+		var has_sd: bool = (pair_flags & 8) != 0 if pair_flags >= 0 else false
+		if pair_flags < 0:
+			t_bond = db.tie_between(pid_a, pid_b)
+			has_tie_rec = not t_bond.is_empty()
+			if has_tie_rec and t_bond.get("pin", null) is Dictionary:
+				var pin_b: Dictionary = t_bond["pin"] as Dictionary
+				has_dl = pin_b.has("dao_lu"); has_kn = pin_b.has("ket_nghia"); has_sd = pin_b.has("su_do")
+		has_dl = has_dl or str(pa.get("spouse_id", "")) == pid_b or str(pb.get("spouse_id", "")) == pid_a
+		has_sd = has_sd or str(pa.get("master_id", "")) == pid_b or str(pb.get("master_id", "")) == pid_a
+		var pending_either_dl: bool = false
 		var q_check_arr: Array = (
 			tie_queue_box[0] as Array
 			if (not tie_queue_box.is_empty() and tie_queue_box[0] is Array)
@@ -2951,20 +2924,24 @@ static func _resolve_bond_encounter(
 			var qd: Dictionary = q_v as Dictionary
 			if str(qd.get("kind", "")) != "pinned":
 				continue
-			var qa: String = str(qd.get("a", ""))
-			var qb: String = str(qd.get("b", ""))
+			var qa_v: Variant = qd.get("a", "")
+			var qb_v: Variant = qd.get("b", "")
+			var qa: String = qa_v if qa_v is String else str(qa_v)
+			var qb: String = qb_v if qb_v is String else str(qb_v)
+			if qa != pid_a and qb != pid_a and qa != pid_b and qb != pid_b:
+				continue
 			var qpk: String = str(qd.get("pk", ""))
 			var same_pair: bool = (qa == pid_a and qb == pid_b) or (qa == pid_b and qb == pid_a)
 			if qpk == "dao_lu":
 				if same_pair:
 					has_dl = true
-				if qa == pid_a or qb == pid_a or qa == pid_b or qb == pid_b:
+				if (pid_a != "" and (qa == pid_a or qb == pid_a)) or (pid_b != "" and (qa == pid_b or qb == pid_b)):
 					pending_either_dl = true
 			elif same_pair and qpk == "ket_nghia":
 				has_kn = true
 			elif same_pair and qpk == "su_do":
 				has_sd = true
-		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and not Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and (sects_tbl_in is Dictionary or not Ties.is_past_or_current_spouse(db, pid_a, pid_b)):
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary
@@ -3019,8 +2996,7 @@ static func _resolve_bond_encounter(
 		if pair_flags >= 0:
 			has_fd = (pair_flags & 4) != 0
 		else:
-			var pair_key: String = "%s|%s" % ([pid_a, pid_b] if pid_a < pid_b else [pid_b, pid_a])
-			has_fd = feud_pair_set.has(pair_key)
+			has_fd = feud_pair_set.has(WorldDB.tie_key(pid_a, pid_b))
 		var ag_a_v: Variant = pa.get("agent", null)
 		var ag_b_v: Variant = pb.get("agent", null)
 		var arc_a_s: String = str((ag_a_v as Dictionary).get("arc_id", "")) if ag_a_v is Dictionary else ""
@@ -3064,16 +3040,7 @@ static func _resolve_bond_encounter(
 
 		# Routine soft friendship tie gated strictly to Tier-0/1 or notable-vs-notable pairs (`CL-P1-3`),
 		# omitting `cause.event` so S11 does not pin routine `npc_agency` events past 10 years.
-		var is_renewed_fr: bool = (
-			has_dl
-			or has_kn
-			or has_sd
-			or has_fd
-			or pair_flags > 0
-			or not db.tie_between(pid_a, pid_b).is_empty()
-			or _pair_has_prior_history(pa, pid_b)
-			or _pair_has_prior_history(pb, pid_a)
-		)
+		var is_renewed_fr: bool = has_dl or has_kn or has_sd or has_fd or has_tie_rec or _pair_has_hist_cached(pa, pb, pid_a, pid_b, pair_hist_cache)
 		var fr_data: Dictionary = {
 			"a": pid_a,
 			"b": pid_b,
@@ -3121,12 +3088,11 @@ static func _resolve_bond_encounter(
 		eids.append(eid_fr)
 		return {"tie_formed": formed, "event_ids": eids}
 
-	var is_renewed_rt: bool = (
-		pair_flags > 0
-		or not db.tie_between(pid_a, pid_b).is_empty()
-		or _pair_has_prior_history(pa, pid_b)
-		or _pair_has_prior_history(pb, pid_a)
-	)
+	var is_renewed_rt: bool = pair_flags > 0 or (
+		(tie_pair_in as Dictionary).has(WorldDB.tie_key(pid_a, pid_b))
+		if tie_pair_in is Dictionary
+		else not db.tie_between(pid_a, pid_b).is_empty()
+	) or _pair_has_hist_cached(pa, pb, pid_a, pid_b, pair_hist_cache)
 	var rt_data: Dictionary = {
 		"a": pid_a,
 		"b": pid_b,
@@ -3307,8 +3273,7 @@ static func _build_coloc_tie_indices(db: WorldDB) -> Dictionary:
 			continue
 		feud_pids[a_id] = true
 		feud_pids[b_id] = true
-		var pk: String = "%s|%s" % ([a_id, b_id] if a_id < b_id else [b_id, a_id])
-		feud_pair_set[pk] = true
+		feud_pair_set[WorldDB.tie_key(a_id, b_id)] = true
 	return {
 		"feud_pids": feud_pids,
 		"feud_pair_set": feud_pair_set,
@@ -3593,14 +3558,25 @@ static func betrayal_trait_weight(p: Dictionary, is_provoked: bool) -> float:
 	return clampf(mult, 0.0, 3.0)
 
 
+static func _pair_has_hist_cached(pa: Dictionary, pb: Dictionary, pid_a: String, pid_b: String, cache: Dictionary) -> bool:
+	var pk: String = WorldDB.tie_key(pid_a, pid_b)
+	if cache.has(pk):
+		return bool(cache[pk])
+	var res: bool = _pair_has_prior_history(pa, pid_b) or _pair_has_prior_history(pb, pid_a)
+	cache[pk] = res
+	return res
+
+
 static func _pair_has_prior_history(rec: Dictionary, other_id: String) -> bool:
 	if rec.is_empty() or other_id == "":
 		return false
 	var ll_v: Variant = rec.get("life_ledger", null)
 	if ll_v is Array:
 		for raw_e in ll_v as Array:
-			if raw_e is Dictionary and str((raw_e as Dictionary).get("other_id", "")).strip_edges() == other_id:
-				return true
+			if raw_e is Dictionary:
+				var oid_v: Variant = (raw_e as Dictionary).get("other_id", null)
+				if oid_v != null and (oid_v == other_id or str(oid_v).strip_edges() == other_id):
+					return true
 	var mems_v: Variant = rec.get("memories", null)
 	if mems_v is Array:
 		for raw_m in mems_v as Array:

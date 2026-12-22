@@ -25,7 +25,7 @@ fi
 
 case "$TARGET" in
   debug)
-    DEFS="-O2 -DDEBUG_ENABLED"
+    DEFS="-O3 -DDEBUG_ENABLED"
     SUF="template_debug"
     ;;
   release)
@@ -43,13 +43,13 @@ case "$(uname -s)" in
     PLATFORM="windows"
     OUT="$NATIVE/../bin/windows/$CORE.windows.$SUF.x86_64.dll"
     PLATFORM_FLAGS="-DWINDOWS_ENABLED"
-    LINK_FLAGS="-Wl,--no-undefined -static -static-libgcc -static-libstdc++ -fvisibility=hidden -s -shared"
+    LINK_FLAGS="-O3 -ffp-contract=off -flto=auto -Wl,--no-undefined -static -static-libgcc -static-libstdc++ -fvisibility=hidden -s -shared"
     ;;
   Linux*)
     PLATFORM="linux"
     OUT="$NATIVE/../bin/linux/lib$CORE.linux.$SUF.x86_64.so"
     PLATFORM_FLAGS="-fPIC -pthread -DLINUX_ENABLED -DUNIX_ENABLED"
-    LINK_FLAGS="-Wl,--no-undefined -fPIC -pthread -fvisibility=hidden -s -shared"
+    LINK_FLAGS="-O3 -ffp-contract=off -flto=auto -Wl,--no-undefined -fPIC -pthread -fvisibility=hidden -s -shared"
     ;;
   *)
     echo "error: unsupported platform: $(uname -s)" >&2
@@ -74,7 +74,7 @@ fi
 OBJ="$NATIVE/$CORE/obj/$PLATFORM.$SUF"
 mkdir -p "$OBJ" "$(dirname "$OUT")"
 
-FLAGS="-std=c++17 -fno-exceptions -Wwrite-strings -fvisibility=hidden -ffp-contract=off $PLATFORM_FLAGS $DEFS -DTHREADS_ENABLED -DGDEXTENSION"
+FLAGS="-std=c++17 -fno-exceptions -Wwrite-strings -fvisibility=hidden -ffp-contract=off -flto=auto $PLATFORM_FLAGS $DEFS -DTHREADS_ENABLED -DGDEXTENSION"
 
 OBJS=()
 PIDS=()

@@ -37,7 +37,7 @@ var root: String = "user://saves"
 ## gzip-compressed JSON while [method read] accepts `TTDB`, gzip, and legacy plain-text UTF-8 JSON.
 var compress_saves: bool = true
 ## Write format override: `"auto"` (default; respects [member use_binary_saves] / [member compress_saves]),
-## `"ttdb"` (binary `var_to_bytes` + Zstd), `"gzip"` (RFC 1952 gzipped JSON), or `"json"` (plain UTF-8 JSON).
+## `"ttdb"` (binary `TTDB` v2 key-interned + Zstd, with v1 fallback), `"gzip"` (RFC 1952 gzipped JSON), or `"json"` (plain UTF-8 JSON).
 var write_format: String = FORMAT_AUTO
 ## When true and [member write_format] is `"auto"`, [method write] writes binary `TTDB` saves.
 var use_binary_saves: bool = false
@@ -119,12 +119,13 @@ func _record_stored_size_warning(slot: String, stored_size: int, is_compressed: 
 		push_warning(last_write_size_warning)
 
 
-## Writes Dictionary [param data] using the binary `TTDB` v1 (`var_to_bytes` + Zstd) envelope and
-## the Windows-safe `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol.
+## Writes Dictionary [param data] using the binary `TTDB` v2 key-interned Zstd envelope (falling
+## back to `TTDB` v1 when native `WorldSimCore` v2 is unavailable) and the Windows-safe
+## `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol.
 ## Records [member last_write_uncompressed_bytes], [member last_write_stored_bytes], and
 ## [member last_write_size_warning]. Rejects non-Dictionary roots and any embedded `TYPE_OBJECT`.
 func write_binary(slot: String, data: Variant) -> int:
-	var enc: Dictionary = _BinaryCodec.encode(data)
+	var enc: Dictionary = _BinaryCodec.encode_v2(data)
 	if not bool(enc.get("ok", false)):
 		return ERR_INVALID_DATA
 	var raw_len: int = int(enc["uncompressed_bytes"])

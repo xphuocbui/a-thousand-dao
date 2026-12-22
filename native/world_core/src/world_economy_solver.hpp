@@ -264,6 +264,7 @@ struct EconomyMarketInputs {
 	double cr_deltap = 1.0;
 	double cr_fill_tol = 0.0;
 	double cr_rho_ref = 0.0;
+	double cr_shortage_plan_step_min = 0.15;
 
 	// Per-market craft inputs.
 	const int32_t *m_heads = nullptr;       // [M * n_realms]
@@ -280,8 +281,10 @@ struct EconomyMarketInputs {
 	const double *mcc_plan_old = nullptr;
 	const double *mcc_plan_ref_old = nullptr;
 	const double *mcc_fill_now = nullptr;
-	const double *mcc_pl_buy = nullptr;  // optional
-	const double *mcc_pl_sell = nullptr; // optional
+	const double *mcc_pl_buy = nullptr;   // optional
+	const double *mcc_pl_sell = nullptr;  // optional
+	const double *mcc_imp_flow = nullptr; // optional
+	const double *mcc_exp_flow = nullptr; // optional
 };
 
 struct EconomyMarketOutputs {
@@ -828,14 +831,16 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 					}
 				}
 				double d = std::max(0.0, d_pre);
-				double s = in.mcc_out[idx];
+				double imp_f = in.mcc_imp_flow ? in.mcc_imp_flow[idx] : 0.0;
+				double exp_f = in.mcc_exp_flow ? in.mcc_exp_flow[idx] : 0.0;
+				double s_net = in.mcc_out[idx] + imp_f - exp_f;
 				double pb = in.mcc_pl_buy ? in.mcc_pl_buy[idx] : 0.0;
 				double ps_v = in.mcc_pl_sell ? in.mcc_pl_sell[idx] : 0.0;
 				if (pb != 0.0 || ps_v != 0.0) {
 					double cap = in.player_cap * d_pre;
 					double p_eff = clamp_d(pb - ps_v, -cap, cap);
 					d = std::max(0.0, d_pre + p_eff);
-					s += ps_v;
+					s_net += ps_v;
 				}
 				double c_stock = in.mcc_stock_old[idx];
 				double c_dmin = in.mcc_d_min[idx];
@@ -843,7 +848,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				bool strained = in.mcc_cover_old[idx] < in.c_short;
 				double p_hi = strained ? in.ck_p_maxeff[ck] : in.ck_p_max[ck];
 				double d_eff = d > c_dmin ? d : c_dmin;
-				double cover = (c_stock + s) / d_eff;
+				double cover = std::max(0.0, c_stock + s_net) / d_eff;
 				double cref_k = in.ck_c_ref[ck];
 				double p_star = (d <= 1e-6)
 						? 1.0
@@ -854,7 +859,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				double new_p = snapped_d(
 						clamp_d(c_p_old * std::pow(p_star / c_p_old, in.p_alpha), c_p_old / dl_k, c_p_old * dl_k),
 						0.000001);
-				double new_stock = std::min((1.0 - in.ck_dk[ck]) * std::max(0.0, c_stock + s - d), in.ck_s_cap[ck] * d_eff);
+				double new_stock = std::min((1.0 - in.ck_dk[ck]) * std::max(0.0, c_stock + s_net - d), in.ck_s_cap[ck] * d_eff);
 
 				double cost = 0.0;
 				if (in.cc_rec_offsets != nullptr && in.rec_share != nullptr && in.rec_is_named != nullptr) {
@@ -893,8 +898,15 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 					double star = plan_ref_now * std::pow(ratio_p, in.cr_kappa) * std::pow(cref_k / c_eff, in.cr_lambda);
 					double p_hat = std::max(plan_now, in.cr_phip * plan_ref_now);
 					double nxt = clamp_d(p_hat * std::pow(star / p_hat, in.cr_alphap), p_hat * cr_inv_deltap, p_hat * in.cr_deltap);
-					if (fill_now < in.cr_fill_tol) {
-						nxt = std::min(nxt, plan_now);
+					double fill_tol_v = in.cr_fill_tol;
+					if (fill_now < fill_tol_v) {
+						if (cover < in.c_short && fill_now > 0.0 && nxt > plan_now) {
+							double short_step_min = clamp_d(in.cr_shortage_plan_step_min, 0.0, 1.0);
+							double step_sc = clamp_d(fill_now / std::max(fill_tol_v, 1e-6), short_step_min, 1.0);
+							nxt = plan_now + (nxt - plan_now) * step_sc;
+						} else {
+							nxt = std::min(nxt, plan_now);
+						}
 					}
 					new_plan = nxt;
 				}
@@ -902,7 +914,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 
 				out.mcc_p_new[idx] = new_p;
 				out.mcc_cover_new[idx] = cover;
-				out.mcc_s_new[idx] = s;
+				out.mcc_s_new[idx] = std::max(0.0, s_net);
 				out.mcc_d_new[idx] = d;
 				out.mcc_stock_new[idx] = new_stock;
 				out.mcc_plan_new[idx] = new_plan;

@@ -2042,17 +2042,12 @@ func resolve_npc(
 		"text_key": "history.npc_event",
 		"text_params": npc_ev_params,
 	}
-	var log_id: String = _db.log_event(year, season, "npc_event", log_text, people, places, [], ev_data)
-	_attach_chronicle_meta(log_id, "history.npc_event", npc_ev_params)
-	return {
-		"ok": true,
-		"choice_index": choice_idx,
-		"success": success,
-		"event_log_id": log_id,
-		"reaches_news": reaches_news,
-		"scheduled_followups": scheduled_followups,
-		"warnings": warnings
-	}
+	var log_id: String = _db.log_event_owned(year, season, "npc_event", log_text, people, places, [], ev_data)
+	var ev_rec: Dictionary = _db.peek_record("events", log_id)
+	if not ev_rec.is_empty():
+		ev_rec["text_key"] = "history.npc_event"; ev_rec["text_params"] = npc_ev_params.duplicate()
+	return {"ok": true, "choice_index": choice_idx, "success": success, "event_log_id": log_id,
+		"reaches_news": reaches_news, "scheduled_followups": scheduled_followups, "warnings": warnings}
 
 
 func _apply(

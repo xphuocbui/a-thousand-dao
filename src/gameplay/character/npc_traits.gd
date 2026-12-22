@@ -56,6 +56,7 @@ const _HOOK_PREFIXES := ["event:", "verb:", "policy:", "stance:", "craft:"]
 static var _cache: Dictionary = {}
 static var _cache_mutex: Mutex = Mutex.new()
 static var _last_gd_id: int = 0
+static var _last_gd_wr: WeakRef = null
 static var _last_cat: Dictionary = {}
 static var _last_frozen: bool = false
 static var _hash_ready: bool = false
@@ -128,8 +129,8 @@ static func catalogue(gd: GameData) -> Dictionary:
 	_cache_mutex.lock()
 	if (
 		key == _last_gd_id
-		and is_instance_id_valid(key)
-		and is_same(instance_from_id(key), gd)
+		and _last_gd_wr != null
+		and is_same(_last_gd_wr.get_ref(), gd)
 		and not _last_cat.is_empty()
 	):
 		if _last_frozen and is_frz:
@@ -152,25 +153,28 @@ static func catalogue(gd: GameData) -> Dictionary:
 	var f_src: Variant = gd.file(FILE) if (reg != null and reg.has_file(FILE)) else null
 	var wg_src: Variant = gd.world_gen() if (reg != null and reg.has_file("world_generation")) else null
 	var hit: Variant = _cache.get(key, null)
-	if hit is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd):
+	if hit is Dictionary and (hit as Dictionary).get("_wr") is WeakRef and is_same(((hit as Dictionary)["_wr"] as WeakRef).get_ref(), gd):
 		var hd: Dictionary = hit as Dictionary
 		if (
 			is_same(hd.get("reg", null), reg)
 			and is_same(hd.get("file_src", null), f_src)
 			and is_same(hd.get("wg_file", null), wg_src)
 		):
-			_last_gd_id = key
-			_last_cat = hd
-			_last_frozen = is_frz
-			var hit_cat: Dictionary = _last_cat
+			_last_gd_id = key; _last_gd_wr = hd["_wr"] as WeakRef; _last_cat = hd; _last_frozen = is_frz
 			_cache_mutex.unlock()
-			return hit_cat
+			return hd
 	_cache_mutex.unlock()
 	var f: Dictionary = f_src as Dictionary if f_src is Dictionary else {}
 	var by_id := {}
 	var kind := {}
 	var by_name := {}
-	for k in ALL_KINDS:
+	var tag_lut := {}
+	var tag_bits := {}
+	var tag_kind_mask: int = 0
+	var next_tag_bit: int = 0
+	var tag_mask_ok: bool = true
+	for ki in ALL_KINDS.size():
+		var k: String = ALL_KINDS[ki]
 		for t in f.get(k, []):
 			var tid: String = str(t.id)
 			by_id[tid] = t
@@ -179,6 +183,18 @@ static func catalogue(gd: GameData) -> Dictionary:
 			var nm: String = str(t.get("name", "")).to_lower()
 			if nm != "":
 				by_name[nm] = tid
+			var tw_v: Variant = t.get("tags")
+			if tw_v is Dictionary and not (tw_v as Dictionary).is_empty():
+				var tm: int = 0
+				if tag_mask_ok:
+					for g in tw_v as Dictionary:
+						var bv: Variant = tag_bits.get(g if g is String else str(g))
+						if bv == null:
+							if next_tag_bit >= 62: tag_mask_ok = false; break
+							bv = 1 << next_tag_bit; tag_bits[g if g is String else str(g)] = bv; next_tag_bit += 1
+						tm |= int(bv)
+				tag_lut[tid] = [tm, tw_v]
+				tag_kind_mask |= (1 << ki)
 	# Register talent tier display names (after primary names so primary ids/names take precedence).
 	for t in f.get("talent", []):
 		var tid: String = str(t.id)
@@ -484,6 +500,9 @@ static func catalogue(gd: GameData) -> Dictionary:
 		"plain_lut": plain_lut,
 		"scoped_lut": scoped_lut,
 		"talent_lut": talent_lut,
+		"tag_lut": tag_lut, "tag_bits": tag_bits, "tag_kind_mask": tag_kind_mask, "tag_mask_ok": tag_mask_ok,
+		"choice_m_lo": float((f.get("choice", {}) as Dictionary).get("m_lo", 0.1)) if f.get("choice") is Dictionary else 0.1,
+		"choice_m_hi": float((f.get("choice", {}) as Dictionary).get("m_hi", 5.0)) if f.get("choice") is Dictionary else 5.0,
 		"file": f,
 		"reg": reg,
 		"file_src": f_src,
@@ -531,20 +550,17 @@ static func catalogue(gd: GameData) -> Dictionary:
 		"p_coping": float(rv2_d.get("p_coping", 0.03)),
 		"coping_fade_seasons": int(rv2_d.get("coping_fade_seasons", 20)),
 	}
+	var gd_wr: WeakRef = weakref(gd)
+	out["_wr"] = gd_wr
 	_cache_mutex.lock()
-	if _cache.size() >= 16:
-		var dead: Array = []
-		for k_old in _cache:
-			if not is_instance_id_valid(int(k_old)) or instance_from_id(int(k_old)) == null:
-				dead.append(k_old)
-		for k_old in dead:
-			_cache.erase(k_old)
-		if _cache.size() >= 16:
-			_cache.clear()
-	_cache[key] = out
-	_last_gd_id = key
-	_last_cat = out
-	_last_frozen = is_frz
+	var dead: Array = []
+	for k_old in _cache:
+		var ov: Variant = _cache[k_old]
+		if not (ov is Dictionary) or not ((ov as Dictionary).get("_wr") is WeakRef) or ((ov as Dictionary)["_wr"] as WeakRef).get_ref() == null:
+			dead.append(k_old)
+	for k_old in dead: _cache.erase(k_old)
+	if _cache.size() >= 16: _cache.clear()
+	_cache[key] = out; _last_gd_id = key; _last_gd_wr = gd_wr; _last_cat = out; _last_frozen = is_frz
 	_cache_mutex.unlock()
 	return out
 
@@ -1460,127 +1476,73 @@ static func choice_alignment(gd: GameData, person: Dictionary, tags: Array) -> D
 	return {"with": n_with, "against": n_against}
 
 
+const _TAG_KIND_SPECS := [
+	["personality", 0], ["calling", 1], ["fate", 0], ["gained", 2], ["upbringing", 1],
+	["talent", 2], ["path", 3], ["lifestyle", 1], ["health", 3], ["coping", 4],
+]
+
+
 static func _collect_tag_dicts(by_id: Dictionary, person: Dictionary) -> Array:
 	var out: Array = []
 	var nt_v: Variant = person.get("npc_traits")
-	if not (nt_v is Dictionary) or (nt_v as Dictionary).is_empty():
-		return out
+	if not (nt_v is Dictionary) or (nt_v as Dictionary).is_empty(): return out
 	var nt: Dictionary = nt_v as Dictionary
-	var pv: Variant = nt.get("personality")
-	if pv is Array:
-		for raw_id in pv as Array:
-			var t_v: Variant = by_id.get(str(raw_id))
-			if t_v is Dictionary:
-				var tw_v: Variant = (t_v as Dictionary).get("tags")
-				if tw_v is Dictionary and not (tw_v as Dictionary).is_empty():
-					out.append(tw_v)
-	var cal_v: Variant = nt.get("calling")
-	if cal_v != null:
-		var cal: String = str(cal_v)
-		if cal != "":
-			var tc: Variant = by_id.get(cal)
-			if tc is Dictionary:
-				var twc: Variant = (tc as Dictionary).get("tags")
-				if twc is Dictionary and not (twc as Dictionary).is_empty():
-					out.append(twc)
-	var fv: Variant = nt.get("fate")
-	if fv is Array:
-		for raw_f in fv as Array:
-			var tf: Variant = by_id.get(str(raw_f))
-			if tf is Dictionary:
-				var twf: Variant = (tf as Dictionary).get("tags")
-				if twf is Dictionary and not (twf as Dictionary).is_empty():
-					out.append(twf)
-	var gv: Variant = nt.get("gained")
-	if gv is Array:
-		for raw_g in gv as Array:
-			var gid: String = str((raw_g as Dictionary).get("id", "")) if raw_g is Dictionary else str(raw_g)
-			if gid != "":
-				var tg: Variant = by_id.get(gid)
-				if tg is Dictionary:
-					var twg: Variant = (tg as Dictionary).get("tags")
-					if twg is Dictionary and not (twg as Dictionary).is_empty():
-						out.append(twg)
-	var up_v: Variant = nt.get("upbringing")
-	if up_v != null:
-		var up: String = str(up_v)
-		if up != "":
-			var tu: Variant = by_id.get(up)
-			if tu is Dictionary:
-				var twu: Variant = (tu as Dictionary).get("tags")
-				if twu is Dictionary and not (twu as Dictionary).is_empty():
-					out.append(twu)
-	var tal_v: Variant = nt.get("talent")
-	if tal_v is Array:
-		for entry in tal_v as Array:
-			var tid: String = str((entry as Dictionary).get("id", "")) if entry is Dictionary else str(entry)
-			if tid != "":
-				var tt: Variant = by_id.get(tid)
-				if tt is Dictionary:
-					var twt: Variant = (tt as Dictionary).get("tags")
-					if twt is Dictionary and not (twt as Dictionary).is_empty():
-						out.append(twt)
-	var path_v: Variant = nt.get("path")
-	if path_v is Array:
-		for raw_p in path_v as Array:
-			var ps: String = str(raw_p).strip_edges()
-			if ps != "":
-				var tp: Variant = by_id.get(ps)
-				if tp is Dictionary:
-					var twp: Variant = (tp as Dictionary).get("tags")
-					if twp is Dictionary and not (twp as Dictionary).is_empty():
-						out.append(twp)
-	elif path_v is String:
-		var ps2: String = (path_v as String).strip_edges()
-		if ps2 != "":
-			var tp2: Variant = by_id.get(ps2)
-			if tp2 is Dictionary:
-				var twp2: Variant = (tp2 as Dictionary).get("tags")
-				if twp2 is Dictionary and not (twp2 as Dictionary).is_empty():
-					out.append(twp2)
-	var ls_v: Variant = nt.get("lifestyle")
-	if ls_v != null:
-		var ls: String = str(ls_v)
-		if ls != "":
-			var tl: Variant = by_id.get(ls)
-			if tl is Dictionary:
-				var twl: Variant = (tl as Dictionary).get("tags")
-				if twl is Dictionary and not (twl as Dictionary).is_empty():
-					out.append(twl)
-	var hv: Variant = nt.get("health")
-	if hv is Array:
-		for raw_h in hv as Array:
-			var hs: String = str(raw_h).strip_edges()
-			if hs != "":
-				var th: Variant = by_id.get(hs)
-				if th is Dictionary:
-					var twh: Variant = (th as Dictionary).get("tags")
-					if twh is Dictionary and not (twh as Dictionary).is_empty():
-						out.append(twh)
-	elif hv is String:
-		var hs2: String = (hv as String).strip_edges()
-		if hs2 != "":
-			var th2: Variant = by_id.get(hs2)
-			if th2 is Dictionary:
-				var twh2: Variant = (th2 as Dictionary).get("tags")
-				if twh2 is Dictionary and not (twh2 as Dictionary).is_empty():
-					out.append(twh2)
-	var cop: Variant = nt.get("coping")
-	if cop is Dictionary:
-		var cid: String = str((cop as Dictionary).get("id", ""))
-		if cid != "":
-			var tcop: Variant = by_id.get(cid)
-			if tcop is Dictionary:
-				var twcop: Variant = (tcop as Dictionary).get("tags")
-				if twcop is Dictionary and not (twcop as Dictionary).is_empty():
-					out.append(twcop)
-	elif cop is String and (cop as String) != "":
-		var tcop2: Variant = by_id.get(cop as String)
-		if tcop2 is Dictionary:
-			var twcop2: Variant = (tcop2 as Dictionary).get("tags")
-			if twcop2 is Dictionary and not (twcop2 as Dictionary).is_empty():
-				out.append(twcop2)
+	for spec in _TAG_KIND_SPECS:
+		var v: Variant = nt.get(spec[0])
+		if v == null: continue
+		var mode: int = int(spec[1])
+		var ids: Array = [str(v)] if mode == 1 else ([str((v as Dictionary).get("id", "")) if v is Dictionary else (v as String if v is String else "")] if mode == 4 else ([(v as String).strip_edges()] if (mode == 3 and v is String) else []))
+		if ids.is_empty() and v is Array:
+			for e in v as Array: ids.append((str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)) if mode == 2 else (str(e).strip_edges() if mode == 3 else str(e)))
+		for tid in ids:
+			if tid == "": continue
+			var tr: Variant = by_id.get(tid)
+			if tr is Dictionary and (tr as Dictionary).get("tags") is Dictionary and not ((tr as Dictionary)["tags"] as Dictionary).is_empty(): out.append((tr as Dictionary)["tags"])
 	return out
+
+
+static func _push_tid(out: Array, tag_lut: Dictionary, sid_v: Variant, use_mask: bool, all_mask: int, npc_mask: int) -> int:
+	if sid_v == null: return npc_mask
+	var sid: String = sid_v if sid_v is String else str(sid_v)
+	if sid == "": return npc_mask
+	var info_v: Variant = tag_lut.get(sid)
+	if info_v == null: return npc_mask
+	var info: Array = info_v as Array
+	var tm: int = int(info[0])
+	if use_mask and (tm & all_mask) == 0: return npc_mask
+	out.append(info)
+	return npc_mask | tm
+
+
+static func _collect_tag_info(out: Array, tag_lut: Dictionary, km: int, nt: Dictionary, use_mask: bool, all_mask: int) -> int:
+	var nm: int = 0
+	var v: Variant
+	if (km & 1) != 0 and nt.get("personality") is Array:
+		for x in nt["personality"] as Array: nm = _push_tid(out, tag_lut, x, use_mask, all_mask, nm)
+	if (km & 2) != 0: nm = _push_tid(out, tag_lut, nt.get("calling"), use_mask, all_mask, nm)
+	if (km & 4) != 0 and nt.get("fate") is Array:
+		for x in nt["fate"] as Array: nm = _push_tid(out, tag_lut, x, use_mask, all_mask, nm)
+	if (km & 8) != 0 and nt.get("gained") is Array:
+		for x in nt["gained"] as Array: nm = _push_tid(out, tag_lut, (x as Dictionary).get("id") if x is Dictionary else x, use_mask, all_mask, nm)
+	if (km & 16) != 0: nm = _push_tid(out, tag_lut, nt.get("upbringing"), use_mask, all_mask, nm)
+	if (km & 32) != 0 and nt.get("talent") is Array:
+		for x in nt["talent"] as Array: nm = _push_tid(out, tag_lut, (x as Dictionary).get("id") if x is Dictionary else x, use_mask, all_mask, nm)
+	if (km & 64) != 0:
+		v = nt.get("path")
+		if v is Array:
+			for x in v as Array: nm = _push_tid(out, tag_lut, (x if x is String else str(x)).strip_edges(), use_mask, all_mask, nm)
+		elif v is String: nm = _push_tid(out, tag_lut, (v as String).strip_edges(), use_mask, all_mask, nm)
+	if (km & 128) != 0: nm = _push_tid(out, tag_lut, nt.get("lifestyle"), use_mask, all_mask, nm)
+	if (km & 256) != 0:
+		v = nt.get("health")
+		if v is Array:
+			for x in v as Array: nm = _push_tid(out, tag_lut, (x if x is String else str(x)).strip_edges(), use_mask, all_mask, nm)
+		elif v is String: nm = _push_tid(out, tag_lut, (v as String).strip_edges(), use_mask, all_mask, nm)
+	if (km & 512) != 0:
+		v = nt.get("coping")
+		if v is Dictionary: nm = _push_tid(out, tag_lut, (v as Dictionary).get("id"), use_mask, all_mask, nm)
+		elif v is String: nm = _push_tid(out, tag_lut, v, use_mask, all_mask, nm)
+	return nm
 
 
 ## F2's pick among [param choices] ([{base, tags}]) for [param person], keyed on ("choice", game_seed, event id,
@@ -1588,49 +1550,77 @@ static func pick_choice(
 	gd: GameData, person: Dictionary, choices: Array, event_id: String, season: int, game_seed: int = 0
 ) -> int:
 	var n: int = choices.size()
-	if n == 0:
-		return -1
+	if n == 0: return -1
+	if n == 1: return 0
 	var cat: Dictionary = catalogue(gd)
-	var c_cfg: Dictionary = cat.file.get("choice", {})
-	var m_lo: float = float(c_cfg.get("m_lo", 0.1))
-	var m_hi: float = float(c_cfg.get("m_hi", 5.0))
-	var tag_dicts: Array = _collect_tag_dicts(cat.by_id as Dictionary, person)
-	var w: Array = []
-	w.resize(n)
+	var m_lo: float = float(cat["choice_m_lo"]); var m_hi: float = float(cat["choice_m_hi"])
+	var unit_m: float = clampf(1.0, m_lo, m_hi); var use_mask: bool = bool(cat["tag_mask_ok"])
+	var matched: Array = []; var npc_mask: int = 0; var ch_masks := PackedInt64Array()
+	var nt_v: Variant = person.get("npc_traits")
+	if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
+		var tag_bits: Dictionary = cat["tag_bits"] as Dictionary
+		if use_mask: ch_masks.resize(n)
+		var all_mask: int = 0; var any_tags: bool = false
+		for i in n:
+			var tv: Variant = (choices[i] as Dictionary).get("tags")
+			if tv is Array and not (tv as Array).is_empty():
+				any_tags = true
+				if use_mask:
+					var cm: int = 0
+					for g in tv as Array:
+						var bv: Variant = tag_bits.get(g if g is String else str(g))
+						if bv != null: cm |= int(bv)
+					ch_masks[i] = cm; all_mask |= cm
+		if any_tags and (not use_mask or all_mask != 0):
+			npc_mask = _collect_tag_info(matched, cat["tag_lut"] as Dictionary, int(cat["tag_kind_mask"]), nt_v as Dictionary, use_mask, all_mask)
+	var w := PackedFloat64Array(); w.resize(n)
+	var total: float = 0.0; var last_pos: int = -1; var valid: bool = true; var has_m: bool = not matched.is_empty()
 	for i in n:
 		var ch: Dictionary = choices[i] as Dictionary
-		var base_v: float = float(ch.get("base", 1.0))
-		var tags_v: Variant = ch.get("tags")
-		var m: float = 1.0
-		var blocked: bool = false
-		if tags_v is Array and not (tags_v as Array).is_empty() and not tag_dicts.is_empty():
-			var tags_arr: Array = tags_v as Array
-			for td_raw in tag_dicts:
-				var tw: Dictionary = td_raw as Dictionary
-				for g in tags_arr:
-					var gs: String = g if g is String else str(g)
-					var wv: Variant = tw.get(gs)
+		var base_v: float = float(ch.get("base", 1.0)); var wi: float
+		var cm_i: int = ch_masks[i] if use_mask and not ch_masks.is_empty() else 1
+		var tv_i: Variant = ch.get("tags") if (has_m and (not use_mask or (cm_i & npc_mask) != 0)) else null
+		if not (tv_i is Array) or (tv_i as Array).is_empty():
+			wi = base_v * unit_m
+		else:
+			var m: float = 1.0; var blocked: bool = false
+			for info_v in matched:
+				var info: Array = info_v as Array
+				if use_mask and (int(info[0]) & cm_i) == 0: continue
+				var tw: Dictionary = info[1] as Dictionary
+				for g in tv_i as Array:
+					var wv: Variant = tw.get(g if g is String else str(g))
 					if wv != null:
 						var wf: float = float(wv)
-						if wf <= 0.0:
-							blocked = true
-							break
+						if wf <= 0.0: blocked = true; break
 						m *= wf
-				if blocked:
-					break
-		w[i] = 0.0 if blocked else (base_v * clampf(m, m_lo, m_hi))
-	var r: RandomNumberGenerator = RngUtils.keyed_rng(
-		"choice:%d:%s:%s:%d" % [game_seed, event_id, str(person.get("id", "")), season]
-	)
-	var idx: int = RngUtils.weighted_index(r, w)
-	if idx >= 0:
-		return idx
-	var base_w: Array = []
-	base_w.resize(n)
+				if blocked: break
+			wi = 0.0 if blocked else (base_v * clampf(m, m_lo, m_hi))
+		w[i] = wi
+		if not is_finite(wi): valid = false
+		elif wi > 0.0: total += wi; last_pos = i
+	var r := RandomNumberGenerator.new()
+	r.seed = RngUtils.stable_hash("choice:%d:%s:%s:%d" % [game_seed, event_id, str(person.get("id", "")), season])
+	if valid and total > 0.0 and is_finite(total) and last_pos >= 0:
+		var roll: float = r.randf() * total
+		for i in n:
+			if w[i] > 0.0:
+				roll -= w[i]
+				if roll < 0.0: return i
+		return last_pos
+	var b_tot: float = 0.0; var b_last: int = -1; var b_ok: bool = true
 	for i in n:
-		base_w[i] = float((choices[i] as Dictionary).get("base", 1.0))
-	idx = RngUtils.weighted_index(r, base_w)
-	return idx if idx >= 0 else 0
+		var bv_f: float = float((choices[i] as Dictionary).get("base", 1.0)); w[i] = bv_f
+		if not is_finite(bv_f): b_ok = false; break
+		if bv_f > 0.0: b_tot += bv_f; b_last = i
+	if b_ok and b_tot > 0.0 and is_finite(b_tot) and b_last >= 0:
+		var broll: float = r.randf() * b_tot
+		for i in n:
+			if w[i] > 0.0:
+				broll -= w[i]
+				if broll < 0.0: return i
+		return b_last
+	return 0
 
 
 ## F3's v2 likes/dislikes term lk(a -> b): for each v2 trait held by [param a], +opinion.like (5) per liked target

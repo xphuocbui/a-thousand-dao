@@ -49,6 +49,8 @@ static func _reg_good(gm: Dictionary, gid_s: String, cls_s: String, ki: int) -> 
 	if not cls_to_idx.has(cls_s):
 		var cn: PackedStringArray = gm.cls_names
 		var ck: PackedInt32Array = gm.cls_kind
+		gm["cls_names"] = PackedStringArray()
+		gm["cls_kind"] = PackedInt32Array()
 		cls_to_idx[cls_s] = cn.size()
 		cn.append(cls_s)
 		ck.append(ki)
@@ -57,6 +59,8 @@ static func _reg_good(gm: Dictionary, gid_s: String, cls_s: String, ki: int) -> 
 	var ci: int = int(cls_to_idx[cls_s])
 	var g2g: PackedStringArray = gm.gi_to_good
 	var g2c: PackedInt32Array = gm.gi_to_ci
+	gm["gi_to_good"] = PackedStringArray()
+	gm["gi_to_ci"] = PackedInt32Array()
 	var gi: int = g2g.size()
 	g2g.append(gid_s)
 	g2c.append(ci)
@@ -356,14 +360,6 @@ static func _nz_to_dict(
 	return out
 
 
-static func _drain_f_cls(f_cls: PackedFloat64Array, cls_names: PackedStringArray, by_c: Dictionary) -> void:
-	for ci in cls_names.size():
-		var cv: float = f_cls[ci]
-		if cv != 0.0:
-			f_cls[ci] = 0.0
-			by_c[cls_names[ci]] = cv
-
-
 ## Commits native `NativeWorldGeo.step_map_production` outputs into Provinces' flat cache,
 ## materializing `own_value` dicts immediately when `lazy_pv` is false.
 static func commit_native_map_production(
@@ -445,6 +441,7 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 	):
 		d = entry as Dictionary
 		var flat: PackedFloat64Array = d.flat
+		d["flat"] = PackedFloat64Array()
 		var nz: Array = d.nz
 		for pidx in n_pv:
 			var nzp: Array = nz[pidx]
@@ -455,8 +452,11 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 				nzp.clear()
 			if not lazy_pv:
 				(all_v[pidx] as Dictionary)["own_value"] = {}
+		d["flat"] = flat
 		var p_used: PackedByteArray = d.prod_used
 		var p_flat: PackedFloat64Array = d.prod_flat
+		d["prod_used"] = PackedByteArray()
+		d["prod_flat"] = PackedFloat64Array()
 		var p_nz: Array = d.prod_nz
 		for si in n_set:
 			if p_used[si] == 1:
@@ -466,6 +466,8 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 					p_flat[pbase + int(gi)] = 0.0
 				pnz.clear()
 				p_used[si] = 0
+		d["prod_used"] = p_used
+		d["prod_flat"] = p_flat
 	else:
 		var flat := PackedFloat64Array()
 		flat.resize(n_pv * n_goods)
@@ -607,7 +609,12 @@ static func flush_values(db: WorldDB) -> void:
 					var gv: float = flat[wbase + gi]
 					if gv != 0.0:
 						f_cls[gi_to_ci[gi]] += gv
-				_drain_f_cls(f_cls, cls_names, by_c)
+				# Inline drain: passing f_cls into a helper triggers COW and drops clears.
+				for ci in n_cls:
+					var cv: float = f_cls[ci]
+					if cv != 0.0:
+						f_cls[ci] = 0.0
+						by_c[cls_names[ci]] = cv
 				v["potential"] = by_c
 			for si in n_set:
 				var v: Dictionary = set_v[si]
@@ -622,7 +629,11 @@ static func flush_values(db: WorldDB) -> void:
 					var gv: float = src_arr[sbase + gi]
 					if gv != 0.0:
 						f_cls[gi_to_ci[gi]] += gv
-				_drain_f_cls(f_cls, cls_names, by_c)
+				for ci in n_cls:
+					var cv: float = f_cls[ci]
+					if cv != 0.0:
+						f_cls[ci] = 0.0
+						by_c[cls_names[ci]] = cv
 				v["potential"] = by_c
 	d["dirty_dicts"] = false
 	d["dirty_cls"] = false
@@ -841,6 +852,10 @@ static func sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) ->
 	var b_infra: PackedFloat64Array = bundle.b_infra
 	var b_capb: PackedFloat64Array = bundle.b_capb
 	var b_work: PackedByteArray = bundle.b_work
+	bundle["b_standing"] = PackedInt32Array()
+	bundle["b_infra"] = PackedFloat64Array()
+	bundle["b_capb"] = PackedFloat64Array()
+	bundle["b_work"] = PackedByteArray()
 	for i in all_vid.size():
 		var vid_s: String = all_vid[i]
 		var st: Variant = bstats_map.get(vid_s) if has_b else null
@@ -859,6 +874,10 @@ static func sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) ->
 			b_infra[i] += float(gp_infra[vid_s])
 		if has_gp_cap and gp_capb.has(vid_s):
 			b_capb[i] += float(gp_capb[vid_s])
+	bundle["b_standing"] = b_standing
+	bundle["b_infra"] = b_infra
+	bundle["b_capb"] = b_capb
+	bundle["b_work"] = b_work
 	bundle["b_ver"] = ver
 	bundle["gp_sig"] = gp_sig
 

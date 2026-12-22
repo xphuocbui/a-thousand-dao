@@ -17,6 +17,179 @@ const WORLDGEN_MARRIAGE_MIN_AGE := 30.0
 const WORLDGEN_MARRIAGE_MAX_AGE_GAP := 45.0
 const _MARITAL_UNAVAILABLE := ["married", "vowed", "vowed_widow", "solitary"]
 const _COMPOUND_SURNAMES: PackedStringArray = DaoLineages.COMPOUND_SURNAMES
+const _MAX_PREBUILT_CACHE_DBS := 8
+static var _cache_mutex: Mutex = Mutex.new()
+static var _prebuilt_cache: Dictionary = {}
+static var _evictor_registered: bool = false
+
+
+static func _ensure_evictor_registered() -> void:
+	var need_reg: bool = false
+	if _cache_mutex != null:
+		_cache_mutex.lock()
+		if not _evictor_registered:
+			_evictor_registered = true
+			need_reg = true
+		_cache_mutex.unlock()
+	elif not _evictor_registered:
+		_evictor_registered = true
+		need_reg = true
+	if need_reg:
+		WorldDB.register_cache_evictor(&"Families", Callable(Families, "evict_db_cache"))
+
+
+## Evicts cached incremental prebuilt-family eligibility state for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	if _cache_mutex != null:
+		_cache_mutex.lock()
+		_prebuilt_cache.erase(db_id)
+		_cache_mutex.unlock()
+	else:
+		_prebuilt_cache.erase(db_id)
+
+
+static func _prune_prebuilt_cache_locked() -> void:
+	var dead_ids: Array = []
+	for k in _prebuilt_cache:
+		var e: Dictionary = _prebuilt_cache[k] as Dictionary
+		var wr: WeakRef = e.get("db_ref") as WeakRef
+		if wr == null or wr.get_ref() == null:
+			dead_ids.append(k)
+	for k in dead_ids:
+		_prebuilt_cache.erase(k)
+	if _prebuilt_cache.size() >= _MAX_PREBUILT_CACHE_DBS:
+		_prebuilt_cache.clear()
+
+
+static func _full_parents_of(kids: Dictionary, cap: int) -> Dictionary:
+	var full: Dictionary = {}
+	if kids.is_empty():
+		return full
+	for par_id in kids:
+		var klist: Variant = kids[par_id]
+		if klist != null and (klist as Array).size() >= cap:
+			full[par_id if par_id is String else str(par_id)] = true
+	return full
+
+
+static func _same_string_key_set(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for k in a:
+		if not b.has(k):
+			return false
+	return true
+
+
+static func _filter_eligible_with_full(eligible: Array, full_parents: Dictionary) -> Array:
+	var n: int = eligible.size()
+	var ok: Array = []
+	ok.resize(n)
+	var w: int = 0
+	for i in n:
+		var p: Dictionary = eligible[i] as Dictionary
+		var id_v: Variant = p.id
+		if not full_parents.has(id_v if id_v is String else str(id_v)):
+			ok[w] = p
+			w += 1
+	if w < n:
+		ok.resize(w)
+	return ok
+
+
+static func _store_prebuilt_cache(
+	db_id: int,
+	db: WorldDB,
+	elig_owned: Array,
+	is_full: PackedByteArray,
+	full_parents: Dictionary,
+	ok_s: Array,
+	slot_ver: int = -1,
+	slot_n: int = 0,
+	elig_slots: PackedInt32Array = PackedInt32Array(),
+	full_by_slot: PackedByteArray = PackedByteArray()
+) -> void:
+	var entry := {
+		"db_ref": weakref(db),
+		"elig": elig_owned,
+		"is_full": is_full,
+		"full_parents": full_parents,
+		"ok": ok_s.duplicate(),
+		"slot_ver": slot_ver,
+		"slot_n": slot_n,
+		"elig_slots": elig_slots,
+		"full_by_slot": full_by_slot,
+	}
+	if _cache_mutex != null:
+		_cache_mutex.lock()
+		if _prebuilt_cache.size() >= _MAX_PREBUILT_CACHE_DBS and not _prebuilt_cache.has(db_id):
+			_prune_prebuilt_cache_locked()
+		_prebuilt_cache[db_id] = entry
+		_cache_mutex.unlock()
+	else:
+		if _prebuilt_cache.size() >= _MAX_PREBUILT_CACHE_DBS and not _prebuilt_cache.has(db_id):
+			_prune_prebuilt_cache_locked()
+		_prebuilt_cache[db_id] = entry
+
+
+static func _build_prebuilt_full(eligible: Array, full_parents: Dictionary) -> Array:
+	var n: int = eligible.size()
+	var out_full := PackedByteArray()
+	out_full.resize(n)
+	var ok_s: Array = []
+	ok_s.resize(n)
+	var w: int = 0
+	for i in n:
+		var p_v: Variant = eligible[i]
+		var id_v: Variant = (p_v as Dictionary).id
+		var is_f: int = 1 if full_parents.has(id_v if id_v is String else str(id_v)) else 0
+		out_full[i] = is_f
+		if is_f == 0:
+			ok_s[w] = p_v
+			w += 1
+	if w < n:
+		ok_s.resize(w)
+	return [ok_s, out_full]
+
+
+static func _build_fbs_from_full(full_parents: Dictionary, pslot: Dictionary, slot_n: int) -> PackedByteArray:
+	var fbs := PackedByteArray()
+	fbs.resize(slot_n)
+	fbs.fill(0)
+	for k in full_parents:
+		var sl_v: Variant = pslot.get(k)
+		if sl_v != null:
+			var sl: int = int(sl_v)
+			if sl >= 0 and sl < slot_n:
+				fbs[sl] = 1
+	return fbs
+
+
+static func _build_prebuilt_full_slotted(
+	eligible: Array, full_parents: Dictionary, pslot: Dictionary, slot_n: int
+) -> Array:
+	var n: int = eligible.size()
+	var out_full := PackedByteArray()
+	out_full.resize(n)
+	var out_slots := PackedInt32Array()
+	out_slots.resize(n)
+	var ok_s: Array = []
+	ok_s.resize(n)
+	var w: int = 0
+	for i in n:
+		var p_v: Variant = eligible[i]
+		var id_v: Variant = (p_v as Dictionary).id
+		var id_s: String = id_v if id_v is String else str(id_v)
+		var is_f: int = 1 if full_parents.has(id_s) else 0
+		out_full[i] = is_f
+		var sl_v: Variant = pslot.get(id_s)
+		out_slots[i] = int(sl_v) if (sl_v != null and int(sl_v) < slot_n) else -1
+		if is_f == 0:
+			ok_s[w] = p_v
+			w += 1
+	if w < n:
+		ok_s.resize(w)
+	return [ok_s, out_full, out_slots]
 
 
 ## The families block: kin_share, parent_age_gap, children_max, birth_share.
@@ -465,7 +638,7 @@ static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) 
 	if spouses.is_empty():
 		return updated
 	if db.has_dirty_ages():
-		db.flush_all_ages()
+		db.sync_age(dead_id)
 	var dead_name: String = str(dead.get("name", dead_id))
 	var dead_ck: String = str(dead.get("cast_key", "")).strip_edges()
 	var dead_ref: String = dead_ck if dead_ck != "" else dead_id
@@ -588,13 +761,28 @@ static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0, livin
 	var min_age: float = child_age + float(c.get("parent_age_gap", 18))
 	var cap: int = int(c.get("children_max", 3))
 	var kids := {}
+	var full_parents := {}
 	var eligible: Array = []
+	var elig_ids := PackedStringArray()
 	for p in living_opt if not living_opt.is_empty() else db.living_raw():
 		if not bool(p.get("alive", true)):
 			continue
+		var id_v: Variant = p.get("id", "")
+		var cid: String = id_v if id_v is String else str(id_v)
 		var par_v: Variant = p.get("parent_id", "")
 		if par_v != null:
-			_append_kid(kids, par_v if par_v is String else str(par_v), str(p.id))
+			var par: String = par_v if par_v is String else str(par_v)
+			if par != "":
+				var kl: Variant = kids.get(par)
+				if kl == null:
+					kids[par] = [cid]
+					if cap <= 1:
+						full_parents[par] = true
+				else:
+					var kla: Array = kl as Array
+					kla.append(cid)
+					if kla.size() >= cap:
+						full_parents[par] = true
 		if (
 			not bool(p.get("is_beast", false))
 			and not bool(p.get("is_player", false))
@@ -602,13 +790,332 @@ static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0, livin
 			and float(p.get("age", 0.0)) >= min_age
 		):
 			eligible.append(p)
-	return index_from_prebuilt(kids, eligible, min_age, cap)
+			elig_ids.append(cid)
+	var ok_s: Array
+	if full_parents.is_empty():
+		ok_s = eligible.duplicate()
+	else:
+		var n_el: int = eligible.size()
+		ok_s = []
+		ok_s.resize(n_el)
+		var w: int = 0
+		for i in n_el:
+			if not full_parents.has(elig_ids[i]):
+				ok_s[w] = eligible[i]
+				w += 1
+		if w < n_el:
+			ok_s.resize(w)
+	return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
 
 
 ## Builds an [method index_star]-compatible index from pre-collected S2 `kids` and `eligible` collections
 ## (zero extra 5,000-NPC scan during S4 intake; bit-identical to [method index_star]).
-static func index_from_prebuilt(kids: Dictionary, eligible: Array, min_age: float, cap: int) -> Dictionary:
-	var ok_s: Array = eligible.duplicate() if kids.is_empty() else _filter_eligible(eligible, kids, min_age, cap, false)
+## When [param db] is provided, reuses a WeakRef-keyed incremental cache of eligible record `is_full` flags
+## (`PackedByteArray`) plus slot-indexed `full_by_slot` delta patching (avoiding full rebuilds even when
+## multiple parents shift in `full_parents` in a single season).
+static func index_from_prebuilt(
+	kids: Dictionary, eligible: Array, min_age: float, cap: int, db: WorldDB = null
+) -> Dictionary:
+	var full_parents: Dictionary = _full_parents_of(kids, cap)
+	var ok_s: Array
+	if full_parents.is_empty():
+		ok_s = eligible.duplicate()
+	elif db == null:
+		ok_s = _filter_eligible_with_full(eligible, full_parents)
+	else:
+		var db_id: int = db.get_instance_id()
+		var cached: Dictionary = {}
+		var need_reg: bool = false
+		if _cache_mutex != null:
+			_cache_mutex.lock()
+			if not _evictor_registered:
+				_evictor_registered = true
+				need_reg = true
+			var hit: Variant = _prebuilt_cache.get(db_id)
+			if hit is Dictionary:
+				var hd: Dictionary = hit as Dictionary
+				var wr: WeakRef = hd.get("db_ref") as WeakRef
+				if wr != null and is_same(wr.get_ref(), db):
+					cached = hd
+			_cache_mutex.unlock()
+		else:
+			if not _evictor_registered:
+				_evictor_registered = true
+				need_reg = true
+			var hit2: Variant = _prebuilt_cache.get(db_id)
+			if hit2 is Dictionary:
+				var hd2: Dictionary = hit2 as Dictionary
+				var wr2: WeakRef = hd2.get("db_ref") as WeakRef
+				if wr2 != null and is_same(wr2.get_ref(), db):
+					cached = hd2
+		if need_reg:
+			WorldDB.register_cache_evictor(&"Families", Callable(Families, "evict_db_cache"))
+		var n: int = eligible.size()
+		var slots_ready: bool = db.are_person_slots_ready()
+		var slot_ver: int = db.slot_rec_version() if slots_ready else -1
+		var slot_recs: Array = db.slot_records_view() if slots_ready else []
+		var pslot: Dictionary = db.person_slots_view() if slots_ready else {}
+		var cur_slot_n: int = slot_recs.size()
+		var new_full := PackedByteArray()
+		if not cached.is_empty():
+			var prev_fp: Dictionary = cached["full_parents"] as Dictionary
+			var added_cnt: int = 0
+			var added_one: String = ""
+			var added_set: Dictionary = {}
+			for k in full_parents:
+				if not prev_fp.has(k):
+					var ks: String = k if k is String else str(k)
+					added_cnt += 1
+					if added_cnt == 1:
+						added_one = ks
+					elif added_cnt == 2:
+						added_set[added_one] = true
+						added_set[ks] = true
+					else:
+						added_set[ks] = true
+			var has_rem: bool = (prev_fp.size() + added_cnt) != full_parents.size()
+			var prev_elig: Array = cached["elig"] as Array
+			var prev_full: PackedByteArray = cached["is_full"] as PackedByteArray
+			var prev_n: int = prev_elig.size()
+			var fp_same: bool = added_cnt == 0 and not has_rem
+			var start_i: int = 0
+			var all_same: bool = false
+			if prev_n == n:
+				if n == 0:
+					return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": [], "_ok_min_age": min_age, "_ok_cap": cap}
+				if is_same(eligible[0], prev_elig[0]) and is_same(eligible[n - 1], prev_elig[n - 1]):
+					all_same = true
+					for i in range(1, n - 1):
+						if not is_same(eligible[i], prev_elig[i]):
+							all_same = false
+							start_i = i
+							break
+					if all_same and fp_same:
+						ok_s = (cached["ok"] as Array).duplicate()
+						return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
+			if slots_ready:
+				var prev_slot_ver: int = int(cached.get("slot_ver", -1))
+				var prev_slot_n: int = int(cached.get("slot_n", 0))
+				var prev_slots: PackedInt32Array = cached.get("elig_slots", PackedInt32Array()) as PackedInt32Array
+				var prev_fbs: PackedByteArray = cached.get("full_by_slot", PackedByteArray()) as PackedByteArray
+				var has_prev_slots: bool = prev_slots.size() == prev_n
+				var fbs: PackedByteArray = prev_fbs
+				if not fp_same:
+					if prev_slot_ver == slot_ver and prev_fbs.size() >= prev_slot_n and cur_slot_n >= prev_slot_n:
+						fbs = prev_fbs.duplicate()
+						var old_fbs_n: int = fbs.size()
+						if cur_slot_n > old_fbs_n:
+							fbs.resize(cur_slot_n)
+							for zi in range(old_fbs_n, cur_slot_n):
+								fbs[zi] = 0
+						if added_cnt == 1:
+							var asl_v: Variant = pslot.get(added_one)
+							if asl_v != null and int(asl_v) >= 0 and int(asl_v) < cur_slot_n:
+								fbs[int(asl_v)] = 1
+						elif added_cnt > 1:
+							for ak in added_set:
+								var asl_v2: Variant = pslot.get(ak)
+								if asl_v2 != null and int(asl_v2) >= 0 and int(asl_v2) < cur_slot_n:
+									fbs[int(asl_v2)] = 1
+						if has_rem:
+							for rk in prev_fp:
+								if not full_parents.has(rk):
+									var rsl_v: Variant = pslot.get(rk)
+									if rsl_v != null and int(rsl_v) >= 0 and int(rsl_v) < cur_slot_n:
+										fbs[int(rsl_v)] = 0
+					else:
+						fbs = _build_fbs_from_full(full_parents, pslot, cur_slot_n)
+				elif prev_slot_ver != slot_ver:
+					fbs = PackedByteArray()
+				new_full.resize(n)
+				var new_slots := PackedInt32Array()
+				new_slots.resize(n)
+				ok_s = []
+				ok_s.resize(n)
+				var w: int = 0
+				if all_same and not fp_same and has_prev_slots:
+					for i in n:
+						var p_s: Variant = prev_elig[i]
+						var sl_a: int = prev_slots[i]
+						var is_fa: int = 0
+						if sl_a >= 0 and sl_a < cur_slot_n and is_same(slot_recs[sl_a], p_s):
+							is_fa = fbs[sl_a]
+							new_slots[i] = sl_a
+						else:
+							var id_s0: Variant = (p_s as Dictionary).id
+							var ids0: String = id_s0 if id_s0 is String else str(id_s0)
+							is_fa = 1 if full_parents.has(ids0) else 0
+							var nsl0: Variant = pslot.get(ids0)
+							new_slots[i] = int(nsl0) if (nsl0 != null and int(nsl0) < cur_slot_n) else -1
+						new_full[i] = is_fa
+						if is_fa == 0:
+							ok_s[w] = p_s
+							w += 1
+					if w < n:
+						ok_s.resize(w)
+					_store_prebuilt_cache(db_id, db, prev_elig, new_full, full_parents, ok_s, slot_ver, cur_slot_n, new_slots, fbs)
+				else:
+					var j: int = start_i
+					var miss_streak: int = 0
+					var exact_elig: bool = prev_n == n and start_i == 0
+					for pi in start_i:
+						var pv_p: Variant = prev_elig[pi]
+						var pf_p: int = prev_full[pi]
+						var sl_p: int = prev_slots[pi] if has_prev_slots else -1
+						if not fp_same:
+							if sl_p >= 0 and sl_p < cur_slot_n and is_same(slot_recs[sl_p], pv_p):
+								pf_p = fbs[sl_p]
+							else:
+								var id_p: Variant = (pv_p as Dictionary).id
+								var idsp: String = id_p if id_p is String else str(id_p)
+								pf_p = 1 if full_parents.has(idsp) else 0
+								var nslp: Variant = pslot.get(idsp)
+								sl_p = int(nslp) if (nslp != null and int(nslp) < cur_slot_n) else -1
+						new_full[pi] = pf_p
+						new_slots[pi] = sl_p
+						if pf_p == 0:
+							ok_s[w] = pv_p
+							w += 1
+					for i in range(start_i, n):
+						var p_v: Variant = eligible[i]
+						var is_f: int = 0
+						var matched_idx: int = -1
+						if j < prev_n and is_same(p_v, prev_elig[j]):
+							matched_idx = j
+							j += 1
+							miss_streak = 0
+						else:
+							exact_elig = false
+							var scan_lim: int = mini(prev_n, j + (64 if miss_streak >= 2 else 8))
+							for sj in range(j + 1, scan_lim):
+								if is_same(p_v, prev_elig[sj]):
+									matched_idx = sj
+									j = sj + 1
+									miss_streak = 0
+									break
+						var sl_m: int = -1
+						if matched_idx >= 0:
+							sl_m = prev_slots[matched_idx] if has_prev_slots else -1
+							if fp_same:
+								is_f = prev_full[matched_idx]
+							elif sl_m >= 0 and sl_m < cur_slot_n and is_same(slot_recs[sl_m], p_v):
+								is_f = fbs[sl_m]
+							else:
+								var id_vf: Variant = (p_v as Dictionary).id
+								var idsf: String = id_vf if id_vf is String else str(id_vf)
+								is_f = 1 if full_parents.has(idsf) else 0
+								var nslf: Variant = pslot.get(idsf)
+								sl_m = int(nslf) if (nslf != null and int(nslf) < cur_slot_n) else -1
+						else:
+							miss_streak += 1
+							var id_vm: Variant = (p_v as Dictionary).id
+							var idsm: String = id_vm if id_vm is String else str(id_vm)
+							is_f = 1 if full_parents.has(idsm) else 0
+							var nslm: Variant = pslot.get(idsm)
+							sl_m = int(nslm) if (nslm != null and int(nslm) < cur_slot_n) else -1
+						new_full[i] = is_f
+						new_slots[i] = sl_m
+						if is_f == 0:
+							ok_s[w] = p_v
+							w += 1
+					if w < n:
+						ok_s.resize(w)
+					var save_ver: int = slot_ver if not fbs.is_empty() else -1
+					_store_prebuilt_cache(db_id, db, prev_elig if exact_elig else eligible.duplicate(), new_full, full_parents, ok_s, save_ver, cur_slot_n, new_slots, fbs)
+			else:
+				new_full.resize(n)
+				ok_s = []
+				ok_s.resize(n)
+				var w2: int = 0
+				var j2: int = start_i
+				var miss_streak2: int = 0
+				var exact_elig2: bool = prev_n == n and start_i == 0
+				if fp_same:
+					for pi2 in start_i:
+						var pf_p2: int = prev_full[pi2]
+						new_full[pi2] = pf_p2
+						if pf_p2 == 0:
+							ok_s[w2] = prev_elig[pi2]
+							w2 += 1
+					for i2 in range(start_i, n):
+						var p_v2: Variant = eligible[i2]
+						var is_f2: int = 0
+						if j2 < prev_n and is_same(p_v2, prev_elig[j2]):
+							is_f2 = prev_full[j2]
+							j2 += 1
+							miss_streak2 = 0
+						else:
+							exact_elig2 = false
+							var found2: bool = false
+							var scan_lim2: int = mini(prev_n, j2 + (64 if miss_streak2 >= 2 else 8))
+							for sj2 in range(j2 + 1, scan_lim2):
+								if is_same(p_v2, prev_elig[sj2]):
+									is_f2 = prev_full[sj2]
+									j2 = sj2 + 1
+									found2 = true
+									miss_streak2 = 0
+									break
+							if not found2:
+								miss_streak2 += 1
+								var id_v2: Variant = (p_v2 as Dictionary).id
+								is_f2 = 1 if full_parents.has(id_v2 if id_v2 is String else str(id_v2)) else 0
+						new_full[i2] = is_f2
+						if is_f2 == 0:
+							ok_s[w2] = p_v2
+							w2 += 1
+				else:
+					j2 = 0
+					for i3 in n:
+						var p_v3: Variant = eligible[i3]
+						var is_f3: int = 0
+						var matched3: int = -1
+						if j2 < prev_n and is_same(p_v3, prev_elig[j2]):
+							matched3 = j2
+							j2 += 1
+							miss_streak2 = 0
+						else:
+							exact_elig2 = false
+							var scan_lim3: int = mini(prev_n, j2 + (64 if miss_streak2 >= 2 else 8))
+							for sj3 in range(j2 + 1, scan_lim3):
+								if is_same(p_v3, prev_elig[sj3]):
+									matched3 = sj3
+									j2 = sj3 + 1
+									miss_streak2 = 0
+									break
+						if matched3 >= 0:
+							if prev_full[matched3] != 0:
+								if has_rem:
+									var id_v3f: Variant = (p_v3 as Dictionary).id
+									is_f3 = 1 if full_parents.has(id_v3f if id_v3f is String else str(id_v3f)) else 0
+								else:
+									is_f3 = 1
+							elif added_cnt == 1:
+								var id_v3a: Variant = (p_v3 as Dictionary).id
+								is_f3 = 1 if (id_v3a if id_v3a is String else str(id_v3a)) == added_one else 0
+							elif added_cnt > 1:
+								var id_v3m: Variant = (p_v3 as Dictionary).id
+								is_f3 = 1 if added_set.has(id_v3m if id_v3m is String else str(id_v3m)) else 0
+						else:
+							miss_streak2 += 1
+							var id_v3u: Variant = (p_v3 as Dictionary).id
+							is_f3 = 1 if full_parents.has(id_v3u if id_v3u is String else str(id_v3u)) else 0
+						new_full[i3] = is_f3
+						if is_f3 == 0:
+							ok_s[w2] = p_v3
+							w2 += 1
+				if w2 < n:
+					ok_s.resize(w2)
+				_store_prebuilt_cache(db_id, db, prev_elig if exact_elig2 else eligible.duplicate(), new_full, full_parents, ok_s)
+		else:
+			if slots_ready:
+				var fbs_init: PackedByteArray = _build_fbs_from_full(full_parents, pslot, cur_slot_n)
+				var built_s: Array = _build_prebuilt_full_slotted(eligible, full_parents, pslot, cur_slot_n)
+				ok_s = built_s[0] as Array
+				_store_prebuilt_cache(db_id, db, eligible.duplicate(), built_s[1] as PackedByteArray, full_parents, ok_s, slot_ver, cur_slot_n, built_s[2] as PackedInt32Array, fbs_init)
+			else:
+				var built_u: Array = _build_prebuilt_full(eligible, full_parents)
+				ok_s = built_u[0] as Array
+				_store_prebuilt_cache(db_id, db, eligible.duplicate(), built_u[1] as PackedByteArray, full_parents, ok_s)
 	return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
 
 

@@ -1365,14 +1365,13 @@ static func _apply_reveal_places(db: WorldDB, place_by_cid: Dictionary, entries:
 	var count: int = 0
 	for val in entries:
 		var target_pl: String = _resolve_place_id(db, place_by_cid, val)
-		if target_pl == "":
-			continue
+		if target_pl == "": continue
 		var pl_rec: Dictionary = db.get_record("places", target_pl)
 		if not pl_rec.is_empty() and bool(pl_rec.get("hidden", false)):
-			pl_rec["hidden"] = false
-			db.put("places", pl_rec)
-			MapProduction.invalidate_settle_grid(db)
-			WorldSimBackend.invalidate_geo_cache(db)
+			pl_rec["hidden"] = false; db.put("places", pl_rec)
+			var is_settle: bool = str(pl_rec.get("kind", "")) in ["city", "great_seat", "market", "minor_seat", "sect_hall", "town", "village"]
+			if is_settle: MapProduction.invalidate_settle_grid(db)
+			if is_settle or pl_rec.has("local") or pl_rec.has("herb_site") or pl_rec.has("site"): WorldSimBackend.invalidate_geo_cache(db)
 			count += 1
 	return count
 

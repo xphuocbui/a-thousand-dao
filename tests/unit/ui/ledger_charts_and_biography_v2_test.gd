@@ -409,9 +409,10 @@ func test_character_window_biography_v2_ambition_memories_and_3gen_lineage_tree(
 
 
 func test_live_gamesession_ledger_and_biography_v2_integration() -> void:
-	var gd: GameData = GameData.load_from("res://assets/data")
-	var s: GameSession = track_session(GameSession.new(gd, null))
-	s.new_game(77123, {"start_mode": "observer"})
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var s: GameSession = track_session(GameSession.new(gd, null, TestFixtures.tree()))
+	s.ratings_background = false
+	s.new_game_with_world(77123, {"start_mode": "observer"}, TestFixtures.cached_world(77123, gd), "observer")
 
 	var ledger_dto: Dictionary = GameQuery.world_ledgers(s, {"tab": "ledger"})
 	assert_eq(str(ledger_dto.get("tab", "")), "ledger", "Live GameQuery.world_ledgers(tab='ledger') returns ledger DTO")

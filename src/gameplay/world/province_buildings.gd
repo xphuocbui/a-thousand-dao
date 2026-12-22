@@ -24,6 +24,7 @@ static var _vid_bstats_ver: Dictionary = {}
 static var _halls_clean: Dictionary = {}
 static var _hall_provs_cache: Dictionary = {}
 static var _kind_meta_cache: Dictionary = {}
+static var _EMPTY_ARR: Array = []
 
 
 static func _sub_dict(map: Dictionary, db_id: int) -> Dictionary:
@@ -94,14 +95,19 @@ static func _kind_meta(gd: GameData) -> Dictionary:
 	var hit: Variant = _kind_meta_cache.get(gid)
 	if hit is Dictionary:
 		return hit as Dictionary
+	var c: Dictionary = cfg(gd)
+	var kinds: Dictionary = c.get("kinds", {})
 	var infra_map := {}
 	var cap_map := {}
 	var upkept_map := {}
 	var up_meta := {}
 	var hall_kinds := {}
-	for k in cfg(gd).get("kinds", {}):
+	var live_map := {}
+	var live_proj_kinds := {}
+	var live_site_kinds := {}
+	for k in kinds:
 		var ks: String = str(k)
-		var kd: Dictionary = cfg(gd).kinds[k]
+		var kd: Dictionary = kinds[k]
 		var iv: float = float(kd.get("infra", 0.0))
 		if iv > 0.0:
 			infra_map[ks] = iv
@@ -112,6 +118,7 @@ static func _kind_meta(gd: GameData) -> Dictionary:
 		if is_up:
 			upkept_map[ks] = true
 		if bool(kd.get("live", false)):
+			live_map[ks] = true
 			if is_up:
 				up_meta[ks] = [
 					PRIORITY.find(str(kd.get("group", ""))),
@@ -121,14 +128,37 @@ static func _kind_meta(gd: GameData) -> Dictionary:
 					str(kd.get("acts", "province")),
 					kd.get("sites", [])
 				]
+			var acts_s: String = str(kd.get("acts", "province"))
+			var work_s: String = str(kd.get("work", ""))
+			if work_s != "":
+				live_proj_kinds[ks] = [work_s, bool(kd.get("element", false)), acts_s, kd.get("sites", [])]
+			if acts_s == "sites":
+				var seen_s := {}
+				var uniq_s: Array = []
+				for sk in kd.get("sites", []):
+					var sks: String = str(sk)
+					if not seen_s.has(sks):
+						seen_s[sks] = true
+						uniq_s.append(sks)
+				live_site_kinds[ks] = uniq_s
 			if kd.has("value_per_member"):
 				hall_kinds[ks] = is_up
+	var skip_kinds_map := {}
+	for sk in c.get("growth_skip_kinds", []):
+		skip_kinds_map[str(sk)] = true
 	var out := {
+		"kinds": kinds,
 		"infra_map": infra_map,
 		"cap_map": cap_map,
 		"upkept_map": upkept_map,
 		"up_meta": up_meta,
-		"hall_kinds": hall_kinds
+		"hall_kinds": hall_kinds,
+		"live_map": live_map,
+		"live_proj_kinds": live_proj_kinds,
+		"live_site_kinds": live_site_kinds,
+		"ruin_seasons": int(c.get("ruin_seasons", 4)),
+		"growth_skip_kinds": skip_kinds_map,
+		"growth_step_levels": c.get("growth_step_levels", {}),
 	}
 	_kind_meta_cache[gid] = out
 	return out
@@ -238,7 +268,7 @@ static func invalidate_building_only(db: WorldDB) -> void:
 
 
 ## Invalidates site base values and bills when a site grade changes.
-static func invalidate_sites(db: WorldDB) -> void:
+static func invalidate_sites(db: WorldDB, invalidate_geo: bool = true) -> void:
 	var db_id: int = db.get_instance_id()
 	_site_vals_cache.erase(db_id)
 	_bills_cache.erase(db_id)
@@ -247,7 +277,10 @@ static func invalidate_sites(db: WorldDB) -> void:
 	_bills_dirty_payers.erase(db_id)
 	SectPolitics.invalidate_site_v(db)
 	SectWorks.invalidate_cache(db)
-	WorldSimBackend.invalidate_geo_cache(db)
+	if invalidate_geo:
+		WorldSimBackend.invalidate_geo_cache(db)
+	else:
+		db.bump_places_version()
 
 
 ## Returns the per-world projected-province map so callers can fast-skip idle provinces in O(1).
@@ -373,7 +406,7 @@ static func payer_bill_rows(gd: GameData, db: WorldDB, payer_id: String) -> Arra
 	var hit: Variant = bc.get(payer_id)
 	if hit is Array:
 		return hit as Array
-	var plist: Array = cached_provs_by_payer(db).get(payer_id, [])
+	var plist: Array = cached_provs_by_payer(db).get(payer_id, _EMPTY_ARR)
 	if plist.is_empty():
 		return []
 	var site_vals: Dictionary = cached_site_vals(gd, db)
@@ -409,7 +442,7 @@ static func cached_world_totals(gd: GameData, db: WorldDB) -> Dictionary:
 		if dirty_v is Dictionary and not (dirty_v as Dictionary).is_empty():
 			var up_meta: Dictionary = _kind_meta(gd).up_meta
 			for pid in dirty_v as Dictionary:
-				var tot_a: Array = _payer_total_from_provs(provs.get(pid, []), prov_bills, site_vals, up_meta)
+				var tot_a: Array = _payer_total_from_provs(provs.get(pid, _EMPTY_ARR), prov_bills, site_vals, up_meta)
 				if float(tot_a[0]) <= 0.0 and not bool(tot_a[1]):
 					totals_map.erase(pid)
 				else:
@@ -599,33 +632,28 @@ static func start_level(gd: GameData, sect: Dictionary, k: String, at_seat: bool
 
 ## Rule 13 step 1 and projection: advances build timers and unpaid/ruin states, then projects live buildings onto places.
 static func season(gd: GameData, db: WorldDB, v: Dictionary) -> void:
-	var bs: Array = v.get("buildings", [])
+	var bs: Array = v.get("buildings", _EMPTY_ARR)
 	var cache: Dictionary = _sub_dict(_proj_sig, db.get_instance_id())
-	var vid: String = str(v.id)
+	var vid_v: Variant = v["id"]
+	var vid: String = vid_v if vid_v is String else str(vid_v)
 	var cached_sig: Variant = cache.get(vid)
-	if cached_sig != null:
-		var any_active_work: bool = false
-		for b in bs:
-			var st0: String = str(b.state)
-			if st0 == "building" or st0 == "unpaid" or int(b.get("unpaid", 0)) > 0:
-				any_active_work = true
-				break
-		if not any_active_work:
-			return
-	var c: Dictionary = cfg(gd)
 	var km: Dictionary = _kind_meta(gd)
 	var upkept_map: Dictionary = km.upkept_map
 	var hall_kinds: Dictionary = km.hall_kinds
-	var ruin: int = int(c.get("ruin_seasons", 4))
+	var ruin: int = int(km.ruin_seasons)
+	var any_active_work: bool = false
 	var state_changed: bool = false
 	var hall_changed: bool = false
 	for b in bs:
-		var st: String = str(b.state)
-		var bk: String = str(b.kind)
+		var st_v: Variant = b.state
+		var st: String = st_v if st_v is String else str(st_v)
 		if st == "building":
+			any_active_work = true
 			var left_n: int = int(b.get("left", 1)) - 1
 			b["left"] = left_n
 			if left_n <= 0:
+				var bk_v: Variant = b.kind
+				var bk: String = bk_v if bk_v is String else str(bk_v)
 				b["level"] = int(b.target)
 				b["state"] = "active"
 				b["unpaid"] = 0
@@ -634,69 +662,118 @@ static func season(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 					hall_changed = true
 		elif st == "active" or st == "unpaid":
 			var unp: int = int(b.get("unpaid", 0))
-			var new_st: String = (
-				"ruined" if (unp >= ruin and upkept_map.has(bk)) else ("unpaid" if unp > 0 else "active")
-			)
-			if new_st != st:
-				b["state"] = new_st
-				state_changed = true
-				if hall_kinds.has(bk):
-					hall_changed = true
-	if state_changed:
-		on_province_buildings_changed(gd, db, v, hall_changed)
-	elif cached_sig != null:
+			if st == "unpaid" or unp > 0:
+				any_active_work = true
+				var bk_v2: Variant = b.kind
+				var bk2: String = bk_v2 if bk_v2 is String else str(bk_v2)
+				var new_st: String = (
+					"ruined" if (unp >= ruin and upkept_map.has(bk2)) else ("unpaid" if unp > 0 else "active")
+				)
+				if new_st != st:
+					b["state"] = new_st
+					state_changed = true
+					if hall_kinds.has(bk2):
+						hall_changed = true
+	if cached_sig != null and not state_changed:
 		return
-	var sig: String = _live_proj_sig(gd, v)
+	if cached_sig == null and not any_active_work and not state_changed and bs.is_empty():
+		grow_sites(gd, db, v, km)
+		_project_impl(gd, db, v, km, hall_changed, "")
+		return
+	var sig: String = _live_proj_sig_km(km, v)
 	if cached_sig is String and (cached_sig as String) == sig:
+		if state_changed:
+			on_province_buildings_changed(gd, db, v, hall_changed)
 		return
-	grow_sites(gd, db, v)
-	project(gd, db, v)
-	cache[vid] = sig
+	grow_sites(gd, db, v, km)
+	_project_impl(gd, db, v, km, hall_changed, sig)
 
 
 static func _live_proj_sig(gd: GameData, v: Dictionary) -> String:
-	var kinds: Dictionary = cfg(gd).get("kinds", {})
-	var upkept_map: Dictionary = _kind_meta(gd).upkept_map
-	var sig_parts := PackedStringArray()
-	for b in v.get("buildings", []):
-		var st2: String = str(b.state)
-		var bk2: String = str(b.kind)
-		if bool((kinds.get(bk2, {}) as Dictionary).get("live", false)):
+	return _live_proj_sig_km(_kind_meta(gd), v)
+
+
+static func _live_proj_sig_km(km: Dictionary, v: Dictionary) -> String:
+	var live_map: Dictionary = km.live_map
+	var upkept_map: Dictionary = km.upkept_map
+	var first_part: String = ""
+	var sig_parts: Array = []
+	for b in v.get("buildings", _EMPTY_ARR):
+		var bk_v: Variant = b.kind
+		var bk2: String = bk_v if bk_v is String else str(bk_v)
+		if live_map.has(bk2):
+			var st_v: Variant = b.state
+			var st2: String = st_v if st_v is String else str(st_v)
 			var eff: int = (
 				0
 				if (st2 == "ruined" or st2 == "cancelled" or (st2 == "unpaid" and upkept_map.has(bk2)))
 				else int(b.get("level", 0))
 			)
 			if eff > 0:
-				sig_parts.append("%s:%d:%s" % [bk2, eff, str(b.get("element", ""))])
-	return "|".join(sig_parts)
+				var part: String = "%s:%d:%s" % [bk2, eff, str(b.get("element", ""))]
+				if first_part.is_empty():
+					first_part = part
+				elif sig_parts.is_empty():
+					sig_parts = [first_part, part]
+				else:
+					sig_parts.append(part)
+	return first_part if sig_parts.is_empty() else "|".join(sig_parts)
 
 
 ## Stage 3, site growth: a site that started at grade minor scales up with matching production building levels up to density cap.
-static func grow_sites(gd: GameData, db: WorldDB, v: Dictionary) -> void:
+static func grow_sites(gd: GameData, db: WorldDB, v: Dictionary, km_opt: Variant = null) -> void:
+	var km: Dictionary = km_opt as Dictionary if km_opt is Dictionary else _kind_meta(gd)
+	var skip_kinds: Dictionary = km.growth_skip_kinds
+	var eligible: Variant = null
+	for pid in v.places:
+		var p: Dictionary = db.peek_record("places", pid if pid is String else str(pid))
+		if not p.has("site") or str(p.get("site_grade", "")) != "minor":
+			continue
+		if skip_kinds.has(str(p.site.get("kind", ""))):
+			continue
+		if eligible == null:
+			eligible = [p]
+		else:
+			(eligible as Array).append(p)
+	if eligible == null:
+		return
 	var mp: Dictionary = gd.file(MapProduction.DATA_FILE)
 	var order: Array = ["minor", "small", "medium", "large"]
-	var levels := {}
-	for b in v.get("buildings", []):
-		var kd: Dictionary = kind(gd, str(b.kind))
-		if not bool(kd.get("live", false)) or str(kd.get("acts", "")) != "sites":
+	var upkept_map: Dictionary = km.upkept_map
+	var live_site_kinds: Dictionary = km.live_site_kinds
+	var step_levels: Dictionary = km.growth_step_levels
+	var levels_by_pk := {}
+	for b in v.get("buildings", _EMPTY_ARR):
+		var bk_v: Variant = b.kind
+		var bk: String = bk_v if bk_v is String else str(bk_v)
+		var sk_arr_v: Variant = live_site_kinds.get(bk)
+		if sk_arr_v == null:
 			continue
-		for p in acting_places(gd, db, v, str(b.kind)):
-			levels[str(p.id)] = int(levels.get(str(p.id), 0)) + effective(gd, b)
-	var skip_kinds: Array = Array(cfg(gd).get("growth_skip_kinds", []))
-	var step_levels: Dictionary = cfg(gd).get("growth_step_levels", {})
-	for pid in v.places:
-		var p: Dictionary = db.get_record("places", str(pid))
-		if not p.has("site") or str(p.get("site_grade", "")) != "minor" or skip_kinds.has(str(p.site.get("kind", ""))):
+		var st_v: Variant = b.state
+		var st: String = st_v if st_v is String else str(st_v)
+		var eff: int = (
+			0
+			if (st == "ruined" or st == "cancelled" or (st == "unpaid" and upkept_map.has(bk)))
+			else int(b.get("level", 0))
+		)
+		if eff <= 0:
 			continue
+		for sk in sk_arr_v as Array:
+			levels_by_pk[sk] = int(levels_by_pk.get(sk, 0)) + eff
+	var g_pids := PackedStringArray()
+	var g_bo := PackedFloat64Array()
+	var g_rm := PackedFloat64Array()
+	for p_v in eligible as Array:
+		var p: Dictionary = p_v as Dictionary
 		var land: float = LandQi.effective_base_density(p, true)
 		var cap: String = "small"
 		for g in mp.grade_by_density:
 			if land >= float(g[0]):
 				cap = str(g[1])
 				break
+		var p_lv: int = int(levels_by_pk.get(str(p.get("kind", "")), 0)) if p.has("qi") else 0
 		var per: int = maxi(1, int(step_levels.get(str(p.site.get("kind", "")), 1)))
-		var grade: String = str(order[mini(maxi(0, int(levels.get(str(p.id), 0)) - 1) / per, order.find(cap))])
+		var grade: String = str(order[mini(maxi(0, p_lv - 1) / per, order.find(cap))])
 		if grade == str(p.site.get("grade", "")):
 			continue
 		var frac: float = float(p.site.reserve) / maxf(float(p.site.reserve_max), 1e-9)
@@ -709,31 +786,104 @@ static func grow_sites(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 		p.site["base_output"] = snappedf(base, 0.01)
 		p.site["reserve_max"] = snappedf(float(mp.reserve_seasons) * base, 0.01)
 		p.site["reserve"] = snappedf(frac * float(p.site.reserve_max), 0.01)
-		invalidate_sites(db)
+		g_pids.append(str(p.get("id", "")))
+		g_bo.append(float(p.site["base_output"]))
+		g_rm.append(float(p.site["reserve_max"]))
+	if not g_pids.is_empty():
+		var patched: bool = WorldSimBackend.patch_geo_site_grades(
+			db, {"site_place_ids": g_pids, "site_base_output": g_bo, "site_reserve_max": g_rm}, gd
+		)
+		invalidate_sites(db, not patched)
 
 
 ## Writes [param v]'s live buildings as works (by "province") at the places they act on and refreshes works_prod.
 static func project(gd: GameData, db: WorldDB, v: Dictionary) -> void:
+	_project_impl(gd, db, v, _kind_meta(gd), false, null)
+
+
+static func _project_impl(
+	gd: GameData, db: WorldDB, v: Dictionary, km: Dictionary, hall_changed: bool, sig_opt: Variant
+) -> void:
 	var touched := {}
+	var seat_id: String = str(v.get("seat_place", ""))
+	var seat_place: Dictionary = {}
+	var seat_found: bool = false
+	var qi_site_places: Variant = null
 	for pid in v.places:
-		var p: Dictionary = db.get_record("places", str(pid))
-		if p.has("qi") and p.qi.has("layer2"):
-			for key in p.qi.layer2.keys():
-				if str(p.qi.layer2[key].get("by", "")) == BY:
-					p.qi.layer2.erase(key)
+		var pid_s: String = pid if pid is String else str(pid)
+		var p: Dictionary = db.peek_record("places", pid_s)
+		if pid_s == seat_id and seat_id != "":
+			seat_place = p
+			seat_found = true
+		var has_qi: bool = p.has("qi")
+		if has_qi:
+			var qi_d: Dictionary = p.qi
+			if qi_d.has("layer2"):
+				var l2: Dictionary = qi_d.layer2
+				var erase_keys: Variant = null
+				for key in l2:
+					if str(l2[key].get("by", "")) == BY:
+						if erase_keys == null:
+							erase_keys = [key]
+						else:
+							(erase_keys as Array).append(key)
+				if erase_keys != null:
+					for key in erase_keys as Array:
+						l2.erase(key)
 					touched[str(p.id)] = p
-	for b in v.get("buildings", []):
-		var kd: Dictionary = kind(gd, str(b.kind))
-		if not bool(kd.get("live", false)) or str(kd.get("work", "")) == "":
+			if p.has("site"):
+				if qi_site_places == null:
+					qi_site_places = [p]
+				else:
+					(qi_site_places as Array).append(p)
+	var live_proj_kinds: Dictionary = km.live_proj_kinds
+	var upkept_map: Dictionary = km.upkept_map
+	for b in v.get("buildings", _EMPTY_ARR):
+		var bk_v: Variant = b.kind
+		var bk: String = bk_v if bk_v is String else str(bk_v)
+		var pmeta_v: Variant = live_proj_kinds.get(bk)
+		if pmeta_v == null:
 			continue
-		var lv: int = effective(gd, b)
+		var st_v: Variant = b.state
+		var st: String = st_v if st_v is String else str(st_v)
+		var lv: int = (
+			0
+			if (st == "ruined" or st == "cancelled" or (st == "unpaid" and upkept_map.has(bk)))
+			else int(b.get("level", 0))
+		)
 		if lv <= 0:
 			continue
-		var key: String = str(kd.work) + ((":" + str(b.element)) if bool(kd.get("element", false)) else "")
-		for p in acting_places(gd, db, v, str(b.kind)):
+		var pmeta: Array = pmeta_v as Array
+		var elem_s: String = str(b.get("element", ""))
+		var key: String = str(pmeta[0]) + ((":" + elem_s) if bool(pmeta[1]) else "")
+		var acts: String = str(pmeta[2])
+		var targets: Array = _EMPTY_ARR
+		if acts == "seat":
+			if not seat_found and seat_id != "":
+				seat_place = db.peek_record("places", seat_id)
+				seat_found = true
+			if not seat_place.is_empty() and seat_place.has("qi"):
+				targets = [seat_place]
+		elif (acts == "sites" or acts == "all_sites") and qi_site_places != null:
+			if acts == "all_sites":
+				targets = qi_site_places as Array
+			else:
+				var skinds: Array = pmeta[3] as Array
+				var filt: Variant = null
+				for sp_v in qi_site_places as Array:
+					var sp: Dictionary = sp_v as Dictionary
+					if skinds.has(str(sp.get("kind", ""))):
+						if filt == null:
+							filt = [sp]
+						else:
+							(filt as Array).append(sp)
+				if filt != null:
+					targets = filt as Array
+		for p_v in targets:
+			var p: Dictionary = p_v as Dictionary
 			if not p.qi.has("layer2"):
 				p.qi["layer2"] = {}
-			var e: Dictionary = p.qi.layer2.get(key, {"level": 0, "unpaid": 0, "element": str(b.element), "by": BY})
+			var e: Dictionary = p.qi.layer2.get(key, {"level": 0, "unpaid": 0, "element": elem_s, "by": BY})
 			if str(e.get("by", "")) != BY:
 				continue
 			e["level"] = int(e.level) + lv
@@ -744,8 +894,9 @@ static func project(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 		if p.has("site"):
 			p.site["works_prod"] = MapWorks.production_gain(gd, p.qi)
 		TalentPlace.invalidate_place_q(db, str(pid))
-	on_province_buildings_changed(gd, db, v, false)
-	_sub_dict(_proj_sig, db.get_instance_id())[str(v.id)] = _live_proj_sig(gd, v)
+	on_province_buildings_changed(gd, db, v, hall_changed)
+	var final_sig: String = sig_opt as String if sig_opt is String else _live_proj_sig_km(km, v)
+	_sub_dict(_proj_sig, db.get_instance_id())[str(v.id)] = final_sig
 
 
 static func _halls_equal(a: Dictionary, b: Dictionary) -> bool:

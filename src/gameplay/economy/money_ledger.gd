@@ -28,6 +28,8 @@ const PLAYER := "player"
 ## Hard per-op ceiling for `"divine"` sandbox spirit-stone mint/burn commands (`observer_mode.json`).
 const MAX_DIVINE_STONES_PER_OP := 1000000.0
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+static var _purses_scratch := PackedFloat64Array()
+static var _alive_scratch := PackedByteArray()
 
 var db: WorldDB
 var player: Character
@@ -471,18 +473,18 @@ static func pool_reserve_floor_of(db: WorldDB, sect_id: String) -> float:
 	return 0.0 if m.is_empty() else maxf(0.0, float(m.get("pool_reserve_floor", 0.0)))
 
 
-## Sums living non-sentinel purses from a packed buffer via native [code]WorldSimCore.sum_living_purses[/code]
-## when available, falling back to exact GDScript summation.
+## Sums living non-sentinel purses from a packed buffer via native [code]WorldSimCore.sum_living_purses_packed[/code]
+## when available (seeded with [param init_sum]), falling back to exact GDScript summation.
 static func sum_living_purses_packed(
-	purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray()
+	purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray(), init_sum: float = 0.0
 ) -> float:
 	if purses.is_empty():
-		return 0.0
+		return init_sum
 	if _WorldSimBackend.is_native_available():
-		var s: float = _WorldSimBackend.sum_living_purses(purses, alive_mask)
+		var s: float = _WorldSimBackend.sum_living_purses_packed(purses, alive_mask, init_sum)
 		if not is_nan(s):
 			return s
-	var total: float = 0.0
+	var total: float = init_sum
 	var n: int = purses.size()
 	var use_mask: bool = not alive_mask.is_empty() and alive_mask.size() >= n
 	for i in n:
@@ -495,7 +497,7 @@ static func sum_living_purses_packed(
 
 ## M: the money in the world, every holder but the player (Formula H).
 ## When [param packed_purses] is supplied as a verified, up-to-date living non-player purse buffer (matching
-## [param alive_mask] if provided), delegates NPC purse summation to C++ [method WorldSimBackend.sum_living_purses].
+## [param alive_mask] if provided), delegates NPC purse summation to C++ [method WorldSimBackend.sum_living_purses_packed].
 func money_in_world(
 	packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()
 ) -> float:
@@ -505,23 +507,15 @@ func money_in_world(
 		if tr_v != null:
 			m += float(tr_v)
 	if not packed_purses.is_empty():
-		m += sum_living_purses_packed(packed_purses, alive_mask)
+		m = sum_living_purses_packed(packed_purses, alive_mask, m)
 	elif db.has_dirty_purses():
+		# Accumulate directly onto m in living_raw order so the IEEE-754 float64 addition tree
+		# matches sum_living_purses_packed(p_buf, a_buf, m) and clean 78f199c11 bit-for-bit.
 		var liv: Array = db.living_raw()
 		var pslot: Dictionary = db.person_slots_view()
 		var pbuf: PackedFloat64Array = db.purse_buf_view()
 		var pdirty: PackedByteArray = db.purse_dirty_view()
 		var pdirty_n: int = pdirty.size()
-		var use_native: bool = (
-			db.are_person_slots_ready()
-			and pbuf.size() == pdirty_n
-			and liv.size() > 0
-			and _WorldSimBackend.is_native_available()
-		)
-		var sum_dirty_mask := PackedByteArray()
-		if use_native:
-			sum_dirty_mask.resize(pdirty_n)
-			sum_dirty_mask.fill(0)
 		for p: Dictionary in liv:
 			var al: Variant = p.get("alive")
 			if (al != null and not bool(al)) or p.get("is_player"):
@@ -530,24 +524,49 @@ func money_in_world(
 			if sl_v != null:
 				var sl: int = int(sl_v)
 				if sl < pdirty_n and pdirty[sl] == 1:
-					if use_native:
-						sum_dirty_mask[sl] = 1
-					else:
-						m += pbuf[sl]
+					m += pbuf[sl]
 					continue
 			var lt_c: Variant = p.get("linh_thach")
 			if lt_c != null:
 				m += float(lt_c)
-		if use_native:
-			m += sum_living_purses_packed(pbuf, sum_dirty_mask)
 	else:
-		var check_player: bool = db.player_id() != ""
-		for p: Dictionary in db.living_raw():
-			var lt: Variant = p.get("linh_thach")
-			if lt != null and (not check_player or not p.get("is_player")):
-				var al: Variant = p.get("alive")
-				if al == true or al == null or bool(al):
-					m += float(lt)
+		# Accumulate directly onto m (sect treasuries) in exact living_raw order in both native
+		# and GDScript paths, and mask out the player before summation instead of subtracting pl_lt,
+		# to keep exact 0-ULP float64 parity across native, GDScript, and has_dirty_purses() paths.
+		var liv_raw: Array = db.living_raw()
+		var pl_id: String = db.player_id()
+		var check_player: bool = pl_id != ""
+		var used_native_sum: bool = false
+		if liv_raw.size() >= 64 and _WorldSimBackend.is_native_available():
+			var p_buf: PackedFloat64Array = _purses_scratch
+			var a_buf: PackedByteArray = _alive_scratch
+			_purses_scratch = PackedFloat64Array()
+			_alive_scratch = PackedByteArray()
+			var nat_gp: Dictionary = _WorldSimBackend.gather_money_old_purses(liv_raw, p_buf, a_buf, true, false)
+			if not nat_gp.is_empty():
+				p_buf = nat_gp["old_purses"] as PackedFloat64Array
+				a_buf = nat_gp["alive_mask"] as PackedByteArray
+				if check_player:
+					# gather_money_old_purses has no skip_player flag; clear the player mask bit so
+					# pl_lt is never added to (and then subtracted from) the float64 accumulator.
+					var pl_rec: Dictionary = db.peek_record("people", pl_id)
+					if not pl_rec.is_empty() and bool(pl_rec.get("is_player", false)):
+						for i in liv_raw.size():
+							if is_same(liv_raw[i], pl_rec):
+								if i < a_buf.size():
+									a_buf[i] = 0
+								break
+				m = sum_living_purses_packed(p_buf, a_buf, m)
+				used_native_sum = true
+			_purses_scratch = p_buf
+			_alive_scratch = a_buf
+		if not used_native_sum:
+			for p: Dictionary in liv_raw:
+				var lt: Variant = p.get("linh_thach")
+				if lt != null and (not check_player or not p.get("is_player")):
+					var al: Variant = p.get("alive")
+					if al == true or al == null or bool(al):
+						m += float(lt)
 	for r: Dictionary in db.all(TABLE):
 		if r["id"] != BOOKS:
 			var bal_v: Variant = r.get("balance")

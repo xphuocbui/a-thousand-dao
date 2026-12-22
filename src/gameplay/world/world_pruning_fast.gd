@@ -9,10 +9,17 @@ const _FAST_PRUNE_AGENCY_TYPES := {
 	"arc_fallback": true, "arc_fallback_resolved": true, "coloc_duel": true,
 	"npc_agency_death": true, "tie_formed": true, "tie_end": true, "npc_event": true,
 	"province_blight": true, "province_raid": true, "province_beast_tide": true,
-	"sect_works": true, "tick_item_decay": true,
+	"sect_works": true, "tick_item_decay": true, "milestone_intent": true,
+	"milestone_outcome": true, "trait_shift": true, "lineage_founded": true,
 }
 const _EXPIRING_NEWS_TYPES := {
 	"npc_event": true, "auction_announced": true, "auction_settled": true,
+	"tie_end": true, "sect_feud": true, "sect_pact": true,
+	"sect_treaty_signed": true, "sect_war_battle": true,
+}
+const _EXPIRED_NON_NEWS_TICK_TYPES := {
+	"tick_death": true, "tick_duel_kill": true, "tick_duel": true,
+	"tick_npc_marriage": true, "tick_item_decay": true,
 }
 const _LEDGER_PERSON_SCALAR_KEYS := {
 	"person_id": true, "pid": true, "npc_id": true, "leader_id": true, "founder_id": true,
@@ -36,6 +43,8 @@ const _MAX_DB_ENTRIES: int = 16
 
 static var _evictor_registered: bool = false
 static var _lost_exempt_by_db: Dictionary = {}
+static var _cast_dead_idx_by_db: Dictionary = {}
+static var _tie_cause_epoch: int = 0
 
 
 static func _ensure_evictor() -> void:
@@ -63,6 +72,41 @@ static func _prune_weak(cache: Dictionary) -> void:
 ## Evicts per-WorldDB caches owned by this accelerator.
 static func evict_db_cache(db_id: int) -> void:
 	_lost_exempt_by_db.erase(db_id)
+	_cast_dead_idx_by_db.erase(db_id)
+
+
+static func _is_expiring_rel_lull_cast_life(ev_type: String, data: Dictionary) -> bool:
+	if ev_type != "cast_life" or data.is_empty() or not _is_truthy(data.get("rel_lull_kind", "")):
+		return false
+	return not (
+		_is_truthy(data.get("tier", null)) or _is_truthy(data.get("authored", false))
+		or _is_truthy(data.get("scripted", false)) or _is_truthy(data.get("chronicle", false))
+		or _is_truthy(data.get("secret", false)) or _is_truthy(data.get("divine", false))
+		or _is_truthy(data.get("id", null)) or _is_truthy(data.get("milestone", false))
+		or _is_truthy(data.get("milestone_id", null)) or _is_truthy(data.get("fact", false))
+	)
+
+
+static func _pid_shard_bucket(pid: String, shard_count: int) -> int:
+	if shard_count <= 1 or pid.is_empty():
+		return 0
+	var n_len: int = pid.length()
+	if n_len >= 2 and pid.unicode_at(0) == 112:
+		var val: int = 0
+		var all_digits: bool = true
+		for i in range(1, n_len):
+			var c: int = pid.unicode_at(i)
+			if c >= 48 and c <= 57:
+				val = val * 10 + (c - 48)
+			else:
+				all_digits = false
+				break
+		if all_digits:
+			return posmod(val, shard_count)
+	var acc: int = 2166136261
+	for i in n_len:
+		acc = ((acc ^ pid.unicode_at(i)) * 16777619) & 0x7FFFFFFF
+	return posmod(acc, shard_count)
 
 
 static func _is_truthy(v: Variant) -> bool:
@@ -111,7 +155,12 @@ static func classify_event_blocker(db: WorldDB, pid: String, player_id: String) 
 			return "PERM"
 		var data_v: Variant = ev.get("data", null)
 		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-		var is_fe: bool = _FAST_PRUNE_AGENCY_TYPES.has(ev_type) or _EXPIRING_NEWS_TYPES.has(ev_type)
+		var is_fe: bool = (
+			_FAST_PRUNE_AGENCY_TYPES.has(ev_type)
+			or _EXPIRING_NEWS_TYPES.has(ev_type)
+			or _EXPIRED_NON_NEWS_TICK_TYPES.has(ev_type)
+			or _is_expiring_rel_lull_cast_life(ev_type, data)
+		)
 		if not data.is_empty():
 			if (
 				_is_truthy(data.get("chronicle", false))
@@ -241,9 +290,10 @@ static func sync_dead_index_pinned(
 				var rid_s: String = tie_pinned[pid_k] as String
 				if rid_s == "" or not (ties_tbl.get(rid_s, null) is Dictionary):
 					freed_t.append(pid_k)
-			for pid_f in freed_t:
-				tie_pinned.erase(pid_f)
-				due.append(pid_f)
+			if not freed_t.is_empty():
+				for pid_f in freed_t:
+					tie_pinned.erase(pid_f)
+					due.append(pid_f)
 
 	# 2. Pinned ledger blockers: recheck only if ledger shrank or rebuilt.
 	if l_shrunk or int(st["last_ledger_ver"]) != l_ver:
@@ -338,7 +388,7 @@ static func sync_dead_index_pinned(
 			seen[raw_pid] = true
 			(st["prior_players"] as Array).append(raw_pid)
 			continue
-		if bool(p.get("alive", true)) or bool(p.get("compacted", false)) or bool(p.get("is_player", false)):
+		if bool(p.get("alive", true)) or bool(p.get("compacted", false)) or bool(p.get("cast_compacted", false)) or bool(p.get("is_player", false)):
 			seen[raw_pid] = true
 			due.append(raw_pid)
 			continue
@@ -347,17 +397,198 @@ static func sync_dead_index_pinned(
 			seen[raw_pid] = true
 			dy_miss[raw_pid] = rec_v
 			continue
-		var is_cast: bool = (
-			str(p.get("cast_key", "")) != "" or str(p.get("cast_id", "")) != ""
-			or bool(p.get("fixed", false)) or str(p.get("created_by", "")) in ["cast", "history"]
+		var pm_v: Variant = p.get("player_milestones", null)
+		var has_pl_ms: bool = pm_v is Dictionary and not (pm_v as Dictionary).is_empty()
+		var is_bio_ms_only: bool = (
+			bool(p.get("has_ledger_or_biography_milestone", false))
+			and int(p.get("hoa_than_root_tier", 0)) <= 0
+			and not has_pl_ms
 		)
-		var elig_y: int = int(dy_v) + (dead_cast_retain if is_cast else retain_full_years + 1)
+		var is_cast: bool = (
+			str(p.get("cast_key", "")).strip_edges() != "" or bool(p.get("fixed", false))
+			or bool(p.get("history", false)) or str(p.get("created_by", "")) in ["cast", "history"]
+		)
+		var elig_y: int = int(dy_v) + (
+			(dead_cast_retain + 1) if is_cast
+			else ((mini(dead_cast_retain, 10) + 1) if is_bio_ms_only else (retain_full_years + 1))
+		)
 		seen[raw_pid] = true
 		if elig_y > year:
 			_append_to_bucket(y_bkts, elig_y, str(raw_pid))
 		else:
 			due.append(raw_pid)
 	return {"st": st, "due": due}
+
+
+## Year-bucketed, shard-aware incremental index for `compact_dead_cast_records`.
+## Buckets `is_biography_ms_only` at `mini(retain_cast_years, 10) + 1`, skips `cast_compacted`
+## records, and pins living-tie blockers by `[rid, other_id]` to avoid per-Winter full scans.
+static func sync_cast_dead_index(
+	db: WorldDB,
+	dead_uncompacted: Dictionary,
+	year: int,
+	retain_cast_years: int,
+	shard_idx: int,
+	shard_count: int
+) -> Dictionary:
+	_ensure_evictor()
+	var db_id: int = db.get_instance_id()
+	var t_ver: int = db.ties_version()
+	var hit_v: Variant = _cast_dead_idx_by_db.get(db_id, null)
+	var st: Dictionary = {}
+	if hit_v is Dictionary:
+		var hd: Dictionary = hit_v as Dictionary
+		var wr_v: Variant = hd.get("ref", null)
+		if (
+			wr_v is WeakRef and is_same((wr_v as WeakRef).get_ref(), db)
+			and is_same(hd.get("dead_ref"), dead_uncompacted)
+			and int(hd.get("retain", -1)) == retain_cast_years
+		):
+			st = hd
+	if st.is_empty():
+		st = {
+			"ref": weakref(db), "dead_ref": dead_uncompacted, "retain": retain_cast_years,
+			"last_ties_ver": t_ver, "seen": {}, "year_buckets": {},
+			"pending": [[], [], [], []], "dy_missing": {}, "tie_pinned": {},
+		}
+		_prune_weak(_cast_dead_idx_by_db)
+		_cast_dead_idx_by_db[db_id] = st
+	var seen: Dictionary = st["seen"] as Dictionary
+	var y_bkts: Dictionary = st["year_buckets"] as Dictionary
+	var pending: Array = st["pending"] as Array
+	var dy_miss: Dictionary = st["dy_missing"] as Dictionary
+	var tie_pin: Dictionary = st["tie_pinned"] as Dictionary
+	var people_tbl: Dictionary = db.table_view("people")
+	var living_tbl: Dictionary = db.living_table_view()
+
+	if not dy_miss.is_empty():
+		var freed_d: Array = []
+		for pid_k in dy_miss:
+			var rc: Variant = people_tbl.get(pid_k, null)
+			if not is_same(rc, dy_miss[pid_k]) or (rc is Dictionary and ((rc as Dictionary).has("death_year") or (rc as Dictionary).has("died_year"))):
+				freed_d.append(pid_k)
+		for pid_d in freed_d:
+			dy_miss.erase(pid_d)
+			seen.erase(pid_d)
+
+	if not tie_pin.is_empty():
+		var ties_changed: bool = int(st["last_ties_ver"]) != t_ver
+		var ties_tbl: Dictionary = db.table_view("ties") if ties_changed else {}
+		var freed_t: Array = []
+		for pid_k in tie_pin:
+			var info: Array = tie_pin[pid_k] as Array
+			var other_id: String = info[1] as String
+			if not living_tbl.has(other_id) or (ties_changed and not (ties_tbl.get(info[0], null) is Dictionary)):
+				freed_t.append(pid_k)
+		for pid_f in freed_t:
+			tie_pin.erase(pid_f)
+			var sp_f: String = pid_f as String
+			(pending[_pid_shard_bucket(sp_f, 4)] as Array).append(sp_f)
+	st["last_ties_ver"] = t_ver
+
+	var pop_ys: Array = []
+	for y_k in y_bkts:
+		if int(y_k) <= year:
+			for e_pid in y_bkts[y_k] as Array:
+				var sp_e: String = e_pid as String
+				(pending[_pid_shard_bucket(sp_e, 4)] as Array).append(sp_e)
+			pop_ys.append(y_k)
+	for py in pop_ys:
+		y_bkts.erase(py)
+
+	var bio_retain: int = mini(retain_cast_years, 10)
+	for raw_pid in dead_uncompacted:
+		if seen.has(raw_pid):
+			continue
+		var rec_v: Variant = people_tbl.get(raw_pid, null)
+		seen[raw_pid] = true
+		if not (rec_v is Dictionary):
+			continue
+		var p: Dictionary = rec_v as Dictionary
+		if (
+			bool(p.get("alive", true)) or bool(p.get("compacted", false))
+			or bool(p.get("cast_compacted", false)) or bool(p.get("is_player", false))
+			or bool(p.get("prior_player", false)) or bool(p.get("prior_life", false))
+			or bool(p.get("was_player", false)) or bool(p.get("divine_touched", false))
+			or bool(p.get("met_player", false))
+		):
+			continue
+		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
+		if dy_v == null or not (dy_v is int or dy_v is float):
+			dy_miss[raw_pid] = rec_v
+			continue
+		var pm_v: Variant = p.get("player_milestones", null)
+		var has_pl_ms: bool = pm_v is Dictionary and not (pm_v as Dictionary).is_empty()
+		var is_bio_ms_only: bool = (
+			bool(p.get("has_ledger_or_biography_milestone", false))
+			and int(p.get("hoa_than_root_tier", 0)) <= 0
+			and not has_pl_ms
+		)
+		var is_true_cast: bool = (
+			str(p.get("cast_key", "")).strip_edges() != "" or bool(p.get("fixed", false))
+			or bool(p.get("history", false)) or str(p.get("created_by", "")) in ["cast", "history"]
+		)
+		if not is_true_cast and not is_bio_ms_only and (int(p.get("hoa_than_root_tier", 0)) > 0 or has_pl_ms):
+			continue
+		var elig_y: int = int(dy_v) + (bio_retain if is_bio_ms_only else retain_cast_years) + 1
+		var pid_s: String = raw_pid as String if raw_pid is String else str(raw_pid)
+		if elig_y > year:
+			_append_to_bucket(y_bkts, elig_y, pid_s)
+		else:
+			(pending[_pid_shard_bucket(pid_s, 4)] as Array).append(pid_s)
+
+	var use_sh4: bool = shard_idx >= 0 and shard_count == 4 and dead_uncompacted.size() >= 64
+	var due: Array = []
+	if use_sh4:
+		due = pending[shard_idx] as Array
+		pending[shard_idx] = []
+	else:
+		var use_sh_any: bool = shard_idx >= 0 and shard_count > 1 and dead_uncompacted.size() >= 64
+		for bi in 4:
+			var arr: Array = pending[bi] as Array
+			if arr.is_empty():
+				continue
+			if not use_sh_any:
+				due.append_array(arr)
+				pending[bi] = []
+			else:
+				var keep: Array = []
+				for e_pid in arr:
+					var sp_e: String = e_pid as String
+					if _pid_shard_bucket(sp_e, shard_count) == shard_idx:
+						due.append(sp_e)
+					else:
+						keep.append(sp_e)
+				pending[bi] = keep
+	return {"st": st, "due": due}
+
+
+## Returns `[rid, other_id]` for the first tie connecting [param pid] to a living NPC, else `[]`.
+static func first_living_tie_pin(db: WorldDB, pid: String, living_tbl: Dictionary) -> Array:
+	if not db.is_tie_index_ready():
+		for t_v in db.ties_of_any(pid):
+			if not (t_v is Dictionary):
+				continue
+			var td: Dictionary = t_v as Dictionary
+			var ta: String = str(td.get("a", ""))
+			var other_id: String = str(td.get("b", "")) if ta == pid else ta
+			if other_id != "" and living_tbl.has(other_id):
+				return [str(td.get("id", "")), other_id]
+		return []
+	var bkt_v: Variant = db.tie_index_view().get(pid, null)
+	if not (bkt_v is Dictionary) or (bkt_v as Dictionary).is_empty():
+		return []
+	var ties_tbl: Dictionary = db.table_view("ties")
+	for rid in bkt_v as Dictionary:
+		var t_v: Variant = ties_tbl.get(rid, null)
+		if not (t_v is Dictionary):
+			continue
+		var td: Dictionary = t_v as Dictionary
+		var ta: String = str(td.get("a", ""))
+		var other_id: String = str(td.get("b", "")) if ta == pid else ta
+		if other_id != "" and living_tbl.has(other_id):
+			return [rid as String if rid is String else str(rid), other_id]
+	return []
 
 
 # --- Fast Ledger Index (Skip .strip_edges / str() on Seen Artifact Keys) ----------
@@ -535,7 +766,12 @@ static func sync_ledger_index_fast(db: WorldDB, ledger_idx_by_db: Dictionary) ->
 		var earr: Array = eras_v as Array
 		var ecur: int = int(st["eras_cur"])
 		for i in range(0 if (full or earr.size() < ecur) else maxi(0, ecur - 1), earr.size()):
-			added += _mark_ledger_person_raw(raw_pids, earr[i])
+			var era_e: Variant = earr[i]
+			if era_e is Dictionary:
+				var ed_e: Dictionary = era_e as Dictionary
+				if str(ed_e.get("kind", "")) == "arc_resolved" or str(ed_e.get("tier", "")) == "emergent_arc":
+					continue
+			added += _mark_ledger_person_raw(raw_pids, era_e)
 		st["eras_cur"] = earr.size()
 	st["shrunk"] = shrunk
 	if shrunk or (added > 0 and not full):
@@ -579,10 +815,15 @@ static func _mark_cause_node_iter(out: Dictionary, root: Dictionary) -> void:
 		var ev_id: String = ev_v as String if ev_v is String else str(ev_v)
 		if ev_id != "":
 			out[ev_id] = true
-	for sub_k in ["cause", "death", "origin"]:
-		var sv: Variant = root.get(sub_k, null)
-		if sv is Dictionary and not (sv as Dictionary).is_empty():
-			_mark_cause_node_iter(out, sv as Dictionary)
+	var c_v: Variant = root.get("cause", null)
+	if c_v is Dictionary and not (c_v as Dictionary).is_empty():
+		_mark_cause_node_iter(out, c_v as Dictionary)
+	var d_v: Variant = root.get("death", null)
+	if d_v is Dictionary and not (d_v as Dictionary).is_empty():
+		_mark_cause_node_iter(out, d_v as Dictionary)
+	var o_v: Variant = root.get("origin", null)
+	if o_v is Dictionary and not (o_v as Dictionary).is_empty():
+		_mark_cause_node_iter(out, o_v as Dictionary)
 	var dir_v: Variant = root.get("dir", null)
 	if dir_v is Dictionary and not (dir_v as Dictionary).is_empty():
 		var dd: Dictionary = dir_v as Dictionary
@@ -592,57 +833,348 @@ static func _mark_cause_node_iter(out: Dictionary, root: Dictionary) -> void:
 				_mark_cause_node_iter(out, dv as Dictionary)
 
 
-## Fast cache builder for tie-cause event IDs without allocating `.values()` arrays.
+static func _collect_cause_node_eids(buf: Array, root: Dictionary) -> void:
+	var ev_v: Variant = root.get("event", null)
+	if ev_v != null:
+		var ev_id: String = ev_v as String if ev_v is String else str(ev_v)
+		if ev_id != "":
+			buf.append(ev_id)
+	var c_v: Variant = root.get("cause", null)
+	if c_v is Dictionary and not (c_v as Dictionary).is_empty():
+		_collect_cause_node_eids(buf, c_v as Dictionary)
+	var d_v: Variant = root.get("death", null)
+	if d_v is Dictionary and not (d_v as Dictionary).is_empty():
+		_collect_cause_node_eids(buf, d_v as Dictionary)
+	var o_v: Variant = root.get("origin", null)
+	if o_v is Dictionary and not (o_v as Dictionary).is_empty():
+		_collect_cause_node_eids(buf, o_v as Dictionary)
+	var dir_v: Variant = root.get("dir", null)
+	if dir_v is Dictionary and not (dir_v as Dictionary).is_empty():
+		var dd: Dictionary = dir_v as Dictionary
+		for dk in dd:
+			var dv: Variant = dd[dk]
+			if dv is Dictionary and not (dv as Dictionary).is_empty():
+				_collect_cause_node_eids(buf, dv as Dictionary)
+
+
+static func _snap_sub_dict(d: Dictionary, include_ref: bool) -> Array:
+	var sz: int = d.size()
+	if sz > 2:
+		return [d, -1] if include_ref else [-1]
+	if sz == 0:
+		return [d, 0] if include_ref else [0]
+	var snap: Array = [d, sz] if include_ref else [sz]
+	for k in d:
+		snap.append(k)
+		snap.append(d[k])
+	return snap
+
+
+static func _sub_dict_matches(d: Dictionary, snap: Array, base_idx: int) -> bool:
+	var sz: int = snap[base_idx] as int
+	if sz < 0 or d.size() != sz:
+		return false
+	if sz >= 1:
+		var k0: Variant = snap[base_idx + 1]
+		var v0: Variant = snap[base_idx + 2]
+		if v0 == null:
+			if not d.has(k0) or d[k0] != null:
+				return false
+		elif not is_same(d.get(k0, null), v0):
+			return false
+	if sz == 2:
+		var k1: Variant = snap[base_idx + 3]
+		var v1: Variant = snap[base_idx + 4]
+		if v1 == null:
+			if not d.has(k1) or d[k1] != null:
+				return false
+		elif not is_same(d.get(k1, null), v1):
+			return false
+	return true
+
+
+static func _pack_eids(buf: Array) -> Variant:
+	var n: int = buf.size()
+	if n == 0:
+		return null
+	if n == 1:
+		return buf[0]
+	if n == 2:
+		var e0: String = buf[0] as String
+		var e1: String = buf[1] as String
+		if e0 == e1:
+			return e0
+		return PackedStringArray([e0, e1])
+	var packed := PackedStringArray()
+	if n <= 8:
+		for i in n:
+			var es: String = buf[i] as String
+			var dup: bool = false
+			for j in packed.size():
+				if packed[j] == es:
+					dup = true
+					break
+			if not dup:
+				packed.append(es)
+	else:
+		var seen: Dictionary = {}
+		for i in n:
+			var es2: String = buf[i] as String
+			if not seen.has(es2):
+				seen[es2] = true
+				packed.append(es2)
+	if packed.size() == 1:
+		return packed[0]
+	return packed
+
+
+static func _add_eids_ref(eids: Variant, refcounts: Dictionary, out: Dictionary) -> void:
+	if eids == null:
+		return
+	if eids is String:
+		var es: String = eids as String
+		var cnt: int = int(refcounts.get(es, 0))
+		refcounts[es] = cnt + 1
+		if cnt == 0:
+			out[es] = true
+	else:
+		for es_p in eids as PackedStringArray:
+			var cnt_p: int = int(refcounts.get(es_p, 0))
+			refcounts[es_p] = cnt_p + 1
+			if cnt_p == 0:
+				out[es_p] = true
+
+
+static func _sub_eids_ref(eids: Variant, refcounts: Dictionary, out: Dictionary) -> bool:
+	if eids == null:
+		return false
+	var erased: bool = false
+	if eids is String:
+		var es: String = eids as String
+		var nxt: int = int(refcounts.get(es, 0)) - 1
+		if nxt <= 0:
+			refcounts.erase(es)
+			out.erase(es)
+			erased = true
+		else:
+			refcounts[es] = nxt
+	else:
+		for es_p in eids as PackedStringArray:
+			var nxt_p: int = int(refcounts.get(es_p, 0)) - 1
+			if nxt_p <= 0:
+				refcounts.erase(es_p)
+				out.erase(es_p)
+				erased = true
+			else:
+				refcounts[es_p] = nxt_p
+	return erased
+
+
+static func _scan_tie_cause_entry(t: Dictionary, buf: Array) -> Array:
+	buf.clear()
+	var flags: int = 0
+	var dir_snap: Variant = null
+	var feud_snap: Variant = null
+	var s_v: Variant = t.get("soft", null)
+	if s_v is Dictionary and not (s_v as Dictionary).is_empty():
+		var sd: Dictionary = s_v as Dictionary
+		_collect_cause_node_eids(buf, sd)
+		var drv: Variant = sd.get("dir", null)
+		if drv is Dictionary:
+			flags |= 1
+			dir_snap = _snap_sub_dict(drv as Dictionary, true)
+	var d_v: Variant = t.get("debt", null)
+	if d_v is Dictionary and not (d_v as Dictionary).is_empty():
+		_collect_cause_node_eids(buf, d_v as Dictionary)
+	var f_v: Variant = t.get("feud", null)
+	if f_v is Dictionary and not (f_v as Dictionary).is_empty():
+		var fd: Dictionary = f_v as Dictionary
+		flags |= 2
+		feud_snap = _snap_sub_dict(fd, false)
+		for fk in fd:
+			var fv: Variant = fd[fk]
+			if fv is Dictionary and not (fv as Dictionary).is_empty():
+				_collect_cause_node_eids(buf, fv as Dictionary)
+	var h_v: Variant = t.get("history", null)
+	if h_v is Array and not (h_v as Array).is_empty():
+		flags |= 4
+		for h in h_v as Array:
+			if h is Dictionary and not (h as Dictionary).is_empty():
+				_collect_cause_node_eids(buf, h as Dictionary)
+	return [s_v, d_v, f_v, h_v, flags, dir_snap, feud_snap, _pack_eids(buf)]
+
+
+static func _tie_entry_matches(ent: Array, s_v: Variant, d_v: Variant, f_v: Variant, h_v: Variant) -> bool:
+	var fl: int = ent[4] as int
+	if (
+		(fl & 4) != 0
+		or not is_same(s_v, ent[0])
+		or not is_same(d_v, ent[1])
+		or not is_same(f_v, ent[2])
+		or not is_same(h_v, ent[3])
+	):
+		return false
+	if (fl & 1) != 0:
+		var ds: Array = ent[5] as Array
+		var dd: Dictionary = ds[0] as Dictionary
+		if not is_same((s_v as Dictionary).get("dir", null), dd) or not _sub_dict_matches(dd, ds, 1):
+			return false
+	if (fl & 2) != 0:
+		if not _sub_dict_matches(f_v as Dictionary, ent[6] as Array, 0):
+			return false
+	elif f_v is Dictionary and not (f_v as Dictionary).is_empty():
+		return false
+	return true
+
+
+## Incremental cache builder for tie-cause event IDs without `.values()` allocations.
+## Uses native `WorldSimCore::scan_tie_cause_events_native` when available (`native_mode`)
+## with `erase_ver` parity for `sync_tie_held_selective`. Note: native also scans dict
+## entries under `pin`, which `ties.gd` only populates with bool/String scalars.
+## GDScript fallback tracks per-tie `(soft, debt, feud, history)` identities plus in-place
+## `soft.dir`/`feud` sub-dict snapshots (handling empty-to-nonempty `rec.feud[h] = ...` writes).
 static func get_tie_cause_events_fast(db: WorldDB, tie_causes_by_db: Dictionary) -> Dictionary:
 	var ties_tbl: Dictionary = db.table_view("ties")
-	if ties_tbl.is_empty():
-		tie_causes_by_db.erase(db.get_instance_id())
-		return {}
 	var db_id: int = db.get_instance_id()
+	if ties_tbl.is_empty():
+		tie_causes_by_db.erase(db_id)
+		return {}
 	var t_ver: int = db.ties_version()
 	var t_cnt: int = ties_tbl.size()
 	var hit_v: Variant = tie_causes_by_db.get(db_id, null)
+	var core: RefCounted = WorldSimBackend.get_core() if not WorldSimBackend.force_gdscript else null
+	var use_native: bool = core != null and core.has_method(&"scan_tie_cause_events_native")
+	var hd: Dictionary = {}
+	var reuse: bool = false
 	if hit_v is Dictionary:
-		var hd: Dictionary = hit_v as Dictionary
-		var wr_v: Variant = hd.get("ref", null)
-		if (
-			wr_v is WeakRef and is_same((wr_v as WeakRef).get_ref(), db)
-			and int(hd.get("ties_ver", -1)) == t_ver
-			and int(hd.get("cnt", -1)) == t_cnt
-			and is_same(hd.get("tbl_ref"), ties_tbl)
-		):
-			return hd["out"] as Dictionary
-	var out: Dictionary = {}
+		var cand: Dictionary = hit_v as Dictionary
+		var wr_v: Variant = cand.get("ref", null)
+		if wr_v is WeakRef and is_same((wr_v as WeakRef).get_ref(), db) and is_same(cand.get("tbl_ref"), ties_tbl):
+			var cand_native: bool = bool(cand.get("native_mode", false))
+			if int(cand.get("ties_ver", -1)) == t_ver and int(cand.get("cnt", -1)) == t_cnt and cand_native == use_native:
+				return cand["out"] as Dictionary
+			if use_native or not cand_native:
+				hd = cand
+				reuse = true
+	if use_native:
+		var nat_v: Variant = core.call(&"scan_tie_cause_events_native", ties_tbl)
+		if nat_v is Dictionary:
+			var nat_out: Dictionary = nat_v as Dictionary
+			if not reuse:
+				_tie_cause_epoch += 1
+				_prune_weak(tie_causes_by_db)
+				hd = {
+					"ref": weakref(db),
+					"tbl_ref": ties_tbl,
+					"ties_ver": t_ver,
+					"cnt": t_cnt,
+					"out": nat_out,
+					"native_mode": true,
+					"erase_ver": _tie_cause_epoch,
+				}
+				tie_causes_by_db[db_id] = hd
+				return nat_out
+			var prev_out: Dictionary = hd["out"] as Dictionary
+			var any_erased_n: bool = false
+			for prev_k in prev_out:
+				if not nat_out.has(prev_k):
+					any_erased_n = true
+					break
+			if any_erased_n:
+				_tie_cause_epoch += 1
+				hd["erase_ver"] = _tie_cause_epoch
+			if not bool(hd.get("native_mode", false)):
+				hd.erase("refcounts")
+				hd.erase("per_tie")
+				hd["native_mode"] = true
+			hd["out"] = nat_out
+			hd["ties_ver"] = t_ver
+			hd["cnt"] = t_cnt
+			return nat_out
+		if reuse and bool(hd.get("native_mode", false)):
+			reuse = false
+	if not reuse:
+		_tie_cause_epoch += 1
+		_prune_weak(tie_causes_by_db)
+		hd = {
+			"ref": weakref(db),
+			"tbl_ref": ties_tbl,
+			"ties_ver": t_ver,
+			"cnt": t_cnt,
+			"out": {},
+			"refcounts": {},
+			"per_tie": {},
+			"native_mode": false,
+			"erase_ver": _tie_cause_epoch,
+		}
+		tie_causes_by_db[db_id] = hd
+	var out: Dictionary = hd["out"] as Dictionary
+	var refcounts: Dictionary = hd["refcounts"] as Dictionary
+	var per_tie: Dictionary = hd["per_tie"] as Dictionary
+	var prev_sz: int = per_tie.size()
+	var matched: int = 0
+	var any_erased: bool = false
+	var buf: Array = []
 	for tk in ties_tbl:
 		var raw_t: Variant = ties_tbl[tk]
 		if not (raw_t is Dictionary):
 			continue
 		var t: Dictionary = raw_t as Dictionary
-		var soft_v: Variant = t.get("soft", null)
-		if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
-			_mark_cause_node_iter(out, soft_v as Dictionary)
-		var debt_v: Variant = t.get("debt", null)
-		if debt_v is Dictionary and not (debt_v as Dictionary).is_empty():
-			_mark_cause_node_iter(out, debt_v as Dictionary)
-		var feud_v: Variant = t.get("feud", null)
-		if feud_v is Dictionary and not (feud_v as Dictionary).is_empty():
-			var fd: Dictionary = feud_v as Dictionary
-			for fk in fd:
-				var fv: Variant = fd[fk]
-				if fv is Dictionary and not (fv as Dictionary).is_empty():
-					_mark_cause_node_iter(out, fv as Dictionary)
-		var hist_v: Variant = t.get("history", null)
-		if hist_v is Array and not (hist_v as Array).is_empty():
-			for h in hist_v as Array:
-				if h is Dictionary and not (h as Dictionary).is_empty():
-					_mark_cause_node_iter(out, h as Dictionary)
-	_prune_weak(tie_causes_by_db)
-	tie_causes_by_db[db_id] = {"ref": weakref(db), "tbl_ref": ties_tbl, "ties_ver": t_ver, "cnt": t_cnt, "out": out}
+		var ent_v: Variant = per_tie.get(tk, null)
+		if ent_v != null:
+			var ent: Array = ent_v as Array
+			var s_v: Variant = t.get("soft", null)
+			var d_v: Variant = t.get("debt", null)
+			var f_v: Variant = t.get("feud", null)
+			var h_v: Variant = t.get("history", null)
+			var fl: int = ent[4] as int
+			if (
+				fl == 0
+				and is_same(s_v, ent[0])
+				and is_same(d_v, ent[1])
+				and is_same(f_v, ent[2])
+				and is_same(h_v, ent[3])
+				and (not (f_v is Dictionary) or (f_v as Dictionary).is_empty())
+			):
+				matched += 1
+				continue
+			if fl != 0 and _tie_entry_matches(ent, s_v, d_v, f_v, h_v):
+				matched += 1
+				continue
+			matched += 1
+			var old_eids: Variant = ent[7]
+			var new_ent: Array = _scan_tie_cause_entry(t, buf)
+			var new_eids: Variant = new_ent[7]
+			if typeof(old_eids) != typeof(new_eids) or old_eids != new_eids:
+				if _sub_eids_ref(old_eids, refcounts, out):
+					any_erased = true
+				_add_eids_ref(new_eids, refcounts, out)
+			per_tie[tk] = new_ent
+		else:
+			var add_ent: Array = _scan_tie_cause_entry(t, buf)
+			_add_eids_ref(add_ent[7], refcounts, out)
+			per_tie[tk] = add_ent
+	# Pigeonhole sweep: `prev_sz - matched` is exact count of removed/non-dict tie entries.
+	if matched < prev_sz:
+		var stale_tks: Array = []
+		for ok in per_tie:
+			if not (ties_tbl.get(ok, null) is Dictionary):
+				stale_tks.append(ok)
+		for stk in stale_tks:
+			if _sub_eids_ref((per_tie[stk] as Array)[7], refcounts, out):
+				any_erased = true
+			per_tie.erase(stk)
+	if any_erased:
+		_tie_cause_epoch += 1
+		hd["erase_ver"] = _tie_cause_epoch
+	hd["ties_ver"] = t_ver
+	hd["cnt"] = t_cnt
 	return out
 
 
 ## Keeps still-held `tie_held` events out of age buckets instead of dumping all of them
-## every Spring when `ties_version()` bumps; returns the live `protected_events` dict (or `{}` if unneeded).
+## every Spring when `ties_version()` bumps; skips scanning `tie_held` when no cause event
+## ID left `protected_events` (`erase_ver` unchanged). Returns `protected_events` (or `{}`).
 static func sync_tie_held_selective(
 	db: WorldDB, idx_entry: Dictionary, tie_causes_by_db: Dictionary
 ) -> Dictionary:
@@ -654,17 +1186,28 @@ static func sync_tie_held_selective(
 		idx_entry["last_ties_ver"] = t_ver
 		return {}
 	var protected_events: Dictionary = get_tie_cause_events_fast(db, tie_causes_by_db)
-	var ag_b: Dictionary = idx_entry["agency_buckets"] as Dictionary
-	var nm_b: Dictionary = idx_entry["normal_buckets"] as Dictionary
+	var hd_v: Variant = tie_causes_by_db.get(db.get_instance_id(), null)
+	var cur_ever: int = int((hd_v as Dictionary).get("erase_ver", -1)) if hd_v is Dictionary else -1
+	var has_prot: bool = not protected_events.is_empty()
+	if has_prot and cur_ever >= 0 and int(idx_entry.get("last_tc_erase_ver", -2)) == cur_ever:
+		idx_entry["last_ties_ver"] = t_ver
+		return protected_events
 	var freed: Array = []
 	for th_eid in tie_held:
-		if not protected_events.has(th_eid):
+		if not has_prot or not protected_events.has(th_eid):
 			var info: Array = tie_held[th_eid] as Array
-			_append_to_bucket(ag_b if int(info[0]) == 1 else nm_b, int(info[1]), th_eid as String)
+			var b_cls: int = int(info[0])
+			var b_key: String = (
+				"agency_buckets" if b_cls == 1
+				else ("normal_buckets" if b_cls == 2 else ("short_buckets" if b_cls == 3 else "intent_buckets"))
+			)
+			_append_to_bucket(idx_entry[b_key] as Dictionary, int(info[1]), th_eid as String)
 			freed.append(th_eid)
-	for fe in freed:
-		tie_held.erase(fe)
+	if not freed.is_empty():
+		for fe in freed:
+			tie_held.erase(fe)
 	idx_entry["last_ties_ver"] = t_ver
+	idx_entry["last_tc_erase_ver"] = cur_ever
 	return protected_events
 
 
@@ -757,3 +1300,130 @@ static func has_discoverable_event_fast(db: WorldDB, iid: String) -> bool:
 			if et == "treasure_lost" or et == "chronicle" or et == "hidden":
 				return true
 	return false
+
+
+# --- S11 Native Kernel Bridges (Direct WorldSimBackend.get_core()) -----------------
+
+
+## Collects `observer_watched` person IDs plus `world:w_observer_state` watchlist/memorial IDs.
+## Uses native `WorldSimCore::collect_watched_people_fast` over dense `slot_recs`/`slot_ids` when
+## slots are ready and aligned to `people_view`, falling back cleanly to `people_tbl` / GDScript.
+static func collect_watched_people_fast(
+	db: WorldDB, world_view: Dictionary, people_view: Dictionary
+) -> Dictionary:
+	var use_slots: bool = (
+		db != null
+		and db.are_person_slots_ready()
+		and is_same(people_view, db.table_view("people"))
+	)
+	var slot_recs: Array = db.slot_records_view() if use_slots else []
+	var slot_ids: PackedStringArray = db.slot_ids_view() if use_slots else PackedStringArray()
+	if use_slots and (slot_recs.size() != people_view.size() or slot_ids.size() != slot_recs.size()):
+		use_slots = false
+	if not WorldSimBackend.force_gdscript:
+		var core: RefCounted = WorldSimBackend.get_core()
+		if core != null and core.has_method(&"collect_watched_people_fast"):
+			var params: Dictionary = {
+				"world_view": world_view,
+				"people_tbl": people_view,
+			}
+			if use_slots:
+				params["slot_recs"] = slot_recs
+				params["slot_ids"] = slot_ids
+				params["db_id"] = db.get_instance_id()
+			var nat_w: Variant = core.call(&"collect_watched_people_fast", params)
+			if nat_w is Dictionary:
+				return nat_w as Dictionary
+	var out: Dictionary = {}
+	var obs_v: Variant = world_view.get("w_observer_state", null)
+	if obs_v is Dictionary:
+		var obs: Dictionary = obs_v as Dictionary
+		for list_key in ["watchlist_npcs", "memorials"]:
+			var entries_v: Variant = obs.get(list_key, null)
+			if entries_v is Array:
+				for raw_entry in entries_v as Array:
+					var eid: String = ""
+					if raw_entry is Dictionary:
+						var ed: Dictionary = raw_entry as Dictionary
+						eid = str(ed.get("pid", ed.get("person_id", ed.get("id", "")))).strip_edges()
+					else:
+						eid = str(raw_entry).strip_edges()
+					if eid != "":
+						out[eid] = true
+			elif entries_v is Dictionary:
+				for k in entries_v as Dictionary:
+					var eid_d: String = str(k).strip_edges()
+					if eid_d != "":
+						out[eid_d] = true
+	if use_slots:
+		var ns: int = slot_recs.size()
+		for i in ns:
+			var pv: Variant = slot_recs[i]
+			if pv is Dictionary and bool((pv as Dictionary).get("observer_watched", false)):
+				out[slot_ids[i]] = true
+		return out
+	for pid_k in people_view:
+		var prec_v: Variant = people_view[pid_k]
+		if prec_v is Dictionary and bool((prec_v as Dictionary).get("observer_watched", false)):
+			out[pid_k if pid_k is String else str(pid_k)] = true
+	return out
+
+
+## Calls native `WorldSimCore::prune_expired_event_state` when available and applies
+## `db.remove(...)` / `db.put("event_meta", pacing)` in exact GDScript parity order.
+## Returns `-1` when native is unavailable or fails so the caller runs the GDScript fallback.
+static func try_prune_expired_event_state_native(
+	db: WorldDB,
+	abs_season: int,
+	eff_player: String,
+	followup_grace: int,
+	pacing_keep: int,
+	season_counts_keep: int
+) -> int:
+	if WorldSimBackend.force_gdscript:
+		return -1
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core == null or not core.has_method(&"prune_expired_event_state"):
+		return -1
+	var fu_tbl: Dictionary = db.table_view("event_followups")
+	var fl_tbl: Dictionary = db.table_view("event_flags")
+	var st_tbl: Dictionary = db.table_view("standing")
+	var pacing_v: Variant = db.table_view("event_meta").get("pacing", null)
+	var has_pacing: bool = pacing_v is Dictionary
+	if fu_tbl.is_empty() and fl_tbl.is_empty() and st_tbl.is_empty() and (not has_pacing or (pacing_v as Dictionary).is_empty()):
+		return 0
+	var params: Dictionary = {
+		"abs_season": abs_season,
+		"people_tbl": db.table_view("people"),
+		"player_id": eff_player,
+		"dead_players": db.dead_players_view(),
+		"event_followups": fu_tbl,
+		"pacing": pacing_v if has_pacing else null,
+		"event_flags": fl_tbl,
+		"standing": st_tbl,
+		"followup_grace": followup_grace,
+		"pacing_keep": pacing_keep,
+		"season_counts_keep": season_counts_keep,
+		"apply_pacing_erases": true,
+	}
+	var res_v: Variant = core.call(&"prune_expired_event_state", params)
+	if not (res_v is Dictionary):
+		return -1
+	var res: Dictionary = res_v as Dictionary
+	if not bool(res.get("ok", false)):
+		return -1
+	var fu_drop_v: Variant = res.get("fu_drop", null)
+	if fu_drop_v is PackedStringArray:
+		for fid in fu_drop_v as PackedStringArray:
+			db.remove("event_followups", fid)
+	if has_pacing and bool(res.get("pacing_dirty", false)):
+		db.put("event_meta", pacing_v as Dictionary)
+	var fl_drop_v: Variant = res.get("fl_drop", null)
+	if fl_drop_v is PackedStringArray:
+		for flid in fl_drop_v as PackedStringArray:
+			db.remove("event_flags", flid)
+	var st_drop_v: Variant = res.get("st_drop", null)
+	if st_drop_v is PackedStringArray:
+		for stid in st_drop_v as PackedStringArray:
+			db.remove("standing", stid)
+	return int(res.get("total_pruned", 0))

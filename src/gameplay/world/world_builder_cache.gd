@@ -9,10 +9,257 @@ extends RefCounted
 const PREFIX_CACHE_VERSION := 2
 ## Cache file prefix under `DataBinCache.cache_dir()`.
 const CACHE_PREFIX := "cast_builds_prebaked_"
+## Sentinel passed for `bp_kind` when callers want [method join_member] to look up birthplace kind.
+const BP_KIND_UNSET := "\u0000"
 ## Max stale prefix snapshots retained on disk.
 const MAX_CACHE_FILES := 4
 ## Skip disk caching for tiny synthetic test fixtures below this total history people count.
 const MIN_CACHE_PEOPLE := 200
+
+
+class _MasterBucket extends RefCounted:
+	var ids := PackedStringArray()
+	var years := PackedInt32Array()
+	var recs: Array = []
+	var min_y: int = 2147483647
+	var max_y: int = -2147483648
+
+
+## Builds an incremental per-sect master candidate index (`sect_id -> Array[_MasterBucket]`) seeded
+## from each sect's existing `members` in exact insertion order using read-only [method WorldDB.peek_record].
+## Only members with `realm_index > 0` are indexed because masters must outrank their disciples.
+static func build_master_index(db: WorldDB, sects: Array) -> Dictionary:
+	var index: Dictionary = {}
+	for sect_v in sects:
+		var sect: Dictionary = sect_v as Dictionary
+		var sid: String = str(sect.id)
+		var buckets: Array = []
+		index[sid] = buckets
+		for mid in sect.get("members", []):
+			var m: Dictionary = db.peek_record("people", str(mid))
+			if not m.is_empty():
+				_append_master_to_buckets(buckets, m)
+	return index
+
+
+## Appends a newly joined eligible member [param m] (`realm_index > 0`) to [param master_index] for
+## [param sect_id] in exact `sect.members` insertion order.
+static func register_master(master_index: Dictionary, sect_id: String, m: Dictionary) -> void:
+	if m.is_empty() or sect_id == "":
+		return
+	var buckets_v: Variant = master_index.get(sect_id, null)
+	if not (buckets_v is Array):
+		var created: Array = []
+		master_index[sect_id] = created
+		buckets_v = created
+	_append_master_to_buckets(buckets_v as Array, m)
+
+
+## Picks an eligible master (`m.realm_index > realm`, `joined_or_born <= joined_year`, optional
+## self-exclusion) from [param buckets] in exact `sect.members` insertion order using zero-allocation
+## scans and an O(1) fast path when [param joined_year] clears the bucket's maximum year.
+static func pick_master(
+	buckets: Array,
+	realm: int,
+	rec_id: String,
+	joined_year: int,
+	game_seed: String,
+	may_contain_self: bool = true
+) -> Dictionary:
+	if realm < 0 or realm >= buckets.size():
+		return {}
+	var b: _MasterBucket = buckets[realm] as _MasterBucket
+	var sz: int = b.years.size()
+	if sz == 0 or joined_year < b.min_y:
+		return {}
+	if not may_contain_self and joined_year >= b.max_y:
+		return b.recs[RngUtils.stable_hash("%s:master_pick:%s" % [game_seed, rec_id]) % sz]
+	var years: PackedInt32Array = b.years
+	var ids: PackedStringArray = b.ids
+	var count: int = 0
+	for i in sz:
+		if years[i] <= joined_year and (not may_contain_self or ids[i] != rec_id):
+			count += 1
+	if count == 0:
+		return {}
+	var target: int = RngUtils.stable_hash("%s:master_pick:%s" % [game_seed, rec_id]) % count
+	for i in sz:
+		if years[i] <= joined_year and (not may_contain_self or ids[i] != rec_id):
+			if target == 0:
+				return b.recs[i] as Dictionary
+			target -= 1
+	return {}
+
+
+## Joins [param rec] into [param sect] (setting `joined_year`, optionally linking a higher-realm master,
+## re-rolling traits with master personality lean, granting missing calling skill, ensuring talisman pouch,
+## and refreshing combat power only when needed). When [param master_index] is populated, master lookup
+## uses the incremental per-sect index in exact insertion order and registers [param rec] afterward.
+## When [param power_precomputed] is true, `create_person` already ran with `skip_power = false`, `sect_id != ""`,
+## `master_id == ""`, and no parents, so duplicate `NpcTraits.roll`, `ensure_npc_talisman_pouch`, and
+## `refresh_power` calls are skipped whenever traits are unchanged.
+static func join_member(
+	wb: WorldBuilder,
+	rec: Dictionary,
+	sect: Dictionary,
+	realm: int,
+	k: int,
+	master_index: Dictionary,
+	bp_kind: String = BP_KIND_UNSET,
+	power_precomputed: bool = false,
+	do_refresh_power: bool = true
+) -> void:
+	var pid: String = str(rec.id)
+	var sid: String = str(sect.id)
+	var lo: int = mini(maxi(wb.current_year - int(floor(float(rec.age))) + 16, int(sect.founded_year)), wb.current_year)
+	var jy: int = lo + RngUtils.stable_hash("%s:join:%d:%d" % [wb._seed, realm, k]) % (wb.current_year - lo + 1)
+	rec["joined_year"] = jy
+	var has_index: bool = not master_index.is_empty() and master_index.has(sid)
+	var pick: Dictionary = {}
+	if float(RngUtils.stable_hash("%s:master:%s" % [wb._seed, pid]) % 10000) / 10000.0 < float(wb._cfg.master_share):
+		if has_index and realm >= 0:
+			pick = pick_master(master_index[sid] as Array, realm, pid, jy, wb._seed, not power_precomputed)
+		else:
+			var masters: Array = []
+			for mid in sect.members:
+				var m: Dictionary = wb._db.peek_record("people", str(mid))
+				if (
+					not m.is_empty()
+					and str(m.id) != pid
+					and int(m.realm_index) > realm
+					and int(m.get("joined_year", m.get("born_year", 0))) <= jy
+				):
+					masters.append(m)
+			if not masters.is_empty():
+				pick = masters[RngUtils.stable_hash("%s:master_pick:%s" % [wb._seed, pid]) % masters.size()]
+	if not pick.is_empty():
+		var spy: int = maxi(1, int(wb._gd.cultivation_rules().get("seasons_per_year", 4)))
+		var now_season: int = wb.current_year * spy
+		Ties.set_master(wb._gd, wb._db, pid, str(pick.id), now_season)
+		if rec.has("npc_traits") and not rec.has("cast_key") and wb._gd.registry.has_file(NpcTraits.FILE):
+			var pick_pers: Array = pick.get("npc_traits", {}).get("personality", [])
+			var old_traits: Dictionary = rec.get("npc_traits", {})
+			var can_skip_roll: bool = (
+				power_precomputed
+				and pick_pers.is_empty()
+				and not old_traits.is_empty()
+				and Ties.now(wb._db) == now_season
+			)
+			if not can_skip_roll:
+				var eff_bp_kind: String = bp_kind
+				if eff_bp_kind == BP_KIND_UNSET:
+					var bp_id: String = str(rec.get("birthplace", ""))
+					eff_bp_kind = (
+						str(wb._db.peek_record("places", bp_id).get("kind", "")) if bp_id != "" else ""
+					)
+				var new_traits: Dictionary = NpcTraits.roll(
+					wb._gd,
+					wb._builds.trait_key(pid),
+					str(rec.get("archetype", "")),
+					true,
+					pick_pers,
+					rec.get("thien_phu", {}),
+					{
+						"realm_index": int(rec.get("realm_index", 0)),
+						"linh_can": rec.get("linh_can", {}),
+						"birthplace_kind": eff_bp_kind,
+						"parents": [],
+						"now": now_season
+					}
+				)
+				var traits_changed: bool = (not power_precomputed) or (new_traits != old_traits)
+				if traits_changed:
+					rec["npc_traits"] = new_traits
+					var nb_cfg: Dictionary = wb._gd.world_gen().get("npc_builds", {})
+					var call_sk: String = str(
+						nb_cfg.get("calling_skills", BuildGenerator.default_calling_skills()).get(
+							str(new_traits.get("calling", "")), ""
+						)
+					)
+					var added_phu_luc: bool = false
+					if call_sk != "":
+						var sks: Dictionary = rec.get("skills", {}) if rec.get("skills") is Dictionary else {}
+						var cur_v: Variant = sks.get(call_sk, null)
+						var cur_lv: int = (
+							int((cur_v as Dictionary).get("level", 0))
+							if cur_v is Dictionary
+							else (int(cur_v) if (cur_v is int or cur_v is float) else 0)
+						)
+						if cur_lv < 1:
+							var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
+							var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
+							sks[call_sk] = {
+								"level":
+								clampi(
+									(
+										int(nb_cfg.get("skill_level_base", 1))
+										+ int(rec.get("realm_index", 0)) * int(nb_cfg.get("skill_level_per_realm", 2))
+									),
+									lv_min,
+									lv_max
+								),
+								"xp": 0.0
+							}
+							rec["skills"] = sks
+							added_phu_luc = (call_sk == "phu_luc")
+					if (
+						not power_precomputed
+						or added_phu_luc
+						or (
+							not _npc_traits_has(old_traits, "talisman_maker")
+							and _npc_traits_has(new_traits, "talisman_maker")
+						)
+					):
+						wb._builds.ensure_npc_talisman_pouch(pid, wb._seed)
+					if power_precomputed:
+						BuildGenerator.erase_db_power_cache(wb._db, pid)
+						wb._builds.refresh_power(pid)
+					elif do_refresh_power:
+						wb._builds.refresh_power(pid)
+	if has_index and realm > 0:
+		register_master(master_index, sid, wb._db.peek_record("people", pid))
+
+
+static func _append_master_to_buckets(buckets: Array, m: Dictionary) -> void:
+	var r: int = int(m.get("realm_index", 0))
+	if r <= 0:
+		return
+	var mid: String = str(m.get("id", ""))
+	var jy: int = int(m.get("joined_year", m.get("born_year", 0)))
+	while buckets.size() < r:
+		buckets.append(_MasterBucket.new())
+	for q_r in r:
+		var b: _MasterBucket = buckets[q_r] as _MasterBucket
+		b.ids.append(mid)
+		b.years.append(jy)
+		b.recs.append(m)
+		if jy < b.min_y:
+			b.min_y = jy
+		if jy > b.max_y:
+			b.max_y = jy
+
+
+static func _npc_traits_has(nt: Dictionary, target_id: String) -> bool:
+	if nt.is_empty():
+		return false
+	for k in ["calling", "upbringing", "lifestyle"]:
+		if str(nt.get(k, "")) == target_id:
+			return true
+	for k in ["personality", "fate", "path", "health"]:
+		var v: Variant = nt.get(k, null)
+		if (v is Array and (v as Array).has(target_id)) or (v is String and str(v) == target_id):
+			return true
+	for k in ["gained", "talent"]:
+		var gv: Variant = nt.get(k, null)
+		if gv is Array:
+			for e in gv as Array:
+				if (str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)) == target_id:
+					return true
+	var cop_v: Variant = nt.get("coping", null)
+	return (
+		(cop_v is Dictionary and str((cop_v as Dictionary).get("id", "")) == target_id)
+		or (cop_v is String and str(cop_v) == target_id)
+	)
 
 
 ## Returns the absolute disk cache path for a prefix [param fingerprint].

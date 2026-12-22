@@ -42,69 +42,17 @@ const RESPEC_PILL_ID := "tay_mach_dan"
 const RESPEC_PILL_IDS := ["tay_mach_dan"]
 ## Domain stat-family classification table used by [method start_preview_9pt] when no caller override is supplied.
 const DEFAULT_STAT_FAMILIES := {
-	"offence":
-	[
-		"accuracy_pct",
-		"art_cost_pct",
-		"art_speed_pct",
-		"attack_pct",
-		"basic_speed_pct",
-		"convert_pct",
-		"crit_chance_pct",
-		"crit_damage_pct",
-		"curse_effect_pct",
-		"pierce_pct",
-		"resist_pen_pct",
-		"stack_duration_pct",
-		"stack_effect_pct",
-		"status_duration_pct",
-		"ward_bill_pct",
-		"x_soul"
-	],
-	"defence":
-	[
-		"block_rating",
-		"body_shield_pct",
-		"defense_pct",
-		"evade_pct",
-		"khi_huyet_pct",
-		"resist_pct",
-		"soul_res_pct",
-		"status_resist_pct",
-		"timer_resist_pct",
-		"ward_efficiency_pct"
-	],
-	"sustain":
-	[
-		"healing_pct",
-		"healing_taken_pct",
-		"health_regen_inc_pct",
-		"health_regen_pct",
-		"leech_linh_luc_pct",
-		"linh_luc_on_crit_pct",
-		"linh_luc_on_hit_pct",
-		"linh_luc_pct",
-		"linh_luc_regen_inc_pct",
-		"linh_luc_regen_pct",
-		"reserve_eff_pct"
-	],
-	"cultivation":
-	[
-		"breakthrough_chance",
-		"can_cot",
-		"cultivation_speed_pct",
-		"dan_doc_decay",
-		"dan_doc_resist_pct",
-		"dao_tam",
-		"density_bonus",
-		"khi_van",
-		"lifespan_pct",
-		"mi_luc",
-		"ngo_tinh",
-		"qi_deviation_pct",
-		"tam_ma_resist_pct",
-		"than_hon"
-	],
+	"offence": ["accuracy_pct", "art_cost_pct", "art_speed_pct", "attack_pct", "basic_speed_pct", "convert_pct",
+		"crit_chance_pct", "crit_damage_pct", "curse_effect_pct", "pierce_pct", "resist_pen_pct",
+		"stack_duration_pct", "stack_effect_pct", "status_duration_pct", "ward_bill_pct", "x_soul"],
+	"defence": ["block_rating", "body_shield_pct", "defense_pct", "evade_pct", "khi_huyet_pct",
+		"resist_pct", "soul_res_pct", "status_resist_pct", "timer_resist_pct", "ward_efficiency_pct"],
+	"sustain": ["healing_pct", "healing_taken_pct", "health_regen_inc_pct", "health_regen_pct",
+		"leech_linh_luc_pct", "linh_luc_on_crit_pct", "linh_luc_on_hit_pct", "linh_luc_pct",
+		"linh_luc_regen_inc_pct", "linh_luc_regen_pct", "reserve_eff_pct"],
+	"cultivation": ["breakthrough_chance", "can_cot", "cultivation_speed_pct", "dan_doc_decay",
+		"dan_doc_resist_pct", "dao_tam", "density_bonus", "khi_van", "lifespan_pct", "mi_luc",
+		"ngo_tinh", "qi_deviation_pct", "tam_ma_resist_pct", "than_hon"],
 }
 
 ## Node id -> {id, x, y, kind, name, area, gate, cluster, grants, mods, pending, cap, effect, closes, links,
@@ -117,10 +65,13 @@ var start_of: Dictionary = {}
 var baseline: String = ""
 
 static var _cache: Dictionary = {}
+static var _cache_mutex: Mutex = Mutex.new()
 ## Cached node IDs per GameData instance id -> {effect_base_name: Array[int]}.
 static var _effect_nodes_by_name_cache: Dictionary = {}
 ## Node id -> its modifier lines before the land scale (collect_mods); nodes never change after loading.
 var _lines_cache: Dictionary = {}
+var _state_mutex: Mutex = Mutex.new()
+var _path_mutex: Mutex = Mutex.new()
 ## Fast pre-parsed modifier packs for nodes with non-empty plain mods: nid -> [area_str, nd, stats: PackedStringArray, vals: PackedFloat64Array]
 var _fast_plain_mods: Dictionary = {}
 ## Node id -> effect string for ONLY the handful of nodes that carry an Effect (keystones & crown notables).
@@ -180,14 +131,34 @@ var _dp_val := PackedFloat64Array()
 var _dp_parent := PackedInt32Array()
 
 
+static func _sweep_wr(cache: Dictionary) -> void:
+	var dead: Array = []
+	for k in cache:
+		if not (cache[k] is Array) or ((cache[k] as Array)[0] as WeakRef).get_ref() == null: dead.append(k)
+	for k in dead: cache.erase(k)
+
+
 ## The map from game data. Built once per [GameData] and shared: the tree is read-only.
 static func load_map(gd: GameData) -> DaoDoTree:
 	var key: int = gd.get_instance_id()
-	if _cache.has(key):
-		return _cache[key]
+	_cache_mutex.lock()
+	var hit: Variant = _cache.get(key)
+	if hit is Array and is_same(((hit as Array)[0] as WeakRef).get_ref(), gd):
+		var cached: DaoDoTree = (hit as Array)[1] as DaoDoTree
+		_cache_mutex.unlock()
+		return cached
+	_cache_mutex.unlock()
 	var t := DaoDoTree.new()
 	t._read(gd.file(MAP_FILE))
-	_cache[key] = t
+	_cache_mutex.lock()
+	hit = _cache.get(key)
+	if hit is Array and is_same(((hit as Array)[0] as WeakRef).get_ref(), gd):
+		var winner: DaoDoTree = (hit as Array)[1] as DaoDoTree
+		_cache_mutex.unlock()
+		return winner
+	_sweep_wr(_cache)
+	_cache[key] = [weakref(gd), t]
+	_cache_mutex.unlock()
 	return t
 
 
@@ -206,16 +177,11 @@ func _read(d: Dictionary) -> void:
 			rec["cap"] = int(rec.cap)
 		var parts: PackedStringArray = str(rec.get("area", "exact")).split(":")
 		match parts[0]:
-			"el":
-				rec["area_kind"] = AREA_ELEMENT
-			"var":
-				rec["area_kind"] = AREA_VARIANT
-			"border":
-				rec["area_kind"] = AREA_BORDER
-			"chaos":
-				rec["area_kind"] = AREA_CHAOS
-			_:
-				rec["area_kind"] = AREA_EXACT
+			"el": rec["area_kind"] = AREA_ELEMENT
+			"var": rec["area_kind"] = AREA_VARIANT
+			"border": rec["area_kind"] = AREA_BORDER
+			"chaos": rec["area_kind"] = AREA_CHAOS
+			_: rec["area_kind"] = AREA_EXACT
 		rec["area_ids"] = Array(parts.slice(1))
 		rec["gated"] = str(rec.get("gate", "")) == "chaos"
 		nodes[id] = rec
@@ -261,8 +227,8 @@ func _build_csr() -> void:
 	_node_mod_w.resize(n_nodes)
 	_node_area_idx.resize(n_nodes)
 	_node_has_effect.resize(n_nodes)
-	_area_defs.clear()
-	_id_to_idx_dict.clear()
+	_area_defs = []
+	_id_to_idx_dict = {}
 	_has_chaos_area = false
 	var area_map: Dictionary = {}
 	var area_el_map: Dictionary = {}
@@ -280,15 +246,11 @@ func _build_csr() -> void:
 	var total_plain_mods: int = 0
 	for raw_id in nodes:
 		var id: int = int(raw_id)
-		if id < min_id:
-			min_id = id
-		if id > max_id:
-			max_id = id
+		if id < min_id: min_id = id
+		if id > max_id: max_id = id
 		_idx_to_id[idx] = id
 		var rec: Dictionary = nodes[id]
-		var fl: int = (
-			(1 if bool(rec.get("gated", false)) else 0) | (2 if (rec.has("cap") and int(rec["cap"]) > 0) else 0)
-		)
+		var fl: int = (1 if bool(rec.get("gated", false)) else 0) | (2 if (rec.has("cap") and int(rec["cap"]) > 0) else 0)
 		_node_flags[idx] = fl
 		_node_has_effect[idx] = 1 if _effect_nodes.has(id) else 0
 		var mw: float = 0.0
@@ -433,56 +395,59 @@ func _build_csr() -> void:
 	_mod_val.resize(m_pos)
 	_plain_stat_names = stat_names
 	_path_gen = 0
-	_bfs_stamp.resize(n_nodes)
-	_bfs_stamp.fill(0)
-	_bfs_dist.resize(n_nodes)
-	_bfs_queue.resize(n_nodes)
-	_rev_stamp.resize(n_nodes)
-	_rev_stamp.fill(0)
-	_rev_dist.resize(n_nodes)
-	_rev_queue.resize(n_nodes)
-	_meet_nodes.resize(n_nodes)
-	_dag_stamp.resize(n_nodes)
-	_dag_stamp.fill(0)
-	_dag_nodes.resize(n_nodes)
-	_dp_val.resize(n_nodes)
-	_dp_parent.resize(n_nodes)
+	_bfs_stamp.resize(n_nodes); _bfs_stamp.fill(0); _bfs_dist.resize(n_nodes); _bfs_queue.resize(n_nodes)
+	_rev_stamp.resize(n_nodes); _rev_stamp.fill(0); _rev_dist.resize(n_nodes); _rev_queue.resize(n_nodes)
+	_meet_nodes.resize(n_nodes); _dag_stamp.resize(n_nodes); _dag_stamp.fill(0)
+	_dag_nodes.resize(n_nodes); _dp_val.resize(n_nodes); _dp_parent.resize(n_nodes)
+	for nid_ro in nodes:
+		var r: Dictionary = nodes[nid_ro]
+		if r.has("links"): (r.links as Array).make_read_only()
+		if r.has("area_ids"): (r.area_ids as Array).make_read_only()
+		if r.has("mods"):
+			for m_ro in r.mods:
+				if m_ro is Dictionary: (m_ro as Dictionary).make_read_only()
+			(r.mods as Array).make_read_only()
+		if r.has("grants") and r.grants is Dictionary: (r.grants as Dictionary).make_read_only()
+		r.make_read_only()
+	for pm_ro in _fast_plain_mods.values(): (pm_ro as Array).make_read_only()
+	for ad_ro in _area_defs: (ad_ro as Array).make_read_only()
+	nodes.make_read_only(); starts.make_read_only(); start_of.make_read_only()
+	_fast_plain_mods.make_read_only(); _effect_nodes.make_read_only()
+	_area_defs.make_read_only(); _id_to_idx_dict.make_read_only()
 
 
 ## Lazily bakes and returns this tree's persistent [code]NativeDaoDoTree[/code] handle, or [code]null[/code]
 func _get_native_tree() -> RefCounted:
 	if not _WorldSimBackend.is_native_dao_do_tree_available():
 		return null
+	_state_mutex.lock()
 	if _native_tree != null:
-		return _native_tree
+		var cached_nt: RefCounted = _native_tree
+		_state_mutex.unlock()
+		return cached_nt
 	if _native_bake_attempted or _node_count <= 0:
+		_state_mutex.unlock()
 		return null
 	_native_bake_attempted = true
 	var nt: RefCounted = _WorldSimBackend.new_dao_do_tree()
 	if nt == null:
+		_state_mutex.unlock()
 		return null
 	var desc := {
-		"node_count": _node_count,
-		"area_count": _area_defs.size(),
-		"stat_count": _plain_stat_names.size(),
-		"idx_to_id": _idx_to_id,
-		"adj_off": _adj_off,
-		"adj_dst": _adj_dst,
-		"node_flags": _node_flags,
-		"node_mod_w": _node_mod_w,
-		"node_area_idx": _node_area_idx,
-		"grant_off": _grant_off,
-		"grant_val": _grant_val,
-		"mod_off": _mod_off,
-		"mod_stat_idx": _mod_stat_idx,
-		"mod_val": _mod_val,
-		"node_has_effect": _node_has_effect,
+		"node_count": _node_count, "area_count": _area_defs.size(), "stat_count": _plain_stat_names.size(),
+		"idx_to_id": _idx_to_id, "adj_off": _adj_off, "adj_dst": _adj_dst,
+		"node_flags": _node_flags, "node_mod_w": _node_mod_w, "node_area_idx": _node_area_idx,
+		"grant_off": _grant_off, "grant_val": _grant_val, "mod_off": _mod_off,
+		"mod_stat_idx": _mod_stat_idx, "mod_val": _mod_val, "node_has_effect": _node_has_effect,
 	}
 	if not _WorldSimBackend.dao_do_bake(nt, desc):
-		push_error("DaoDoTree: NativeDaoDoTree.bake failed: %s" % str(nt.call(&"get_error")))
+		var err: String = str(nt.call(&"get_error"))
+		_state_mutex.unlock()
+		push_error("DaoDoTree: NativeDaoDoTree.bake failed: %s" % err)
 		return null
 	_native_tree = nt
-	return _native_tree
+	_state_mutex.unlock()
+	return nt
 
 
 ## Computes the dense area-scale vector matching [method _area_scale_by_idx] bit-for-bit across all tree areas.
@@ -567,17 +532,20 @@ func _compute_area_scales(lc: LinhCan, gd: GameData, gate: bool) -> PackedFloat6
 	return scales
 
 
-## Returns the cached [code]units_by_stat_idx[/code] vector for [param gd] / [param ucache].
-func _units_for_plain_stats(gd: GameData, ucache: Dictionary) -> PackedFloat64Array:
-	var n_stats: int = _plain_stat_names.size()
+## Returns [units_by_stat_idx, all_cached] for [param gd] / [param ucache] (mutex-guarded).
+func _units_for_plain_stats(gd: GameData, ucache: Dictionary) -> Array:
 	var gid: int = gd.get_instance_id()
 	var is_frz: bool = gd.is_frozen()
+	var reg: Variant = gd.registry
+	var labels: Variant = gd.file("character_stat_labels")
+	_state_mutex.lock()
 	if gid == _units_arr_gd_id and is_same(ucache, _units_arr_dict) and ucache.size() == _units_arr_dict_size:
-		if (
-			(_units_arr_frozen and is_frz)
-			or (is_same(_units_arr_reg, gd.registry) and is_same(_units_arr_labels, gd.file("character_stat_labels")))
-		):
-			return _units_arr
+		if (_units_arr_frozen and is_frz) or (is_same(_units_arr_reg, reg) and is_same(_units_arr_labels, labels)):
+			var hit_pack: Array = [_units_arr, _units_arr_all_cached]
+			_state_mutex.unlock()
+			return hit_pack
+	_state_mutex.unlock()
+	var n_stats: int = _plain_stat_names.size()
 	var arr := PackedFloat64Array()
 	arr.resize(n_stats)
 	var names: PackedStringArray = _plain_stat_names
@@ -590,15 +558,13 @@ func _units_for_plain_stats(gd: GameData, ucache: Dictionary) -> PackedFloat64Ar
 		else:
 			all_cached = false
 			arr[i] = 1.0 / gd.stat_precision(st)
-	_units_arr_gd_id = gid
-	_units_arr_frozen = is_frz
-	_units_arr_reg = gd.registry
-	_units_arr_labels = gd.file("character_stat_labels")
-	_units_arr_dict = ucache
-	_units_arr_dict_size = ucache.size()
-	_units_arr_all_cached = all_cached
-	_units_arr = arr
-	return arr
+	_state_mutex.lock()
+	_units_arr_gd_id = gid; _units_arr_frozen = is_frz
+	_units_arr_reg = reg; _units_arr_labels = labels
+	_units_arr_dict = ucache; _units_arr_dict_size = ucache.size()
+	_units_arr_all_cached = all_cached; _units_arr = arr
+	_state_mutex.unlock()
+	return [arr, all_cached]
 
 
 ## The node record, or {}.
@@ -1351,6 +1317,22 @@ func path_to(c: Character, gd: GameData, target: int) -> Array:
 			nt, open_arr, target, block_mask, area_scales, float(cfg.road_purity), float(cfg.purity_price)
 		)
 		return Array(native_path)
+	_path_mutex.lock()
+	var gd_path: Array = _path_to_gd(c, gd, target, target_idx, gate, cfg, block_mask, node_flags)
+	_path_mutex.unlock()
+	return gd_path
+
+
+func _path_to_gd(
+	c: Character,
+	gd: GameData,
+	target: int,
+	target_idx: int,
+	gate: bool,
+	cfg: Dictionary,
+	block_mask: int,
+	node_flags: PackedByteArray
+) -> Array:
 	_path_gen += 1
 	if _path_gen >= 0x7FFFFFF0:
 		_bfs_stamp.fill(0)
@@ -1583,13 +1565,7 @@ func _area_scale_by_idx(ai: int, lc: LinhCan, gd: GameData, fx: Dictionary, pare
 			var vid: String = str(adef[1])
 			return _rate(lc.variants.has(vid), lc.purity(vid), fx)
 		AREA_BORDER:
-			return (
-				(
-					_element_scale_cached(str(adef[1]), lc, fx, parents)
-					+ _element_scale_cached(str(adef[2]), lc, fx, parents)
-				)
-				/ 2.0
-			)
+			return (_element_scale_cached(str(adef[1]), lc, fx, parents) + _element_scale_cached(str(adef[2]), lc, fx, parents)) / 2.0
 		AREA_CHAOS:
 			if lc.variants.has(CHAOS):
 				return _rate(true, lc.purity(CHAOS), fx)
@@ -1645,13 +1621,7 @@ func node_scale_for(
 		AREA_VARIANT:
 			return _rate(lc.variants.has(str(nd.area_ids[0])), lc.purity(str(nd.area_ids[0])), fx)
 		AREA_BORDER:
-			return (
-				(
-					_element_scale_cached(str(nd.area_ids[0]), lc, fx, parents)
-					+ _element_scale_cached(str(nd.area_ids[1]), lc, fx, parents)
-				)
-				/ 2.0
-			)
+			return (_element_scale_cached(str(nd.area_ids[0]), lc, fx, parents) + _element_scale_cached(str(nd.area_ids[1]), lc, fx, parents)) / 2.0
 		AREA_CHAOS:
 			if lc.variants.has(CHAOS):
 				return _rate(true, lc.purity(CHAOS), fx)
@@ -1799,21 +1769,30 @@ func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> void:
 
 # A node's modifier lines before the land scale, built once: [{source, stat, value, scope}] (callers copy the scope).
 func _node_lines(node_id: int) -> Array:
+	_state_mutex.lock()
 	if _lines_cache.has(node_id):
-		return _lines_cache[node_id]
+		var hit: Array = _lines_cache[node_id]
+		_state_mutex.unlock()
+		return hit
+	_state_mutex.unlock()
 	var nd: Dictionary = node(node_id)
 	var out: Array = []
 	if not nd.is_empty() and nd.has("mods"):
 		for m in nd.mods:
-			out.append(
-				{
-					"source": source_name(node_id),
-					"stat": str(m.stat),
-					"value": float(m.value),
-					"scope": Array(m.get("scope", []))
-				}
-			)
+			var entry := {
+				"source": source_name(node_id), "stat": str(m.stat),
+				"value": float(m.value), "scope": Array(m.get("scope", []))
+			}
+			entry.make_read_only()
+			out.append(entry)
+	out.make_read_only()
+	_state_mutex.lock()
+	if _lines_cache.has(node_id):
+		var winner: Array = _lines_cache[node_id]
+		_state_mutex.unlock()
+		return winner
 	_lines_cache[node_id] = out
+	_state_mutex.unlock()
 	return out
 
 
@@ -1836,13 +1815,15 @@ func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 			gate_n = gate_open(lc_n, gd)
 		var area_scales: PackedFloat64Array = _compute_area_scales(lc_n, gd, gate_n)
 		var ucache_n: Dictionary = sheet.units_table()
-		var units_arr: PackedFloat64Array = _units_for_plain_stats(gd, ucache_n)
+		var units_pack: Array = _units_for_plain_stats(gd, ucache_n)
+		var units_arr: PackedFloat64Array = units_pack[0]
+		var all_cached: bool = bool(units_pack[1])
 		var open_arr := PackedInt32Array(c.tree_nodes)
 		var res: Dictionary = _WorldSimBackend.dao_do_sum_plain_mods(nt, open_arr, area_scales, units_arr)
 		if not res.is_empty():
 			var stat_idx_list: PackedInt32Array = res.stat_idx_list
 			var q_sums: PackedInt64Array = res.q_sums
-			if _units_arr_all_cached:
+			if all_cached:
 				sheet.add_quantized_plain_sums(_plain_stat_names, stat_idx_list, q_sums)
 			else:
 				sheet.add_quantized_plain_sums(_plain_stat_names, stat_idx_list, q_sums, units_arr)
@@ -1933,22 +1914,35 @@ static func has_effect(
 
 static func _effect_node_ids(gd: GameData, effect_name: String) -> Array:
 	var gid: int = gd.get_instance_id()
-	if not _effect_nodes_by_name_cache.has(gid):
-		var by_name: Dictionary = {}
-		var dm: Dictionary = gd.file(MAP_FILE)
-		for raw_n in dm.get("nodes", []):
-			if not (raw_n is Dictionary):
-				continue
-			var nd: Dictionary = raw_n as Dictionary
-			var eff: String = str(nd.get("effect", ""))
-			if eff == "":
-				continue
-			var base: String = eff.split(" (")[0]
-			if not by_name.has(base):
-				by_name[base] = []
-			(by_name[base] as Array).append(int(nd.get("id", -1)))
-		_effect_nodes_by_name_cache[gid] = by_name
-	return Array((_effect_nodes_by_name_cache[gid] as Dictionary).get(effect_name, []))
+	_cache_mutex.lock()
+	var hit: Variant = _effect_nodes_by_name_cache.get(gid)
+	if hit is Array and is_same(((hit as Array)[0] as WeakRef).get_ref(), gd):
+		var cached_map: Dictionary = (hit as Array)[1] as Dictionary
+		_cache_mutex.unlock()
+		return Array(cached_map.get(effect_name, []))
+	_cache_mutex.unlock()
+	var by_name: Dictionary = {}
+	var dm: Dictionary = gd.file(MAP_FILE)
+	for raw_n in dm.get("nodes", []):
+		if not (raw_n is Dictionary): continue
+		var nd: Dictionary = raw_n as Dictionary
+		var eff: String = str(nd.get("effect", ""))
+		if eff == "": continue
+		var base: String = eff.split(" (")[0]
+		if not by_name.has(base): by_name[base] = []
+		(by_name[base] as Array).append(int(nd.get("id", -1)))
+	for arr_ro in by_name.values(): (arr_ro as Array).make_read_only()
+	by_name.make_read_only()
+	_cache_mutex.lock()
+	hit = _effect_nodes_by_name_cache.get(gid)
+	if hit is Array and is_same(((hit as Array)[0] as WeakRef).get_ref(), gd):
+		var win_map: Dictionary = (hit as Array)[1] as Dictionary
+		_cache_mutex.unlock()
+		return Array(win_map.get(effect_name, []))
+	_sweep_wr(_effect_nodes_by_name_cache)
+	_effect_nodes_by_name_cache[gid] = [weakref(gd), by_name]
+	_cache_mutex.unlock()
+	return Array(by_name.get(effect_name, []))
 
 
 ## True iff capability [param cap_id] is suppressed by a held Đạo Đồ closing (currently Cap #20 Concealed Breath

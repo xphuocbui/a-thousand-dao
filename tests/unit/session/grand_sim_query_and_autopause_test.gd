@@ -36,12 +36,47 @@ const _SECT_SPECS := [
 ]
 
 
+static var _base_5k_snap: Dictionary = {}
+static var _base_5k_living: int = 0
+static var _base_5k_rng_state: int = 0
+
+
+func before() -> void:
+	super.before()
+	if _base_5k_snap.is_empty():
+		var fix: Dictionary = _build_5k_observer_world_uncached()
+		var s0: GameSession = fix["session"] as GameSession
+		_base_5k_rng_state = s0.rng.state
+		_base_5k_snap = s0.db.to_dict(false)
+		_base_5k_living = int(fix["living_count"])
+		s0.shutdown()
+
+
 func _build_5k_observer_world() -> Dictionary:
+	if _base_5k_snap.is_empty():
+		before()
 	var gd: GameData = game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	track_session(s)
+	s.ratings_background = false
+	s.db = WorldDB.from_dict(_base_5k_snap, true, true)
+	s.player = null
+	s.year = 1242
+	s.season = 1
+	s.playthrough_status = GameSession.STATUS_OBSERVER
+	s.rng.state = _base_5k_rng_state
+	s.db.living()
+	gd.realm_label(0, 0)
+	return {"session": s, "living_count": _base_5k_living}
+
+
+func _build_5k_observer_world_uncached() -> Dictionary:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	s.player = null
@@ -1092,7 +1127,7 @@ func test_find_characters_handles_live_soa_packed_int32_realm_without_cast_error
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	track_session(s)
 	s.ratings_background = false
-	var r: Dictionary = s.new_game(4207, {"start_mode": "observer"}, null, "observer")
+	var r: Dictionary = s.new_game_with_world(4207, {"start_mode": "observer"}, TestFixtures.cached_world(4207, gd), "observer")
 	assert_true(bool(r.get("ok", false)), "real observer GameSession booted")
 	# Force SoA initialization if not yet built so _s2_soa_ready + _s2_realm (PackedInt32Array) are active.
 	s.db.ensure_people_soa()

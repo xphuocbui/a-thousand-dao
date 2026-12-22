@@ -28,6 +28,7 @@ const SOFT := ["friend", "rival", "enmity"]
 const DAO_LU_MIN_AGE := 18.0
 const DAO_LU_VOW_BLOCKS := ["vowed", "vowed_widow", "solitary"]
 const DAO_LU_CELIBATE_ELDER_RANKS := ["tong_chu", "truong_lao", "thai_thuong", "pho_tong", "pho_tong_chu", "retired_head", "khach_khanh"]
+const _NOTABLE_RANKS := {"truong_lao": true, "tong_chu": true, "thai_thuong": true, "retired_head": true, "khach_khanh": true}
 ## Rule 1b's table: the news kind of each end reason ("" for none).
 const NEWS := {
 	"avenged": "feud_end_avenged",
@@ -95,30 +96,39 @@ static func s_now(c: Dictionary, rate_key: String, part: Dictionary, season: int
 
 ## The current strength (hundredths) of the soft kind held by [param holder] on [param rec] (enmity per direction;
 ## friend and rival shared), 0 when absent or faded.
+static func _nonempty_dict(v: Variant) -> bool: return v is Dictionary and not (v as Dictionary).is_empty()
+
 static func soft_s(c: Dictionary, rec: Dictionary, holder: String, season: int) -> int:
-	var soft: Dictionary = rec.get("soft", {})
-	if soft.is_empty():
-		return 0
-	return (
-		s_now(c, "enmity", soft.get("dir", {}).get(holder, {}), season)
-		if str(soft.kind) == "enmity"
-		else s_now(c, str(soft.kind), soft, season)
-	)
+	var sv: Variant = rec.get("soft", null)
+	if not _nonempty_dict(sv): return 0
+	var soft: Dictionary = sv as Dictionary; var sk: String = str(soft.kind)
+	if sk != "enmity": return s_now(c, sk, soft, season)
+	var dv: Variant = soft.get("dir", null)
+	var pv: Variant = (dv as Dictionary).get(holder, null) if dv is Dictionary else null
+	return s_now(c, "enmity", pv as Dictionary, season) if pv is Dictionary else 0
 
 
 ## Rule 1's record-level strength of the soft kind: the larger direction (hundredths).
 static func soft_level(c: Dictionary, rec: Dictionary, season: int) -> int:
-	return maxi(soft_s(c, rec, str(rec.a), season), soft_s(c, rec, str(rec.b), season))
+	var sv: Variant = rec.get("soft", null)
+	if not _nonempty_dict(sv): return 0
+	var soft: Dictionary = sv as Dictionary; var sk: String = str(soft.kind)
+	if sk != "enmity": return s_now(c, sk, soft, season)
+	var dv: Variant = soft.get("dir", null)
+	if not _nonempty_dict(dv): return 0
+	var dd: Dictionary = dv as Dictionary; var pa: Variant = dd.get(str(rec.a), null); var pb: Variant = dd.get(str(rec.b), null)
+	return maxi(s_now(c, "enmity", pa as Dictionary, season) if pa is Dictionary else 0, s_now(c, "enmity", pb as Dictionary, season) if pb is Dictionary else 0)
 
 
 ## The current debt strength (hundredths), 0 when absent or faded.
 static func debt_s(c: Dictionary, rec: Dictionary, season: int) -> int:
-	return s_now(c, "debt", rec.get("debt", {}), season)
+	var dv: Variant = rec.get("debt", null)
+	return s_now(c, "debt", dv as Dictionary, season) if _nonempty_dict(dv) else 0
 
 
 ## Whether [param rec] counts as pinned for caps and eviction (a pinned kind, a blood feud, or a favour owed, rule 7).
 static func is_pinned(rec: Dictionary) -> bool:
-	return not Dictionary(rec.get("pin", {})).is_empty() or not Dictionary(rec.get("feud", {})).is_empty() or str(rec.get("favour", "")) != ""
+	return _nonempty_dict(rec.get("pin", null)) or _nonempty_dict(rec.get("feud", null)) or str(rec.get("favour", "")) != ""
 
 ## Formula A: the tie term of [param a]'s opinion of [param b] at [param season]. The largest positive pinned weight,
 ## plus a blood feud a holds toward b, plus a's soft kind and the debt at their current strengths. 0 with no record.
@@ -183,11 +193,12 @@ static func notable(_gd: GameData, db: WorldDB, pid: String) -> bool:
 		bool(p.get("is_player", false))
 		or str(p.get("cast_key", "")) != ""
 		or int(p.get("realm_index", 0)) >= 3
-		or str(p.get("sect_rank", "")) in ["truong_lao", "tong_chu", "thai_thuong", "retired_head", "khach_khanh"]
-		or str(p.get("authored_rank", "")) in ["truong_lao", "tong_chu", "thai_thuong", "retired_head", "khach_khanh"]
+		or _NOTABLE_RANKS.has(str(p.get("sect_rank", "")))
+		or _NOTABLE_RANKS.has(str(p.get("authored_rank", "")))
 	):
 		return true
-	return met_list(db).has(pid)
+	var pl_id: String = db.player_id()
+	return false if pl_id == "" else (db.peek_record("people", pl_id).get("met_list", []) as Array).has(pid)
 
 
 ## The player's met list (rule 6), most recent first ([] when there is no player record). Reads WorldDB's O(1) player index.
@@ -219,74 +230,74 @@ static func _soft_limit_from(c: Dictionary, is_not: bool, pinned: int) -> int:
 	)
 
 
+static func _tie_bucket(db: WorldDB, pid: String) -> Variant:
+	if not db.is_tie_index_ready(): db.tie_pair_view()
+	return db.tie_index_view().get(pid, null)
+
+static func _cmp_evict(x: Array, y: Array) -> bool: return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and str(x[2]) < str(y[2]))))
+
 ## Rule 5: [param pid]'s soft-only limit, max(soft_reserve, cap − pinned records).
 static func soft_limit(gd: GameData, db: WorldDB, pid: String) -> int:
-	var pinned: int = 0
-	for r in db.ties_of_any(pid):
-		if is_pinned(r):
-			pinned += 1
+	var pinned: int = 0; var b: Variant = _tie_bucket(db, pid)
+	if b is Dictionary:
+		var tt: Dictionary = db.table_view(TABLE)
+		for rid in b as Dictionary:
+			var r: Variant = tt.get(rid, null)
+			if r is Dictionary and is_pinned(r as Dictionary): pinned += 1
 	return _soft_limit_from(cfg(gd), notable(gd, db, pid), pinned)
-
 
 ## The soft-only records that count on [param pid]'s side (an outside_cap record does not count there, rule 7).
 static func soft_only(db: WorldDB, pid: String) -> Array:
-	var out: Array = []
-	for r in db.ties_of_any(pid):
-		if not is_pinned(r) and str(r.get("outside_cap", "")) != pid:
-			out.append(r)
+	var out: Array = []; var b: Variant = _tie_bucket(db, pid)
+	if b is Dictionary:
+		var tt: Dictionary = db.table_view(TABLE)
+		for rid in b as Dictionary:
+			var r: Variant = tt.get(rid, null)
+			if r is Dictionary and not is_pinned(r as Dictionary) and str((r as Dictionary).get("outside_cap", "")) != pid: out.append(r)
 	return out
 
-
 ## Rule 7's eviction strength of a soft-only record: the larger of its soft kind's and debt's current strengths.
-static func evict_s(c: Dictionary, rec: Dictionary, season: int) -> int:
-	return maxi(soft_level(c, rec, season), debt_s(c, rec, season))
-
+static func evict_s(c: Dictionary, rec: Dictionary, season: int) -> int: return maxi(soft_level(c, rec, season), debt_s(c, rec, season))
 
 ## Rule 7: the records [param pid] must evict to take a new soft-only record entering at [param entry] hundredths,
 ## weakest first (older set season, then lower partner id), each strictly weaker than the entry; null when it cannot
 ## make room. [] when there is a free slot.
 static func room(gd: GameData, db: WorldDB, pid: String, entry: int, season: int) -> Variant:
-	var c: Dictionary = cfg(gd)
-	var mine: Array = []
-	var pinned: int = 0
-	for r in db.ties_of_any(pid):
-		if is_pinned(r):
-			pinned += 1
-		elif str(r.get("outside_cap", "")) != pid:
-			mine.append(r)
+	var c: Dictionary = cfg(gd); var mine: Array = []; var pinned: int = 0; var b: Variant = _tie_bucket(db, pid)
+	if b is Dictionary:
+		var tt: Dictionary = db.table_view(TABLE)
+		for rid in b as Dictionary:
+			var rv: Variant = tt.get(rid, null)
+			if not (rv is Dictionary): continue
+			var r: Dictionary = rv as Dictionary
+			if is_pinned(r): pinned += 1
+			elif str(r.get("outside_cap", "")) != pid: mine.append(r)
 	var need: int = mine.size() - (_soft_limit_from(c, notable(gd, db, pid), pinned) - 1)
-	if need <= 0:
-		return []
-	var cands: Array = []
-	cands.resize(mine.size())
+	if need <= 0: return []
+	var cands: Array = []; cands.resize(mine.size())
 	for i in mine.size():
 		var r: Dictionary = mine[i]
 		cands[i] = [evict_s(c, r, season), _set_of(r), _other(r, pid), r]
-	cands.sort_custom(
-		func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and str(x[2]) < str(y[2]))))
-	)
+	if cands.size() > 1: cands.sort_custom(_cmp_evict)
 	var out: Array = []
 	for cd in cands:
-		if out.size() >= need:
-			break
-		if int(cd[0]) >= entry:
-			return null
+		if out.size() >= need: break
+		if int(cd[0]) >= entry: return null
 		out.append(cd[3])
 	return out if out.size() >= need else null
 
-
-static func _make_room(
-	gd: GameData, db: WorldDB, a: String, b: String, entry: int, season: int, outside_cap_b: bool = false
-) -> Variant:
+static func _make_room(gd: GameData, db: WorldDB, a: String, b: String, entry: int, season: int, outside_cap_b: bool = false) -> Variant:
 	var ra: Variant = room(gd, db, a, entry, season)
+	if ra == null: return null
 	var rb: Variant = [] if outside_cap_b else room(gd, db, b, entry, season)
-	if ra == null or rb == null:
-		return null
+	if rb == null: return null
+	var ra_a: Array = ra as Array; var rb_a: Array = rb as Array
+	if ra_a.is_empty() and rb_a.is_empty(): return []
 	var evicted: Array = []
-	for r in Array(ra) + Array(rb):
-		if not evicted.has(str(r.id)):
-			evicted.append(str(r.id))
-			end_record(gd, db, r, "evicted", season)
+	for list_r in [ra_a, rb_a]:
+		for r in list_r as Array:
+			var sid: String = str(r.id)
+			if not evicted.has(sid): evicted.append(sid); end_record(gd, db, r, "evicted", season)
 	return evicted
 
 
@@ -333,13 +344,7 @@ static func _store(db: WorldDB, rec: Dictionary) -> void:
 
 ## Whether [param rec] holds nothing (no pinned kind, feud, soft kind, debt or favour).
 static func is_empty_record(rec: Dictionary) -> bool:
-	return (
-		Dictionary(rec.get("pin", {})).is_empty()
-		and Dictionary(rec.get("feud", {})).is_empty()
-		and Dictionary(rec.get("soft", {})).is_empty()
-		and Dictionary(rec.get("debt", {})).is_empty()
-		and str(rec.get("favour", "")) == ""
-	)
+	return not _nonempty_dict(rec.get("pin", null)) and not _nonempty_dict(rec.get("feud", null)) and not _nonempty_dict(rec.get("soft", null)) and not _nonempty_dict(rec.get("debt", null)) and str(rec.get("favour", "")) == ""
 
 
 static func _drop_if_empty(db: WorldDB, rec: Dictionary) -> void:
@@ -935,63 +940,56 @@ static func migrate(gd: GameData, db: WorldDB, season: int) -> int:
 ## floor (inherited: s = max(s_now, 100 · delta)), cause (a Dictionary), outside_cap (mourner enmity held toward
 ## other: no room needed on other's side), force (test fixtures only, per the GDD's fixture note: a record written directly, past the caps; no game path may pass it, user decision 2026-11-21).
 ## Returns {ok, reason, evicted: [record ids]}.
-static func write_soft(
-	gd: GameData,
-	db: WorldDB,
-	holder: String,
-	other: String,
-	kind: String,
-	delta: int,
-	season: int,
-	opts: Dictionary = {}
-) -> Dictionary:
-	if holder == other or not kind in SOFT:
-		return {"ok": false, "reason": "bad tie", "evicted": []}
+static func write_soft(gd: GameData, db: WorldDB, holder: String, other: String, kind: String, delta: int, season: int, opts: Dictionary = {}) -> Dictionary:
+	if holder == other or (kind != "friend" and kind != "rival" and kind != "enmity"): return {"ok": false, "reason": "bad tie", "evicted": []}
 	var c: Dictionary = cfg(gd)
-	var rec: Dictionary = _record(db, holder, other)
-	if kind == "enmity" and Dictionary(rec.get("feud", {})).has(holder):
+	var pair_v: Variant = db.tie_pair_view().get(WorldDB.tie_key(holder, other), null)
+	var rec_v: Variant = db.table_view(TABLE).get(pair_v, null) if pair_v != null else null
+	var is_new: bool = not (rec_v is Dictionary); var rec: Dictionary = {} if is_new else rec_v as Dictionary
+	if not is_new and kind == "enmity" and rec.get("feud", null) is Dictionary and (rec["feud"] as Dictionary).has(holder):
 		return {"ok": false, "reason": "the feud already carries it", "evicted": []}
-	var soft: Dictionary = rec.get("soft", {})
-	var cur_kind: String = str(soft.get("kind", ""))
-	var cur: int = soft_s(c, rec, holder, season) if cur_kind == kind else 0
-	var level: int = soft_level(c, rec, season)
-	var cause: Dictionary = opts.get("cause", {})
-	if cur_kind != "" and cur_kind != kind and level > 0:
-		if not bool(opts.get("deed", false)) and 100 * delta <= level:
-			return {"ok": false, "reason": "a stronger soft kind holds", "evicted": []}
-		end_part(db, rec, cur_kind, "replaced", season, soft.get("cause", {}) if cur_kind != "enmity" else {})
+	var soft_v: Variant = null if is_new else rec.get("soft", null)
+	var soft: Dictionary = soft_v as Dictionary if soft_v is Dictionary else {}
+	var cur_kind: String = "" if soft.is_empty() else str(soft.kind)
+	var cur: int = soft_s(c, rec, holder, season) if (not is_new and cur_kind == kind) else 0
+	var cause_v: Variant = opts.get("cause", null); var has_cause: bool = _nonempty_dict(cause_v)
+	var cause: Dictionary = cause_v as Dictionary if has_cause else {}
+	if cur_kind != "" and cur_kind != kind:
+		var level: int = soft_level(c, rec, season)
+		if level > 0:
+			if not bool(opts.get("deed", false)) and 100 * delta <= level: return {"ok": false, "reason": "a stronger soft kind holds", "evicted": []}
+			end_part(db, rec, cur_kind, "replaced", season, soft.get("cause", {}) if cur_kind != "enmity" else {})
 	var new_s: int
-	if cur_kind == kind and cur > 0:
-		new_s = maxi(cur, 100 * delta) if bool(opts.get("floor", false)) else clampi(cur + 100 * delta, 0, 10000)
-	else:
-		if delta <= 0:
-			return {"ok": false, "reason": "nothing to weaken", "evicted": []}
-		new_s = clampi(100 * delta, 0, 10000)
-	var evicted: Array = []
-	var out_cap: bool = bool(opts.get("outside_cap", false))
-	if str(rec.get("id", "")) == "" and new_s > 0 and not bool(opts.get("force", false)):
-		var ev_v: Variant = _make_room(gd, db, holder, other, new_s, season, out_cap)
-		if ev_v == null:
-			return {"ok": false, "reason": "no room", "evicted": []}
-		evicted = ev_v as Array
-		if out_cap:
-			rec["outside_cap"] = other
-	elif str(rec.get("outside_cap", "")) != "" and not out_cap:
-		rec["outside_cap"] = ""
-	if new_s <= 0:
-		_clear_soft(rec, holder)
+	if cur_kind == kind and cur > 0: new_s = maxi(cur, 100 * delta) if bool(opts.get("floor", false)) else clampi(cur + 100 * delta, 0, 10000)
+	elif delta <= 0: return {"ok": false, "reason": "nothing to weaken", "evicted": []}
+	else: new_s = clampi(100 * delta, 0, 10000)
+	var evicted: Array = []; var out_cap: bool = bool(opts.get("outside_cap", false)); var oc_changed: bool = false
+	if is_new:
+		var force_w: bool = bool(opts.get("force", false))
+		if new_s > 0 and not force_w:
+			var ev_v: Variant = _make_room(gd, db, holder, other, new_s, season, out_cap)
+			if ev_v == null: return {"ok": false, "reason": "no room", "evicted": []}
+			evicted = ev_v as Array
+		rec = {"a": holder if holder < other else other, "b": other if holder < other else holder, "pin": {}, "feud": {}, "soft": {}, "debt": {}, "favour": "", "outside_cap": other if (out_cap and not force_w and new_s > 0) else ""}
+	elif str(rec.get("outside_cap", "")) != "" and not out_cap: rec["outside_cap"] = ""; oc_changed = true
+	var prev_p: Dictionary = {}
+	if new_s <= 0: _clear_soft(rec, holder)
 	elif kind == "enmity":
-		if cur_kind != "enmity":
-			rec["soft"] = {"kind": "enmity", "dir": {}}
-		var keep_cause: Dictionary = rec.soft.dir.get(holder, {}).get("cause", {}) if cur > 0 else {}
-		rec.soft.dir[holder] = {"s": new_s, "set": season, "cause": keep_cause if cause.is_empty() else cause}
+		var s_dir: Dictionary = soft["dir"] as Dictionary if cur_kind == "enmity" else {}
+		if cur_kind != "enmity": rec["soft"] = {"kind": "enmity", "dir": s_dir}
+		var pv: Variant = s_dir.get(holder, null) if cur > 0 else null
+		if pv is Dictionary: prev_p = pv as Dictionary
+		if not prev_p.is_empty() and new_s == cur and int(prev_p.get("set", -1)) == season and not oc_changed and (not has_cause or cause == prev_p.get("cause", {})):
+			return {"ok": true, "reason": "", "evicted": evicted}
+		s_dir[holder] = {"s": new_s, "set": season, "cause": cause if has_cause else prev_p.get("cause", {})}
 	else:
-		var keep: Dictionary = soft.get("cause", {}) if cur_kind == kind and cur > 0 else {}
-		rec["soft"] = {"kind": kind, "s": new_s, "set": season, "cause": keep if cause.is_empty() else cause}
-	if is_empty_record(rec):
-		_drop_if_empty(db, rec)
-	else:
-		_store(db, rec)
+		if cur_kind == kind and cur > 0:
+			if new_s == cur and int(soft.get("set", -1)) == season and not oc_changed and (not has_cause or cause == soft.get("cause", {})):
+				return {"ok": true, "reason": "", "evicted": evicted}
+			prev_p = soft
+		rec["soft"] = {"kind": kind, "s": new_s, "set": season, "cause": cause if has_cause else prev_p.get("cause", {})}
+	if is_empty_record(rec): _drop_if_empty(db, rec)
+	else: _store(db, rec)
 	return {"ok": true, "reason": "", "evicted": evicted}
 
 
@@ -1054,61 +1052,70 @@ static func write_debt(
 ## Rule 4: removes the faded parts (current strength 0) of every record of [param pid], and records left empty.
 ## Returns the number of parts removed.
 static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
-	var raw: Array = db.ties_of_any(pid)
-	if raw.is_empty(): return 0
-	var c: Dictionary = cfg(gd)
-	var hit_recs: Array = []
-	for rec_v in raw:
-		var rec: Dictionary = rec_v as Dictionary
-		var has_fade: bool = false
-		var soft_v: Variant = rec.get("soft", null)
-		if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
-			var soft: Dictionary = soft_v as Dictionary
+	var b: Variant = _tie_bucket(db, pid)
+	if not _nonempty_dict(b): return 0
+	var ties_tbl: Dictionary = db.table_view(TABLE); var c: Dictionary = cfg(gd); var hit_recs: Array = []
+	for rid in b as Dictionary:
+		var rv: Variant = ties_tbl.get(rid, null)
+		if not (rv is Dictionary): continue
+		var rec: Dictionary = rv as Dictionary; var has_fade: bool = false; var sv: Variant = rec.get("soft", null)
+		if _nonempty_dict(sv):
+			var soft: Dictionary = sv as Dictionary
 			if str(soft.kind) == "enmity":
-				for h in Dictionary(soft.dir).keys():
-					if soft_s(c, rec, str(h), season) <= 0: has_fade = true; break
-			elif soft_s(c, rec, str(rec.a), season) <= 0:
-				has_fade = true
-		if not has_fade:
-			var debt_v: Variant = rec.get("debt", null)
-			if debt_v is Dictionary and not (debt_v as Dictionary).is_empty() and debt_s(c, rec, season) <= 0:
-				has_fade = true
+				var dv: Variant = soft.get("dir", null)
+				if dv is Dictionary:
+					for h in dv as Dictionary:
+						var hv: Variant = (dv as Dictionary)[h]
+						if not (hv is Dictionary) or s_now(c, "enmity", hv as Dictionary, season) <= 0: has_fade = true; break
+			elif s_now(c, str(soft.kind), soft, season) <= 0: has_fade = true
+		if not has_fade and _nonempty_dict(rec.get("debt", null)) and s_now(c, "debt", rec["debt"] as Dictionary, season) <= 0: has_fade = true
 		if has_fade: hit_recs.append(rec)
 	if hit_recs.is_empty(): return 0
 	if hit_recs.size() > 1:
 		var keyed: Array = []; keyed.resize(hit_recs.size())
 		for i in hit_recs.size():
-			var r_k: Dictionary = hit_recs[i] as Dictionary
-			var sid: String = str(r_k.get("id", ""))
+			var r_k: Dictionary = hit_recs[i] as Dictionary; var sid: String = str(r_k.get("id", ""))
 			var sub: String = sid.substr(1) if sid.length() > 1 else ""
 			keyed[i] = [int(sub) if sub.is_valid_int() else 0, sid, r_k]
 		keyed.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]) if int(x[0]) != int(y[0]) else str(x[1]) < str(y[1]))
 		for i in keyed.size(): hit_recs[i] = keyed[i][2]
 	var n: int = 0
-	for rec_v2 in hit_recs:
-		var rec: Dictionary = rec_v2 as Dictionary
-		var soft: Dictionary = rec.get("soft", {})
-		var faded: Array = []
-		if not soft.is_empty():
-			if str(soft.kind) == "enmity":
-				for h in Dictionary(soft.dir).keys():
-					if soft_s(c, rec, str(h), season) <= 0:
-						faded.append(["enmity:%s" % h, soft.dir[h].get("cause", {})])
-						soft.dir.erase(h)
-				if Dictionary(soft.dir).is_empty(): rec["soft"] = {}
-			elif soft_s(c, rec, str(rec.a), season) <= 0:
-				faded.append([str(soft.kind), soft.get("cause", {})])
-				rec["soft"] = {}
-		if not Dictionary(rec.get("debt", {})).is_empty() and debt_s(c, rec, season) <= 0:
-			faded.append(["debt", rec.debt.get("cause", {})])
-			rec["debt"] = {}
-		n += faded.size()
-		if faded.is_empty(): continue
-		if is_empty_record(rec): end_record(gd, db, rec, "faded", season)
-		else:
-			for f in faded: end_part(db, rec, str(f[0]), "faded", season, f[1])
-			db.put(TABLE, rec)
+	for rec_v2 in hit_recs: n += _sweep_rec(gd, db, c, rec_v2 as Dictionary, season)
 	return n
+
+
+## Fast path for pre-filtered, canonically sorted tie record IDs from WorldSimCore.ties_sweep_and_harden_batch.
+static func sweep_tie_rids(gd: GameData, db: WorldDB, tie_rids: PackedStringArray, season: int, c_opt: Dictionary = {}) -> int:
+	if tie_rids.is_empty(): return 0
+	var ties_tbl: Dictionary = db.table_view(TABLE); var c: Dictionary = c_opt if not c_opt.is_empty() else cfg(gd); var n: int = 0
+	for rid in tie_rids:
+		var rv: Variant = ties_tbl.get(rid, null)
+		if rv is Dictionary: n += _sweep_rec(gd, db, c, rv as Dictionary, season)
+	return n
+
+
+static func _sweep_rec(gd: GameData, db: WorldDB, c: Dictionary, rec: Dictionary, season: int) -> int:
+	var sv2: Variant = rec.get("soft", null); var faded: Array = []
+	if _nonempty_dict(sv2):
+		var soft: Dictionary = sv2 as Dictionary
+		if str(soft.kind) == "enmity":
+			var dd2: Dictionary = soft.get("dir", {}) as Dictionary
+			for h in dd2.keys():
+				var hv2: Variant = dd2[h]
+				if not (hv2 is Dictionary) or s_now(c, "enmity", hv2 as Dictionary, season) <= 0:
+					faded.append(["enmity:%s" % h, (hv2 as Dictionary).get("cause", {}) if hv2 is Dictionary else {}]); dd2.erase(h)
+			if dd2.is_empty(): rec["soft"] = {}
+		elif s_now(c, str(soft.kind), soft, season) <= 0:
+			faded.append([str(soft.kind), soft.get("cause", {})]); rec["soft"] = {}
+	var dv2: Variant = rec.get("debt", null)
+	if _nonempty_dict(dv2) and s_now(c, "debt", dv2 as Dictionary, season) <= 0:
+		faded.append(["debt", (dv2 as Dictionary).get("cause", {})]); rec["debt"] = {}
+	if faded.is_empty(): return 0
+	if is_empty_record(rec): end_record(gd, db, rec, "faded", season)
+	else:
+		for f in faded: end_part(db, rec, str(f[0]), "faded", season, f[1])
+		db.put(TABLE, rec)
+	return faded.size()
 
 
 ## Rule 1b: one part of record [param rec] ended for [param reason] while the record lives on ([param part]: a pinned
@@ -1178,26 +1185,13 @@ static func _primary_tie_kind(rec: Dictionary) -> String:
 
 
 static func _pair_introduced_in_ledger_or_memories(db: WorldDB, aid: String, bid: String) -> bool:
-	if db == null or aid == "" or bid == "":
-		return false
-	for pair in [[aid, bid], [bid, aid]]:
-		var p: Dictionary = db.peek_record("people", str(pair[0]))
-		var other: String = str(pair[1])
-		if p.is_empty():
-			continue
-		var ll_v: Variant = p.get("life_ledger", null)
-		if ll_v is Array:
-			for raw_e in ll_v as Array:
-				if raw_e is Dictionary and str((raw_e as Dictionary).get("other_id", "")).strip_edges() == other:
-					return true
-		var mems_v: Variant = p.get("memories", null)
-		if mems_v is Array:
-			for raw_m in mems_v as Array:
-				if raw_m is Dictionary:
-					var mp_v: Variant = (raw_m as Dictionary).get("params", null)
-					if mp_v is Dictionary and NpcMemories._memory_counterpart_key(mp_v as Dictionary) == other:
-						return true
-	return false
+	return S8FastCache.pair_introduced_in_ledger_or_memories(db, aid, bid)
+
+
+static func _dup_owned_cause(v: Variant) -> Variant:
+	if v is Dictionary:
+		return {} if (v as Dictionary).is_empty() else (v as Dictionary).duplicate(true)
+	return v
 
 
 static func end_part(
@@ -1223,7 +1217,7 @@ static func end_part(
 		"tie_kind": clean_part,
 		"has_pin": clean_part in PINNED,
 		"bio_visible": bio_visible,
-		"causes": [cause],
+		"causes": [_dup_owned_cause(cause)],
 		"death": {},
 		"pin": [],
 		"text_key": "history.tie_end_part",
@@ -1248,7 +1242,7 @@ static func end_part(
 			"tie_kind": clean_part,
 			"reason": clean_reason,
 		}
-	db.log_event(
+	db.log_event_owned(
 		int(season / 4),
 		season % 4,
 		"tie_end",
@@ -1269,16 +1263,16 @@ static func end_record(
 		return
 	var causes: Array = []
 	for h in rec.get("feud", {}):
-		causes.append(rec.feud[h].get("cause", {}))
+		causes.append(_dup_owned_cause(rec.feud[h].get("cause", {})))
 	var soft: Dictionary = rec.get("soft", {})
 	if not soft.is_empty():
 		if str(soft.kind) == "enmity":
 			for h in soft.get("dir", {}):
-				causes.append(soft.dir[h].get("cause", {}))
+				causes.append(_dup_owned_cause(soft.dir[h].get("cause", {})))
 		else:
-			causes.append(soft.get("cause", {}))
+			causes.append(_dup_owned_cause(soft.get("cause", {})))
 	if not Dictionary(rec.get("debt", {})).is_empty():
-		causes.append(rec.debt.get("cause", {}))
+		causes.append(_dup_owned_cause(rec.debt.get("cause", {})))
 	var pin_dict: Dictionary = Dictionary(rec.get("pin", {}))
 	var had_dao_lu: bool = pin_dict.has("dao_lu")
 	var primary_tk: String = _primary_tie_kind(rec)
@@ -1302,7 +1296,7 @@ static func end_record(
 		"reason": reason,
 		"news": str(NEWS.get(reason, "")),
 		"causes": causes,
-		"death": death,
+		"death": {} if death.is_empty() else death.duplicate(true),
 		"pin": pin_dict.keys(),
 		"tie_kind": primary_tk,
 		"has_pin": has_pin_flag,
@@ -1318,7 +1312,7 @@ static func end_record(
 	var dead_id_d: String = str(death.get("dead", "")).strip_edges()
 	if dead_id_d != "":
 		end_ev_data["dead_id"] = dead_id_d
-	db.log_event(
+	db.log_event_owned(
 		int(season / 4),
 		season % 4,
 		"tie_end",

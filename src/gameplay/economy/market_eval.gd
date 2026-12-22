@@ -1388,17 +1388,17 @@ static func eval_stage2b(
 			for nv in _as_array(d.get("nodes", null)):
 				if nv is Dictionary and int((nv as Dictionary).get("unlock", 1)) <= 1:
 					open_l1_nodes += 1
-			var cache_entry: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, str(npc.get("id", "")))
 			var nid_d: String = str(npc.get("id", ""))
+			var cache_entry: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, nid_d)
+			if cache_entry.has("diag_slot_count") and open_l1_nodes > int(cache_entry["diag_slot_count"]):
+				return 0.0
 			var tree_d: DaoDoTree = builds.dao_do_tree() if builds != null else null
+			var tid_d: int = tree_d.get_instance_id() if tree_d != null else 0
 			var use_mt_d: bool = db != null and gd != null and nid_d != "" and _EvalCache.is_main_thread()
 			var diag_sig: Array = []
-			var mt_diag_hit: Variant = null
 			if use_mt_d and not cache_entry.has("diag_arts"):
 				diag_sig = _EvalCache.diag_eval_sig(db, npc)
-				mt_diag_hit = _EvalCache.get_mt_diag_eval(
-					db, gd.get_instance_id(), tree_d.get_instance_id() if tree_d != null else 0, nid_d, diag_sig
-				)
+				var mt_diag_hit: Variant = _EvalCache.get_mt_diag_eval(db, gd.get_instance_id(), tid_d, nid_d, diag_sig)
 				if mt_diag_hit is Array:
 					var md_a: Array = mt_diag_hit as Array
 					cache_entry["diag_slot_count"] = int(md_a[0])
@@ -1482,17 +1482,17 @@ static func eval_stage2b(
 						seen_known[kid] = true
 						var krec: Dictionary = _diagram_record_of(gd, kid)
 						if not krec.is_empty():
-							best_known_fit = maxf(best_known_fit, float(Diagrams.place(krec, arts, 1).get("fit", 0.0)))
+							best_known_fit = maxf(best_known_fit, float(Diagrams.place_for(gd, krec, arts, 1).get("fit", 0.0)))
 				cache_entry["diag_arts"] = arts
 				cache_entry["diag_best_known_fit"] = best_known_fit
 				if use_mt_d:
 					_EvalCache.put_mt_diag_eval(
-						db, gd.get_instance_id(), tree_d.get_instance_id() if tree_d != null else 0, nid_d,
+						db, gd.get_instance_id(), tid_d, nid_d,
 						diag_sig if not diag_sig.is_empty() else _EvalCache.diag_eval_sig(db, npc),
 						npc_slot_count, arts, best_known_fit
 					)
 			return clampf(
-				(float(Diagrams.place(d, arts, 1).get("fit", 0.0)) - best_known_fit) / maxf(20.0, best_known_fit),
+				(float(Diagrams.place_for(gd, d, arts, 1).get("fit", 0.0)) - best_known_fit) / maxf(20.0, best_known_fit),
 				0.0,
 				1.0
 			)
