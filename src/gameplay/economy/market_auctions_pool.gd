@@ -3,6 +3,7 @@ extends RefCounted
 ## and formula helpers for [MarketAuctions].
 
 const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 
 const TABLE := "auctions"
 const AUCTION_OWNER_PREFIX := "auction:"
@@ -67,7 +68,7 @@ static func _is_elder_rank(rk: Variant) -> bool:
 
 
 static func _sort_cash_desc(entries: Array) -> void:
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cash_max"]) > int(b["cash_max"]))
+	_FastHelpers.sort_cash_desc(entries)
 
 
 static func _pack_res_f(reserve_arr: Array) -> PackedFloat64Array:
@@ -754,7 +755,7 @@ static func _pending_lots_meta(gd: GameData, db: WorldDB, auc: Dictionary, lots:
 		if eval_cache_empty:
 			var it_j: Dictionary = db.get_record("items", str(lj.get("item_id", "")))
 			if not it_j.is_empty() and str(it_j.get("kind", "")) == "artifact":
-				var vj: int = int(lj.get("v_appraised", _MarketAppraisal.v_appraised(gd, it_j)))
+				var vj: int = int(lj["v_appraised"]) if int(lj.get("v_appraised", 0)) > 0 else _MarketAppraisal.v_appraised(gd, it_j)
 				min_thresh = mini(min_thresh, int(floor(0.90 * float(maxi(rj, int(floor(0.55 * float(vj))))))))
 	return {"min_thresh": 1 if min_thresh == 999999999 else min_thresh, "lot_consignors": lot_consignors}
 
@@ -1237,41 +1238,35 @@ static func update_auction_budget_idx(bidx: Dictionary, _db: WorldDB, npc_id: St
 	var cash_entries: Array = bidx["cash_entries"] as Array
 	var min_thresh: int = int(bidx["min_thresh"])
 	var has_ent: bool = entry_by_id.has(npc_id)
-	var npc: Dictionary
-	if has_ent:
-		npc = (entry_by_id[npc_id] as Dictionary)["npc"] as Dictionary
-	else:
-		var cons_npcs: Dictionary = bidx["consignor_npcs"] as Dictionary
-		if not cons_npcs.has(npc_id):
-			return
-		npc = cons_npcs[npc_id] as Dictionary
-	var r_idx: int = int(npc.get("realm_index", 0))
-	var new_cm: int = maxi(
-		0, int(floor(float(npc.get("linh_thach", 0.0)) - float(reserve_arr[clampi(r_idx, 0, reserve_arr.size() - 1)])))
-	)
-	if has_ent:
-		var ent: Dictionary = entry_by_id[npc_id] as Dictionary
-		if new_cm == int(ent["cash_max"]):
-			return
-		ent["cash_max"] = new_cm
-		if not bool(ent["in_cash"]) and new_cm >= min_thresh:
-			ent["in_cash"] = true
-			cash_entries.append(ent)
-		if bool(ent["in_cash"]):
-			_sort_cash_desc(cash_entries)
-	elif new_cm >= min_thresh:
-		_register_budget_npc(
-			npc,
-			npc_id,
-			r_idx,
-			new_cm,
-			bool(bidx["is_gs"]),
-			min_thresh,
-			cash_entries,
-			bidx["elders"] as Array,
-			entry_by_id
+	var cons_npcs: Dictionary = bidx["consignor_npcs"] as Dictionary
+	if has_ent or cons_npcs.has(npc_id):
+		var npc: Dictionary = (
+			(entry_by_id[npc_id] as Dictionary)["npc"] as Dictionary if has_ent else cons_npcs[npc_id] as Dictionary
 		)
-		_sort_cash_desc(cash_entries)
+		var r_idx: int = int(npc.get("realm_index", 0))
+		var new_cm: int = maxi(
+			0, int(floor(float(npc.get("linh_thach", 0.0)) - float(reserve_arr[clampi(r_idx, 0, reserve_arr.size() - 1)])))
+		)
+		if has_ent:
+			var ent: Dictionary = entry_by_id[npc_id] as Dictionary
+			var old_cm: int = int(ent["cash_max"])
+			if new_cm != old_cm:
+				if bool(ent["in_cash"]):
+					_FastHelpers.reposition_cash_entry(cash_entries, ent, old_cm, new_cm)
+				else:
+					ent["cash_max"] = new_cm
+					if new_cm >= min_thresh:
+						ent["in_cash"] = true
+						_FastHelpers.insert_cash_entry_sorted(cash_entries, ent)
+		elif new_cm >= min_thresh:
+			var prev_sz: int = cash_entries.size()
+			_register_budget_npc(
+				npc, npc_id, r_idx, new_cm, bool(bidx["is_gs"]), min_thresh, cash_entries, bidx["elders"] as Array, entry_by_id
+			)
+			if cash_entries.size() > prev_sz:
+				var added_ent: Dictionary = cash_entries.pop_back() as Dictionary
+				_FastHelpers.insert_cash_entry_sorted(cash_entries, added_ent)
+	_FastHelpers.update_gs_vis_idx(bidx, npc_id, reserve_arr)
 
 
 ## Pool/cache helper `affordable_from_budget_idx` for [MarketAuctions].

@@ -3,6 +3,8 @@ extends RefCounted
 ## and non-news event pruning (`ADR-0014` Rule 19) for [WorldTicker].
 
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
+const _PruningIndex = preload("res://src/gameplay/world/world_pruning_index.gd")
+const _PruningFast = preload("res://src/gameplay/world/world_pruning_fast.gd")
 const _FAST_PRUNE_AGENCY_EVENT_TYPES := {
 	"npc_agency": true,
 	"arc_seeded": true,
@@ -132,6 +134,15 @@ const _STUB_KEEP_KEYS: PackedStringArray = [
 ]
 
 
+static func _get_s11_ledger_idx(db: WorldDB, s11_ctx: Dictionary) -> Dictionary:
+	if s11_ctx.has("ledger_idx"):
+		return s11_ctx["ledger_idx"] as Dictionary
+	var lidx: Dictionary = _PruningIndex.sync_ledger_index(db)
+	if not s11_ctx.is_empty():
+		s11_ctx["ledger_idx"] = lidx
+	return lidx
+
+
 static func _get_s11_protected_entities(
 	db: WorldDB,
 	player_id: String,
@@ -142,8 +153,13 @@ static func _get_s11_protected_entities(
 ) -> Dictionary:
 	if s11_ctx.has("protected_entities"):
 		return s11_ctx["protected_entities"] as Dictionary
-	var pe: Dictionary = _collect_protected_entities(db, player_id, tick_met_set, past_ties, protected_person_ids)
+	var lidx: Dictionary = _get_s11_ledger_idx(db, s11_ctx)
+	var ledger_pids: Dictionary = {}
+	var pe: Dictionary = _collect_protected_entities(
+		db, player_id, tick_met_set, past_ties, protected_person_ids, ledger_pids, lidx
+	)
 	s11_ctx["protected_entities"] = pe
+	s11_ctx["ledger_person_ids"] = ledger_pids
 	return pe
 
 
@@ -176,51 +192,17 @@ static func _add_scopes(out: Dictionary, rec: Dictionary) -> void:
 				out[sv] = true
 
 
+static func _get_obs_watched_ids(db: WorldDB, s11_ctx: Dictionary) -> Dictionary:
+	if s11_ctx.has("obs_watched_ids"):
+		return s11_ctx["obs_watched_ids"] as Dictionary
+	var obs_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+	if not s11_ctx.is_empty():
+		s11_ctx["obs_watched_ids"] = obs_ids
+	return obs_ids
+
+
 static func _has_chronicle_or_biography_event(db: WorldDB, pid: String, player_id: String) -> bool:
-	if not db.has_events(pid):
-		return false
-	for ev in db.events_of(pid):
-		var ev_type: String = str(ev.get("type", ""))
-		if (
-			ev_type == "chronicle"
-			or ev_type == "hidden"
-			or ev_type == "biography"
-			or ev_type == "divine_intervention"
-		):
-			return true
-		var data_v: Variant = ev.get("data", null)
-		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-		if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type) or _EXPIRING_NEWS_EVENT_TYPES.has(ev_type):
-			if (
-				_is_truthy(data.get("chronicle", false))
-				or _is_truthy(data.get("authored", false))
-				or _is_truthy(data.get("secret", false))
-				or _is_truthy(data.get("biography", false))
-				or _is_truthy(data.get("divine", false))
-				or _is_truthy(data.get("tier", null))
-				or _is_truthy(data.get("id", null))
-			):
-				return true
-			if player_id != "":
-				var ev_people_ag: Variant = ev.get("people", null)
-				if ev_people_ag is Array and (ev_people_ag as Array).has(player_id):
-					return true
-			continue
-		if (
-			_is_truthy(data.get("chronicle", false))
-			or _is_truthy(data.get("authored", false))
-			or _is_truthy(data.get("secret", false))
-			or _is_truthy(data.get("biography", false))
-			or _is_truthy(data.get("divine", false))
-			or data.has("tier")
-			or data.has("id")
-		):
-			return true
-		if player_id != "":
-			var ev_people: Variant = ev.get("people", null)
-			if ev_people is Array and (ev_people as Array).has(player_id):
-				return true
-	return false
+	return _PruningIndex.has_chronicle_or_bio_event_fast(db, pid, player_id)
 
 
 static func _is_discoverable_treasure_item(db: WorldDB, item: Dictionary, iid: String) -> bool:
@@ -232,12 +214,8 @@ static func _is_discoverable_treasure_item(db: WorldDB, item: Dictionary, iid: S
 	var src: String = str(item.get("source", "")).strip_edges().to_lower()
 	if src == "worldgen" or src == "history" or src == "treasure_lost":
 		return true
-	if iid != "" and db.has_events(iid):
-		for ev_v in db.events_of(iid):
-			if ev_v is Dictionary:
-				var ev_type: String = str((ev_v as Dictionary).get("type", ""))
-				if ev_type == "treasure_lost" or ev_type == "chronicle" or ev_type == "hidden":
-					return true
+	if _PruningFast.has_discoverable_event_fast(db, iid):
+		return true
 	return false
 
 
@@ -249,11 +227,15 @@ static func compact_lost_and_hoarded_items(
 	year: int,
 	player_id: String = "",
 	lost_keep_years: int = S11_LOST_CLUTTER_KEEP_YEARS,
-	max_npc_items: int = S11_MAX_LIVING_NPC_ITEMS
+	max_npc_items: int = S11_MAX_LIVING_NPC_ITEMS,
+	s11_ctx: Dictionary = {}
 ) -> int:
 	if db == null or db.count("items") == 0:
 		return 0
-	var active_arc_item_refs: Dictionary = db.collect_active_arc_item_refs()
+	var lidx: Dictionary = _get_s11_ledger_idx(db, s11_ctx)
+	var ledger_art_ids: Dictionary = lidx["artifact_ids"] as Dictionary
+	var active_arc_only: Dictionary = _PruningFast.collect_active_arc_only_item_refs(db)
+	var perm_exempt: Dictionary = _PruningFast.lost_perm_exempt_map(db)
 	var removed_count: int = 0
 
 	# 1. Purge `lost == true` bare map-place (`l*`) non-exempted tier <= 1 clutter older than `lost_keep_years`.
@@ -264,18 +246,27 @@ static func compact_lost_and_hoarded_items(
 		var item: Dictionary = item_v as Dictionary
 		if not bool(item.get("lost", false)):
 			continue
+		if not item.has("lost_since"):
+			var ow0: String = str(item.get("owner_id", ""))
+			if ow0 == "" or ow0.contains(":") or db.table_of(ow0) != "places":
+				continue
+			item["lost_since"] = year
+			continue
+		var iid: String = str(item.get("id", ""))
+		if iid != "" and perm_exempt.has(iid) and is_same(perm_exempt[iid], item_v):
+			continue
 		var owner_id: String = str(item.get("owner_id", ""))
 		if owner_id == "" or owner_id.contains(":") or db.table_of(owner_id) != "places":
 			continue
-		if not item.has("lost_since"):
-			item["lost_since"] = year
-			continue
 		if year - int(item.get("lost_since", year)) <= lost_keep_years:
 			continue
-		if WorldDB.is_item_sink_exempt(item, active_arc_item_refs):
+		if (iid != "" and ledger_art_ids.has(iid)) or WorldDB.is_item_sink_exempt(item, active_arc_only):
+			if iid != "" and _PruningFast.is_item_intrinsically_perm_exempt(item):
+				perm_exempt[iid] = item_v
 			continue
-		var iid: String = str(item.get("id", ""))
 		if _is_discoverable_treasure_item(db, item, iid):
+			if iid != "":
+				perm_exempt[iid] = item_v
 			continue
 		var kind: String = str(item.get("kind", ""))
 		var eligible_lost: bool = false
@@ -286,6 +277,8 @@ static func compact_lost_and_hoarded_items(
 		elif kind == "diagram_manual" or kind == "artifact_blueprint":
 			eligible_lost = int(item.get("grade", 0)) <= 1
 		if not eligible_lost:
+			if iid != "":
+				perm_exempt[iid] = item_v
 			continue
 		if iid != "":
 			lost_to_remove.append(iid)
@@ -303,7 +296,7 @@ static func compact_lost_and_hoarded_items(
 			db.items_of("__s11_trim_probe__")
 		var owner_ix: Dictionary = db.owner_index_view()
 		var people_tbl: Dictionary = db.table_view("people")
-		var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+		var obs_watched_ids: Dictionary = _get_obs_watched_ids(db, s11_ctx)
 		var readonly_obs: bool = db.is_readonly_observer_mode()
 		var over_cap_pids: Array[String] = []
 		for raw_oid in owner_ix:
@@ -362,7 +355,7 @@ static func compact_lost_and_hoarded_items(
 				var iid: String = str(it.get("id", ""))
 				if iid == "" or equipped_set.has(iid):
 					continue
-				if WorldDB.is_item_sink_exempt(it, active_arc_item_refs):
+				if (iid != "" and ledger_art_ids.has(iid)) or WorldDB.is_item_sink_exempt(it, active_arc_only):
 					continue
 				var kind: String = str(it.get("kind", ""))
 				if kind == "artifact":
@@ -409,18 +402,36 @@ static func compact_dead_strangers(
 		return 0
 	if not s11_ctx.has("_items_compacted"):
 		s11_ctx["_items_compacted"] = true
-		s11_ctx["compacted_items"] = compact_lost_and_hoarded_items(db, year, player_id)
+		s11_ctx["compacted_items"] = compact_lost_and_hoarded_items(
+			db, year, player_id, S11_LOST_CLUTTER_KEEP_YEARS, S11_MAX_LIVING_NPC_ITEMS, s11_ctx
+		)
 	db.ensure_dead_index()
 	var dead_uncompacted: Dictionary = db.dead_uncompacted_view()
 	if dead_uncompacted.is_empty():
 		return 0
 	var people_tbl: Dictionary = db.table_view("people")
-	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+	var obs_watched_ids: Dictionary = _get_obs_watched_ids(db, s11_ctx)
 	var dead_cast_retain: int = maxi(retain_full_years, DEAD_CAST_RETAIN_FULL_YEARS)
+	var lidx: Dictionary = _get_s11_ledger_idx(db, s11_ctx)
+	var ledger_raw_pids: Dictionary = lidx["raw_person_ids"] as Dictionary
+	var dead_sync: Dictionary = _PruningIndex.sync_dead_index_pinned(
+		db, dead_uncompacted, year, retain_full_years, dead_cast_retain, player_id, lidx, obs_watched_ids
+	)
+	var dst: Dictionary = dead_sync["st"] as Dictionary
+	var d_seen: Dictionary = dst["seen"] as Dictionary
+	var d_ledger: Array = dst["ledger_blocked"] as Array
+	var d_tie_pin: Dictionary = dst["tie_pinned"] as Dictionary
+	var d_ev_pin: Dictionary = dst["ev_pinned"] as Dictionary
+	var d_dy_miss: Dictionary = dst["dy_missing"] as Dictionary
+	var d_att_obs: Dictionary = dst["att_obs"] as Dictionary
+	var d_prot: Dictionary = dst["prot_blocked"] as Dictionary
+	var d_buckets: Dictionary = dst["year_buckets"] as Dictionary
 	var candidates: Array = []
 	var stale_dead: Array = []
-	var prior_player_recs: Array = []
-	for raw_pid in dead_uncompacted:
+	for raw_pid in dead_sync["due"] as Array:
+		if not dead_uncompacted.has(raw_pid):
+			d_seen.erase(raw_pid)
+			continue
 		var rec_v: Variant = people_tbl.get(raw_pid, null)
 		if not (rec_v is Dictionary):
 			stale_dead.append(raw_pid)
@@ -430,10 +441,13 @@ static func compact_dead_strangers(
 			stale_dead.append(raw_pid)
 			continue
 		if bool(p.get("prior_player", false)) or bool(p.get("prior_life", false)) or bool(p.get("was_player", false)):
-			prior_player_recs.append(p)
+			var pps: Array = dst["prior_players"] as Array
+			if not pps.has(raw_pid):
+				pps.append(raw_pid)
 			continue
 		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
 		if dy_v == null or not (dy_v is int or dy_v is float):
+			d_dy_miss[raw_pid] = rec_v
 			continue
 		var years_dead: int = year - int(dy_v)
 		var is_cast_or_hist: bool = (
@@ -442,25 +456,33 @@ static func compact_dead_strangers(
 			or bool(p.get("fixed", false))
 			or str(p.get("created_by", "")) in ["cast", "history"]
 		)
-		if is_cast_or_hist:
-			if years_dead < dead_cast_retain:
-				continue
-		else:
-			if years_dead <= retain_full_years:
-				continue
+		var elig_y: int = int(dy_v) + (dead_cast_retain if is_cast_or_hist else retain_full_years + 1)
+		if (years_dead < dead_cast_retain) if is_cast_or_hist else (years_dead <= retain_full_years):
+			var yb_arr: Variant = d_buckets.get(elig_y, null)
+			if yb_arr == null:
+				d_buckets[elig_y] = [str(raw_pid)]
+			else:
+				(yb_arr as Array).append(str(raw_pid))
+			continue
 		if (
 			bool(p.get("met_player", false))
-			or int(p.get("attitude", 0)) != 0
-			or bool(p.get("observer_watched", false))
-			or obs_watched_ids.has(str(raw_pid))
 			or bool(p.get("divine_touched", false))
 			or _has_durable_milestones(p)
 		):
+			stale_dead.append(raw_pid)
+			continue
+		if (
+			int(p.get("attitude", 0)) != 0
+			or bool(p.get("observer_watched", false))
+			or obs_watched_ids.has(str(raw_pid))
+		):
+			d_att_obs[raw_pid] = rec_v
 			continue
 		candidates.append(p)
 	for sp in stale_dead:
 		db.erase_dead_uncompacted(str(sp))
-	if candidates.is_empty():
+		d_seen.erase(sp)
+	if candidates.is_empty() and d_prot.is_empty():
 		return 0
 	var protected_entities: Dictionary = _get_s11_protected_entities(
 		db, player_id, tick_met_set, past_ties, protected_person_ids, s11_ctx
@@ -469,21 +491,63 @@ static func compact_dead_strangers(
 		var spl: String = str(pl_id)
 		protected_entities[spl] = true
 		_add_met_list(protected_entities, people_tbl.get(spl, null))
-	for pp in prior_player_recs:
-		var ppid: String = str((pp as Dictionary).get("id", ""))
-		if ppid != "":
-			protected_entities[ppid] = true
-		_add_met_list(protected_entities, pp)
+	for raw_pp_id in dst["prior_players"] as Array:
+		var pp_v: Variant = people_tbl.get(raw_pp_id, null)
+		if pp_v is Dictionary:
+			var pp: Dictionary = pp_v as Dictionary
+			var ppid: String = str(pp.get("id", ""))
+			if ppid != "":
+				protected_entities[ppid] = true
+			_add_met_list(protected_entities, pp)
+	if not d_prot.is_empty():
+		var freed_p: Array = []
+		for pid_k in d_prot:
+			if not protected_entities.has(pid_k):
+				freed_p.append(pid_k)
+		for pf in freed_p:
+			d_prot.erase(pf)
+			if not dead_uncompacted.has(pf):
+				d_seen.erase(pf)
+				continue
+			var pr_v: Variant = people_tbl.get(pf, null)
+			if pr_v is Dictionary:
+				var pd: Dictionary = pr_v as Dictionary
+				if bool(pd.get("alive", true)) or bool(pd.get("compacted", false)) or bool(pd.get("is_player", false)) or bool(pd.get("met_player", false)) or bool(pd.get("divine_touched", false)) or _has_durable_milestones(pd):
+					db.erase_dead_uncompacted(str(pf))
+					d_seen.erase(pf)
+				elif int(pd.get("attitude", 0)) != 0 or bool(pd.get("observer_watched", false)) or obs_watched_ids.has(str(pf)):
+					d_att_obs[pf] = pr_v
+				else:
+					candidates.append(pd)
+			else:
+				db.erase_dead_uncompacted(str(pf))
+				d_seen.erase(pf)
+	if candidates.is_empty():
+		return 0
 	var db_id_c: int = db.get_instance_id()
 	var compacted_ids: Array = []
+	var perm_skip_ids: Array = []
 	for p in candidates:
 		var pid: String = str(p.get("id", ""))
-		if (
-			pid == ""
-			or protected_entities.has(pid)
-			or not db.ties_of_any(pid).is_empty()
-			or _has_chronicle_or_biography_event(db, pid, player_id)
-		):
+		if pid == "":
+			continue
+		if ledger_raw_pids.has(pid):
+			d_ledger.append(pid)
+			continue
+		if protected_entities.has(pid):
+			d_prot[pid] = true
+			continue
+		var tie_rid: String = _PruningFast.first_live_tie_rid(db, pid)
+		if tie_rid != "":
+			d_tie_pin[pid] = tie_rid
+			continue
+		var ev_pin: String = _PruningFast.classify_event_blocker(db, pid, player_id)
+		if ev_pin == "PERM":
+			perm_skip_ids.append(pid)
+			d_seen.erase(pid)
+			continue
+		if ev_pin != "":
+			d_ev_pin[pid] = ev_pin
 			continue
 		var stub: Dictionary = {"id": pid, "alive": false, "compacted": true}
 		for k in _STUB_KEEP_KEYS:
@@ -494,7 +558,10 @@ static func compact_dead_strangers(
 		db.put("people", stub)
 		if db.has_record("ratings", pid):
 			db.remove("ratings", pid)
+		d_seen.erase(pid)
 		compacted_ids.append(pid)
+	for ps_id in perm_skip_ids:
+		db.erase_dead_uncompacted(str(ps_id))
 	if not compacted_ids.is_empty():
 		BuildGenerator.evict_people_from_power_cache(db_id_c, compacted_ids)
 		TalentPlace.evict_people_from_n_eff_cache(db_id_c, compacted_ids)
@@ -576,31 +643,9 @@ static func prune_old_auctions(gd: GameData, db: WorldDB, abs_season: int) -> in
 static func is_event_past_retention_and_unprotected_header(
 	ev: Dictionary, cur_year: int, keep_years: int, npc_agency_keep_years: int, player_id: String
 ) -> bool:
-	var ev_year: int = int(ev.get("year", cur_year))
-	var ev_type_v: Variant = ev.get("type", "")
-	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-	var cutoff_year: int = cur_year - keep_years
-	var agency_cutoff_year: int = cur_year - maxi(1, npc_agency_keep_years)
-	if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
-		if ev_year >= agency_cutoff_year:
-			return false
-	else:
-		if keep_years <= 0 or ev_year >= cutoff_year:
-			return false
-	var data_v: Variant = ev.get("data", null)
-	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-	var news_v: Variant = data.get("news", false)
-	var is_immortal_news: bool = _is_truthy(news_v)
-	if is_immortal_news:
-		if ev_type == "tie_end" and news_v is String:
-			var ns_low: String = (news_v as String).strip_edges().to_lower()
-			if ns_low == "" or ns_low == "evicted" or ns_low == "faded":
-				is_immortal_news = false
-		elif _EXPIRING_NEWS_EVENT_TYPES.has(ev_type) and keep_years > 0 and ev_year < cutoff_year:
-			is_immortal_news = false
-	if is_immortal_news or _is_protected_event_header(ev, data, player_id):
-		return false
-	return true
+	return _PruningIndex.is_event_past_retention_and_unprotected_header(
+		ev, cur_year, keep_years, npc_agency_keep_years, player_id
+	)
 
 
 static func _is_person_watched(spid: String, people_tbl: Dictionary, watched_ids: Dictionary) -> bool:
@@ -746,52 +791,45 @@ static func prune_old_events(
 	s11_ctx: Dictionary = {},
 	npc_agency_keep_years: int = 10
 ) -> int:
-	var cutoff_year: int = year - keep_years
-	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
-	var max_cutoff: int = maxi(cutoff_year, agency_cutoff_year) if keep_years > 0 else agency_cutoff_year
+	_PruningIndex.register_evictor(_PruningIndex)
 	var events_tbl: Dictionary = db.table_view("events")
 	if events_tbl.is_empty():
+		_PruningIndex.evict_db_cache(db.get_instance_id())
 		return 0
-	var candidates: Array = []
-	var has_agency_candidate: bool = false
-	var has_non_agency_candidate: bool = false
-	for raw_ev in events_tbl.values():
-		if not (raw_ev is Dictionary):
-			continue
-		var ev: Dictionary = raw_ev as Dictionary
-		var ev_year: int = int(ev.get("year", year))
-		if ev_year >= max_cutoff:
-			continue
-		if not is_event_past_retention_and_unprotected_header(ev, year, keep_years, npc_agency_keep_years, player_id):
-			continue
-		var ev_type_v: Variant = ev.get("type", "")
-		var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-		if is_fast_or_expiring_event(ev_type):
-			has_agency_candidate = true
-		else:
-			has_non_agency_candidate = true
-		candidates.append(ev)
+	var idx_entry: Dictionary = _PruningIndex.sync_event_index(db, events_tbl, year, player_id)
+	var pre_prot_ev: Dictionary = _PruningIndex.sync_tie_held_selective(db, idx_entry)
+	var scan: Dictionary = _PruningIndex.collect_aged_event_candidates(
+		idx_entry, events_tbl, year, keep_years, npc_agency_keep_years, player_id
+	)
+	var candidates: Array = scan["candidates"] as Array
 	if candidates.is_empty():
 		return 0
-	var protected_events: Dictionary = _collect_tie_cause_events(db)
+	var protected_events: Dictionary = pre_prot_ev if not pre_prot_ev.is_empty() else _PruningIndex.get_tie_cause_events(db)
+	var tie_held: Dictionary = idx_entry["tie_held"] as Dictionary
 	var protected_entities: Dictionary = (
 		_get_s11_protected_entities(db, player_id, tick_met_set, past_ties, protected_person_ids, s11_ctx)
-		if has_non_agency_candidate
+		if bool(scan["has_non_agency"])
 		else {}
 	)
-	var active_arc_refs: Dictionary = _collect_active_arc_refs(db) if has_agency_candidate else {}
+	var active_arc_refs: Dictionary = _collect_active_arc_refs(db) if bool(scan["has_agency"]) else {}
 	var active_arc_ids: Dictionary = active_arc_refs.get("arc_ids", {}) as Dictionary
 	var active_arc_event_ids: Dictionary = active_arc_refs.get("event_ids", {}) as Dictionary
 	var people_tbl: Dictionary = db.table_view("people")
-	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+	var obs_watched_ids: Dictionary = _get_obs_watched_ids(db, s11_ctx)
 	var to_prune: Array = []
-	for ev in candidates:
-		var eid_v: Variant = ev.get("id", "")
-		var eid: String = eid_v as String if eid_v is String else str(eid_v)
-		if eid == "" or protected_events.has(eid):
+	var drop_from_bucket: Dictionary = {}
+	for cand in candidates:
+		var eid: String = cand[0] as String
+		var ev: Dictionary = cand[1] as Dictionary
+		var ev_type: String = cand[2] as String
+		var is_fe: bool = bool(cand[3])
+		if eid == "":
+			drop_from_bucket[eid] = true
 			continue
-		var ev_type_v2: Variant = ev.get("type", "")
-		var ev_type: String = ev_type_v2 as String if ev_type_v2 is String else str(ev_type_v2)
+		if protected_events.has(eid):
+			tie_held[eid] = [cand[4], cand[5]]
+			drop_from_bucket[eid] = true
+			continue
 		var data_v: Variant = ev.get("data", null)
 		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
 		var exempt: bool = (
@@ -802,7 +840,15 @@ static func prune_old_events(
 		)
 		if not exempt:
 			to_prune.append(eid)
-	return 0 if to_prune.is_empty() else db.prune_events(to_prune)
+			drop_from_bucket[eid] = true
+		elif _PruningIndex.is_event_permanently_exempt_by_person(ev, is_fe, people_tbl):
+			drop_from_bucket[eid] = true
+	_PruningIndex.drop_event_bucket_eids(scan["scan_specs"] as Array, drop_from_bucket)
+	if to_prune.is_empty():
+		return 0
+	var pruned_n: int = db.prune_events(to_prune)
+	_PruningIndex.record_events_pruned(idx_entry, pruned_n)
+	return pruned_n
 
 
 static func _is_truthy(v: Variant) -> bool:
@@ -823,119 +869,14 @@ static func _is_truthy(v: Variant) -> bool:
 	return true
 
 
-static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_id: String) -> bool:
-	var ev_type_v: Variant = ev.get("type", "")
-	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-	if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
-		if (
-			_is_truthy(data.get("chronicle", false))
-			or _is_truthy(data.get("secret", false))
-			or _is_truthy(data.get("divine", false))
-			or _is_truthy(data.get("tier", null))
-			or _is_truthy(data.get("id", null))
-			or _is_truthy(data.get("milestone", false))
-			or _is_truthy(data.get("milestone_id", null))
-			or _is_truthy(data.get("fact", false))
-		):
-			return true
-		if player_id != "":
-			var ev_people_ag: Variant = ev.get("people", null)
-			if ev_people_ag is Array and (ev_people_ag as Array).has(player_id):
-				return true
-		return false
-	if (
-		ev_type == "chronicle"
-		or ev_type == "hidden"
-		or ev_type == "divine_intervention"
-		or _is_truthy(data.get("chronicle", false))
-		or _is_truthy(data.get("secret", false))
-		or _is_truthy(data.get("divine", false))
-		or data.has("tier")
-		or data.has("id")
-	):
-		return true
-	if (
-		_is_truthy(data.get("milestone", false))
-		or data.has("milestone_id")
-		or _is_truthy(data.get("fact", false))
-		or (
-			ev_type
-			in [
-				"realm_breakthrough",
-				"tribulation",
-				"codex_milestone",
-				"sect_founded",
-				"sect_fallen",
-				"npc_dao_way",
-				"dao_glimpse",
-				"dao_capstone",
-				"treasure_lost",
-			]
-		)
-	):
-		return true
-	if player_id != "":
-		var ev_people: Variant = ev.get("people", null)
-		if ev_people is Array and (ev_people as Array).has(player_id):
-			return true
-	return false
-
-
-static func _collect_tie_cause_events(db: WorldDB) -> Dictionary:
-	var out: Dictionary = {}
-	var ties_tbl: Dictionary = db.table_view("ties")
-	for raw_t in ties_tbl.values():
-		if not (raw_t is Dictionary):
-			continue
-		var t: Dictionary = raw_t as Dictionary
-		var soft_v: Variant = t.get("soft", null)
-		if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
-			_mark_cause_event(out, soft_v)
-		var debt_v: Variant = t.get("debt", null)
-		if debt_v is Dictionary and not (debt_v as Dictionary).is_empty():
-			_mark_cause_event(out, debt_v)
-		var feud_v: Variant = t.get("feud", null)
-		if feud_v is Dictionary and not (feud_v as Dictionary).is_empty():
-			for fv in (feud_v as Dictionary).values():
-				if fv is Dictionary and not (fv as Dictionary).is_empty():
-					_mark_cause_event(out, fv)
-		var hist_v: Variant = t.get("history", null)
-		if hist_v is Array and not (hist_v as Array).is_empty():
-			for h in hist_v as Array:
-				if h is Dictionary and not (h as Dictionary).is_empty():
-					_mark_cause_event(out, h)
-	return out
-
-
-static func _mark_cause_event(out: Dictionary, node: Variant) -> void:
-	if not (node is Dictionary):
-		return
-	var d: Dictionary = node as Dictionary
-	if d.is_empty():
-		return
-	var ev_v: Variant = d.get("event", null)
-	if ev_v != null:
-		var ev_id: String = ev_v as String if ev_v is String else str(ev_v)
-		if ev_id != "":
-			out[ev_id] = true
-	var c_v: Variant = d.get("cause", null)
-	if c_v is Dictionary and not (c_v as Dictionary).is_empty():
-		_mark_cause_event(out, c_v)
-	var d_v: Variant = d.get("death", null)
-	if d_v is Dictionary and not (d_v as Dictionary).is_empty():
-		_mark_cause_event(out, d_v)
-	var o_v: Variant = d.get("origin", null)
-	if o_v is Dictionary and not (o_v as Dictionary).is_empty():
-		_mark_cause_event(out, o_v)
-	var dir_v: Variant = d.get("dir", null)
-	if dir_v is Dictionary and not (dir_v as Dictionary).is_empty():
-		for dv in (dir_v as Dictionary).values():
-			if dv is Dictionary and not (dv as Dictionary).is_empty():
-				_mark_cause_event(out, dv)
-
-
 static func _collect_protected_entities(
-	db: WorldDB, player_id: String, tick_met_set: Dictionary, past_ties: Array, protected_person_ids: Dictionary
+	db: WorldDB,
+	player_id: String,
+	tick_met_set: Dictionary,
+	past_ties: Array,
+	protected_person_ids: Dictionary,
+	ledger_out: Dictionary = {},
+	ledger_st_opt: Dictionary = {}
 ) -> Dictionary:
 	var out: Dictionary = {}
 	if player_id != "":
@@ -969,10 +910,12 @@ static func _collect_protected_entities(
 		var ptbl: Dictionary = db.table_view("people")
 		for ppid in prior_ids_for_met:
 			_add_met_list(out, ptbl.get(ppid, null))
-	for raw_q in db.all("quests"):
+	var quests_tbl: Dictionary = db.table_view("quests")
+	for qk in quests_tbl:
+		var raw_q: Variant = quests_tbl[qk]
 		if not (raw_q is Dictionary):
 			continue
-		var q: Dictionary = raw_q
+		var q: Dictionary = raw_q as Dictionary
 		if str(q.get("status", "")) in ["completed", "failed", "expired", "abandoned", "cancelled"]:
 			continue
 		for fk in ["offerer_id", "target_id", "npc_id", "root_id"]:
@@ -980,115 +923,28 @@ static func _collect_protected_entities(
 			if fv != "":
 				out[fv] = true
 		_add_scopes(out, q)
-	for raw_st in db.all("event_stories"):
+	var stories_tbl: Dictionary = db.table_view("event_stories")
+	for stk in stories_tbl:
+		var raw_st: Variant = stories_tbl[stk]
 		if not (raw_st is Dictionary) or str((raw_st as Dictionary).get("status", "")) != "active":
 			continue
-		var srec: Dictionary = raw_st
+		var srec: Dictionary = raw_st as Dictionary
 		var rid: String = str(srec.get("root_id", ""))
 		if rid != "":
 			out[rid] = true
 		_add_scopes(out, srec)
-	for raw_fl in db.all("event_flags"):
+	var flags_tbl: Dictionary = db.table_view("event_flags")
+	for flk in flags_tbl:
+		var raw_fl: Variant = flags_tbl[flk]
 		if not (raw_fl is Dictionary):
 			continue
 		var sc_id: String = str((raw_fl as Dictionary).get("scope_id", ""))
 		if sc_id != "" and sc_id != "world":
 			out[sc_id] = true
-	_collect_world_ledger_person_ids(db, out)
+	_PruningIndex.collect_world_ledger_person_ids(db, ledger_out, ledger_st_opt)
+	for lpid in ledger_out:
+		out[lpid] = true
 	return out
-
-
-const _LEDGER_PERSON_SCALAR_KEY_SET := {
-	"person_id": true,
-	"pid": true,
-	"npc_id": true,
-	"leader_id": true,
-	"founder_id": true,
-	"successor_id": true,
-	"predecessor_id": true,
-	"commander_id": true,
-	"attacker_leader_id": true,
-	"defender_leader_id": true,
-	"winner_leader_id": true,
-	"loser_leader_id": true,
-	"holder_id": true,
-	"owner_id": true,
-	"forger_id": true,
-	"creator_id": true,
-	"origin_holder_id": true,
-	"actor_id": true,
-	"from_id": true,
-	"to_id": true,
-	"killer_id": true,
-	"victim_id": true,
-	"apex_id": true,
-	"id": true,
-}
-
-const _LEDGER_PERSON_ARRAY_KEY_SET := {
-	"people": true,
-	"commanders": true,
-	"leaders": true,
-	"participants": true,
-}
-
-
-static func _mark_ledger_person_refs(out: Dictionary, people_tbl: Dictionary, node: Variant) -> void:
-	if not (node is Dictionary):
-		return
-	var d: Dictionary = node as Dictionary
-	for k in d:
-		if _LEDGER_PERSON_SCALAR_KEY_SET.has(k):
-			var v: Variant = d[k]
-			if v != null:
-				var sv: String = v as String if v is String else str(v)
-				if sv != "" and people_tbl.has(sv):
-					out[sv] = true
-		elif _LEDGER_PERSON_ARRAY_KEY_SET.has(k):
-			var arr_v: Variant = d[k]
-			if arr_v is Array:
-				for raw_id in arr_v as Array:
-					if raw_id != null:
-						var sv: String = raw_id as String if raw_id is String else str(raw_id)
-						if sv != "" and people_tbl.has(sv):
-							out[sv] = true
-
-
-static func _collect_world_ledger_person_ids(db: WorldDB, out: Dictionary) -> void:
-	var ledgers: Dictionary = db.peek_record("world", "w_world_ledgers")
-	if ledgers.is_empty():
-		return
-	var people_tbl: Dictionary = db.table_view("people")
-	if people_tbl.is_empty():
-		return
-	var dyn_v: Variant = ledgers.get("dynasties", null)
-	if dyn_v is Dictionary:
-		for sect_entries in (dyn_v as Dictionary).values():
-			if sect_entries is Array:
-				for entry in sect_entries as Array:
-					_mark_ledger_person_refs(out, people_tbl, entry)
-	elif dyn_v is Array:
-		for entry in dyn_v as Array:
-			_mark_ledger_person_refs(out, people_tbl, entry)
-	var wars_v: Variant = ledgers.get("wars", null)
-	if wars_v is Array:
-		for war_entry in wars_v as Array:
-			_mark_ledger_person_refs(out, people_tbl, war_entry)
-	var arts_v: Variant = ledgers.get("artifacts", null)
-	if arts_v is Dictionary:
-		for art_rec in (arts_v as Dictionary).values():
-			if not (art_rec is Dictionary):
-				continue
-			var ad: Dictionary = art_rec as Dictionary
-			_mark_ledger_person_refs(out, people_tbl, ad)
-			var evs_v: Variant = ad.get("events", null)
-			if evs_v is Array:
-				for aev in evs_v as Array:
-					_mark_ledger_person_refs(out, people_tbl, aev)
-	var eras_v: Variant = ledgers.get("eras", null)
-	if eras_v is Array:
-		for era_entry in eras_v as Array:
-			_mark_ledger_person_refs(out, people_tbl, era_entry)
 
 
 ## Collects active arc ids and referenced event ids from a read-only `world` table view.
@@ -1139,3 +995,17 @@ static func _mark_past_tie_entity(out: Dictionary, entry: Variant) -> void:
 			var fv: String = str(d.get(fk, ""))
 			if fv != "":
 				out[fv] = true
+
+
+static func _mark_ledger_person_refs(out: Dictionary, people_tbl: Dictionary, node: Variant) -> void:
+	if people_tbl.is_empty():
+		return
+	var raw: Dictionary = {}
+	_PruningIndex._mark_ledger_person_raw(raw, node)
+	for sv in raw:
+		if people_tbl.has(sv):
+			out[sv] = true
+
+
+static func _mark_cause_event(out: Dictionary, node: Variant) -> void:
+	_PruningIndex._mark_cause_event(out, node)

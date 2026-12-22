@@ -18,6 +18,7 @@ extends RefCounted
 ## [/codeblock]
 
 const TRACKS := ["holdings", "institutions", "military", "trade"]
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 
 
 static func _cfg(gd: GameData) -> Dictionary:
@@ -376,23 +377,7 @@ static func _refresh_levels(gd: GameData, sect: Dictionary) -> void:
 
 
 static func _build_master_entry(gd: GameData, db: WorldDB, sect: Dictionary) -> Array:
-	var ladder: Array = gd.world_gen().sects.rank_ladder
-	var rank_w := {}
-	for ri in ladder.size():
-		rank_w[str(ladder[ri])] = 1.0 + float(ri)
-	var held := {}
-	var living_m: Array = []
-	for mid in sect.get("members", []):
-		var m: Dictionary = db.peek_record("people", str(mid))
-		if m.is_empty() or not bool(m.get("alive", true)):
-			continue
-		var mm: String = str(m.get("master_id", ""))
-		if mm != "":
-			held[mm] = int(held.get(mm, 0)) + 1
-		var mrl: int = int(m.get("realm_index", 0))
-		if mrl > 0:
-			living_m.append([str(m.id), mrl, float(rank_w.get(str(m.get("sect_rank", "")), 1.0))])
-	return [living_m, held]
+	return _FastHelpers.build_master_entry(gd, db, sect)
 
 
 ## Rule 20a: the master [param sect] gives a newcomer of realm [param realm], or "" (user decision 2026-11-21). With

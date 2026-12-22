@@ -31,6 +31,7 @@ const DEFAULT_PROB_MAX: float = 0.85
 const DEFAULT_ENCOUNTER_CHANCE: float = 0.32
 
 const _TravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
+const _S8FastCache := preload("res://src/gameplay/world/s8_fast_cache.gd")
 
 const _ACTOR_CLAIM_OWNERS := {
 	"cast_life": true,
@@ -80,6 +81,7 @@ const _DEFAULT_REALM_ESCAPE := [0.0, 0.10, 0.22, 0.35, 0.45]
 const _CAUTIOUS_TRAITS := {"cautious": true, "prudent": true, "paranoid": true}
 
 static var _elo_slot_buf := PackedFloat64Array()
+static var _prov_lut_by_rsvc: Dictionary = {}
 const _RECKLESS_TRAITS := {"reckless": true, "bloodthirsty": true, "wrathful": true, "warlike": true}
 
 const _HOOK_CODE_BY_CANON := {
@@ -570,94 +572,77 @@ static func resolve_season(
 						db.add("world", q_rec)
 					tq_arr = q_rec["items"] as Array
 					tie_queue_box[0] = tq_arr
-				var elo_by_slot := PackedFloat64Array()
-				if bool(duel_ctx["ratings_fast"]):
-					var n_sl_e: int = slot_recs.size()
-					if _elo_slot_buf.size() != n_sl_e:
-						_elo_slot_buf.resize(n_sl_e)
-					_elo_slot_buf.fill(NAN)
-					var r_svc_e: RatingService = duel_ctx["ratings_svc"] as RatingService
-					var r_tbl_e: Dictionary = duel_ctx["ratings_tbl"] as Dictionary
-					for ti_e in n_trig:
-						var sa_e: int = trig_asl[ti_e]
-						if sa_e >= 0 and sa_e < n_sl_e and is_nan(_elo_slot_buf[sa_e]):
-							_elo_slot_buf[sa_e] = r_svc_e._peek_world_fight_rating(slot_recs[sa_e] as Dictionary, r_tbl_e)
-						var sb_e: int = trig_bsl[ti_e]
-						if sb_e >= 0 and sb_e < n_sl_e and is_nan(_elo_slot_buf[sb_e]):
-							_elo_slot_buf[sb_e] = r_svc_e._peek_world_fight_rating(slot_recs[sb_e] as Dictionary, r_tbl_e)
-					elo_by_slot = _elo_slot_buf
+				var r_max_realm: int = 4
+				var prov_base_lut := PackedFloat64Array()
+				var use_r_tbl: bool = bool(duel_ctx["ratings_fast"])
+				if use_r_tbl:
+					var r_svc: RatingService = duel_ctx["ratings_svc"] as RatingService
+					var rid_k: int = r_svc.get_instance_id()
+					var lut_hit: Variant = _prov_lut_by_rsvc.get(rid_k, null)
+					if lut_hit is Array and is_same(((lut_hit as Array)[0] as WeakRef).get_ref(), r_svc):
+						r_max_realm = int((lut_hit as Array)[1]); prov_base_lut = (lut_hit as Array)[2] as PackedFloat64Array
+					else:
+						r_max_realm = r_svc._max_realm()
+						prov_base_lut.resize((r_max_realm + 1) * 4)
+						for r_i in r_max_realm + 1:
+							for s_i in 4: prov_base_lut[r_i * 4 + s_i] = r_svc._provisional_base(r_i, s_i)
+						if _prov_lut_by_rsvc.size() >= 8: _prov_lut_by_rsvc.clear()
+						_prov_lut_by_rsvc[rid_k] = [weakref(r_svc), r_max_realm, prov_base_lut]
 				chunk_params = {
-					"db_id": db.get_instance_id(),
-					"start_ti": 0,
-					"year": year,
-					"season": season,
-					"ties_on": ties_on,
-					"upset_threshold": upset_threshold,
-					"has_rules": bool(duel_ctx["has_rules"]),
-					"k": float(duel_ctx["k"]),
-					"kv": float(duel_ctx["kv"]),
-					"min_c": float(duel_ctx["min_c"]),
-					"max_c": float(duel_ctx["max_c"]),
-					"elo_by_slot": elo_by_slot,
-					"elo_scale": 400.0,
-					"elo_min_c": float(duel_ctx["min_c"]),
-					"elo_max_c": float(duel_ctx["max_c"]),
-					"health_elo": float(duel_ctx["r_he"]),
-					"injured_power_floor": float(duel_ctx["r_floor_v"]),
-					"slight_enmity": int(duel_ctx["slight_enmity"]),
-					"close_fight_rival": int(duel_ctx["close_fight_rival"]),
-					"has_obs_watch": bool(duel_ctx["has_obs_watch"]),
-					"cautious_b": float(duel_ctx["cautious_b"]),
-					"reckless_p": float(duel_ctx["reckless_p"]),
-					"severe_inj": float(duel_ctx["severe_inj"]),
-					"cast_buf_max": float(duel_ctx["cast_buf_max"]),
-					"cast_end_yr": float(duel_ctx["cast_end_yr"]),
-					"cast_span_yr": float(duel_ctx["cast_span_yr"]),
-					"esc_floor": float(duel_ctx["esc_floor"]),
-					"esc_cap": float(duel_ctx["esc_cap"]),
-					"fatal_floor": float(duel_ctx["fatal_floor"]),
-					"fatal_cap": float(duel_ctx["fatal_cap"]),
-					"base_fatal_duel": float(bf_map.get("duel", 0.12)),
-					"base_fatal_vendetta": float(bf_map.get("vendetta_ambush", 0.28)),
-					"base_fatal_war": float(bf_map.get("war_front", 0.15)),
-					"base_fatal_sr": float(bf_map.get("secret_realm_trap", 0.18)),
-					"realm_escape": re_packed,
-					"outcome_w": outcome_w,
-					"trig_place_idx": trig_pidx,
-					"trig_a_slot": trig_asl,
-					"trig_b_slot": trig_bsl,
-					"trig_hook_code": trig_hk,
-					"trig_rng_state": trig_rng,
-					"trig_pair_flags": trig_pf,
-					"slot_ids": slot_ids,
-					"place_idx_to_id": place_idx_to_id,
-					"slot_recs": slot_recs,
-					"places_tbl": places_tbl,
-					"events_tbl": db.table_view("events"),
-					"event_index": db.event_index_view(),
-					"next_id": db.next_id_view(),
-					"tie_queue": tq_arr,
-					"met_set": met_set,
-					"obs_watchlist_set": obs_watchlist_set,
-					"event_ids_out": event_ids,
-					"promoted_pids_out": promoted_pids,
-					"promoted_seen": promoted_seen,
+					"db_id": db.get_instance_id(), "start_ti": 0, "year": year, "season": season,
+					"ties_on": ties_on, "upset_threshold": upset_threshold, "has_rules": bool(duel_ctx["has_rules"]),
+					"k": float(duel_ctx["k"]), "kv": float(duel_ctx["kv"]), "min_c": float(duel_ctx["min_c"]), "max_c": float(duel_ctx["max_c"]),
+					"elo_scale": 400.0, "elo_min_c": float(duel_ctx["min_c"]), "elo_max_c": float(duel_ctx["max_c"]),
+					"health_elo": float(duel_ctx["r_he"]), "injured_power_floor": float(duel_ctx["r_floor_v"]),
+					"slight_enmity": int(duel_ctx["slight_enmity"]), "close_fight_rival": int(duel_ctx["close_fight_rival"]),
+					"has_obs_watch": bool(duel_ctx["has_obs_watch"]), "talisman_bonus": float(mortality_cfg.get("talisman_bonus", 0.25)),
+					"cautious_b": float(duel_ctx["cautious_b"]), "reckless_p": float(duel_ctx["reckless_p"]), "severe_inj": float(duel_ctx["severe_inj"]),
+					"cast_buf_max": float(duel_ctx["cast_buf_max"]), "cast_end_yr": float(duel_ctx["cast_end_yr"]), "cast_span_yr": float(duel_ctx["cast_span_yr"]),
+					"esc_floor": float(duel_ctx["esc_floor"]), "esc_cap": float(duel_ctx["esc_cap"]),
+					"fatal_floor": float(duel_ctx["fatal_floor"]), "fatal_cap": float(duel_ctx["fatal_cap"]),
+					"base_fatal_duel": float(bf_map.get("duel", 0.12)), "base_fatal_vendetta": float(bf_map.get("vendetta_ambush", 0.28)),
+					"base_fatal_war": float(bf_map.get("war_front", 0.15)), "base_fatal_sr": float(bf_map.get("secret_realm_trap", 0.18)),
+					"realm_escape": re_packed, "outcome_w": outcome_w, "trig_place_idx": trig_pidx, "trig_a_slot": trig_asl,
+					"trig_b_slot": trig_bsl, "trig_hook_code": trig_hk, "trig_rng_state": trig_rng, "trig_pair_flags": trig_pf,
+					"slot_ids": slot_ids, "place_idx_to_id": place_idx_to_id, "slot_recs": slot_recs, "places_tbl": places_tbl,
+					"events_tbl": db.table_view("events"), "event_index": db.event_index_view(), "next_id": db.next_id_view(),
+					"tie_queue": tq_arr, "met_set": met_set, "obs_watchlist_set": obs_watchlist_set,
+					"event_ids_out": event_ids, "promoted_pids_out": promoted_pids, "promoted_seen": promoted_seen,
 				}
+				if use_r_tbl:
+					chunk_params["ratings_tbl"] = duel_ctx["ratings_tbl"]
+					chunk_params["prov_base_lut"] = prov_base_lut
+					chunk_params["max_realm"] = r_max_realm
+					if _elo_slot_buf.size() != slot_recs.size():
+						_elo_slot_buf.resize(slot_recs.size())
+						_elo_slot_buf.fill(NAN)
 			var place_name_cache: Dictionary = {}
 			var ti: int = 0
+			var coloc_ctx_open: bool = false
+			var chunk_resume := {"db_id": db.get_instance_id(), "start_ti": 0}
 			while ti < n_trig:
 				if use_chunk_native:
-					chunk_params["start_ti"] = ti
-					var cres: Dictionary = WorldSimBackend.agency_resolve_coloc_chunk(chunk_params)
+					var cres: Dictionary
+					if not coloc_ctx_open:
+						chunk_params["start_ti"] = ti
+						cres = WorldSimBackend.agency_resolve_coloc_chunk(chunk_params)
+					else:
+						chunk_resume["start_ti"] = ti
+						cres = WorldSimBackend.agency_resolve_coloc_chunk(chunk_resume)
 					if not cres.is_empty():
 						out_encounters += int(cres["encounters"])
 						out_duels += int(cres["duels"])
 						out_ties_formed += int(cres["ties_formed"])
+						if cres.has("elo_slots"):
+							var es_c: PackedInt32Array = cres["elo_slots"] as PackedInt32Array
+							var ev_c: PackedFloat64Array = cres["elo_vals"] as PackedFloat64Array
+							for ei_c in es_c.size(): _elo_slot_buf[es_c[ei_c]] = ev_c[ei_c]
 						ti = int(cres["stop_ti"])
+						coloc_ctx_open = ti < n_trig
 						if ti >= n_trig:
 							break
 					else:
-						use_chunk_native = false
+						use_chunk_native = false; coloc_ctx_open = false
 				var pidx_t: int = trig_pidx[ti]
 				var place_id: String = place_idx_to_id[pidx_t]
 				var sl_a: int = trig_asl[ti]
@@ -798,6 +783,12 @@ static func resolve_season(
 					if bool(trade_out["tie_formed"]):
 						out_ties_formed += 1
 				ti += 1
+			if coloc_ctx_open:
+				var cl_res: Dictionary = WorldSimBackend.agency_resolve_coloc_chunk({"db_id": db.get_instance_id(), "clear_ctx": true})
+				if cl_res.has("elo_slots"):
+					var es_cl: PackedInt32Array = cl_res["elo_slots"] as PackedInt32Array
+					var ev_cl: PackedFloat64Array = cl_res["elo_vals"] as PackedFloat64Array
+					for ei_cl in es_cl.size(): _elo_slot_buf[es_cl[ei_cl]] = ev_cl[ei_cl]
 			return {
 				"encounters": out_encounters,
 				"duels": out_duels,

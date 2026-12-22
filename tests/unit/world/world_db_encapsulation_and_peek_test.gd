@@ -188,7 +188,7 @@ func test_read_only_lookups_and_peek_purse_never_dirty_soa_or_colony_caches() ->
 	assert_true(db._colony_dirty_ids.is_empty(), "precondition: _colony_dirty_ids clean")
 
 	# Snapshot WorldDB before read-only checks.
-	var before_json: String = JSON.stringify(db.to_dict(), "", false, true)
+	var before_json: String = JSON.stringify(db.to_dict(false), "", false, true)
 
 	# Set a deferred dirty purse on npc_id and verify peek_purse reads it without clearing _purse_dirty.
 	var stale_lt_raw: Variant = db.peek_record("people", npc_id).get("linh_thach", 0.0)
@@ -254,7 +254,7 @@ func test_read_only_lookups_and_peek_purse_never_dirty_soa_or_colony_caches() ->
 
 	# Restore npc_id purse to stale_lt_raw and verify world dict matches before_json.
 	db.get_record("people", npc_id)["linh_thach"] = stale_lt_raw
-	var after_json: String = JSON.stringify(db.to_dict(), "", false, true)
+	var after_json: String = JSON.stringify(db.to_dict(false), "", false, true)
 	assert_true(after_json == before_json, "read-only lookups leave WorldDB state identical")
 
 
@@ -388,14 +388,14 @@ func test_24_season_seed_101_determinism_ratings_off_and_on() -> void:
 		var db1: WorldDB = b1.generate(r1, "101")
 		var t1: WorldTicker = _wire_ticker(gd, db1, ratings_on)
 		var res1: Dictionary = _tick_n(t1, r1, b1.current_year, 0, 24, spy)
-		var json1: String = JSON.stringify(db1.to_dict(), "", true, true)
+		var json1: String = JSON.stringify(db1.to_dict(false), "", true, true)
 
 		var r2 := rng(101)
 		var b2 := WorldBuilder.new(gd, TestFixtures.tree())
 		var db2: WorldDB = b2.generate(r2, "101")
 		var t2: WorldTicker = _wire_ticker(gd, db2, ratings_on)
 		var res2: Dictionary = _tick_n(t2, r2, b2.current_year, 0, 24, spy)
-		var json2: String = JSON.stringify(db2.to_dict(), "", true, true)
+		var json2: String = JSON.stringify(db2.to_dict(false), "", true, true)
 
 		assert_eq(res1.news_count, res2.news_count, "24-season seed-101 news count identical (ratings=%s)" % str(ratings_on))
 		assert_eq(json1.hash(), json2.hash(), "24-season seed-101 WorldDB hash bit-identical (ratings=%s)" % str(ratings_on))

@@ -2609,12 +2609,12 @@ func _apply(
 			var pl_rec: Dictionary = _db.get_record("places", target_pl)
 			if pl_rec.is_empty():
 				return ""
-			if bool(pl_rec.get("hidden", false)):
-				pl_rec["hidden"] = false
+			var was_hidden: bool = bool(pl_rec.get("hidden", false))
+			pl_rec["hidden"] = false
+			if was_hidden:
+				_db.put("places", pl_rec)
 				MapProduction.invalidate_settle_grid(_db)
 				WorldSimBackend.invalidate_geo_cache(_db)
-			else:
-				pl_rec["hidden"] = false
 			var mk_know2: Variant = rctx.get("map_knowledge", null)
 			if mk_know2 is MapKnowledge:
 				(mk_know2 as MapKnowledge).places[target_pl] = true

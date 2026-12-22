@@ -19,6 +19,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
+const _S8FastCache = preload("res://src/gameplay/world/s8_fast_cache.gd")
 
 ## DataRegistry key for the authored cast-life events file.
 const DATA_FILE := "cast_life_events"
@@ -42,6 +43,7 @@ static var _idx_cache: Dictionary = {}
 ## Evicts cached lookup tables for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
 	_idx_cache.erase(db_id)
+	_S8FastCache.evict_db_cache(db_id)
 
 
 ## Advances timed cast arrivals, authored NPC courtships, and autonomous featured-cast scenarios
@@ -73,19 +75,23 @@ static func tick_season(
 		return []
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-	var st: Dictionary = _load_state(db)
+	var cdoc: Dictionary = _S8FastCache.cast_life_compiled(doc)
+	var st: Dictionary = _load_state_ro(db)
+	var cow_flags: Dictionary = {}
 	var logged_ids: Array = []
-	var war_pairs: Array = active_sect_wars(db)
 	var ctx := {
 		"db": db,
 		"gd": gd,
 		"builds": builds,
 		"ratings": ratings,
 		"doc": doc,
+		"cdoc": cdoc,
 		"st": st,
+		"cow": cow_flags,
 		"idx": _build_indices(db, gd),
-		"war_pairs": war_pairs,
-		"war_lookup": _build_war_lookup(war_pairs),
+		"war_ready": false,
+		"war_pairs": [],
+		"war_lookup": {},
 		"player_id": player_id if player_id != "" else db.player_id(),
 		"year": year,
 		"season": season,
@@ -95,15 +101,13 @@ static func tick_season(
 		"logged_ids": logged_ids,
 		"news": news,
 	}
-
 	var state_dirty: bool = false
 	if not timed_arrivals.is_empty() and _tick_arrivals(ctx, timed_arrivals):
 		state_dirty = true
-	if not courtship_arcs.is_empty() and _tick_courtships(ctx, courtship_arcs):
+	if not courtship_arcs.is_empty() and (year >= int(cdoc["crt_min_year"]) or not (st.get("courtships", {}) as Dictionary).is_empty()) and _tick_courtships(ctx, courtship_arcs):
 		state_dirty = true
-	if not scenarios.is_empty() and _tick_scenarios(ctx, scenarios):
+	if not scenarios.is_empty() and (year >= int(cdoc["sc_min_year"]) or not (st.get("scenario_history", {}) as Dictionary).is_empty()) and _tick_scenarios(ctx, scenarios):
 		state_dirty = true
-
 	if state_dirty:
 		db.put("world", st)
 	return logged_ids
@@ -111,7 +115,7 @@ static func tick_season(
 
 ## Returns a deep copy of the persisted `world:w_cast_life` state record from [param db].
 static func state(db: WorldDB) -> Dictionary:
-	return _empty_state() if db == null else _load_state(db).duplicate(true)
+	return _empty_state() if db == null else _load_state_ro(db).duplicate(true)
 
 
 ## Returns true when the player is actively courting, bonded with, or holds a protected romance
@@ -192,17 +196,26 @@ static func _empty_state() -> Dictionary:
 	return {"id": WORLD_STATE_ID, "scenario_history": {}, "courtships": {}, "arrivals": {}, "arrived_featured": []}
 
 
-static func _load_state(db: WorldDB) -> Dictionary:
-	var rec: Dictionary = db.get_record("world", WORLD_STATE_ID)
+static func _load_state_ro(db: WorldDB) -> Dictionary:
+	var rec: Dictionary = db.peek_record("world", WORLD_STATE_ID)
 	if rec.is_empty():
 		return _empty_state()
 	return {
 		"id": WORLD_STATE_ID,
-		"scenario_history": _dict(rec, "scenario_history").duplicate(true),
-		"courtships": _dict(rec, "courtships").duplicate(true),
-		"arrivals": _dict(rec, "arrivals").duplicate(true),
-		"arrived_featured": _arr(rec, "arrived_featured").duplicate(true),
+		"scenario_history": _dict(rec, "scenario_history"),
+		"courtships": _dict(rec, "courtships"),
+		"arrivals": _dict(rec, "arrivals"),
+		"arrived_featured": _arr(rec, "arrived_featured"),
 	}
+
+
+static func _ensure_wars(ctx: Dictionary) -> void:
+	if bool(ctx["war_ready"]):
+		return
+	var wp: Array = active_sect_wars(ctx.db as WorldDB)
+	ctx["war_pairs"] = wp
+	ctx["war_lookup"] = _build_war_lookup(wp)
+	ctx["war_ready"] = true
 
 
 static func _resolve_data(gd: GameData, data_override: Variant) -> Dictionary:
@@ -520,9 +533,9 @@ static func _tick_arrivals(ctx: Dictionary, timed_arrivals: Array) -> bool:
 	var abs_season: int = int(ctx.abs_season)
 	var cast_by_key: Dictionary = (ctx.idx as Dictionary).cast_by_key as Dictionary
 	var st: Dictionary = ctx.st as Dictionary
+	var cow: Dictionary = ctx.cow as Dictionary
 	var arrivals: Dictionary = st.arrivals as Dictionary
-	var arrived_featured: Array = st.arrived_featured as Array
-	var roster: Array = _featured_roster(ctx.doc as Dictionary, st)
+	var roster: Array = []
 	var unattached_female: int = -1
 	var dirty: bool = false
 
@@ -550,6 +563,8 @@ static func _tick_arrivals(ctx: Dictionary, timed_arrivals: Array) -> bool:
 		var refill_ok: bool = false
 		var refill_below: int = int(trig.get("or_pool_refill_below", 0))
 		if not normal_ok and refill_below > 0 and year >= maxi(1208, year_min - 6):
+			if roster.is_empty():
+				roster = _featured_roster(ctx.doc as Dictionary, st)
 			if unattached_female < 0:
 				unattached_female = _count_unattached_female_featured(db, cast_by_key, roster)
 			if unattached_female < refill_below and not _any_world_flag(db, forb_flags, abs_season):
@@ -561,11 +576,13 @@ static func _tick_arrivals(ctx: Dictionary, timed_arrivals: Array) -> bool:
 		if pid == "":
 			continue
 
+		arrivals = _S8FastCache.cast_life_cow(st, "arrivals", cow) as Dictionary
+		var arrived_featured: Array = _S8FastCache.cast_life_cow(st, "arrived_featured", cow) as Array
 		cast_by_key[cast_key] = pid
 		arrivals[cast_key] = {"year": year, "season": season, "person_id": pid}
 		if not arrived_featured.has(cast_key):
 			arrived_featured.append(cast_key)
-		if not roster.has(cast_key):
+		if not roster.is_empty() and not roster.has(cast_key):
 			roster.append(cast_key)
 		if unattached_female >= 0 and str(entry.get("gender", "female")) == "female":
 			unattached_female += 1
@@ -806,7 +823,10 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 	var gd: GameData = ctx.gd as GameData
 	var idx: Dictionary = ctx.idx as Dictionary
 	var cast_by_key: Dictionary = idx.cast_by_key as Dictionary
-	var courtships: Dictionary = (ctx.st as Dictionary).courtships as Dictionary
+	var st: Dictionary = ctx.st as Dictionary
+	var cow: Dictionary = ctx.cow as Dictionary
+	var courtships: Dictionary = st.courtships as Dictionary
+	var crt_stage_maps: Array = (ctx.cdoc as Dictionary)["crt_stage_maps"] as Array
 	var max_per_season: int = maxi(
 		0, int((ctx.doc as Dictionary).get("max_courtships_per_season", DEFAULT_MAX_COURTSHIPS_PER_SEASON))
 	)
@@ -820,7 +840,8 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 	var dirty: bool = false
 	var advanced: int = 0
 
-	for arc_v in courtship_arcs:
+	for arc_i in courtship_arcs.size():
+		var arc_v: Variant = courtship_arcs[arc_i]
 		if not (arc_v is Dictionary):
 			continue
 		var arc: Dictionary = arc_v as Dictionary
@@ -834,8 +855,18 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		var cur_stage: int = int(prog.get("stage", 0))
 		if advanced >= max_per_season and cur_stage <= 0:
 			continue
-		var ref_id: String = "courtship:" + arc_id
 		var last_season: int = int(prog.get("last_season", -999999))
+		var smap: Dictionary = crt_stage_maps[arc_i] as Dictionary
+		var next_stage_num: int = cur_stage + 1
+		var st_def: Dictionary = smap.get(next_stage_num, {}) as Dictionary
+		if cur_stage <= 0:
+			if st_def.is_empty():
+				continue
+			var min_y0: int = int(st_def.get("min_year", 0))
+			var max_y0: int = int(st_def.get("max_year", 0))
+			if year < min_y0 or (max_y0 > 0 and year > max_y0):
+				continue
+		var ref_id: String = "courtship:" + arc_id
 
 		var ck_a: String = _str(arc, "actor_a")
 		var ck_b: String = _str(arc, "actor_b")
@@ -878,9 +909,6 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		):
 			continue
 
-		var stages: Array = _arr(arc, "stages")
-		var next_stage_num: int = cur_stage + 1
-		var st_def: Dictionary = _find_courtship_stage(stages, next_stage_num)
 		if st_def.is_empty():
 			if cur_stage > 0:
 				WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
@@ -921,6 +949,7 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 				origin_sect_b = _resolve_sect_id(db, idx.sect_by_key as Dictionary, arc.get("sect_b", ""))
 		var sect_a: String = live_sect_a if live_sect_a != "" else origin_sect_a
 		var sect_b: String = live_sect_b if live_sect_b != "" else origin_sect_b
+		_ensure_wars(ctx)
 		var branch: Dictionary = _select_courtship_branch(
 			db, _arr(st_def, "branches"), _are_sects_at_war(ctx.war_lookup as Dictionary, sect_a, sect_b), abs_season
 		)
@@ -933,7 +962,7 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		var outcome: String = str(branch.get("outcome", st_def.get("outcome", ""))).strip_edges()
 		var grant_dao_lu: bool = bool(branch.get("grant_dao_lu", outcome == "dao_lu"))
 		var is_parted: bool = outcome == "parted"
-		var follow_stage: Dictionary = _find_courtship_stage(stages, next_stage_num + 1)
+		var follow_stage: Dictionary = smap.get(next_stage_num + 1, {}) as Dictionary
 		var is_terminal: bool = grant_dao_lu or outcome != "" or follow_stage.is_empty()
 
 		if not is_terminal:
@@ -1032,6 +1061,7 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 			next_prog["origin_sect_a"] = origin_sect_a
 		if origin_sect_b != "":
 			next_prog["origin_sect_b"] = origin_sect_b
+		courtships = _S8FastCache.cast_life_cow(st, "courtships", cow) as Dictionary
 		courtships[arc_id] = next_prog
 		if is_terminal:
 			WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
@@ -1081,19 +1111,68 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 
 	var db: WorldDB = ctx.db as WorldDB
 	var st: Dictionary = ctx.st as Dictionary
+	var cow: Dictionary = ctx.cow as Dictionary
+	var history_map: Dictionary = st.scenario_history as Dictionary
+	var sc_compiled: Array = (ctx.cdoc as Dictionary)["sc_compiled"] as Array
+	var year: int = int(ctx.year)
+	var season: int = int(ctx.season)
+	var abs_season: int = int(ctx.abs_season)
+	var seed_str: String = str(ctx.seed_str)
+	var has_market_shock: int = -1
+	var n_sc: int = scenarios.size()
+	var sc_rot: int = RngUtils.keyed_index("cl_sc_rot:%s:%d:%d" % [seed_str, year, season], n_sc) if n_sc > 1 else 0
+
+	# Filter static-eligible scenarios BEFORE building the 246-member candidate roster or trait sets.
+	# Dynamic gates (world flags, market shocks) are checked here only for early no-op exit and
+	# re-evaluated inside the fire loop so intra-season scenario chaining matches sequential parity.
+	var static_idxs: Array[int] = []
+	var any_initially_ready: bool = false
+	for step_i in n_sc:
+		var raw_i: int = (sc_rot + step_i) % n_sc
+		var csc: Dictionary = sc_compiled[raw_i] as Dictionary
+		if csc.is_empty() or not bool(csc["eligible_shape"]):
+			continue
+		var sc_id: String = str(csc["id"])
+		var hist: Dictionary = _dict(history_map, sc_id)
+		var fires: int = int(hist.get("fires", 0))
+		var max_fires: int = int(csc["max_fires"])
+		if max_fires > 0 and fires >= max_fires:
+			continue
+		if fires > 0 and (abs_season - int(hist.get("last_season", -999999))) < int(csc["cooldown_seasons"]):
+			continue
+		var y_min: int = int(csc["year_min"])
+		var y_max: int = int(csc["year_max"])
+		var r_sea: int = int(csc["season"])
+		if year < y_min or (y_max > 0 and year > y_max) or (r_sea >= 0 and season != r_sea):
+			continue
+		if bool(csc["requires_sect_war"]):
+			_ensure_wars(ctx)
+			if (ctx.war_pairs as Array).is_empty():
+				continue
+		static_idxs.append(raw_i)
+		if (
+			not any_initially_ready
+			and _all_world_flags(db, csc["req_flags"] as Array, abs_season)
+			and not _any_world_flag(db, csc["forb_flags"] as Array, abs_season)
+		):
+			if bool(csc["requires_market_shock"]):
+				if has_market_shock < 0:
+					has_market_shock = 1 if _has_active_market_shock(db, abs_season) else 0
+				if has_market_shock != 0:
+					any_initially_ready = true
+			else:
+				any_initially_ready = true
+	if not any_initially_ready:
+		return false
+
 	var roster: Array = _featured_roster(doc, st)
 	if roster.is_empty():
 		return false
 	var candidates: Array = _build_featured_candidates(db, roster, ctx.idx as Dictionary)
 	if candidates.is_empty():
 		return false
+	var cidx: Dictionary = _S8FastCache.cast_life_build_cand_index(candidates)
 
-	var history_map: Dictionary = st.scenario_history as Dictionary
-	var year: int = int(ctx.year)
-	var season: int = int(ctx.season)
-	var abs_season: int = int(ctx.abs_season)
-	var seed_str: String = str(ctx.seed_str)
-	var has_market_shock: int = -1  # lazy -1=unknown, 0=false, 1=true
 	var busy_pids: Dictionary = {}
 	var claimed_cand_pids: Dictionary = {}
 	var arcs_v: Variant = db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
@@ -1108,69 +1187,42 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 	var fired_count: int = 0
 	var dirty: bool = false
 
-	var n_sc: int = scenarios.size()
-	var sc_rot: int = RngUtils.keyed_index("cl_sc_rot:%s:%d:%d" % [seed_str, year, season], n_sc) if n_sc > 1 else 0
-
-	for step_i in n_sc:
+	has_market_shock = -1
+	for raw_i in static_idxs:
 		if fired_count >= max_per_season:
 			break
-		var sc_v: Variant = scenarios[(sc_rot + step_i) % n_sc]
-		if not (sc_v is Dictionary):
-			continue
-		var sc: Dictionary = sc_v as Dictionary
-		var sc_id: String = _str(sc, "id")
-		if sc_id == "":
-			continue
-
-		var hist: Dictionary = _dict(history_map, sc_id)
-		var fires: int = int(hist.get("fires", 0))
-		var max_fires: int = int(sc.get("max_fires", 1))
-		if max_fires > 0 and fires >= max_fires:
-			continue
-		if fires > 0 and (abs_season - int(hist.get("last_season", -999999))) < int(sc.get("cooldown_seasons", 0)):
-			continue
-
-		var year_min: int = int(sc.get("year_min", 0))
-		var year_max: int = int(sc.get("year_max", 0))
-		var req_season: int = int(sc.get("season", -1))
-		if year < year_min or (year_max > 0 and year > year_max) or (req_season >= 0 and season != req_season):
-			continue
-
+		var csc: Dictionary = sc_compiled[raw_i] as Dictionary
 		if (
-			not _all_world_flags(db, _arr(sc, "requires_flags"), abs_season)
-			or _any_world_flag(db, _arr(sc, "forbidden_flags"), abs_season)
+			not _all_world_flags(db, csc["req_flags"] as Array, abs_season)
+			or _any_world_flag(db, csc["forb_flags"] as Array, abs_season)
 		):
 			continue
-		if bool(sc.get("requires_sect_war", false)) and (ctx.war_pairs as Array).is_empty():
-			continue
-		if bool(sc.get("requires_market_shock", false)):
+		if bool(csc["requires_market_shock"]):
 			if has_market_shock < 0:
 				has_market_shock = 1 if _has_active_market_shock(db, abs_season) else 0
 			if has_market_shock == 0:
 				continue
-
-		var actor_slots: Array = _arr(sc, "actors")
-		var outcomes: Array = _arr(sc, "outcomes")
-		if actor_slots.is_empty() or outcomes.is_empty():
-			continue
-
-		var pairs_done: Array = _arr(hist, "pairs_done").duplicate()
+		var sc: Dictionary = csc["raw"] as Dictionary
+		var sc_id: String = str(csc["id"])
+		var hist: Dictionary = _dict(history_map, sc_id)
+		var fires: int = int(hist.get("fires", 0))
+		var pairs_done_ro: Array = _arr(hist, "pairs_done")
 		var pairs_done_set: Dictionary = {}
-		for pk in pairs_done:
+		for pk in pairs_done_ro:
 			pairs_done_set[str(pk)] = true
 
 		var cand_rot: int = RngUtils.keyed_index(
 			"cl_rot:%s:%d:%d:%s" % [seed_str, year, season, sc_id], candidates.size()
 		)
 		var scen_ref_id: String = "scenario:" + sc_id + ":" + str(abs_season)
-		var picked: Array = _match_scenario_actors(
-			ctx, sc, actor_slots, candidates, cand_rot, busy_pids, pairs_done_set, claimed_cand_pids, scen_ref_id
+		var picked: Array = _match_scenario_actors_fast(
+			ctx, csc, _arr(sc, "actors"), cidx, cand_rot, busy_pids, pairs_done_set, claimed_cand_pids, scen_ref_id
 		)
 		if picked.is_empty():
 			continue
 
 		var pair_key: String = _canonical_group_key(picked)
-		var outcome: Dictionary = _pick_scenario_outcome(outcomes, picked, seed_str, year, season, sc_id, pair_key)
+		var outcome: Dictionary = _pick_scenario_outcome(csc["outcomes"] as Array, picked, seed_str, year, season, sc_id, pair_key)
 		if outcome.is_empty():
 			continue
 
@@ -1190,8 +1242,10 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 		_execute_scenario_outcome(ctx, sc, sc_id, outcome, picked)
 		for apid in picked_pids:
 			busy_pids[str(apid)] = true
+		var pairs_done: Array = pairs_done_ro.duplicate()
 		if pair_key != "" and not pairs_done_set.has(pair_key):
 			pairs_done.append(pair_key)
+		history_map = _S8FastCache.cast_life_cow(st, "scenario_history", cow) as Dictionary
 		history_map[sc_id] = {"fires": fires + 1, "last_season": abs_season, "pairs_done": pairs_done}
 		dirty = true
 		fired_count += 1
@@ -1259,63 +1313,35 @@ static func _has_active_market_shock(db: WorldDB, abs_season: int) -> bool:
 	return false
 
 
-static func _match_scenario_actors(
-	ctx: Dictionary,
-	sc: Dictionary,
-	actor_slots: Array,
-	candidates: Array,
-	cand_rot: int,
-	busy_pids: Dictionary,
-	pairs_done_set: Dictionary,
-	claimed_cand_pids: Dictionary = {},
-	scen_ref_id: String = ""
+static func _match_scenario_actors_fast(
+	ctx: Dictionary, csc: Dictionary, actor_slots: Array, cidx: Dictionary,
+	cand_rot: int, busy_pids: Dictionary, pairs_done_set: Dictionary,
+	claimed_cand_pids: Dictionary, scen_ref_id: String
 ) -> Array:
-	var n_slots: int = actor_slots.size()
-	var n_cands: int = candidates.size()
-	if n_slots == 0 or n_cands < n_slots:
+	var n_slots: int = int(csc["n_slots"])
+	if n_slots == 0 or int(cidx["n"]) < n_slots:
 		return []
-
-	# Pre-filter unary slot constraints once in exact rotated order so impossible slots fail in O(N)
-	# instead of O(N^k) Cartesian backtracking, while visiting tuples in the exact same order.
 	var db_ref: WorldDB = ctx.db as WorldDB
 	var abs_season: int = int(ctx.abs_season)
-	var has_claimed_cands: bool = not claimed_cand_pids.is_empty()
-	var rotated: Array = []
-	for i in n_cands:
-		var cand: Dictionary = candidates[(cand_rot + i) % n_cands] as Dictionary
-		var cpid: String = str(cand.pid)
-		if busy_pids.has(cpid):
-			continue
-		if (
-			has_claimed_cands
-			and claimed_cand_pids.has(cpid)
-			and WorldTicker.is_actor_claimed(db_ref, cpid, abs_season, CLAIM_OWNER, scen_ref_id)
-		):
-			continue
-		rotated.append(cand)
-	if rotated.size() < n_slots:
-		return []
-
+	var claimed_skip: Dictionary = {}
+	if not claimed_cand_pids.is_empty():
+		for cpid in claimed_cand_pids:
+			var cs: String = str(cpid)
+			if WorldTicker.is_actor_claimed(db_ref, cs, abs_season, CLAIM_OWNER, scen_ref_id):
+				claimed_skip[cs] = true
+	var cslots: Array = csc["slots"] as Array
+	var sc: Dictionary = csc["raw"] as Dictionary
+	var enemies_map: Dictionary = (ctx.war_lookup as Dictionary).get("enemies", {}) as Dictionary if bool(csc["requires_sect_war"]) else {}
 	var unary_pools: Array = []
 	unary_pools.resize(n_slots)
 	for s_i in n_slots:
-		var slot_v: Variant = actor_slots[s_i]
-		if not (slot_v is Dictionary):
-			return []
-		var slot: Dictionary = slot_v as Dictionary
-		var pool: Array = []
-		for c_v in rotated:
-			var cand: Dictionary = c_v as Dictionary
-			if _candidate_matches_slot_unary(ctx, sc, slot, s_i, cand):
-				pool.append(cand)
+		var pool: Array = _S8FastCache.cast_life_filter_slot_pool(cidx, csc, cslots[s_i] as Dictionary, s_i, cand_rot, busy_pids, claimed_skip, enemies_map)
 		if pool.is_empty():
 			return []
 		unary_pools[s_i] = pool
-
-	var once_flag: bool = bool(sc.get("once_per_pair", false))
+	var once_flag: bool = bool(csc["once_per_pair"])
 	var fallback: Array = []
 	var pool0: Array = unary_pools[0] as Array
-
 	if n_slots == 1:
 		for c0_v in pool0:
 			var picked1: Array = [c0_v]
@@ -1324,47 +1350,30 @@ static func _match_scenario_actors(
 			if not once_flag and fallback.is_empty():
 				fallback = picked1
 		return fallback
-
-	# Every pairwise constraint in `_candidate_matches_slot` depends strictly on actor 0 (`a0`),
-	# so pre-indexing slots 1..k-1 by sect/region and narrowing via `db.ties_of(pid0)` turns
-	# O(N^2) tie/sect/region scans into O(N * deg) while preserving exact rotated order.
-	var same_region_sc: bool = bool(sc.get("same_region", false))
-	var req_war_sc: bool = bool(sc.get("requires_sect_war", false))
-	var slot_tie_tokens: Array = []
-	var slot_needs_tie: Array[bool] = []
 	var slot_by_sect: Array = []
 	var slot_by_region: Array = []
 	var slot_pos_by_pid: Array = []
-	slot_tie_tokens.resize(n_slots)
-	slot_needs_tie.resize(n_slots)
 	slot_by_sect.resize(n_slots)
 	slot_by_region.resize(n_slots)
 	slot_pos_by_pid.resize(n_slots)
 	for s_i in range(1, n_slots):
-		var slot: Dictionary = actor_slots[s_i] as Dictionary
-		var toks: Array = _parse_tie_tokens(slot)
-		slot_tie_tokens[s_i] = toks
-		var needs_tie: bool = _tie_tokens_require_existing_tie(toks)
-		slot_needs_tie[s_i] = needs_tie
+		var csl: Dictionary = cslots[s_i] as Dictionary
 		var upool: Array = unary_pools[s_i] as Array
-		if needs_tie:
+		if bool(csl["needs_tie"]):
 			var pos_map: Dictionary = {}
 			for ui in upool.size():
 				pos_map[str((upool[ui] as Dictionary).pid)] = ui
 			slot_pos_by_pid[s_i] = pos_map
-		var ws_s: String = _str(slot, "war_side").to_lower() if req_war_sc else ""
-		var use_sect_idx: bool = bool(slot.get("same_sect", sc.get("same_sect", false))) or ws_s == "same"
-		if use_sect_idx:
+		if bool(csl["use_sect_idx"]):
 			var bsect: Dictionary = {}
 			for c_v in upool:
 				var sid_k: String = str((c_v as Dictionary).sect_id)
-				if sid_k == "":
-					continue
-				if not bsect.has(sid_k):
-					bsect[sid_k] = []
-				(bsect[sid_k] as Array).append(c_v)
+				if sid_k != "":
+					if not bsect.has(sid_k):
+						bsect[sid_k] = []
+					(bsect[sid_k] as Array).append(c_v)
 			slot_by_sect[s_i] = bsect
-		elif same_region_sc:
+		elif bool(csl["use_reg_idx"]):
 			var breg: Dictionary = {}
 			for c_v in upool:
 				var rid_k: String = str((c_v as Dictionary).region_id)
@@ -1372,13 +1381,7 @@ static func _match_scenario_actors(
 					breg[rid_k] = []
 				(breg[rid_k] as Array).append(c_v)
 			slot_by_region[s_i] = breg
-
-	var any_slot_needs_tie: bool = false
-	for s_i in range(1, n_slots):
-		if slot_needs_tie[s_i]:
-			any_slot_needs_tie = true
-			break
-
+	var any_slot_needs_tie: bool = bool(csc["any_needs_tie"])
 	var a0_pools: Array = []
 	a0_pools.resize(n_slots)
 	for c0_v in pool0:
@@ -1397,13 +1400,11 @@ static func _match_scenario_actors(
 					a0_tie_others.append(other_pid)
 			if a0_tie_others.is_empty():
 				continue
-
 		var feasible: bool = true
 		for s_i in range(1, n_slots):
-			var slot: Dictionary = actor_slots[s_i] as Dictionary
-			var toks: Array = slot_tie_tokens[s_i] as Array
+			var csl: Dictionary = cslots[s_i] as Dictionary
 			var src_pool: Array
-			if slot_needs_tie[s_i]:
+			if bool(csl["needs_tie"]):
 				var pos_map: Dictionary = slot_pos_by_pid[s_i] as Dictionary
 				var upool: Array = unary_pools[s_i] as Array
 				var hit_indices: Array[int] = []
@@ -1437,13 +1438,12 @@ static func _match_scenario_actors(
 				src_pool = breg_hit as Array
 			else:
 				src_pool = unary_pools[s_i] as Array
-
 			var filtered: Array = []
+			var slot: Dictionary = actor_slots[s_i] as Dictionary
+			var toks: Array = csl["tie_tokens"] as Array
 			for c_v in src_pool:
 				var cand: Dictionary = c_v as Dictionary
-				if str(cand.pid) == pid0:
-					continue
-				if _candidate_matches_slot_pair(ctx, sc, slot, cand, a0, toks):
+				if str(cand.pid) != pid0 and _candidate_matches_slot_pair(ctx, sc, slot, cand, a0, toks):
 					filtered.append(cand)
 			if filtered.is_empty():
 				feasible = false
@@ -1451,17 +1451,8 @@ static func _match_scenario_actors(
 			a0_pools[s_i] = filtered
 		if not feasible:
 			continue
-
-		var sctx := {
-			"pools": a0_pools,
-			"n_slots": n_slots,
-			"done": pairs_done_set,
-			"once": once_flag,
-			"fallback": fallback,
-		}
-		var used_pids: Dictionary = {pid0: true}
-		var picked: Array = [a0]
-		var found_fresh: Array = _backtrack_filtered(sctx, 1, picked, used_pids)
+		var sctx := {"pools": a0_pools, "n_slots": n_slots, "done": pairs_done_set, "once": once_flag, "fallback": fallback}
+		var found_fresh: Array = _backtrack_filtered(sctx, 1, [a0], {pid0: true})
 		if not found_fresh.is_empty():
 			return found_fresh
 	return fallback

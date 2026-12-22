@@ -15,6 +15,7 @@ extends RefCounted
 
 const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
 const _ItemSets := preload("res://src/gameplay/items/item_sets.gd")
+const _EvalCache := preload("res://src/gameplay/economy/auction_eval_cache.gd")
 
 const _UNIVERSAL_BASE_ROLES: Array[String] = ["body_gear", "ring", "necklace"]
 const _AFFINITY_STAT_TAGS := {
@@ -67,6 +68,7 @@ static func clear_baseline_cache() -> void:
 	_npc_tags_by_db.clear()
 	_base_assign_by_db.clear()
 	_baseline_mutex.unlock()
+	_EvalCache.clear_all()
 	_vc_gd_id = 0
 	_vc_cache.clear()
 	_sm_gd_id = 0
@@ -84,6 +86,7 @@ static func evict_people_from_npc_caches(db_id: int, person_ids: Array) -> void:
 static func evict_db_cache(db_id: int) -> void:
 	if db_id == 0 or _baseline_mutex == null:
 		return
+	_EvalCache.evict_db_cache(db_id)
 	_baseline_mutex.lock()
 	_npc_tags_by_db.erase(db_id)
 	_base_assign_by_db.erase(db_id)
@@ -101,6 +104,7 @@ static func evict_db_cache(db_id: int) -> void:
 static func evict_npc_caches(db_id: int, pids: Array) -> void:
 	if db_id == 0 or pids.is_empty() or _baseline_mutex == null:
 		return
+	_EvalCache.evict_people(db_id, pids)
 	_baseline_mutex.lock()
 	var tags_sub: Dictionary = (
 		_npc_tags_by_db.get(db_id, {}) as Dictionary if _npc_tags_by_db.get(db_id) is Dictionary else {}
@@ -777,7 +781,6 @@ static func _npc_build_tags_cached(gd: GameData, db: WorldDB, npc: Dictionary, n
 		and _as_array(npc.get("beasts", null)).is_empty()
 		and _as_array(npc.get("insect_colonies", null)).is_empty()
 	):
-		var db_id: int = db.get_instance_id()
 		var gid: int = gd.get_instance_id()
 		var arch: String = str(npc.get("archetype", ""))
 		var mk: String = str(npc.get("main_tech", ""))
@@ -788,9 +791,30 @@ static func _npc_build_tags_cached(gd: GameData, db: WorldDB, npc: Dictionary, n
 		var mk_ref: Variant = techs_d.get(mk, null) if mk != "" else null
 		var sk2_ref: Variant = techs_d.get(sk2, null) if sk2 != "" else null
 		var nt_pos: bool = _skill_level(npc, "ngu_thu") > 0
-		_ensure_evictor_registered()
 		var aux_arr: Array = _as_array(npc.get("aux_tech", null))
 		var eq_arr: Array = _as_array(npc.get("equipped", null))
+		if _EvalCache.is_main_thread():
+			var mt_hit: Variant = _EvalCache.get_mt_tags(
+				db, gid, nid, arch, mk, sk2, t_sz, nt_pos, techs_v, mk_ref, sk2_ref, aux_arr, eq_arr
+			)
+			if mt_hit is Dictionary:
+				if npc_tags_cache is Dictionary:
+					(npc_tags_cache as Dictionary)[nid] = mt_hit
+				return mt_hit as Dictionary
+			var built_mt: Dictionary = extract_npc_build_tags(gd, db, npc)
+			_EvalCache.put_mt_tags(
+				db, gid, nid, arch, mk, sk2, t_sz, nt_pos, techs_v, mk_ref, sk2_ref, aux_arr, eq_arr, built_mt
+			)
+			_ensure_evictor_registered()
+			_store_db_sub_entry(
+				_npc_tags_by_db, db.get_instance_id(), nid,
+				[gid, arch, mk, sk2, t_sz, nt_pos, techs_v, mk_ref, sk2_ref, aux_arr.duplicate(), eq_arr.duplicate(), built_mt]
+			)
+			if npc_tags_cache is Dictionary:
+				(npc_tags_cache as Dictionary)[nid] = built_mt
+			return built_mt
+		var db_id: int = db.get_instance_id()
+		_ensure_evictor_registered()
 		var hit_tags: Dictionary = {}
 		var found_tags: bool = false
 		_baseline_mutex.lock()
@@ -822,20 +846,7 @@ static func _npc_build_tags_cached(gd: GameData, db: WorldDB, npc: Dictionary, n
 			_npc_tags_by_db,
 			db_id,
 			nid,
-			[
-				gid,
-				arch,
-				mk,
-				sk2,
-				t_sz,
-				nt_pos,
-				techs_v,
-				mk_ref,
-				sk2_ref,
-				aux_arr.duplicate(),
-				eq_arr.duplicate(),
-				built_p
-			]
+			[gid, arch, mk, sk2, t_sz, nt_pos, techs_v, mk_ref, sk2_ref, aux_arr.duplicate(), eq_arr.duplicate(), built_p]
 		)
 		if npc_tags_cache is Dictionary:
 			(npc_tags_cache as Dictionary)[nid] = built_p
@@ -872,15 +883,16 @@ static func stage1_artifact_fit_raw(
 	item_named_id: String,
 	item_set_id: String,
 	item_id: String,
-	npc_tags_cache: Variant = null
+	npc_tags_cache: Variant = null,
+	npc_combat_cache: Variant = null
 ) -> float:
 	var em: float = element_match(gd, npc, item)
 	var tag_ov: float = _tag_overlap(gd, db, npc, item_tags, npc_tags_cache)
-	var set_gain: float = (
-		1.0
-		if (item_set_id != "" and _npc_has_other_set_piece(gd, db, npc, item_set_id, item_named_id, item_id))
-		else 0.0
-	)
+	var set_gain: float = 0.0
+	if item_set_id != "":
+		var ce: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, str(npc.get("id", "")))
+		if _EvalCache.npc_has_other_set_piece_fast(gd, db, npc, item_set_id, item_named_id, item_id, ce):
+			set_gain = 1.0
 	return clampf(0.50 * em + 0.50 * tag_ov + 0.40 * set_gain, -0.35, 1.40)
 
 
@@ -975,7 +987,9 @@ static func stage1_usability_and_fit(
 	if kind == "artifact":
 		var nid: String = str(item.get("named", ""))
 		var sid: String = _ItemSets.set_of(gd, nid) if (gd != null and nid != "") else ""
-		if sid != "" and _npc_has_other_set_piece(gd, db, npc, sid, nid, str(item.get("id", ""))):
+		if sid != "" and _EvalCache.npc_has_other_set_piece_fast(
+			gd, db, npc, sid, nid, str(item.get("id", "")), _ensure_npc_cache_entry(npc_combat_cache, str(npc.get("id", "")))
+		):
 			set_gain = 1.0
 	var fit_raw: float = clampf(0.50 * em + 0.50 * tag_ov + 0.40 * set_gain, -0.35, 1.40)
 
@@ -1375,6 +1389,21 @@ static func eval_stage2b(
 				if nv is Dictionary and int((nv as Dictionary).get("unlock", 1)) <= 1:
 					open_l1_nodes += 1
 			var cache_entry: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, str(npc.get("id", "")))
+			var nid_d: String = str(npc.get("id", ""))
+			var tree_d: DaoDoTree = builds.dao_do_tree() if builds != null else null
+			var use_mt_d: bool = db != null and gd != null and nid_d != "" and _EvalCache.is_main_thread()
+			var diag_sig: Array = []
+			var mt_diag_hit: Variant = null
+			if use_mt_d and not cache_entry.has("diag_arts"):
+				diag_sig = _EvalCache.diag_eval_sig(db, npc)
+				mt_diag_hit = _EvalCache.get_mt_diag_eval(
+					db, gd.get_instance_id(), tree_d.get_instance_id() if tree_d != null else 0, nid_d, diag_sig
+				)
+				if mt_diag_hit is Array:
+					var md_a: Array = mt_diag_hit as Array
+					cache_entry["diag_slot_count"] = int(md_a[0])
+					cache_entry["diag_arts"] = md_a[1]
+					cache_entry["diag_best_known_fit"] = float(md_a[2])
 			var npc_slot_count: int = 0
 			var fast_flags: Dictionary = {}
 			if cache_entry.has("diag_slot_count"):
@@ -1456,6 +1485,12 @@ static func eval_stage2b(
 							best_known_fit = maxf(best_known_fit, float(Diagrams.place(krec, arts, 1).get("fit", 0.0)))
 				cache_entry["diag_arts"] = arts
 				cache_entry["diag_best_known_fit"] = best_known_fit
+				if use_mt_d:
+					_EvalCache.put_mt_diag_eval(
+						db, gd.get_instance_id(), tree_d.get_instance_id() if tree_d != null else 0, nid_d,
+						diag_sig if not diag_sig.is_empty() else _EvalCache.diag_eval_sig(db, npc),
+						npc_slot_count, arts, best_known_fit
+					)
 			return clampf(
 				(float(Diagrams.place(d, arts, 1).get("fit", 0.0)) - best_known_fit) / maxf(20.0, best_known_fit),
 				0.0,
@@ -1629,11 +1664,8 @@ static func is_collector_or_heir_fit(
 	if npc.is_empty() or item.is_empty():
 		return false
 	var kind: String = str(item.get("kind", ""))
-	var nt_v: Variant = npc.get("npc_traits", null)
-	if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
-		var held: Array = NpcTraits.held(npc)
-		if held.has("collector") or (held.has("refiner") and (kind == "artifact" or kind == "artifact_blueprint")):
-			return true
+	if _EvalCache.has_collector_or_refiner_fast(npc, kind == "artifact" or kind == "artifact_blueprint"):
+		return true
 	var npc_id: String = str(npc.get("id", ""))
 	if db == null or npc_id == "" or Market.is_npc_trade_banned(item):
 		return false
@@ -1663,50 +1695,27 @@ static func is_collector_or_heir_fit(
 		"talisman_pattern":
 			if bool(item.get("is_phu_bao_pattern", false)):
 				min_r = int(_talisman_pb_req(gd, int(item.get("tier_hint", 2)))[0])
-	var seen_ids: Dictionary = {}
-	if not (db.is_kids_index_ready() and not db.kids_index_view().has(npc_id)):
-		for child in db.children_of(npc_id):
-			if child is Dictionary:
-				var cid: String = str((child as Dictionary).get("id", ""))
-				if cid != "" and cid != npc_id and not seen_ids.has(cid):
-					seen_ids[cid] = true
-					if _check_heir_eligible(
-						gd,
-						db,
-						child as Dictionary,
-						item,
-						min_r,
-						max_r,
-						builds,
-						item_tags_override,
-						npc_tags_cache,
-						npc_combat_cache
-					):
+	if db.is_tie_index_ready():
+		var tie_ix: Dictionary = db.tie_index_view()
+		if tie_ix.has(npc_id):
+			var ce_h: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, npc_id)
+			var discs: PackedStringArray = _EvalCache.disciple_ids_of(db, npc_id, tie_ix, db.table_view("ties"), ce_h)
+			if not discs.is_empty():
+				var people_tbl: Dictionary = db.table_view("people")
+				for disc_id in discs:
+					if _check_heir_eligible(gd, db, people_tbl.get(disc_id, {}) as Dictionary, item, min_r, max_r, builds, item_tags_override, npc_tags_cache, npc_combat_cache):
 						return true
-	if not (db.is_tie_index_ready() and not db.tie_index_view().has(npc_id)):
-		for tie in db.ties_of_any(npc_id):
-			if (
-				tie is Dictionary
-				and (tie as Dictionary).get("pin", null) is Dictionary
-				and str(((tie as Dictionary)["pin"] as Dictionary).get("su_do", "")) == npc_id
-			):
-				var a_id: String = str((tie as Dictionary).get("a", ""))
-				var disc_id: String = str((tie as Dictionary).get("b", "")) if a_id == npc_id else a_id
-				if disc_id != "" and disc_id != npc_id and not seen_ids.has(disc_id):
-					seen_ids[disc_id] = true
-					if _check_heir_eligible(
-						gd,
-						db,
-						db.peek_record("people", disc_id),
-						item,
-						min_r,
-						max_r,
-						builds,
-						item_tags_override,
-						npc_tags_cache,
-						npc_combat_cache
-					):
-						return true
+		return false
+	for tie in db.ties_of_any(npc_id):
+		if (
+			tie is Dictionary
+			and (tie as Dictionary).get("pin", null) is Dictionary
+			and str(((tie as Dictionary)["pin"] as Dictionary).get("su_do", "")) == npc_id
+		):
+			var a_id: String = str((tie as Dictionary).get("a", ""))
+			var disc_id: String = str((tie as Dictionary).get("b", "")) if a_id == npc_id else a_id
+			if disc_id != "" and disc_id != npc_id and _check_heir_eligible(gd, db, db.peek_record("people", disc_id), item, min_r, max_r, builds, item_tags_override, npc_tags_cache, npc_combat_cache):
+				return true
 	return false
 
 
@@ -2030,26 +2039,7 @@ static func _variant_constituents(gd: GameData, el: String) -> Array:
 static func _npc_has_other_set_piece(
 	gd: GameData, db: WorldDB, npc: Dictionary, set_id: String, item_named_id: String, item_id: String
 ) -> bool:
-	var npc_id: String = str(npc.get("id", ""))
-	if db == null or set_id == "" or npc_id == "":
-		return false
-	var checked: Dictionary = {}
-	for eid in Array(npc.get("equipped", [])):
-		var eids: String = str(eid)
-		if eids == "" or eids == item_id or checked.has(eids):
-			continue
-		checked[eids] = true
-		var nid: String = str(db.get_record("items", eids).get("named", ""))
-		if nid != "" and nid != item_named_id and _ItemSets.set_of(gd, nid) == set_id:
-			return true
-	for it in db.items_of(npc_id):
-		var iid: String = str(it.get("id", ""))
-		if iid == "" or iid == item_id or checked.has(iid) or it.get("destroyed_year", null) != null:
-			continue
-		var nid: String = str(it.get("named", ""))
-		if nid != "" and nid != item_named_id and _ItemSets.set_of(gd, nid) == set_id:
-			return true
-	return false
+	return _EvalCache.npc_has_other_set_piece_fast(gd, db, npc, set_id, item_named_id, item_id, {})
 
 
 static func _get_npc_combat_snap(
@@ -2096,7 +2086,13 @@ static func _get_fast_base_assign(
 	var use_persist_ba: bool = db != null and gd != null and nid_ba != ""
 	var db_id_ba: int = db.get_instance_id() if use_persist_ba else 0
 	var gid_ba: int = gd.get_instance_id() if use_persist_ba else 0
-	if use_persist_ba:
+	var use_mt_ba: bool = use_persist_ba and _EvalCache.is_main_thread()
+	if use_mt_ba:
+		var mt_ba: Variant = _EvalCache.get_mt_base_assign(db, gid_ba, nid_ba, eq_list, eq_slots)
+		if mt_ba is Dictionary:
+			cache_entry["_base_assign"] = mt_ba
+			return mt_ba as Dictionary
+	elif use_persist_ba:
 		_ensure_evictor_registered()
 		var hit_res_ba: Dictionary = {}
 		var found_ba: bool = false
@@ -2168,7 +2164,10 @@ static func _get_fast_base_assign(
 		"has_item_slot_mod": has_item_slot_mod
 	}
 	cache_entry["_base_assign"] = res
+	if use_mt_ba:
+		_EvalCache.put_mt_base_assign(db, gid_ba, nid_ba, eq_list, eq_slots, res)
 	if use_persist_ba:
+		_ensure_evictor_registered()
 		_store_db_sub_entry(
 			_base_assign_by_db, db_id_ba, nid_ba, [gid_ba, eq_list.duplicate(), eq_slots.duplicate(), res]
 		)
@@ -2570,21 +2569,8 @@ static func _storage_capacity_of(gd: GameData, item: Dictionary) -> int:
 static func _npc_max_storage_capacity(
 	gd: GameData, db: WorldDB, npc: Dictionary, npc_combat_cache: Variant = null
 ) -> int:
-	var base_cap: int = int(_slot_meta_for(gd, null).get("base_cargo_cap", 30)) if gd != null else 30
-	var npc_id: String = str(npc.get("id", ""))
-	if db == null or npc_id == "":
-		return base_cap
-	var cache_d: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, npc_id)
-	if cache_d.has("storage_cap"):
-		return int(cache_d["storage_cap"])
-	if db.is_owner_index_ready() and not db.owner_index_view().has(npc_id):
-		if npc_combat_cache is Dictionary:
-			cache_d["storage_cap"] = base_cap
-		return base_cap
-	var best: int = base_cap
-	for it in db.items_of(npc_id):
-		if str(it.get("kind", "")) == "storage" and it.get("destroyed_year", null) == null:
-			best = maxi(best, _storage_capacity_of(gd, it))
-	if npc_combat_cache is Dictionary:
-		cache_d["storage_cap"] = best
-	return best
+	var meta: Dictionary = _slot_meta_for(gd, null) if gd != null else {}
+	var base_cap: int = int(meta.get("base_cargo_cap", 30))
+	var caps: Array = meta.get("storage_caps", [150, 400, 1000, 2500, 6000, 15000]) as Array
+	var nid: String = str(npc.get("id", ""))
+	return _EvalCache.npc_max_storage_capacity_fast(db, nid, base_cap, caps, _ensure_npc_cache_entry(npc_combat_cache, nid))

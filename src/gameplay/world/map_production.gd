@@ -5,6 +5,7 @@ extends RefCounted
 
 const DATA_FILE := "map_resources"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 
 static var _mp_pi_herb := PackedFloat64Array()
 static var _mp_pi_ore := PackedFloat64Array()
@@ -67,46 +68,7 @@ static func invalidate_prod_places_cache(db: WorldDB = null) -> void:
 
 
 static func _split_packed(keys: PackedStringArray, weights: PackedInt64Array, total: int, value: int) -> Dictionary:
-	var out := {}
-	if total <= 0 or value <= 0:
-		return out
-	var n: int = keys.size()
-	if n == 1:
-		out[keys[0]] = value
-		return out
-	var rem_v := PackedInt64Array()
-	var rem_k := PackedStringArray()
-	rem_v.resize(n)
-	rem_k.resize(n)
-	var given: int = 0
-	for i in n:
-		var k: String = keys[i]
-		var prod: int = value * weights[i]
-		var part: int = prod / total
-		out[k] = part
-		given += part
-		rem_v[i] = prod % total
-		rem_k[i] = k
-	var left: int = value - given
-	if left <= 0:
-		return out
-	for i in left:
-		var best: int = i
-		var best_v: int = rem_v[i]
-		var best_k: String = rem_k[i]
-		for j in range(i + 1, n):
-			var rv: int = rem_v[j]
-			if rv > best_v or (rv == best_v and rem_k[j] < best_k):
-				best = j
-				best_v = rv
-				best_k = rem_k[j]
-		if best != i:
-			rem_v[best] = rem_v[i]
-			rem_k[best] = rem_k[i]
-			rem_v[i] = best_v
-			rem_k[i] = best_k
-		out[best_k] = int(out[best_k]) + 1
-	return out
+	return _FastHelpers.split_packed_into(keys, weights, total, value, {})
 
 
 static func _split_largest_remainder(ws: Array, total: int, value: int) -> Dictionary:
@@ -595,6 +557,9 @@ static func _prepare_native_geo_meta(gd: GameData, geo_bundle: Dictionary) -> bo
 		geo_bundle["mp_loc_dicts"] = loc_dicts
 		geo_bundle["mp_hs_dicts"] = hs_dicts
 		geo_bundle["mp_site_dicts"] = site_dicts
+		_FastHelpers.build_native_herb_splits(
+			geo_bundle, _herb_rw_map(gd), Array(_cfg(gd).get("rare_ground", {}).get("kinds", []))
+		)
 	return ok
 
 
@@ -728,7 +693,7 @@ static func _season_native(
 	var s_sp_out: PackedInt32Array = mp_res.site_spoils
 
 	if advance and db.count(GreatProjects.TABLE) > 0:
-		var gp_drain: Dictionary = GreatProjects.reserve_drain_by_province(gd, db)
+		var gp_drain: Dictionary = _FastHelpers.gp_reserve_drain_by_province(gd, db)
 		if not gp_drain.is_empty():
 			var cfg_gp: Dictionary = _cfg(gd)
 			var sustain_gp: float = float(cfg_gp.sustain_frac)
@@ -767,7 +732,8 @@ static func _season_native(
 						float(gp_drain[vid_s])
 					)
 
-	var rare_kinds: Array = Array(_cfg(gd).get("rare_ground", {}).get("kinds", []))
+	var loc_splits: Array = geo_bundle.mp_loc_splits
+	var hs_splits: Array = geo_bundle.mp_hs_splits
 	if lazy_pv:
 		var prev_lo: PackedFloat64Array
 		var prev_lh: PackedFloat64Array
@@ -802,18 +768,15 @@ static func _season_native(
 					loc["last_ore"] = loc_ore_out[i]
 					prev_lo[i] = loc_ore_out[i]
 				if prev_lh[i] != loc_herb_out[i]:
-					loc["last_herbs"] = herb_split(gd, loc.get("herbs", []), int(loc_herb_out[i]), false)
+					_FastHelpers.apply_native_herb_split(loc_splits[i] as Array, int(loc_herb_out[i]), loc, "last_herbs", true)
 					prev_lh[i] = loc_herb_out[i]
 		for i in n_hs:
 			var res_chg: bool = advance and hs_res_out[i] != _mp_hs_reserve[i]
 			if prev_hs[i] != hs_out[i] or res_chg:
 				var hsite: Dictionary = hs_dicts[i]
 				if prev_hs[i] != hs_out[i]:
-					var p: Dictionary = hs_places[i]
 					hsite["last_output"] = hs_out[i]
-					hsite["by_good"] = herb_split(
-						gd, p.get("herb_grounds", []), int(hs_out[i]), str(p.get("kind", "")) in rare_kinds
-					)
+					_FastHelpers.apply_native_herb_split(hs_splits[i] as Array, int(hs_out[i]), hsite, "by_good", true)
 					prev_hs[i] = hs_out[i]
 				if res_chg:
 					hsite["reserve"] = hs_res_out[i]
@@ -834,17 +797,14 @@ static func _season_native(
 		geo_bundle.erase("mp_prev_loc_herb")
 		for i in n_loc:
 			var loc: Dictionary = loc_dicts[i]
-			loc["last_herbs"] = herb_split(gd, loc.get("herbs", []), int(loc_herb_out[i]), false)
+			_FastHelpers.apply_native_herb_split(loc_splits[i] as Array, int(loc_herb_out[i]), loc, "last_herbs", false)
 			loc["last_ore"] = loc_ore_out[i]
 		for i in n_hs:
-			var p: Dictionary = hs_places[i]
 			var hsite: Dictionary = hs_dicts[i]
 			hsite["last_output"] = hs_out[i]
 			if advance:
 				hsite["reserve"] = hs_res_out[i]
-			hsite["by_good"] = herb_split(
-				gd, p.get("herb_grounds", []), int(hs_out[i]), str(p.get("kind", "")) in rare_kinds
-			)
+			_FastHelpers.apply_native_herb_split(hs_splits[i] as Array, int(hs_out[i]), hsite, "by_good", false)
 		for i in n_sites:
 			var s: Dictionary = site_dicts[i]
 			s["last_output"] = s_out[i]
@@ -1074,7 +1034,7 @@ static func season(
 	var ow_rested: float = float(cfg.owner_w.rested)
 	var ow_wild: float = float(cfg.owner_w.wild)
 	var gp_drain_by_prov: Dictionary = (
-		GreatProjects.reserve_drain_by_province(gd, db) if (advance and db.count(GreatProjects.TABLE) > 0) else {}
+		_FastHelpers.gp_reserve_drain_by_province(gd, db) if (advance and db.count(GreatProjects.TABLE) > 0) else {}
 	)
 	var has_gp_drain: bool = not gp_drain_by_prov.is_empty()
 	var all_regions: Array = db.all("regions")

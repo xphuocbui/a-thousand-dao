@@ -129,6 +129,9 @@ static var _combat_halls_by_gd: Dictionary = {}
 static var _diag_elig_cache: Dictionary = {}
 static var _tech_tpl_cache: Dictionary = {}
 static var _alloc_lib_cache: Dictionary = {}
+static var _starter_cfg_cache: Dictionary = {}
+static var _alloc_prof_by_db: Dictionary = {}
+var _last_alloc_snap: Array = []
 
 const _AF_HEAL: int = 1 << 0
 const _AF_CURSE: int = 1 << 1
@@ -219,8 +222,49 @@ static func _is_living_npc(rec: Dictionary, default_alive: bool = false) -> bool
 	)
 
 
+static func _starter_cfg(gd: GameData) -> Dictionary:
+	if gd == null: return {}
+	var frozen: bool = gd.is_frozen()
+	var gid: int = gd.get_instance_id() if frozen else 0
+	var eq_cfg: Dictionary = gd.artifacts_file().equip
+	var nb: Dictionary = gd.world_gen().npc_builds
+	if frozen:
+		var hit: Variant = _starter_cfg_cache.get(gid)
+		if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and is_same((hit as Dictionary).get("eq_ref"), eq_cfg) and is_same((hit as Dictionary).get("nb_ref"), nb):
+			return hit as Dictionary
+	var has_reg: bool = gd.registry != null
+	var base_slots: Dictionary = eq_cfg.base_slots
+	var wg: Dictionary = gd.world_gen()
+	var realms_n: int = gd.realms().size()
+	var st_max := PackedInt32Array(); st_max.resize(realms_n)
+	var ls_arr := PackedFloat64Array(); ls_arr.resize(realms_n)
+	for ri in realms_n:
+		st_max[ri] = gd.stage_count(ri) - 1; ls_arr[ri] = float(gd.realm(ri).lifespan)
+	var arch_bases: Dictionary = {}; var arch_focus: Dictionary = {}
+	for ad in _as_arr(wg.get("archetypes")):
+		if ad is Dictionary:
+			var aid_s: String = str((ad as Dictionary).get("id", ""))
+			if aid_s != "":
+				arch_bases[aid_s] = (ad as Dictionary).get("artifact_bases", [])
+				arch_focus[aid_s] = (ad as Dictionary).get("tree_focus", [])
+	var m_use: bool = DaoDoMastery.npc_use(gd)
+	var out := {
+		"eq_ref": eq_cfg, "nb_ref": nb, "base_slots": base_slots, "slot_roles": eq_cfg.slot_roles, "base_names": base_slots.keys(),
+		"extra_by_realm": eq_cfg.extra_slots_by_realm, "people_cfg": wg.people, "arch_bases": arch_bases, "arch_focus": arch_focus,
+		"q0": ProgressionEdges.config(gd).npc.get("fate_start_share", []), "has_traits": has_reg and gd.registry.has_file(NpcTraits.FILE),
+		"npc_use_diag": has_reg and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false)),
+		"has_diag_file": has_reg and gd.registry.has_file(Diagrams.FILE), "has_realms": has_reg and gd.registry.has_file("cultivation_realms"),
+		"mastery_use": m_use, "mastery_curve": DaoDoMastery.npc_budget_by_realm(gd) if m_use else [], "mastery_bcurve": DaoDoMastery.budget_by_realm(gd) if m_use else [],
+		"realms_n": realms_n, "st_max": st_max, "ls_arr": ls_arr,
+	}
+	if frozen:
+		_prune_id_cache(_starter_cfg_cache)
+		_starter_cfg_cache[gid] = out
+	return out
+
+
 static func _realm_extra_slots(gd: GameData, realm_index: int) -> int:
-	var by_realm: Array = gd.artifacts_file().equip.extra_slots_by_realm
+	var by_realm: Array = _starter_cfg(gd)["extra_by_realm"] as Array
 	return int(by_realm[clampi(realm_index, 0, by_realm.size() - 1)])
 
 
@@ -245,6 +289,7 @@ static func _resolve_control(
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
 	_power_cache_by_db.erase(db_id)
+	_alloc_prof_by_db.erase(db_id)
 
 
 static func _combat_hall_keys(gd: GameData) -> Array:
@@ -321,6 +366,9 @@ static func default_calling_skills() -> Dictionary:
 
 ## Evicts cached power profile entries for [param person_ids] in [param db_id].
 static func evict_people_from_power_cache(db_id: int, person_ids: Array) -> void:
+	var ap: Variant = _alloc_prof_by_db.get(db_id)
+	if ap is Dictionary:
+		for pv in person_ids: (ap as Dictionary).erase(str(pv))
 	var sub: Variant = _power_cache_by_db.get(db_id)
 	if not (sub is Dictionary) or (sub as Dictionary).is_empty():
 		return
@@ -407,10 +455,10 @@ static func _art_fits_base_slot(gd: GameData, slot_roles: Dictionary, art: Dicti
 
 
 static func _assign_base_slots_fast(equipped: Array, equip_slots: Dictionary, gd: GameData, db: WorldDB) -> Dictionary:
-	var eq_cfg: Dictionary = gd.artifacts_file().equip
-	var base_slots: Dictionary = eq_cfg.base_slots
-	var slot_roles: Dictionary = eq_cfg.slot_roles
-	var base_names: Array = base_slots.keys()
+	var sc: Dictionary = _starter_cfg(gd)
+	var base_slots: Dictionary = sc["base_slots"] as Dictionary
+	var slot_roles: Dictionary = sc["slot_roles"] as Dictionary
+	var base_names: Array = sc["base_names"] as Array
 	var free: Dictionary = {}
 	for slot in base_names:
 		free[slot] = int(base_slots[slot])
@@ -958,12 +1006,13 @@ func _roll_npc_traits(
 ## name, gender, is_beast, age, created_by, id, master_id. Returns the person id.
 func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	var wg: Dictionary = _gd.world_gen()
-	var people_cfg: Dictionary = wg.people
+	var sc: Dictionary = _starter_cfg(_gd)
+	var people_cfg: Dictionary = sc["people_cfg"] as Dictionary
 	var c := Character.new()
 	c.is_beast = bool(opts.get("is_beast", false))
-	c.realm_index = clampi(int(opts.get("realm_index", roll_realm(rng))), 0, _gd.realms().size() - 1)
-	var st_max: int = _gd.stage_count(c.realm_index) - 1
-	var lifespan: float = float(_gd.realm(c.realm_index).lifespan)
+	c.realm_index = clampi(int(opts.get("realm_index", roll_realm(rng))), 0, int(sc["realms_n"]) - 1)
+	var st_max: int = (sc["st_max"] as PackedInt32Array)[c.realm_index]
+	var lifespan: float = (sc["ls_arr"] as PackedFloat64Array)[c.realm_index]
 	var min_age: float = float(people_cfg.age_min_by_realm[c.realm_index])
 	var max_age: float = maxf(min_age + 1.0, lifespan * float(people_cfg.age_max_lifespan_frac))
 	var age_span: float = maxf(1.0, max_age - min_age)
@@ -1032,9 +1081,9 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	c.master_id = str(opts.get("master_id", ""))
 	var birthplace: String = str(opts.get("birthplace", ""))
 	var created_by: String = str(opts.get("created_by", "worldgen"))
-	var q0: Array = ProgressionEdges.config(_gd).npc.get("fate_start_share", [])
+	var q0: Array = sc["q0"] as Array
 	var is_mature_cast: bool = created_by == "cast" and c.age > min_age + t_stage
-	if not c.is_beast and (c.stage == st_max or is_mature_cast) and c.realm_index < _gd.realms().size() - 1:
+	if not c.is_beast and (c.stage == st_max or is_mature_cast) and c.realm_index < int(sc["realms_n"]) - 1:
 		var af: Variant = ProgressionEdges.authored_fate(opts, c.realm_index) if opts.has("fates") else null
 		if af != null:
 			c.bt_fate = {"realm": c.realm_index, "ok": bool(af), "authored": true}
@@ -1044,7 +1093,7 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	c.id = pid
 	var defer_tp: bool = bool(opts.get("defer_traits_and_power", false))
 	var skip_power: bool = defer_tp or bool(opts.get("skip_power", false))
-	if not defer_tp and not c.is_beast and _gd.registry.has_file(NpcTraits.FILE):
+	if not defer_tp and not c.is_beast and bool(sc["has_traits"]):
 		c.npc_traits = _roll_npc_traits(
 			pid,
 			str(arch_id),
@@ -1072,14 +1121,11 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 		_allocate_tree(c, rng, arch_id, float(opts.get("tree_alloc_budget_ms", NAN)), exception)
 		var pre_sheet: StatSheet = _equip_build(c, rng, arch_id)
 		_train_skills(c, rng, arch_id)
-		attune_npc_natal(c, _gd, _db, _tree, Ties.now(_db), false, pre_sheet)
-		var npc_use_diag: bool = _gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(_gd).get("npc_use", false))
-		if npc_use_diag:
-			post_sheet = (
-				pre_sheet.clone_and_apply_items(c, _gd, _db)
-				if pre_sheet != null
-				else StatSheet.build_combat(c, _gd, _db, _tree)
-			)
+		if c.realm_index >= 2:
+			attune_npc_natal(c, _gd, _db, _tree, Ties.now(_db), false, pre_sheet)
+		var npc_use_diag: bool = bool(sc["npc_use_diag"])
+		if npc_use_diag and _has_basic_diag_elig(c, _gd, _db):
+			post_sheet = pre_sheet.clone_and_apply_items(c, _gd, _db) if pre_sheet != null else StatSheet.build_combat(c, _gd, _db, _tree)
 			c.diagram = select_npc_diagram(c, _gd, _db, post_sheet, _tree)
 		elif not skip_power and pre_sheet != null:
 			post_sheet = pre_sheet.clone_and_apply_items(c, _gd, _db)
@@ -1909,19 +1955,15 @@ func _learn_techniques(c: Character, rng: RandomNumberGenerator, arch_id: String
 
 
 func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> StatSheet:
-	var cfg: Dictionary = _gd.world_gen().npc_builds
-	var bases: Array = _gd.archetype(arch_id).get("artifact_bases", [])
-	var grade_cap: int = mini(
-		int(cfg.get("artifact_grade_cap_base", 1)) + c.realm_index, int(cfg.get("artifact_grade_cap_max", 4))
-	)
-	var count: int = mini(
-		int(cfg.artifacts_base) + c.realm_index * int(cfg.artifacts_per_realm), int(cfg.artifacts_max)
-	)
-	var eq_cfg: Dictionary = _gd.artifacts_file().equip
-	var base_slots: Dictionary = eq_cfg.base_slots
-	var slot_roles: Dictionary = eq_cfg.slot_roles
-	var base_names: Array = base_slots.keys()
-	var realm_extra: int = _realm_extra_slots(_gd, c.realm_index)
+	var sc: Dictionary = _starter_cfg(_gd)
+	var cfg: Dictionary = sc["nb_ref"] as Dictionary
+	var bases: Array = (sc["arch_bases"] as Dictionary).get(arch_id, _gd.archetype(arch_id).get("artifact_bases", [])) as Array
+	var grade_cap: int = mini(int(cfg.get("artifact_grade_cap_base", 1)) + c.realm_index, int(cfg.get("artifact_grade_cap_max", 4)))
+	var count: int = mini(int(cfg.artifacts_base) + c.realm_index * int(cfg.artifacts_per_realm), int(cfg.artifacts_max))
+	var base_slots: Dictionary = sc["base_slots"] as Dictionary
+	var slot_roles: Dictionary = sc["slot_roles"] as Dictionary
+	var base_names: Array = sc["base_names"] as Array
+	var realm_extra: int = int((sc["extra_by_realm"] as Array)[clampi(c.realm_index, 0, (sc["extra_by_realm"] as Array).size() - 1)])
 	var slot_risk: Dictionary = _slot_risk_check(_gd, _tree, c, {})
 	var no_neg_slots: bool = not bool(slot_risk["has_neg"])
 	var has_single_risk: bool = bool(slot_risk["has_single"])
@@ -1974,9 +2016,8 @@ func _allocate_tree(
 	if c.tree_points <= 0:
 		_allocate_masteries(c, _gd, _tree)
 		return
-	var focus: Array = _gd.archetype(arch_id).get("tree_focus", []).duplicate()
-	if focus.is_empty():
-		focus = [c.linh_can.strongest_element()]
+	var cached_f: Array = (_starter_cfg(_gd)["arch_focus"] as Dictionary).get(arch_id, []) as Array
+	var focus: Array = cached_f if not cached_f.is_empty() else [c.linh_can.strongest_element()]
 	allocate(c, rng, focus, {}, budget_ms_override)
 	_allocate_masteries(c, _gd, _tree)
 
@@ -2406,16 +2447,14 @@ static func _alloc_lib_meta(gd: GameData) -> Dictionary:
 			"req_art_ids": req_aids,
 			"block_shield": _SHIELD_BLOCKING_KEYSTONES.has(ename),
 		}
+	var has_sets: bool = gd.registry != null and gd.registry.has_file("items_sets")
+	var sets_data: Dictionary = gd.file("items_sets") if has_sets else {}
 	var built := {
-		"clib": clib,
-		"cfx": cfx,
-		"ceng": ceng,
-		"arts": arts_out,
-		"effects": effs_out,
-		"lib_items": _as_dict(clib.get("items")),
-		"lib_bases": _as_dict(clib.get("bases")),
-		"lib_tech_effects": _as_dict(clib.get("tech_effects")),
-		"scope_el": scope_el,
+		"clib": clib, "cfx": cfx, "ceng": ceng, "arts": arts_out, "effects": effs_out,
+		"lib_items": _as_dict(clib.get("items")), "lib_bases": _as_dict(clib.get("bases")),
+		"lib_tech_effects": _as_dict(clib.get("tech_effects")), "scope_el": scope_el,
+		"sets_min_pcs": int(_as_dict(sets_data.get("constants")).get("set_bonus_min_pieces", 2)) if has_sets else 99,
+		"sets_list": _as_arr(sets_data.get("sets")) if has_sets else [],
 	}
 	_prune_id_cache(_alloc_lib_cache)
 	_alloc_lib_cache[gid] = built
@@ -2457,131 +2496,75 @@ func _build_alloc_profile_core(
 	var comp_total: int = beasts_count + colonies_count
 	var pflags: int = _NativeDaoDoAllocator.PROF_ACTIVE
 	if is_authored_cast:
-		if allow_synergy_ks and realm_index >= 2 and init_ks_count == 0:
-			pflags |= _NativeDaoDoAllocator.PROF_LIMIT_ONE_KEYSTONE | _NativeDaoDoAllocator.PROF_BOOST_SYNERGY_KS
-		else:
-			pflags |= _NativeDaoDoAllocator.PROF_FORBID_KEYSTONES
+		pflags |= (_NativeDaoDoAllocator.PROF_LIMIT_ONE_KEYSTONE | _NativeDaoDoAllocator.PROF_BOOST_SYNERGY_KS) if (allow_synergy_ks and realm_index >= 2 and init_ks_count == 0) else _NativeDaoDoAllocator.PROF_FORBID_KEYSTONES
 	else:
-		pflags |= _NativeDaoDoAllocator.PROF_LIMIT_ONE_KEYSTONE
-		if realm_index >= 2 and init_ks_count == 0:
-			pflags |= _NativeDaoDoAllocator.PROF_BOOST_SYNERGY_KS
-	if comp_total > 1:
-		pflags |= _NativeDaoDoAllocator.PROF_MULTI_COMPANION
-	if comp_total > 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_COMPANION
-
-	var st := {
-		"active_tags": 0,
-		"dmg_tags": 0,
-		"art_els": 0,
-		"agg_af": 0,
-		"closed_flags": 0,
-		"art_count": 0,
-		"sword_art_count": 0,
-		"heal_art_count": 0,
-		"has_phys_art": false,
-		"has_phys_dmg_art": false,
-		"has_shield_gear": false,
-		"has_ward": false,
-		"has_reserve": false,
-		"block_inv": 0.0,
-		"evade_inv": 0.0,
-	}
+		pflags |= _NativeDaoDoAllocator.PROF_LIMIT_ONE_KEYSTONE | (_NativeDaoDoAllocator.PROF_BOOST_SYNERGY_KS if (realm_index >= 2 and init_ks_count == 0) else 0)
+	if comp_total > 1: pflags |= _NativeDaoDoAllocator.PROF_MULTI_COMPANION
+	if comp_total > 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_COMPANION
+	var st := {"active_tags": 0, "dmg_tags": 0, "art_els": 0, "agg_af": 0, "closed_flags": 0, "art_count": 0, "sword_art_count": 0, "heal_art_count": 0, "has_phys_art": false, "has_phys_dmg_art": false, "has_shield_gear": false, "has_ward": false, "has_reserve": false, "block_inv": 0.0, "evade_inv": 0.0}
 	var art_entries: Array = []
 	var conv_phys_to_el: Dictionary = {}
 	var seen_arts: Dictionary = {}
 	var seen_effs: Dictionary = {}
 
 	var add_art := func(aid: String, extra_el_bit: int = 0) -> void:
-		if aid == "" or seen_arts.has(aid) or not arts_meta.has(aid):
-			return
-		seen_arts[aid] = true
-		st["art_count"] = int(st["art_count"]) + 1
+		if aid == "" or seen_arts.has(aid) or not arts_meta.has(aid): return
+		seen_arts[aid] = true; st["art_count"] = int(st["art_count"]) + 1
 		var am: Dictionary = arts_meta[aid] as Dictionary
 		var tm: int = int(am["tags_mask"]) | extra_el_bit
 		var em: int = int(am["el_mask"]) | (extra_el_bit & el_mask_all)
-		var af: int = int(am["flags"])
-		var is_d: bool = bool(am["is_damaging"])
-		var is_p: bool = bool(am["is_phys"])
+		var af: int = int(am["flags"]); var is_d: bool = bool(am["is_damaging"]); var is_p: bool = bool(am["is_phys"])
 		art_entries.append({"mask": tm, "is_dmg": is_d, "is_phys": is_p})
-		st["active_tags"] = int(st["active_tags"]) | tm
-		st["art_els"] = int(st["art_els"]) | em
-		st["agg_af"] = int(st["agg_af"]) | af
+		st["active_tags"] = int(st["active_tags"]) | tm; st["art_els"] = int(st["art_els"]) | em; st["agg_af"] = int(st["agg_af"]) | af
 		if is_d:
 			st["dmg_tags"] = int(st["dmg_tags"]) | tm
-			if is_p:
-				st["has_phys_dmg_art"] = true
-		if is_p:
-			st["has_phys_art"] = true
-		if (af & _AF_SWORD) != 0:
-			st["sword_art_count"] = int(st["sword_art_count"]) + 1
-		if (af & _AF_HEAL) != 0:
-			st["heal_art_count"] = int(st["heal_art_count"]) + 1
+			if is_p: st["has_phys_dmg_art"] = true
+		if is_p: st["has_phys_art"] = true
+		if (af & _AF_SWORD) != 0: st["sword_art_count"] = int(st["sword_art_count"]) + 1
+		if (af & _AF_HEAL) != 0: st["heal_art_count"] = int(st["heal_art_count"]) + 1
 
 	var add_eff := func(raw_ef: Variant) -> void:
-		var ename: String = str((raw_ef as Dictionary).get("name", "")) if raw_ef is Dictionary else str(raw_ef)
-		var short: String = ename.split(" (")[0].strip_edges()
-		if short == "" or seen_effs.has(short) or not effs_meta.has(short):
-			return
-		seen_effs[short] = true
-		var emd: Dictionary = effs_meta[short] as Dictionary
-		st["agg_af"] = int(st["agg_af"]) | int(emd["flags"])
-		st["active_tags"] = int(st["active_tags"]) | int(emd["extra_tags"])
+		var short: String = (str((raw_ef as Dictionary).get("name", "")) if raw_ef is Dictionary else str(raw_ef)).split(" (")[0].strip_edges()
+		if short == "" or seen_effs.has(short) or not effs_meta.has(short): return
+		seen_effs[short] = true; var emd: Dictionary = effs_meta[short] as Dictionary
+		st["agg_af"] = int(st["agg_af"]) | int(emd["flags"]); st["active_tags"] = int(st["active_tags"]) | int(emd["extra_tags"])
 		st["closed_flags"] = int(st["closed_flags"]) | int(emd.get("closed_mask", 0))
-		if bool(emd["has_reserve"]):
-			st["has_reserve"] = true
+		if bool(emd["has_reserve"]): st["has_reserve"] = true
 
 	var scan_mod_line := func(st_k: String, val: float, sc: Array) -> void:
 		if st_k == "block_rating" or st_k == "block_pct":
-			if sc.is_empty():
-				st["block_inv"] = float(st["block_inv"]) + val
+			if sc.is_empty(): st["block_inv"] = float(st["block_inv"]) + val
 		elif st_k == "evade_pct":
-			if sc.is_empty():
-				st["evade_inv"] = float(st["evade_inv"]) + val
+			if sc.is_empty(): st["evade_inv"] = float(st["evade_inv"]) + val
 		elif st_k == "convert_pct":
 			for raw_s in sc:
 				var ss: String = str(raw_s).strip_edges().to_lower()
-				if ss.begins_with("physical>"):
-					var tgt: String = ss.substr(9)
-					conv_phys_to_el[tgt] = float(conv_phys_to_el.get(tgt, 0.0)) + val
+				if ss.begins_with("physical>"): var tgt: String = ss.substr(9); conv_phys_to_el[tgt] = float(conv_phys_to_el.get(tgt, 0.0)) + val
 		elif st_k == "stack_grant":
-			for raw_s in sc:
-				var tl: String = str(raw_s).strip_edges().to_lower()
-				st["active_tags"] = int(st["active_tags"]) | int(tag_bits.get(tl, 0))
+			for raw_s in sc: st["active_tags"] = int(st["active_tags"]) | int(tag_bits.get(str(raw_s).strip_edges().to_lower(), 0))
 
 	# 1. Slotted techniques
 	var slotted_keys: Array = []
-	if main_tech != "":
-		slotted_keys.append(main_tech)
-	if second_tech != "" and second_tech != main_tech:
-		slotted_keys.append(second_tech)
+	if main_tech != "": slotted_keys.append(main_tech)
+	if second_tech != "" and second_tech != main_tech: slotted_keys.append(second_tech)
 	for ax_v in aux_tech:
 		var ax: String = str(ax_v)
-		if ax != "" and not slotted_keys.has(ax):
-			slotted_keys.append(ax)
+		if ax != "" and not slotted_keys.has(ax): slotted_keys.append(ax)
 	for tk in slotted_keys:
 		var e_v: Variant = techniques.get(tk, null)
-		if not (e_v is Dictionary):
-			continue
-		var e: Dictionary = e_v as Dictionary
-		var def_d: Dictionary = _as_dict(e.get("def"))
-		if def_d.is_empty():
-			continue
+		if not (e_v is Dictionary): continue
+		var e: Dictionary = e_v as Dictionary; var def_d: Dictionary = _as_dict(e.get("def"))
+		if def_d.is_empty(): continue
 		var layer: int = int(e.get("layer", 1))
 		for ab_v in _as_arr(def_d.get("abilities")):
-			if ab_v is Dictionary and layer >= int((ab_v as Dictionary).get("unlock_layer", 1)):
-				add_art.call(str((ab_v as Dictionary).get("ability_id", "")), 0)
+			if ab_v is Dictionary and layer >= int((ab_v as Dictionary).get("unlock_layer", 1)): add_art.call(str((ab_v as Dictionary).get("ability_id", "")), 0)
 		var te_list: Array = _as_arr(def_d.get("effects"))
-		if te_list.is_empty():
-			te_list = _as_arr(lib_tech_effects.get(str(def_d.get("tech_id", tk))))
+		if te_list.is_empty(): te_list = _as_arr(lib_tech_effects.get(str(def_d.get("tech_id", tk))))
 		for ef_v in te_list:
-			if ef_v is Dictionary and layer < int((ef_v as Dictionary).get("unlock_layer", 1)):
-				continue
+			if ef_v is Dictionary and layer < int((ef_v as Dictionary).get("unlock_layer", 1)): continue
 			add_eff.call(ef_v)
 		for pl_v in _as_arr(def_d.get("passives")):
-			if pl_v is Dictionary:
-				var pl: Dictionary = pl_v as Dictionary
-				scan_mod_line.call(str(pl.get("key", pl.get("stat", ""))), float(pl.get("value", 0.0)), _as_arr(pl.get("scope")))
+			if pl_v is Dictionary: var pl: Dictionary = pl_v as Dictionary; scan_mod_line.call(str(pl.get("key", pl.get("stat", ""))), float(pl.get("value", 0.0)), _as_arr(pl.get("scope")))
 
 	# 2. Equipped gear + optional pre-equip CastBuilds gear_specs
 	var worn_named: Array = []
@@ -2637,144 +2620,91 @@ func _build_alloc_profile_core(
 			else:
 				process_rolled.call(str(it.get("base", "")), str(it.get("element", it.get("el", ""))))
 	for gs_v in gear_specs:
-		if not (gs_v is Dictionary):
-			continue
-		var gs: Dictionary = gs_v as Dictionary
-		gear_count += 1
-		if gs.has("named"):
-			process_named.call(str(gs.get("named", "")))
-		else:
-			process_rolled.call(str(gs.get("base", "")), str(gs.get("element", "")))
+		if not (gs_v is Dictionary): continue
+		var gs: Dictionary = gs_v as Dictionary; gear_count += 1
+		if gs.has("named"): process_named.call(str(gs.get("named", "")))
+		else: process_rolled.call(str(gs.get("base", "")), str(gs.get("element", "")))
+	st["gear_count"] = gear_count
 
-	# Active item set effects
 	var has_active_set: bool = false
-	if worn_named.size() >= 2 and _gd.registry != null and _gd.registry.has_file("items_sets"):
-		var sets_data: Dictionary = _gd.file("items_sets")
-		var min_pcs: int = int(_as_dict(sets_data.get("constants")).get("set_bonus_min_pieces", 2))
+	var sets_list: Array = meta["sets_list"] as Array
+	if worn_named.size() >= 2 and not sets_list.is_empty():
+		var min_pcs: int = int(meta["sets_min_pcs"])
 		var wn_set: Dictionary = {}
-		for wn in worn_named:
-			wn_set[str(wn)] = true
-		for s_v in _as_arr(sets_data.get("sets")):
-			if not (s_v is Dictionary):
-				continue
-			var sd: Dictionary = s_v as Dictionary
-			var matched_n: int = 0
+		for wn in worn_named: wn_set[str(wn)] = true
+		for s_v in sets_list:
+			if not (s_v is Dictionary): continue
+			var sd: Dictionary = s_v as Dictionary; var matched_n: int = 0
 			for pc in _as_arr(sd.get("pieces")):
-				if wn_set.has(str(pc)):
-					matched_n += 1
-			if matched_n < min_pcs:
-				continue
+				if wn_set.has(str(pc)): matched_n += 1
+			if matched_n < min_pcs: continue
 			has_active_set = true
 			for bn_v in _as_arr(sd.get("bonuses")):
 				if bn_v is Dictionary and matched_n >= int((bn_v as Dictionary).get("pieces", 99)):
 					var bn: Dictionary = bn_v as Dictionary
-					if bn.get("effect", null) != null:
-						add_eff.call(bn["effect"])
+					if bn.get("effect", null) != null: add_eff.call(bn["effect"])
 					for bm_v in _as_arr(bn.get("modifiers")):
 						if bm_v is Dictionary:
 							var bmd: Dictionary = bm_v as Dictionary
 							scan_mod_line.call(str(bmd.get("key", bmd.get("stat", ""))), float(bmd.get("value", 0.0)), _as_arr(bmd.get("scope")))
 
-	# 3. Already-open tree nodes (effects, convert_pct, block/evade investment)
 	if _tree != null:
 		for raw_nid in tree_nodes:
 			var nd: Dictionary = _tree.node(int(raw_nid))
-			if nd.is_empty():
-				continue
-			if nd.has("effect"):
-				add_eff.call(nd["effect"])
+			if nd.is_empty(): continue
+			if nd.has("effect"): add_eff.call(nd["effect"])
 			for m_v in _as_arr(nd.get("mods")):
 				if m_v is Dictionary:
 					var md: Dictionary = m_v as Dictionary
 					scan_mod_line.call(str(md.get("stat", "")), float(md.get("value", 0.0)), _as_arr(md.get("scope")))
+	_last_alloc_snap = [pflags, st, art_entries, conv_phys_to_el, has_active_set, init_ks_count]
+	return _pack_alloc_profile(pflags, st, art_entries, conv_phys_to_el, tag_bits, diagram, skills, has_active_set)
 
-	var active_tags: int = int(st["active_tags"])
-	var dmg_tags: int = int(st["dmg_tags"])
-	var art_els: int = int(st["art_els"])
-	var agg_af: int = int(st["agg_af"])
-	var art_count: int = int(st["art_count"])
 
-	# Propagate convert_pct physical>el >= 15% onto physical arts
+func _pack_alloc_profile(pflags: int, st: Dictionary, art_entries: Array, conv_phys_to_el: Dictionary, tag_bits: Dictionary, diagram: Dictionary, skills: Dictionary, has_active_set: bool) -> PackedInt64Array:
+	var active_tags: int = int(st["active_tags"]); var dmg_tags: int = int(st["dmg_tags"]); var art_els: int = int(st["art_els"]); var agg_af: int = int(st["agg_af"]); var art_count: int = int(st["art_count"])
 	var conv_el_bits: int = 0
 	if bool(st["has_phys_art"]) and not conv_phys_to_el.is_empty():
 		for tgt_k in conv_phys_to_el:
 			if float(conv_phys_to_el[tgt_k]) >= 15.0 - 1e-9:
 				var tb_c: int = int(tag_bits.get(str(tgt_k), 0))
-				conv_el_bits |= tb_c
-				active_tags |= tb_c
-				if bool(st["has_phys_dmg_art"]):
-					dmg_tags |= tb_c
-
-	# Pack all profile flags
+				conv_el_bits |= tb_c; active_tags |= tb_c
+				if bool(st["has_phys_dmg_art"]): dmg_tags |= tb_c
 	pflags |= int(st["closed_flags"])
-	if art_count > 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_BUILD_ARTS
-	if (agg_af & _AF_SUMMON) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_COMPANION
-	if (agg_af & _AF_HEAL) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_HEAL
-	if (agg_af & _AF_CURSE) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_CURSE
-	if (agg_af & _AF_STATUS) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_STATUS
-	if bool(st["has_ward"]) or (agg_af & _AF_WARD) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_WARD
-	if bool(st["has_reserve"]):
-		pflags |= _NativeDaoDoAllocator.PROF_HAS_RESERVE
-	if bool(st["has_shield_gear"]) or float(st["block_inv"]) >= 10.0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_NO_BLOCK
-	if float(st["evade_inv"]) >= 10.0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_NO_EVADE
-	if (agg_af & _AF_HP_COST) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_HP_COST
-	if gear_count >= 3:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HEAVY_GEAR
-	if (agg_af & _AF_EXPOSED) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_EXPOSED
-	if (agg_af & _AF_BURN) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_BURN
-	if (agg_af & _AF_WOOD_BUFF) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WOOD_BUFF
-	if (agg_af & _AF_WOOD_DEBUFF) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WOOD_DEBUFF
-	if (agg_af & _AF_WATER_BUFF) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WATER_BUFF
-	if (agg_af & (_AF_WATER_BUFF | _AF_WATER_DEBUFF)) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WATER_STACK
-	if (agg_af & _AF_ICE) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_ICE
-	if art_count > 0 and int(st["sword_art_count"]) == art_count:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_ALL_SWORD
-	if (agg_af & _AF_TALISMAN) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_TALISMAN
-	if (agg_af & _AF_SONG) != 0:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_SONG
-	if not diagram.is_empty():
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_FORMATION
+	if art_count > 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_BUILD_ARTS
+	if (agg_af & _AF_SUMMON) != 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_COMPANION
+	if (agg_af & _AF_HEAL) != 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_HEAL
+	if (agg_af & _AF_CURSE) != 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_CURSE
+	if (agg_af & _AF_STATUS) != 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_STATUS
+	if bool(st["has_ward"]) or (agg_af & _AF_WARD) != 0: pflags |= _NativeDaoDoAllocator.PROF_HAS_WARD
+	if bool(st["has_reserve"]): pflags |= _NativeDaoDoAllocator.PROF_HAS_RESERVE
+	if bool(st["has_shield_gear"]) or float(st["block_inv"]) >= 10.0: pflags |= _NativeDaoDoAllocator.PROF_KS_NO_BLOCK
+	if float(st["evade_inv"]) >= 10.0: pflags |= _NativeDaoDoAllocator.PROF_KS_NO_EVADE
+	if (agg_af & _AF_HP_COST) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_HP_COST
+	if int(st.get("gear_count", 0)) >= 3: pflags |= _NativeDaoDoAllocator.PROF_KS_HEAVY_GEAR
+	if (agg_af & _AF_EXPOSED) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_EXPOSED
+	if (agg_af & _AF_BURN) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_BURN
+	if (agg_af & _AF_WOOD_BUFF) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WOOD_BUFF
+	if (agg_af & _AF_WOOD_DEBUFF) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WOOD_DEBUFF
+	if (agg_af & _AF_WATER_BUFF) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WATER_BUFF
+	if (agg_af & (_AF_WATER_BUFF | _AF_WATER_DEBUFF)) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_WATER_STACK
+	if (agg_af & _AF_ICE) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_ICE
+	if art_count > 0 and int(st["sword_art_count"]) == art_count: pflags |= _NativeDaoDoAllocator.PROF_KS_ALL_SWORD
+	if (agg_af & _AF_TALISMAN) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_TALISMAN
+	if (agg_af & _AF_SONG) != 0: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_SONG
+	if not diagram.is_empty(): pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_FORMATION
 	var dan_v: Variant = skills.get("dan_dao", 0)
 	var dan_lv: int = int((dan_v as Dictionary).get("level", 0)) if dan_v is Dictionary else int(dan_v)
-	if (active_tags & _NativeDaoDoAllocator.TAG_PILL) != 0 or dan_lv >= 5:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_PILL
-	if has_active_set:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_SET
-	if int(st["heal_art_count"]) >= 2:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_HEAVY_HEAL
-	if art_count > 4:
-		pflags |= _NativeDaoDoAllocator.PROF_KS_MANY_ARTS
-
+	if (active_tags & _NativeDaoDoAllocator.TAG_PILL) != 0 or dan_lv >= 5: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_PILL
+	if has_active_set: pflags |= _NativeDaoDoAllocator.PROF_KS_HAS_SET
+	if int(st["heal_art_count"]) >= 2: pflags |= _NativeDaoDoAllocator.PROF_KS_HEAVY_HEAL
+	if art_count > 4: pflags |= _NativeDaoDoAllocator.PROF_KS_MANY_ARTS
 	var n_ae: int = art_entries.size()
-	var prof := PackedInt64Array()
-	prof.resize(5 + n_ae)
-	prof[0] = pflags
-	prof[1] = active_tags
-	prof[2] = dmg_tags
-	prof[3] = art_els
-	prof[4] = n_ae
+	var prof := PackedInt64Array(); prof.resize(5 + n_ae)
+	prof[0] = pflags; prof[1] = active_tags; prof[2] = dmg_tags; prof[3] = art_els; prof[4] = n_ae
 	for i_ae in n_ae:
 		var ae: Dictionary = art_entries[i_ae] as Dictionary
-		var amask: int = int(ae["mask"]) | (conv_el_bits if bool(ae["is_phys"]) else 0)
-		var dmg_bit: int = (1 << 32) if bool(ae["is_dmg"]) else 0
-		prof[5 + i_ae] = (amask & 0xFFFFFFFF) | dmg_bit
+		prof[5 + i_ae] = ((int(ae["mask"]) | (conv_el_bits if bool(ae["is_phys"]) else 0)) & 0xFFFFFFFF) | ((1 << 32) if bool(ae["is_dmg"]) else 0)
 	return prof
 
 
@@ -2805,23 +2735,80 @@ func _build_alloc_profile_from_char(c: Character, alloc_opts: Dictionary = {}) -
 	)
 
 
+func _apply_tn_delta(tn_arr: Array, from_i: int, st: Dictionary, conv: Dictionary, meta: Dictionary) -> bool:
+	var effs_meta: Dictionary = meta["effects"] as Dictionary; var tag_bits: Dictionary = _NativeDaoDoAllocator.TAG_BITS
+	for ti in range(from_i, tn_arr.size()):
+		var nd: Dictionary = _tree.node(int(tn_arr[ti]))
+		if nd.is_empty(): continue
+		if str(nd.get("kind", "")) == "keystone": return false
+		if nd.has("effect"):
+			var raw_ef: Variant = nd["effect"]
+			var short: String = (str((raw_ef as Dictionary).get("name", "")) if raw_ef is Dictionary else str(raw_ef)).split(" (")[0].strip_edges()
+			if short != "" and effs_meta.has(short):
+				var emd: Dictionary = effs_meta[short] as Dictionary
+				st["agg_af"] = int(st["agg_af"]) | int(emd["flags"]); st["active_tags"] = int(st["active_tags"]) | int(emd["extra_tags"])
+				st["closed_flags"] = int(st["closed_flags"]) | int(emd.get("closed_mask", 0))
+				if bool(emd["has_reserve"]): st["has_reserve"] = true
+		for m_v in _as_arr(nd.get("mods")):
+			if not (m_v is Dictionary): continue
+			var md: Dictionary = m_v as Dictionary; var st_k: String = str(md.get("stat", "")); var val: float = float(md.get("value", 0.0)); var sc: Array = _as_arr(md.get("scope"))
+			if st_k == "block_rating" or st_k == "block_pct":
+				if sc.is_empty(): st["block_inv"] = float(st["block_inv"]) + val
+			elif st_k == "evade_pct":
+				if sc.is_empty(): st["evade_inv"] = float(st["evade_inv"]) + val
+			elif st_k == "convert_pct":
+				for raw_s in sc:
+					var ss: String = str(raw_s).strip_edges().to_lower()
+					if ss.begins_with("physical>"): var tgt: String = ss.substr(9); conv[tgt] = float(conv.get(tgt, 0.0)) + val
+			elif st_k == "stack_grant":
+				for raw_s in sc: st["active_tags"] = int(st["active_tags"]) | int(tag_bits.get(str(raw_s).strip_edges().to_lower(), 0))
+	return true
+
+
 func _build_alloc_profile_from_rec(rec: Dictionary, allow_synergy_ks: bool = true) -> PackedInt64Array:
-	return _build_alloc_profile_core(
-		_as_dict(rec.get("techniques")),
-		str(rec.get("main_tech", "")) if rec.get("main_tech") != null else "",
-		str(rec.get("second_tech", "")) if rec.get("second_tech") != null else "",
-		_as_arr(rec.get("aux_tech")),
-		_as_arr(rec.get("equipped")),
-		[],
-		_as_arr(rec.get("tree_nodes")),
-		_arr_len(rec.get("beasts")),
-		_arr_len(rec.get("insect_colonies")),
-		_as_dict(rec.get("diagram")),
-		_as_dict(rec.get("skills")),
-		_is_rec_authored_cast(rec),
-		int(rec.get("realm_index", 0)),
-		allow_synergy_ks
-	)
+	var pid: String = str(rec.get("id", "")); var eq_arr: Array = _as_arr(rec.get("equipped")); var tn_arr: Array = _as_arr(rec.get("tree_nodes"))
+	var techs_d: Dictionary = _as_dict(rec.get("techniques")); var mk: String = str(rec.get("main_tech", "")) if rec.get("main_tech") != null else ""
+	var sk2: String = str(rec.get("second_tech", "")) if rec.get("second_tech") != null else ""; var aux_arr: Array = _as_arr(rec.get("aux_tech"))
+	var diag_d: Dictionary = _as_dict(rec.get("diagram")); var skills_d: Dictionary = _as_dict(rec.get("skills"))
+	var realm_i: int = int(rec.get("realm_index", 0)); var is_auth: bool = _is_rec_authored_cast(rec)
+	var b_cnt: int = _arr_len(rec.get("beasts")); var c_cnt: int = _arr_len(rec.get("insect_colonies"))
+	var dan_v: Variant = skills_d.get("dan_dao", 0); var dan_lv: int = int((dan_v as Dictionary).get("level", 0)) if dan_v is Dictionary else int(dan_v)
+	var l_sig: int = (int(_as_dict(techs_d.get(mk)).get("layer", 0)) * 97 + int(_as_dict(techs_d.get(sk2)).get("layer", 0))) if techs_d.size() > 0 else 0
+	for ax in aux_arr: l_sig = l_sig * 31 + int(_as_dict(techs_d.get(str(ax))).get("layer", 0))
+	var can_cache: bool = _db != null and _gd != null and pid != ""
+	var db_id: int = _db.get_instance_id() if can_cache else 0; var gid: int = _gd.get_instance_id() if can_cache else 0
+	var tid: int = _tree.get_instance_id() if _tree != null else 0; var items_tbl: Dictionary = _db.table_view("items") if can_cache else {}
+	if can_cache:
+		var ap_sub: Variant = _alloc_prof_by_db.get(db_id)
+		if ap_sub is Dictionary and (ap_sub as Dictionary).has(pid):
+			var ce: Array = (ap_sub as Dictionary)[pid] as Array; var tn_prev: PackedInt32Array = ce[15] as PackedInt32Array
+			var eq_ok: bool = (ce[13] as Array).size() == eq_arr.size()
+			if eq_ok:
+				for i in eq_arr.size():
+					if (ce[13] as Array)[i] != eq_arr[i] or not is_same(items_tbl.get(eq_arr[i], null), (ce[14] as Array)[i]): eq_ok = false; break
+			if eq_ok and int(ce[0]) == gid and int(ce[1]) == tid and int(ce[2]) == realm_i and bool(ce[3]) == is_auth and bool(ce[4]) == allow_synergy_ks and int(ce[5]) == b_cnt and int(ce[6]) == c_cnt and str(ce[7]) == str(diag_d.get("id", "")) and int(ce[8]) == dan_lv and is_same(ce[9], techs_d) and int(ce[10]) == techs_d.size() and str(ce[11]) == mk and str(ce[12]) == sk2 and (ce[16] as Array) == aux_arr and int(ce[17]) == l_sig and tn_arr.size() >= tn_prev.size():
+				var pref_ok: bool = true
+				for i in tn_prev.size():
+					if int(tn_arr[i]) != tn_prev[i]: pref_ok = false; break
+				if pref_ok:
+					if tn_arr.size() == tn_prev.size(): return ce[18] as PackedInt64Array
+					var snap: Array = ce[19] as Array
+					if _tree != null and not snap.is_empty() and _apply_tn_delta(tn_arr, tn_prev.size(), snap[1] as Dictionary, snap[3] as Dictionary, _alloc_lib_meta(_gd)):
+						var dprof: PackedInt64Array = _pack_alloc_profile(int(snap[0]), snap[1] as Dictionary, snap[2] as Array, snap[3] as Dictionary, _NativeDaoDoAllocator.TAG_BITS, diag_d, skills_d, bool(snap[4]))
+						var tn_pk2 := PackedInt32Array(); tn_pk2.resize(tn_arr.size())
+						for i in tn_arr.size(): tn_pk2[i] = int(tn_arr[i])
+						ce[15] = tn_pk2; ce[18] = dprof; return dprof
+	_last_alloc_snap = []
+	var prof: PackedInt64Array = _build_alloc_profile_core(techs_d, mk, sk2, aux_arr, eq_arr, [], tn_arr, b_cnt, c_cnt, diag_d, skills_d, is_auth, realm_i, allow_synergy_ks)
+	if can_cache:
+		var eq_refs: Array = []; eq_refs.resize(eq_arr.size())
+		for i in eq_arr.size(): eq_refs[i] = items_tbl.get(eq_arr[i], null)
+		var tn_pk := PackedInt32Array(); tn_pk.resize(tn_arr.size())
+		for i in tn_arr.size(): tn_pk[i] = int(tn_arr[i])
+		var sub_d: Variant = _alloc_prof_by_db.get(db_id)
+		if not (sub_d is Dictionary): _prune_id_cache(_alloc_prof_by_db, 64, false); sub_d = {}; _alloc_prof_by_db[db_id] = sub_d
+		(sub_d as Dictionary)[pid] = [gid, tid, realm_i, is_auth, allow_synergy_ks, b_cnt, c_cnt, str(diag_d.get("id", "")), dan_lv, techs_d, techs_d.size(), mk, sk2, eq_arr.duplicate(), eq_refs, tn_pk, aux_arr.duplicate(), l_sig, prof, _last_alloc_snap]
+	return prof
 
 
 ## Đạo Đồ rule 5 (Computational budget; npc-builds.md Rules 5a-d, Formula F3): spends [param c]'s points greedily
@@ -3649,36 +3636,17 @@ func on_stage_up(
 	if not _is_living_npc(rec, true):
 		return {"ok": false}
 	var had_way_init: bool = _arr_len(rec.get("ways_unlocked")) > 0
-	var track_diag: bool = (
-		_gd != null
-		and _gd.registry != null
-		and _gd.registry.has_file(Diagrams.FILE)
-		and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or _dict_len(rec.get("diagram")) > 0)
-	)
+	var sc_s: Dictionary = _starter_cfg(_gd)
+	var track_diag: bool = bool(sc_s["has_diag_file"]) and (bool(sc_s["npc_use_diag"]) or _dict_len(rec.get("diagram")) > 0)
 	var track_mastery: bool = false
-	if DaoDoMastery.npc_use(_gd):
-		var m_curve: Array = DaoDoMastery.npc_budget_by_realm(_gd)
-		if not m_curve.is_empty():
-			var rec_r: int = int(rec.get("realm_index", 0))
-			var peak_lv: int = maxi(1, int(rec.get("level_peak", int(rec.get("level", 1)))))
-			var peak_r: int = (
-				Ladder.realm_of_level(_gd, peak_lv)
-				if (_gd != null and _gd.registry != null and _gd.registry.has_file("cultivation_realms"))
-				else rec_r
-			)
-			var m_cap: int = maxi(0, int(m_curve[clampi(maxi(rec_r, peak_r), 0, m_curve.size() - 1)]))
-			track_mastery = m_cap > 0 and _dict_len(rec.get("dao_do_masteries")) < m_cap
-	if (
-		not track_mastery
-		and not force_gdscript_allocator
-		and _tree != null
-		and rec.has("linh_can")
-		and rec.has("tree_nodes")
-		and rec.has("capabilities")
-		and rec.has("techniques")
-		and rec.has("tree_baseline")
-		and _ensure_native_handles()
-	):
+	var m_curve: Array = sc_s["mastery_curve"] as Array
+	if bool(sc_s["mastery_use"]) and not m_curve.is_empty():
+		var rec_r: int = int(rec.get("realm_index", 0))
+		var peak_lv: int = maxi(1, int(rec.get("level_peak", int(rec.get("level", 1)))))
+		var peak_r: int = Ladder.realm_of_level(_gd, peak_lv) if bool(sc_s["has_realms"]) else rec_r
+		var m_cap: int = maxi(0, int(m_curve[clampi(maxi(rec_r, peak_r), 0, m_curve.size() - 1)]))
+		track_mastery = m_cap > 0 and _dict_len(rec.get("dao_do_masteries")) < m_cap
+	if (not force_gdscript_allocator and _tree != null and rec.has("linh_can") and rec.has("tree_nodes") and rec.has("capabilities") and rec.has("techniques") and rec.has("tree_baseline") and _ensure_native_handles()):
 		var realm_index: int = int(rec.get("realm_index", 0))
 		var stage: int = int(rec.get("stage", 0))
 		var old_tn_len: int = _arr_len(rec.get("tree_nodes"))
@@ -3725,18 +3693,7 @@ func on_stage_up(
 				)
 				rec["tree_points"] = new_tp
 				_tmp_alloc_stats["budget_exceeded"] = false
-				alloc_ok = _NativeDaoDoAllocator.allocate_record_packed(
-					_native_core,
-					_native_graph,
-					_native_cfg,
-					rec,
-					_gd,
-					_tmp_rng,
-					_focus_packed_of_rec(rec),
-					_tmp_alloc_stats,
-					budget_ms_override,
-					_build_alloc_profile_from_rec(rec)
-				)
+				alloc_ok = _NativeDaoDoAllocator.allocate_record_packed(_native_core, _native_graph, _native_cfg, rec, _gd, _tmp_rng, _focus_packed_of_rec(rec), _tmp_alloc_stats, budget_ms_override, _build_alloc_profile_from_rec(rec))
 				if not alloc_ok:
 					rec["tree_points"] = old_tp
 				elif bool(_tmp_alloc_stats.get("budget_exceeded", false)):
@@ -3750,19 +3707,35 @@ func on_stage_up(
 			rec["level_peak"] = level_peak
 			if not had_cap3 and _arr_has_int(rec.get("capabilities", null), 3):
 				var nanchor: int = int(rec.get("natal_anchor_season", -1))
-				if (
-					str(rec.get("natal_item_id", rec.get("nurtured_id", ""))) != ""
-					and not bool(rec.get("natal_paused", false))
-					and nanchor >= 0
-				):
-					rec["natal_base_seasons"] = (
-						maxi(0, int(rec.get("natal_base_seasons", 0))) + maxi(0, now_season - nanchor)
-					)
+				if (str(rec.get("natal_item_id", rec.get("nurtured_id", ""))) != "" and not bool(rec.get("natal_paused", false)) and nanchor >= 0):
+					rec["natal_base_seasons"] = maxi(0, int(rec.get("natal_base_seasons", 0))) + maxi(0, now_season - nanchor)
 					rec["natal_anchor_season"] = now_season
 			var tech_diag_changed: bool = _advance_slotted_techniques_rec(rec, realm_index)
+			var c_reuse: Character = null
+			var mastery_changed: bool = false
+			if track_mastery:
+				var m_bcurve: Array = sc_s["mastery_bcurve"] as Array
+				var pk_r2: int = Ladder.realm_of_level(_gd, maxi(1, level_peak)) if bool(sc_s["has_realms"]) else realm_index
+				var m_npc_cap: int = maxi(0, int(m_curve[clampi(pk_r2, 0, m_curve.size() - 1)]))
+				var m_tot: int = (maxi(0, int(m_bcurve[clampi(pk_r2, 0, m_bcurve.size() - 1)])) + maxi(0, int(rec.get("bonus_mastery_points", 0)))) if not m_bcurve.is_empty() else 0
+				var m_cur: Dictionary = _as_dict(rec.get("dao_do_masteries"))
+				var has_open_cl: bool = false
+				if mini(m_npc_cap, m_tot) > m_cur.size():
+					for raw_n in _as_arr(rec.get("tree_nodes")):
+						var nd_v: Variant = _tree.nodes.get(int(raw_n), null)
+						if nd_v is Dictionary and str((nd_v as Dictionary).get("kind", "")) == "notable" and (nd_v as Dictionary).get("cluster", null) != null:
+							var cl_id: int = int((nd_v as Dictionary)["cluster"])
+							if not m_cur.has(str(cl_id)) and DaoDoMastery.cluster_group(_tree, cl_id) != "":
+								has_open_cl = true; break
+				if has_open_cl:
+					c_reuse = Character.from_dict(rec)
+					_allocate_masteries(c_reuse, _gd, _tree)
+					if c_reuse.dao_do_masteries.size() != m_cur.size():
+						rec["dao_do_masteries"] = Character.normalize_dao_do_masteries(c_reuse.dao_do_masteries)
+						mastery_changed = true
 			var need_diag_refresh: bool = false
 			if track_diag:
-				need_diag_refresh = tech_diag_changed
+				need_diag_refresh = tech_diag_changed or mastery_changed
 				var eq_len: int = _arr_len(rec.get("equipped"))
 				if not need_diag_refresh:
 					var caps_now: Array = _as_arr(rec.get("capabilities"))
@@ -3813,7 +3786,7 @@ func on_stage_up(
 									need_diag_refresh = true
 									break
 			if need_diag_refresh:
-				var c_diag := Character.from_dict(rec)
+				var c_diag: Character = c_reuse if c_reuse != null else Character.from_dict(rec)
 				var sh_diag := StatSheet.build_combat(c_diag, _gd, _db, _tree)
 				if refresh_npc_diagram(c_diag, _gd, _db, sh_diag, _tree, false):
 					rec["diagram"] = c_diag.diagram.duplicate(true)
@@ -5777,6 +5750,24 @@ static func _diag_elig_meta(gd: GameData) -> Dictionary:
 ## (3) `Diagrams.can_set(d, slot_count, p_reserved, eff, reserve_cap, l_eff).ok`; (4) excludes ALL
 ## `sects_teaching.json:special` and `manual_only` (`phong_hoa_luan`, `van_tuong`) diagrams; and
 ## (5) `sects_teaching.json:sects` rank gate (or starter `truong_xa`) for sect members vs `grade <= 1` for loose.
+static func _has_basic_diag_elig(c: Character, gd: GameData, db: WorldDB) -> bool:
+	var meta: Dictionary = _diag_elig_meta(gd)
+	var entries: Array = meta["entries"] as Array
+	if entries.is_empty(): return false
+	var is_sect: bool = c.sect_id != ""; var starter_id: String = str(meta["starter_id"]); var sect_allowed: Dictionary = {}
+	if is_sect:
+		var sect_key: String = str(db.get_record("sects", c.sect_id).get("key", "")) if (db != null and db.has_record("sects", c.sect_id)) else c.sect_id
+		if sect_key == "": sect_key = c.sect_id
+		for entry in Diagrams.taught_at(gd, sect_key):
+			if entry is Dictionary and Diagrams.rank_reaches(c.sect_rank, str((entry as Dictionary).get("rank", ""))): sect_allowed[str((entry as Dictionary).get("id", ""))] = true
+	var tp: int = c.skill_level("tran_phap")
+	for raw_e in entries:
+		var e: Dictionary = raw_e as Dictionary
+		if (is_sect and str(e["id"]) != starter_id and not sect_allowed.has(str(e["id"]))) or (not is_sect and int(e["grade"]) > 1): continue
+		if int(e["realm_min"]) <= c.realm_index and int(e["skill_min"]) <= tp: return true
+	return false
+
+
 static func allowed_npc_diagrams(
 	c: Character,
 	gd: GameData,

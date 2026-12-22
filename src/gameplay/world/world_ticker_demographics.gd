@@ -5,6 +5,7 @@ extends RefCounted
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 const _QCommon = preload("res://src/gameplay/session/query_common.gd")
 const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
+const _PruningIndex = preload("res://src/gameplay/world/world_pruning_index.gd")
 
 ## Default seasons per year fallback when cultivation_rules does not override it.
 const SEASONS_PER_YEAR := 4
@@ -494,20 +495,7 @@ func intake(
 	var skip_pow: bool = ratings != null and ratings.enabled()
 	var share: float = float(Families.cfg(_gd).get("birth_share", 0.0))
 	var idx: Dictionary = {}
-	if share > 0.0:
-		if not prebuilt_fam.is_empty():
-			idx = Families.index_from_prebuilt(
-				prebuilt_fam.kids, prebuilt_fam.eligible, float(prebuilt_fam.min_age), int(prebuilt_fam.cap)
-			)
-		else:
-			var fam_src: Array = living_opt
-			if (
-				not fam_src.is_empty()
-				and tick_player_id != ""
-				and str(_db.peek_record("people", tick_player_id).get("parent_id", "")) != ""
-			):
-				fam_src = []
-			idx = Families.index_star(_gd, _db, 16.0, fam_src)
+	var idx_built: bool = false
 	var settled_info: Dictionary = settled_places()
 	var settled: Array = settled_info.places
 	var settled_cum: PackedFloat64Array = settled_info.cum
@@ -516,14 +504,28 @@ func intake(
 	var pool: Array = []
 	var all_born: Array = []
 	for i in n:
-		var parent: Dictionary = (
-			Families.pick_parent(_gd, idx, "*", 16.0, "birth:%d:%d" % [Ties.now(_db), i])
-			if (not idx.is_empty() and rng.randf() < share)
-			else {}
-		)
+		var parent: Dictionary = {}
+		if share > 0.0 and rng.randf() < share:
+			if not idx_built:
+				if not prebuilt_fam.is_empty():
+					idx = Families.index_from_prebuilt(
+						prebuilt_fam.kids, prebuilt_fam.eligible, float(prebuilt_fam.min_age), int(prebuilt_fam.cap)
+					)
+				else:
+					var fam_src: Array = living_opt
+					if (
+						not fam_src.is_empty()
+						and tick_player_id != ""
+						and str(_db.peek_record("people", tick_player_id).get("parent_id", "")) != ""
+					):
+						fam_src = []
+					idx = Families.index_star(_gd, _db, 16.0, fam_src)
+				idx_built = true
+			if not idx.is_empty():
+				parent = Families.pick_parent(_gd, idx, "*", 16.0, "birth:%d:%d" % [Ties.now(_db), i])
 		if not parent.is_empty():
 			var bp_id: String = str(parent.get("location_id", ""))
-			var parent_place: Dictionary = _db.get_record("places", bp_id) if bp_id != "" else {}
+			var parent_place: Dictionary = _db.peek_record("places", bp_id) if bp_id != "" else {}
 			var lc: LinhCan = LinhCan.roll(_gd, rng, LinhCan.province_land(_gd, parent_place))
 			var psect: Dictionary = (
 				_db.get_record("sects", str(parent.get("sect_id", ""))) if str(parent.get("sect_id", "")) != "" else {}
@@ -587,9 +589,16 @@ func intake(
 			)
 	if not pool.is_empty():
 		var active_sects: Array = []
-		for s in _db.all("sects"):
-			if str(s.get("status", "active")) == "active":
-				active_sects.append(s)
+		var sects_tbl: Dictionary = _db.table_view("sects")
+		var has_inv: bool = false
+		for sk in sects_tbl:
+			var s_v: Variant = sects_tbl[sk]
+			if s_v is Dictionary:
+				var sd: Dictionary = s_v as Dictionary
+				if str(sd.get("status", "active")) == "active":
+					active_sects.append(sd)
+					if not has_inv and sd.has("invested"):
+						has_inv = true
 		if not active_sects.is_empty():
 			active_sects.sort_custom(
 				func(a: Dictionary, b: Dictionary) -> bool:
@@ -597,7 +606,6 @@ func intake(
 					var gb: int = 0 if str(b.get("kind", "")) == "great" else 1
 					return ga < gb if ga != gb else str(a.id) < str(b.id)
 			)
-			var has_inv: bool = active_sects.any(func(s): return s.has("invested"))
 			var claims: Dictionary = {}
 			if has_inv:
 				var living_count: Dictionary = {}
@@ -641,78 +649,7 @@ func intake(
 				for s in active_sects:
 					demands[str(s.id)] = maxi(target_total, 1)
 				claims = allocate_claims(active_sects, demands, target_total)
-			var cand_bp := {}
-			var cand_kin := {}
-			var sect_hq_prov := {}
-			var sect_reg_set := {}
-			for cp in pool:
-				var cpid: String = str(cp.id)
-				var bp_id_c: String = str(cp.get("birthplace", cp.get("location_id", "")))
-				if bp_id_c != "":
-					var bp_r: Dictionary = _db.get_record("places", bp_id_c)
-					if not bp_r.is_empty():
-						cand_bp[cpid] = bp_r
-				var par_id_c: String = str(cp.get("parent_id", ""))
-				if par_id_c != "":
-					var par_r: Dictionary = _db.peek_record("people", par_id_c)
-					if not par_r.is_empty():
-						var ps1: String = str(par_r.get("sect_id", "")) if bool(par_r.get("alive", false)) else ""
-						var ps2: String = ""
-						var gp_id_c: String = str(par_r.get("parent_id", ""))
-						if gp_id_c != "":
-							var gp_r: Dictionary = _db.peek_record("people", gp_id_c)
-							if not gp_r.is_empty() and bool(gp_r.get("alive", false)):
-								ps2 = str(gp_r.get("sect_id", ""))
-						if ps1 != "" or ps2 != "":
-							cand_kin[cpid] = [ps1, ps2]
-			for s in active_sects:
-				var sid_s: String = str(s.id)
-				if str(s.get("kind", "")) == "great":
-					var rset := {}
-					for r_id in Array(s.get("regions", [])):
-						rset[str(r_id)] = true
-					sect_reg_set[sid_s] = rset
-				else:
-					var hq_id_s: String = str(s.get("hq_place_id", ""))
-					var hq_r: Dictionary = _db.get_record("places", hq_id_s) if hq_id_s != "" else {}
-					sect_hq_prov[sid_s] = str(hq_r.get("province_id", "")) if not hq_r.is_empty() else ""
-			var home_fn := func(sect: Dictionary, person: Dictionary) -> bool:
-				var bp_v: Variant = cand_bp.get(str(person.id))
-				if bp_v == null:
-					return false
-				var bp: Dictionary = bp_v as Dictionary
-				var sid: String = str(sect.id)
-				if str(sect.get("kind", "")) == "great":
-					return (
-						str(bp.get("territory", "")) == sid
-						or (sect_reg_set[sid] as Dictionary).has(str(bp.get("region_id", "")))
-					)
-				if (
-					str(bp.get("holder", "")) == sid
-					or str(bp.get("sect_id", "")) == sid
-					or str(bp.get("territory", "")) == sid
-				):
-					return true
-				var hq_prov: String = str(sect_hq_prov.get(sid, ""))
-				if hq_prov != "":
-					return str(bp.get("province_id", "")) == hq_prov
-				var lord_id: String = str(sect.get("lord_id", ""))
-				if (
-					lord_id != ""
-					and str(bp.get("territory", "")) == lord_id
-					and str(bp.get("region_id", "")) == str(sect.get("region_id", ""))
-				):
-					return true
-				var s_reg: String = str(sect.get("region_id", ""))
-				return s_reg != "" and str(bp.get("region_id", "")) == s_reg
-			var kin_fn := func(sect: Dictionary, person: Dictionary) -> bool:
-				var kv: Variant = cand_kin.get(str(person.id))
-				if kv == null:
-					return false
-				var sid: String = str(sect.id)
-				var ka: Array = kv as Array
-				return ka[0] == sid or ka[1] == sid
-			var res: Dictionary = SectAdmission.fill_claims(_gd, active_sects, claims, pool, home_fn, kin_fn)
+			var res: Dictionary = _PruningIndex.fill_intake_claims(_gd, _db, active_sects, claims, pool)
 			for s in active_sects:
 				for stub in res.admitted.get(str(s.id), []):
 					all_born.append(
@@ -775,35 +712,16 @@ func replenish_wild_beasts(force_check: bool = false, target_count: int = WILD_B
 	var cap: int = mini(maxi(target_count, 0), WILD_BEAST_CAP)
 	if cap <= 0:
 		return []
-	var wild_count: int = 0
-	for p in _db.living_raw():
-		if bool(p.get("alive", false)) and bool(p.get("is_beast", false)) and str(p.get("owner_id", "")) == "":
-			wild_count += 1
+	var wild_count: int = _PruningIndex.count_living_wild_beasts(_db, force_check)
 	var deficit: int = cap - wild_count
 	if deficit <= 0:
 		return []
 	var to_spawn: int = mini(deficit, WILD_BEAST_MAX_PER_PASS)
-	var wild_places: Array = []
-	var wild_weights: Array = []
-	for pl in _db.all("places"):
-		if bool(pl.get("hidden", false)):
-			continue
-		var pk: String = str(pl.get("kind", pl.get("type", "")))
-		if pk in WILD_PLACE_KINDS:
-			wild_places.append(pl)
-			wild_weights.append(2.0 if pk in WILD_PLACE_PREFERRED else 1.0)
-	if wild_places.is_empty():
-		for pl in _db.all("places"):
-			if not bool(pl.get("hidden", false)):
-				wild_places.append(pl)
-				wild_weights.append(1.0)
+	var wp_info: Dictionary = _PruningIndex.cached_wild_places(_db, WILD_PLACE_KINDS, WILD_PLACE_PREFERRED)
+	var wild_places: Array = wp_info["places"] as Array
+	var wild_weights: Array = wp_info["weights"] as Array
 	if wild_places.is_empty():
 		return []
-	wild_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
-	wild_weights.resize(wild_places.size())
-	for wi in wild_places.size():
-		var wpk: String = str((wild_places[wi] as Dictionary).get("kind", (wild_places[wi] as Dictionary).get("type", "")))
-		wild_weights[wi] = 2.0 if wpk in WILD_PLACE_PREFERRED else 1.0
 
 	var beast_cfg: Dictionary = _gd.file("creatures_linh_thu") if _gd.registry.has_file("creatures_linh_thu") else {}
 	var fam_dict: Dictionary = Dictionary(beast_cfg.get("beast_families", {}))
@@ -871,6 +789,7 @@ func replenish_wild_beasts(force_check: bool = false, target_count: int = WILD_B
 				true
 			)
 			_db.put("people", rec)
+			_PruningIndex.note_spawned_beast(_db, pid)
 			spawned.append(rec)
 	return spawned
 
@@ -986,19 +905,7 @@ func _birth_to_parent(
 
 
 static func _collect_courtship_arc_keys(gd: GameData) -> Dictionary:
-	var out: Dictionary = _COURTSHIP_ARC_PROTECTED_KEYS.duplicate()
-	if gd == null:
-		return out
-	var cle: Dictionary = gd.file("cast_life_events")
-	for raw_arc in Array(cle.get("courtship_arcs", [])):
-		if not (raw_arc is Dictionary):
-			continue
-		var arc: Dictionary = raw_arc as Dictionary
-		for ak in ["actor_a", "actor_b"]:
-			var ck: String = str(arc.get(ak, "")).strip_edges()
-			if ck != "":
-				out[ck] = true
-	return out
+	return _PruningIndex.courtship_arc_keys(gd, _COURTSHIP_ARC_PROTECTED_KEYS)
 
 
 static func _is_story_dl_protected(p: Dictionary, extra_protected: Dictionary = {}) -> bool:
@@ -1042,19 +949,19 @@ func tick_procedural_marriages(
 	var actor_claims: Dictionary = claims_v as Dictionary if claims_v is Dictionary else {}
 	var has_actor_claims: bool = not actor_claims.is_empty()
 	var sect_policy := {}
-	for raw_s in _db.table_view("sects").values():
+	var sects_tbl_m: Dictionary = _db.table_view("sects")
+	for sp_k in sects_tbl_m:
+		var raw_s: Variant = sects_tbl_m[sp_k]
 		if raw_s is Dictionary:
 			var s: Dictionary = raw_s as Dictionary
 			var sp_id: String = str(s.get("id", ""))
 			if sp_id != "":
 				sect_policy[sp_id] = str(s.get("marriage_policy", "open")).strip_edges().to_lower()
 
-	# Pre-build living dao_lu partner set in O(|ties|) without allocating .values() copy.
+	# Pre-build living dao_lu partner set via WorldDB hook index (~O(hook_ties) vs scanning all ties).
 	var people_tbl: Dictionary = _db.table_view("people")
-	var ties_tbl: Dictionary = _db.table_view("ties")
 	var dao_lu_set: Dictionary = {}
-	for tk in ties_tbl:
-		var raw_t: Variant = ties_tbl[tk]
+	for raw_t in _db.hook_ties():
 		if not (raw_t is Dictionary):
 			continue
 		var t: Dictionary = raw_t as Dictionary
@@ -1096,6 +1003,7 @@ func tick_procedural_marriages(
 	var canon_old: Dictionary = _QCommon.CANON_OLD_CAST
 
 	var buckets := {}
+	var cand_ages := {}
 	var adult_pool_total: int = 0
 	var adult_married_total: int = 0
 
@@ -1109,29 +1017,11 @@ func tick_procedural_marriages(
 		var pid: String = pid_v as String if pid_v is String else ("" if pid_v == null else str(pid_v))
 		if pid.is_empty() or pid == eff_player_id:
 			continue
-		var p_age: float
-		var has_age_field: bool = false
-		if has_dirty_ages:
-			var sl_v: Variant = pslot.get(pid)
-			if sl_v != null:
-				var sl_i: int = int(sl_v)
-				if sl_i >= 0 and sl_i < age_dirty_sz and age_dirty[sl_i] == 1:
-					p_age = s2_age[sl_i]
-					has_age_field = true
-		if not has_age_field:
-			var age_v: Variant = p.get("age")
-			if age_v != null:
-				p_age = float(age_v)
-				has_age_field = true
-			else:
-				p_age = 0.0
-		if p_age < min_age:
-			continue
 		var sid_v: Variant = p.get("sect_id")
 		var sid: String = sid_v as String if sid_v is String else ("" if sid_v == null else str(sid_v))
 		if not sid.is_empty() and sect_policy.get(sid) == "celibate_strict":
 			continue
-		# Inline elderly visage check using true (possibly deferred) age, avoiding hot string allocations.
+		# Inline elderly visage check before SoA age lookup to skip ineligible records cheaply.
 		var ao_v: Variant = p.get("aged_old")
 		if ao_v is bool and (ao_v as bool):
 			continue
@@ -1152,6 +1042,24 @@ func tick_procedural_marriages(
 				ck_s = raw_ck if (not raw_ck.begins_with(" ") and not raw_ck.ends_with(" ")) else raw_ck.strip_edges()
 				if canon_old.has(ck_s):
 					continue
+		var p_age: float
+		var has_age_field: bool = false
+		if has_dirty_ages:
+			var sl_v: Variant = pslot.get(pid)
+			if sl_v != null:
+				var sl_i: int = int(sl_v)
+				if sl_i >= 0 and sl_i < age_dirty_sz and age_dirty[sl_i] == 1:
+					p_age = s2_age[sl_i]
+					has_age_field = true
+		if not has_age_field:
+			var age_v: Variant = p.get("age")
+			if age_v != null:
+				p_age = float(age_v)
+				has_age_field = true
+			else:
+				p_age = 0.0
+		if p_age < min_age:
+			continue
 		var ri: int = int(p.get("realm_index", 0))
 		if has_age_field and ri >= 0 and ri < r_cnt and (p_age / r_life[ri]) >= old_frac:
 			continue
@@ -1219,6 +1127,7 @@ func tick_procedural_marriages(
 				and int((claim_v as Dictionary)["until_season"]) < abs_season
 			):
 				continue
+		cand_ages[pid] = p_age
 		var bkey: String = sid + "|" + loc_id
 		var grp_v: Variant = buckets.get(bkey)
 		if grp_v == null:
@@ -1277,10 +1186,8 @@ func tick_procedural_marriages(
 				st = bucket_states[bk] as Dictionary
 			else:
 				var grp: Array = buckets[bk] as Array
-				var males: Array = grp[0] as Array
-				var females: Array = grp[1] as Array
-				males.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.get("id", "")) < str(y.get("id", "")))
-				females.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.get("id", "")) < str(y.get("id", "")))
+				var males: Array = _PruningIndex.sort_people_by_id(grp[0] as Array)
+				var females: Array = _PruningIndex.sort_people_by_id(grp[1] as Array)
 				st = {
 					"males": RngUtils.shuffled(mrng, males),
 					"females": RngUtils.shuffled(mrng, females),
@@ -1304,13 +1211,7 @@ func tick_procedural_marriages(
 						courted_cache[mid] = mc_v
 					if bool(mc_v):
 						continue
-				var m_age: float = float(m.get("age", 24.0))
-				if has_dirty_ages:
-					var msl_v: Variant = pslot.get(mid)
-					if msl_v != null:
-						var msl_i: int = int(msl_v)
-						if msl_i >= 0 and msl_i < age_dirty_sz and age_dirty[msl_i] == 1:
-							m_age = _db.get_s2_age_slot(msl_i)
+				var m_age: float = float(cand_ages.get(mid, m.get("age", 24.0)))
 				var m_rl: int = int(m.get("realm_index", 0))
 				for fi in s_females.size():
 					if used_f.has(fi):
@@ -1320,13 +1221,7 @@ func tick_procedural_marriages(
 					var f_rl: int = int(f.get("realm_index", 0))
 					if absi(m_rl - f_rl) > max_realm_gap:
 						continue
-					var f_age: float = float(f.get("age", 24.0))
-					if has_dirty_ages:
-						var fsl_v: Variant = pslot.get(fid)
-						if fsl_v != null:
-							var fsl_i: int = int(fsl_v)
-							if fsl_i >= 0 and fsl_i < age_dirty_sz and age_dirty[fsl_i] == 1:
-								f_age = _db.get_s2_age_slot(fsl_i)
+					var f_age: float = float(cand_ages.get(fid, f.get("age", 24.0)))
 					var min_rl: int = mini(m_rl, f_rl)
 					var eff_max_age_gap: float = (
 						max_age_gap if (min_rl <= 1 or minf(m_age, f_age) < 60.0) else max_age_gap * float(min_rl)
@@ -1413,6 +1308,7 @@ func tick_procedural_marriages(
 ## Demographics helper `settled_places` for [WorldTicker].
 func settled_places() -> Dictionary:
 	var db_id: int = _db.get_instance_id()
+	var p_ver: int = _db.places_version()
 	var places_tbl: Dictionary = _db.table_view("places")
 	var n_pl: int = places_tbl.size()
 	var h_cnt: int = 0
@@ -1430,6 +1326,7 @@ func settled_places() -> Dictionary:
 			is_instance_id_valid(db_id)
 			and is_same(hd.get("db"), _db)
 			and is_same(hd.get("gd"), _gd)
+			and int(hd.get("p_ver", -1)) == p_ver
 			and int(hd.get("n_pl", -1)) == n_pl
 			and int(hd.get("h_cnt", -1)) == h_cnt
 			and int(hd.get("h_sig", -1)) == h_sig
@@ -1460,7 +1357,7 @@ func settled_places() -> Dictionary:
 		total += wv
 		cum[i] = total
 	var out := {"places": places, "weights": weights, "cum": cum, "total": total}
-	settled_cache[db_id] = {"db": _db, "gd": _gd, "n_pl": n_pl, "h_cnt": h_cnt, "h_sig": h_sig, "out": out}
+	settled_cache[db_id] = {"db": _db, "gd": _gd, "p_ver": p_ver, "n_pl": n_pl, "h_cnt": h_cnt, "h_sig": h_sig, "out": out}
 	return out
 
 

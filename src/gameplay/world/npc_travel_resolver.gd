@@ -22,6 +22,7 @@ const STATE_TRAVELING := "TRAVELING"
 const STATE_IN_ARC := "IN_ARC"
 
 const _TravelCostMatrix := preload("res://src/gameplay/world/npc_travel_cost_matrix.gd")
+const _S8FastCache := preload("res://src/gameplay/world/s8_fast_cache.gd")
 
 ## Lazy per-WorldDB active-traveler sets: `db_instance_id: int -> Dictionary[pid: String, true]`.
 static var _traveling_ids_by_db: Dictionary = {}
@@ -544,7 +545,8 @@ static func step_season(
 		has_hidden_places = bool((sc_v as Dictionary).get("has_hidden_places", true))
 		if has_hidden_places:
 			hidden_places_set = (sc_v as Dictionary).get("hidden_places", {}) as Dictionary
-	var vsets: Dictionary = _build_snap_valid_sets(db, snap)
+	var vm_cache: Dictionary = _S8FastCache.travel_cached_vsets_and_masks(db, snap)
+	var vsets: Dictionary = vm_cache["vsets"] as Dictionary
 	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
 	var sr_ref_set: Dictionary = vsets["sr_ref_set"] as Dictionary
 	var sr_place_set: Dictionary = vsets["sr_place_set"] as Dictionary
@@ -574,18 +576,8 @@ static func step_season(
 		and WorldSimBackend.has_agency_cached_kernels()
 	):
 		var cached_res: Dictionary = _step_season_native_cached(
-			db,
-			abs_season,
-			snap,
-			mat,
-			idx,
-			places_tbl,
-			items_tbl,
-			has_places,
-			has_hidden_places,
-			hidden_places_set,
-			vsets,
-			build_arrival_dicts
+			db, abs_season, snap, mat, idx, places_tbl, items_tbl,
+			has_places, has_hidden_places, hidden_places_set, vm_cache, build_arrival_dicts
 		)
 		if not cached_res.is_empty():
 			return cached_res
@@ -604,7 +596,7 @@ static func step_season(
 			has_places,
 			has_hidden_places,
 			hidden_places_set,
-			vsets
+			vm_cache
 		)
 		if not packed_res.is_empty():
 			return packed_res
@@ -1139,19 +1131,12 @@ static func _packed_upsert_one(
 
 
 static func _step_season_native_cached(
-	db: WorldDB,
-	abs_season: int,
-	snap: Dictionary,
-	mat: _TravelCostMatrix,
-	idx: Dictionary,
-	places_tbl: Dictionary,
-	items_tbl: Dictionary,
-	has_places: bool,
-	has_hidden_places: bool,
-	hidden_places_set: Dictionary,
-	vsets: Dictionary,
-	build_arrival_dicts: bool = true
+	db: WorldDB, abs_season: int, snap: Dictionary, mat: _TravelCostMatrix,
+	idx: Dictionary, places_tbl: Dictionary, items_tbl: Dictionary,
+	has_places: bool, has_hidden_places: bool, hidden_places_set: Dictionary,
+	vm_cache: Dictionary, build_arrival_dicts: bool = true
 ) -> Dictionary:
+	var vsets: Dictionary = vm_cache["vsets"] as Dictionary
 	var mat_key: String = mat.cache_key()
 	if mat_key == "":
 		return {}
@@ -1175,35 +1160,12 @@ static func _step_season_native_cached(
 			if not sc_d.is_empty():
 				sc_d["_hidden_mask"] = hidden_mask
 
-	var sr_mask := PackedByteArray()
 	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
-	if has_sr_snap:
-		sr_mask.resize(n_s2_places)
-		sr_mask.fill(0)
-		for sp in vsets["sr_place_set"] as Dictionary:
-			var si_v: Variant = s2_p2i.get(sp, null)
-			if si_v != null:
-				sr_mask[int(si_v)] = 1
-
-	var auc_mask := PackedByteArray()
+	var sr_mask: PackedByteArray = vm_cache["sr_mask"] as PackedByteArray
 	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
-	if has_auc_snap:
-		auc_mask.resize(n_s2_places)
-		auc_mask.fill(0)
-		for ap in vsets["auc_place_set"] as Dictionary:
-			var ai_v: Variant = s2_p2i.get(ap, null)
-			if ai_v != null:
-				auc_mask[int(ai_v)] = 1
-
-	var war_mask := PackedByteArray()
+	var auc_mask: PackedByteArray = vm_cache["auc_mask"] as PackedByteArray
 	var has_war_places: bool = bool(vsets["has_war_places"])
-	if has_war_places:
-		war_mask.resize(n_s2_places)
-		war_mask.fill(0)
-		for wp in vsets["war_place_set"] as Dictionary:
-			var wi_v: Variant = s2_p2i.get(wp, null)
-			if wi_v != null:
-				war_mask[int(wi_v)] = 1
+	var war_mask: PackedByteArray = vm_cache["war_mask"] as PackedByteArray
 
 	var tr_dirty: bool = bool(_native_tr_dirty_by_db.get(db_id, false))
 	if tr_dirty:
@@ -1275,8 +1237,9 @@ static func _step_season_native_packed(
 	has_places: bool,
 	has_hidden_places: bool,
 	hidden_places_set: Dictionary,
-	vsets: Dictionary
+	vm_cache: Dictionary
 ) -> Dictionary:
+	var vsets: Dictionary = vm_cache["vsets"] as Dictionary
 	var db_id: int = db.get_instance_id()
 	var mat_key: String = mat.cache_key()
 	var mat_p2i: Dictionary = mat._place_id_to_idx
@@ -1353,35 +1316,12 @@ static func _step_season_native_packed(
 			if not sc_d.is_empty():
 				sc_d["_hidden_mask"] = hidden_mask
 
-	var sr_mask := PackedByteArray()
 	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
-	if has_sr_snap:
-		sr_mask.resize(n_s2_places)
-		sr_mask.fill(0)
-		for sp in vsets["sr_place_set"] as Dictionary:
-			var si_v: Variant = s2_p2i.get(sp, null)
-			if si_v != null:
-				sr_mask[int(si_v)] = 1
-
-	var auc_mask := PackedByteArray()
+	var sr_mask: PackedByteArray = vm_cache["sr_mask"] as PackedByteArray
 	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
-	if has_auc_snap:
-		auc_mask.resize(n_s2_places)
-		auc_mask.fill(0)
-		for ap in vsets["auc_place_set"] as Dictionary:
-			var ai_v: Variant = s2_p2i.get(ap, null)
-			if ai_v != null:
-				auc_mask[int(ai_v)] = 1
-
-	var war_mask := PackedByteArray()
+	var auc_mask: PackedByteArray = vm_cache["auc_mask"] as PackedByteArray
 	var has_war_places: bool = bool(vsets["has_war_places"])
-	if has_war_places:
-		war_mask.resize(n_s2_places)
-		war_mask.fill(0)
-		for wp in vsets["war_place_set"] as Dictionary:
-			var wi_v: Variant = s2_p2i.get(wp, null)
-			if wi_v != null:
-				war_mask[int(wi_v)] = 1
+	var war_mask: PackedByteArray = vm_cache["war_mask"] as PackedByteArray
 
 	var soa: Dictionary = db.agency_soa_view()
 	var res: Dictionary = WorldSimBackend.agency_step_active_travelers({

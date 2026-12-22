@@ -80,6 +80,33 @@ static var _place_cache_by_db: Dictionary = {}
 static var _geo_ver_by_db: Dictionary = {}
 static var _geo_ver_all: int = 0
 static var _canon_sr_packed := PackedStringArray()
+static var _swe_index_by_gd: Dictionary = {}
+
+static func _get_sorted_swe_index(gd: GameData, spy: int) -> Array:
+	var gid: int = gd.get_instance_id()
+	var hit_v: Variant = _swe_index_by_gd.get(gid, null)
+	if hit_v is Dictionary and int((hit_v as Dictionary)["spy"]) == spy and is_same((hit_v as Dictionary)["doc"], gd.world_scripted_events()):
+		return (hit_v as Dictionary)["rows"] as Array
+	var swe_doc: Dictionary = gd.world_scripted_events()
+	var evs_v: Variant = swe_doc.get("events", null)
+	var rows: Array = []
+	if evs_v is Array:
+		for raw_ev in evs_v as Array:
+			if not (raw_ev is Dictionary): continue
+			var ev: Dictionary = raw_ev as Dictionary
+			var branches_v: Variant = ev.get("branches", null)
+			if not (branches_v is Array) or (branches_v as Array).is_empty(): continue
+			var b0_v: Variant = (branches_v as Array)[0]
+			if not (b0_v is Dictionary): continue
+			var chron_v: Variant = (b0_v as Dictionary).get("chronicle", null)
+			if not (chron_v is Dictionary): continue
+			var chron: Dictionary = chron_v as Dictionary
+			rows.append([int(ev.get("year", 0)) * spy + int(ev.get("season", 0)), str(ev.get("id", "")), chron.get("place", null), str(chron.get("kind", "scripted_event")), rows.size()])
+	if rows.size() > 1:
+		rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) if int(a[0]) != int(b[0]) else int(a[4]) < int(b[4]))
+	if _swe_index_by_gd.size() >= 8: _swe_index_by_gd.clear()
+	_swe_index_by_gd[gid] = {"spy": spy, "doc": swe_doc, "rows": rows}
+	return rows
 
 
 static func _to_typed_str_arr(src: PackedStringArray) -> Array[String]:
@@ -102,12 +129,12 @@ static func evict_db_cache(db_id: int = -1) -> void:
 ## [param db], or all worlds when [param db] is `null`.
 static func invalidate_db_cache(db: WorldDB = null) -> void:
 	if db == null:
-		_geo_ver_all += 1
-		_place_cache_by_db.clear()
+		_geo_ver_all += 1; _place_cache_by_db.clear()
 		return
 	var db_id: int = db.get_instance_id()
 	_geo_ver_by_db[db_id] = int(_geo_ver_by_db.get(db_id, 0)) + 1
-	_place_cache_by_db.erase(db_id)
+	_place_cache_by_db.erase(db_id); WorldSimBackend.invalidate_geo_cache(db)
+static func geo_ver_all() -> int: return _geo_ver_all
 
 
 static func _get_or_build_static_place_cache(
@@ -738,21 +765,22 @@ static func build_snapshot(db: WorldDB, gd: GameData, abs_season: int) -> Dictio
 				if rid != "":
 					sr_region_set[rid] = true
 
-	# 2) Single pass over sects: HQ index and active sect seats.
+	# 2) Single pass over sects: HQ index, active sect seats, and synthetic `sect.wars` fallback tracker.
 	var sect_places_arr: Array[String] = []
 	var sect_places_seen := {}
+	var sects_with_wars: Array = []
 	for raw_sid in sects_tbl:
 		var sv: Variant = sects_tbl[raw_sid]
-		if not (sv is Dictionary):
-			continue
+		if not (sv is Dictionary): continue
 		var srec: Dictionary = sv as Dictionary
 		var sid: String = raw_sid if raw_sid is String else str(srec.get("id", raw_sid))
 		var hq: String = str(srec.get("hq_place_id", ""))
 		if sid != "" and hq != "" and places_tbl.has(hq):
 			sect_hq[sid] = hq
 			if str(srec.get("status", "active")) == "active" and not sect_places_seen.has(hq):
-				sect_places_seen[hq] = true
-				sect_places_arr.append(hq)
+				sect_places_seen[hq] = true; sect_places_arr.append(hq)
+		var sw_v0: Variant = srec.get("wars", null)
+		if sw_v0 is Array and not (sw_v0 as Array).is_empty(): sects_with_wars.append([sid, sw_v0])
 	sect_places_arr.sort()
 	snap["_sect_places"] = sect_places_arr
 
@@ -812,19 +840,11 @@ static func build_snapshot(db: WorldDB, gd: GameData, abs_season: int) -> Dictio
 								_add_war_front(war_fronts_sets, war_place_set, war_region_set, place_region, did, reg_all[rai])
 
 	# Defensive fallback for synthetic test DBs that set `sect.wars` without `w_wars`.
-	for raw_sid in sects_tbl:
-		var sv: Variant = sects_tbl[raw_sid]
-		if not (sv is Dictionary):
-			continue
-		var srec: Dictionary = sv as Dictionary
-		var sid: String = raw_sid if raw_sid is String else str(srec.get("id", raw_sid))
-		var sw_v: Variant = srec.get("wars", null)
-		if sw_v is Array and not (sw_v as Array).is_empty():
-			for enemy_v in sw_v as Array:
-				var eid: String = str(enemy_v)
-				var ehq: String = str(sect_hq.get(eid, ""))
-				if sid != "" and ehq != "":
-					_add_war_front(war_fronts_sets, war_place_set, war_region_set, place_region, sid, ehq)
+	for sw_pair in sects_with_wars:
+		var sid: String = str((sw_pair as Array)[0])
+		for enemy_v in (sw_pair as Array)[1] as Array:
+			var ehq: String = str(sect_hq.get(str(enemy_v), ""))
+			if sid != "" and ehq != "": _add_war_front(war_fronts_sets, war_place_set, war_region_set, place_region, sid, ehq)
 
 	var war_fronts_out: Dictionary = {}
 	for sid in war_fronts_sets:
@@ -1037,63 +1057,42 @@ static func build_snapshot(db: WorldDB, gd: GameData, abs_season: int) -> Dictio
 
 	if gd != null:
 		var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-		var swe_doc: Dictionary = gd.world_scripted_events()
-		var evs_v: Variant = swe_doc.get("events", null)
-		if evs_v is Array:
+		var swe_rows: Array = _get_sorted_swe_index(gd, spy)
+		var n_swe: int = swe_rows.size()
+		if n_swe > 0:
 			var win_lo: int = abs_season - SCRIPTED_HUB_WINDOW_SEASONS
 			var win_hi: int = abs_season + SCRIPTED_HUB_WINDOW_SEASONS
-			for raw_ev in evs_v as Array:
-				if not (raw_ev is Dictionary):
-					continue
-				var ev: Dictionary = raw_ev as Dictionary
-				var ev_abs: int = int(ev.get("year", 0)) * spy + int(ev.get("season", 0))
-				if ev_abs < win_lo or ev_abs > win_hi:
-					continue
-				var ev_id: String = str(ev.get("id", ""))
+			var lo_i: int = 0; var hi_i: int = n_swe
+			while lo_i < hi_i:
+				var mid_i: int = (lo_i + hi_i) >> 1
+				if int((swe_rows[mid_i] as Array)[0]) < win_lo: lo_i = mid_i + 1
+				else: hi_i = mid_i
+			for si_e in range(lo_i, n_swe):
+				var erow: Array = swe_rows[si_e] as Array
+				if int(erow[0]) > win_hi: break
+				var ev_id: String = erow[1] as String
 				if ev_id != "" and swe_fired.has(ev_id):
 					var outcome: String = str(swe_fired[ev_id])
-					if outcome == ScriptedWorldEvents.OUTCOME_SKIPPED_DEAD or outcome == ScriptedWorldEvents.OUTCOME_SKIPPED_NO_BRANCH:
-						continue
-				var branches_v: Variant = ev.get("branches", null)
-				if not (branches_v is Array) or (branches_v as Array).is_empty():
-					continue
-				var b0_v: Variant = (branches_v as Array)[0]
-				if not (b0_v is Dictionary):
-					continue
-				var chron_v: Variant = (b0_v as Dictionary).get("chronicle", null)
-				if not (chron_v is Dictionary):
-					continue
-				var chron: Dictionary = chron_v as Dictionary
-				var hpid: String = _resolve_place_ref(chron.get("place", null), places_tbl, place_by_cid)
-				if hpid == "" or hub_place_set.has(hpid):
-					continue
+					if outcome == ScriptedWorldEvents.OUTCOME_SKIPPED_DEAD or outcome == ScriptedWorldEvents.OUTCOME_SKIPPED_NO_BRANCH: continue
+				var hpid: String = _resolve_place_ref(erow[2], places_tbl, place_by_cid)
+				if hpid == "" or hub_place_set.has(hpid): continue
 				var hrid: String = str(place_region.get(hpid, ""))
 				hub_place_set[hpid] = true
-				if hrid != "":
-					hub_region_set[hrid] = true
-				scripted_hubs.append({
-					"place_id": hpid,
-					"kind": str(chron.get("kind", "scripted_event")),
-					"region_id": hrid,
-				})
+				if hrid != "": hub_region_set[hrid] = true
+				scripted_hubs.append({"place_id": hpid, "kind": erow[3] as String, "region_id": hrid})
 
 	if scripted_hubs.size() > 1:
-		scripted_hubs.sort_custom(
-			func(a: Dictionary, b: Dictionary) -> bool:
-				var pa: String = str(a["place_id"])
-				var pb: String = str(b["place_id"])
-				return pa < pb if pa != pb else str(a["kind"]) < str(b["kind"])
+		scripted_hubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: String = str(a["place_id"]); var pb: String = str(b["place_id"])
+			return pa < pb if pa != pb else str(a["kind"]) < str(b["kind"])
 		)
 	snap["scripted_hubs"] = scripted_hubs
 
 	# Precompute O(1) summary scalars for ultra-fast per-agent `score_pull()`.
-	var sr_n: int = secret_realms.size()
-	var relic_n: int = unclaimed_relics.size()
-	snap["_has_aucs"] = not auction_venues.is_empty()
-	snap["_has_srs"] = sr_n > 0
+	var sr_n: int = secret_realms.size(); var relic_n: int = unclaimed_relics.size()
+	snap["_has_aucs"] = not auction_venues.is_empty(); snap["_has_srs"] = sr_n > 0
 	snap["_sr_base_pull"] = (1.00 + minf(0.35, 0.15 * float(sr_n - 1))) if sr_n > 0 else 0.0
-	snap["_has_relics"] = relic_n > 0
-	snap["_relic_base_pull"] = (0.85 + minf(0.40, 0.08 * float(relic_n))) if relic_n > 0 else 0.0
+	snap["_has_relics"] = relic_n > 0; snap["_relic_base_pull"] = (0.85 + minf(0.40, 0.08 * float(relic_n))) if relic_n > 0 else 0.0
 	snap["_has_trns"] = not tournaments.is_empty()
 	snap["_has_hubs"] = not scripted_hubs.is_empty()
 	snap["_has_hq"] = not top_ids.is_empty()

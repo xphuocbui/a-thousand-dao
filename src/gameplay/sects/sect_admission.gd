@@ -13,6 +13,7 @@ extends RefCounted
 ## var res: Dictionary = SectAdmission.fill_claims(gd, sects, claims, pool, home_fn, kin_fn)
 ## [/codeblock]
 
+const _PruningIndex = preload("res://src/gameplay/world/world_pruning_index.gd")
 const EXEMPT_RANKS: Array[String] = ["khach_khanh", "tap_dich"]
 const CORE_RANKS: Array[String] = ["noi_mon", "chan_truyen", "chap_su", "truong_lao", "thai_thuong"]
 
@@ -261,7 +262,7 @@ static func fill_claims(
 	kin_fn: Callable = Callable()
 ) -> Dictionary:
 	var n: int = pool.size()
-	var pids: Array[String] = []
+	var pids := PackedStringArray()
 	pids.resize(n)
 	var lcs: Array[LinhCan] = []
 	lcs.resize(n)
@@ -279,34 +280,33 @@ static func fill_claims(
 	var home_bonus: float = float(c.get("home_bonus", 500))
 	var has_home: bool = home_fn.is_valid()
 	var has_kin: bool = kin_fn.is_valid()
+	var lookup: Dictionary = _PruningIndex.get_lineage_lookup(gd)
 	var admitted := {}
 	var taken := PackedByteArray()
 	taken.resize(n)
+	var remaining: int = n
 	for s in sects_in_order:
 		var sect: Dictionary = s
 		var sid: String = str(sect.get("id", sect.get("key", "")))
 		var picked: Array = []
 		admitted[sid] = picked
 		var want: int = int(claims.get(sid, 0))
-		if want <= 0:
+		if want <= 0 or remaining <= 0:
 			continue
-		var elems: Array = elements_of(gd, sect)
-		var no_lean: bool = elems.is_empty()
-		var bases: Array = []
-		var vars: Array = []
-		if not no_lean:
-			for id_e in elems:
-				var es: String = str(id_e)
-				if not gd.element(es).is_empty():
-					bases.append(es)
-				elif not gd.variant(es).is_empty():
-					vars.append(es)
-			for av in accepted_variants_of(gd, sect):
-				if not vars.has(str(av)):
-					vars.append(str(av))
-		var talent: String = recruit_talent(sect) if no_lean else ""
-		var rec_kin: bool = recruit_kin(sect)
-		var cands: Array = []
+		var meta: Dictionary = _PruningIndex.sect_admission_meta(gd, sect, lookup)
+		var no_lean: bool = bool(meta["no_lean"])
+		var bases: PackedStringArray = meta["bases"]
+		var vars: PackedStringArray = meta["vars"]
+		var talent: String = str(meta["talent"])
+		var rec_kin: bool = bool(meta["rec_kin"]) and has_kin
+		var top_cap: int = mini(want, remaining)
+		var top_idx := PackedInt32Array()
+		var top_sc := PackedFloat64Array()
+		var top_pid := PackedStringArray()
+		top_idx.resize(top_cap)
+		top_sc.resize(top_cap)
+		top_pid.resize(top_cap)
+		var top_len: int = 0
 		for i in n:
 			if taken[i] == 1:
 				continue
@@ -317,23 +317,25 @@ static func fill_claims(
 				var lc_i: LinhCan = lcs[i]
 				if lc_i == null:
 					continue
+				var els: Dictionary = lc_i.elements
+				var vmap: Dictionary = lc_i.variants
+				var rmap: Dictionary = lc_i.road
+				var has_road: bool = not rmap.is_empty()
 				var passed: bool = false
 				var has_v: bool = false
 				var best_v: float = 0.0
 				for vs in vars:
-					if lc_i.has(vs):
-						var vp: float = lc_i.purity(vs)
-						if vp > 0.0:
-							passed = true
+					if vmap.has(vs) or els.has(vs):
+						var vp: float = float(els[vs] if els.has(vs) else vmap[vs]) + (float(rmap.get(vs, 0.0)) if has_road else 0.0)
+						passed = passed or vp > 0.0
 						if not has_v or vp > best_v:
 							best_v = vp
 							has_v = true
 				var best_b: float = 0.0
 				for bs in bases:
-					if lc_i.has(bs):
-						var bp: float = lc_i.purity(bs)
-						if bp >= min_p:
-							passed = true
+					if els.has(bs) or vmap.has(bs):
+						var bp: float = float(els[bs] if els.has(bs) else vmap[bs]) + (float(rmap.get(bs, 0.0)) if has_road else 0.0)
+						passed = passed or bp >= min_p
 						if bp > best_b:
 							best_b = bp
 				if not passed:
@@ -341,18 +343,27 @@ static func fill_claims(
 				q = (var_bonus + best_v) if has_v else best_b
 			var sc: float = (
 				q
-				+ (kin_bonus if (rec_kin and has_kin and bool(kin_fn.call(sect, pool[i]))) else 0.0)
+				+ (kin_bonus if (rec_kin and bool(kin_fn.call(sect, pool[i]))) else 0.0)
 				+ (home_bonus if (has_home and bool(home_fn.call(sect, pool[i]))) else 0.0)
 			)
-			cands.append([i, sc, pids[i]])
-		if cands.size() > 1:
-			cands.sort_custom(
-				func(a: Array, b: Array) -> bool:
-					return float(a[1]) > float(b[1]) if float(a[1]) != float(b[1]) else str(a[2]) < str(b[2])
-			)
-		for k in mini(want, cands.size()):
-			var idx: int = int(cands[k][0])
+			var pid_i: String = pids[i]
+			if top_len == top_cap and (sc < top_sc[top_len - 1] or (sc == top_sc[top_len - 1] and pid_i >= top_pid[top_len - 1])):
+				continue
+			if top_len < top_cap:
+				top_len += 1
+			var pos: int = top_len - 1
+			while pos > 0 and (sc > top_sc[pos - 1] or (sc == top_sc[pos - 1] and pid_i < top_pid[pos - 1])):
+				top_idx[pos] = top_idx[pos - 1]
+				top_sc[pos] = top_sc[pos - 1]
+				top_pid[pos] = top_pid[pos - 1]
+				pos -= 1
+			top_idx[pos] = i
+			top_sc[pos] = sc
+			top_pid[pos] = pid_i
+		for k in top_len:
+			var idx: int = top_idx[k]
 			taken[idx] = 1
+			remaining -= 1
 			picked.append(pool[idx])
 	var loose: Array = []
 	for i in n:
@@ -362,24 +373,7 @@ static func fill_claims(
 
 
 static func _normalize_id(gd: GameData, raw: String, names: Dictionary) -> String:
-	if raw == "":
-		return ""
-	if names.has(raw):
-		return str(names[raw])
-	if not gd.element(raw).is_empty() or not gd.variant(raw).is_empty():
-		return raw
-	var low: String = raw.to_lower()
-	if not gd.element(low).is_empty() or not gd.variant(low).is_empty():
-		return low
-	for k in names.keys():
-		if str(k).to_lower() == low:
-			return str(names[k])
-	if low == "chaos" or low == "primordial chaos":
-		return "hon_don"
-	for def in gd.variant_defs():
-		if str(def.get("name_en", "")).to_lower() == low:
-			return str(def.id)
-	return raw
+	return _PruningIndex.normalize_elem_id(gd, raw, names)
 
 
 static func _english_name(gd: GameData, id: String) -> String:

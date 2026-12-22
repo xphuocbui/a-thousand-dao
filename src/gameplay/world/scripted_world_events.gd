@@ -20,6 +20,7 @@ extends RefCounted
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const _GreatProjectsSim = preload("res://src/gameplay/world/great_projects_sim.gd")
+const _S8FastCache = preload("res://src/gameplay/world/s8_fast_cache.gd")
 
 ## DataRegistry key for the authored scripted world events file.
 const DATA_FILE := "world_scripted_events"
@@ -54,25 +55,17 @@ static func tick_season(
 	var events: Array = _resolve_events(gd, events_override)
 	if events.is_empty():
 		return []
-	var state_rec: Dictionary = db.get_record("world", WORLD_STATE_ID)
+	var state_rec: Dictionary = db.peek_record("world", WORLD_STATE_ID)
 	var fired: Dictionary = Dictionary(state_rec.get("fired", {})) if not state_rec.is_empty() else {}
-	var due_indices: Array[int] = []
-	for i in events.size():
-		if not (events[i] is Dictionary):
-			continue
-		var ev: Dictionary = events[i] as Dictionary
-		var ev_id: String = str(ev.get("id", "")).strip_edges()
-		if ev_id == "" or fired.has(ev_id):
-			continue
-		var ev_year: int = int(ev.get("year", 0))
-		if year > ev_year or (year == ev_year and season >= int(ev.get("season", 0))):
-			due_indices.append(i)
+	var due_indices: Array[int] = _S8FastCache.scripted_due_indices(
+		db, gd, events, fired, year, season, not (events_override is Array)
+	)
 	if due_indices.is_empty():
 		return []
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var abs_season: int = year * spy + season
-	var indices: Dictionary = _build_indices(db)
+	var indices: Dictionary = _S8FastCache.scripted_indices(db)
 	var ctx := {
 		"db": db,
 		"gd": gd,
@@ -134,6 +127,8 @@ static func tick_season(
 
 	if state_dirty:
 		db.put("world", {"id": WORLD_STATE_ID, "fired": fired})
+		if not (events_override is Array):
+			_S8FastCache.scripted_update_fired_cursor(db, fired)
 	return logged_ids
 
 
@@ -245,43 +240,8 @@ static func _resolve_events(gd: GameData, events_override: Variant) -> Array:
 	return _arr(gd.world_scripted_events(), "events") if gd != null else []
 
 
-static func _index_str(db: WorldDB, table: String, field: String) -> Dictionary:
-	var out := {}
-	for rec in db.all(table):
-		var kv: Variant = (rec as Dictionary).get(field, null)
-		if kv is String and not (kv as String).is_empty() and not out.has(kv):
-			out[kv] = str((rec as Dictionary).get("id", ""))
-	return out
-
-
 static func _build_indices(db: WorldDB) -> Dictionary:
-	var cast_by_key := {}
-	for rec_v in db.table_view("people").values():
-		if rec_v is Dictionary:
-			var rec: Dictionary = rec_v as Dictionary
-			var kv: Variant = rec.get("cast_key", null)
-			if kv is String and not (kv as String).is_empty() and not cast_by_key.has(kv):
-				cast_by_key[kv] = str(rec.get("id", ""))
-	var place_by_cid := {}
-	for prec in db.all("places"):
-		var pd: Dictionary = prec as Dictionary
-		if pd.has("continent_id") and pd["continent_id"] != null:
-			var cid: int = int(pd["continent_id"])
-			if not place_by_cid.has(cid):
-				place_by_cid[cid] = str(pd.get("id", ""))
-	var region_by_cid := {}
-	for rrec in db.all("regions"):
-		var rd: Dictionary = rrec as Dictionary
-		if rd.has("continent_id") and rd["continent_id"] != null:
-			var rcid: int = int(rd["continent_id"])
-			if not region_by_cid.has(rcid):
-				region_by_cid[rcid] = str(rd.get("id", ""))
-	return {
-		"cast_by_key": cast_by_key,
-		"sect_by_key": _index_str(db, "sects", "key"),
-		"place_by_cid": place_by_cid,
-		"region_by_cid": region_by_cid,
-	}
+	return _S8FastCache.scripted_indices(db)
 
 
 static func _all_required_alive(db: WorldDB, cast_by_key: Dictionary, req_alive: Array) -> bool:

@@ -23,6 +23,7 @@ extends RefCounted
 
 const WARS := "w_wars"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _FastHelpers := preload("res://src/gameplay/economy/auction_fast_helpers.gd")
 const _REL_NAMES: PackedStringArray = ["peace", "pact", "feud", "war", "truce"]
 const _REL_CODE := {"peace": 0, "pact": 1, "feud": 2, "war": 3, "truce": 4}
 
@@ -831,63 +832,9 @@ static func season(
 static func _snapshot_hegemony_ranks(
 	gd: GameData, db: WorldDB, active_sects: Array, strength_map: Dictionary, abs_season: int
 ) -> void:
-	if db == null or active_sects.is_empty():
-		return
-	var prov_counts: Dictionary = {}
-	for raw_p in db.all("provinces"):
-		if raw_p is Dictionary:
-			var h: String = str((raw_p as Dictionary).get("holder", ""))
-			if h != "":
-				prov_counts[h] = int(prov_counts.get(h, 0)) + 1
-	var missing_strength: Array = []
-	for s_v in active_sects:
-		if s_v is Dictionary and not strength_map.has(str((s_v as Dictionary).get("id", ""))):
-			missing_strength.append(s_v)
-	var eff_strength: Dictionary = strength_map
-	if not missing_strength.is_empty() and gd != null:
-		eff_strength = strengths(gd, db, active_sects)
-	var rows: Array = []
-	for s_v in active_sects:
-		if not (s_v is Dictionary):
-			continue
-		var srec: Dictionary = s_v as Dictionary
-		var sid: String = str(srec.get("id", ""))
-		if sid == "":
-			continue
-		var kind_s: String = str(srec.get("kind", "minor"))
-		var tier_rank: int = 2 if kind_s == "great" else (1 if kind_s == "minor" else 0)
-		rows.append(
-			{
-				"id": sid,
-				"srec": srec,
-				"power": snappedf(float(eff_strength.get(sid, 0.0)), 0.1),
-				"provinces": int(prov_counts.get(sid, 0)),
-				"tier": tier_rank,
-				"treasury": snappedf(float(srec.get("treasury", 0.0)), 0.1),
-			}
-		)
-	rows.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if not is_equal_approx(float(a.power), float(b.power)):
-				return float(a.power) > float(b.power)
-			if int(a.provinces) != int(b.provinces):
-				return int(a.provinces) > int(b.provinces)
-			if int(a.tier) != int(b.tier):
-				return int(a.tier) > int(b.tier)
-			if not is_equal_approx(float(a.treasury), float(b.treasury)):
-				return float(a.treasury) > float(b.treasury)
-			return str(a.id) < str(b.id)
+	_FastHelpers.snapshot_hegemony_ranks(
+		gd, db, active_sects, strength_map, abs_season, Callable(SectPolitics, "strengths")
 	)
-	for i in rows.size():
-		var row: Dictionary = rows[i] as Dictionary
-		var srec: Dictionary = row.srec as Dictionary
-		var cur_r: int = i + 1
-		var last_s: int = int(srec.get("_hegemony_rank_season", -999999))
-		if last_s != abs_season:
-			var old_r: int = int(srec.get("hegemony_rank", 0))
-			srec["prev_hegemony_rank"] = old_r
-			srec["hegemony_rank"] = cur_r
-			srec["_hegemony_rank_season"] = abs_season
 
 
 static func _found_sects(
@@ -3787,36 +3734,14 @@ static func tick_fallen_loyalist_drift(
 	if eligible_fallen.is_empty():
 		return stats
 
-	var loyalists_by_sect := {}
-	for raw_p in db.living_raw():
-		if not (raw_p is Dictionary):
-			continue
-		var p: Dictionary = raw_p as Dictionary
-		if (
-			not bool(p.get("alive", false))
-			or bool(p.get("is_player", false))
-			or bool(p.get("is_beast", false))
-			or p.has("cast_key")
-		):
-			continue
-		var psid: String = str(p.get("sect_id", ""))
-		if not eligible_fallen.has(psid):
-			continue
-		if not loyalists_by_sect.has(psid):
-			loyalists_by_sect[psid] = [p]
-		else:
-			(loyalists_by_sect[psid] as Array).append(p)
-
+	var loyalists_by_sect: Dictionary = _FastHelpers.collect_fallen_loyalists(db, eligible_fallen)
 	if loyalists_by_sect.is_empty():
 		for fsid in eligible_fallen:
 			db.put("sects", eligible_fallen[fsid] as Dictionary)
 		return stats
 
 	var active_sects: Array = active_opt as Array if active_opt is Array else _active(db)
-	var place_region := {}
-	for raw_pl in db.all("places"):
-		if raw_pl is Dictionary:
-			place_region[str((raw_pl as Dictionary).get("id", ""))] = str((raw_pl as Dictionary).get("region_id", ""))
+	var place_region: Dictionary = WorldEconomy.place_region_map(db)
 
 	for raw_fs in fallen_sects:
 		var fs: Dictionary = raw_fs as Dictionary
