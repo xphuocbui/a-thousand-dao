@@ -8,9 +8,11 @@ extends RefCounted
 
 const _MAX_GD_ENTRIES := 8
 const _MAX_DB_ENTRIES := 16
-const _MAX_TAIL_EVENTS := 2048
+const _MAX_TAIL_EVENTS := 4096
 const _MAX_SECT_DELTA := 16
 const _EMPTY_ARR: Array = []
+static var _EMPTY_I32: PackedInt32Array = PackedInt32Array()
+static var _EMPTY_U8: PackedByteArray = PackedByteArray()
 const _COMBAT_FALLBACK_CHECK := {"type": "stat", "stat": "can_cot", "difficulty": 50.0}
 
 const _FAST_FX_STATIC := {
@@ -32,6 +34,10 @@ const _FAST_FX_STATIC := {
 
 static var _evictor_reg: bool = false
 static var _norm_cache_by_gd: Dictionary = {}
+static var _last_norm_gd_id: int = 0
+static var _last_norm_gd_wr: WeakRef = null
+static var _last_norm_gd_frozen: bool = false
+static var _last_norm_st: Dictionary = {}
 static var _kn_cache_by_db: Dictionary = {}
 static var _sect_cache_by_db: Dictionary = {}
 
@@ -92,9 +98,13 @@ static func _clamp_text(v: Variant, max_chars: int) -> String:
 
 static func _gd_norm_bucket(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
+	if _last_norm_gd_frozen and gid == _last_norm_gd_id and _last_norm_gd_wr != null and is_same(_last_norm_gd_wr.get_ref(), gd):
+		return _last_norm_st
 	var cfg: Dictionary = gd.budgets()
 	var st: Dictionary = _live_entry(_norm_cache_by_gd, gid, gd)
 	if not st.is_empty() and is_same(st["cfg_ref"], cfg):
+		if gd.is_frozen():
+			_last_norm_gd_id = gid; _last_norm_gd_wr = st["obj_ref"] as WeakRef; _last_norm_gd_frozen = true; _last_norm_st = st
 		return st
 	_prune_weak_cache(_norm_cache_by_gd, _MAX_GD_ENTRIES)
 	var allowed_fx := {}
@@ -124,6 +134,8 @@ static func _gd_norm_bucket(gd: GameData) -> Dictionary:
 		"by_tid": {},
 	}
 	_norm_cache_by_gd[gid] = st
+	if gd.is_frozen():
+		_last_norm_gd_id = gid; _last_norm_gd_wr = st["obj_ref"] as WeakRef; _last_norm_gd_frozen = true; _last_norm_st = st
 	return st
 
 
@@ -312,23 +324,64 @@ static func _npc_sub_mask(s: String) -> int:
 	return m
 
 
+static func _compile_text_parts(s: String, mask: int) -> Array:
+	if mask == 0 or (mask & 64) != 0: return _EMPTY_ARR
+	var parts: Array = []; var toks := PackedByteArray(); var pos: int = 0
+	while true:
+		var oi: int = s.find("{", pos)
+		if oi < 0: parts.append(s.substr(pos)); break
+		var ci: int = s.find("}", oi + 1)
+		if ci < 0: return _EMPTY_ARR
+		var tok: String = s.substr(oi, ci - oi + 1)
+		var tid: int = 0 if (tok == "{root}" or tok == "{player}") else (1 if (tok == "{other}" or tok == "{npc}") else (2 if tok == "{place}" else (3 if tok == "{sect}" else -1)))
+		if tid < 0: return _EMPTY_ARR
+		parts.append(s.substr(pos, oi - pos)); toks.append(tid); pos = ci + 1
+	return [parts, toks]
+
+
+static func _render_text_parts(plan: Array, ctx: Dictionary, npc: Dictionary) -> String:
+	var parts: Array = plan[0] as Array; var toks: PackedByteArray = plan[1] as PackedByteArray
+	var out: String = parts[0] as String; var root_n: String = ""; var got_r: bool = false; var npc_n: String = ""; var got_n: bool = false
+	for i in toks.size():
+		var tid: int = toks[i]
+		if tid == 0:
+			if not got_r:
+				var pl_v: Variant = ctx.get("player"); var rv: Variant = (pl_v as Dictionary).get("name") if pl_v is Dictionary else null
+				root_n = rv as String if rv is String else ("" if rv == null else str(rv)); got_r = true
+			out += root_n
+		elif tid == 1:
+			if not got_n:
+				var nv: Variant = npc.get("name")
+				npc_n = nv as String if nv is String else ("" if nv == null else str(nv)); got_n = true
+			out += npc_n
+		elif tid == 2:
+			var lc_v: Variant = ctx.get("place"); var lv: Variant = (lc_v as Dictionary).get("name") if lc_v is Dictionary else null
+			out += lv as String if lv is String else ("" if lv == null else str(lv))
+		else:
+			var sc_v: Variant = ctx.get("sect"); var sv: Variant = (sc_v as Dictionary).get("name") if sc_v is Dictionary else null
+			out += sv as String if sv is String else ("" if sv == null else str(sv))
+		out += parts[i + 1] as String
+	return out
+
+
 static func _render_npc_text_masked(text: String, mask: int, ctx: Dictionary, npc: Dictionary) -> String:
 	var out: String = text
 	if (mask & 3) != 0:
-		var pl_v: Variant = ctx.get("player")
-		var root_name: String = str((pl_v as Dictionary).get("name", "")) if pl_v is Dictionary else ""
+		var pl_v: Variant = ctx.get("player"); var rv: Variant = (pl_v as Dictionary).get("name") if pl_v is Dictionary else null
+		var root_name: String = rv as String if rv is String else ("" if rv == null else str(rv))
 		if (mask & 1) != 0: out = out.replace("{root}", root_name)
 		if (mask & 2) != 0: out = out.replace("{player}", root_name)
 	if (mask & 12) != 0:
-		var npc_name: String = str(npc.get("name", ""))
+		var nv: Variant = npc.get("name")
+		var npc_name: String = nv as String if nv is String else ("" if nv == null else str(nv))
 		if (mask & 4) != 0: out = out.replace("{other}", npc_name)
 		if (mask & 8) != 0: out = out.replace("{npc}", npc_name)
 	if (mask & 16) != 0:
-		var lc_v: Variant = ctx.get("place")
-		out = out.replace("{place}", str((lc_v as Dictionary).get("name", "")) if lc_v is Dictionary else "")
+		var lc_v: Variant = ctx.get("place"); var lv: Variant = (lc_v as Dictionary).get("name") if lc_v is Dictionary else null
+		out = out.replace("{place}", lv as String if lv is String else ("" if lv == null else str(lv)))
 	if (mask & 32) != 0:
-		var sc_v: Variant = ctx.get("sect")
-		out = out.replace("{sect}", str((sc_v as Dictionary).get("name", "")) if sc_v is Dictionary else "")
+		var sc_v: Variant = ctx.get("sect"); var sv: Variant = (sc_v as Dictionary).get("name") if sc_v is Dictionary else null
+		out = out.replace("{sect}", sv as String if sv is String else ("" if sv == null else str(sv)))
 	return out
 
 
@@ -364,22 +417,18 @@ static func _make_event_dict(
 	eb: Dictionary, title: String, text_s: String, log_s: String, npc_id: String,
 	place_id: String, sect_id: String, rgt_v: Variant, out_choices: Array
 ) -> Dictionary:
-	return {
-		"title": title, "text": text_s, "log": log_s, "npc_id": npc_id, "place_id": place_id, "sect_id": sect_id,
-		"source": eb["source"], "template_id": eb["template_id"], "source_domain": "", "kind": eb["kind"],
-		"hook": eb["hook"], "story_id": eb["story_id"], "story_instance_id": "", "story_anchor_id": "",
-		"story_name": "", "story_stage": "", "chain_id": "", "followup_of": "",
-		"illustration": eb["illustration"], "situation": eb["situation"],
-		"ground_tags": (rgt_v as Array).duplicate() if (rgt_v is Array and not (rgt_v as Array).is_empty()) else [],
-		"no_heal": eb["no_heal"], "mercy_choice": eb["mercy_choice"], "once": eb["once"],
-		"once_per_life": eb["once_per_life"], "once_per_world": eb["once_per_world"],
-		"cooldown_seasons": eb["cooldown_seasons"], "requires_edge": eb["requires_edge"],
-		"npc_capable": eb["npc_capable"], "newsworthy": eb["newsworthy"], "choices": out_choices,
-	}
+	var ev: Dictionary = eb.duplicate()
+	ev["title"] = title; ev["text"] = text_s; ev["log"] = log_s
+	ev["npc_id"] = npc_id; ev["place_id"] = place_id; ev["sect_id"] = sect_id
+	ev["ground_tags"] = (rgt_v as Array).duplicate() if (rgt_v is Array and not (rgt_v as Array).is_empty()) else []
+	ev["choices"] = out_choices
+	return ev
 
 
 static func _wrap_outcome(base_o: Dictionary, effs: Array) -> Dictionary:
-	return {"text": "", "empty_text": "", "hidden": base_o["hidden"], "deadly": base_o["deadly"], "effects": effs}
+	var o: Dictionary = base_o.duplicate()
+	o["effects"] = effs
+	return o
 
 
 static func _compile_tpl_base(tpl: Dictionary, tid: String, gd: GameData, st: Dictionary) -> Dictionary:
@@ -478,6 +527,8 @@ static func _compile_tpl_base(tpl: Dictionary, tid: String, gd: GameData, st: Di
 	var story_id_s: String = str(tpl.get("story_id", ""))
 	var title_mask: int = _npc_sub_mask(title_str)
 	var log_mask: int = _npc_sub_mask(log_str)
+	var max_title: int = int(cfg.max_title_chars)
+	var max_text: int = int(cfg.max_text_chars)
 	var build_ok: bool = story_id_s == "" and ((title_mask & 64) == 0) and ((log_mask & 64) == 0)
 	return {
 		"tpl_ref": tpl,
@@ -486,42 +537,37 @@ static func _compile_tpl_base(tpl: Dictionary, tid: String, gd: GameData, st: Di
 		"has_combat": has_combat,
 		"title_str": title_str,
 		"title_mask": title_mask,
+		"title_clamped": _clamp_text(title_str, max_title) if title_mask == 0 else "",
+		"title_parts": _compile_text_parts(title_str, title_mask),
 		"log_str": log_str,
 		"log_mask": log_mask,
+		"log_clamped": _clamp_text(log_str, max_text) if log_mask == 0 else "",
+		"log_parts": _compile_text_parts(log_str, log_mask),
 		"raw_gt": tpl.get("ground_tags", null),
 		"n_ch": ch_arr.size(),
 		"checks": checks,
 		"tags_list": tags_list,
-		"max_title": int(cfg.max_title_chars),
-		"max_text": int(cfg.max_text_chars),
+		"max_title": max_title,
+		"max_text": max_text,
 		"max_name": int(cfg.max_name_chars),
 		"max_fx": int(cfg.max_effects_per_outcome),
 		"def_art_off": int(cfg.default_artifact_grade_offset),
 		"def_cp_off": int(cfg.default_cong_phap_tier_offset),
 		"ev_base": {
-			"source": "template:%s" % tid,
-			"template_id": tid,
-			"source_domain": "",
+			"title": "", "text": "", "log": "", "npc_id": "", "place_id": "", "sect_id": "",
+			"source": "template:%s" % tid, "template_id": tid, "source_domain": "",
 			"kind": str(tpl.get("kind", "hook" if hook_s != "" else "pulse")),
-			"hook": hook_s,
-			"story_id": story_id_s,
-			"story_instance_id": "",
-			"story_anchor_id": "",
-			"story_name": "",
-			"story_stage": "",
-			"chain_id": "",
-			"followup_of": "",
-			"illustration": str(tpl.get("illustration", "")),
-			"situation": str(tpl.get("situation", "")),
-			"no_heal": bool(tpl.get("no_heal", false)),
-			"mercy_choice": bool(tpl.get("mercy_choice", false)),
-			"once": once_b,
+			"hook": hook_s, "story_id": story_id_s, "story_instance_id": "", "story_anchor_id": "",
+			"story_name": "", "story_stage": "", "chain_id": "", "followup_of": "",
+			"illustration": str(tpl.get("illustration", "")), "situation": str(tpl.get("situation", "")),
+			"ground_tags": _EMPTY_ARR, "no_heal": bool(tpl.get("no_heal", false)),
+			"mercy_choice": bool(tpl.get("mercy_choice", false)), "once": once_b,
 			"once_per_life": bool(tpl.get("once_per_life", once_b)),
 			"once_per_world": bool(tpl.get("once_per_world", false)),
 			"cooldown_seasons": int(tpl.get("cooldown_seasons", def_cd)),
 			"requires_edge": bool(tpl.get("requires_edge", false)),
 			"npc_capable": bool(tpl.get("npc_capable", false)),
-			"newsworthy": bool(tpl.get("newsworthy", false)),
+			"newsworthy": bool(tpl.get("newsworthy", false)), "choices": _EMPTY_ARR,
 		},
 		"by_realm": {},
 		"gd_ref": weakref(gd),
@@ -658,92 +704,101 @@ static func _materialize_bf_effects(
 	var out: Array = base_arr.duplicate()
 	for slot_v in dyn_slots:
 		var slot: Array = slot_v as Array
-		var idx: int = int(slot[0])
-		var is_tv: bool = bool(slot[1])
-		var raw_amt: float
-		if bool(slot[3]):
-			var frac: float = rng.randf_range(float(slot[4]), float(slot[5]))
-			raw_amt = roundf(frac * (tv_max if is_tv else lt_max))
-		else:
-			raw_amt = float(slot[4])
+		var is_tv: bool = slot[1]
+		var raw_amt: float = roundf(rng.randf_range(slot[4], slot[5]) * (tv_max if is_tv else lt_max)) if slot[3] else slot[4]
 		var clamped: float = roundf(clampf(raw_amt, 0.0, tv_max)) if is_tv else roundf(clampf(raw_amt, -lt_loss_max, lt_max))
 		var e: Dictionary = {"type": "tu_vi" if is_tv else "linh_thach", "amount": clamped}
 		var opt_k: Dictionary = slot[2] as Dictionary
 		if not opt_k.is_empty():
 			for ok_key in opt_k:
 				e[ok_key] = opt_k[ok_key]
-		out[idx] = e
+		out[slot[0]] = e
 	return out
+
+
+## Exact zero-allocation first-pick weighted selection matching `RngUtils.weighted_index` bit-for-bit.
+## Returns `-2` if any weight is negative (needs GDScript eval) or non-finite, `-1` if no positive weight.
+static func pick_prefiltered_fast(f_ws: PackedFloat64Array, s0: int, s1: int, rng: RandomNumberGenerator) -> int:
+	var total: float = 0.0; var last_pos: int = -1
+	for fi in range(s0, s1):
+		var raw: float = f_ws[fi]
+		if raw < 0.0 or not is_finite(raw): return -2
+		if raw > 0.0: total += raw; last_pos = fi
+	if total <= 0.0 or not is_finite(total) or last_pos < 0: return -1
+	var roll: float = rng.randf() * total
+	for fi in range(s0, s1):
+		var w: float = f_ws[fi]
+		if w > 0.0:
+			roll -= w
+			if roll < 0.0: return fi
+	return last_pos
 
 
 ## Builds and normalizes an NPC-mode event directly from [param tpl_rec] in a single pass,
 ## bypassing `EventTemplateSource.fill_template` and `EventValidator.normalize` allocations.
 ## Returns `{}` without touching [param rng] when any fast-path precondition is not met.
 static func try_build_npc_event(
-	tpl_rec: Dictionary, ctx: Dictionary, npc_id: String, rng: RandomNumberGenerator, gd: GameData, db: WorldDB
+	tpl_rec: Dictionary, ctx: Dictionary, npc_id: String, rng: RandomNumberGenerator, gd: GameData, db: WorldDB,
+	people_tbl: Dictionary = {}
 ) -> Dictionary:
-	if tpl_rec.is_empty() or gd == null:
-		return {}
-	if str(ctx.get("chain_id", "")) != "" or str(ctx.get("followup_of", "")) != "":
-		return {}
-	var tid: String = str(tpl_rec.get("id", ""))
-	if tid == "":
-		return {}
+	if tpl_rec.is_empty() or gd == null: return {}
+	var cid_v: Variant = ctx.get("chain_id"); var fof_v: Variant = ctx.get("followup_of")
+	if (cid_v != null and cid_v != "") or (fof_v != null and fof_v != ""): return {}
+	var tid_v: Variant = tpl_rec.get("id")
+	var tid: String = tid_v as String if tid_v is String else ("" if tid_v == null else str(tid_v))
+	if tid == "": return {}
 	var st: Dictionary = _gd_norm_bucket(gd)
 	var base_e: Dictionary = _lookup_tpl_base(tpl_rec, tid, gd, st)
-	if not bool(base_e["ok"]) or not bool(base_e["build_ok"]): return {}
+	if not base_e["ok"] or not base_e["build_ok"]: return {}
 	var pl_v: Variant = ctx.get("player")
 	var realm_idx: int = int((pl_v as Dictionary).get("realm_index", 0)) if pl_v is Dictionary else 0
 	var rm: Dictionary = _compile_realm_meta(base_e, tpl_rec, realm_idx, gd, st)
-	if not bool(rm["ok"]) or not bool(rm["bf_ok"]) or not bool(rm["free_guaranteed"]): return {}
+	if not rm["ok"] or not rm["bf_ok"] or not rm["free_guaranteed"]: return {}
 	var b_v: Variant = ctx.get("budget")
-	if not bool(rm["pure_static"]) and (not (b_v is Dictionary) or not (b_v as Dictionary).has("linh_thach_max") or not (b_v as Dictionary).has("tu_vi_max")):
+	var pure_s: bool = rm["pure_static"]
+	if not pure_s and (not (b_v is Dictionary) or not (b_v as Dictionary).has("linh_thach_max") or not (b_v as Dictionary).has("tu_vi_max")):
 		return {}
-	var tmask: int = int(base_e["title_mask"])
-	var lmask: int = int(base_e["log_mask"])
-	var npc_d: Dictionary = db.peek_record("people", npc_id) if (db != null and npc_id != "" and (((tmask | lmask) & 12) != 0)) else {}
-	var raw_title: String = base_e["title_str"] as String
-	if tmask != 0: raw_title = _render_npc_text_masked(raw_title, tmask, ctx, npc_d)
-	var title: String = _clamp_text(raw_title, int(base_e["max_title"]))
+	var tmask: int = base_e["title_mask"]; var lmask: int = base_e["log_mask"]
+	var npc_d: Dictionary = {}
+	if npc_id != "" and (((tmask | lmask) & 12) != 0):
+		var np_v: Variant = people_tbl.get(npc_id) if not people_tbl.is_empty() else (db.peek_record("people", npc_id) if db != null else null)
+		if np_v is Dictionary: npc_d = np_v as Dictionary
+	var tplan: Array = base_e["title_parts"] as Array
+	var title: String = base_e["title_clamped"] as String if tmask == 0 else _clamp_text(_render_text_parts(tplan, ctx, npc_d) if not tplan.is_empty() else _render_npc_text_masked(base_e["title_str"] as String, tmask, ctx, npc_d), base_e["max_title"])
 	if title == "": return {}
-	var raw_log: String = base_e["log_str"] as String
-	if lmask != 0: raw_log = _render_npc_text_masked(raw_log, lmask, ctx, npc_d)
-	var log_s: String = _clamp_text(raw_log, int(base_e["max_text"]))
+	var lplan: Array = base_e["log_parts"] as Array
+	var log_s: String = base_e["log_clamped"] as String if lmask == 0 else _clamp_text(_render_text_parts(lplan, ctx, npc_d) if not lplan.is_empty() else _render_npc_text_masked(base_e["log_str"] as String, lmask, ctx, npc_d), base_e["max_text"])
 	var eb: Dictionary = base_e["ev_base"] as Dictionary
 	var out_choices: Array
-	if bool(rm["pure_static"]):
+	if pure_s:
 		out_choices = rm["choices"] as Array
 	else:
 		var b_ctx: Dictionary = b_v as Dictionary
-		var lt_max: float = float(b_ctx["linh_thach_max"])
-		var tv_max: float = float(b_ctx["tu_vi_max"])
-		var lt_loss_max: float = float(rm["lt_loss_max"])
+		var lt_max: float = float(b_ctx["linh_thach_max"]); var tv_max: float = float(b_ctx["tu_vi_max"])
+		var lt_loss_max: float = rm["lt_loss_max"]
 		var dyn_choices: Array = rm["dyn_choices"] as Array
-		var n_ch: int = int(base_e["n_ch"])
 		var tpl_gt: Variant = base_e["raw_gt"]
-		out_choices = []; out_choices.resize(n_ch)
-		for ci in n_ch:
+		out_choices = (rm["choices"] as Array).duplicate()
+		for ci in int(base_e["n_ch"]):
 			var dc: Dictionary = dyn_choices[ci] as Dictionary
-			var ch_has_dyn: bool = bool(dc["has_dyn"])
-			var ch_has_combat: bool = bool(dc["has_combat"])
-			if not ch_has_dyn and not ch_has_combat: out_choices[ci] = dc["ch"] as Dictionary; continue
-			var base_ch: Dictionary = dc["ch"] as Dictionary
-			var chk_out: Dictionary = _resolve_combat_check(base_ch["check"] as Dictionary, npc_id, str(eb["situation"]), tpl_gt, bool(eb["no_heal"]), bool(eb["mercy_choice"]), db) if ch_has_combat else (base_ch["check"] as Dictionary)
+			var ch_has_dyn: bool = dc["has_dyn"]; var ch_has_combat: bool = dc["has_combat"]
+			if not ch_has_dyn and not ch_has_combat: continue
+			var ch_new: Dictionary = (dc["ch"] as Dictionary).duplicate()
+			if ch_has_combat: ch_new["check"] = _resolve_combat_check(ch_new["check"] as Dictionary, npc_id, eb["situation"] as String, tpl_gt, eb["no_heal"], eb["mercy_choice"], db)
 			var alw_dyn: Array = dc["alw_dyn"] as Array
-			var alw_arr: Array = _materialize_bf_effects(dc["alw_base"] as Array, alw_dyn, rng, lt_loss_max, lt_max, tv_max) if not alw_dyn.is_empty() else (dc["alw_base"] as Array)
+			if not alw_dyn.is_empty(): ch_new["always"] = _materialize_bf_effects(dc["alw_base"] as Array, alw_dyn, rng, lt_loss_max, lt_max, tv_max)
 			var suc_dyn: Array = dc["suc_dyn"] as Array
-			var suc_out: Dictionary = (dc["suc_out"] as Dictionary) if suc_dyn.is_empty() else _wrap_outcome(dc["suc_out"] as Dictionary, _materialize_bf_effects(dc["suc_base"] as Array, suc_dyn, rng, lt_loss_max, lt_max, tv_max))
+			if not suc_dyn.is_empty(): ch_new["success"] = _wrap_outcome(dc["suc_out"] as Dictionary, _materialize_bf_effects(dc["suc_base"] as Array, suc_dyn, rng, lt_loss_max, lt_max, tv_max))
 			var fail_dyn: Array = dc["fail_dyn"] as Array
-			var fail_out: Dictionary = (dc["fail_out"] as Dictionary) if fail_dyn.is_empty() else _wrap_outcome(dc["fail_out"] as Dictionary, _materialize_bf_effects(dc["fail_base"] as Array, fail_dyn, rng, lt_loss_max, lt_max, tv_max))
-			var ch_new := {"orig_idx": ci, "label": "", "tags": base_ch["tags"], "trait_badge": "", "check": chk_out, "always": alw_arr, "success": suc_out, "failure": fail_out}
-			if base_ch.has("show_conditions"): ch_new["show_conditions"] = {}
+			if not fail_dyn.is_empty(): ch_new["failure"] = _wrap_outcome(dc["fail_out"] as Dictionary, _materialize_bf_effects(dc["fail_base"] as Array, fail_dyn, rng, lt_loss_max, lt_max, tv_max))
 			out_choices[ci] = ch_new
-	var place_v: Variant = ctx.get("place")
-	var sect_v: Variant = ctx.get("sect")
+	var place_v: Variant = ctx.get("place"); var sect_v: Variant = ctx.get("sect")
+	var pid_v: Variant = (place_v as Dictionary).get("id") if place_v is Dictionary else null
+	var sid_v: Variant = (sect_v as Dictionary).get("id") if sect_v is Dictionary else null
 	return _make_event_dict(
 		eb, title, "_", log_s, npc_id,
-		str((place_v as Dictionary).get("id", "")) if place_v is Dictionary else "",
-		str((sect_v as Dictionary).get("id", "")) if sect_v is Dictionary else "",
+		pid_v as String if pid_v is String else ("" if pid_v == null else str(pid_v)),
+		sid_v as String if sid_v is String else ("" if sid_v == null else str(sid_v)),
 		base_e["raw_gt"], out_choices
 	)
 
@@ -1075,7 +1130,7 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 					var p: Dictionary = barr[i]
 					var old_p: Dictionary = snap[i]
 					var same_p: bool = is_same(p, old_p)
-					var el_now: int = 1 if (p["alive"] and not p.get("is_beast") and p.get("sect_id") == sect_id) else 0
+					var el_now: int = 1 if (p["alive"] and p.get("sect_id") == sect_id and not p.get("is_beast")) else 0
 					var el_old: int = snap_elig[i]
 					if same_p and el_now == el_old:
 						continue
@@ -1083,9 +1138,11 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 						delta = {}
 					var dd: Dictionary = delta as Dictionary
 					if el_old == 1:
-						_sect_delta_add(dd, str(old_p["id"]), old_p, null, -1)
+						var opid_v: Variant = old_p["id"]
+						_sect_delta_add(dd, opid_v as String if opid_v is String else str(opid_v), old_p, null, -1)
 					if el_now == 1:
-						_sect_delta_add(dd, str(p["id"]), null, p, 1)
+						var pid_v: Variant = p["id"]
+						_sect_delta_add(dd, pid_v as String if pid_v is String else str(pid_v), null, p, 1)
 					changed_idxs.append([i, p, el_now])
 					if dd.size() > _MAX_SECT_DELTA:
 						too_big = true
@@ -1094,10 +1151,11 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 					if bn > old_bn:
 						for i in range(old_bn, bn):
 							var p_a: Dictionary = barr[i]
-							if p_a["alive"] and not p_a.get("is_beast") and p_a.get("sect_id") == sect_id:
+							if p_a["alive"] and p_a.get("sect_id") == sect_id and not p_a.get("is_beast"):
 								if delta == null:
 									delta = {}
-								_sect_delta_add(delta as Dictionary, str(p_a["id"]), null, p_a, 1)
+								var paid_v: Variant = p_a["id"]
+								_sect_delta_add(delta as Dictionary, paid_v as String if paid_v is String else str(paid_v), null, p_a, 1)
 								changed_idxs.append([i, p_a, 1])
 							else:
 								changed_idxs.append([i, p_a, 0])
@@ -1107,7 +1165,8 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 								var op_r: Dictionary = snap[i]
 								if delta == null:
 									delta = {}
-								_sect_delta_add(delta as Dictionary, str(op_r["id"]), op_r, null, -1)
+								var orid_v: Variant = op_r["id"]
+								_sect_delta_add(delta as Dictionary, orid_v as String if orid_v is String else str(orid_v), op_r, null, -1)
 					if delta == null and bn == old_bn:
 						return [entry["sorted"] as Array, ord_next, entry["sorted_ords"] as PackedInt32Array]
 					var dd_ok: bool = delta == null or not (pl_in and (delta as Dictionary).has(pl_id))
@@ -1121,15 +1180,14 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 							)
 						)
 						if not patched.is_empty():
-							if bn != old_bn:
-								snap.resize(bn)
-								snap_elig.resize(bn)
-							for ch_v in changed_idxs:
-								var ch: Array = ch_v as Array
-								var cidx: int = int(ch[0])
-								snap[cidx] = ch[1]
-								snap_elig[cidx] = int(ch[2])
 							if bn != old_bn or not changed_idxs.is_empty():
+								entry["snap_elig"] = _EMPTY_U8
+								if bn != old_bn:
+									snap.resize(bn); snap_elig.resize(bn)
+								for ch_v in changed_idxs:
+									var ch: Array = ch_v as Array
+									var cidx: int = ch[0]
+									snap[cidx] = ch[1]; snap_elig[cidx] = ch[2]
 								entry["snap_elig"] = snap_elig
 							entry["sorted"] = patched[0]
 							entry["sorted_ords"] = patched[1]
@@ -1209,25 +1267,38 @@ static func season_sect_members(db: WorldDB, sect_id: String, ord_map: Dictionar
 	return [sorted, cur_ord_next, sorted_ords]
 
 
-static func _insert_known_ord(
-	recs: Array, ords: PackedInt32Array, kset: Dictionary, p: Dictionary, k: String, oi: int
+static func _merge_known_pending(
+	recs: Array, ords: PackedInt32Array, pend_pk: PackedInt64Array, pend_recs: Array
 ) -> PackedInt32Array:
-	kset[k] = true
-	var cur_n: int = recs.size()
-	if cur_n == 0 or oi > ords[cur_n - 1]:
-		recs.append(p)
-		ords.append(oi)
+	var k_new: int = pend_recs.size()
+	if k_new == 0: return ords
+	if k_new > 1: pend_pk.sort()
+	var old_n: int = recs.size()
+	if old_n == 0 or (pend_pk[0] >> 24) > ords[old_n - 1]:
+		recs.resize(old_n + k_new); ords.resize(old_n + k_new)
+		for j in k_new:
+			var pk: int = pend_pk[j]
+			recs[old_n + j] = pend_recs[pk & 0xFFFFFF]; ords[old_n + j] = pk >> 24
 		return ords
-	var lo: int = 0
-	var hi: int = cur_n
-	while lo < hi:
-		var mid: int = (lo + hi) >> 1
-		if ords[mid] < oi:
-			lo = mid + 1
+	if k_new == 1:
+		var oi1: int = pend_pk[0] >> 24
+		var lo: int = 0; var hi: int = old_n
+		while lo < hi:
+			var mid: int = (lo + hi) >> 1
+			if ords[mid] < oi1: lo = mid + 1
+			else: hi = mid
+		recs.insert(lo, pend_recs[0]); ords.insert(lo, oi1)
+		return ords
+	recs.resize(old_n + k_new); ords.resize(old_n + k_new)
+	var ia: int = old_n - 1; var ib: int = k_new - 1; var iw: int = old_n + k_new - 1
+	var pb_ord: int = pend_pk[ib] >> 24
+	while ib >= 0:
+		if ia >= 0 and ords[ia] > pb_ord:
+			recs[iw] = recs[ia]; ords[iw] = ords[ia]; ia -= 1
 		else:
-			hi = mid
-	recs.insert(lo, p)
-	ords.insert(lo, oi)
+			recs[iw] = pend_recs[pend_pk[ib] & 0xFFFFFF]; ords[iw] = pb_ord; ib -= 1
+			if ib >= 0: pb_ord = pend_pk[ib] >> 24
+		iw -= 1
 	return ords
 
 
@@ -1333,6 +1404,7 @@ static func sync_known_event_recs(db: WorldDB, ord_map: Dictionary, ord_next: in
 		)
 	var recs: Array = st["recs"] as Array
 	var ords: PackedInt32Array = st["ords"] as PackedInt32Array
+	st["ords"] = _EMPTY_I32
 	var kset: Dictionary = st["kset"] as Dictionary
 	var pruned: bool = cur_diff != prev_diff
 	var w: int = 0
@@ -1341,29 +1413,29 @@ static func sync_known_event_recs(db: WorldDB, ord_map: Dictionary, ord_next: in
 		for i in n_r:
 			var p: Dictionary = recs[i]
 			if p["alive"]:
-				if w != i:
-					recs[w] = p
-					ords[w] = ords[i]
+				if w != i: recs[w] = p; ords[w] = ords[i]
 				w += 1
 			else:
 				kset.erase(p["id"])
 	else:
 		for i in n_r:
 			var p: Dictionary = recs[i]
-			var pid: Variant = p["id"]
-			var eb: Variant = ev_idx.get(pid) if p["alive"] else null
-			if eb is Array and not (eb as Array).is_empty() and not p.get("is_beast", false):
-				if w != i:
-					recs[w] = p
-					ords[w] = ords[i]
-				w += 1
+			if p["alive"]:
+				var pid: Variant = p["id"]
+				var eb: Variant = ev_idx.get(pid)
+				if eb is Array and not (eb as Array).is_empty() and not p.get("is_beast"):
+					if w != i: recs[w] = p; ords[w] = ords[i]
+					w += 1
+				else:
+					kset.erase(pid)
 			else:
-				kset.erase(pid)
+				kset.erase(p["id"])
 	if w != n_r:
-		recs.resize(w)
-		ords.resize(w)
+		recs.resize(w); ords.resize(w)
 	var cur_ord_next: int = ord_next
 	if cur_next_id > prev_next_id:
+		var pend_pk := PackedInt64Array()
+		var pend_recs: Array = []
 		for n in range(prev_next_id, cur_next_id):
 			var ev_v: Variant = ev_tbl.get("e" + str(n))
 			if not (ev_v is Dictionary):
@@ -1376,7 +1448,7 @@ static func sync_known_event_recs(db: WorldDB, ord_map: Dictionary, ord_next: in
 			if not (ppl_v is Array):
 				continue
 			for raw_pid in ppl_v as Array:
-				if raw_pid == null:
+				if raw_pid == null or (raw_pid is String and kset.has(raw_pid)):
 					continue
 				var k: String = raw_pid as String if raw_pid is String else str(raw_pid)
 				if k == "" or kset.has(k):
@@ -1385,20 +1457,22 @@ static func sync_known_event_recs(db: WorldDB, ord_map: Dictionary, ord_next: in
 				if p_v == null:
 					continue
 				var p: Dictionary = p_v as Dictionary
-				if not p.get("alive", false) or p.get("is_beast", false):
+				if not p.get("alive") or p.get("is_beast"):
 					continue
 				var eb: Variant = ev_idx.get(k)
 				if not (eb is Array) or (eb as Array).is_empty():
 					continue
+				kset[k] = true
 				var ov: Variant = ord_map.get(k)
 				var oi: int
 				if ov == null:
-					oi = cur_ord_next
-					cur_ord_next += 1
-					ord_map[k] = oi
+					oi = cur_ord_next; cur_ord_next += 1; ord_map[k] = oi
 				else:
 					oi = int(ov)
-				ords = _insert_known_ord(recs, ords, kset, p, k, oi)
+				pend_pk.append((oi << 24) | pend_recs.size())
+				pend_recs.append(p)
+		if not pend_recs.is_empty():
+			ords = _merge_known_pending(recs, ords, pend_pk, pend_recs)
 	st["ev_total"] = cur_total
 	st["ev_next_id"] = cur_next_id
 	st["ev_diff"] = cur_diff

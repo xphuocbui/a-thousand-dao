@@ -76,6 +76,8 @@ static var _mi_rvc_accs := PackedFloat64Array()
 static var _money_req: Dictionary = {}
 static var _money_world_req: Dictionary = {}
 static var _flush_req: Dictionary = {}
+static var _wc_s5_of_sect := PackedInt32Array()
+static var _wc_r5_of_reg := PackedInt32Array()
 
 # Transient single-season handoff values (cleared before WorldMoney.season returns).
 static var _season_reg_to_mi: Dictionary = {}
@@ -221,21 +223,64 @@ static func has_money_world_cache() -> bool:
 	return _caps_money_world_cache
 
 
-## Returns true when [param db]'s People Sim SoA `sid_to_idx` and `reg_to_idx` exactly match [param sect_ids] / [param reg_ids].
-static func s2_indices_match(db: WorldDB, sect_ids: PackedStringArray, reg_ids: PackedStringArray) -> bool:
+## Builds reusable `[s5_of_sect, r5_of_reg]` remap arrays mapping `db`'s S2 indices to caller `sect_ids` / `reg_ids`.
+## Returns empty sentinel `_EMPTY_I32` per dimension when exact 0..N-1 identity holds, or `[]` if S2 maps are missing.
+static func build_mode2_remaps(
+	db: WorldDB, sect_ids: PackedStringArray, reg_ids: PackedStringArray, n_realms: int
+) -> Array:
 	var n_sects: int = sect_ids.size()
 	var n_regs: int = reg_ids.size()
 	var s2_sid: Dictionary = db.s2_sid_to_idx_view()
 	var s2_reg: Dictionary = db.s2_reg_to_idx_view()
-	if s2_sid.size() != n_sects or s2_reg.size() != n_regs:
-		return false
-	for si in n_sects:
-		if int(s2_sid.get(sect_ids[si], -1)) != si:
-			return false
-	for ri in n_regs:
-		if int(s2_reg.get(reg_ids[ri], -1)) != ri:
-			return false
-	return true
+	if (n_sects > 0 and s2_sid.is_empty()) or (n_regs > 0 and s2_reg.is_empty()):
+		return _EMPTY_ARR
+	var s5_map: PackedInt32Array = _EMPTY_I32
+	if not s2_sid.is_empty():
+		var max_si: int = -1
+		for k in s2_sid:
+			var iv: int = int(s2_sid[k])
+			if iv > max_si:
+				max_si = iv
+		var is_id_s: bool = s2_sid.size() == n_sects and max_si == n_sects - 1
+		if is_id_s:
+			for si in n_sects:
+				if int(s2_sid.get(sect_ids[si], -1)) != si:
+					is_id_s = false
+					break
+		if not is_id_s and max_si >= 0:
+			_wc_s5_of_sect.resize(max_si + 1)
+			_wc_s5_of_sect.fill(0)
+			for si in n_sects:
+				var s2_v: Variant = s2_sid.get(sect_ids[si])
+				if s2_v != null:
+					var s2_i: int = int(s2_v)
+					if s2_i >= 0 and s2_i <= max_si:
+						_wc_s5_of_sect[s2_i] = si * n_realms + 1
+			s5_map = _wc_s5_of_sect
+	var r5_map: PackedInt32Array = _EMPTY_I32
+	if not s2_reg.is_empty():
+		var max_ri: int = -1
+		for k in s2_reg:
+			var rv: int = int(s2_reg[k])
+			if rv > max_ri:
+				max_ri = rv
+		var is_id_r: bool = s2_reg.size() == n_regs and max_ri == n_regs - 1
+		if is_id_r:
+			for ri in n_regs:
+				if int(s2_reg.get(reg_ids[ri], -1)) != ri:
+					is_id_r = false
+					break
+		if not is_id_r and max_ri >= 0:
+			_wc_r5_of_reg.resize(max_ri + 1)
+			_wc_r5_of_reg.fill(-1)
+			for ri in n_regs:
+				var r2_v: Variant = s2_reg.get(reg_ids[ri])
+				if r2_v != null:
+					var r2_i: int = int(r2_v)
+					if r2_i >= 0 and r2_i <= max_ri:
+						_wc_r5_of_reg[r2_i] = ri * n_realms
+			r5_map = _wc_r5_of_reg
+	return [s5_map, r5_map]
 
 
 ## True when the last synced native core exposes `sync_agency_purses_from_s7`.
@@ -385,7 +430,12 @@ static func call_money_world_cache_sync_and_step(
 	sync_all_purses: bool = true,
 	return_purses: bool = false,
 	force_full: bool = false,
-	cache_epoch: int = -1
+	cache_epoch: int = -1,
+	s5_of_sect: PackedInt32Array = PackedInt32Array(),
+	r5_of_reg: PackedInt32Array = PackedInt32Array(),
+	return_active_slots: bool = false,
+	return_dense_s5: bool = false,
+	return_sect_pay_active: bool = false
 ) -> Dictionary:
 	var req: Dictionary = _money_world_req
 	req.clear()
@@ -447,13 +497,23 @@ static func call_money_world_cache_sync_and_step(
 		req["s2_realm"] = s2_realm
 		req["s2_sect_idx"] = s2_sect_idx
 		req["s2_reg_idx"] = s2_reg_idx
+		if not s5_of_sect.is_empty():
+			req["s5_of_sect"] = s5_of_sect
+		if not r5_of_reg.is_empty():
+			req["r5_of_reg"] = r5_of_reg
+	if return_active_slots:
+		req["return_active_slots"] = true
+	if return_dense_s5:
+		req["return_dense_s5"] = true
+	if return_sect_pay_active:
+		req["return_sect_pay_active"] = true
 	var res_v: Variant = core.call(&"money_world_cache_sync_and_step", req)
 	req.clear()
 	return res_v as Dictionary if res_v is Dictionary else _EMPTY_DICT
 
 
 ## Calls `flush_money_purses_cached` using a reused request Dictionary (clears container refs after call).
-## When [param slot_recs] is non-empty, omits `soa_recs` so C++ flushes via resident `active_slots`.
+## When [param slot_recs] is non-empty, omits `soa_recs` and `soa_s5` so C++ flushes via resident `active_slots` & `dense_s5`.
 static func call_flush_money_cached(
 	core: RefCounted,
 	db_id: int,
@@ -461,7 +521,9 @@ static func call_flush_money_cached(
 	soa_s5: PackedInt32Array,
 	miss_pay_s5: PackedFloat64Array,
 	slot_recs: Array = [],
-	head_upd: Dictionary = {}
+	head_upd: Dictionary = {},
+	sync_agency_purses: bool = false,
+	return_active_slots: bool = false
 ) -> Dictionary:
 	var req: Dictionary = _flush_req
 	req.clear()
@@ -470,10 +532,14 @@ static func call_flush_money_cached(
 		req["slot_recs"] = slot_recs
 	else:
 		req["soa_recs"] = soa_recs
-	req["soa_s5"] = soa_s5
+		req["soa_s5"] = soa_s5
 	req["miss_pay_s5"] = miss_pay_s5
 	if not head_upd.is_empty():
 		req["head_upd"] = head_upd
+	if sync_agency_purses:
+		req["sync_agency_purses"] = true
+	if return_active_slots:
+		req["return_active_slots"] = true
 	var res_v: Variant = core.call(&"flush_money_purses_cached", req)
 	req.clear()
 	return res_v as Dictionary if res_v is Dictionary else _EMPTY_DICT

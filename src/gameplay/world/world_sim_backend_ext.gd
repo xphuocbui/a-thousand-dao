@@ -7,6 +7,7 @@ const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd"
 const _MarketEval = preload("res://src/gameplay/economy/market_eval.gd")
 const _ItemSets = preload("res://src/gameplay/items/item_sets.gd")
 const _EvalCache = preload("res://src/gameplay/economy/auction_eval_cache.gd")
+const _CtrlMeta := preload("res://src/gameplay/world/auction_ctrl_meta.gd")
 
 const _RANK_LADDER := ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
 const _NATIVE_AUCTION_KINDS := {
@@ -32,18 +33,6 @@ const _QUIET_RESET_LEDGER_KINDS := {
 	"betrayal": true,
 	"sect_elder": true,
 	"widowed": true,
-}
-
-const _CTRL_STAT_CODES := {
-	"than_hon": 0,
-	"than_thuc_pct": 1,
-	"artifact_slots": 2,
-	"single_artifact": 3,
-}
-const _SLOT_STAT_KEYS := {
-	"bonus_slots": true,
-	"artifact_slots": true,
-	"single_artifact": true,
 }
 
 static var _auc_gd_meta_id: int = 0
@@ -428,31 +417,6 @@ static func _as_arr(v: Variant) -> Array:
 	return v as Array if v is Array else []
 
 
-static func _row_scope_empty(d: Dictionary) -> bool:
-	var sc: Variant = d.get("scope", null)
-	return sc == null or (sc is Array and (sc as Array).is_empty())
-
-
-static func _dict_touches_keys(v: Variant, keys: Dictionary) -> bool:
-	if v == null: return false
-	var js: String = JSON.stringify(v)
-	for k in keys:
-		if js.contains(str(k)): return true
-	return false
-
-
-static func _accum_plain_ctrl_rows(rows_v: Variant, key_field: String, out: PackedFloat64Array) -> bool:
-	var hit: bool = false
-	for r_v in _as_arr(rows_v):
-		if not (r_v is Dictionary) or not _row_scope_empty(r_v as Dictionary): continue
-		var rd: Dictionary = r_v as Dictionary
-		var code: int = int(_CTRL_STAT_CODES.get(str(rd.get(key_field, "")), -1))
-		if code >= 0 and float(rd.get("value", 0.0)) != 0.0:
-			out[code] += float(rd.get("value", 0.0))
-			hit = true
-	return hit
-
-
 static func _f_or_null(gd: GameData, reg: DataRegistry, key: String) -> Variant:
 	return gd.file(key) if (reg != null and reg.has_file(key)) else null
 
@@ -486,9 +450,11 @@ static func _auction_gd_meta(gd: GameData) -> Dictionary:
 	var econ_src: Variant = _f_or_null(gd, reg, "economy")
 	var bt_src: Variant = _f_or_null(gd, reg, "creatures_linh_thu")
 	var lt_src: Variant = _f_or_null(gd, reg, "creatures_linh_trung")
+	var cp_src: Variant = _f_or_null(gd, reg, "items_cong_phap")
 	var srcs: Array = [
 		reg, art_src, named_src, attr_src, realms_src, cap_src, el_src, lbl_src, dd_map_src,
 		fx_src, tr_src, sets_src, ce_src, form_src, pb_src, dm_src, dao_src, econ_src, bt_src, lt_src,
+		cp_src,
 	]
 	if _auc_gd_meta_id == gid and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and _auc_gd_meta_srcs.size() == srcs.size():
 		var same_all: bool = true
@@ -699,126 +665,20 @@ static func _auction_gd_meta(gd: GameData) -> Dictionary:
 	var extra_slots_by_realm := PackedInt32Array(); extra_slots_by_realm.resize(esr_arr.size())
 	for eri in esr_arr.size(): extra_slots_by_realm[eri] = int(esr_arr[eri])
 
-	var slot_effects: Dictionary = {}; var ctrl_effects: Dictionary = {}
-	var fx_lib: Dictionary = _as_dict(_as_dict(fx_src).get("effects", null))
-	for ek_fx in fx_lib:
-		var ed: Dictionary = _as_dict(fx_lib[ek_fx])
-		if ed.is_empty() or ed.get("not_run", false): continue
-		var ekey: String = str(ek_fx)
-		for ln_v in _as_arr(ed.get("lines", null)):
-			if ln_v is Dictionary:
-				var ld: Dictionary = ln_v as Dictionary; var lk: String = str(ld.get("key", ""))
-				if _SLOT_STAT_KEYS.has(lk): slot_effects[ekey] = true
-				if _CTRL_STAT_CODES.has(lk) and _row_scope_empty(ld): ctrl_effects[ekey] = true
-		for sfe_v in _as_arr(ed.get("sheet_from", null)):
-			if sfe_v is Dictionary:
-				var sfk: String = str((sfe_v as Dictionary).get("key", ""))
-				if _SLOT_STAT_KEYS.has(sfk): slot_effects[ekey] = true
-				if _CTRL_STAT_CODES.has(sfk): ctrl_effects[ekey] = true
-
-	var tree_slot_nodes: Dictionary = {}; var tree_effect_nodes: Dictionary = {}
-	var tree_ctrl_nodes: Dictionary = {}; var tree_ctrl_effect_nodes: Dictionary = {}
-	for n_v in _as_arr(_as_dict(dd_map_src).get("nodes", null)):
-		if not (n_v is Dictionary): continue
-		var nd_t: Dictionary = n_v as Dictionary; var tid: int = int(nd_t.get("id", -1))
-		var eff_s: String = str(nd_t.get("effect", ""))
-		if eff_s != "":
-			tree_effect_nodes[tid] = eff_s
-			var ef_short: String = eff_s.split(" (")[0] if eff_s.contains(" (") else eff_s
-			if slot_effects.has(ef_short): tree_slot_nodes[tid] = true
-			if ctrl_effects.has(ef_short): tree_ctrl_effect_nodes[tid] = true
-		var mods_a: Array = _as_arr(nd_t.get("mods", null))
-		if mods_a.is_empty(): continue
-		var parts: PackedStringArray = str(nd_t.get("area", "exact")).split(":")
-		var ak: int = 1 if parts[0] == "el" else (2 if parts[0] == "var" else (3 if parts[0] == "border" else (4 if parts[0] == "chaos" else 0)))
-		var ctrl_entry: Array = [ak, parts[1] if parts.size() >= 2 else "", parts[2] if parts.size() >= 3 else ""]
-		for m_v in mods_a:
-			if not (m_v is Dictionary) or not _row_scope_empty(m_v as Dictionary): continue
-			var md: Dictionary = m_v as Dictionary; var st_m: String = str(md.get("stat", ""))
-			if _SLOT_STAT_KEYS.has(st_m): tree_slot_nodes[tid] = true
-			var code_m: int = int(_CTRL_STAT_CODES.get(st_m, -1))
-			if code_m >= 0: ctrl_entry.append(code_m); ctrl_entry.append(float(md.get("value", 0.0)))
-		if ctrl_entry.size() >= 5: tree_ctrl_nodes[tid] = ctrl_entry
-
-	var trait_slot_ids: Dictionary = {}; var trait_ctrl_mods: Dictionary = {}
-	var tr_d: Dictionary = _as_dict(tr_src)
-	for tk_kind in NpcTraits.ALL_KINDS:
-		var is_tal: bool = tk_kind == "talent"
-		for tr_v in _as_arr(tr_d.get(tk_kind, null)):
-			if not (tr_v is Dictionary): continue
-			var tr_rec: Dictionary = tr_v as Dictionary; var tr_id: String = str(tr_rec.get("id", ""))
-			if tr_id == "": continue
-			if _dict_touches_keys(tr_rec, _SLOT_STAT_KEYS): trait_slot_ids[tr_id] = true
-			if is_tal:
-				var tiers_tr: Array = _as_arr(tr_rec.get("tiers", null))
-				var t_vecs: Array = []; var any_tal_ctrl: bool = false
-				for td_v in tiers_tr:
-					var tvec := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
-					var td_t: Dictionary = _as_dict(td_v)
-					var tal_adds: Dictionary = _as_dict(td_t.get("talent", null))
-					for sk_t in tal_adds:
-						var sc_t: int = int(_CTRL_STAT_CODES.get(str(sk_t), -1))
-						if sc_t >= 0 and float(tal_adds[sk_t]) != 0.0:
-							tvec[sc_t] += float(tal_adds[sk_t]); any_tal_ctrl = true
-					if _accum_plain_ctrl_rows(td_t.get("rows", null), "stat", tvec): any_tal_ctrl = true
-					t_vecs.append(tvec)
-				if any_tal_ctrl:
-					trait_ctrl_mods["talent:%s:0" % tr_id] = t_vecs[0]
-					trait_ctrl_mods["talent:%s" % tr_id] = t_vecs[t_vecs.size() - 1]
-					for ti_t in t_vecs.size(): trait_ctrl_mods["talent:%s:%d" % [tr_id, ti_t + 1]] = t_vecs[ti_t]
-			else:
-				var pvec := PackedFloat64Array([0.0, 0.0, 0.0, 0.0]); var hit_p: bool = false
-				for gk in ["boon", "cost", "rows"]:
-					if _accum_plain_ctrl_rows(tr_rec.get(gk, null), "stat", pvec): hit_p = true
-				if hit_p: trait_ctrl_mods[tr_id] = pvec
-
-	var any_variant_slot: bool = _dict_touches_keys(el_d.get("variants", null), _SLOT_STAT_KEYS)
-	var any_variant_ctrl: bool = _dict_touches_keys(el_d.get("variants", null), _CTRL_STAT_CODES)
-	var ve_d: Dictionary = _as_dict(el_d.get("variant_effects", null))
-	for vk_e in ve_d:
-		for vl_v in _as_arr(ve_d[vk_e]):
-			if vl_v is Dictionary:
-				var vs_e: String = str((vl_v as Dictionary).get("stat", ""))
-				if _SLOT_STAT_KEYS.has(vs_e): any_variant_slot = true
-				if _CTRL_STAT_CODES.has(vs_e): any_variant_ctrl = true
-	var ce_d: Dictionary = _as_dict(ce_src)
-	var any_perk_slot: bool = _dict_touches_keys(ce_d.get("perks", null), _SLOT_STAT_KEYS)
-	var any_perk_ctrl: bool = _dict_touches_keys(ce_d.get("perks", null), _CTRL_STAT_CODES)
-	var any_edge_slot: bool = _dict_touches_keys(ce_d.get("protagonist", null), _SLOT_STAT_KEYS)
-	var any_edge_ctrl: bool = _dict_touches_keys(ce_d.get("protagonist", null), _CTRL_STAT_CODES)
-	var any_set_slot: bool = false; var any_set_ctrl: bool = false
-	for s_v in _as_arr(_as_dict(sets_src).get("sets", null)):
-		for b_v in _as_arr(_as_dict(s_v).get("bonuses", null)):
-			for lm_v in _as_arr(_as_dict(b_v).get("modifiers", null)):
-				if lm_v is Dictionary and _row_scope_empty(lm_v as Dictionary):
-					var lk_s: String = str((lm_v as Dictionary).get("key", ""))
-					if _SLOT_STAT_KEYS.has(lk_s): any_set_slot = true
-					if _CTRL_STAT_CODES.has(lk_s): any_set_ctrl = true
-	var form_d: Dictionary = _as_dict(form_src)
-	var any_formation_slot: bool = _dict_touches_keys(form_d.get("formations", null), _SLOT_STAT_KEYS)
-	var any_formation_ctrl: bool = _dict_touches_keys(form_d.get("formations", null), _CTRL_STAT_CODES)
-	var any_hall_slot: bool = false; var any_hall_ctrl: bool = false
-	var pb_kinds: Dictionary = _as_dict(_as_dict(pb_src).get("kinds", null))
-	for hk in pb_kinds:
-		var kd_h: Dictionary = _as_dict(pb_kinds[hk])
-		for hf in ["member_stats", "seat_stats"]:
-			for sk_h in _as_dict(kd_h.get(hf, null)):
-				if _SLOT_STAT_KEYS.has(str(sk_h)): any_hall_slot = true
-				if _CTRL_STAT_CODES.has(str(sk_h)): any_hall_ctrl = true
-	var any_mastery_ctrl: bool = false
-	var dm_groups: Dictionary = _as_dict(_as_dict(dm_src).get("groups", null))
-	for gk_m in dm_groups:
-		for opt_v in _as_arr(_as_dict(dm_groups[gk_m]).get("options", null)):
-			if not (opt_v is Dictionary): continue
-			var od_m: Dictionary = opt_v as Dictionary; var ef_m: String = str(od_m.get("effect", ""))
-			if ef_m != "" and ctrl_effects.has(ef_m.split(" (")[0] if ef_m.contains(" (") else ef_m): any_mastery_ctrl = true
-			for om_r in _as_arr(od_m.get("mods", null)):
-				if om_r is Dictionary and _row_scope_empty(om_r as Dictionary) and _CTRL_STAT_CODES.has(str((om_r as Dictionary).get("stat", ""))):
-					any_mastery_ctrl = true
-	var any_way_ctrl: bool = _dict_touches_keys(dao_src, _CTRL_STAT_CODES)
-	# Guard against world_sim_core.cpp checking npc_traits.keys() instead of NpcTraits.held(npc) if ever populated.
-	var slot_safe_ok: bool = trait_slot_ids.is_empty()
-	var has_exact_extra_cfg: bool = slot_safe_ok and not realm_tt_mult.is_empty()
+	var ctrl_meta: Dictionary = _CtrlMeta.build(gd, {
+		"el_src": el_src,
+		"dd_map_src": dd_map_src,
+		"fx_src": fx_src,
+		"tr_src": tr_src,
+		"sets_src": sets_src,
+		"ce_src": ce_src,
+		"form_src": form_src,
+		"pb_src": pb_src,
+		"dm_src": dm_src,
+		"dao_src": dao_src,
+		"cp_src": cp_src,
+	}, not realm_tt_mult.is_empty())
+	var slot_safe_ok: bool = bool(ctrl_meta["has_slot_safety_meta"])
 	var tier_value_scale := PackedFloat64Array()
 	var tiers_v: Variant = art_file.get("tiers", null)
 	if tiers_v is Array:
@@ -864,29 +724,6 @@ static func _auction_gd_meta(gd: GameData) -> Dictionary:
 		"slot_roles": slot_roles,
 		"base_slot_role_sets": base_slot_role_sets,
 		"extra_slots_by_realm": extra_slots_by_realm if slot_safe_ok else PackedInt32Array(),
-		"tree_slot_nodes": tree_slot_nodes,
-		"tree_effect_nodes": tree_effect_nodes,
-		"tree_ctrl_nodes": tree_ctrl_nodes,
-		"tree_ctrl_effect_nodes": tree_ctrl_effect_nodes,
-		"effects_loaded": true,
-		"trait_slot_ids": trait_slot_ids,
-		"trait_ctrl_mods": trait_ctrl_mods,
-		"any_variant_slot": any_variant_slot,
-		"any_perk_slot": any_perk_slot,
-		"any_edge_slot": any_edge_slot,
-		"any_set_slot": any_set_slot,
-		"any_formation_slot": any_formation_slot,
-		"any_hall_slot": any_hall_slot,
-		"any_variant_ctrl": any_variant_ctrl,
-		"any_perk_ctrl": any_perk_ctrl,
-		"any_edge_ctrl": any_edge_ctrl,
-		"any_set_ctrl": any_set_ctrl,
-		"any_formation_ctrl": any_formation_ctrl,
-		"any_hall_ctrl": any_hall_ctrl,
-		"any_mastery_ctrl": any_mastery_ctrl,
-		"any_way_ctrl": any_way_ctrl,
-		"has_slot_safety_meta": slot_safe_ok,
-		"has_exact_extra_cfg": has_exact_extra_cfg,
 		"sense_ref_talent": float(eq_cfg.get("sense_ref_talent", 45.0)),
 		"artifact_slot_sense_step": float(eq_cfg.get("artifact_slot_sense_step", 1.75)),
 		"than_thuc_per_than_hon": float(derived.get("than_thuc_per_than_hon", 1.0)),
@@ -903,6 +740,7 @@ static func _auction_gd_meta(gd: GameData) -> Dictionary:
 		"tree_scale_base": float(el_fx.get("tree_scale_base", 0.5)),
 		"absent_element_tree_scale": float(el_fx.get("absent_element_tree_scale", 0.5)),
 	}
+	_auc_gd_meta.merge(ctrl_meta)
 	return _auc_gd_meta
 
 

@@ -66,6 +66,11 @@ var _npc_other_pids: Array[String] = []
 var _npc_non_cand_recs: Array = []
 var _npc_had_met_att_at_build: bool = false
 var _npc_removed_dead: Dictionary = {}
+var _r_sample: RandomNumberGenerator = null; var _r_pick: RandomNumberGenerator = null; var _r_pulse: RandomNumberGenerator = null
+var _h_seed: int = -1; var _h_seed_ok: bool = false; var _h_pulse_pref: int = 0; var _h_pick_pref: int = 0
+var _cfg_gd_id: int = 0; var _cfg_gd_wr: WeakRef = null; var _cfg_frozen: bool = false
+var _cfg_p_npc0: float = 0.10; var _cfg_sample_n: int = 200; var _cfg_cap_n: int = 40; var _cfg_spy: int = 4
+var _cfg_kv_base: float = 0.75; var _cfg_kv_per_pt: float = 0.005
 
 static var _cd_gd_id: int = 0
 static var _cd_trait_plain: Dictionary = {}
@@ -1227,16 +1232,25 @@ static func is_news_for_player(db: WorldDB, event_rec: Dictionary, player_id: St
 	return false
 
 
+func _sync_npc_gd_cfg() -> void:
+	var gid: int = _gd.get_instance_id()
+	if _cfg_frozen and gid == _cfg_gd_id and _cfg_gd_wr != null and is_same(_cfg_gd_wr.get_ref(), _gd): return
+	var b_doc: Dictionary = _gd.budgets(); var c_doc: Dictionary = _gd.file("cultivation_realms")
+	var npc_cfg: Dictionary = b_doc.get("npc_events", {}) as Dictionary if b_doc.get("npc_events") is Dictionary else {}
+	var kv_cfg: Dictionary = b_doc.get("khi_van_ceiling", {}) as Dictionary if b_doc.get("khi_van_ceiling") is Dictionary else {}
+	var cul_cfg: Dictionary = c_doc.get("cultivation", {}) as Dictionary if c_doc.get("cultivation") is Dictionary else {}
+	_cfg_p_npc0 = float(npc_cfg.get("p_npc0", 0.10)); _cfg_sample_n = int(npc_cfg.get("npc_sample_per_season", 200)); _cfg_cap_n = int(npc_cfg.get("npc_events_per_season_max", 40))
+	_cfg_kv_base = float(kv_cfg.get("base", 0.75)); _cfg_kv_per_pt = float(kv_cfg.get("per_point", 0.005)); _cfg_spy = int(cul_cfg.get("seasons_per_year", 4))
+	_cfg_gd_id = gid; _cfg_gd_wr = weakref(_gd); _cfg_frozen = _gd.is_frozen()
+
+
 ## Runs one seasonal off-screen NPC event step (Rules 19-20, Formulas D).
 func run_npc_season(
 	_rng: RandomNumberGenerator, year: int, season: int, game_seed: int, player_id: String = ""
 ) -> Array:
 	var news: Array = []
-	var npc_cfg: Dictionary = _gd.budgets().get("npc_events", {})
-	var p_npc0: float = float(npc_cfg.get("p_npc0", 0.10))
-	var sample_n: int = int(npc_cfg.get("npc_sample_per_season", 200))
-	var cap_n: int = int(npc_cfg.get("npc_events_per_season_max", 40))
-	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4))
+	_sync_npc_gd_cfg()
+	var p_npc0: float = _cfg_p_npc0; var sample_n: int = _cfg_sample_n; var cap_n: int = _cfg_cap_n; var spy: int = _cfg_spy
 	var abs_season: int = year * spy + season
 	var pool_templates: Array = _templates.npc_capable_templates()
 	if pool_templates.is_empty() or cap_n <= 0:
@@ -1249,7 +1263,7 @@ func run_npc_season(
 			met_list_arr = Array(pl_rec.get("met_list", []))
 			for mid in met_list_arr: met_set[str(mid)] = true
 	var exact_dead_synced: bool = _sync_npc_people_index()
-	var ppl_tbl: Dictionary = _db.table_view("people")
+	var ppl_tbl: Dictionary = _db.table_view("people"); var places_tbl: Dictionary = _db.table_view("places"); var sects_tbl: Dictionary = _db.table_view("sects")
 	var ma_prep: Array = _S8FastCache.event_prepare_met_att(
 		_db, ppl_tbl, _npc_cast_pids, _npc_other_pids, exact_dead_synced,
 		_npc_idx_people_total, _db.player_id(), met_list_arr, met_set
@@ -1265,7 +1279,8 @@ func run_npc_season(
 		if take == n_o:
 			sampled_ids.append_array(other_pool)
 		else:
-			var r_s := RandomNumberGenerator.new()
+			if _r_sample == null: _r_sample = RandomNumberGenerator.new()
+			var r_s: RandomNumberGenerator = _r_sample
 			r_s.seed = RngUtils.stable_hash("npc_sample:%d:%d" % [game_seed, abs_season])
 			var old_n: int = _fy_idxs.size()
 			if n_o > old_n:
@@ -1291,14 +1306,14 @@ func run_npc_season(
 	var pacing_ctx: Dictionary = _EventStore.fetch_pacing_context(_db, _gd)
 	var wb: Vector2 = _EventConditions.weight_bounds(_gd)
 	var w_unit: float = clampf(1.0, wb.x, wb.y)
-	var kv_cfg: Dictionary = _gd.budgets().get("khi_van_ceiling", {"base": 0.75, "per_point": 0.005})
-	var kv_base: float = float(kv_cfg.get("base", 0.75))
-	var kv_per_pt: float = float(kv_cfg.get("per_point", 0.005))
+	var kv_base: float = _cfg_kv_base; var kv_per_pt: float = _cfg_kv_per_pt
 	var fired: int = 0
-	var r_pulse := RandomNumberGenerator.new()
-	var r_pick := RandomNumberGenerator.new()
-	var h_pulse_pref: int = RngUtils.stable_hash("npc_pulse:%d:" % game_seed)
-	var h_pick_pref: int = RngUtils.stable_hash("npc_pick:%d:" % game_seed)
+	if _r_pick == null: _r_pick = RandomNumberGenerator.new()
+	var r_pick: RandomNumberGenerator = _r_pick
+	if not _h_seed_ok or _h_seed != game_seed:
+		_h_seed = game_seed; _h_seed_ok = true
+		_h_pulse_pref = RngUtils.stable_hash("npc_pulse:%d:" % game_seed); _h_pick_pref = RngUtils.stable_hash("npc_pick:%d:" % game_seed)
+	var h_pulse_pref: int = _h_pulse_pref; var h_pick_pref: int = _h_pick_pref
 	var pulse_suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
 	_templates.set_npc_season_ord_cache(_npc_ord, _npc_ord_next, met_att_recs)
 	var handled_native_pulse: bool = false
@@ -1312,12 +1327,13 @@ func run_npc_season(
 			var hit_pids: PackedStringArray = pres["hit_pids"] as PackedStringArray
 			var hit_seeds: PackedInt64Array = pres["hit_pick_seeds"] as PackedInt64Array
 			var total_h: int = hit_pids.size()
-			var chunk_sz: int = mini(maxi(cap_n + 8, 16), total_h)
+			var chunk_sz: int = mini(maxi(cap_n + 16, 16), total_h)
 			var c_start: int = 0
 			while c_start < total_h and fired < cap_n:
 				var c_end: int = mini(c_start + chunk_sz, total_h)
 				var ch_pids: PackedStringArray = hit_pids if (c_start == 0 and c_end == total_h) else hit_pids.slice(c_start, c_end)
 				var bfilt: Dictionary = _WorldSimBackendExt.prepare_npc_event_filter_batch(ch_pids, ppl_tbl, _db, _gd, _templates, pacing_ctx, abs_season, w_unit)
+				var pf_moved_seq: int = _templates.npc_moved_seq()
 				var use_bf: bool = not bfilt.is_empty()
 				var bf_off: PackedInt32Array = bfilt["offsets"] as PackedInt32Array if use_bf else PackedInt32Array()
 				var bf_idx: PackedInt32Array = bfilt["idxs"] as PackedInt32Array if use_bf else PackedInt32Array()
@@ -1328,14 +1344,15 @@ func run_npc_season(
 				var pre_f: Array = [null, 0.0, bf_idx, bf_ws, 0, 0, int(bfilt["fw_sz"]) if use_bf else -1]
 				for li in ch_pids.size():
 					if fired >= cap_n: break
-					var npc_v: Variant = ppl_tbl.get(ch_pids[li])
+					var pid_li: String = ch_pids[li]
+					var npc_v: Variant = ppl_tbl.get(pid_li)
 					if not (npc_v is Dictionary): continue
-					var pf_arg: Array = []
-					if use_bf and bf_ok[li] != 0:
+					var pf_arg: Array = []; var pf_seq_ok: bool = false
+					if use_bf and bf_ok[li] != 0 and _templates.npc_moved_seq() == pf_moved_seq:
 						if fired == 0 and bf_off[li] == bf_off[li + 1]: continue
 						pre_f[0] = bf_bp[li]; pre_f[1] = bf_tm[li]; pre_f[4] = bf_off[li]; pre_f[5] = bf_off[li + 1]
-						pf_arg = pre_f
-					var ev_res: Dictionary = _run_single_npc_event(npc_v as Dictionary, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set, pacing_ctx, h_pick_pref, pulse_suf_bytes, true, w_unit, kv_base, kv_per_pt, hit_seeds[c_start + li], pf_arg)
+						pf_arg = pre_f; pf_seq_ok = true
+					var ev_res: Dictionary = _run_single_npc_event(npc_v as Dictionary, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set, pacing_ctx, h_pick_pref, pulse_suf_bytes, true, w_unit, kv_base, kv_per_pt, hit_seeds[c_start + li], pf_arg, places_tbl, sects_tbl, ppl_tbl, pf_seq_ok, pid_li)
 					if bool(ev_res.get("ok", false)):
 						fired += 1
 						var log_id: String = str(ev_res.get("event_log_id", ""))
@@ -1349,86 +1366,35 @@ func run_npc_season(
 		if nat_pulses_v is PackedStringArray:
 			var pulse_pids: PackedStringArray = nat_pulses_v as PackedStringArray
 			for pi_np in pulse_pids.size():
-				if fired >= cap_n:
-					break
+				if fired >= cap_n: break
 				var pid: String = pulse_pids[pi_np]
 				var npc_v: Variant = ppl_tbl.get(pid)
-				if not (npc_v is Dictionary):
-					continue
-				var ev_res: Dictionary = _run_single_npc_event(
-					npc_v as Dictionary,
-					pool_templates,
-					year,
-					season,
-					abs_season,
-					game_seed,
-					player_id,
-					r_pick,
-					met_set,
-					pacing_ctx,
-					h_pick_pref,
-					pulse_suf_bytes,
-					true,
-					w_unit,
-					kv_base,
-					kv_per_pt
-				)
+				if not (npc_v is Dictionary): continue
+				var ev_res: Dictionary = _run_single_npc_event(npc_v as Dictionary, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set, pacing_ctx, h_pick_pref, pulse_suf_bytes, true, w_unit, kv_base, kv_per_pt, -1, [], places_tbl, sects_tbl, ppl_tbl, false, pid)
 				if bool(ev_res.get("ok", false)):
 					fired += 1
 					var log_id: String = str(ev_res.get("event_log_id", ""))
-					if bool(ev_res.get("reaches_news", false)) and log_id != "":
-						news.append(log_id)
+					if bool(ev_res.get("reaches_news", false)) and log_id != "": news.append(log_id)
 		else:
-			# 2-pointer merge over sorted c_pids and sorted sampled_ids (stops immediately at fired >= cap_n).
-			var i_c: int = 0
-			var i_s: int = 0
-			var len_c: int = c_pids.size()
-			var len_s: int = sampled_ids.size()
+			if _r_pulse == null: _r_pulse = RandomNumberGenerator.new()
+			var r_pulse: RandomNumberGenerator = _r_pulse
+			var i_c: int = 0; var i_s: int = 0; var len_c: int = c_pids.size(); var len_s: int = sampled_ids.size()
 			while i_c < len_c or i_s < len_s:
-				if fired >= cap_n:
-					break
+				if fired >= cap_n: break
 				var pid: String
-				if i_s >= len_s:
-					pid = c_pids[i_c]
-					i_c += 1
-				elif i_c >= len_c:
-					pid = sampled_ids[i_s]
-					i_s += 1
-				elif c_pids[i_c] < sampled_ids[i_s]:
-					pid = c_pids[i_c]
-					i_c += 1
-				else:
-					pid = sampled_ids[i_s]
-					i_s += 1
+				if i_s >= len_s: pid = c_pids[i_c]; i_c += 1
+				elif i_c >= len_c: pid = sampled_ids[i_s]; i_s += 1
+				elif c_pids[i_c] < sampled_ids[i_s]: pid = c_pids[i_c]; i_c += 1
+				else: pid = sampled_ids[i_s]; i_s += 1
 				r_pulse.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pulse_pref, pid), pulse_suf_bytes)
-				if r_pulse.randf() >= p_npc0:
-					continue
+				if r_pulse.randf() >= p_npc0: continue
 				var npc_v: Variant = ppl_tbl.get(pid)
-				if not (npc_v is Dictionary):
-					continue
-				var ev_res: Dictionary = _run_single_npc_event(
-					npc_v as Dictionary,
-					pool_templates,
-					year,
-					season,
-					abs_season,
-					game_seed,
-					player_id,
-					r_pick,
-					met_set,
-					pacing_ctx,
-					h_pick_pref,
-					pulse_suf_bytes,
-					true,
-					w_unit,
-					kv_base,
-					kv_per_pt
-				)
+				if not (npc_v is Dictionary): continue
+				var ev_res: Dictionary = _run_single_npc_event(npc_v as Dictionary, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set, pacing_ctx, h_pick_pref, pulse_suf_bytes, true, w_unit, kv_base, kv_per_pt, -1, [], places_tbl, sects_tbl, ppl_tbl, false, pid)
 				if bool(ev_res.get("ok", false)):
 					fired += 1
 					var log_id: String = str(ev_res.get("event_log_id", ""))
-					if bool(ev_res.get("reaches_news", false)) and log_id != "":
-						news.append(log_id)
+					if bool(ev_res.get("reaches_news", false)) and log_id != "": news.append(log_id)
 	_templates.end_npc_season_cache()
 	last_npc_fired = fired
 	return news
@@ -1496,7 +1462,8 @@ func _sync_npc_people_index() -> bool:
 		var pkeys: Array = [] if use_srecs else ppl_tbl.keys()
 		for i in range(_npc_idx_people_total, cur_total):
 			var p: Dictionary = (s_recs[i] as Dictionary) if use_srecs else (ppl_tbl[pkeys[i]] as Dictionary)
-			var pid: String = str(p["id"]) if use_srecs else (pkeys[i] if pkeys[i] is String else str(pkeys[i]))
+			var pid_v: Variant = p["id"] if use_srecs else pkeys[i]
+			var pid: String = pid_v as String if pid_v is String else str(pid_v)
 			_npc_ord[pid] = i
 			if p.get("alive"):
 				if p.get("attitude") or p.get("met_player"):
@@ -2415,33 +2382,49 @@ func _run_single_npc_event(
 	kv_base_opt: float = -1.0,
 	kv_per_pt_opt: float = 0.0,
 	pre_pick_seed: int = -1,
-	pre_filter: Array = []
+	pre_filter: Array = [],
+	places_tbl_opt: Dictionary = {},
+	sects_tbl_opt: Dictionary = {},
+	ppl_tbl_opt: Dictionary = {},
+	pf_seq_ok: bool = false,
+	pid_opt: String = ""
 ) -> Dictionary:
-	var pid: String = str(npc_rec["id"])
+	var pid: String = pid_opt
+	if pid == "":
+		var pid_v: Variant = npc_rec["id"]
+		pid = pid_v as String if pid_v is String else str(pid_v)
 	var loc_v: Variant = npc_rec.get("location_id")
 	var place_id: String = loc_v as String if loc_v is String else ("" if loc_v == null else str(loc_v))
-	var place: Dictionary = _db.peek_record("places", place_id) if place_id != "" else {}
+	var pl_v: Variant = (places_tbl_opt.get(place_id) if not places_tbl_opt.is_empty() else _db.peek_record("places", place_id)) if place_id != "" else null
+	var place: Dictionary = pl_v as Dictionary if pl_v is Dictionary else {}
 	var sec_v: Variant = npc_rec.get("sect_id")
 	var sect_id: String = sec_v as String if sec_v is String else ("" if sec_v == null else str(sec_v))
-	var sect: Dictionary = _db.peek_record("sects", sect_id) if sect_id != "" else {}
+	var sc_v: Variant = (sects_tbl_opt.get(sect_id) if not sects_tbl_opt.is_empty() else _db.peek_record("sects", sect_id)) if sect_id != "" else null
+	var sect: Dictionary = sc_v as Dictionary if sc_v is Dictionary else {}
 	var realm_idx: int = int(npc_rec.get("realm_index", 0))
-	var pt_v: Variant = place.get("type")
-	var ptype: String = pt_v as String if pt_v is String else ("" if pt_v == null else str(pt_v))
-	var pk_v: Variant = place.get("kind")
-	var pkind: String = (
-		pk_v as String
-		if (pk_v is String and not (pk_v as String).is_empty())
-		else _EventConditions.place_kind_of(place, _gd)
-	)
+	var has_pctx: bool = not pacing_ctx.is_empty()
 	var use_bucket: bool = true if known_use_bucket else is_same(pool_templates, _templates.npc_capable_templates())
+	var use_pre_batch: bool = (
+		use_bucket and has_pctx and not pre_filter.is_empty()
+		and float(npc_rec.get("tam_ma", 0.0)) == float(pre_filter[1])
+	)
+	var ptype: String = ""; var pkind: String = ""; var pt_ready: bool = false
 	var bpack: Dictionary = {}; var cand_meta: Array = []; var need_cd_pct: bool = true; var needs_env: bool = true
 	if use_bucket:
-		bpack = _templates.npc_capable_bucket_meta(pkind, ptype, sect_id != "", realm_idx, known_use_bucket)
+		if use_pre_batch and pf_seq_ok and pre_filter[0] is Dictionary:
+			bpack = pre_filter[0] as Dictionary
+		else:
+			var pt_v: Variant = place.get("type"); ptype = pt_v as String if pt_v is String else ("" if pt_v == null else str(pt_v))
+			var pk_v: Variant = place.get("kind")
+			pkind = pk_v as String if (pk_v is String and not (pk_v as String).is_empty()) else _EventConditions.place_kind_of(place, _gd)
+			pt_ready = true
+			bpack = _templates.npc_capable_bucket_meta(pkind, ptype, sect_id != "", realm_idx, known_use_bucket)
+			if use_pre_batch and not is_same(bpack, pre_filter[0]):
+				use_pre_batch = false
 		cand_meta = bpack["items"] as Array
 		if cand_meta.is_empty(): return {"ok": false}
 		need_cd_pct = bool(bpack["has_co_duyen"]); needs_env = bool(bpack["needs_env"])
 	elif pool_templates.is_empty(): return {"ok": false}
-	var has_pctx: bool = not pacing_ctx.is_empty()
 	var p_fw: Dictionary = pacing_ctx["fired_world"] as Dictionary if has_pctx else {}
 	var p_fl: Dictionary = pacing_ctx["fired_life"] as Dictionary if has_pctx else {}
 	var p_lf: Dictionary = pacing_ctx["last_fired"] as Dictionary if has_pctx else {}
@@ -2451,11 +2434,6 @@ func _run_single_npc_event(
 		w_unit = clampf(1.0, wb.x, wb.y)
 	var nat_fres: Dictionary = {}
 	var used_native_filter: bool = false
-	var use_pre_batch: bool = (
-		use_bucket and has_pctx and not pre_filter.is_empty()
-		and is_same(bpack, pre_filter[0])
-		and float(npc_rec.get("tam_ma", 0.0)) == float(pre_filter[1])
-	)
 	if use_pre_batch:
 		used_native_filter = true
 		if int(pre_filter[4]) == int(pre_filter[5]): return {"ok": false}
@@ -2497,24 +2475,36 @@ func _run_single_npc_event(
 			var env_ex: Dictionary = env["extra"]
 			env_ex["talisman_used"] = bool(npc_rec.get("talisman_used", false)); env_ex["has_insight"] = bool(npc_rec.get("has_insight", false))
 	var w_metas: Array = _npc_w_metas; var w_vals: Array = _npc_w_vals
-	w_metas.clear(); w_vals.clear()
+	var fast_pf_fi: int = -3; var f_idxs_ref := PackedInt32Array(); var f_ws_ref := PackedFloat64Array(); var f_s0: int = 0; var f_s1: int = 0
 	var weighted: Array = []
+	var r_pick: RandomNumberGenerator = r_pick_opt if r_pick_opt != null else RandomNumberGenerator.new()
+	if pre_pick_seed >= 0: r_pick.seed = pre_pick_seed
+	elif h_pick_pref >= 0 and not pick_suf_bytes.is_empty(): r_pick.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pick_pref, pid), pick_suf_bytes)
+	else: r_pick.seed = RngUtils.stable_hash("npc_pick:%d:%s:%d" % [game_seed, pid, abs_season])
 	if use_bucket and used_native_filter:
 		var f_idxs: PackedInt32Array = pre_filter[2] as PackedInt32Array if use_pre_batch else nat_fres["idxs"] as PackedInt32Array
 		var f_ws: PackedFloat64Array = pre_filter[3] as PackedFloat64Array if use_pre_batch else nat_fres["weights"] as PackedFloat64Array
 		var s0: int = int(pre_filter[4]) if use_pre_batch else 0
 		var s1: int = int(pre_filter[5]) if use_pre_batch else f_idxs.size()
 		var fw_dirty: bool = use_pre_batch and p_fw.size() != int(pre_filter[6])
-		for fi in range(s0, s1):
-			var m: Dictionary = cand_meta[f_idxs[fi]] as Dictionary
-			if fw_dirty and bool(m.once_world) and bool(p_fw.get(m.id as String, false)): continue
-			var fw_v: float = f_ws[fi]
-			if fw_v < 0.0:
-				if int(m.cond_kind) == 3 and not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db): continue
-				fw_v = _EventConditions.effective_weight(m.rec as Dictionary, env, _gd, _db)
-			if fw_v > 0.0: w_metas.append(m); w_vals.append(fw_v)
-		if w_metas.is_empty(): return {"ok": false}
+		if not fw_dirty:
+			fast_pf_fi = _NpcEventFastPath.pick_prefiltered_fast(f_ws, s0, s1, r_pick)
+			if fast_pf_fi == -1: return {"ok": false}
+			if fast_pf_fi >= 0:
+				f_idxs_ref = f_idxs; f_ws_ref = f_ws; f_s0 = s0; f_s1 = s1
+		if fast_pf_fi < 0:
+			w_metas.clear(); w_vals.clear()
+			for fi in range(s0, s1):
+				var m: Dictionary = cand_meta[f_idxs[fi]] as Dictionary
+				if fw_dirty and bool(m.once_world) and bool(p_fw.get(m.id as String, false)): continue
+				var fw_v: float = f_ws[fi]
+				if fw_v < 0.0:
+					if int(m.cond_kind) == 3 and not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db): continue
+					fw_v = _EventConditions.effective_weight(m.rec as Dictionary, env, _gd, _db)
+				if fw_v > 0.0: w_metas.append(m); w_vals.append(fw_v)
+			if w_metas.is_empty(): return {"ok": false}
 	elif use_bucket:
+		w_metas.clear(); w_vals.clear()
 		var nat_cand: Dictionary = WorldSimBackend.filter_npc_event_candidates(
 			cand_meta, pid, abs_season, float(npc_rec.get("tam_ma", 0.0)), w_unit, has_pctx, p_fw, p_fl, p_lf
 		)
@@ -2640,92 +2630,71 @@ func _run_single_npc_event(
 	rb["ceiling"] = c_kv
 	rb["linh_thach_max"] = int(float(_npc_rb_base_lt[realm_idx]) * c_kv)
 	rb["tu_vi_max"] = int(float(_npc_rb_base_tv[realm_idx]) * c_kv)
-	var ctx: Dictionary = _npc_ctx_scratch
+	var nm_v: Variant = npc_rec.get("name"); var pl_nm_v: Variant = place.get("name"); var sc_nm_v: Variant = sect.get("name")
+	var npc_name_s: String = nm_v as String if nm_v is String else (pid if nm_v == null else str(nm_v))
+	var place_name_s: String = pl_nm_v as String if pl_nm_v is String else ("" if pl_nm_v == null else str(pl_nm_v))
+	var sect_name_s: String = sc_nm_v as String if sc_nm_v is String else ("" if sc_nm_v == null else str(sc_nm_v))
+	var ctx: Dictionary = _npc_ctx_scratch; var ctx_full: bool = false
 	if ctx.is_empty():
 		ctx = {
-			"year": year,
-			"season": season,
-			"now_season": abs_season,
-			"language": "vi",
-			"edge": false,
-			"co_duyen_left": 0,
-			"co_duyen_pct": cd_pct,
-			"player":
-			{
-				"id": pid,
-				"name": str(npc_rec.get("name", pid)),
-				"realm_index": realm_idx,
-				"stage": int(npc_rec.get("stage", 0)),
-				"at_bottleneck": false,
-				"tam_ma": float(npc_rec.get("tam_ma", 0.0)),
-				"linh_thach": float(npc_rec.get("linh_thach", 0.0)),
-			},
-			"place":
-			{
-				"id": place_id,
-				"name": str(place.get("name", "")),
-				"type": ptype,
-				"danger": int(place.get("danger", 1)),
-				"region_id": str(place.get("region_id", ""))
-			},
-			"sect": {"id": sect_id, "name": str(sect.get("name", "")), "alignment": str(sect.get("alignment", ""))},
+			"year": year, "season": season, "now_season": abs_season, "language": "vi",
+			"edge": false, "co_duyen_left": 0, "co_duyen_pct": cd_pct,
+			"player": {"id": pid, "name": npc_name_s, "realm_index": realm_idx, "stage": 0, "at_bottleneck": false, "tam_ma": 0.0, "linh_thach": 0.0},
+			"place": {"id": place_id, "name": place_name_s, "type": ptype, "danger": 1, "region_id": ""},
+			"sect": {"id": sect_id, "name": sect_name_s, "alignment": ""},
 			"budget": rb,
 		}
 		_npc_ctx_scratch = ctx
 	else:
-		ctx["year"] = year
-		ctx["season"] = season
-		ctx["now_season"] = abs_season
-		ctx["co_duyen_pct"] = cd_pct
-		ctx["budget"] = rb
-		var c_pl: Dictionary = ctx["player"]
-		c_pl["id"] = pid
-		c_pl["name"] = str(npc_rec.get("name", pid))
-		c_pl["realm_index"] = realm_idx
-		c_pl["stage"] = int(npc_rec.get("stage", 0))
-		c_pl["tam_ma"] = float(npc_rec.get("tam_ma", 0.0))
-		c_pl["linh_thach"] = float(npc_rec.get("linh_thach", 0.0))
-		var c_loc: Dictionary = ctx["place"]
-		c_loc["id"] = place_id
-		c_loc["name"] = str(place.get("name", ""))
-		c_loc["type"] = ptype
-		c_loc["danger"] = int(place.get("danger", 1))
-		c_loc["region_id"] = str(place.get("region_id", ""))
-		var c_sec: Dictionary = ctx["sect"]
-		c_sec["id"] = sect_id
-		c_sec["name"] = str(sect.get("name", ""))
-		c_sec["alignment"] = str(sect.get("alignment", ""))
-	var r_pick: RandomNumberGenerator = r_pick_opt if r_pick_opt != null else RandomNumberGenerator.new()
-	if pre_pick_seed >= 0:
-		r_pick.seed = pre_pick_seed
-	elif h_pick_pref >= 0 and not pick_suf_bytes.is_empty():
-		r_pick.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pick_pref, pid), pick_suf_bytes)
-	else:
-		r_pick.seed = RngUtils.stable_hash("npc_pick:%d:%s:%d" % [game_seed, pid, abs_season])
-	var raw_ev: Dictionary = {}
-	var chosen_tpl: Dictionary = {}
-	var ev: Dictionary = {}
+		ctx["year"] = year; ctx["season"] = season; ctx["now_season"] = abs_season
+		ctx["co_duyen_pct"] = cd_pct; ctx["budget"] = rb
+		var c_pl: Dictionary = ctx["player"]; c_pl["id"] = pid; c_pl["name"] = npc_name_s; c_pl["realm_index"] = realm_idx
+		var c_loc: Dictionary = ctx["place"]; c_loc["id"] = place_id; c_loc["name"] = place_name_s
+		var c_sec: Dictionary = ctx["sect"]; c_sec["id"] = sect_id; c_sec["name"] = sect_name_s
+	var raw_ev: Dictionary = {}; var chosen_tpl: Dictionary = {}; var ev: Dictionary = {}
 	if use_bucket:
-		var tries: int = mini(maxi(w_metas.size(), 1), 16)
-		for _i in tries:
-			if w_metas.is_empty(): break
-			var wi: int = RngUtils.weighted_index(r_pick, w_vals)
-			if wi < 0: break
-			var em: Dictionary = w_metas[wi] as Dictionary
+		var tries: int = 16; var step_i: int = 0
+		while step_i < tries:
+			var em: Dictionary; var wi: int = -1
+			if step_i == 0 and fast_pf_fi >= 0:
+				em = cand_meta[f_idxs_ref[fast_pf_fi]] as Dictionary
+			else:
+				if step_i == 0: tries = mini(maxi(w_metas.size(), 1), 16)
+				if w_metas.is_empty(): break
+				wi = RngUtils.weighted_index(r_pick, w_vals)
+				if wi < 0: break
+				em = w_metas[wi] as Dictionary
 			var npc_id: String = "" if bool(em.npc_none) else _templates._bind_npc(em.npc_spec as Dictionary, ctx, r_pick, "")
-			if npc_id == "!": w_metas.remove_at(wi); w_vals.remove_at(wi); continue
-			var tpl_rec: Dictionary = em.rec as Dictionary
-			ev = _NpcEventFastPath.try_build_npc_event(tpl_rec, ctx, npc_id, r_pick, _gd, _db)
-			if not ev.is_empty(): chosen_tpl = tpl_rec; break
-			var swapped_other: bool = false
-			if needs_env and npc_id != "":
-				env["other"] = _db.peek_record("people", npc_id); swapped_other = true
-			var filled: Dictionary = _templates.fill_template(tpl_rec, ctx, npc_id, r_pick, {}, {}, env, true)
-			if swapped_other: env["other"] = {}
-			if filled.is_empty(): w_metas.remove_at(wi); w_vals.remove_at(wi); continue
-			raw_ev = filled; chosen_tpl = tpl_rec
-			break
+			if npc_id != "!":
+				var tpl_rec: Dictionary = em.rec as Dictionary
+				ev = _NpcEventFastPath.try_build_npc_event(tpl_rec, ctx, npc_id, r_pick, _gd, _db, ppl_tbl_opt)
+				if not ev.is_empty(): chosen_tpl = tpl_rec; break
+				if not ctx_full:
+					if not pt_ready:
+						var pt_f: Variant = place.get("type"); ptype = pt_f as String if pt_f is String else ("" if pt_f == null else str(pt_f)); pt_ready = true
+					var c_pl2: Dictionary = ctx["player"]; c_pl2["stage"] = int(npc_rec.get("stage", 0)); c_pl2["tam_ma"] = float(npc_rec.get("tam_ma", 0.0)); c_pl2["linh_thach"] = float(npc_rec.get("linh_thach", 0.0))
+					var c_loc2: Dictionary = ctx["place"]; c_loc2["type"] = ptype; c_loc2["danger"] = int(place.get("danger", 1)); c_loc2["region_id"] = str(place.get("region_id", ""))
+					(ctx["sect"] as Dictionary)["alignment"] = str(sect.get("alignment", "")); ctx_full = true
+				var swapped_other: bool = false
+				if needs_env and npc_id != "":
+					env["other"] = _db.peek_record("people", npc_id); swapped_other = true
+				var filled: Dictionary = _templates.fill_template(tpl_rec, ctx, npc_id, r_pick, {}, {}, env, true)
+				if swapped_other: env["other"] = {}
+				if not filled.is_empty(): raw_ev = filled; chosen_tpl = tpl_rec; break
+			if step_i == 0 and fast_pf_fi >= 0:
+				w_metas.clear(); w_vals.clear()
+				for fi in range(f_s0, f_s1):
+					if fi != fast_pf_fi and f_ws_ref[fi] > 0.0: w_metas.append(cand_meta[f_idxs_ref[fi]]); w_vals.append(f_ws_ref[fi])
+				tries = mini(maxi(w_metas.size() + 1, 1), 16)
+			elif wi >= 0:
+				w_metas.remove_at(wi); w_vals.remove_at(wi)
+			step_i += 1
 	else:
+		if not pt_ready:
+			var pt_u: Variant = place.get("type"); ptype = pt_u as String if pt_u is String else ("" if pt_u == null else str(pt_u))
+		var c_pl3: Dictionary = ctx["player"]; c_pl3["stage"] = int(npc_rec.get("stage", 0)); c_pl3["tam_ma"] = float(npc_rec.get("tam_ma", 0.0)); c_pl3["linh_thach"] = float(npc_rec.get("linh_thach", 0.0))
+		var c_loc3: Dictionary = ctx["place"]; c_loc3["type"] = ptype; c_loc3["danger"] = int(place.get("danger", 1)); c_loc3["region_id"] = str(place.get("region_id", ""))
+		(ctx["sect"] as Dictionary)["alignment"] = str(sect.get("alignment", ""))
 		raw_ev = _pick_and_fill_from_pool([], ctx, env, r_pick, "", weighted, true)
 	if ev.is_empty():
 		if raw_ev.is_empty(): return {"ok": false}
@@ -2735,7 +2704,8 @@ func _run_single_npc_event(
 			if not bool(norm.ok): return {"ok": false}
 			ev = norm.event
 	if has_pctx:
-		var ev_tid: String = str(ev.get("template_id", ""))
+		var ev_tid_v: Variant = ev.get("template_id")
+		var ev_tid: String = ev_tid_v as String if ev_tid_v is String else ("" if ev_tid_v == null else str(ev_tid_v))
 		if ev_tid != "":
 			var rk_f: String = pid + "|" + ev_tid
 			p_lf[rk_f] = abs_season

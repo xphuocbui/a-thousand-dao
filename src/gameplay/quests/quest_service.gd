@@ -2193,8 +2193,7 @@ func _apply_npc_rank_step(pid: String, player_id: String, is_promotion: bool) ->
 	if rec.is_empty() or not bool(rec.get("alive", false)):
 		return {"changed": false}
 	var cur_rank: String = str(rec.get("sect_rank", ""))
-	if cur_rank == "":
-		return {"changed": false}
+	if cur_rank == "": return {"changed": false}
 	var ladder: Array = Array(
 		_gd.world_gen().get("sects", {}).get("rank_ladder", ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"])
 	)
@@ -2208,9 +2207,9 @@ func _apply_npc_rank_step(pid: String, player_id: String, is_promotion: bool) ->
 	if nxt_pos < 0 or nxt_pos >= ladder.size():
 		return {"changed": false}
 	var nxt_rank: String = str(ladder[nxt_pos])
-	if nxt_rank == head_rank:
-		return {"changed": false}
+	if nxt_rank == head_rank: return {"changed": false}
 	rec["sect_rank"] = nxt_rank
+	if _db != null: _db.mark_s2_dirty(pid)
 	return {"changed": true, "from": cur_rank, "to": nxt_rank}
 
 

@@ -4421,6 +4421,7 @@ struct WorldSimCore::MoneyWorldCache {
 	std::vector<double> slot_purses;
 	std::vector<uint8_t> slot_alive;
 	std::vector<uint8_t> slot_has_lt;
+	std::vector<uint8_t> slot_synced;
 	std::vector<int32_t> slot_rl;
 	std::vector<int32_t> slot_sect;
 	std::vector<int32_t> slot_reg;
@@ -4429,6 +4430,27 @@ struct WorldSimCore::MoneyWorldCache {
 	std::vector<int32_t> dense_sect;
 	std::vector<int32_t> dense_s5;
 	std::vector<int32_t> dense_r5;
+};
+
+struct WorldSimCore::TieCauseCacheEntry {
+	std::mutex mutex;
+	bool valid = false;
+	std::unordered_map<String, uint32_t, GodotStringHash> refcounts;
+	std::unordered_map<String, std::vector<String>, GodotStringHash> per_tie;
+	Dictionary out_dict;
+};
+
+struct WorldSimCore::TieHookBatchCache {
+	std::mutex mutex;
+	bool valid = false;
+	int32_t k = 0;
+	int32_t next_i = 0;
+	std::vector<std::vector<String>> buckets;
+	std::unordered_map<String, int32_t, GodotStringHash> rid_to_slice;
+	std::unordered_map<String, int32_t, GodotStringHash> p_realm;
+	std::unordered_map<String, int32_t, GodotStringHash> p_sudo_cnt;
+	std::unordered_map<String, uint8_t, GodotStringHash> p_had_dl;
+	std::unordered_map<String, uint8_t, GodotStringHash> p_had_rows;
 };
 
 struct WorldSimCore::S2WorldCache {
@@ -4875,6 +4897,9 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 	const PackedInt32Array soa_sect_in = dict_get_i32_arr(params, "soa_sect");
 	const PackedInt32Array soa_s5_in = dict_get_i32_arr(params, "soa_s5");
 	const PackedInt32Array soa_r5_in = dict_get_i32_arr(params, "soa_r5");
+	const PackedInt32Array s5_of_sect_in = dict_get_i32_arr(params, "s5_of_sect");
+	const PackedInt32Array r5_of_reg_in = dict_get_i32_arr(params, "r5_of_reg");
+	const PackedInt32Array sect_remap_in = dict_get_i32_arr(params, "sect_remap");
 
 	const bool has_dirty_slots_key = params.has(cached_key_or_utf8("dirty_slots"));
 	const bool has_purse_dirty_key = params.has(cached_key_or_utf8("purse_dirty_slots"));
@@ -4912,6 +4937,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 			(cache_epoch >= 0 && cache_epoch != mc.cached_epoch) ||
 			mc.cached_n_realms != n_realms ||
 			static_cast<int32_t>(mc.slot_purses.size()) != static_cast<int32_t>(mc.cached_slot_recs_size) ||
+			static_cast<int32_t>(mc.slot_synced.size()) != static_cast<int32_t>(mc.cached_slot_recs_size) ||
 			(need_slot_meta && static_cast<int32_t>(mc.slot_rl.size()) != static_cast<int32_t>(mc.cached_slot_recs_size));
 
 	int32_t synced_count = 0;
@@ -4927,6 +4953,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 			mc.slot_alive[usl] = 0u;
 			mc.slot_purses[usl] = -1e30;
 			mc.slot_has_lt[usl] = 0u;
+			mc.slot_synced[usl] = 1u;
 			if (need_slot_meta) {
 				mc.slot_rl[usl] = 0;
 				mc.slot_sect[usl] = -1;
@@ -4936,7 +4963,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 			return;
 		}
 		const Dictionary p = static_cast<Dictionary>(pv);
-		if (purse_only) {
+		if (purse_only && mc.slot_synced[usl] != 0u) {
 			if (check_dead && mc.slot_alive[usl] == 0u) {
 				return;
 			}
@@ -4991,6 +5018,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 			}
 			mc.slot_reg[usl] = ri_v;
 		}
+		mc.slot_synced[usl] = 1u;
 		++synced_count;
 	};
 
@@ -4999,6 +5027,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		mc.slot_purses.assign(static_cast<size_t>(n_slots), 0.0);
 		mc.slot_alive.assign(static_cast<size_t>(n_slots), 1u);
 		mc.slot_has_lt.assign(static_cast<size_t>(n_slots), 0u);
+		mc.slot_synced.assign(static_cast<size_t>(n_slots), 0u);
 		if (need_slot_meta) {
 			mc.slot_rl.assign(static_cast<size_t>(n_slots), 0);
 			mc.slot_sect.assign(static_cast<size_t>(n_slots), -1);
@@ -5008,6 +5037,7 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		mc.slot_purses.resize(static_cast<size_t>(n_slots), 0.0);
 		mc.slot_alive.resize(static_cast<size_t>(n_slots), 1u);
 		mc.slot_has_lt.resize(static_cast<size_t>(n_slots), 0u);
+		mc.slot_synced.resize(static_cast<size_t>(n_slots), 0u);
 		if (need_slot_meta) {
 			mc.slot_rl.resize(static_cast<size_t>(n_slots), 0);
 			mc.slot_sect.resize(static_cast<size_t>(n_slots), -1);
@@ -5064,8 +5094,8 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 
 	const int32_t n_npc = static_cast<int32_t>(mc.active_slots.size());
 	if (need_full) {
-		if (soa_slot_in.size() > 0 && !need_slot_meta) {
-			// Full sync only active_slots (5k instead of 15k!) when caller supplies soa_slot + S2 arrays!
+		if (!mc.active_slots.empty() && !need_slot_meta) {
+			// Full sync only active_slots (5k instead of 15k!) for both Mode 1 and Mode 2!
 			for (int32_t i = 0; i < n_npc; ++i) {
 				sync_one_slot(mc.active_slots[static_cast<size_t>(i)], false);
 			}
@@ -5094,6 +5124,13 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 			for (int32_t i = 0; i < npd; ++i) {
 				sync_one_slot(pdp[i], true);
 			}
+			// Safety: auto-sync any active slot that was never initialized (e.g. partial cold start).
+			for (int32_t i = 0; i < n_npc; ++i) {
+				const int32_t sl = mc.active_slots[static_cast<size_t>(i)];
+				if (sl >= 0 && sl < n_slots && mc.slot_synced[static_cast<size_t>(sl)] == 0u) {
+					sync_one_slot(sl, false);
+				}
+			}
 		}
 	}
 
@@ -5119,6 +5156,10 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		}
 	}
 
+	const int32_t n_r5 = static_cast<int32_t>(n_r5_64);
+	const int32_t n_m5 = static_cast<int32_t>(n_m5_64);
+	const int32_t sp1_sz = static_cast<int32_t>(sect_pay_1.size());
+
 	const int32_t *p_rl = nullptr;
 	const int32_t *p_sect = nullptr;
 	const int32_t *p_s5 = nullptr;
@@ -5128,6 +5169,11 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		p_sect = ptr_or_null(soa_sect_in, n_npc);
 		p_s5 = ptr_or_null(soa_s5_in, n_npc);
 		p_r5 = ptr_or_null(soa_r5_in, n_npc);
+		// Retain dense_s5 in cache so flush_money_purses_cached can apply miss_pay_s5 without GDScript soa_s5.
+		mc.dense_s5.resize(static_cast<size_t>(n_npc));
+		if (n_npc > 0) {
+			std::memcpy(mc.dense_s5.data(), p_s5, static_cast<size_t>(n_npc) * sizeof(int32_t));
+		}
 	} else {
 		mc.dense_rl.resize(static_cast<size_t>(n_npc));
 		mc.dense_sect.resize(static_cast<size_t>(n_npc));
@@ -5136,17 +5182,56 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		const int32_t *src_rl = use_s2_packed ? s2_realm_in.ptr() : mc.slot_rl.data();
 		const int32_t *src_sect = use_s2_packed ? s2_sect_in.ptr() : mc.slot_sect.data();
 		const int32_t *src_reg = use_s2_packed ? s2_reg_in.ptr() : mc.slot_reg.data();
+		const int32_t n_s5_map = static_cast<int32_t>(s5_of_sect_in.size());
+		const int32_t *s5_map_p = n_s5_map > 0 ? s5_of_sect_in.ptr() : nullptr;
+		const int32_t n_sr_map = static_cast<int32_t>(sect_remap_in.size());
+		const int32_t *sr_map_p = n_sr_map > 0 ? sect_remap_in.ptr() : nullptr;
+		const int32_t n_r5_map = static_cast<int32_t>(r5_of_reg_in.size());
+		const int32_t *r5_map_p = n_r5_map > 0 ? r5_of_reg_in.ptr() : nullptr;
 		for (int32_t i = 0; i < n_npc; ++i) {
 			const int32_t sl = mc.active_slots[static_cast<size_t>(i)];
 			int32_t rl_v = (sl >= 0 && sl < n_slots) ? src_rl[sl] : 0;
 			if (rl_v < 0) rl_v = 0;
 			if (rl_v > max_rl) rl_v = max_rl;
-			const int32_t si_v = (sl >= 0 && sl < n_slots) ? src_sect[sl] : -1;
-			const int32_t ri_v = (sl >= 0 && sl < n_slots) ? src_reg[sl] : -1;
+			const int32_t si_raw = (sl >= 0 && sl < n_slots) ? src_sect[sl] : -1;
+			const int32_t ri_raw = (sl >= 0 && sl < n_slots) ? src_reg[sl] : -1;
+			int32_t si_v = -1;
+			int32_t s5_v = 0;
+			if (s5_map_p != nullptr) {
+				if (si_raw >= 0 && si_raw < n_s5_map) {
+					const int32_t base = s5_map_p[si_raw];
+					if (base >= 1 && base + rl_v < sp1_sz) {
+						s5_v = base + rl_v;
+						si_v = (base - 1) / n_realms;
+					}
+				}
+			} else if (sr_map_p != nullptr) {
+				if (si_raw >= 0 && si_raw < n_sr_map) {
+					const int32_t mapped = sr_map_p[si_raw];
+					if (mapped >= 0 && mapped < n_sects) {
+						si_v = mapped;
+						s5_v = mapped * n_realms + rl_v + 1;
+					}
+				}
+			} else if (si_raw >= 0 && si_raw < n_sects) {
+				si_v = si_raw;
+				s5_v = si_raw * n_realms + rl_v + 1;
+			}
+			int32_t r5_v = -1;
+			if (r5_map_p != nullptr) {
+				if (ri_raw >= 0 && ri_raw < n_r5_map) {
+					const int32_t base_r = r5_map_p[ri_raw];
+					if (base_r >= 0 && base_r + rl_v < n_r5) {
+						r5_v = base_r + rl_v;
+					}
+				}
+			} else if (ri_raw >= 0 && ri_raw < n_regs) {
+				r5_v = ri_raw * n_realms + rl_v;
+			}
 			mc.dense_rl[static_cast<size_t>(i)] = rl_v;
 			mc.dense_sect[static_cast<size_t>(i)] = si_v;
-			mc.dense_s5[static_cast<size_t>(i)] = (si_v >= 0 && si_v < n_sects) ? (si_v * n_realms + rl_v + 1) : 0;
-			mc.dense_r5[static_cast<size_t>(i)] = (ri_v >= 0 && ri_v < n_regs) ? (ri_v * n_realms + rl_v) : -1;
+			mc.dense_s5[static_cast<size_t>(i)] = s5_v;
+			mc.dense_r5[static_cast<size_t>(i)] = r5_v;
 		}
 		p_rl = n_npc > 0 ? mc.dense_rl.data() : nullptr;
 		p_sect = n_npc > 0 ? mc.dense_sect.data() : nullptr;
@@ -5154,8 +5239,6 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 		p_r5 = n_npc > 0 ? mc.dense_r5.data() : nullptr;
 	}
 
-	const int32_t n_r5 = static_cast<int32_t>(n_r5_64);
-	const int32_t n_m5 = static_cast<int32_t>(n_m5_64);
 	wc::MoneyNpcInputs in;
 	in.n_npc = n_npc;
 	in.n_sects = n_sects;
@@ -5254,6 +5337,59 @@ Dictionary WorldSimCore::money_world_cache_sync_and_step(const Dictionary &param
 	dict_set(res, "insolvent_left", to_packed_f64(mc.out.insolvent_left));
 	dict_set(res, "insolvent_paid", to_packed_f64(mc.out.insolvent_paid));
 	dict_set(res, "insolvent_npc_indices", to_packed_i32(mc.out.insolvent_npc_idx));
+	// Wave 10 Mode 2 insolvent slot/sect resolution (zero GDScript soa_slot/soa_sect/soa_recs needed).
+	{
+		const size_t n_ins = mc.out.insolvent_npc_idx.size();
+		PackedInt32Array ins_slots;
+		PackedInt32Array ins_sects;
+		if (n_ins > 0u) {
+			ins_slots.resize(static_cast<int64_t>(n_ins));
+			ins_sects.resize(static_cast<int64_t>(n_ins));
+			int32_t *isl_p = ins_slots.ptrw();
+			int32_t *ise_p = ins_sects.ptrw();
+			for (size_t k = 0u; k < n_ins; ++k) {
+				const int32_t ni = mc.out.insolvent_npc_idx[k];
+				isl_p[k] = (ni >= 0 && ni < n_npc) ? mc.active_slots[static_cast<size_t>(ni)] : -1;
+				ise_p[k] = (ni >= 0 && ni < n_npc && p_sect != nullptr) ? p_sect[ni] : -1;
+			}
+		}
+		dict_set(res, "insolvent_slots", ins_slots);
+		dict_set(res, "insolvent_sects", ins_sects);
+	}
+	if (dict_get_bool(params, "return_active_slots", false)) {
+		dict_set(res, "active_slots", to_packed_i32(mc.active_slots));
+	}
+	if (dict_get_bool(params, "return_dense_s5", false)) {
+		dict_set(res, "dense_s5", to_packed_i32(mc.dense_s5));
+	}
+	if (dict_get_bool(params, "return_sect_pay_active", false)) {
+		PackedByteArray spa;
+		spa.resize(n_sects);
+		if (n_sects > 0) {
+			std::memset(spa.ptrw(), 0, static_cast<size_t>(n_sects));
+		}
+		PackedInt32Array src_cnts;
+		const int64_t n_sr = static_cast<int64_t>(n_sects) * n_realms;
+		src_cnts.resize(n_sr);
+		if (n_sr > 0) {
+			std::memset(src_cnts.ptrw(), 0, static_cast<size_t>(n_sr) * sizeof(int32_t));
+		}
+		uint8_t *spa_p = n_sects > 0 ? spa.ptrw() : nullptr;
+		int32_t *cnt_p = n_sr > 0 ? src_cnts.ptrw() : nullptr;
+		for (int32_t i = 0; i < n_npc; ++i) {
+			if (check_dead && mc.alive_mask[static_cast<size_t>(i)] == 0u) continue;
+			const int32_t si = (p_sect != nullptr) ? p_sect[i] : -1;
+			if (si >= 0 && si < n_sects) {
+				spa_p[si] = 1u;
+				const int32_t rl_i = (p_rl != nullptr) ? p_rl[i] : 0;
+				if (rl_i >= 0 && rl_i < n_realms) {
+					cnt_p[si * n_realms + rl_i] += 1;
+				}
+			}
+		}
+		dict_set(res, "sect_pay_active", spa);
+		dict_set(res, "sect_realm_counts", src_cnts);
+	}
 	return res;
 }
 
@@ -5261,7 +5397,8 @@ Dictionary WorldSimCore::flush_money_purses_cached(const Dictionary &params) {
 	const int64_t db_id = dict_get_i64(params, "db_id", 0);
 	const Variant recs_v = dict_get(params, "soa_recs");
 	const Variant s_recs_v = dict_get(params, "slot_recs");
-	const bool use_slot_recs = (recs_v.get_type() != Variant::ARRAY && s_recs_v.get_type() == Variant::ARRAY);
+	const bool has_nonempty_slot_recs = (s_recs_v.get_type() == Variant::ARRAY && !static_cast<Array>(s_recs_v).is_empty());
+	const bool use_slot_recs = has_nonempty_slot_recs || (recs_v.get_type() != Variant::ARRAY && s_recs_v.get_type() == Variant::ARRAY);
 	if (db_id == 0 || (!use_slot_recs && recs_v.get_type() != Variant::ARRAY)) {
 		return Dictionary();
 	}
@@ -5285,8 +5422,9 @@ Dictionary WorldSimCore::flush_money_purses_cached(const Dictionary &params) {
 	PackedInt32Array soa_s5 = dict_get_i32_arr(params, "soa_s5");
 	PackedFloat64Array miss_pay_s5 = dict_get_f64(params, "miss_pay_s5");
 	const bool skip_unchanged = mc.has_lt_key && static_cast<int32_t>(mc.old_purses.size()) == n_npc;
-	const bool has_miss = (soa_s5.size() >= n_npc && miss_pay_s5.size() > 0);
-	const int32_t *s5_p = has_miss ? soa_s5.ptr() : nullptr;
+	const bool use_cached_s5 = (soa_s5.size() < n_npc && static_cast<int32_t>(mc.dense_s5.size()) == n_npc);
+	const bool has_miss = (miss_pay_s5.size() > 0 && (soa_s5.size() >= n_npc || use_cached_s5));
+	const int32_t *s5_p = has_miss ? (use_cached_s5 ? mc.dense_s5.data() : soa_s5.ptr()) : nullptr;
 	const double *mp_p = has_miss ? miss_pay_s5.ptr() : nullptr;
 	const int32_t mp_len = static_cast<int32_t>(miss_pay_s5.size());
 	const bool has_alive = mc.check_dead && static_cast<int32_t>(mc.alive_mask.size()) == n_npc;
@@ -5365,18 +5503,53 @@ Dictionary WorldSimCore::flush_money_purses_cached(const Dictionary &params) {
 	}
 
 	// Optional head_upd ({slot_idx -> new_purse}) sync for _heads_draw so resident cache stays exact.
-	if (sync_res_purses) {
-		const Variant hu_v = dict_get(params, "head_upd");
-		if (hu_v.get_type() == Variant::DICTIONARY) {
-			const Dictionary hu = static_cast<Dictionary>(hu_v);
-			if (!hu.is_empty()) {
-				const Array hks = hu.keys();
-				for (int64_t hi = 0; hi < hks.size(); ++hi) {
-					const int32_t hsl = static_cast<int32_t>(static_cast<int64_t>(hks[hi]));
-					if (hsl >= 0 && hsl < res_n_slots) {
-						const Variant hv = hu[hks[hi]];
-						if (hv.get_type() == Variant::FLOAT || hv.get_type() == Variant::INT) {
-							mc.slot_purses[static_cast<size_t>(hsl)] = static_cast<double>(hv);
+	const Variant hu_v = dict_get(params, "head_upd");
+	const bool has_head_upd = (hu_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(hu_v).is_empty());
+	if (sync_res_purses && has_head_upd) {
+		const Dictionary hu = static_cast<Dictionary>(hu_v);
+		const Array hks = hu.keys();
+		for (int64_t hi = 0; hi < hks.size(); ++hi) {
+			const int32_t hsl = static_cast<int32_t>(static_cast<int64_t>(hks[hi]));
+			if (hsl >= 0 && hsl < res_n_slots) {
+				const Variant hv = hu[hks[hi]];
+				if (hv.get_type() == Variant::FLOAT || hv.get_type() == Variant::INT) {
+					mc.slot_purses[static_cast<size_t>(hsl)] = static_cast<double>(hv);
+				}
+			}
+		}
+	}
+
+	// Optional direct agency purse sync straight from cached active_slots (eliminates GDScript soa_slot dependency).
+	if (sync_res_purses && dict_get_bool(params, "sync_agency_purses", false)) {
+		auto st_ptr = find_agency_state(db_id);
+		if (st_ptr) {
+			wc::AgencyWorldState &st = *st_ptr;
+			const int32_t cap = static_cast<int32_t>(st.ag_lt200.size());
+			if (cap > 0 && static_cast<int32_t>(st.ag_lt200_dirty.size()) >= cap) {
+				uint8_t *lt_p = st.ag_lt200.data();
+				uint8_t *dr_p = st.ag_lt200_dirty.data();
+				for (int32_t i = 0; i < n_npc; ++i) {
+					const int32_t sl = mc.active_slots[static_cast<size_t>(i)];
+					if (sl >= 0 && sl < cap) {
+						lt_p[sl] = (fp[i] >= 200.0) ? 1u : 0u;
+						dr_p[sl] = 0u;
+					}
+				}
+				if (has_head_upd) {
+					const Dictionary hu = static_cast<Dictionary>(hu_v);
+					const Array hks = hu.keys();
+					for (int64_t hi = 0; hi < hks.size(); ++hi) {
+						const Variant &hk = hks[hi];
+						const int32_t sl = (hk.get_type() == Variant::INT)
+								? static_cast<int32_t>(static_cast<int64_t>(hk))
+								: -1;
+						if (sl >= 0 && sl < cap) {
+							const Variant hv = hu[hk];
+							const double hpv = (hv.get_type() == Variant::FLOAT || hv.get_type() == Variant::INT)
+									? static_cast<double>(hv)
+									: 0.0;
+							lt_p[sl] = (hpv >= 200.0) ? 1u : 0u;
+							dr_p[sl] = 0u;
 						}
 					}
 				}
@@ -5388,6 +5561,9 @@ Dictionary WorldSimCore::flush_money_purses_cached(const Dictionary &params) {
 	dict_set(res, "purses", final_purses);
 	dict_set(res, "living_purse_sum", living_purse_sum);
 	dict_set(res, "total_mission_paid", total_mission_paid);
+	if (dict_get_bool(params, "return_active_slots", false)) {
+		dict_set(res, "active_slots", to_packed_i32(mc.active_slots));
+	}
 	return res;
 }
 
@@ -11559,12 +11735,16 @@ Dictionary WorldSimCore::ties_hook_pass_cached(const Dictionary &params) {
 		const String pid_s = slot_ids[sl];
 		const Variant pv = slot_recs[sl];
 		if (pv.get_type() != Variant::DICTIONARY) {
-			holders.erase(pid_s);
+			if (holders.has(pid_s)) {
+				holders.erase(pid_s);
+			}
 			continue;
 		}
 		Dictionary p = static_cast<Dictionary>(pv);
 		if (p.is_empty()) {
-			holders.erase(pid_s);
+			if (holders.has(pid_s)) {
+				holders.erase(pid_s);
+			}
 			continue;
 		}
 		const Variant prev_rows = p.get(K.tie_rows, K.nil);
@@ -11580,7 +11760,9 @@ Dictionary WorldSimCore::ties_hook_pass_cached(const Dictionary &params) {
 					maybe_record_natal(sl, p, prev_rows, natal_sync_slots);
 				}
 			}
-			holders.erase(pid_s);
+			if (holders.has(pid_s)) {
+				holders.erase(pid_s);
+			}
 			continue;
 		}
 
@@ -15143,6 +15325,46 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 	const bool any_way_ctrl = dict_get_bool(gd_meta, "any_way_ctrl", false);
 	const bool can_exact_extra = has_exact_extra_cfg && !realm_tt_mult.is_empty();
 
+	// Wave 10 Kernel 1 + Fix 2: targeted mastery_ctrl_ids, targeted ctrl_set_ids, and exact CongPhap tech_ctrl evaluation.
+	const Variant csi_v = dict_get(gd_meta, "ctrl_set_ids");
+	const bool has_ctrl_set_ids = (csi_v.get_type() == Variant::DICTIONARY);
+	const Dictionary ctrl_set_ids = has_ctrl_set_ids ? static_cast<Dictionary>(csi_v) : Dictionary();
+	const Variant mci_v = dict_get(gd_meta, "mastery_ctrl_ids");
+	const bool has_mastery_ctrl_ids = (mci_v.get_type() == Variant::DICTIONARY);
+	const Dictionary mastery_ctrl_ids = has_mastery_ctrl_ids ? static_cast<Dictionary>(mci_v) : Dictionary();
+	const Variant mcm_v = dict_get(gd_meta, "mastery_ctrl_mods");
+	const Dictionary mastery_ctrl_mods = (mcm_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(mcm_v) : Dictionary();
+	const Variant mti_v = dict_get(gd_meta, "mastery_talent_ids");
+	const Dictionary mastery_talent_ids = (mti_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(mti_v) : Dictionary();
+	const Variant map_v = dict_get(gd_meta, "mastery_amp_pct");
+	const Dictionary mastery_amp_pct = (map_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(map_v) : Dictionary();
+	const Variant tnc_v = dict_get(gd_meta, "tree_node_cluster");
+	const Dictionary tree_node_cluster = (tnc_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(tnc_v) : Dictionary();
+
+	const bool has_tech_ctrl_cfg = dict_get_bool(gd_meta, "has_tech_ctrl_cfg", false);
+	const double cp_strength_comp_mean = dict_get_double(gd_meta, "cp_strength_comp_mean", 45.0);
+	const double cp_strength_comp_divisor = dict_get_double(gd_meta, "cp_strength_comp_divisor", 200.0);
+	const double cp_strength_comp_body_share = dict_get_double(gd_meta, "cp_strength_comp_body_share", 0.5);
+	const double cp_bonus_layer_floor = dict_get_double(gd_meta, "cp_bonus_layer_floor", 0.3);
+	const double cp_body_factor_cap = dict_get_double(gd_meta, "cp_body_factor_cap", 1.5);
+	const double cp_harmony_neutral = dict_get_double(gd_meta, "cp_harmony_neutral", 1.0);
+	const double cp_harmony_gen = dict_get_double(gd_meta, "cp_harmony_gen", 1.15);
+	const double cp_harmony_over = dict_get_double(gd_meta, "cp_harmony_over", 0.6);
+	const int32_t cp_cycle_len = dict_get_i32(gd_meta, "cp_cycle_len", 0);
+	const Variant cph_v = dict_get(gd_meta, "cp_harmony_idx");
+	const Dictionary cp_harmony_idx = (cph_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(cph_v) : Dictionary();
+	const double unit_ngo_tinh = dict_get_double(gd_meta, "unit_ngo_tinh", 1.0);
+	const double unit_can_cot = dict_get_double(gd_meta, "unit_can_cot", 1.0);
+	const bool any_variant_talent = dict_get_bool(gd_meta, "any_variant_talent", false);
+	const bool any_perk_talent = dict_get_bool(gd_meta, "any_perk_talent", true);
+	const bool any_edge_talent = dict_get_bool(gd_meta, "any_edge_talent", false);
+	const bool any_formation_talent = dict_get_bool(gd_meta, "any_formation_talent", false);
+	const bool any_way_talent = dict_get_bool(gd_meta, "any_way_talent", false);
+	const Variant ttn_v = dict_get(gd_meta, "tree_talent_nodes");
+	const Dictionary tree_talent_nodes = (ttn_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(ttn_v) : Dictionary();
+	const Variant tten_v = dict_get(gd_meta, "tree_talent_effect_nodes");
+	const Dictionary tree_talent_effect_nodes = (tten_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(tten_v) : Dictionary();
+
 	// Precompute base slot indices, initial sizes, allowed role sets, and which base slots fit the candidate item.
 	std::vector<int32_t> base_slot_init_sz;
 	std::vector<uint8_t> cand_fits_base_slot;
@@ -15630,6 +15852,11 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 	const Variant k_stage = cached_key_or_utf8("stage");
 	const Variant k_thien_phu = cached_key_or_utf8("thien_phu");
 	const Variant k_than_hon = cached_key_or_utf8("than_hon");
+	const Variant k_ngo_tinh = cached_key_or_utf8("ngo_tinh");
+	const Variant k_can_cot = cached_key_or_utf8("can_cot");
+	const Variant k_layers = cached_key_or_utf8("layers");
+	const Variant k_layer = cached_key_or_utf8("layer");
+	const Variant k_adapted_copy = cached_key_or_utf8("adapted_copy");
 	const Variant k_capabilities = cached_key_or_utf8("capabilities");
 	const Variant k_road = cached_key_or_utf8("road");
 	const Variant k_side_tree_ranks = cached_key_or_utf8("side_tree_ranks");
@@ -15651,6 +15878,9 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 	const String s_artifact_slots = String::utf8("artifact_slots");
 	const String s_than_hon = String::utf8("than_hon");
 	const String s_than_thuc_pct = String::utf8("than_thuc_pct");
+	const String s_ngo_tinh = String::utf8("ngo_tinh");
+	const String s_can_cot = String::utf8("can_cot");
+	const String s_secret = String::utf8("secret");
 	const String s_talent_pfx = String::utf8("talent:");
 	const String s_colon = String::utf8(":");
 
@@ -15853,46 +16083,174 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 	};
 
 	// Exact C++ computation of EquipSlots._extra_limit_numeric(c, cfg, sheet, base_pct) + base_bonus.
-	// Returns false ONLY on genuinely rare/complex cases (CHAOS node, technique ctrl bonus, item than_hon, etc.).
+	// Wave 10: handles targeted mastery_ctrl_ids (+ optional cluster_amp_pct / mastery_ctrl_mods)
+	// and exact CongPhap tech_ctrl bonuses (comp_strength(eff_ngo_tinh), eff_can_cot, layer, harmony).
+	// Returns false ONLY on genuinely rare/complex cases (CHAOS node, item than_hon, unhandled ctrl mastery, etc.).
 	auto compute_exact_extra_limit = [&](const Dictionary &npc, int32_t npc_r, const String &natal_only_id,
 			int32_t base_bonus, double base_pct, double all_item_tt_pct, bool has_item_th,
 			bool has_single_art_item, const std::vector<Dictionary> &used_arts,
 			int32_t &out_limit, bool &out_single_art) -> bool {
-		if (!can_exact_extra || has_item_th) return false;
+		if (!can_exact_extra || has_item_th || has_single_art_item) return false;
 		// Check rare non-standard sources touching _CONTROL_STATS.
 		const Variant str_v = npc.get(k_side_tree_ranks, k_nil);
 		if (str_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(str_v).is_empty()) return false;
-		if (any_mastery_ctrl) {
-			const Variant dm_v = npc.get(k_dao_do_masteries, k_nil);
-			if ((dm_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(dm_v).is_empty()) ||
-					(dm_v.get_type() == Variant::ARRAY && !static_cast<Array>(dm_v).is_empty())) {
-				return false;
+
+		auto parse_cluster_id = [](const Variant &raw) -> int32_t {
+			if (raw.get_type() == Variant::INT) {
+				const int64_t iv = static_cast<int64_t>(raw);
+				return iv >= 0 ? static_cast<int32_t>(iv) : -1;
 			}
-		}
-		if (any_way_ctrl) {
-			const Variant wn_v = npc.get(k_way_nodes_open, k_nil);
-			if (wn_v.get_type() == Variant::ARRAY && !static_cast<Array>(wn_v).is_empty()) return false;
-		}
-		if (any_perk_ctrl) {
-			const Variant pv = npc.get(k_perks, k_nil);
-			if (pv.get_type() == Variant::ARRAY && !static_cast<Array>(pv).is_empty()) return false;
-		}
-		if (any_edge_ctrl && dict_get_bool_v(npc, k_has_edge, false)) return false;
-		if (any_formation_ctrl) {
-			const Variant fv = npc.get(k_formations, k_nil);
-			if (fv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(fv).is_empty()) return false;
-		}
-		if (any_hall_ctrl && !w6_var_to_str(npc.get(k_sect_id, k_nil)).is_empty()) return false;
-		if (any_set_ctrl && !used_arts.empty()) {
-			for (size_t i = 0; i < used_arts.size(); ++i) {
-				const String nid_u = w6_var_to_str(used_arts[i].get(k_named, k_nil));
-				if (!nid_u.is_empty() && !w6_var_to_str(named_set_id.get(nid_u, k_nil)).is_empty()) {
-					return false;
+			if (raw.get_type() == Variant::FLOAT) {
+				const double dv = static_cast<double>(raw);
+				if (dv == std::floor(dv) && dv >= 0.0 && dv <= 2147483647.0) {
+					return static_cast<int32_t>(dv);
+				}
+				return -1;
+			}
+			if (raw.get_type() == Variant::STRING) {
+				const String s = static_cast<String>(raw).strip_edges();
+				if (s.is_valid_int()) {
+					const int64_t iv = s.to_int();
+					return iv >= 0 ? static_cast<int32_t>(iv) : -1;
+				}
+			}
+			return -1;
+		};
+
+		// Quantized integer-grid sums matching StatSheet.add_mod_num verbatim.
+		int64_t q_th = 0;
+		int64_t q_tt = 0;
+		int64_t q_as = 0;
+		int64_t q_nt = 0;
+		int64_t q_cc = 0;
+		bool single_art = false;
+		auto add_ctrl_q = [&](int32_t code, double val) {
+			if (val == 0.0) return;
+			if (code == 0) {
+				q_th += static_cast<int64_t>(std::floor(val * unit_than_hon + 1e-6));
+			} else if (code == 1) {
+				q_tt += static_cast<int64_t>(std::floor(val * unit_than_thuc_pct + 1e-6));
+			} else if (code == 2) {
+				q_as += static_cast<int64_t>(std::floor(val * unit_artifact_slots + 1e-6));
+			} else if (code == 3) {
+				if (val > 0.0) single_art = true;
+			} else if (code == 4) {
+				q_nt += static_cast<int64_t>(std::floor(val * unit_ngo_tinh + 1e-6));
+			} else if (code == 5) {
+				q_cc += static_cast<int64_t>(std::floor(val * unit_can_cot + 1e-6));
+			}
+		};
+
+		// Dao Do Masteries: targeted mastery_ctrl_ids (+ optional mastery_ctrl_mods & cluster_amp_pct).
+		std::unordered_map<int32_t, double> mastery_amp_by_cluster;
+		bool has_mastery_talent_unhandled = false;
+		{
+			const Variant dm_v = npc.get(k_dao_do_masteries, k_nil);
+			const bool dm_is_dict = (dm_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(dm_v).is_empty());
+			const bool dm_is_arr = (dm_v.get_type() == Variant::ARRAY && !static_cast<Array>(dm_v).is_empty());
+			if (dm_is_dict || dm_is_arr) {
+				if (!has_mastery_ctrl_ids) {
+					if (any_mastery_ctrl) return false;
+				} else {
+					auto check_mastery_opt = [&](int32_t cid, const String &mid) -> bool {
+						if (mid.is_empty()) return true;
+						const bool is_ctrl_m = !mastery_ctrl_ids.is_empty() && mastery_ctrl_ids.has(mid);
+						const bool is_tal_m = !mastery_talent_ids.is_empty() && mastery_talent_ids.has(mid);
+						bool applied_direct = false;
+						if (is_ctrl_m || is_tal_m) {
+							if (!mastery_ctrl_mods.is_empty() && mastery_ctrl_mods.has(mid) && cid >= 0) {
+								const Variant mm_v = mastery_ctrl_mods.get(mid, k_nil);
+								if (mm_v.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
+									const PackedFloat64Array ma = static_cast<PackedFloat64Array>(mm_v);
+									if (ma.size() >= 4) {
+										add_ctrl_q(0, ma[0]);
+										add_ctrl_q(1, ma[1]);
+										add_ctrl_q(2, ma[2]);
+										add_ctrl_q(3, ma[3]);
+										if (ma.size() >= 6) {
+											add_ctrl_q(4, ma[4]);
+											add_ctrl_q(5, ma[5]);
+										} else if (is_tal_m) {
+											has_mastery_talent_unhandled = true;
+										}
+										applied_direct = true;
+									}
+								}
+							}
+							if (is_ctrl_m && !applied_direct) return false;
+							if (is_tal_m && !applied_direct) has_mastery_talent_unhandled = true;
+						}
+						if (!mastery_amp_pct.is_empty() && mastery_amp_pct.has(mid)) {
+							const double amp_p = var_to_f64(mastery_amp_pct.get(mid, k_nil), 0.0);
+							if (amp_p != 0.0) {
+								if (cid >= 0 && !tree_node_cluster.is_empty()) {
+									mastery_amp_by_cluster[cid] = amp_p / 100.0;
+								} else {
+									return false;
+								}
+							}
+						}
+						return true;
+					};
+					if (dm_is_dict) {
+						const Dictionary dmd = static_cast<Dictionary>(dm_v);
+						const Array dm_keys = dmd.keys();
+						for (int64_t di = 0; di < dm_keys.size(); ++di) {
+							const int32_t cid = parse_cluster_id(dm_keys[di]);
+							const String mid = w6_var_to_str(dmd.get(dm_keys[di], k_nil)).strip_edges();
+							if (!check_mastery_opt(cid, mid)) return false;
+						}
+					} else {
+						const Array dma = static_cast<Array>(dm_v);
+						for (int64_t di = 0; di < dma.size(); ++di) {
+							const String mid = w6_var_to_str(dma[di]).strip_edges();
+							if (!check_mastery_opt(-1, mid)) return false;
+						}
+					}
 				}
 			}
 		}
 
-		// Extract linh_can for variant check and DaoDo node_scale_for.
+		const Variant wn_v = npc.get(k_way_nodes_open, k_nil);
+		const bool has_way = (wn_v.get_type() == Variant::ARRAY && !static_cast<Array>(wn_v).is_empty());
+		if (any_way_ctrl && has_way) return false;
+		const Variant pv = npc.get(k_perks, k_nil);
+		const bool has_perks = (pv.get_type() == Variant::ARRAY && !static_cast<Array>(pv).is_empty());
+		if (any_perk_ctrl && has_perks) return false;
+		const bool has_edge_v = dict_get_bool_v(npc, k_has_edge, false);
+		if (any_edge_ctrl && has_edge_v) return false;
+		const Variant fv = npc.get(k_formations, k_nil);
+		const bool has_forms = (fv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(fv).is_empty());
+		if (any_formation_ctrl && has_forms) return false;
+		if (any_hall_ctrl && !w6_var_to_str(npc.get(k_sect_id, k_nil)).is_empty()) return false;
+		if (!used_arts.empty()) {
+			if (has_ctrl_set_ids) {
+				if (!ctrl_set_ids.is_empty()) {
+					std::unordered_map<String, std::unordered_set<String, GodotStringHash>, GodotStringHash> ctrl_set_pieces;
+					for (size_t i = 0; i < used_arts.size(); ++i) {
+						const String nid_u = w6_var_to_str(used_arts[i].get(k_named, k_nil));
+						if (nid_u.is_empty()) continue;
+						const String sid_u = w6_var_to_str(named_set_id.get(nid_u, k_nil));
+						if (sid_u.is_empty() || !ctrl_set_ids.has(sid_u)) continue;
+						const int32_t min_pcs = std::max<int32_t>(1, dict_get_i32_v(ctrl_set_ids, Variant(sid_u), 2));
+						auto &pcs = ctrl_set_pieces[sid_u];
+						pcs.insert(nid_u);
+						if (static_cast<int32_t>(pcs.size()) >= min_pcs) {
+							return false;
+						}
+					}
+				}
+			} else if (any_set_ctrl) {
+				for (size_t i = 0; i < used_arts.size(); ++i) {
+					const String nid_u = w6_var_to_str(used_arts[i].get(k_named, k_nil));
+					if (!nid_u.is_empty() && !w6_var_to_str(named_set_id.get(nid_u, k_nil)).is_empty()) {
+						return false;
+					}
+				}
+			}
+		}
+
+		// Extract linh_can for variant check, DaoDo node_scale_for, and CongPhap tech_ctrl.
 		Dictionary els, vars, road;
 		{
 			Variant lc_v = npc.get(k_linh_can, k_nil);
@@ -15909,47 +16267,94 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 		}
 		if (any_variant_ctrl && !vars.is_empty()) return false;
 
-		// Slotted techniques touching _CONTROL_STATS -> bounce (scales with comp_strength(ngo_tinh) & layer).
-		const Variant tv = npc.get(k_techs, k_nil);
-		if (tv.get_type() == Variant::DICTIONARY) {
-			const Dictionary techs = static_cast<Dictionary>(tv);
-			auto check_tk_ctrl = [&](const String &tk) -> bool {
-				if (tk.is_empty()) return true;
-				const Variant tk_v(tk);
-				if (!techs.has(tk_v)) return true;
-				const Dictionary td = w6_tech_def(techs.get(tk_v, k_nil), k_def, k_nil);
-				return !rows_touch_ctrl_stats(td.get(k_bonuses, k_nil));
-			};
-			if (!check_tk_ctrl(w6_var_to_str(npc.get(k_main_tech, k_nil)))) return false;
-			if (!check_tk_ctrl(w6_var_to_str(npc.get(k_second_tech, k_nil)))) return false;
-			const Variant aux_v = npc.get(k_aux_tech, k_nil);
-			if (aux_v.get_type() == Variant::ARRAY) {
-				const Array aa = static_cast<Array>(aux_v);
-				for (int64_t i = 0; i < aa.size(); ++i) {
-					if (!check_tk_ctrl(w6_var_to_str(aa[i]))) return false;
+		// Scan usable slotted techniques (exact parity with CongPhap.add_bonus_mods_numeric).
+		struct SlottedCtrlTech {
+			Dictionary entry;
+			Dictionary def;
+		};
+		std::vector<SlottedCtrlTech> ctrl_techs;
+		Array main_names;
+		{
+			const Variant tv = npc.get(k_techs, k_nil);
+			if (tv.get_type() == Variant::DICTIONARY) {
+				const Dictionary techs = static_cast<Dictionary>(tv);
+				if (!techs.is_empty()) {
+					auto tech_usable = [&](const Dictionary &td, const Dictionary &te) -> bool {
+						if (dict_get_bool_v(td, k_adapted_copy, false) || dict_get_bool_v(te, k_adapted_copy, false)) {
+							return true;
+						}
+						const Variant nv = td.get(k_names, k_nil);
+						if (nv.get_type() != Variant::ARRAY) return true;
+						const Array na = static_cast<Array>(nv);
+						if (na.is_empty()) return true;
+						for (int64_t ni = 0; ni < na.size(); ++ni) {
+							const String ns = w6_var_to_str(na[ni]);
+							const Variant nk(ns);
+							if (els.has(nk) || vars.has(nk)) return true;
+						}
+						return false;
+					};
+					bool main_usable = false;
+					const String main_k = w6_var_to_str(npc.get(k_main_tech, k_nil));
+					if (!main_k.is_empty()) {
+						const Variant mv = techs.get(Variant(main_k), k_nil);
+						if (mv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(mv).is_empty()) {
+							const Dictionary me = static_cast<Dictionary>(mv);
+							const Dictionary md = w6_tech_def(mv, k_def, k_nil);
+							if (!md.is_empty() && tech_usable(md, me)) {
+								main_usable = true;
+								const Variant mnv = md.get(k_names, k_nil);
+								if (mnv.get_type() == Variant::ARRAY) main_names = static_cast<Array>(mnv);
+								if (rows_touch_ctrl_stats(md.get(k_bonuses, k_nil))) {
+									ctrl_techs.push_back({ me, md });
+								}
+							}
+						}
+					}
+					if (main_usable) {
+						const String sec_k = w6_var_to_str(npc.get(k_second_tech, k_nil));
+						if (!sec_k.is_empty()) {
+							const Variant sv = techs.get(Variant(sec_k), k_nil);
+							if (sv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(sv).is_empty()) {
+								const Dictionary se = static_cast<Dictionary>(sv);
+								const Dictionary sd = w6_tech_def(sv, k_def, k_nil);
+								if (!sd.is_empty() && rows_touch_ctrl_stats(sd.get(k_bonuses, k_nil)) && tech_usable(sd, se)) {
+									ctrl_techs.push_back({ se, sd });
+								}
+							}
+						}
+					}
+					const Variant aux_v = npc.get(k_aux_tech, k_nil);
+					if (aux_v.get_type() == Variant::ARRAY) {
+						const Array aa = static_cast<Array>(aux_v);
+						for (int64_t i = 0; i < aa.size(); ++i) {
+							const String ak = w6_var_to_str(aa[i]);
+							if (ak.is_empty()) continue;
+							const Variant av = techs.get(Variant(ak), k_nil);
+							if (av.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(av).is_empty()) {
+								const Dictionary ae = static_cast<Dictionary>(av);
+								const Dictionary ad = w6_tech_def(av, k_def, k_nil);
+								if (!ad.is_empty() && rows_touch_ctrl_stats(ad.get(k_bonuses, k_nil)) && tech_usable(ad, ae)) {
+									ctrl_techs.push_back({ ae, ad });
+								}
+							}
+						}
+					}
 				}
 			}
 		}
+		const bool has_tech_ctrl_hit = !ctrl_techs.empty();
+		if (has_tech_ctrl_hit) {
+			if (!has_tech_ctrl_cfg || cp_strength_comp_divisor == 0.0) return false;
+			if (has_mastery_talent_unhandled) return false;
+			if (any_variant_talent && !vars.is_empty()) return false;
+			if (any_perk_talent && has_perks) return false;
+			if (any_edge_talent && has_edge_v) return false;
+			if (any_formation_talent && has_forms) return false;
+			if (any_way_talent && has_way) return false;
+		}
 
-		// Quantized integer-grid sums matching StatSheet.add_mod_num verbatim.
-		int64_t q_th = 0;
-		int64_t q_tt = 0;
-		int64_t q_as = 0;
-		bool single_art = has_single_art_item;
-		auto add_ctrl_q = [&](int32_t code, double val) {
-			if (val == 0.0) return;
-			if (code == 0) {
-				q_th += static_cast<int64_t>(std::floor(val * unit_than_hon + 1e-6));
-			} else if (code == 1) {
-				q_tt += static_cast<int64_t>(std::floor(val * unit_than_thuc_pct + 1e-6));
-			} else if (code == 2) {
-				q_as += static_cast<int64_t>(std::floor(val * unit_artifact_slots + 1e-6));
-			} else if (code == 3) {
-				if (val > 0.0) single_art = true;
-			}
-		};
-
-		// 1. Dao Do tree_nodes (exact DaoDoTree.node_scale_for + StatSheet._add_tree_mods_combat quantization).
+		// 1. Dao Do tree_nodes (exact DaoDoTree.node_scale_for + StatSheet._add_tree_mods_combat + DaoDoMastery cluster_amp_pct).
 		const Variant tnv = npc.get(k_tree_nodes, k_nil);
 		if (tnv.get_type() == Variant::ARRAY) {
 			const Array tna = static_cast<Array>(tnv);
@@ -15986,19 +16391,12 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 					return (owned ? tree_scale_base : absent_element_tree_scale) + best / 100.0;
 				};
 				const bool check_eff = !tree_ctrl_effect_nodes.is_empty() || (!effects_loaded && !tree_effect_nodes.is_empty());
+				const bool check_tal_eff = has_tech_ctrl_hit && !tree_talent_effect_nodes.is_empty();
 				const bool check_ctrl_tn = !tree_ctrl_nodes.is_empty();
-				for (int64_t i = 0; i < ntn; ++i) {
-					const Variant tid(static_cast<int64_t>(tna[i]));
-					if (check_eff) {
-						if (tree_ctrl_effect_nodes.has(tid) || (!effects_loaded && tree_effect_nodes.has(tid))) {
-							return false;
-						}
-					}
-					if (!check_ctrl_tn) continue;
-					const Variant entry_v = tree_ctrl_nodes.get(tid, k_nil);
-					if (entry_v.get_type() != Variant::ARRAY) continue;
-					const Array ea = static_cast<Array>(entry_v);
-					if (ea.size() < 5) continue;
+				const bool check_tal_tn = has_tech_ctrl_hit && !tree_talent_nodes.is_empty();
+				const bool has_cluster_amp = !mastery_amp_by_cluster.empty() && !tree_node_cluster.is_empty();
+				auto eval_node_entry = [&](const Array &ea, double amp_f, bool allow_talents) -> bool {
+					if (ea.size() < 5) return true;
 					const int32_t area_kind = static_cast<int32_t>(static_cast<int64_t>(ea[0]));
 					double scale = 1.0;
 					if (area_kind == 1) {
@@ -16014,14 +16412,51 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 					}
 					for (int64_t mi = 3; mi + 1 < ea.size(); mi += 2) {
 						const int32_t code = static_cast<int32_t>(static_cast<int64_t>(ea[mi]));
+						if (!allow_talents && code >= 4) continue;
 						const double val = var_to_f64(ea[mi + 1], 0.0);
 						add_ctrl_q(code, val * scale);
+						if (amp_f != 0.0) {
+							add_ctrl_q(code, val * scale * amp_f);
+						}
+					}
+					return true;
+				};
+				for (int64_t i = 0; i < ntn; ++i) {
+					const Variant tid(static_cast<int64_t>(tna[i]));
+					if (check_eff) {
+						if (tree_ctrl_effect_nodes.has(tid) || (!effects_loaded && tree_effect_nodes.has(tid))) {
+							return false;
+						}
+					}
+					if (check_tal_eff && tree_talent_effect_nodes.has(tid)) {
+						return false;
+					}
+					const Variant entry_v = check_ctrl_tn ? tree_ctrl_nodes.get(tid, k_nil) : k_nil;
+					const Variant tentry_v = check_tal_tn ? tree_talent_nodes.get(tid, k_nil) : k_nil;
+					const bool has_e1 = (entry_v.get_type() == Variant::ARRAY);
+					const bool has_e2 = (tentry_v.get_type() == Variant::ARRAY);
+					if (!has_e1 && !has_e2) continue;
+					double amp_f = 0.0;
+					if (has_cluster_amp) {
+						const Variant cl_v = tree_node_cluster.get(tid, k_nil);
+						if (cl_v.get_type() == Variant::INT) {
+							auto ait = mastery_amp_by_cluster.find(static_cast<int32_t>(static_cast<int64_t>(cl_v)));
+							if (ait != mastery_amp_by_cluster.end()) {
+								amp_f = ait->second;
+							}
+						}
+					}
+					if (has_e1 && !eval_node_entry(static_cast<Array>(entry_v), amp_f, has_tech_ctrl_hit)) {
+						return false;
+					}
+					if (has_e2 && !eval_node_entry(static_cast<Array>(tentry_v), amp_f, true)) {
+						return false;
 					}
 				}
 			}
 		}
 
-		// 2. NPC Traits (all 10 kinds + talent tier lookup via trait_ctrl_mods).
+		// 2. Phase 4: NPC Traits (all 10 kinds + talent tier lookup via trait_ctrl_mods; supports 4- or 6-element vectors).
 		if (!trait_ctrl_mods.is_empty()) {
 			visit_npc_held_traits(npc, [&](const String &tid, bool is_talent, int32_t t_tier) -> bool {
 				Variant mv = k_nil;
@@ -16041,13 +16476,224 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 						add_ctrl_q(1, ma[1]);
 						add_ctrl_q(2, ma[2]);
 						add_ctrl_q(3, ma[3]);
+						if (has_tech_ctrl_hit && ma.size() >= 6) {
+							add_ctrl_q(4, ma[4]);
+							add_ctrl_q(5, ma[5]);
+						}
 					}
 				}
 				return true;
 			});
 		}
 
-		// 3. Capabilities (#2: +cap2_slots & +cap2_than_thuc_pct; #3: +cap3_slots if natal_item_id != "").
+		// Helper for Phase 4 (tribulation_buffs) & Phase 6 (tie_rows, interaction_buffs, quest_boons).
+		auto accum_rows = [&](const Variant &rows_v, const Variant *nested_key, bool also_talents) {
+			if (rows_v.get_type() != Variant::ARRAY) return;
+			const Array rows = static_cast<Array>(rows_v);
+			auto apply_row = [&](const Dictionary &rd) {
+				const Variant sc = rd.get(k_scope, k_nil);
+				if (sc.get_type() == Variant::ARRAY && !static_cast<Array>(sc).is_empty()) return;
+				const String st = w6_var_to_str(rd.get(k_stat, k_nil));
+				if (st == s_than_hon) add_ctrl_q(0, var_to_f64(rd.get(k_value, k_nil), 0.0));
+				else if (st == s_than_thuc_pct) add_ctrl_q(1, var_to_f64(rd.get(k_value, k_nil), 0.0));
+				else if (st == s_artifact_slots) add_ctrl_q(2, var_to_f64(rd.get(k_value, k_nil), 0.0));
+				else if (st == s_single_artifact) add_ctrl_q(3, var_to_f64(rd.get(k_value, k_nil), 0.0));
+				else if (also_talents && st == s_ngo_tinh) add_ctrl_q(4, var_to_f64(rd.get(k_value, k_nil), 0.0));
+				else if (also_talents && st == s_can_cot) add_ctrl_q(5, var_to_f64(rd.get(k_value, k_nil), 0.0));
+			};
+			for (int64_t i = 0; i < rows.size(); ++i) {
+				if (rows[i].get_type() != Variant::DICTIONARY) continue;
+				const Dictionary rd = static_cast<Dictionary>(rows[i]);
+				if (nested_key == nullptr) {
+					apply_row(rd);
+				} else {
+					const Variant mv = rd.get(*nested_key, k_nil);
+					if (mv.get_type() == Variant::ARRAY) {
+						const Array ma = static_cast<Array>(mv);
+						for (int64_t j = 0; j < ma.size(); ++j) {
+							if (ma[j].get_type() == Variant::DICTIONARY) {
+								apply_row(static_cast<Dictionary>(ma[j]));
+							}
+						}
+					}
+				}
+			}
+		};
+		// Phase 4: tribulation_buffs (applies BEFORE Phase 5 CongPhap).
+		accum_rows(npc.get(k_tribulation_buffs, k_nil), &k_mods, has_tech_ctrl_hit);
+
+		// 3. Phase 5: CongPhap slotted technique bonuses touching _CONTROL_STATS (100% bit-exact to CongPhap.add_bonus_mods_numeric).
+		if (has_tech_ctrl_hit) {
+			int32_t base_nt = 0;
+			int32_t base_cc = 0;
+			const Variant tp_v = npc.get(k_thien_phu, k_nil);
+			if (tp_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary tp_d = static_cast<Dictionary>(tp_v);
+				base_nt = dict_get_i32_v(tp_d, k_ngo_tinh, 0);
+				base_cc = dict_get_i32_v(tp_d, k_can_cot, 0);
+			}
+			double eff_nt = static_cast<double>(base_nt) + static_cast<double>(q_nt) / unit_ngo_tinh;
+			if (eff_nt < t_min) eff_nt = t_min;
+			if (eff_nt > t_max) eff_nt = t_max;
+			double eff_cc = static_cast<double>(base_cc) + static_cast<double>(q_cc) / unit_can_cot;
+			if (eff_cc < t_min) eff_cc = t_min;
+			if (eff_cc > t_max) eff_cc = t_max;
+
+			const double art_strength = 1.0 + (eff_nt - cp_strength_comp_mean) / cp_strength_comp_divisor;
+			const double body_strength = 1.0 + (art_strength - 1.0) * cp_strength_comp_body_share;
+
+			auto avg_purity_fast = [&](const Dictionary &td, bool is_body) -> double {
+				const Variant nv = td.get(k_names, k_nil);
+				if (nv.get_type() != Variant::ARRAY || static_cast<Array>(nv).is_empty()) {
+					if (is_body) return 0.0;
+					if (els.is_empty()) return 0.0;
+					double best_p = -1.0;
+					const Array eks = els.keys();
+					for (int64_t ei = 0; ei < eks.size(); ++ei) {
+						const Variant &ek = eks[ei];
+						const double pv_e = var_to_f64(els.get(ek, k_nil), 0.0) + dict_get_double_v(road, ek, 0.0);
+						if (pv_e > best_p) best_p = pv_e;
+					}
+					return best_p;
+				}
+				const Array na = static_cast<Array>(nv);
+				double total_p = 0.0;
+				int32_t cnt = 0;
+				for (int64_t ni = 0; ni < na.size(); ++ni) {
+					const String sid = w6_var_to_str(na[ni]);
+					const Variant sk(sid);
+					if (els.has(sk)) {
+						total_p += dict_get_double_v(els, sk, 0.0) + dict_get_double_v(road, sk, 0.0);
+						++cnt;
+					} else if (vars.has(sk)) {
+						total_p += dict_get_double_v(vars, sk, 0.0) + dict_get_double_v(road, sk, 0.0);
+						++cnt;
+					}
+				}
+				if (cnt > 0) return total_p / static_cast<double>(cnt);
+				if (dict_get_bool_v(td, k_adapted_copy, false)) {
+					double best_p2 = 0.0;
+					const Array eks = els.keys();
+					for (int64_t ei = 0; ei < eks.size(); ++ei) {
+						const Variant &ek = eks[ei];
+						const double pv_e = var_to_f64(els.get(ek, k_nil), 0.0) + dict_get_double_v(road, ek, 0.0);
+						if (pv_e > best_p2) best_p2 = pv_e;
+					}
+					return best_p2;
+				}
+				return 0.0;
+			};
+
+			auto harmony_fast = [&](const Array &a_names, const Array &m_names, double &out_h) -> bool {
+				if (cp_cycle_len <= 0 || a_names.is_empty() || m_names.is_empty()) {
+					out_h = cp_harmony_neutral;
+					return true;
+				}
+				if (cp_harmony_idx.is_empty()) {
+					return false; // Harmony index missing -> safe bounce.
+				}
+				bool found_any = false;
+				double worst = 0.0;
+				for (int64_t ai_i = 0; ai_i < a_names.size(); ++ai_i) {
+					const Variant av = cp_harmony_idx.get(Variant(w6_var_to_str(a_names[ai_i])), k_nil);
+					if (av.get_type() != Variant::PACKED_INT32_ARRAY) continue;
+					const PackedInt32Array a_arr = static_cast<PackedInt32Array>(av);
+					if (a_arr.is_empty()) continue;
+					for (int64_t mi_i = 0; mi_i < m_names.size(); ++mi_i) {
+						const Variant mv = cp_harmony_idx.get(Variant(w6_var_to_str(m_names[mi_i])), k_nil);
+						if (mv.get_type() != Variant::PACKED_INT32_ARRAY) continue;
+						const PackedInt32Array m_arr = static_cast<PackedInt32Array>(mv);
+						if (m_arr.is_empty()) continue;
+						for (int64_t a_k = 0; a_k < a_arr.size(); ++a_k) {
+							for (int64_t m_k = 0; m_k < m_arr.size(); ++m_k) {
+								int32_t d = (a_arr[a_k] - m_arr[m_k]) % cp_cycle_len;
+								if (d < 0) d += cp_cycle_len;
+								double hv = cp_harmony_neutral;
+								if (d == 1) hv = cp_harmony_gen;
+								else if (d == 2 || d == 3) hv = cp_harmony_over;
+								if (!found_any || hv < worst) {
+									worst = hv;
+									found_any = true;
+								}
+							}
+						}
+					}
+				}
+				out_h = found_any ? worst : cp_harmony_neutral;
+				return true;
+			};
+
+			for (const SlottedCtrlTech &st_t : ctrl_techs) {
+				const Dictionary &te = st_t.entry;
+				const Dictionary &td = st_t.def;
+				const String tkind = w6_var_to_str(td.get(k_tech_kind, k_nil));
+				const bool is_body = (tkind == s_body);
+				const int32_t layers_i = dict_get_i32_v(td, k_layers, 1);
+				const int32_t layer_i = dict_get_i32_v(te, k_layer, 1);
+				const double depth = (layers_i <= 1) ? 1.0 : static_cast<double>(layer_i - 1) / static_cast<double>(layers_i - 1);
+				const double b = cp_bonus_layer_floor + (1.0 - cp_bonus_layer_floor) * depth;
+				const bool is_adapted_flag = dict_get_bool_v(td, k_adapted_copy, false) || dict_get_bool_v(te, k_adapted_copy, false);
+				double eff_m = 1.0;
+				double pur_fast = avg_purity_fast(td, is_body);
+				if (is_adapted_flag) {
+					const Variant nchk = td.get(k_names, k_nil);
+					if (nchk.get_type() == Variant::ARRAY && !static_cast<Array>(nchk).is_empty()) {
+						const Array na = static_cast<Array>(nchk);
+						bool matched_root = false;
+						for (int64_t ni = 0; ni < na.size(); ++ni) {
+							const Variant nk(w6_var_to_str(na[ni]));
+							if (els.has(nk) || vars.has(nk)) {
+								matched_root = true;
+								break;
+							}
+						}
+						if (!matched_root) {
+							eff_m = 0.90;
+							if (!is_body && pur_fast <= 0.0) {
+								double best_el_p = 0.0;
+								const Array eks = els.keys();
+								for (int64_t ei = 0; ei < eks.size(); ++ei) {
+									const Variant &ek = eks[ei];
+									const double ep_a = var_to_f64(els.get(ek, k_nil), 0.0) + dict_get_double_v(road, ek, 0.0);
+									if (ep_a > best_el_p) best_el_p = ep_a;
+								}
+								pur_fast = best_el_p;
+							}
+						}
+					}
+				}
+				const double f = is_body
+						? std::min(cp_body_factor_cap, 0.5 + eff_cc / 100.0)
+						: (0.5 + pur_fast / 100.0);
+				double h = 1.0;
+				if (tkind == s_secret) {
+					const Variant an_v = td.get(k_names, k_nil);
+					if (an_v.get_type() == Variant::ARRAY && !static_cast<Array>(an_v).is_empty() && !main_names.is_empty()) {
+						if (!harmony_fast(static_cast<Array>(an_v), main_names, h)) {
+							return false;
+						}
+					} else {
+						h = cp_harmony_neutral;
+					}
+				}
+				const double scale_mult = b * f * h * (is_body ? body_strength : art_strength) * eff_m;
+				const Variant bv_arr = td.get(k_bonuses, k_nil);
+				if (bv_arr.get_type() == Variant::ARRAY) {
+					const Array ba = static_cast<Array>(bv_arr);
+					for (int64_t bi = 0; bi < ba.size(); ++bi) {
+						if (ba[bi].get_type() != Variant::DICTIONARY) continue;
+						const Dictionary bd = static_cast<Dictionary>(ba[bi]);
+						const String bst = w6_var_to_str(bd.get(k_stat, k_nil));
+						if (bst == s_than_hon) add_ctrl_q(0, var_to_f64(bd.get(k_value, k_nil), 0.0) * scale_mult);
+						else if (bst == s_than_thuc_pct) add_ctrl_q(1, var_to_f64(bd.get(k_value, k_nil), 0.0) * scale_mult);
+						else if (bst == s_artifact_slots) add_ctrl_q(2, var_to_f64(bd.get(k_value, k_nil), 0.0) * scale_mult);
+						else if (bst == s_single_artifact) add_ctrl_q(3, var_to_f64(bd.get(k_value, k_nil), 0.0) * scale_mult);
+					}
+				}
+			}
+		}
+
+		// 4. Phase 6: Capabilities (#2: +cap2_slots & +cap2_than_thuc_pct; #3: +cap3_slots if natal_item_id != "").
 		int32_t cap_slots = 0;
 		const Variant caps_v = npc.get(k_capabilities, k_nil);
 		if (caps_v.get_type() == Variant::ARRAY) {
@@ -16068,43 +16714,12 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 			}
 		}
 
-		// 4. tie_rows, interaction_buffs, quest_boons, tribulation_buffs.
-		auto accum_rows = [&](const Variant &rows_v, const Variant *nested_key) {
-			if (rows_v.get_type() != Variant::ARRAY) return;
-			const Array rows = static_cast<Array>(rows_v);
-			auto apply_row = [&](const Dictionary &rd) {
-				const Variant sc = rd.get(k_scope, k_nil);
-				if (sc.get_type() == Variant::ARRAY && !static_cast<Array>(sc).is_empty()) return;
-				const String st = w6_var_to_str(rd.get(k_stat, k_nil));
-				if (st == s_than_hon) add_ctrl_q(0, var_to_f64(rd.get(k_value, k_nil), 0.0));
-				else if (st == s_than_thuc_pct) add_ctrl_q(1, var_to_f64(rd.get(k_value, k_nil), 0.0));
-				else if (st == s_artifact_slots) add_ctrl_q(2, var_to_f64(rd.get(k_value, k_nil), 0.0));
-				else if (st == s_single_artifact) add_ctrl_q(3, var_to_f64(rd.get(k_value, k_nil), 0.0));
-			};
-			for (int64_t i = 0; i < rows.size(); ++i) {
-				if (rows[i].get_type() != Variant::DICTIONARY) continue;
-				const Dictionary rd = static_cast<Dictionary>(rows[i]);
-				if (nested_key == nullptr) {
-					apply_row(rd);
-				} else {
-					const Variant mv = rd.get(*nested_key, k_nil);
-					if (mv.get_type() == Variant::ARRAY) {
-						const Array ma = static_cast<Array>(mv);
-						for (int64_t j = 0; j < ma.size(); ++j) {
-							if (ma[j].get_type() == Variant::DICTIONARY) {
-								apply_row(static_cast<Dictionary>(ma[j]));
-							}
-						}
-					}
-				}
-			}
-		};
-		accum_rows(npc.get(k_tie_rows, k_nil), nullptr);
-		accum_rows(npc.get(k_interaction_buffs, k_nil), nullptr);
-		accum_rows(npc.get(k_quest_boons, k_nil), &k_mods);
-		accum_rows(npc.get(k_tribulation_buffs, k_nil), &k_mods);
+		// 5. Phase 6: tie_rows, interaction_buffs, quest_boons (after Phase 5 CongPhap).
+		accum_rows(npc.get(k_tie_rows, k_nil), nullptr, false);
+		accum_rows(npc.get(k_interaction_buffs, k_nil), nullptr, false);
+		accum_rows(npc.get(k_quest_boons, k_nil), &k_mods, false);
 
-		// 5. Exact EquipSlots._extra_limit_numeric formula (equip_slots.gd:206-226) + base_bonus.
+		// 6. Exact EquipSlots._extra_limit_numeric formula (equip_slots.gd:206-226) + base_bonus.
 		const int32_t n_er = static_cast<int32_t>(extra_slots_by_realm.size());
 		const int32_t r_cl = std::max<int32_t>(0, std::min<int32_t>(npc_r, n_er - 1));
 		int32_t n = extra_slots_by_realm[static_cast<size_t>(r_cl)];
@@ -16277,9 +16892,13 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 
 		// Step B2/C: Compute exact extra_limit in C++ (or use supplied npc_extra_limits) to resolve both
 		// above-min free extra slots AND full/overflow slot displacement without StatSheet fallback.
+		// Item-granted single_artifact applies in StatSheet Phase 7 AFTER cached_control() is built,
+		// so EquipSlots.slot_for sees single_artifact=true while ctrl.used was built with single_artifact=false;
+		// bounce that rare edge case to GDScript for 100% parity with MarketEval._pick_artifact_slot_target.
+		if (has_single_art_item) return false;
 		const String natal_only_id = w6_var_to_str(npc.get(k_natal_item_id, k_nil));
 		int32_t exact_lim = -1;
-		bool eff_single_art = has_single_art_item;
+		bool eff_single_art = false;
 		bool have_exact_lim = false;
 		if (can_exact_extra) {
 			have_exact_lim = compute_exact_extra_limit(
@@ -16287,11 +16906,7 @@ Dictionary WorldSimCore::auction_filter_artifact_stage1(const Dictionary &params
 					has_item_th, has_single_art_item, used_arts, exact_lim, eff_single_art);
 		}
 		if (!have_exact_lim) {
-			if (has_single_art_item && extra_count == 1 && min_extra >= 1 && !has_neg_base_art_slot && is_npc_slot_safe(npc)) {
-				exact_lim = 1;
-				eff_single_art = true;
-				have_exact_lim = true;
-			} else if (!npc_extra_limits.is_empty() && !nid.is_empty() && !has_single_art_item && npc_extra_limits.has(nid)) {
+			if (!npc_extra_limits.is_empty() && !nid.is_empty() && npc_extra_limits.has(nid)) {
 				const int32_t el_v = dict_get_i32_v(npc_extra_limits, Variant(nid), -1);
 				if (el_v >= 0 && is_npc_slot_safe(npc)) {
 					exact_lim = el_v;
@@ -21271,6 +21886,20 @@ void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(
 			D_METHOD("prose_compose_bilingual_batch", "params"),
 			&WorldSimCore::prose_compose_bilingual_batch);
+	// Wave 10 C++17 Batch.
+	ClassDB::bind_method(
+			D_METHOD("evict_tie_cause_cache", "db_id"),
+			&WorldSimCore::evict_tie_cause_cache);
+	ClassDB::bind_method(
+			D_METHOD("tie_cause_cache_sync_and_scan", "db_id", "ties_tbl", "dirty_rids", "removed_rids", "force_full"),
+			&WorldSimCore::tie_cause_cache_sync_and_scan,
+			DEFVAL(false));
+	ClassDB::bind_method(
+			D_METHOD("evict_tie_hook_cache", "db_id"),
+			&WorldSimCore::evict_tie_hook_cache);
+	ClassDB::bind_method(
+			D_METHOD("ties_hook_pass_batch", "params"),
+			&WorldSimCore::ties_hook_pass_batch);
 }
 
 Dictionary WorldSimCore::scan_items_for_talisman_migration(const Dictionary &items_tbl) {
@@ -23713,6 +24342,1007 @@ Dictionary WorldSimCore::scan_tie_cause_events_native(
 		}
 	}
 	return out;
+}
+
+// =================================================================================================
+// Wave 10 Kernel 2: Resident Incremental TieCauseCache for S11_prune (< 0.2 ms/Spring warm hit)
+// =================================================================================================
+
+static void wc_collect_cause_node_eids(
+		std::vector<String> &out_eids,
+		std::unordered_set<String, GodotStringHash> &seen_set,
+		bool &use_set,
+		const Dictionary &d,
+		const Variant &k_event,
+		const Variant &k_cause,
+		const Variant &k_death,
+		const Variant &k_origin,
+		const Variant &k_dir,
+		const Variant &nil) {
+	const Variant ev_v = d.get(k_event, nil);
+	if (ev_v.get_type() != Variant::NIL) {
+		const String ev_s = (ev_v.get_type() == Variant::STRING) ? static_cast<String>(ev_v) : String(ev_v);
+		if (!ev_s.is_empty()) {
+			if (!use_set) {
+				bool dup = false;
+				for (const String &ex : out_eids) {
+					if (ex == ev_s) {
+						dup = true;
+						break;
+					}
+				}
+				if (!dup) {
+					out_eids.push_back(ev_s);
+					if (out_eids.size() >= 8u) {
+						seen_set.clear();
+						seen_set.reserve(16u);
+						for (const String &ex : out_eids) {
+							seen_set.insert(ex);
+						}
+						use_set = true;
+					}
+				}
+			} else if (seen_set.insert(ev_s).second) {
+				out_eids.push_back(ev_s);
+			}
+		}
+	}
+	const Variant c_v = d.get(k_cause, nil);
+	if (c_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary cd = static_cast<Dictionary>(c_v);
+		if (!cd.is_empty()) {
+			wc_collect_cause_node_eids(out_eids, seen_set, use_set, cd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+		}
+	}
+	const Variant d_v = d.get(k_death, nil);
+	if (d_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary dd = static_cast<Dictionary>(d_v);
+		if (!dd.is_empty()) {
+			wc_collect_cause_node_eids(out_eids, seen_set, use_set, dd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+		}
+	}
+	const Variant o_v = d.get(k_origin, nil);
+	if (o_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary od = static_cast<Dictionary>(o_v);
+		if (!od.is_empty()) {
+			wc_collect_cause_node_eids(out_eids, seen_set, use_set, od, k_event, k_cause, k_death, k_origin, k_dir, nil);
+		}
+	}
+	const Variant dir_v = d.get(k_dir, nil);
+	if (dir_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary dird = static_cast<Dictionary>(dir_v);
+		if (!dird.is_empty()) {
+			const Array dvals = dird.values();
+			const int64_t nd = dvals.size();
+			for (int64_t di = 0; di < nd; ++di) {
+				const Variant &dv = dvals[di];
+				if (dv.get_type() == Variant::DICTIONARY) {
+					const Dictionary dvd = static_cast<Dictionary>(dv);
+					if (!dvd.is_empty()) {
+						wc_collect_cause_node_eids(out_eids, seen_set, use_set, dvd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+					}
+				}
+			}
+		}
+	}
+}
+
+static void wc_extract_tie_cause_eids(
+		const Dictionary &t,
+		std::vector<String> &out_eids,
+		std::unordered_set<String, GodotStringHash> &seen_set,
+		const Variant &k_soft,
+		const Variant &k_debt,
+		const Variant &k_feud,
+		const Variant &k_pin,
+		const Variant &k_history,
+		const Variant &k_event,
+		const Variant &k_cause,
+		const Variant &k_death,
+		const Variant &k_origin,
+		const Variant &k_dir,
+		const Variant &nil) {
+	out_eids.clear();
+	bool use_set = false;
+	const Variant soft_v = t.get(k_soft, nil);
+	if (soft_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary sd = static_cast<Dictionary>(soft_v);
+		if (!sd.is_empty()) {
+			wc_collect_cause_node_eids(out_eids, seen_set, use_set, sd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+		}
+	}
+	const Variant debt_v = t.get(k_debt, nil);
+	if (debt_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary dd = static_cast<Dictionary>(debt_v);
+		if (!dd.is_empty()) {
+			wc_collect_cause_node_eids(out_eids, seen_set, use_set, dd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+		}
+	}
+	const Variant feud_v = t.get(k_feud, nil);
+	if (feud_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary fd = static_cast<Dictionary>(feud_v);
+		if (!fd.is_empty()) {
+			const Array fvals = fd.values();
+			const int64_t nf = fvals.size();
+			for (int64_t fi = 0; fi < nf; ++fi) {
+				const Variant &fv = fvals[fi];
+				if (fv.get_type() == Variant::DICTIONARY) {
+					const Dictionary fdd = static_cast<Dictionary>(fv);
+					if (!fdd.is_empty()) {
+						wc_collect_cause_node_eids(out_eids, seen_set, use_set, fdd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+					}
+				}
+			}
+		}
+	}
+	const Variant pin_v = t.get(k_pin, nil);
+	if (pin_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary pd = static_cast<Dictionary>(pin_v);
+		if (!pd.is_empty()) {
+			const Array pvals = pd.values();
+			const int64_t np = pvals.size();
+			for (int64_t pi = 0; pi < np; ++pi) {
+				const Variant &pv = pvals[pi];
+				if (pv.get_type() == Variant::DICTIONARY) {
+					const Dictionary pdd = static_cast<Dictionary>(pv);
+					if (!pdd.is_empty()) {
+						wc_collect_cause_node_eids(out_eids, seen_set, use_set, pdd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+					}
+				}
+			}
+		}
+	}
+	const Variant hist_v = t.get(k_history, nil);
+	if (hist_v.get_type() == Variant::ARRAY) {
+		const Array ha = static_cast<Array>(hist_v);
+		const int64_t nh = ha.size();
+		for (int64_t hi = 0; hi < nh; ++hi) {
+			const Variant &hv = ha[hi];
+			if (hv.get_type() == Variant::DICTIONARY) {
+				const Dictionary hd = static_cast<Dictionary>(hv);
+				if (!hd.is_empty()) {
+					wc_collect_cause_node_eids(out_eids, seen_set, use_set, hd, k_event, k_cause, k_death, k_origin, k_dir, nil);
+				}
+			}
+		}
+	}
+}
+
+std::shared_ptr<WorldSimCore::TieCauseCacheEntry> WorldSimCore::get_or_create_tie_cause_cache(int64_t db_id) {
+	std::lock_guard<std::mutex> lk(tie_cause_cache_mutex);
+	auto it = tie_cause_cache.find(db_id);
+	if (it != tie_cause_cache.end()) {
+		return it->second;
+	}
+	while (tie_cause_cache.size() >= 16u && !tie_cause_cache_order.empty()) {
+		const int64_t evict_id = tie_cause_cache_order.front();
+		tie_cause_cache.erase(evict_id);
+		tie_cause_cache_order.pop_front();
+	}
+	auto entry = std::make_shared<TieCauseCacheEntry>();
+	tie_cause_cache_order.push_back(db_id);
+	tie_cause_cache[db_id] = entry;
+	return entry;
+}
+
+void WorldSimCore::evict_tie_cause_cache(int64_t db_id) {
+	std::lock_guard<std::mutex> lk(tie_cause_cache_mutex);
+	if (db_id == 0 || db_id == -1) {
+		tie_cause_cache.clear();
+		tie_cause_cache_order.clear();
+		return;
+	}
+	tie_cause_cache.erase(db_id);
+	tie_cause_cache_order.erase(
+			std::remove(tie_cause_cache_order.begin(), tie_cause_cache_order.end(), db_id),
+			tie_cause_cache_order.end());
+}
+
+Dictionary WorldSimCore::tie_cause_cache_sync_and_scan(
+		int64_t db_id,
+		const Dictionary &ties_tbl,
+		const PackedStringArray &dirty_rids,
+		const PackedStringArray &removed_rids,
+		bool force_full) {
+	static const Variant k_soft(String("soft")), k_debt(String("debt")), k_feud(String("feud"));
+	static const Variant k_pin(String("pin")), k_history(String("history"));
+	static const Variant k_event(String("event")), k_cause(String("cause")), k_death(String("death"));
+	static const Variant k_origin(String("origin")), k_dir(String("dir"));
+	static const Variant nil;
+
+	if (db_id == 0) {
+		Dictionary out = scan_tie_cause_events_native(ties_tbl);
+		Dictionary res;
+		dict_set(res, "out", out);
+		dict_set(res, "erased", true);
+		dict_set(res, "full", true);
+		dict_set(res, "updated", static_cast<int32_t>(ties_tbl.size()));
+		return res;
+	}
+
+	auto cache_ptr = get_or_create_tie_cause_cache(db_id);
+	std::lock_guard<std::mutex> clk(cache_ptr->mutex);
+	TieCauseCacheEntry &entry = *cache_ptr;
+
+	const bool do_full = force_full || !entry.valid;
+	std::vector<String> scratch_eids;
+	scratch_eids.reserve(8u);
+	std::unordered_set<String, GodotStringHash> scratch_seen;
+
+	if (do_full) {
+		entry.refcounts.clear();
+		entry.per_tie.clear();
+		entry.out_dict = Dictionary();
+		const int64_t nt = ties_tbl.size();
+		if (nt > 0) {
+			entry.per_tie.reserve(static_cast<size_t>(std::min<int64_t>(nt, 16384)));
+			entry.refcounts.reserve(static_cast<size_t>(std::min<int64_t>(nt * 2, 16384)));
+			const Array keys = ties_tbl.keys();
+			for (int64_t i = 0; i < nt; ++i) {
+				const Variant &kv = keys[i];
+				const Variant rv = ties_tbl.get(kv, nil);
+				if (rv.get_type() != Variant::DICTIONARY) {
+					continue;
+				}
+				wc_extract_tie_cause_eids(
+						static_cast<Dictionary>(rv), scratch_eids, scratch_seen,
+						k_soft, k_debt, k_feud, k_pin, k_history,
+						k_event, k_cause, k_death, k_origin, k_dir, nil);
+				if (!scratch_eids.empty()) {
+					for (const String &eid : scratch_eids) {
+						uint32_t &rc = entry.refcounts[eid];
+						if (rc == 0u) {
+							entry.out_dict[eid] = true;
+						}
+						++rc;
+					}
+					const String rid_s = (kv.get_type() == Variant::STRING) ? static_cast<String>(kv) : String(kv);
+					entry.per_tie[rid_s] = scratch_eids;
+				}
+			}
+		}
+		entry.valid = true;
+		Dictionary res;
+		dict_set(res, "out", entry.out_dict);
+		dict_set(res, "erased", true);
+		dict_set(res, "full", true);
+		dict_set(res, "updated", static_cast<int32_t>(nt));
+		return res;
+	}
+
+	// Warm incremental sync: process removed_rids first, then dirty_rids.
+	if (ties_tbl.is_empty()) {
+		const bool had_any = !entry.out_dict.is_empty();
+		if (had_any || !entry.per_tie.empty() || !entry.refcounts.empty()) {
+			entry.refcounts.clear();
+			entry.per_tie.clear();
+			entry.out_dict = Dictionary();
+		}
+		Dictionary res;
+		dict_set(res, "out", entry.out_dict);
+		dict_set(res, "erased", had_any);
+		dict_set(res, "full", false);
+		dict_set(res, "updated", static_cast<int32_t>(dirty_rids.size() + removed_rids.size()));
+		return res;
+	}
+
+	bool any_erased = false;
+	auto remove_tie_ref = [&](const String &rid) {
+		auto it = entry.per_tie.find(rid);
+		if (it == entry.per_tie.end()) {
+			return;
+		}
+		for (const String &eid : it->second) {
+			auto rit = entry.refcounts.find(eid);
+			if (rit != entry.refcounts.end()) {
+				if (rit->second <= 1u) {
+					entry.refcounts.erase(rit);
+					entry.out_dict.erase(eid);
+					any_erased = true;
+				} else {
+					--(rit->second);
+				}
+			}
+		}
+		entry.per_tie.erase(it);
+	};
+
+	const int64_t n_rem = removed_rids.size();
+	for (int64_t i = 0; i < n_rem; ++i) {
+		const String &rid = removed_rids[i];
+		if (!rid.is_empty()) {
+			remove_tie_ref(rid);
+		}
+	}
+
+	const int64_t n_dir = dirty_rids.size();
+	for (int64_t i = 0; i < n_dir; ++i) {
+		const String &rid = dirty_rids[i];
+		if (rid.is_empty()) {
+			continue;
+		}
+		const Variant rv = ties_tbl.get(rid, nil);
+		if (rv.get_type() != Variant::DICTIONARY) {
+			remove_tie_ref(rid);
+			continue;
+		}
+		wc_extract_tie_cause_eids(
+				static_cast<Dictionary>(rv), scratch_eids, scratch_seen,
+				k_soft, k_debt, k_feud, k_pin, k_history,
+				k_event, k_cause, k_death, k_origin, k_dir, nil);
+		auto it = entry.per_tie.find(rid);
+		if (it == entry.per_tie.end()) {
+			if (scratch_eids.empty()) {
+				continue;
+			}
+			for (const String &eid : scratch_eids) {
+				uint32_t &rc = entry.refcounts[eid];
+				if (rc == 0u) {
+					entry.out_dict[eid] = true;
+				}
+				++rc;
+			}
+			entry.per_tie.emplace(rid, scratch_eids);
+		} else {
+			if (it->second == scratch_eids) {
+				continue;
+			}
+			// Add new refs before subtracting old refs so shared eids never flicker to 0.
+			for (const String &eid : scratch_eids) {
+				uint32_t &rc = entry.refcounts[eid];
+				if (rc == 0u) {
+					entry.out_dict[eid] = true;
+				}
+				++rc;
+			}
+			for (const String &eid : it->second) {
+				auto rit = entry.refcounts.find(eid);
+				if (rit != entry.refcounts.end()) {
+					if (rit->second <= 1u) {
+						entry.refcounts.erase(rit);
+						entry.out_dict.erase(eid);
+						any_erased = true;
+					} else {
+						--(rit->second);
+					}
+				}
+			}
+			if (scratch_eids.empty()) {
+				entry.per_tie.erase(it);
+			} else {
+				it->second = scratch_eids;
+			}
+		}
+	}
+
+	Dictionary res;
+	dict_set(res, "out", entry.out_dict);
+	dict_set(res, "erased", any_erased);
+	dict_set(res, "full", false);
+	dict_set(res, "updated", static_cast<int32_t>(n_dir + n_rem));
+	return res;
+}
+
+// =================================================================================================
+// Wave 10 Kernel 4: Standalone S8b_ties ties_hook_pass_batch(params) (100% parity with TieTick.hook_pass)
+// =================================================================================================
+
+std::shared_ptr<WorldSimCore::TieHookBatchCache> WorldSimCore::get_or_create_tie_hook_cache(int64_t db_id) {
+	std::lock_guard<std::mutex> lk(tie_hook_cache_mutex);
+	auto it = tie_hook_cache.find(db_id);
+	if (it != tie_hook_cache.end()) {
+		return it->second;
+	}
+	while (tie_hook_cache.size() >= 16u && !tie_hook_cache_order.empty()) {
+		const int64_t evict_id = tie_hook_cache_order.front();
+		tie_hook_cache.erase(evict_id);
+		tie_hook_cache_order.pop_front();
+	}
+	auto entry = std::make_shared<TieHookBatchCache>();
+	tie_hook_cache_order.push_back(db_id);
+	tie_hook_cache[db_id] = entry;
+	return entry;
+}
+
+void WorldSimCore::evict_tie_hook_cache(int64_t db_id) {
+	std::lock_guard<std::mutex> lk(tie_hook_cache_mutex);
+	if (db_id == 0 || db_id == -1) {
+		tie_hook_cache.clear();
+		tie_hook_cache_order.clear();
+		return;
+	}
+	tie_hook_cache.erase(db_id);
+	tie_hook_cache_order.erase(
+			std::remove(tie_hook_cache_order.begin(), tie_hook_cache_order.end(), db_id),
+			tie_hook_cache_order.end());
+}
+
+Dictionary WorldSimCore::ties_hook_pass_batch(const Dictionary &params) {
+	static const Variant k_a(String("a")), k_b(String("b")), k_id(String("id"));
+	static const Variant k_pin(String("pin")), k_su_do(String("su_do")), k_dao_lu(String("dao_lu"));
+	static const Variant k_tie_rows(String("tie_rows")), k_alive(String("alive"));
+	static const Variant k_realm_index(String("realm_index")), k_location_id(String("location_id"));
+	static const Variant k_co_residing_with(String("co_residing_with")), k_home_id(String("home_id"));
+	static const Variant k_is_player(String("is_player")), k_is_beast(String("is_beast"));
+	static const Variant k_natal_item_id(String("natal_item_id"));
+	static const Variant k_stat(String("stat")), k_value(String("value"));
+	static const Variant k_source(String("source")), k_with(String("with"));
+	static const Variant k_inc(String("inc")), k_holders(String("holders"));
+	static const Variant v_cult_stat(String("cultivation_speed_pct")), v_master(String("master"));
+	static const Variant k_empty(String("")), nil;
+	static const String s_artifact_slots = String::utf8("artifact_slots");
+	static const String s_than_thuc_pct = String::utf8("than_thuc_pct");
+	static const String s_than_thuc = String::utf8("than_thuc");
+	static const String s_than_hon = String::utf8("than_hon");
+	static const String s_single_artifact = String::utf8("single_artifact");
+
+	const Variant tie_ix_v = dict_get(params, "tie_index");
+	const Variant ties_v = dict_get(params, "ties_tbl");
+	const Variant people_v = dict_get(params, "people_tbl");
+	const Variant places_v = dict_get(params, "places_tbl");
+	if (tie_ix_v.get_type() != Variant::DICTIONARY || ties_v.get_type() != Variant::DICTIONARY ||
+			people_v.get_type() != Variant::DICTIONARY || places_v.get_type() != Variant::DICTIONARY) {
+		return Dictionary();
+	}
+	const Dictionary tie_ix = static_cast<Dictionary>(tie_ix_v);
+	const Dictionary ties_tbl = static_cast<Dictionary>(ties_v);
+	const Dictionary people_tbl = static_cast<Dictionary>(people_v);
+	const Dictionary places_tbl = static_cast<Dictionary>(places_v);
+
+	const Variant meta_v = dict_get(params, "meta");
+	const bool has_meta = (meta_v.get_type() == Variant::DICTIONARY);
+	Dictionary meta = has_meta ? static_cast<Dictionary>(meta_v) : Dictionary();
+	Dictionary holders;
+	if (has_meta) {
+		const Variant hv = meta.get(k_holders, nil);
+		if (hv.get_type() == Variant::DICTIONARY) {
+			holders = static_cast<Dictionary>(hv);
+		}
+	} else {
+		const Variant hv = dict_get(params, "holders");
+		if (hv.get_type() == Variant::DICTIONARY) {
+			holders = static_cast<Dictionary>(hv);
+		}
+	}
+
+	const double m_pct = dict_get_double(params, "m_pct", 0.0);
+	const double d_pct = dict_get_double(params, "d_pct", 0.0);
+	const bool defer_reloc_to_gd = dict_get_bool(params, "defer_reloc_to_gd", true);
+	const Variant pslot_v = dict_get(params, "person_slot");
+	const bool has_pslot = (pslot_v.get_type() == Variant::DICTIONARY);
+	const Dictionary person_slot = has_pslot ? static_cast<Dictionary>(pslot_v) : Dictionary();
+
+	std::vector<String> todo_list;
+	std::unordered_set<String, GodotStringHash> todo_seen;
+	auto add_todo = [&](const String &pid) {
+		if (!pid.is_empty() && todo_seen.insert(pid).second) {
+			todo_list.push_back(pid);
+		}
+	};
+
+	const Variant todo_v = dict_get(params, "todo");
+	const bool has_explicit_todo = (todo_v.get_type() == Variant::DICTIONARY ||
+			todo_v.get_type() == Variant::ARRAY || todo_v.get_type() == Variant::PACKED_STRING_ARRAY);
+
+	if (has_explicit_todo) {
+		if (todo_v.get_type() == Variant::DICTIONARY) {
+			const Array tks = static_cast<Dictionary>(todo_v).keys();
+			todo_list.reserve(static_cast<size_t>(tks.size()));
+			todo_seen.reserve(static_cast<size_t>(tks.size()) * 2u + 8u);
+			for (int64_t i = 0; i < tks.size(); ++i) {
+				add_todo((tks[i].get_type() == Variant::STRING) ? static_cast<String>(tks[i]) : String(tks[i]));
+			}
+		} else if (todo_v.get_type() == Variant::ARRAY) {
+			const Array ta = static_cast<Array>(todo_v);
+			todo_list.reserve(static_cast<size_t>(ta.size()));
+			todo_seen.reserve(static_cast<size_t>(ta.size()) * 2u + 8u);
+			for (int64_t i = 0; i < ta.size(); ++i) {
+				add_todo((ta[i].get_type() == Variant::STRING) ? static_cast<String>(ta[i]) : String(ta[i]));
+			}
+		} else {
+			const PackedStringArray tpsa = static_cast<PackedStringArray>(todo_v);
+			todo_list.reserve(static_cast<size_t>(tpsa.size()));
+			todo_seen.reserve(static_cast<size_t>(tpsa.size()) * 2u + 8u);
+			for (int64_t i = 0; i < tpsa.size(); ++i) {
+				add_todo(tpsa[i]);
+			}
+		}
+	} else {
+		// Full Phase 1 preparation mirroring S8FastCache.tie_hook_pass_prepare + rolling slices.
+		const int64_t db_id = dict_get_i64(params, "db_id", 0);
+		const int32_t season = dict_get_i32(params, "season", 0);
+		const bool full = dict_get_bool(params, "full", false);
+		const int32_t k = std::max<int32_t>(1, dict_get_i32(params, "hook_slice_k", 8));
+		const bool force_rebuild = dict_get_bool(params, "force_rebuild", false);
+		const bool inc_mode = !full && has_meta && var_truthy(meta.get(k_inc, false));
+
+		const Variant marked_v = dict_get(params, "marked");
+		const Variant hook_ties_v = dict_get(params, "hook_ties");
+
+		std::shared_ptr<TieHookBatchCache> cache_ptr = (db_id != 0) ? get_or_create_tie_hook_cache(db_id) : std::make_shared<TieHookBatchCache>();
+		std::unique_lock<std::mutex> clk(cache_ptr->mutex);
+		TieHookBatchCache &st = *cache_ptr;
+
+		const bool need_rebuild = force_rebuild || !inc_mode || !st.valid || st.k != k;
+		if (need_rebuild) {
+			st.buckets.assign(static_cast<size_t>(k), std::vector<String>());
+			st.rid_to_slice.clear();
+			st.p_realm.clear();
+			st.p_sudo_cnt.clear();
+			st.p_had_dl.clear();
+			st.p_had_rows.clear();
+			st.k = k;
+			st.next_i = 0;
+
+			auto reg_hook_rec = [&](const Dictionary &rec, const String &rid_opt) {
+				const Variant pv = rec.get(k_pin, nil);
+				if (pv.get_type() != Variant::DICTIONARY) {
+					return;
+				}
+				const Dictionary pin = static_cast<Dictionary>(pv);
+				if (!pin.has(k_su_do) && !pin.has(k_dao_lu)) {
+					return;
+				}
+				String rid_s = rid_opt;
+				if (rid_s.is_empty()) {
+					const Variant idv = rec.get(k_id, k_empty);
+					rid_s = (idv.get_type() == Variant::STRING) ? static_cast<String>(idv) : String(idv);
+				}
+				if (!rid_s.is_empty()) {
+					const int32_t sl = st.next_i % k;
+					st.buckets[static_cast<size_t>(sl)].push_back(rid_s);
+					st.rid_to_slice[rid_s] = sl;
+					++st.next_i;
+				}
+				if (!inc_mode) {
+					const Variant av = rec.get(k_a, k_empty);
+					const Variant bv = rec.get(k_b, k_empty);
+					add_todo((av.get_type() == Variant::STRING) ? static_cast<String>(av) : String(av));
+					add_todo((bv.get_type() == Variant::STRING) ? static_cast<String>(bv) : String(bv));
+				}
+			};
+
+			if (hook_ties_v.get_type() == Variant::ARRAY) {
+				const Array hta = static_cast<Array>(hook_ties_v);
+				for (int64_t i = 0; i < hta.size(); ++i) {
+					if (hta[i].get_type() == Variant::DICTIONARY) {
+						reg_hook_rec(static_cast<Dictionary>(hta[i]), String());
+					}
+				}
+			} else {
+				const Array tkeys = ties_tbl.keys();
+				for (int64_t i = 0; i < tkeys.size(); ++i) {
+					const Variant &tk = tkeys[i];
+					const Variant rv = ties_tbl.get(tk, nil);
+					if (rv.get_type() == Variant::DICTIONARY) {
+						const String rids = (tk.get_type() == Variant::STRING) ? static_cast<String>(tk) : String(tk);
+						reg_hook_rec(static_cast<Dictionary>(rv), rids);
+					}
+				}
+			}
+			if (!inc_mode) {
+				const Array hkeys = holders.keys();
+				for (int64_t i = 0; i < hkeys.size(); ++i) {
+					const Variant &hk = hkeys[i];
+					add_todo((hk.get_type() == Variant::STRING) ? static_cast<String>(hk) : String(hk));
+				}
+				if (has_meta) {
+					meta[k_inc] = true;
+				}
+			}
+			st.valid = true;
+		}
+
+		if (inc_mode) {
+			std::vector<String> dl_partners;
+			std::vector<String> sd_partners;
+			auto process_marked_pid = [&](const String &spid) {
+				if (spid.is_empty()) {
+					return;
+				}
+				const Variant pv_m = people_tbl.get(spid, nil);
+				const bool pv_is_dict = (pv_m.get_type() == Variant::DICTIONARY);
+				const Dictionary p_m = pv_is_dict ? static_cast<Dictionary>(pv_m) : Dictionary();
+				const bool p_alive = pv_is_dict && var_truthy(p_m.get(k_alive, false));
+				const int32_t cur_rl = p_alive ? var_to_i32(p_m.get(k_realm_index, nil), 0) : -1;
+				const bool has_rows_now = p_alive && p_m.has(k_tie_rows);
+				const Variant bkt_v = tie_ix.get(spid, nil);
+				bool has_hook = false;
+				bool has_dl = false;
+				int32_t sudo_cnt = 0;
+				bool new_hook_added = false;
+				dl_partners.clear();
+				sd_partners.clear();
+				if (bkt_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary bkt = static_cast<Dictionary>(bkt_v);
+					if (!bkt.is_empty()) {
+						const Array rids = bkt.keys();
+						for (int64_t ri = 0; ri < rids.size(); ++ri) {
+							const Variant &rk = rids[ri];
+							const Variant rec_v = ties_tbl.get(rk, nil);
+							if (rec_v.get_type() != Variant::DICTIONARY) {
+								continue;
+							}
+							const Dictionary rec = static_cast<Dictionary>(rec_v);
+							const Variant pin_v = rec.get(k_pin, nil);
+							if (pin_v.get_type() != Variant::DICTIONARY) {
+								continue;
+							}
+							const Dictionary pin_d = static_cast<Dictionary>(pin_v);
+							const bool is_dl = pin_d.has(k_dao_lu);
+							const bool is_sd = pin_d.has(k_su_do);
+							if (!is_dl && !is_sd) {
+								continue;
+							}
+							has_hook = true;
+							const String rids_s = (rk.get_type() == Variant::STRING) ? static_cast<String>(rk) : String(rk);
+							if (st.rid_to_slice.find(rids_s) == st.rid_to_slice.end()) {
+								const int32_t sl_new = st.next_i % k;
+								st.buckets[static_cast<size_t>(sl_new)].push_back(rids_s);
+								st.rid_to_slice[rids_s] = sl_new;
+								++st.next_i;
+								new_hook_added = true;
+							}
+							const Variant rav = rec.get(k_a, k_empty);
+							const String ra = (rav.get_type() == Variant::STRING) ? static_cast<String>(rav) : String(rav);
+							const String oid = (ra == spid) ? w6_var_to_str(rec.get(k_b, k_empty)) : ra;
+							if (is_dl) {
+								has_dl = true;
+								dl_partners.push_back(oid);
+							}
+							if (is_sd) {
+								++sudo_cnt;
+								sd_partners.push_back(oid);
+							}
+						}
+					}
+				}
+				auto rl_it = st.p_realm.find(spid);
+				const bool had_prev_rl = (rl_it != st.p_realm.end());
+				const int32_t prev_rl = had_prev_rl ? rl_it->second : -2;
+				auto sd_it = st.p_sudo_cnt.find(spid);
+				const int32_t prev_sd = (sd_it != st.p_sudo_cnt.end()) ? sd_it->second : -1;
+				auto dl_it = st.p_had_dl.find(spid);
+				const bool prev_dl = (dl_it != st.p_had_dl.end()) && (dl_it->second != 0u);
+				auto rw_it = st.p_had_rows.find(spid);
+				const bool prev_rw = (rw_it != st.p_had_rows.end()) && (rw_it->second != 0u);
+				const bool in_holders = holders.has(spid);
+				const bool state_same = (p_alive && had_prev_rl && prev_rl == cur_rl &&
+						!new_hook_added && prev_dl == has_dl && prev_sd == sudo_cnt &&
+						prev_rw == has_rows_now && (in_holders == has_rows_now));
+				if (p_alive) {
+					st.p_realm[spid] = cur_rl;
+					st.p_sudo_cnt[spid] = sudo_cnt;
+					st.p_had_dl[spid] = has_dl ? 1u : 0u;
+					st.p_had_rows[spid] = has_rows_now ? 1u : 0u;
+				} else {
+					st.p_realm.erase(spid);
+					st.p_sudo_cnt.erase(spid);
+					st.p_had_dl.erase(spid);
+					st.p_had_rows.erase(spid);
+				}
+				if (state_same && !has_dl) {
+					return;
+				}
+				if (state_same) {
+					for (const String &dpid : dl_partners) {
+						add_todo(dpid);
+					}
+					add_todo(spid);
+					return;
+				}
+				for (const String &dpid : dl_partners) {
+					add_todo(dpid);
+				}
+				for (const String &sp_o : sd_partners) {
+					add_todo(sp_o);
+				}
+				if (has_hook || in_holders || has_rows_now || (pv_is_dict && p_m.has(k_tie_rows))) {
+					add_todo(spid);
+				}
+			};
+
+			if (marked_v.get_type() == Variant::ARRAY) {
+				const Array ma = static_cast<Array>(marked_v);
+				for (int64_t i = 0; i < ma.size(); ++i) {
+					process_marked_pid((ma[i].get_type() == Variant::STRING) ? static_cast<String>(ma[i]) : String(ma[i]));
+				}
+			} else if (marked_v.get_type() == Variant::PACKED_STRING_ARRAY) {
+				const PackedStringArray mpsa = static_cast<PackedStringArray>(marked_v);
+				for (int64_t i = 0; i < mpsa.size(); ++i) {
+					process_marked_pid(mpsa[i]);
+				}
+			}
+
+			int32_t rem = season % k;
+			if (rem < 0) rem += k;
+			auto &bucket = st.buckets[static_cast<size_t>(rem)];
+			size_t bi = 0u;
+			while (bi < bucket.size()) {
+				const String &rid_s = bucket[bi];
+				const Variant rec_v = ties_tbl.get(rid_s, nil);
+				bool is_live_hook = false;
+				if (rec_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary rec = static_cast<Dictionary>(rec_v);
+					const Variant pin_v = rec.get(k_pin, nil);
+					if (pin_v.get_type() == Variant::DICTIONARY) {
+						const Dictionary pin = static_cast<Dictionary>(pin_v);
+						if (pin.has(k_su_do) || pin.has(k_dao_lu)) {
+							is_live_hook = true;
+							const Variant av = rec.get(k_a, k_empty);
+							const Variant bv = rec.get(k_b, k_empty);
+							add_todo((av.get_type() == Variant::STRING) ? static_cast<String>(av) : String(av));
+							add_todo((bv.get_type() == Variant::STRING) ? static_cast<String>(bv) : String(bv));
+						}
+					}
+				}
+				if (is_live_hook) {
+					++bi;
+				} else {
+					st.rid_to_slice.erase(rid_s);
+					if (bi + 1u != bucket.size()) {
+						bucket[bi] = std::move(bucket.back());
+					}
+					bucket.pop_back();
+				}
+			}
+		}
+	}
+
+	auto rows_touch_artifact_slots = [&](const Variant &rv) -> bool {
+		if (rv.get_type() != Variant::ARRAY) return false;
+		const Array arr = static_cast<Array>(rv);
+		for (int64_t i = 0; i < arr.size(); ++i) {
+			if (arr[i].get_type() != Variant::DICTIONARY) continue;
+			const Variant sv = static_cast<Dictionary>(arr[i]).get(k_stat, k_empty);
+			if (sv == v_cult_stat) continue;
+			const String st_s = (sv.get_type() == Variant::STRING) ? static_cast<String>(sv) : String(sv);
+			if (st_s == s_artifact_slots || st_s == s_than_thuc_pct || st_s == s_than_thuc ||
+					st_s == s_than_hon || st_s == s_single_artifact) {
+				return true;
+			}
+		}
+		return false;
+	};
+
+	auto maybe_needs_natal = [&](const Dictionary &p, const Variant &prev_rows) -> bool {
+		if (var_truthy(p.get(k_is_player, false)) || var_truthy(p.get(k_is_beast, false))) return false;
+		if (var_to_i32(p.get(k_realm_index, nil), 0) < 2) return false;
+		const Variant nid_v = p.get(k_natal_item_id, k_empty);
+		if (nid_v.get_type() != Variant::STRING || static_cast<String>(nid_v).is_empty()) return false;
+		return rows_touch_artifact_slots(prev_rows);
+	};
+
+	auto rows_match = [&](const Variant &prev_rows, const std::vector<String> &d_all, const std::vector<String> &m_all) -> bool {
+		if (prev_rows.get_type() != Variant::ARRAY) return false;
+		const Array pa = static_cast<Array>(prev_rows);
+		if (static_cast<size_t>(pa.size()) != d_all.size() + m_all.size()) return false;
+		int64_t idx = 0;
+		for (const String &id : d_all) {
+			const Variant &rv = pa[idx++];
+			if (rv.get_type() != Variant::DICTIONARY) return false;
+			const Dictionary r = static_cast<Dictionary>(rv);
+			if (r.get(k_with, nil) != Variant(id) ||
+					r.get(k_source, nil) != k_dao_lu ||
+					var_to_f64(r.get(k_value, nil), -1e30) != d_pct ||
+					r.get(k_stat, k_empty) != v_cult_stat) {
+				return false;
+			}
+		}
+		for (const String &id : m_all) {
+			const Variant &rv = pa[idx++];
+			if (rv.get_type() != Variant::DICTIONARY) return false;
+			const Dictionary r = static_cast<Dictionary>(rv);
+			if (r.get(k_with, nil) != Variant(id) ||
+					r.get(k_source, nil) != v_master ||
+					var_to_f64(r.get(k_value, nil), -1e30) != m_pct ||
+					r.get(k_stat, k_empty) != v_cult_stat) {
+				return false;
+			}
+		}
+		return true;
+	};
+
+	PackedStringArray s2_pct_pids;
+	PackedInt32Array s2_pct_slots;
+	PackedFloat64Array s2_pct_vals;
+	PackedStringArray natal_sync_pids;
+	PackedStringArray relocate_pids;
+	PackedStringArray relocate_homes;
+	PackedStringArray relocate_partners;
+	PackedStringArray fallback_pids;
+
+	auto record_s2_pct = [&](const String &spid, double val) {
+		s2_pct_pids.append(spid);
+		s2_pct_vals.append(val);
+		if (has_pslot) {
+			const Variant sl_v = person_slot.get(spid, nil);
+			s2_pct_slots.append((sl_v.get_type() == Variant::INT) ? static_cast<int32_t>(static_cast<int64_t>(sl_v)) : -1);
+		}
+	};
+
+	std::vector<String> d_all;
+	std::vector<String> m_all;
+	std::vector<String> dl_partner_ids;
+
+	for (const String &spid : todo_list) {
+		const Variant pv = people_tbl.get(spid, nil);
+		if (pv.get_type() != Variant::DICTIONARY) {
+			if (holders.has(spid)) holders.erase(spid);
+			continue;
+		}
+		Dictionary p = static_cast<Dictionary>(pv);
+		if (p.is_empty()) {
+			if (holders.has(spid)) holders.erase(spid);
+			continue;
+		}
+		const Variant prev_rows = p.get(k_tie_rows, nil);
+		const bool alive_p = var_truthy(p.get(k_alive, false));
+		const Variant bkt_v = alive_p ? tie_ix.get(spid, nil) : nil;
+		if (bkt_v.get_type() != Variant::DICTIONARY || static_cast<Dictionary>(bkt_v).is_empty()) {
+			if (p.has(k_tie_rows)) {
+				p.erase(k_tie_rows);
+				record_s2_pct(spid, 0.0);
+				if (alive_p && maybe_needs_natal(p, prev_rows)) {
+					natal_sync_pids.append(spid);
+				}
+			}
+			if (holders.has(spid)) holders.erase(spid);
+			continue;
+		}
+
+		const Dictionary bkt_d = static_cast<Dictionary>(bkt_v);
+		const int32_t p_realm = var_to_i32(p.get(k_realm_index, nil), 0);
+		const Variant p_loc_v = p.get(k_location_id, k_empty);
+		const String p_loc = (p_loc_v.get_type() == Variant::STRING) ? static_cast<String>(p_loc_v) : String(p_loc_v);
+		const Variant cw_v = p.get(k_co_residing_with, k_empty);
+		const String co_with = (cw_v.get_type() == Variant::STRING) ? static_cast<String>(cw_v) : String(cw_v);
+
+		bool has_hook = false;
+		bool co_with_is_dl = false;
+		d_all.clear();
+		m_all.clear();
+		dl_partner_ids.clear();
+
+		const Array bkt_keys = bkt_d.keys();
+		for (int64_t ri = 0; ri < bkt_keys.size(); ++ri) {
+			const Variant rec_v = ties_tbl.get(bkt_keys[ri], nil);
+			if (rec_v.get_type() != Variant::DICTIONARY) continue;
+			const Dictionary rec = static_cast<Dictionary>(rec_v);
+			const Variant pin_v = rec.get(k_pin, nil);
+			if (pin_v.get_type() != Variant::DICTIONARY) continue;
+			const Dictionary pin = static_cast<Dictionary>(pin_v);
+			const bool is_sd = pin.has(k_su_do);
+			const bool is_dl = pin.has(k_dao_lu);
+			if (!is_sd && !is_dl) continue;
+			has_hook = true;
+			const Variant rav = rec.get(k_a, k_empty);
+			const String rec_a = (rav.get_type() == Variant::STRING) ? static_cast<String>(rav) : String(rav);
+			const Variant rbv = rec.get(k_b, k_empty);
+			const String oid = (rec_a == spid)
+					? ((rbv.get_type() == Variant::STRING) ? static_cast<String>(rbv) : String(rbv))
+					: rec_a;
+			if (is_dl) {
+				dl_partner_ids.push_back(oid);
+				if (!co_with.is_empty() && oid == co_with) {
+					co_with_is_dl = true;
+				}
+			}
+			const bool want_m = is_sd && (w6_var_to_str(pin.get(k_su_do, k_empty)) == oid);
+			const bool want_d = !p_loc.is_empty() && is_dl;
+			if (!want_m && !want_d) continue;
+			const Variant ov = people_tbl.get(oid, nil);
+			if (ov.get_type() != Variant::DICTIONARY) continue;
+			const Dictionary o = static_cast<Dictionary>(ov);
+			if (!var_truthy(o.get(k_alive, false))) continue;
+			if (want_m && var_to_i32(o.get(k_realm_index, nil), 0) > p_realm) {
+				m_all.push_back(oid);
+			}
+			if (want_d) {
+				const Variant ol_v = o.get(k_location_id, k_empty);
+				const String o_loc = (ol_v.get_type() == Variant::STRING) ? static_cast<String>(ol_v) : String(ol_v);
+				if (p_loc == o_loc) {
+					d_all.push_back(oid);
+				}
+			}
+		}
+
+		if (!has_hook) {
+			if (p.has(k_tie_rows)) {
+				p.erase(k_tie_rows);
+				record_s2_pct(spid, 0.0);
+				if (alive_p && maybe_needs_natal(p, prev_rows)) {
+					natal_sync_pids.append(spid);
+				}
+			}
+			if (holders.has(spid)) holders.erase(spid);
+			continue;
+		}
+
+		if (co_with_is_dl && alive_p) {
+			const Variant part_v = people_tbl.get(co_with, nil);
+			if (part_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary partner = static_cast<Dictionary>(part_v);
+				if (!partner.is_empty() && var_truthy(partner.get(k_alive, false))) {
+					const Variant ph_v = partner.get(k_home_id, k_empty);
+					const String partner_home = (ph_v.get_type() == Variant::STRING) ? static_cast<String>(ph_v) : String(ph_v);
+					if (!partner_home.is_empty() && p_loc != partner_home && places_tbl.has(partner_home)) {
+						relocate_pids.append(spid);
+						relocate_homes.append(partner_home);
+						relocate_partners.append(co_with);
+						fallback_pids.append(spid);
+						fallback_pids.append(co_with);
+						if (defer_reloc_to_gd) {
+							continue;
+						}
+					}
+				}
+			}
+		}
+
+		if (d_all.empty() && m_all.empty()) {
+			if (p.has(k_tie_rows)) {
+				p.erase(k_tie_rows);
+				record_s2_pct(spid, 0.0);
+				if (maybe_needs_natal(p, prev_rows)) {
+					natal_sync_pids.append(spid);
+				}
+			}
+			if (holders.has(spid)) holders.erase(spid);
+		} else {
+			if (d_all.size() > 1u) {
+				std::sort(d_all.begin(), d_all.end());
+			}
+			if (m_all.size() > 1u) {
+				std::sort(m_all.begin(), m_all.end());
+			}
+			if (!rows_match(prev_rows, d_all, m_all)) {
+				Array rows;
+				rows.resize(static_cast<int64_t>(d_all.size() + m_all.size()));
+				int64_t wi = 0;
+				for (const String &id : d_all) {
+					Dictionary rd;
+					rd[k_stat] = v_cult_stat;
+					rd[k_value] = d_pct;
+					rd[k_source] = k_dao_lu;
+					rd[k_with] = id;
+					rows[wi++] = rd;
+				}
+				for (const String &id : m_all) {
+					Dictionary rm;
+					rm[k_stat] = v_cult_stat;
+					rm[k_value] = m_pct;
+					rm[k_source] = v_master;
+					rm[k_with] = id;
+					rows[wi++] = rm;
+				}
+				p[k_tie_rows] = rows;
+				record_s2_pct(spid, d_pct * static_cast<double>(d_all.size()) + m_pct * static_cast<double>(m_all.size()));
+				if (maybe_needs_natal(p, prev_rows)) {
+					natal_sync_pids.append(spid);
+				}
+			}
+			holders[spid] = true;
+		}
+	}
+
+	if (has_meta) {
+		meta[k_holders] = holders;
+	}
+	Dictionary res;
+	dict_set(res, "ok", true);
+	dict_set(res, "todo_count", static_cast<int32_t>(todo_list.size()));
+	dict_set(res, "s2_pct_pids", s2_pct_pids);
+	if (has_pslot) {
+		dict_set(res, "s2_pct_slots", s2_pct_slots);
+	}
+	dict_set(res, "s2_pct_vals", s2_pct_vals);
+	dict_set(res, "natal_sync_pids", natal_sync_pids);
+	dict_set(res, "relocate_pids", relocate_pids);
+	dict_set(res, "relocate_homes", relocate_homes);
+	dict_set(res, "relocate_partners", relocate_partners);
+	dict_set(res, "fallback_pids", fallback_pids);
+	return res;
 }
 
 int32_t WorldSimCore::prune_events_bulk(
@@ -26285,7 +27915,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 	const bool use_soa = (st_ptr != nullptr && srec_v.get_type() == Variant::ARRAY && pslot_v.get_type() == Variant::DICTIONARY);
 	const Array slot_recs_ev = use_soa ? static_cast<Array>(srec_v) : Array();
 	const Dictionary pslot_ev = use_soa ? static_cast<Dictionary>(pslot_v) : Dictionary();
-	const int32_t n_soa_slots = use_soa ? std::min<int32_t>(st_ptr->n_slots, static_cast<int32_t>(slot_recs_ev.size())) : 0;
+	const int32_t n_slot_recs = use_soa ? static_cast<int32_t>(slot_recs_ev.size()) : 0;
+	const int32_t n_soa_slots = use_soa ? std::min<int32_t>(st_ptr->n_slots, n_slot_recs) : 0;
 	const uint8_t *soa_fl = use_soa ? st_ptr->s2_flags.data() : nullptr;
 	const uint8_t *soa_pid_b = use_soa ? st_ptr->ag_pid_bytes.data() : nullptr;
 	const int32_t *soa_pid_off = use_soa ? st_ptr->ag_pid_offsets.data() : nullptr;
@@ -26473,8 +28104,11 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			const Variant sl_v = pslot_ev.get(pid_v, nil);
 			if (sl_v.get_type() == Variant::INT) {
 				const int32_t sl = static_cast<int32_t>(static_cast<int64_t>(sl_v));
-				if (sl >= 0 && sl < n_soa_slots) {
-					if ((soa_fl[sl] & 7u) != wc::AG_S2_ALIVE) {
+				if (sl >= 0 && sl < n_slot_recs) {
+					const uint8_t fl_cur = (live_fl_p != nullptr && sl < live_fl_n)
+							? live_fl_p[sl]
+							: ((sl < n_soa_slots) ? soa_fl[sl] : uint8_t(0u));
+					if (fl_cur != 0u && (fl_cur & 7u) != wc::AG_S2_ALIVE) {
 						return false;
 					}
 					const Variant rpv_s = slot_recs_ev[sl];
@@ -26483,6 +28117,9 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					}
 					out_p = static_cast<Dictionary>(rpv_s);
 					if (out_p.get(k_alive, false) != Variant(true)) {
+						return false;
+					}
+					if (fl_cur == 0u && (out_p.get(k_is_beast, false) == Variant(true) || out_p.get(k_is_player, false) == Variant(true))) {
 						return false;
 					}
 					out_sl = sl;
@@ -26766,17 +28403,20 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				}
 				if (use_soa && gd_ptr != nullptr) {
 					const int32_t tsl_f = gd_ptr->fast_pid_to_slot(tpid_v, pslot_ev, nil);
-					if (tsl_f >= 0 && tsl_f < n_soa_slots) {
-						const uint8_t fl_t = (live_fl_p != nullptr && tsl_f < live_fl_n) ? live_fl_p[tsl_f] : soa_fl[tsl_f];
-						if ((fl_t & 7u) != wc::AG_S2_ALIVE) {
+					if (tsl_f >= 0 && tsl_f < n_slot_recs) {
+						const uint8_t fl_t = (live_fl_p != nullptr && tsl_f < live_fl_n)
+								? live_fl_p[tsl_f]
+								: ((tsl_f < n_soa_slots) ? soa_fl[tsl_f] : uint8_t(0u));
+						if (fl_t != 0u && (fl_t & 7u) != wc::AG_S2_ALIVE) {
 							drop_tr.append(tpid_v);
 							cur_ready.erase(tpid_v);
 							tracked.erase(tpid_v);
 							continue;
 						}
-						if ((has_t50_tr && top50_pids.has(tpid_v)) ||
+						if ((fl_t & 7u) == wc::AG_S2_ALIVE &&
+								((has_t50_tr && top50_pids.has(tpid_v)) ||
 								(has_rel_tr && relic_holders.has(tpid_v)) ||
-								(has_prg_tr && active_prodigy_pids.has(tpid_v))) {
+								(has_prg_tr && active_prodigy_pids.has(tpid_v)))) {
 							continue;
 						}
 					}
@@ -27043,16 +28683,19 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				drop_ready.append(rpid_v);
 				continue;
 			}
-			if (sl_p >= 0 && sl_p < n_soa_slots) {
-				const uint8_t fl_cur = (live_fl_p != nullptr && sl_p < live_fl_n) ? live_fl_p[sl_p] : soa_fl[sl_p];
-				if ((fl_cur & 7u) != wc::AG_S2_ALIVE) {
+			if (sl_p >= 0 && sl_p < n_slot_recs) {
+				const uint8_t fl_cur = (live_fl_p != nullptr && sl_p < live_fl_n)
+						? live_fl_p[sl_p]
+						: ((sl_p < n_soa_slots) ? soa_fl[sl_p] : uint8_t(0u));
+				if (fl_cur != 0u && (fl_cur & 7u) != wc::AG_S2_ALIVE) {
 					drop_ready.append(rpid_v);
 					drop_tracked.append(rpid_v);
 					clear_r3_seen(sl_p);
 					continue;
 				}
 				// Packed-anchor zero-FFI fast path for permanent alive quiet Tier-0/1 actors!
-				if (anc_u > 0ull && (tbits & 8) != 0 && (ag_af_ev[sl_p] & wc::AG_AF_HAS_AGENT) != 0u) {
+				// Requires populated S2 flags (fl_cur != 0) and sl_p < n_soa_slots so PPL_FLAG_IS_CAST & ag_af_ev are valid.
+				if (fl_cur != 0u && sl_p < n_soa_slots && anc_u > 0ull && (tbits & 8) != 0 && (ag_af_ev[sl_p] & wc::AG_AF_HAS_AGENT) != 0u) {
 					if ((!live_arc_sl.empty() && live_arc_sl.count(sl_p) != 0u) ||
 							(!live_arc_covers_all && has_active_arcs && active_arc_pids.has(rpid_v)) ||
 							(ag_af_ev[sl_p] & wc::AG_AF_HAS_ARC_ID) != 0u) {
@@ -27147,7 +28790,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					continue;
 				}
 				rp = static_cast<Dictionary>(rpv_s);
-				if (rp.get(k_alive, false) != Variant(true)) {
+				if (rp.get(k_alive, false) != Variant(true) ||
+						(fl_cur == 0u && (rp.get(k_is_beast, false) == Variant(true) || rp.get(k_is_player, false) == Variant(true)))) {
 					drop_ready.append(rpid_v);
 					drop_tracked.append(rpid_v);
 					clear_r3_seen(sl_p);
@@ -27300,7 +28944,7 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				}
 			}
 			to_launch_vec.push_back(static_cast<String>(rpid_v));
-		} else if (use_soa && soa_sl >= 0 && (tbits & 8) != 0 && (ag_af_ev[soa_sl] & wc::AG_AF_HAS_AGENT) != 0u) {
+		} else if (use_soa && soa_sl >= 0 && soa_sl < n_soa_slots && (tbits & 8) != 0 && (ag_af_ev[soa_sl] & wc::AG_AF_HAS_AGENT) != 0u) {
 			// Wave 7 Deliverable 2: pack anchor_r into cur_ready for quiet permanent Tier-0/1 actors;
 			// callers invalidate external mutations via dirty_anchor_slots / dirty_anchor_pids / invalidate_all_anchors.
 			cur_ready[rpid_v] = make_ready_val(soa_sl, tbits, anchor_r);
@@ -35277,6 +36921,10 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 	const double tho_cut_k = dict_get_double(params, "tho_cut_k", 0.004);
 	const bool has_money = dict_get_bool(params, "has_money", true);
 	const bool apply_writes = dict_get_bool(params, "apply_writes", true);
+	// Wave 10 Kernel 5: skip populating & returning the 7 ignored arrays when apply_writes == true
+	// (cave_abode.gd reads only total, booked_total, synced_dirty_slots). Callers may pass
+	// skip_applied_outputs=false to retain full output arrays even when apply_writes == true.
+	const bool skip_applied_outputs = apply_writes && dict_get_bool(params, "skip_applied_outputs", true);
 
 	const bool any_dirty = dict_get_bool(params, "any_dirty", false);
 	const Variant pslot_v = any_dirty ? params.get(k_person_slot, nil) : nil;
@@ -35350,8 +36998,19 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 		++n_valid;
 
 		const Variant pid_v = p.get(k_id, k_empty);
-		const String pid_s = (pid_v.get_type() == Variant::STRING) ? static_cast<String>(pid_v) : pid_v.stringify();
-		const Variant pid_key = (pid_v.get_type() == Variant::STRING) ? pid_v : Variant(pid_s);
+		const bool pid_is_str = (pid_v.get_type() == Variant::STRING);
+		bool pid_s_ready = false;
+		String pid_s;
+		auto get_pid_s = [&]() -> const String & {
+			if (!pid_s_ready) {
+				pid_s = pid_is_str ? static_cast<String>(pid_v) : pid_v.stringify();
+				pid_s_ready = true;
+			}
+			return pid_s;
+		};
+		auto get_pid_key = [&]() -> Variant {
+			return pid_is_str ? pid_v : Variant(get_pid_s());
+		};
 
 		const Variant prev_g_v = p.get(k_abode_grade, nil);
 		int32_t prev_g = 1;
@@ -35375,7 +37034,7 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 		double purse = 0.0;
 		bool was_dirty_purse = false;
 		if (can_dirty_sync) {
-			const Variant sl_v = pslot.get(pid_key, nil);
+			const Variant sl_v = pslot.get(get_pid_key(), nil);
 			if (sl_v.get_type() == Variant::INT) {
 				const int64_t sl = static_cast<int64_t>(sl_v);
 				if (sl >= 0 && sl < pd_n && pd_p[sl] == 1u && sl < pb_n) {
@@ -35398,7 +37057,7 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 			const int32_t gc_idx = wc::clamp_i32(g + 1, 0, 5);
 			const double next_cost = static_cast<double>(static_cast<int64_t>(std::round(bud * gc_f_p[gc_idx])));
 			if (purse >= next_cost * res_mult) {
-				const CharString pid_cs = pid_s.utf8();
+				const CharString pid_cs = get_pid_s().utf8();
 				uint32_t h_roll = h_pref;
 				if (pid_cs.length() > 0) {
 					h_roll = wc::fnv1a_continue(h_roll, reinterpret_cast<const uint8_t *>(pid_cs.get_data()), static_cast<size_t>(pid_cs.length()));
@@ -35474,28 +37133,30 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 			if (g != prev_g) {
 				p[k_abode_grade] = g;
 				if (has_tracked_dict && had_tracked_entries && g < min_g) {
-					tracked_d.erase(pid_key);
+					tracked_d.erase(get_pid_key());
 				}
 			}
 			if (new_u != prev_u) {
 				p[k_abode_unpaid] = new_u;
 			}
 		}
-		if (state_changed) {
+		if (!skip_applied_outputs && state_changed) {
 			changed_indices.append(static_cast<int32_t>(idx));
 			changed_purses.append(new_purse);
 			changed_grades.append(g);
 			changed_unpaid.append(new_u);
 			if (g != prev_g && g < min_g) {
-				untracked_pids.append(pid_s);
+				untracked_pids.append(get_pid_s());
 			}
 		}
 		if (g >= min_g) {
 			if (has_tracked_dict && apply_writes) {
-				tracked_d[pid_key] = g;
+				tracked_d[get_pid_key()] = g;
 			}
-			tracked_pids.append(pid_s);
-			tracked_grades.append(g);
+			if (!skip_applied_outputs) {
+				tracked_pids.append(get_pid_s());
+				tracked_grades.append(g);
+			}
 		}
 	}
 
@@ -35503,13 +37164,15 @@ Dictionary WorldSimCore::step_cave_abode_cached(const Dictionary &params) {
 	dict_set(res, "total", total);
 	dict_set(res, "booked_total", booked_total);
 	dict_set(res, "n_valid", n_valid);
-	dict_set(res, "changed_indices", changed_indices);
-	dict_set(res, "changed_purses", changed_purses);
-	dict_set(res, "changed_grades", changed_grades);
-	dict_set(res, "changed_unpaid", changed_unpaid);
-	dict_set(res, "tracked_pids", tracked_pids);
-	dict_set(res, "tracked_grades", tracked_grades);
-	dict_set(res, "untracked_pids", untracked_pids);
+	if (!skip_applied_outputs) {
+		dict_set(res, "changed_indices", changed_indices);
+		dict_set(res, "changed_purses", changed_purses);
+		dict_set(res, "changed_grades", changed_grades);
+		dict_set(res, "changed_unpaid", changed_unpaid);
+		dict_set(res, "tracked_pids", tracked_pids);
+		dict_set(res, "tracked_grades", tracked_grades);
+		dict_set(res, "untracked_pids", untracked_pids);
+	}
 	dict_set(res, "synced_dirty_slots", synced_dirty_slots);
 	return res;
 }

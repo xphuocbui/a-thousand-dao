@@ -736,6 +736,9 @@ func set_member_rank(person_rec: Dictionary, new_sect_rank: String, new_authored
 	if person_rec.is_empty():
 		return
 	sync_rank_transition(person_rec, str(person_rec.get("sect_id", "")), new_sect_rank, new_authored_rank)
+	var pid: String = str(person_rec.get("id", ""))
+	if _db != null and pid != "" and is_same(_db.table_view("people").get(pid, null), person_rec):
+		_db.mark_s2_dirty(pid)
 
 
 ## Steps a sitting head down into emeritus status (`sect_rank = "truong_lao"`, `authored_rank = "retired_head"`).
@@ -746,6 +749,8 @@ func retire_head(person_rec: Dictionary, sect_rec: Dictionary = {}, season_idx: 
 		return
 	var prev_id: String = str(person_rec.get("id", ""))
 	sync_rank_transition(person_rec, str(person_rec.get("sect_id", "")), "truong_lao", "retired_head")
+	if _db != null and prev_id != "" and is_same(_db.table_view("people").get(prev_id, null), person_rec):
+		_db.mark_s2_dirty(prev_id)
 	if not sect_rec.is_empty() and str(sect_rec.get("leader_id", "")) == prev_id:
 		sect_rec["leader_id"] = ""
 		if _db != null and _gd != null:

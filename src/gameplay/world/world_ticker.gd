@@ -1036,6 +1036,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					elif not is_beast and realm_index == 4:
 						living_ht_gd += 1
 					p["realm_index"] = realm_index
+					if p_slot >= 0:
+						_db.mark_s2_dirty_slot(p_slot)
 					_db.mark_hook_dirty(pid_s)
 					p["stage"] = 0
 					p["level"] = stage_first_lv[realm_index * stage_stride]

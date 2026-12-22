@@ -2321,54 +2321,46 @@ static func _get_or_build_character_index(
 ## Lazily scores and sorts a single realm bucket [param r_idx] descending by `power_score`
 ## (`((0x3FFFFFFF - p_int) << 22) | src_idx`), caching the result per `state_revision`.
 static func _get_sorted_bucket(idx: Dictionary, db: WorldDB, r_idx: int) -> PackedInt64Array:
-	var flags: PackedByteArray = idx["bucket_sorted"] as PackedByteArray
+	var flags: PackedByteArray = idx["bucket_sorted"]
 	var sorted_buckets: Array = idx["sorted_buckets"] as Array
 	if flags[r_idx] == 1:
 		return sorted_buckets[r_idx] as PackedInt64Array
+	idx["bucket_sorted"] = PackedByteArray()
 	var b_raw: Array = (idx["buckets"] as Array)[r_idx] as Array
 	var b_sz: int = b_raw.size()
 	var sb := PackedInt64Array()
-	if b_sz == 0:
-		flags[r_idx] = 1
-		return sb
-	sb.resize(b_sz)
-	var recs: Array = idx["recs"] as Array
-	var ratings_tbl: Dictionary = db.table_view(RatingService.TABLE)
-	var has_ratings: bool = not ratings_tbl.is_empty()
-	var fallback_pow: float = float(r_idx + 1) * 100.0
-	if has_ratings:
-		for k in b_sz:
-			var i: int = int(b_raw[k])
-			var p: Dictionary = recs[i] as Dictionary
-			var p_score: float = 0.0
-			var r_rec_v: Variant = ratings_tbl.get(p["id"])
-			if r_rec_v != null:
-				var r_rec: Dictionary = r_rec_v as Dictionary
-				p_score = float(r_rec.get("base", 0.0)) + float(r_rec.get("offset", 0.0))
-			if p_score <= 0.0:
+	if b_sz > 0:
+		sb.resize(b_sz)
+		var recs: Array = idx["recs"] as Array
+		var ratings_tbl: Dictionary = db.table_view(RatingService.TABLE)
+		var has_ratings: bool = not ratings_tbl.is_empty()
+		var fallback_pow: float = float(r_idx + 1) * 100.0
+		if has_ratings:
+			for k in b_sz:
+				var i: int = int(b_raw[k])
+				var p: Dictionary = recs[i] as Dictionary
+				var p_score: float = 0.0
+				var r_rec_v: Variant = ratings_tbl.get(p["id"])
+				if r_rec_v != null:
+					var r_rec: Dictionary = r_rec_v as Dictionary
+					p_score = float(r_rec.get("base", 0.0)) + float(r_rec.get("offset", 0.0))
+				if p_score <= 0.0:
+					var raw_pow: Variant = p.get("power")
+					p_score = float(raw_pow) if raw_pow != null else fallback_pow
+				var p_int: int = clampi(int(p_score * 10.0 + 0.5), 0, 0x3FFFFFFF)
+				sb[k] = ((0x3FFFFFFF - p_int) << 22) | i
+		else:
+			for k in b_sz:
+				var i: int = int(b_raw[k])
+				var p: Dictionary = recs[i] as Dictionary
 				var raw_pow: Variant = p.get("power")
-				p_score = float(raw_pow) if raw_pow != null else fallback_pow
-			var p_int: int = int(p_score * 10.0 + 0.5)
-			if p_int < 0:
-				p_int = 0
-			elif p_int > 0x3FFFFFFF:
-				p_int = 0x3FFFFFFF
-			sb[k] = ((0x3FFFFFFF - p_int) << 22) | i
-	else:
-		for k in b_sz:
-			var i: int = int(b_raw[k])
-			var p: Dictionary = recs[i] as Dictionary
-			var raw_pow: Variant = p.get("power")
-			var p_score: float = float(raw_pow) if raw_pow != null else fallback_pow
-			var p_int: int = int(p_score * 10.0 + 0.5)
-			if p_int < 0:
-				p_int = 0
-			elif p_int > 0x3FFFFFFF:
-				p_int = 0x3FFFFFFF
-			sb[k] = ((0x3FFFFFFF - p_int) << 22) | i
-	sb.sort()
+				var p_score: float = float(raw_pow) if raw_pow != null else fallback_pow
+				var p_int: int = clampi(int(p_score * 10.0 + 0.5), 0, 0x3FFFFFFF)
+				sb[k] = ((0x3FFFFFFF - p_int) << 22) | i
+		sb.sort()
 	sorted_buckets[r_idx] = sb
 	flags[r_idx] = 1
+	idx["bucket_sorted"] = flags
 	return sb
 
 

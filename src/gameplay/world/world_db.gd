@@ -112,6 +112,9 @@ var _ag_coloc_tie_feud := PackedByteArray()
 var _ag_coloc_tie_rids: Array[String] = []
 var _ag_coloc_tie_pos: Dictionary = {}      # rid -> idx
 var _ties_ver: int = 0
+var _ties_dirty_rids: Dictionary = {}
+var _ties_removed_rids: Dictionary = {}
+var _ties_delta_full: bool = true
 ## Transient monotonic simulation clock (`year * 4 + season`, `-1` pre-start) for cast sect/office ledger sync.
 var _sim_abs_season: int = -1
 const _RELIC_LEGENDARY_RARITIES := {
@@ -205,8 +208,12 @@ var _s2_full_builds: int = 0
 var _s2_dirty_syncs: int = 0
 ## Internal cached geo/LUT context for O(dirty) incremental resyncs without re-extracting GameData.
 var _s2_player_id: String = ""
-var _s2_gd_id: int = -1
+var _s2_gd_id: int = 0
 var _s2_last_counts := PackedInt32Array([-1, -1, -1])
+var _sects_keys_ver: int = 0
+var _regions_keys_ver: int = 0
+var _s2_sects_keys_ver: int = -1
+var _s2_regions_keys_ver: int = -1
 var _s2_ctx_sid_to_idx: Dictionary = {}
 var _s2_ctx_place_to_idx: Dictionary = {}
 var _s2_ctx_reg_to_idx: Dictionary = {}
@@ -1008,12 +1015,7 @@ func is_people_soa_current(gd: GameData, cur_player_id: Variant = null) -> bool:
 		return false
 	if cur_player_id != null and _s2_player_id != str(cur_player_id):
 		return false
-	return (
-		_s2_age.size() == _slot_recs.size()
-		and _s2_last_counts[0] == _tables.places.size()
-		and _s2_last_counts[1] == _tables.sects.size()
-		and _s2_last_counts[2] == _tables.regions.size()
-	)
+	return _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size() and _s2_sects_keys_ver == _sects_keys_ver and _s2_regions_keys_ver == _regions_keys_ver
 
 
 ## Read-only view of active living person slot indices (COW refcount share).
@@ -1238,14 +1240,7 @@ func refresh_s2_prov_sb_from_econ() -> void:
 ## [method ensure_people_soa]. Returns true when the fast in-place flush ran.
 func flush_s2_dirty_queue(cur_player_id: Variant = null) -> bool:
 	var eff_pid: String = str(cur_player_id) if cur_player_id != null else player_id()
-	if (
-		_s2_soa_ready
-		and _s2_age.size() == _slot_recs.size()
-		and _s2_player_id == eff_pid
-		and _s2_last_counts[0] == _tables.places.size()
-		and _s2_last_counts[1] == _tables.sects.size()
-		and _s2_last_counts[2] == _tables.regions.size()
-	):
+	if _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_player_id == eff_pid and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size() and _s2_sects_keys_ver == _sects_keys_ver and _s2_regions_keys_ver == _regions_keys_ver:
 		_flush_s2_dirty_queue(eff_pid, _tables.sects, _tables.people, _person_slot)
 		return true
 	ensure_people_soa()
@@ -1380,13 +1375,13 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	var n_se: int = sects_tbl.size()
 	var n_rg: int = regs_tbl.size()
 	var pslot: Dictionary = _person_slot
-	if ctx.is_empty() and _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_player_id == cur_pl_id and _s2_last_counts[0] == n_pl and _s2_last_counts[1] == n_se and _s2_last_counts[2] == n_rg:
+	if ctx.is_empty() and _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_player_id == cur_pl_id and _s2_last_counts[0] == n_pl and _s2_last_counts[1] == n_se and _s2_last_counts[2] == n_rg and _s2_sects_keys_ver == _sects_keys_ver and _s2_regions_keys_ver == _regions_keys_ver:
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
 		ensure_living_slots()
 		return
 	var gd_v: Variant = ctx.get("gd", null)
 	var gd: GameData = gd_v as GameData if gd_v is GameData else null
-	var cur_gd_id: int = maxi(0, gd.get_instance_id() if gd != null else _s2_gd_id)
+	var cur_gd_id: int = gd.get_instance_id() if gd != null else _s2_gd_id
 	var eff_sig: String = str(ctx["geo_sig"]) if ctx.has("geo_sig") else ("%d:%d:%d:%d" % [n_pl, n_se, n_rg, cur_gd_id])
 	var lut_changed: bool = false
 	if gd != null and _s2_gd_id != cur_gd_id:
@@ -1411,6 +1406,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	if (
 		_s2_soa_ready and not lut_changed and _s2_player_id == cur_pl_id
 		and _s2_last_counts[2] == n_rg and n_pl >= _s2_last_counts[0] and n_se >= _s2_last_counts[1]
+		and _s2_regions_keys_ver == _regions_keys_ver and (n_se > _s2_last_counts[1] or _s2_sects_keys_ver == _sects_keys_ver)
 		and (n_pl > _s2_last_counts[0] or n_se > _s2_last_counts[1])
 		and not ctx.has("geo_sig") and not ctx.has("sid_to_idx") and not ctx.has("place_to_idx")
 		and not ctx.has("pid_to_idx") and not ctx.has("place_ridx")
@@ -1459,7 +1455,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 					_s2_ctx_place_idx_to_ridx[nidx] = ridx_v
 		if prefix_ok:
 			_s2_last_counts[0] = n_pl
-			_s2_last_counts[1] = n_se
+			_s2_last_counts[1] = n_se; _s2_sects_keys_ver = _sects_keys_ver
 			_s2_geo_sig = eff_sig
 			geo_append_only = true
 			if _s2_age.size() == _slot_recs.size():
@@ -1468,7 +1464,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 				return
 	var geo_changed: bool = (
 		not _s2_soa_ready
-		or _s2_geo_sig != eff_sig or _s2_last_counts[0] != n_pl or _s2_last_counts[1] != n_se or _s2_last_counts[2] != n_rg
+		or _s2_geo_sig != eff_sig or _s2_last_counts[0] != n_pl or _s2_last_counts[1] != n_se or _s2_last_counts[2] != n_rg or _s2_sects_keys_ver != _sects_keys_ver or _s2_regions_keys_ver != _regions_keys_ver
 	)
 	if ctx.has("sid_to_idx"): _s2_ctx_sid_to_idx = ctx["sid_to_idx"] as Dictionary
 	elif geo_changed and not geo_append_only: _s2_ctx_sid_to_idx = _index_keys_map(sects_tbl)
@@ -1524,7 +1520,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_gd_id = cur_gd_id
 		_s2_last_counts[0] = n_pl
 		_s2_last_counts[1] = n_se
-		_s2_last_counts[2] = n_rg
+		_s2_last_counts[2] = n_rg; _s2_sects_keys_ver = _sects_keys_ver; _s2_regions_keys_ver = _regions_keys_ver
 		_s2_soa_ready = true
 		_s2_full_builds += 1
 	else:
@@ -2278,10 +2274,10 @@ func _note_sect_leader_dirty(sid: String, record: Dictionary) -> void:
 		var old_lid: String = _str_field(old_v as Dictionary, "leader_id")
 		if old_lid != "":
 			mark_s2_dirty(old_lid)
-	elif not _s2_ctx_sid_to_idx.has(sid) and _s2_last_counts[1] == _tables.sects.size() and _s2_ctx_sid_to_idx.size() == _s2_last_counts[1]:
+	elif not _s2_ctx_sid_to_idx.has(sid) and _s2_last_counts[1] == _tables.sects.size() and _s2_ctx_sid_to_idx.size() == _s2_last_counts[1] and _s2_sects_keys_ver == _sects_keys_ver - 1:
 		var old_sig: String = "%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id]
 		_s2_ctx_sid_to_idx[sid] = _s2_last_counts[1]
-		_s2_last_counts[1] += 1
+		_s2_last_counts[1] += 1; _s2_sects_keys_ver = _sects_keys_ver
 		if _s2_geo_sig == old_sig:
 			_s2_geo_sig = "%d:%d:%d:%d" % [_s2_last_counts[0], _s2_last_counts[1], _s2_last_counts[2], _s2_gd_id]
 	var new_lid: String = _str_field(record, "leader_id")
@@ -2487,6 +2483,7 @@ func _note_write(table: String, rid: String, record: Dictionary) -> void:
 	if table == "people":
 		_note_person(rid, record)
 	elif table == "sects":
+		if not _tables.sects.has(rid): _sects_keys_ver += 1
 		_note_sect_leader_dirty(rid, record)
 	elif table == "items":
 		if _ix_on:
@@ -2508,6 +2505,8 @@ func _note_write(table: String, rid: String, record: Dictionary) -> void:
 		_places_ver += 1
 		var old_pw: Variant = _tables.places.get(rid, null)
 		if record.has("local") or record.has("herb_site") or record.has("site") or (old_pw is Dictionary and ((old_pw as Dictionary).has("local") or (old_pw as Dictionary).has("herb_site") or (old_pw as Dictionary).has("site"))): _geo_places_ver += 1
+	elif table == "regions":
+		if not _tables.regions.has(rid): _regions_keys_ver += 1
 	elif table == "quests": _quests_ver += 1
 
 
@@ -3580,6 +3579,7 @@ func remove(table: String, record_id: String) -> void:
 		if _relic_on:
 			_relic_drop(record_id)
 	elif table == "sects":
+		if _tables.sects.has(record_id): _sects_keys_ver += 1
 		if _s2_soa_ready:
 			var old_s: Variant = _tables.sects.get(record_id)
 			if old_s is Dictionary:
@@ -3592,6 +3592,8 @@ func remove(table: String, record_id: String) -> void:
 		_places_ver += 1
 		var old_pr: Variant = _tables.places.get(record_id, null)
 		if old_pr is Dictionary and ((old_pr as Dictionary).has("local") or (old_pr as Dictionary).has("herb_site") or (old_pr as Dictionary).has("site")): _geo_places_ver += 1
+	elif table == "regions":
+		if _tables.regions.has(record_id): _regions_keys_ver += 1
 	elif table == "quests": _quests_ver += 1
 	elif table == "events":
 		if _event_index_on:
@@ -5326,7 +5328,6 @@ func _clan_drop(pid: String) -> void:
 		if bucket.is_empty():
 			_clan_ix.erase(old_ck)
 
-
 ## The tie record between [param a] and [param b], or an empty Dictionary.
 ## Read-only view of the `tie_key(a, b) -> rid` lookup dictionary (builds lazily on first call).
 func tie_pair_view() -> Dictionary:
@@ -5334,13 +5335,11 @@ func tie_pair_view() -> Dictionary:
 		_build_tie_index()
 	return _tie_pair
 
-
 func tie_between(a: String, b: String) -> Dictionary:
 	if not _tie_on:
 		_build_tie_index()
 	var rid: String = str(_tie_pair.get(tie_key(a, b), ""))
 	return {} if rid == "" else get_record("ties", rid)
-
 
 ## The hook index: tie records holding sư đồ or đạo lữ.
 func hook_ties() -> Array:
@@ -5348,13 +5347,11 @@ func hook_ties() -> Array:
 		_build_tie_index()
 	return _tie_hook.values()
 
-
 ## Zero-copy view of the internal hook-tie map (`{tie_id: tie_rec}`) for read-only hot passes.
 func hook_ties_dict_view() -> Dictionary:
 	if not _tie_on:
 		_build_tie_index()
 	return _tie_hook
-
 
 ## Zero-copy view of the internal per-person hook-tie index (`{pid: {tie_id: tie_rec}}`) for hot passes.
 func hook_ties_by_person_view() -> Dictionary:
@@ -5362,17 +5359,14 @@ func hook_ties_by_person_view() -> Dictionary:
 		_build_tie_index()
 	return _tie_hook_ix
 
-
 ## The pair key of a tie record: the two ids, the lower first.
 static func tie_key(a: String, b: String) -> String:
 	return (a + "|" + b) if a < b else (b + "|" + a)
-
 
 ## Marks [param pid]'s master and đạo lữ rows for an incremental hook recompute.
 func mark_hook_dirty(pid: String) -> void:
 	if pid != "":
 		_hook_dirty[pid] = true
-
 
 ## Returns people marked since the last call and clears the marks.
 func take_hook_dirty() -> Array:
@@ -5380,18 +5374,15 @@ func take_hook_dirty() -> Array:
 	_hook_dirty = {}
 	return out
 
-
 static func _is_hook_tie(r: Dictionary) -> bool:
 	var pin: Variant = r.get("pin", null)
 	return pin is Dictionary and ((pin as Dictionary).has("su_do") or (pin as Dictionary).has("dao_lu"))
-
 
 func _mark_hook_endpoints(a: String, b: String) -> void:
 	if a != "":
 		_hook_dirty[a] = true
 	if b != "":
 		_hook_dirty[b] = true
-
 
 func _su_do_disciple(record: Dictionary) -> PackedStringArray:
 	var pin_v: Variant = record.get("pin", null)
@@ -5405,9 +5396,22 @@ func _su_do_disciple(record: Dictionary) -> PackedStringArray:
 	var disc_id: String = tb if ta == mid_s else (ta if tb == mid_s else "")
 	return PackedStringArray([mid_s, disc_id]) if disc_id != "" else PackedStringArray()
 
+func _track_tie_delta(rid: String, removed: bool) -> void:
+	if _ties_delta_full:
+		return
+	if _ties_dirty_rids.size() + _ties_removed_rids.size() >= 4096:
+		_ties_delta_full = true
+		_ties_dirty_rids.clear()
+		_ties_removed_rids.clear()
+		return
+	var add_d: Dictionary = _ties_removed_rids if removed else _ties_dirty_rids
+	var del_d: Dictionary = _ties_dirty_rids if removed else _ties_removed_rids
+	add_d[rid] = true
+	del_d.erase(rid)
 
 func _note_tie_write(rid: String, record: Dictionary) -> void:
 	_ties_ver += 1
+	_track_tie_delta(rid, false)
 	if _ag_native_tie_ready:
 		_ag_native_tie_dirty[rid] = true
 	if _ag_tie_on:
@@ -5444,6 +5448,7 @@ func _note_tie_write(rid: String, record: Dictionary) -> void:
 
 func _note_tie_remove(rid: String) -> void:
 	_ties_ver += 1
+	_track_tie_delta(rid, true)
 	if _ag_native_tie_ready:
 		_ag_native_tie_dirty[rid] = true
 	if _ag_tie_on:
@@ -5469,7 +5474,6 @@ func _note_tie_remove(rid: String) -> void:
 	if not old.is_empty() and _is_hook_tie(old):
 		_mark_hook_endpoints(_str_field(old, "a"), _str_field(old, "b"))
 
-
 func _build_tie_index() -> void:
 	_tie_ix = {}
 	_tie_pair = {}
@@ -5481,7 +5485,6 @@ func _build_tie_index() -> void:
 		if r is Dictionary:
 			_tie_set(str(key), r as Dictionary, false)
 	_tie_on = true
-
 
 func _tie_set(rid: String, r: Dictionary, mark_dirty: bool = true) -> void:
 	var a: String = _str_field(r, "a")
@@ -5512,7 +5515,6 @@ func _tie_set(rid: String, r: Dictionary, mark_dirty: bool = true) -> void:
 		if mark_dirty:
 			_mark_hook_endpoints(a, b)
 	_tie_meta[rid] = [a, b, is_hook]
-
 
 func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
 	var oa: String = ""
@@ -5555,9 +5557,7 @@ func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
 		_mark_hook_endpoints(oa, ob)
 	_tie_hook.erase(rid)
 
-
 # --- Incremental Agency Tie Index & Agency SoA (Phase 3 Story 3.3b) ---------------
-
 
 ## Ensures the incremental Agency Tie Index is built (O(T) once, then O(1) on tie write/remove).
 func ensure_agency_tie_index() -> void:
@@ -5581,7 +5581,6 @@ func ensure_agency_tie_index() -> void:
 			_ag_tie_set(raw_rid if raw_rid is String else str(raw_rid), r as Dictionary)
 	_ag_tie_on = true
 	_ag_slot_tie_static_on = false
-
 
 ## Returns a slot-indexed `PackedByteArray` of static tie flags maintained O(1) on tie writes:
 ##   b0 (1) = feud, b2 (4) = dao_lu, b3 (8) = bond, b4 (16) = strong_static, b5 (32) = feud_dict.
@@ -5632,6 +5631,15 @@ func _ag_compute_slot_tie_mask_for_pid(pid: String) -> int:
 func ties_version() -> int:
 	return _ties_ver
 
+## Returns and clears pending tie RID deltas (`{full, dirty, removed}`) since the last call.
+func consume_ties_cause_delta() -> Dictionary:
+	var dirty: PackedStringArray = PackedStringArray() if _ties_dirty_rids.is_empty() else PackedStringArray(_ties_dirty_rids.keys())
+	var removed: PackedStringArray = PackedStringArray() if _ties_removed_rids.is_empty() else PackedStringArray(_ties_removed_rids.keys())
+	var out: Dictionary = {"full": _ties_delta_full, "dirty": dirty, "removed": removed}
+	_ties_delta_full = false
+	_ties_dirty_rids.clear()
+	_ties_removed_rids.clear()
+	return out
 
 ## Returns slot indices of all living endpoints of currently active (non-decayed) `rival` / `enmity`
 ## soft ties at [param abs_season] without allocating or duplicating any Dictionaries.
@@ -5685,7 +5693,6 @@ func collect_live_hostile_soft_slots(
 	_ag_hsoft_cache_slots = out
 	return out
 
-
 ## Read-only view of the incremental Agency Tie Index (caller must call [method ensure_agency_tie_index]).
 func agency_tie_index_view() -> Dictionary:
 	return {
@@ -5695,7 +5702,6 @@ func agency_tie_index_view() -> Dictionary:
 		"feud_pair_set": _ag_feud_pair_set,
 		"hostile_soft": _ag_hostile_soft,
 	}
-
 
 ## Ensures compact slot-indexed co-location tie arrays are built (O(T) once, O(1) on write/remove).
 func ensure_agency_coloc_tie_arrays() -> Dictionary:
@@ -5719,7 +5725,6 @@ func ensure_agency_coloc_tie_arrays() -> Dictionary:
 		"hook_code": _ag_coloc_tie_hook,
 		"is_feud": _ag_coloc_tie_feud,
 	}
-
 
 static func _ag_tie_coloc_hook_code(t: Dictionary) -> int:
 	var feud_v: Variant = t.get("feud", null)
@@ -6243,7 +6248,7 @@ func ensure_agency_soa(
 	rank_aliases: Dictionary,
 	cfg_sig: String
 ) -> void:
-	if _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size():
+	if _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size() and _s2_sects_keys_ver == _sects_keys_ver and _s2_regions_keys_ver == _regions_keys_ver:
 		if not _s2_dirty_queue.is_empty():
 			_flush_s2_dirty_queue(_s2_player_id, _tables.sects, _tables.people, _person_slot)
 		if _living_slots.is_empty() or _living_slots_missing_adds:
@@ -6598,13 +6603,7 @@ func sync_agency_native_state(
 ) -> bool:
 	if not WorldSimBackend.has_agency_cached_kernels():
 		return false
-	if not (
-		_s2_soa_ready
-		and _s2_age.size() == _slot_recs.size()
-		and _s2_last_counts[0] == _tables.places.size()
-		and _s2_last_counts[1] == _tables.sects.size()
-		and _s2_last_counts[2] == _tables.regions.size()
-	):
+	if not (_s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size() and _s2_sects_keys_ver == _sects_keys_ver and _s2_regions_keys_ver == _regions_keys_ver):
 		ensure_people_soa({"gd": gd, "skip_living_slots": true})
 
 	var n_pl: int = _s2_ctx_place_to_idx.size()
@@ -8424,11 +8423,15 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 			return null
 	db._living_ok = false
 	db._player_id_ok = false
+	db._sects_keys_ver += 1; db._regions_keys_ver += 1
 	var nid_v: Variant = d.get("next_id", {})
 	var nid: Dictionary = nid_v if nid_v is Dictionary else {}
 	for t in TABLES.keys():
 		db._next_id[t] = maxi(1, _coerce_int(nid.get(t, 1), 1))
 	_hydrate_world_ledgers_eras(db._tables.world)
+	db._ties_dirty_rids.clear()
+	db._ties_removed_rids.clear()
+	db._ties_delta_full = true
 	for key in db._tables.ties:
 		var tr: Variant = db._tables.ties[key]
 		if tr is Dictionary and _is_hook_tie(tr as Dictionary):

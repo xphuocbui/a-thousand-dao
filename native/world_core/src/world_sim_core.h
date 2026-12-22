@@ -476,6 +476,19 @@ public:
 	void evict_prose_cache(const godot::String &cache_key = godot::String());
 	godot::Dictionary prose_compose_bilingual_batch(const godot::Dictionary &params);
 
+	// Wave 10 C++17 Batch: Resident incremental TieCauseCache (S11), standalone ties_hook_pass_batch (S8b),
+	// plus enhancements to auction_filter_artifact_stage1, money_world_cache_sync_and_step,
+	// flush_money_purses_cached, and step_cave_abode_cached.
+	void evict_tie_cause_cache(int64_t db_id);
+	godot::Dictionary tie_cause_cache_sync_and_scan(
+			int64_t db_id,
+			const godot::Dictionary &ties_tbl,
+			const godot::PackedStringArray &dirty_rids,
+			const godot::PackedStringArray &removed_rids,
+			bool force_full = false);
+	void evict_tie_hook_cache(int64_t db_id);
+	godot::Dictionary ties_hook_pass_batch(const godot::Dictionary &params);
+
 protected:
 	static void _bind_methods();
 
@@ -501,6 +514,8 @@ private:
 	struct MoneyWorldCache;
 	struct S2WorldCache;
 	struct ProseBilingualBankCache;
+	struct TieCauseCacheEntry;
+	struct TieHookBatchCache;
 	std::mutex agency_cache_mutex;
 	std::unordered_map<int64_t, std::shared_ptr<wc::AgencyWorldState>> agency_cache;
 	std::unordered_map<int64_t, std::shared_ptr<AgencyGodotCache>> agency_gd_cache;
@@ -514,6 +529,12 @@ private:
 	std::mutex prose_cache_mutex;
 	std::unordered_map<std::string, std::shared_ptr<ProseBilingualBankCache>> prose_cache;
 	std::deque<std::string> prose_cache_order;
+	std::mutex tie_cause_cache_mutex;
+	std::unordered_map<int64_t, std::shared_ptr<TieCauseCacheEntry>> tie_cause_cache;
+	std::deque<int64_t> tie_cause_cache_order;
+	std::mutex tie_hook_cache_mutex;
+	std::unordered_map<int64_t, std::shared_ptr<TieHookBatchCache>> tie_hook_cache;
+	std::deque<int64_t> tie_hook_cache_order;
 	struct AgencyKeyPool;
 	std::unique_ptr<AgencyKeyPool> ag_keys;
 	std::mutex ag_keys_mutex;
@@ -528,6 +549,8 @@ private:
 	std::shared_ptr<MoneyWorldCache> get_or_create_money_cache(int64_t db_id);
 	std::shared_ptr<MoneyWorldCache> find_money_cache(int64_t db_id);
 	std::shared_ptr<S2WorldCache> get_or_create_s2_cache(int64_t db_id);
+	std::shared_ptr<TieCauseCacheEntry> get_or_create_tie_cause_cache(int64_t db_id);
+	std::shared_ptr<TieHookBatchCache> get_or_create_tie_hook_cache(int64_t db_id);
 
 public:
 	WorldSimCore();

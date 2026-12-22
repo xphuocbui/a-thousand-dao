@@ -226,3 +226,38 @@ All Wave 3 simulation numbers below were verified **solo uncontended** (`PRE_PRO
   - Round 1 (`REV-OPUS` + `REV-NEON`) caught 6 P1s: 57-byte TTDB v2 OOM bomb, `sect_succession` `coup` prose parity, 2 `provinces_season.gd` COW write-back bugs + `provinces_geo.gd` COW bugs, unstripped `world_core` DLLs, and 3 test contracts.
   - All 6 P1s remediated and re-verified in Round 2 -> **`PASS (2/2)`** (`REV-OPUS-R2` `claude-opus-5-6 high` **PASS** + `REV-NEON-R2` `gemini-4-neon high` **PASS**, **`0 P0 / 0 P1`**).
 - **Stripped Windows DLLs:** `world_core` debug `3,491,328 B` / release `3,427,840 B`; `fight_core` debug `2,471,424 B` / release `2,217,984 B` — all `-O3 -ffp-contract=off -flto=auto -s`, `0` MinGW DLL deps, `0` `.debug_*` sections, `0` COFF symbols.
+
+---
+
+## 6. Wave 10 Closeout (2026-12-23)
+
+- **Baseline:** `9b8ab2890`
+- **Working Tree State:** Uncommitted on `main` above `9b8ab2890`, ready for commit and `cast_ratings.json` follow-up (user approved skipping Round-2 review after P1/P2 fixes).
+
+### 6.1 Scope (C++17 `world_core` Batch 4 + Stripped Windows DLLs)
+
+- **Stripped Windows DLLs (`-O3 -ffp-contract=off -flto=auto -s`):** `world_core` `template_debug` `3,578,880 B`, `template_release` `3,513,344 B` — `0` MinGW DLL deps, `0` `.debug_*`, `no symbols`. Includes `milestone_eval_ready_bucket` mid-season spawn fix.
+- **Kernel 1 (`auction_filter_artifact_stage1` + `auction_ctrl_meta.gd` + `ctrl_set_ids` + `single_artifact` bounce + `market_eval.gd:2053` `builds == null -> DaoDoTree.load_map(gd)` parity fix):** `0` mismatches across `384` lots (`3,072` top-8 rows), top-8 bounce dropped to **`0.00%`** (`2,115–2,243` bounces saved by `ctrl_set_ids`), `0` mismatches on `34,000` Opus-audited heavily altered NPC decisions.
+- **Kernel 2 (`TieCauseCache` incremental delta + `WorldDB.consume_ties_cause_delta()` capped at 4096):** `S11_prune` **`13.72 -> 11.67 ms` (`-2.05 ms` mean; p99 `54.99 -> 44.04 ms`, `-10.95 ms`)**, `12,556` random writes `0` mismatches.
+- **Kernel 3 (`MoneyWorldCache` Mode 2 enhancements):** Mode 1 preserved in `WorldTicker` for strict pre-S3 Formula H conservation; latent pure-Mode-2 `miss_abundant == false` flush fix included.
+- **Kernel 4 (`ties_hook_pass_batch` + `evict_tie_hook_cache` + `TiesFast`):** WeakRef `Ties.cfg` cache / `write_soft` / `room_fast` / `_met_set_has`.
+- **Kernel 5 (`step_cave_abode_cached` `skip_applied_outputs`):** plus `event_engine.gd`/`npc_event_fast_path.gd`/`event_template_source.gd` trims, `provinces_events.gd`/`query_grand_sim.gd` COW fixes, `WorldDB._s2_gd_id` negative-ID fix & `_sects_keys_ver`/`_regions_keys_ver`, and `mark_s2_dirty` guards (`beast_keeper.gd`, `sect_members.gd`, `quest_service.gd`, `world_ticker.gd`).
+
+### 6.2 Verified 800-Season `release_template` Soak (`reports/rebench_w10_clean_800s.json`)
+
+- **Run Profile:** Seed 11, Observer, `--ratings on --ratings-bg on`.
+- **Conservation, Parity & Integrity:** `money_gap_max_abs = 3.2588e-07` (strict Formula H conservation across all 800s); `save_reload_splits = 4/4 (all_ok=true)`; `sr_identical=true`; `r2r_identical=true`; `prose n=94,014` (`0` hyg/lint/sw/sem/tid/coda violations); `eras = 5 distinct` (`0.0%` forced, `pass_all=true`); `pool_min = 2.102s (dips=0)`.
+- **Performance:**
+  - `worldgen_s`: **`9.26 -> 7.25 s` (`-21.7%`)**
+  - `S11_prune`: **`13.72 -> 11.67 ms`** (`p99 54.99 -> 44.04 ms`)
+  - `S7b_auctions` p99: **`62.39 -> 54.31 ms` (`-8.08 ms`)**
+  - Faster at every checkpoint `s=40..320` (`s=40`: `133.9 -> 131.2 ms`; `s=120`: `157.8 -> 152.3 ms`; `s=200`: `163.3 -> 157.4 ms`).
+  - Full-run `s=800` mean `181.5 ms` reflects the busier post-Y1300 world (`200` vs `144` wars, `43` vs `24` ruins, `13,855` vs `13,428` items) produced after fixing the pre-existing `market_eval.gd:2053` `builds == null -> tree = null` bug.
+
+### 6.3 Verification Gates & Paired Review Sign-Off
+
+- **`tools/check.py --scripts --scripts-direct-only`:** **19/19 PASS** (`20/20` changed scripts load, `file_sizes` 340 files 0 violations).
+- **`native_smoke.py --bench`:** **`2,269.2 seasons/sec` (`0.4407 ms/s`), `16/16` seeds EXACT MATCH**.
+- **`run_sim_cli.py --self-test`:** **`9/9` PASS, `0` MinGW DLL deps**.
+- **Determinism & Native Parity:** `40s` Seed 11 — `--ratings off` `2620843406 / 1324`, `--ratings on` `4074284687 / 1313`; `s=0..85` Native vs `force_gdscript`: `10/10` SHA-256 EXACT MATCH.
+- **Paired Blind Read-Only Review:** `claude-opus-5-6 high` **`PASS` (`0 P0 / 0 P1`)**; `gemini-4-neon high` `0 P0 / 2 P1` (`event_engine.gd:1236` unfrozen cfg cache, `tie_tick.gd:950` `TieHookBatchCache` eviction) + 5 GDScript `P2` polish items — all fixed & verified (`PROOF_F1`, `PROOF_F2`, `PROOF_P2`, `84/84` cases PASS; user approved skipping Round-2 review to proceed directly to commit & `cast_ratings.json` follow-up).

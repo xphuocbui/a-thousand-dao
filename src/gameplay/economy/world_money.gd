@@ -64,6 +64,10 @@ static var _tr_miss_left := PackedFloat64Array()
 static var _tr_miss_paid := PackedFloat64Array()
 static var _tr_mem_counts := PackedInt32Array()
 static var _EMPTY_HEAD_UPD: Dictionary = {}
+## Diagnostic mode of the most recent MoneyWorldCache solve (`0` = none/fallback, `1` = Mode 1, `2` = Mode 2).
+static var last_money_cache_mode: int = 0
+static var last_money_mode2_hits: int = 0
+static var last_money_mode1_hits: int = 0
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
@@ -93,30 +97,42 @@ static func _site_places_soa(gd: GameData, db: WorldDB) -> Dictionary:
 static func _flush_deferred_purses(
 	db: WorldDB, idx: Dictionary, deferred_head_pays: Array, native_core: RefCounted = null
 ) -> void:
-	var s_recs: Array = idx.soa_recs
+	var s_recs: Array = idx.get("soa_recs", _Fast.empty_arr()) as Array
 	var check_dead_f: bool = bool(idx.get("soa_has_deaths", false))
 	var final_purses_out := PackedFloat64Array()
 	var used_native_flush: bool = false
+	var synced_ag_in_flush: bool = false
 	var core: RefCounted = native_core if native_core != null else _WorldSimBackend.get_core()
 	_Fast.sync_native_caps(core)
 	var has_miss: bool = idx.has("miss_pay_s5")
 	var mp_s5_n: PackedFloat64Array = idx.miss_pay_s5 if has_miss else _Fast.empty_f64()
-	var s_s5_n: PackedInt32Array = idx.soa_s5 if (has_miss and not mp_s5_n.is_empty() and idx.has("soa_s5")) else _Fast.empty_i32()
 	var has_cached_id: bool = idx.has("native_money_cached")
 	var cached_db_id: int = int(idx["native_money_cached"]) if has_cached_id else 0
 	var used_world_cache: bool = bool(idx.get("native_money_world_cached", false))
-	if has_cached_id and not s_recs.is_empty() and core != null and _Fast.has_money_cached():
-		var flush_slot_recs: Array = (
-			db.slot_records_view()
-			if (used_world_cache and db.are_person_slots_ready())
-			else _Fast.empty_arr()
-		)
+	var ag_ready: bool = db.is_agency_native_ready()
+	var flush_slot_recs: Array = (
+		db.slot_records_view()
+		if (used_world_cache and db.are_person_slots_ready())
+		else _Fast.empty_arr()
+	)
+	var s_s5_n: PackedInt32Array = (
+		idx.soa_s5
+		if (flush_slot_recs.is_empty() and has_miss and not mp_s5_n.is_empty() and idx.has("soa_s5"))
+		else _Fast.empty_i32()
+	)
+	if has_cached_id and (not flush_slot_recs.is_empty() or not s_recs.is_empty()) and core != null and _Fast.has_money_cached():
 		var cached_res: Dictionary = _Fast.call_flush_money_cached(
-			core, cached_db_id, s_recs, s_s5_n, mp_s5_n, flush_slot_recs
+			core, cached_db_id, s_recs, s_s5_n, mp_s5_n, flush_slot_recs, _EMPTY_HEAD_UPD, ag_ready and not flush_slot_recs.is_empty()
 		)
 		if not cached_res.is_empty():
 			used_native_flush = true
+			synced_ag_in_flush = ag_ready and not flush_slot_recs.is_empty()
 			final_purses_out = cached_res.purses
+	var act_sl_f: PackedInt32Array = (
+		idx.get("money_active_slots", _Fast.empty_i32()) as PackedInt32Array
+		if s_recs.is_empty()
+		else _Fast.empty_i32()
+	)
 	if not used_native_flush:
 		var s_purses: PackedFloat64Array = idx.soa_purses if idx.has("soa_purses") else _WorldSimBackend.get_money_cached_purses(cached_db_id)
 		var skip_unchanged: bool = bool(idx.get("soa_has_lt_key", false)) and idx.has("soa_old_purses")
@@ -145,17 +161,31 @@ static func _flush_deferred_purses(
 					if not skip_unchanged or np != s_old_purses[i]:
 						(s_recs[i] as Dictionary)["linh_thach"] = np
 				_soa_purses_buf = s_purses
-			else:
+			elif not s_recs.is_empty():
 				for i in s_recs.size():
 					var pv: float = s_purses[i]
 					if check_dead_f and pv <= -1e29:
 						continue
 					if not skip_unchanged or pv != s_old_purses[i]:
 						(s_recs[i] as Dictionary)["linh_thach"] = pv
+			elif not act_sl_f.is_empty() and db != null and db.are_person_slots_ready():
+				var slot_recs_f: Array = db.slot_records_view()
+				for i in mini(act_sl_f.size(), s_purses.size()):
+					var pv: float = s_purses[i]
+					if check_dead_f and pv <= -1e29:
+						continue
+					var sl_f: int = act_sl_f[i]
+					if sl_f >= 0 and sl_f < slot_recs_f.size() and slot_recs_f[sl_f] is Dictionary:
+						(slot_recs_f[sl_f] as Dictionary)["linh_thach"] = pv
 			final_purses_out = s_purses
 	var head_upd: Dictionary = {} if not deferred_head_pays.is_empty() else _EMPTY_HEAD_UPD
 	var has_soa_slot: bool = idx.has("soa_slot")
-	var head_slots_ok: bool = db.are_person_slots_ready() and has_soa_slot
+	var sync_slots: PackedInt32Array = (
+		act_sl_f if (s_recs.is_empty() and not act_sl_f.is_empty())
+		else ((idx["soa_slot"] as PackedInt32Array) if has_soa_slot else _Fast.empty_i32())
+	)
+	var has_sync_slots: bool = not sync_slots.is_empty() and (final_purses_out.is_empty() or sync_slots.size() == final_purses_out.size())
+	var head_slots_ok: bool = db.are_person_slots_ready() and (has_sync_slots or synced_ag_in_flush)
 	var pslot_m: Dictionary = db.person_slots_view() if head_slots_ok and not deferred_head_pays.is_empty() else {}
 	for hp_v in deferred_head_pays:
 		var hp: Array = hp_v as Array
@@ -184,25 +214,31 @@ static func _flush_deferred_purses(
 			idx["head_purse_updates"] = head_upd
 		else:
 			idx.erase("head_purse_updates")
-		if db.is_agency_native_ready():
-			if has_soa_slot and core != null and _Fast.has_sync_ag():
+		if ag_ready:
+			if synced_ag_in_flush:
+				if not head_upd.is_empty():
+					if core != null and _Fast.has_sync_ag():
+						core.call(&"sync_agency_purses_from_s7", db.get_instance_id(), _Fast.empty_i32(), _Fast.empty_f64(), head_upd)
+					else:
+						_WorldSimBackend.sync_agency_purses_from_s7(db.get_instance_id(), _Fast.empty_i32(), _Fast.empty_f64(), head_upd)
+			elif has_sync_slots and core != null and _Fast.has_sync_ag():
 				core.call(
 					&"sync_agency_purses_from_s7",
 					db.get_instance_id(),
-					idx["soa_slot"] as PackedInt32Array,
+					sync_slots,
 					final_purses_out,
 					head_upd
 				)
-			elif has_soa_slot:
+			elif has_sync_slots:
 				_WorldSimBackend.sync_agency_purses_from_s7(
-					db.get_instance_id(), idx["soa_slot"] as PackedInt32Array, final_purses_out, head_upd
+					db.get_instance_id(), sync_slots, final_purses_out, head_upd
 				)
 			else:
 				db.mark_all_ag_purses_dirty()
 	else:
 		idx.erase("final_purses")
 		idx.erase("head_purse_updates")
-		if db.is_agency_native_ready():
+		if ag_ready:
 			db.mark_all_ag_purses_dirty()
 	idx.erase("soa_purses")
 	idx.erase("soa_old_purses")
@@ -210,7 +246,27 @@ static func _flush_deferred_purses(
 	idx.erase("miss_pay_s5")
 	idx.erase("native_money_cached")
 	idx.erase("native_money_world_cached")
+	idx.erase("money_active_slots")
 	idx.erase("defer_native_purses")
+
+
+static func _can_use_mode2_soa(db: WorldDB, gd: GameData, idx: Dictionary, core: RefCounted) -> bool:
+	if (
+		_WorldSimBackend.force_gdscript
+		or core == null
+		or not _Fast.has_money_world_cache()
+		or not db.are_person_slots_ready()
+		or not db.is_people_soa_ready()
+		or not idx.has("soa_sect_ids")
+		or not idx.has("soa_reg_ids")
+		or db.s2_age_view().size() != db.slot_records_view().size()
+	):
+		return false
+	return (
+		db.is_people_soa_current(gd, db.player_id())
+		and db.s2_sid_to_idx_view().size() == db.count("sects")
+		and db.s2_reg_to_idx_view().size() == db.count("regions")
+	)
 
 
 ## One season of the money flows (steps 1-6 above). Returns the season's figures by flow, for the harness.
@@ -230,7 +286,7 @@ static func season(
 	_Fast.sync_native_caps(native_core)
 	_Fast.clear_season_scratch()
 	out["mines"] = _mines(gd, db, money, idx)
-	var use_deferred_purse: bool = bool(idx.get("fused_only", false)) and idx.has("soa_recs")
+	var use_deferred_purse: bool = bool(idx.get("fused_only", false)) and (idx.has("soa_recs") or _can_use_mode2_soa(db, gd, idx, native_core))
 	if use_deferred_purse:
 		idx["defer_native_purses"] = true
 	if bool(idx.get("fused_only", false)):
@@ -450,9 +506,13 @@ static func _stipends_commons_baskets(
 		_scb_basket_f.resize(r_cnt)
 	for rl in r_cnt:
 		_scb_basket_f[rl] = float(basket_arr[mini(rl, basket_max)])
+	var core_scb: RefCounted = native_core if native_core != null else _WorldSimBackend.get_core()
+	_Fast.sync_native_caps(core_scb)
 	var has_soa_recs: bool = idx.has("soa_recs")
+	var can_mode2_scb: bool = bool(idx.get("defer_native_purses", false)) and _can_use_mode2_soa(db, gd, idx, core_scb)
+	var use_soa_path: bool = has_soa_recs or can_mode2_scb
 	var reg_pack := {}
-	if not has_soa_recs:
+	if not use_soa_path:
 		var bmix_keys: Array = bmix.keys()
 		if _scb_bmix_vals.size() < bmix_keys.size():
 			_scb_bmix_vals.resize(bmix_keys.size())
@@ -498,33 +558,30 @@ static func _stipends_commons_baskets(
 	var has_insolvent: bool = not insolvent_left.is_empty()
 	var paused_regions: Dictionary = _MarketAuctions.s_spend_paused_regions(db) if db.count("auctions") > 0 else {}
 
-	if has_soa_recs:
-		var soa_recs: Array = idx.soa_recs
-		var soa_rl: PackedInt32Array = idx.soa_rl
-		var soa_sect: PackedInt32Array = idx.soa_sect
-		var soa_reg: PackedInt32Array = idx.soa_reg
+	var used_mode2_failed_no_recs: bool = false
+	last_money_cache_mode = 0
+	if use_soa_path:
+		var soa_recs: Array = idx.get("soa_recs", _Fast.empty_arr()) as Array
+		var soa_rl: PackedInt32Array = idx.get("soa_rl", _Fast.empty_i32()) as PackedInt32Array
+		var soa_sect: PackedInt32Array = idx.get("soa_sect", _Fast.empty_i32()) as PackedInt32Array
+		var soa_reg: PackedInt32Array = idx.get("soa_reg", _Fast.empty_i32()) as PackedInt32Array
 		var sect_ids: PackedStringArray = idx.soa_sect_ids
 		var reg_ids: PackedStringArray = idx.soa_reg_ids
 		var check_dead: bool = bool(idx.get("soa_has_deaths", false))
-		var n_npc: int = soa_recs.size()
-		var soa_s5: PackedInt32Array
-		if idx.has("soa_s5"):
-			soa_s5 = idx.soa_s5
-		else:
-			soa_s5 = PackedInt32Array()
-			soa_s5.resize(n_npc)
-			for i in n_npc:
-				soa_s5[i] = (soa_sect[i] * r_cnt + soa_rl[i] + 1) if soa_sect[i] >= 0 else 0
-			idx["soa_s5"] = soa_s5
-		var soa_r5: PackedInt32Array
-		if idx.has("soa_r5"):
-			soa_r5 = idx.soa_r5
-		else:
-			soa_r5 = PackedInt32Array()
-			soa_r5.resize(n_npc)
-			for i in n_npc:
-				soa_r5[i] = (soa_reg[i] * r_cnt + soa_rl[i]) if soa_reg[i] >= 0 else -1
-			idx["soa_r5"] = soa_r5
+		var n_npc: int = soa_recs.size() if has_soa_recs else db.living_slots_view().size()
+		var soa_slot_wc: PackedInt32Array = idx.get("soa_slot", _Fast.empty_i32()) as PackedInt32Array
+		var has_soa_slot_wc: bool = idx.has("soa_slot") and soa_slot_wc.size() > 0 and (not has_soa_recs or soa_slot_wc.size() == n_npc)
+		var soa_s5: PackedInt32Array = idx.get("soa_s5", _Fast.empty_i32()) as PackedInt32Array
+		var soa_r5: PackedInt32Array = idx.get("soa_r5", _Fast.empty_i32()) as PackedInt32Array
+		var has_direct_soa_wc: bool = (
+			has_soa_recs
+			and has_soa_slot_wc
+			and soa_rl.size() >= n_npc
+			and soa_sect.size() >= n_npc
+			and soa_s5.size() >= n_npc
+			and soa_r5.size() >= n_npc
+		)
+		var try_mode2_fallback: bool = can_mode2_scb and not has_direct_soa_wc
 		var n_sects: int = sect_ids.size()
 		if _scb_sect_pay_1.size() < n_sects * r_cnt + 1:
 			_scb_sect_pay_1.resize(n_sects * r_cnt + 1)
@@ -543,8 +600,7 @@ static func _stipends_commons_baskets(
 					_scb_sect_pay_1[s5_base + rl] = 0.0
 		var n_regs: int = reg_ids.size()
 		var n_r5: int = n_regs * r_cnt
-		var core: RefCounted = native_core if native_core != null else _WorldSimBackend.get_core()
-		_Fast.sync_native_caps(core)
+		var core: RefCounted = core_scb
 		var will_try_native: bool = core != null and n_npc > 0
 		var r5_flags: int = _Fast.fill_r5_tables(
 			db, reg_ids, reg_to_mi, paused_regions, r_cnt, _scb_basket_f, bmix,
@@ -558,6 +614,7 @@ static func _stipends_commons_baskets(
 		idx.erase("soa_alive_mask")
 		idx.erase("native_money_cached")
 		idx.erase("native_money_world_cached")
+		idx.erase("money_active_slots")
 		var use_econ_soa: bool = bool(idx.get("use_econ_soa", false))
 		if use_econ_soa:
 			db.clear_econ_mult()
@@ -584,7 +641,19 @@ static func _stipends_commons_baskets(
 				if res_f_ro[rl] < 0.0:
 					safe_fast_math = false
 					break
-		var has_lt_key: bool = n_npc > 0 and (soa_recs[0] as Dictionary).has("linh_thach")
+		var has_lt_key: bool = false
+		if has_soa_recs and n_npc > 0:
+			has_lt_key = (soa_recs[0] as Dictionary).has("linh_thach")
+		elif can_mode2_scb and n_npc > 0:
+			var sr_probe: Array = db.slot_records_view()
+			var sl_probe: PackedInt32Array = soa_slot_wc if has_soa_slot_wc else db.living_slots_view()
+			for pi_k in mini(8, sl_probe.size()):
+				var psl_k: int = sl_probe[pi_k]
+				if psl_k >= 0 and psl_k < sr_probe.size() and sr_probe[psl_k] is Dictionary:
+					var pd_k: Dictionary = sr_probe[psl_k] as Dictionary
+					if bool(pd_k.get("alive", false)) and not bool(pd_k.get("is_player", false)) and not bool(pd_k.get("is_beast", false)):
+						has_lt_key = pd_k.has("linh_thach")
+						break
 		var tracked_old_purses: bool = false
 		var used_native_money: bool = false
 		var used_native_cached: bool = false
@@ -602,29 +671,14 @@ static func _stipends_commons_baskets(
 					if insolvent_left.has(sect_ids[si]):
 						_scb_insolv_left_buf[si] = float(insolvent_left[sect_ids[si]])
 				insolv_left_arr = _scb_insolv_left_buf
-			var use_econ_cache_native: bool = use_econ_soa and safe_fast_math
+			var use_econ_cache_native: bool = has_soa_recs and use_econ_soa and safe_fast_math
 			var want_cached: bool = bool(idx.get("defer_native_purses", false))
 			var cpp_res: Dictionary = {}
 			var alive_mask := PackedByteArray()
-			if want_cached and not _WorldSimBackend.force_gdscript and _Fast.has_money_world_cache() and db.are_person_slots_ready() and idx.has("soa_slot"):
+			if want_cached and not _WorldSimBackend.force_gdscript and _Fast.has_money_world_cache() and db.are_person_slots_ready():
 				var slot_recs_wc: Array = db.slot_records_view()
-				var soa_slot_wc: PackedInt32Array = idx["soa_slot"] as PackedInt32Array
-				if not slot_recs_wc.is_empty() and soa_slot_wc.size() == n_npc:
-					var has_direct_soa_wc: bool = (
-						soa_rl.size() >= n_npc
-						and soa_sect.size() >= n_npc
-						and soa_s5.size() >= n_npc
-						and soa_r5.size() >= n_npc
-					)
-					var use_mode2_wc: bool = (
-						not has_direct_soa_wc
-						and not has_insolvent
-						and db.is_people_soa_ready()
-						and not db.needs_people_soa_refresh()
-						and _Fast.s2_indices_match(db, sect_ids, reg_ids)
-					)
-					if has_direct_soa_wc or use_mode2_wc:
-						var s2_v: Dictionary = db.agency_soa_view() if use_mode2_wc else {}
+				if not slot_recs_wc.is_empty():
+					if has_direct_soa_wc:
 						cpp_res = _Fast.call_money_world_cache_sync_and_step(
 							core, db.get_instance_id(), slot_recs_wc,
 							n_sects, n_regs, n_markets, r_cnt,
@@ -632,20 +686,76 @@ static func _stipends_commons_baskets(
 							m_comm_left, m_comm_paid, m_fill_n, prov_max, s_spend,
 							m_comm_abundant, safe_fast_math, not use_econ_cache_native,
 							check_dead, has_lt_key, soa_slot_wc,
-							soa_rl if has_direct_soa_wc else _Fast.empty_i32(),
-							soa_sect if has_direct_soa_wc else _Fast.empty_i32(),
-							soa_s5 if has_direct_soa_wc else _Fast.empty_i32(),
-							soa_r5 if has_direct_soa_wc else _Fast.empty_i32(),
-							db.living_slots_view() if use_mode2_wc else _Fast.empty_i32(),
-							db.s2_flags_view() if use_mode2_wc else _Fast.empty_u8(),
-							db.s2_realm_view() if use_mode2_wc else _Fast.empty_i32(),
-							(s2_v.get("s2_sect_idx", _Fast.empty_i32()) as PackedInt32Array) if use_mode2_wc else _Fast.empty_i32(),
-							db.s2_reg_idx_view() if use_mode2_wc else _Fast.empty_i32(),
+							soa_rl, soa_sect, soa_s5, soa_r5,
+							_Fast.empty_i32(), _Fast.empty_u8(), _Fast.empty_i32(), _Fast.empty_i32(), _Fast.empty_i32(),
 							true
 						)
 						used_world_cache = not cpp_res.is_empty()
 						used_native_cached = used_world_cache
-			if want_cached and not used_native_cached and _Fast.has_money_cached():
+						if used_world_cache:
+							last_money_cache_mode = 1
+							last_money_mode1_hits += 1
+					elif try_mode2_fallback:
+						var mode2_ready: bool = false
+						var mode2_remaps: Array = _Fast.empty_arr()
+						var cur_pid_wc: String = db.player_id()
+						if (
+							db.is_people_soa_ready()
+							and db.is_people_soa_current(gd, cur_pid_wc)
+							and db.s2_sid_to_idx_view().size() == db.count("sects")
+							and db.s2_reg_to_idx_view().size() == db.count("regions")
+						):
+							var s2_clean: bool = true
+							if db.needs_people_soa_refresh():
+								s2_clean = db.flush_s2_dirty_queue(cur_pid_wc)
+								if s2_clean and not has_soa_slot_wc and db.needs_people_soa_refresh():
+									s2_clean = false
+							if s2_clean:
+								mode2_remaps = _Fast.build_mode2_remaps(db, sect_ids, reg_ids, r_cnt)
+								mode2_ready = not mode2_remaps.is_empty()
+						if mode2_ready:
+							var s2_v: Dictionary = db.agency_soa_view()
+							var m2_slot_in: PackedInt32Array = soa_slot_wc if has_soa_slot_wc else _Fast.empty_i32()
+							var m2_ret_slots: bool = not has_soa_recs
+							cpp_res = _Fast.call_money_world_cache_sync_and_step(
+								core, db.get_instance_id(), slot_recs_wc,
+								n_sects, n_regs, n_markets, r_cnt,
+								sect_pay_1, stip_cash_ro, insolv_left_arr,
+								m_comm_left, m_comm_paid, m_fill_n, prov_max, s_spend,
+								m_comm_abundant, safe_fast_math, not use_econ_cache_native,
+								check_dead, has_lt_key, m2_slot_in,
+								_Fast.empty_i32(), _Fast.empty_i32(), _Fast.empty_i32(), _Fast.empty_i32(),
+								_Fast.empty_i32() if has_soa_slot_wc else db.living_slots_view(),
+								_Fast.empty_u8() if has_soa_slot_wc else db.s2_flags_view(),
+								db.s2_realm_view(),
+								s2_v.get("s2_sect_idx", _Fast.empty_i32()) as PackedInt32Array,
+								db.s2_reg_idx_view(),
+								true, false, false, -1,
+								mode2_remaps[0] as PackedInt32Array,
+								mode2_remaps[1] as PackedInt32Array,
+								m2_ret_slots
+							)
+							used_world_cache = not cpp_res.is_empty()
+							used_native_cached = used_world_cache
+							if used_world_cache:
+								last_money_cache_mode = 2
+								last_money_mode2_hits += 1
+								if m2_ret_slots and cpp_res.has("active_slots"):
+									idx["money_active_slots"] = cpp_res.active_slots
+			if not used_native_cached and has_soa_recs:
+				if soa_s5.size() < n_npc:
+					soa_s5 = PackedInt32Array()
+					soa_s5.resize(n_npc)
+					for i in n_npc:
+						soa_s5[i] = (soa_sect[i] * r_cnt + soa_rl[i] + 1) if soa_sect[i] >= 0 else 0
+					idx["soa_s5"] = soa_s5
+				if soa_r5.size() < n_npc:
+					soa_r5 = PackedInt32Array()
+					soa_r5.resize(n_npc)
+					for i in n_npc:
+						soa_r5[i] = (soa_reg[i] * r_cnt + soa_rl[i]) if soa_reg[i] >= 0 else -1
+					idx["soa_r5"] = soa_r5
+			if want_cached and not used_native_cached and has_soa_recs and _Fast.has_money_cached():
 				cpp_res = _Fast.call_step_money_native(
 					core, true, n_sects, n_regs, n_markets, r_cnt,
 					soa_rl, soa_sect, soa_s5, soa_r5, sect_pay_1, stip_cash_ro, insolv_left_arr,
@@ -654,7 +764,7 @@ static func _stipends_commons_baskets(
 					db.get_instance_id(), soa_recs, check_dead, has_lt_key
 				)
 				used_native_cached = not cpp_res.is_empty()
-			if not used_native_cached:
+			if not used_native_cached and has_soa_recs:
 				if _soa_old_purses_buf.size() != n_npc:
 					_soa_old_purses_buf.resize(n_npc)
 				soa_old_purses = _soa_old_purses_buf
@@ -728,8 +838,18 @@ static func _stipends_commons_baskets(
 						if insolvent_left.has(sid_o):
 							insolvent_left[sid_o] = out_il[si]
 							insolvent_paid[sid_o] = out_ip[si]
-					for ni in cpp_res.insolvent_npc_indices as PackedInt32Array:
-						(insolvent_mems[sect_ids[soa_sect[ni]]] as Array).append(soa_recs[ni])
+					if used_world_cache and cpp_res.has("insolvent_slots") and cpp_res.has("insolvent_sects"):
+						var ins_slots: PackedInt32Array = cpp_res.insolvent_slots
+						var ins_sects: PackedInt32Array = cpp_res.insolvent_sects
+						var sr_ins: Array = db.slot_records_view()
+						for k in ins_slots.size():
+							var sl_k: int = ins_slots[k]
+							var si_k: int = ins_sects[k]
+							if sl_k >= 0 and sl_k < sr_ins.size() and si_k >= 0 and si_k < n_sects:
+								(insolvent_mems[sect_ids[si_k]] as Array).append(sr_ins[sl_k])
+					else:
+						for ni in cpp_res.insolvent_npc_indices as PackedInt32Array:
+							(insolvent_mems[sect_ids[soa_sect[ni]]] as Array).append(soa_recs[ni])
 				if used_native_cached:
 					idx["native_money_cached"] = db.get_instance_id()
 					if used_world_cache:
@@ -745,7 +865,9 @@ static func _stipends_commons_baskets(
 						idx.erase("soa_alive_mask")
 			elif check_dead and not alive_mask.is_empty():
 				_soa_alive_buf = alive_mask
-		if not used_native_money:
+		if not used_native_money and not has_soa_recs:
+			used_mode2_failed_no_recs = true
+		elif not used_native_money:
 			if _soa_purses_buf.size() != n_npc:
 				_soa_purses_buf.resize(n_npc)
 			soa_purses = _soa_purses_buf
@@ -965,11 +1087,31 @@ static func _stipends_commons_baskets(
 		_scb_burned = m_burned
 		_scb_fill_n = m_fill_n
 		idx["soa_has_lt_key"] = tracked_old_purses
-		if not used_native_cached:
+		if not used_native_cached and not used_mode2_failed_no_recs:
 			idx["soa_purses"] = _soa_purses_buf
 			if tracked_old_purses:
 				idx["soa_old_purses"] = _soa_old_purses_buf
-	else:
+	if not use_soa_path or used_mode2_failed_no_recs:
+		if used_mode2_failed_no_recs:
+			var bmix_k_fb: Array = bmix.keys()
+			if _scb_bmix_vals.size() < bmix_k_fb.size():
+				_scb_bmix_vals.resize(bmix_k_fb.size())
+			for bi in bmix_k_fb.size():
+				_scb_bmix_vals[bi] = float(bmix[bmix_k_fb[bi]])
+			for r in db.all("regions"):
+				var rid_fb: String = str(r.id)
+				var mi_v_fb: Variant = reg_to_mi.get(rid_fb)
+				if mi_v_fb == null:
+					continue
+				var mi_fb: int = int(mi_v_fb)
+				var pi_fb: Dictionary = r.get("price_index", {})
+				var pi_empty_fb: bool = pi_fb.is_empty()
+				var arr_fb := PackedFloat64Array()
+				arr_fb.resize(r_cnt)
+				for rl in r_cnt:
+					arr_fb[rl] = _basket_cost_pi(_scb_basket_f[rl], pi_fb, pi_empty_fb, bmix_k_fb)
+				var mf_b0_fb: int = mi_fb * r_cnt
+				reg_pack[rid_fb] = [mi_fb, arr_fb, _scb_m_comm_pay.slice(mf_b0_fb, mf_b0_fb + r_cnt)]
 		_scb_comm_paid.fill(0.0)
 		_scb_fill_n.fill(0)
 		for p in db.living_raw():
@@ -1559,7 +1701,11 @@ static func _treasury_rule(
 	if n_inv == 0:
 		return 0.0
 
-	var use_soa_tr: bool = members.is_empty() and idx.has("soa_recs") and idx.has("sect_realm_counts")
+	var use_soa_tr: bool = (
+		members.is_empty()
+		and (idx.has("soa_recs") or bool(idx.get("native_money_world_cached", false)))
+		and idx.has("sect_realm_counts")
+	)
 	var sid_to_idx: Dictionary = idx.soa_sid_to_idx if use_soa_tr else {}
 	if use_soa_tr:
 		var sect_ids: PackedStringArray = idx.soa_sect_ids
@@ -1626,16 +1772,13 @@ static func _treasury_rule(
 				any_miss = true
 		if any_miss:
 			var use_purses: bool = idx.has("soa_purses") or idx.has("native_money_cached")
-			if use_purses and miss_abundant and idx.has("soa_s5"):
+			if use_purses and miss_abundant and (idx.has("soa_s5") or bool(idx.get("native_money_world_cached", false))):
 				idx["miss_pay_s5"] = _tr_miss_pay_1
 			else:
 				if idx.has("native_money_cached"):
 					idx["soa_purses"] = _WorldSimBackend.get_money_cached_purses(int(idx["native_money_cached"]))
 					idx.erase("native_money_cached")
 					idx.erase("native_money_world_cached")
-				var soa_recs: Array = idx.soa_recs
-				var soa_sect: PackedInt32Array = idx.soa_sect
-				var soa_rl: PackedInt32Array = idx.soa_rl
 				var check_dead: bool = bool(idx.get("soa_has_deaths", false))
 				var has_des: bool = bool(idx.get("has_deserted", false))
 				for ii in n_inv:
@@ -1644,20 +1787,53 @@ static func _treasury_rule(
 						_tr_miss_left[int(si_v2)] = float((inv_s[ii] as Dictionary).get("treasury", 0.0))
 						_tr_miss_paid[int(si_v2)] = 0.0
 				var s_purses_fb: PackedFloat64Array = idx.soa_purses if use_purses else _Fast.empty_f64()
-				for i in soa_recs.size():
-					var si: int = soa_sect[i]
-					if si >= 0 and _tr_miss_active[si] == 1:
-						var p: Dictionary = soa_recs[i]
-						if (check_dead and not bool(p.alive)) or (has_des and str(p.get("sect_id", "")) == ""):
+				if idx.has("soa_recs"):
+					var soa_recs: Array = idx.soa_recs
+					var soa_sect: PackedInt32Array = idx.soa_sect
+					var soa_rl: PackedInt32Array = idx.soa_rl
+					for i in soa_recs.size():
+						var si: int = soa_sect[i]
+						if si >= 0 and _tr_miss_active[si] == 1:
+							var p: Dictionary = soa_recs[i]
+							if (check_dead and not bool(p.alive)) or (has_des and str(p.get("sect_id", "")) == ""):
+								continue
+							var amt: float = minf(_tr_miss_pay_1[si * r_cnt_tr + soa_rl[i] + 1], _tr_miss_left[si])
+							if amt > 0.0:
+								if use_purses:
+									s_purses_fb[i] += amt
+								else:
+									p["linh_thach"] = float(p.get("linh_thach", 0.0)) + amt
+								_tr_miss_left[si] -= amt
+								_tr_miss_paid[si] += amt
+				else:
+					var act_sl: PackedInt32Array = idx.get("money_active_slots", _Fast.empty_i32()) as PackedInt32Array
+					var sr_tr: Array = db.slot_records_view()
+					var s2_rl_tr: PackedInt32Array = db.s2_realm_view()
+					var s2_si_tr: PackedInt32Array = db.agency_soa_view().get("s2_sect_idx", _Fast.empty_i32()) as PackedInt32Array
+					var m2_rem_tr: Array = _Fast.build_mode2_remaps(db, sect_ids, idx.soa_reg_ids as PackedStringArray, r_cnt_tr)
+					var s5_map_tr: PackedInt32Array = (m2_rem_tr[0] as PackedInt32Array) if not m2_rem_tr.is_empty() else _Fast.empty_i32()
+					for i in act_sl.size():
+						var sl_i: int = act_sl[i]
+						if sl_i < 0 or sl_i >= sr_tr.size() or not (sr_tr[sl_i] is Dictionary):
 							continue
-						var amt: float = minf(_tr_miss_pay_1[si * r_cnt_tr + soa_rl[i] + 1], _tr_miss_left[si])
-						if amt > 0.0:
-							if use_purses:
-								s_purses_fb[i] += amt
-							else:
-								p["linh_thach"] = float(p.get("linh_thach", 0.0)) + amt
-							_tr_miss_left[si] -= amt
-							_tr_miss_paid[si] += amt
+						var si_raw: int = s2_si_tr[sl_i] if sl_i < s2_si_tr.size() else -1
+						var si_tr: int = si_raw
+						if not s5_map_tr.is_empty():
+							var base_tr: int = s5_map_tr[si_raw] if (si_raw >= 0 and si_raw < s5_map_tr.size()) else 0
+							si_tr = int((base_tr - 1) / r_cnt_tr) if base_tr >= 1 else -1
+						if si_tr >= 0 and si_tr < n_sects and _tr_miss_active[si_tr] == 1:
+							var p_tr: Dictionary = sr_tr[sl_i] as Dictionary
+							if (check_dead and not bool(p_tr.alive)) or (has_des and str(p_tr.get("sect_id", "")) == ""):
+								continue
+							var rl_tr: int = clampi(s2_rl_tr[sl_i], 0, r_cnt_tr - 1) if sl_i < s2_rl_tr.size() else 0
+							var amt_tr: float = minf(_tr_miss_pay_1[si_tr * r_cnt_tr + rl_tr + 1], _tr_miss_left[si_tr])
+							if amt_tr > 0.0:
+								if use_purses and i < s_purses_fb.size():
+									s_purses_fb[i] += amt_tr
+								else:
+									p_tr["linh_thach"] = float(p_tr.get("linh_thach", 0.0)) + amt_tr
+								_tr_miss_left[si_tr] -= amt_tr
+								_tr_miss_paid[si_tr] += amt_tr
 				if use_purses:
 					idx["soa_purses"] = s_purses_fb
 

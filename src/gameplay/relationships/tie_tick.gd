@@ -741,6 +741,23 @@ static func _rows_match(
 ## record written or dropped, a realm or place changed) and a rolling 1 / hook_slice_k of the hook records are
 ## recomputed; a full pass (the first, or [param full]) recomputes everyone holding rows or a hook record.
 const _S8FastCache = preload("res://src/gameplay/world/s8_fast_cache.gd")
+static var _hook_evictor_reg: bool = false
+static var _hook_core_ref: WeakRef = null
+
+
+static func _ensure_hook_evictor() -> void:
+	if not _hook_evictor_reg:
+		_hook_evictor_reg = true
+		WorldDB.register_cache_evictor(&"TieTick", Callable(TieTick, "evict_db_cache"))
+
+
+## Evicts the native Wave 10 standalone tie-hook cache for [param db_id] (`< 0` clears all).
+static func evict_db_cache(db_id: int = -1) -> void:
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core == null and _hook_core_ref != null:
+		core = _hook_core_ref.get_ref() as RefCounted
+	if core != null and core.has_method(&"evict_tie_hook_cache"):
+		core.call(&"evict_tie_hook_cache", db_id)
 
 
 static func _recompute_person_hook_gd(
@@ -880,6 +897,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 	var k: int = maxi(1, int(c.get("hook_slice_k", 8)))
 	var m_pct: float = float(c.master_cult_pct)
 	var d_pct: float = float(c.daolu_cult_pct)
+	var cached_fell_back: bool = false
 	if WorldSimBackend.has_ties_hook_pass_kernel() and db.is_agency_native_ready():
 		var dt_rids: Dictionary = db.take_ag_native_tie_dirty()
 		var nres: Dictionary = WorldSimBackend.ties_hook_pass_cached({
@@ -935,10 +953,90 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 							seen_fb[fsl] = true
 							_recompute_person_hook_gd(gd, db, season, sids_f[fsl], tie_ix_f, ties_tbl_f, people_tbl_f, holders_f, m_pct, d_pct)
 					meta["holders"] = holders_f
+			evict_db_cache(db.get_instance_id())
 			return
 		# Restore dirty tie rids if native fell back before syncing them.
+		cached_fell_back = true
 		if not dt_rids.is_empty():
 			db.restore_ag_native_tie_dirty(dt_rids)
+	if not WorldSimBackend.force_gdscript:
+		var core: RefCounted = WorldSimBackend.get_core()
+		if core != null and core.has_method(&"ties_hook_pass_batch"):
+			_ensure_hook_evictor()
+			if _hook_core_ref == null or _hook_core_ref.get_ref() != core:
+				_hook_core_ref = weakref(core)
+			if not db.is_tie_index_ready():
+				db.hook_ties()
+			var force_reb: bool = cached_fell_back or full or not bool(meta.get("inc", false))
+			var has_pslot: bool = db.are_person_slots_ready()
+			var bparams: Dictionary = {
+				"db_id": db.get_instance_id(),
+				"season": season,
+				"full": full,
+				"hook_slice_k": k,
+				"m_pct": m_pct,
+				"d_pct": d_pct,
+				"meta": meta,
+				"marked": marked,
+				"tie_index": db.tie_index_view(),
+				"ties_tbl": db.table_view("ties"),
+				"people_tbl": db.table_view("people"),
+				"places_tbl": db.table_view("places"),
+				"defer_reloc_to_gd": true,
+			}
+			if force_reb:
+				bparams["force_rebuild"] = true
+				bparams["hook_ties"] = db.hook_ties()
+			if has_pslot:
+				bparams["person_slot"] = db.person_slots_view()
+			var bres_v: Variant = core.call(&"ties_hook_pass_batch", bparams)
+			if bres_v is Dictionary:
+				var bres: Dictionary = bres_v as Dictionary
+				if not bres.is_empty() and bool(bres.get("ok", false)):
+					last_counts[1] = int(bres.get("todo_count", 0))
+					var bpct_vals: PackedFloat64Array = bres["s2_pct_vals"] as PackedFloat64Array
+					if not bpct_vals.is_empty():
+						var bpct_pids: PackedStringArray = bres["s2_pct_pids"] as PackedStringArray
+						if has_pslot and bres.has("s2_pct_slots"):
+							var bpct_slots: PackedInt32Array = bres["s2_pct_slots"] as PackedInt32Array
+							for bi in bpct_vals.size():
+								var bsl: int = bpct_slots[bi]
+								if bsl >= 0:
+									db.set_s2_tie_cult_pct_slot(bsl, bpct_vals[bi])
+								else:
+									db.set_s2_tie_cult_pct(bpct_pids[bi], bpct_vals[bi])
+						else:
+							for bi in bpct_vals.size():
+								db.set_s2_tie_cult_pct(bpct_pids[bi], bpct_vals[bi])
+					var bnatal_pids: PackedStringArray = bres["natal_sync_pids"] as PackedStringArray
+					if not bnatal_pids.is_empty():
+						for npid in bnatal_pids:
+							BuildGenerator.sync_natal_pause(db, gd, null, npid, season)
+					var breloc_pids: PackedStringArray = bres["relocate_pids"] as PackedStringArray
+					if not breloc_pids.is_empty():
+						var breloc_homes: PackedStringArray = bres["relocate_homes"] as PackedStringArray
+						for bri in breloc_pids.size():
+							var brpid: String = breloc_pids[bri]
+							var brhome: String = breloc_homes[bri]
+							NpcTravelResolver.clear_travel(db, brpid)
+							var bp_mut: Dictionary = db.get_record("people", brpid)
+							bp_mut["home_id"] = brhome
+							bp_mut["location_id"] = brhome
+							db.put("people", bp_mut)
+					var bfb_pids: PackedStringArray = bres["fallback_pids"] as PackedStringArray
+					if not bfb_pids.is_empty():
+						var btie_ix_f: Dictionary = db.tie_index_view()
+						var bties_tbl_f: Dictionary = db.table_view("ties")
+						var bpeople_tbl_f: Dictionary = db.table_view("people")
+						var bholders_f: Dictionary = meta.get("holders", {}) as Dictionary
+						var bseen_fb: Dictionary = {}
+						for bfpid in bfb_pids:
+							if not bseen_fb.has(bfpid):
+								bseen_fb[bfpid] = true
+								_recompute_person_hook_gd(gd, db, season, bfpid, btie_ix_f, bties_tbl_f, bpeople_tbl_f, bholders_f, m_pct, d_pct)
+						meta["holders"] = bholders_f
+					return
+	evict_db_cache(db.get_instance_id())
 	var prep: Array = _S8FastCache.tie_hook_pass_prepare(db, season, full, meta, k, marked)
 	var todo: Dictionary = prep[0] as Dictionary
 	var tie_ix: Dictionary = prep[1] as Dictionary

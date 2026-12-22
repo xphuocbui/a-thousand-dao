@@ -45,6 +45,7 @@ static var _evictor_registered: bool = false
 static var _lost_exempt_by_db: Dictionary = {}
 static var _cast_dead_idx_by_db: Dictionary = {}
 static var _tie_cause_epoch: int = 0
+static var _tie_cause_core_ref: WeakRef = null
 
 
 static func _ensure_evictor() -> void:
@@ -73,6 +74,11 @@ static func _prune_weak(cache: Dictionary) -> void:
 static func evict_db_cache(db_id: int) -> void:
 	_lost_exempt_by_db.erase(db_id)
 	_cast_dead_idx_by_db.erase(db_id)
+	var core: RefCounted = WorldSimBackend.get_core()
+	if core == null and _tie_cause_core_ref != null:
+		core = _tie_cause_core_ref.get_ref() as RefCounted
+	if core != null and core.has_method(&"evict_tie_cause_cache"):
+		core.call(&"evict_tie_cause_cache", db_id)
 
 
 static func _is_expiring_rel_lull_cast_life(ev_type: String, data: Dictionary) -> bool:
@@ -1028,22 +1034,26 @@ static func _tie_entry_matches(ent: Array, s_v: Variant, d_v: Variant, f_v: Vari
 
 
 ## Incremental cache builder for tie-cause event IDs without `.values()` allocations.
-## Uses native `WorldSimCore::scan_tie_cause_events_native` when available (`native_mode`)
-## with `erase_ver` parity for `sync_tie_held_selective`. Note: native also scans dict
-## entries under `pin`, which `ties.gd` only populates with bool/String scalars.
+## Uses native `WorldSimCore::tie_cause_cache_sync_and_scan` fed by `WorldDB.consume_ties_cause_delta()`
+## when available (`native_mode`), preserving `erase_ver` parity for `sync_tie_held_selective`.
+## Returned Dictionary is the live cached `{event_id: true}` map — callers MUST treat it as read-only.
+## Note: native also scans dict entries under `pin`, which `ties.gd` only populates with bool/String scalars.
 ## GDScript fallback tracks per-tie `(soft, debt, feud, history)` identities plus in-place
 ## `soft.dir`/`feud` sub-dict snapshots (handling empty-to-nonempty `rec.feud[h] = ...` writes).
 static func get_tie_cause_events_fast(db: WorldDB, tie_causes_by_db: Dictionary) -> Dictionary:
 	var ties_tbl: Dictionary = db.table_view("ties")
 	var db_id: int = db.get_instance_id()
 	if ties_tbl.is_empty():
-		tie_causes_by_db.erase(db_id)
+		if tie_causes_by_db.erase(db_id):
+			var empty_core: RefCounted = WorldSimBackend.get_core()
+			if empty_core != null and empty_core.has_method(&"evict_tie_cause_cache"):
+				empty_core.call(&"evict_tie_cause_cache", db_id)
 		return {}
 	var t_ver: int = db.ties_version()
 	var t_cnt: int = ties_tbl.size()
 	var hit_v: Variant = tie_causes_by_db.get(db_id, null)
 	var core: RefCounted = WorldSimBackend.get_core() if not WorldSimBackend.force_gdscript else null
-	var use_native: bool = core != null and core.has_method(&"scan_tie_cause_events_native")
+	var use_native: bool = core != null and core.has_method(&"tie_cause_cache_sync_and_scan")
 	var hd: Dictionary = {}
 	var reuse: bool = false
 	if hit_v is Dictionary:
@@ -1057,40 +1067,44 @@ static func get_tie_cause_events_fast(db: WorldDB, tie_causes_by_db: Dictionary)
 				hd = cand
 				reuse = true
 	if use_native:
-		var nat_v: Variant = core.call(&"scan_tie_cause_events_native", ties_tbl)
-		if nat_v is Dictionary:
-			var nat_out: Dictionary = nat_v as Dictionary
-			if not reuse:
-				_tie_cause_epoch += 1
-				_prune_weak(tie_causes_by_db)
-				hd = {
-					"ref": weakref(db),
-					"tbl_ref": ties_tbl,
-					"ties_ver": t_ver,
-					"cnt": t_cnt,
-					"out": nat_out,
-					"native_mode": true,
-					"erase_ver": _tie_cause_epoch,
-				}
-				tie_causes_by_db[db_id] = hd
+		_ensure_evictor()
+		if _tie_cause_core_ref == null or _tie_cause_core_ref.get_ref() != core:
+			_tie_cause_core_ref = weakref(core)
+		var delta: Dictionary = db.consume_ties_cause_delta()
+		var force_full: bool = (not reuse) or (not bool(hd.get("native_mode", false))) or bool(delta.get("full", false))
+		var dirty_rids: PackedStringArray = delta["dirty"] as PackedStringArray
+		var removed_rids: PackedStringArray = delta["removed"] as PackedStringArray
+		var res_v: Variant = core.call(&"tie_cause_cache_sync_and_scan", db_id, ties_tbl, dirty_rids, removed_rids, force_full)
+		if res_v is Dictionary:
+			var res: Dictionary = res_v as Dictionary
+			var nat_v: Variant = res.get("out", null)
+			if nat_v is Dictionary:
+				var nat_out: Dictionary = nat_v as Dictionary
+				if not reuse:
+					_tie_cause_epoch += 1
+					_prune_weak(tie_causes_by_db)
+					hd = {
+						"ref": weakref(db),
+						"tbl_ref": ties_tbl,
+						"ties_ver": t_ver,
+						"cnt": t_cnt,
+						"out": nat_out,
+						"native_mode": true,
+						"erase_ver": _tie_cause_epoch,
+					}
+					tie_causes_by_db[db_id] = hd
+					return nat_out
+				if bool(res.get("erased", true)):
+					_tie_cause_epoch += 1
+					hd["erase_ver"] = _tie_cause_epoch
+				if not bool(hd.get("native_mode", false)):
+					hd.erase("refcounts")
+					hd.erase("per_tie")
+					hd["native_mode"] = true
+				hd["out"] = nat_out
+				hd["ties_ver"] = t_ver
+				hd["cnt"] = t_cnt
 				return nat_out
-			var prev_out: Dictionary = hd["out"] as Dictionary
-			var any_erased_n: bool = false
-			for prev_k in prev_out:
-				if not nat_out.has(prev_k):
-					any_erased_n = true
-					break
-			if any_erased_n:
-				_tie_cause_epoch += 1
-				hd["erase_ver"] = _tie_cause_epoch
-			if not bool(hd.get("native_mode", false)):
-				hd.erase("refcounts")
-				hd.erase("per_tie")
-				hd["native_mode"] = true
-			hd["out"] = nat_out
-			hd["ties_ver"] = t_ver
-			hd["cnt"] = t_cnt
-			return nat_out
 		if reuse and bool(hd.get("native_mode", false)):
 			reuse = false
 	if not reuse:

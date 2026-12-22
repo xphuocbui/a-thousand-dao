@@ -545,11 +545,9 @@ func tame(c: Character, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
 		c.beasts.append(beast_id)
 	c.add_skill_xp(str(cfg.skill), float(cfg.xp_per_tame), float(cfg.xp_per_level), int(cfg.max_level))
 	var codex_entry: String = _record_beast_codex(c, rec, ctx)
+	if _db != null: _db.mark_s2_dirty(beast_id)
 	return {
-		"ok": true,
-		"beast_id": beast_id,
-		"codex_entry": codex_entry,
-		"auto_benched": auto_benched,
+		"ok": true, "beast_id": beast_id, "codex_entry": codex_entry, "auto_benched": auto_benched,
 		"message": "%s is now your linh thú." % str(rec.get("name", beast_id))
 	}
 
@@ -1053,12 +1051,9 @@ func advance_beast(
 		var xp_arr: Array = Array(cfg.get("xp_per_advance", [0, 80, 160, 320, 600]))
 		var xp_gain: float = float(xp_arr[clampi(target_r, 0, maxi(0, xp_arr.size() - 1))])
 		c.add_skill_xp(str(cfg.skill), xp_gain, float(cfg.xp_per_level), int(cfg.max_level))
+		if _db != null: _db.mark_s2_dirty(beast_id)
 		return {
-			"ok": true,
-			"success": true,
-			"seasons_spent": 1,
-			"beast_id": beast_id,
-			"target_realm": target_r,
+			"ok": true, "success": true, "seasons_spent": 1, "beast_id": beast_id, "target_realm": target_r,
 			"fuel_paid": fuel,
 			"v_total": int(mat_check.v_total),
 			"chance": chance,
@@ -1079,12 +1074,9 @@ func advance_beast(
 	var cap_pp: float = float(cfg.get("adv_insight_cap_pp", 45.0))
 	var new_insight: float = minf(cap_pp, float(rec.get("advance_insight_pp", 0.0)) + step_pp)
 	rec["advance_insight_pp"] = new_insight
+	if _db != null: _db.mark_s2_dirty(beast_id)
 	return {
-		"ok": true,
-		"success": false,
-		"seasons_spent": 1,
-		"beast_id": beast_id,
-		"target_realm": target_r,
+		"ok": true, "success": false, "seasons_spent": 1, "beast_id": beast_id, "target_realm": target_r,
 		"fuel_paid": fuel,
 		"v_total": int(mat_check.v_total),
 		"chance": chance,

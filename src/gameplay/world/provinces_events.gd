@@ -194,12 +194,8 @@ static func _ev_cfg_bundle(gd: GameData) -> Dictionary:
 
 static func _age_prov_mods(
 	v: Dictionary,
-	ev_name_to_idx: Dictionary,
-	ev_active_mask: PackedByteArray,
-	mod_flags: PackedByteArray,
-	i: int,
-	out_active: Array
-) -> void:
+	ev_name_to_idx: Dictionary
+) -> Vector2i:
 	var mods_v: Variant = v.get("modifiers")
 	var mask: int = 0
 	var has_mods_e: bool = false
@@ -217,10 +213,7 @@ static func _age_prov_mods(
 					mask |= (1 << int(eiv))
 		v["modifiers"] = keep
 		has_mods_e = not keep.is_empty()
-	ev_active_mask[i] = mask
-	mod_flags[i] = 1 if has_mods_e else 0
-	if has_mods_e:
-		out_active.append(i)
+	return Vector2i(mask, 1 if has_mods_e else 0)
 
 
 ## Event/population helper `apply_event_hits` for [Provinces].
@@ -244,7 +237,10 @@ static func apply_event_hits(
 	var all_v: Array = bundle.all_v
 	var all_vid: PackedStringArray = bundle.all_vid
 	var mod_flags: PackedByteArray = bundle.mod_flags
+	bundle["mod_flags"] = PackedByteArray()
 	var ev_active_mask: PackedByteArray = bundle.ev_active_mask
+	if track_native_masks:
+		bundle["ev_active_mask"] = PackedByteArray()
 	var mod_active_list: Array = bundle.mod_active_list
 	for k in hits_i.size():
 		var hi: int = hits_i[k]
@@ -335,6 +331,9 @@ static func apply_event_hits(
 			GreatProjects.enqueue_shock(db, vid, "beast_tide")
 		elif ev_s == "raid":
 			GreatProjects.enqueue_shock(db, vid, "war_raid")
+	bundle["mod_flags"] = mod_flags
+	if track_native_masks:
+		bundle["ev_active_mask"] = ev_active_mask
 
 
 ## Event/population helper `events` for [Provinces].
@@ -374,19 +373,31 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 		var geo_bundle: Dictionary = _Geo._WorldSimBackend.pack_world_geo_cached(gd, db)
 		if not geo_bundle.is_empty() and int(geo_bundle.n_provs) == n_all:
 			var ev_active_mask: PackedByteArray = bundle.ev_active_mask
+			bundle["ev_active_mask"] = PackedByteArray()
+			bundle["mod_flags"] = PackedByteArray()
 			var ev_name_to_idx: Dictionary = evc.ev_name_to_idx
 			if skip_clean_mods and bool(bundle.get("ev_native_seeded", false)):
 				var next_active: Array = []
 				for pi_v in bundle.mod_active_list as Array:
 					var i: int = int(pi_v)
-					_age_prov_mods(all_v[i], ev_name_to_idx, ev_active_mask, mod_flags, i, next_active)
+					var res: Vector2i = _age_prov_mods(all_v[i], ev_name_to_idx)
+					ev_active_mask[i] = res.x
+					mod_flags[i] = res.y
+					if res.y != 0:
+						next_active.append(i)
 				bundle["mod_active_list"] = next_active
 			else:
 				ev_active_mask.fill(0)
 				var mod_active_list: Array = bundle.mod_active_list
 				mod_active_list.clear()
 				for i in n_all:
-					_age_prov_mods(all_v[i], ev_name_to_idx, ev_active_mask, mod_flags, i, mod_active_list)
+					var res: Vector2i = _age_prov_mods(all_v[i], ev_name_to_idx)
+					ev_active_mask[i] = res.x
+					mod_flags[i] = res.y
+					if res.y != 0:
+						mod_active_list.append(i)
+			bundle["ev_active_mask"] = ev_active_mask
+			bundle["mod_flags"] = mod_flags
 			var native_hits: PackedInt32Array = _Geo._WorldSimBackend.roll_province_events(
 				geo_bundle.geo,
 				abs_s,
@@ -427,6 +438,7 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 	var s_abs_bytes: PackedByteArray = ("%d|" % abs_s).to_utf8_buffer()
 	var hits_i := PackedInt32Array()
 	var hits_e := PackedInt32Array()
+	bundle["mod_flags"] = PackedByteArray()
 	for i in n_all:
 		var is_set: bool = all_is_set[i] == 1
 		var has_mods_e: bool = false
@@ -463,6 +475,7 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 			if ev_rng.randf() < ev_all_chances[ei]:
 				hits_i.append(i)
 				hits_e.append(ei)
+	bundle["mod_flags"] = mod_flags
 	if not hits_i.is_empty():
 		apply_event_hits(gd, db, year, season_i, abs_s, seed_s, evc, bundle, ev_rng, hits_i, hits_e, false)
 	bundle["mod_flags_valid"] = true

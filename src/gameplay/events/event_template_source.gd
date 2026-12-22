@@ -32,6 +32,12 @@ var _story_arr_ref: Variant = null
 var _story_arr_size: int = -1
 var _min_choices_cached: int = -1
 var _default_cd_cached: int = -1
+var _gd_cached_id: int = 0
+var _gd_cached_wr: WeakRef = null
+var _tpl_id_frozen: bool = false
+var _story_id_frozen: bool = false
+var _npc_cap_frozen: bool = false
+var _npc_moved_seq: int = 0
 var _season_cache_active: bool = false
 var _season_by_sect_built: bool = false
 var _season_known_built: bool = false
@@ -138,6 +144,34 @@ func set_npc_season_ord_cache(ord_map: Dictionary, ord_next: int, met_att_recs: 
 	_season_cache_active = true
 
 
+## Monotonic counter incremented whenever `_bind_npc` relocates an NPC (`existing_any` / `past_tie`).
+func npc_moved_seq() -> int:
+	return _npc_moved_seq
+
+
+func _is_gd_cache_frozen(flag: bool) -> bool:
+	return (
+		flag
+		and _gd != null
+		and _gd.get_instance_id() == _gd_cached_id
+		and _gd_cached_wr != null
+		and is_same(_gd_cached_wr.get_ref(), _gd)
+	)
+
+
+func _stamp_gd_cache_slot() -> bool:
+	if _gd == null:
+		return false
+	var gid: int = _gd.get_instance_id()
+	if _gd_cached_id != gid or _gd_cached_wr == null or not is_same(_gd_cached_wr.get_ref(), _gd):
+		_gd_cached_id = gid
+		_gd_cached_wr = weakref(_gd)
+		_tpl_id_frozen = false
+		_story_id_frozen = false
+		_npc_cap_frozen = false
+	return _gd.is_frozen()
+
+
 func _sort_recs_by_ord(recs: Array) -> Array:
 	var n: int = recs.size()
 	if n <= 1:
@@ -146,7 +180,8 @@ func _sort_recs_by_ord(recs: Array) -> Array:
 	packed.resize(n)
 	for i in n:
 		var p: Dictionary = recs[i]
-		var pid: String = str(p["id"])
+		var pid_v: Variant = p["id"]
+		var pid: String = pid_v as String if pid_v is String else str(pid_v)
 		var ov: Variant = _season_ord_map.get(pid)
 		var oi: int
 		if ov == null:
@@ -258,7 +293,8 @@ func _ensure_season_known() -> void:
 				for p_v in _season_met_att_recs:
 					var p: Dictionary = p_v as Dictionary
 					if p.get("alive", false) and not p.get("is_beast", false):
-						var pid: String = str(p["id"])
+						var pid_v: Variant = p["id"]
+						var pid: String = pid_v as String if pid_v is String else str(pid_v)
 						if not kn_set.has(pid) and not seen_ex.has(pid):
 							seen_ex[pid] = true
 							extra.append(p)
@@ -312,6 +348,8 @@ func all_templates() -> Array:
 
 
 func _ensure_template_by_id() -> void:
+	if _template_by_id_built and _is_gd_cache_frozen(_tpl_id_frozen):
+		return
 	var t_arr: Array = Array(_gd.event_templates().get("templates", []))
 	var h_arr: Array = Array(_gd.file("events_hooks").get("templates", []))
 	var s_arr: Array = Array(_gd.file("events_stories").get("events", []))
@@ -324,6 +362,7 @@ func _ensure_template_by_id() -> void:
 		and is_same(_tpl_id_s_ref, s_arr)
 		and _tpl_id_s_size == s_arr.size()
 	):
+		_tpl_id_frozen = _stamp_gd_cache_slot()
 		return
 	_template_by_id = {}
 	_template_domain_by_id = {}
@@ -346,6 +385,7 @@ func _ensure_template_by_id() -> void:
 	_tpl_id_s_ref = s_arr
 	_tpl_id_s_size = s_arr.size()
 	_template_by_id_built = true
+	_tpl_id_frozen = _stamp_gd_cache_slot()
 
 
 ## Finds one template or story event record by [param template_id] across all three event files, or {}.
@@ -382,6 +422,9 @@ func all_stories() -> Array:
 func get_story(story_id: String) -> Dictionary:
 	if story_id == "":
 		return {}
+	if _story_by_id_built and _is_gd_cache_frozen(_story_id_frozen):
+		var hit_f: Variant = _story_by_id.get(story_id)
+		return hit_f as Dictionary if hit_f is Dictionary else {}
 	var s_arr: Array = all_stories()
 	if not _story_by_id_built or not is_same(_story_arr_ref, s_arr) or _story_arr_size != s_arr.size():
 		_story_by_id = {}
@@ -393,6 +436,7 @@ func get_story(story_id: String) -> Dictionary:
 		_story_arr_ref = s_arr
 		_story_arr_size = s_arr.size()
 		_story_by_id_built = true
+	_story_id_frozen = _stamp_gd_cache_slot()
 	var hit: Variant = _story_by_id.get(story_id)
 	return hit as Dictionary if hit is Dictionary else {}
 
@@ -427,6 +471,8 @@ func hook_templates(hook_id: String, include_templates_file: bool = true) -> Arr
 
 ## Returns all NPC-capable pulse templates ([code]npc_capable == true[/code], [code]kind == "pulse"[/code]).
 func npc_capable_templates() -> Array:
+	if _npc_capable_built and _is_gd_cache_frozen(_npc_cap_frozen):
+		return _npc_capable_cache
 	var t_arr: Array = Array(_gd.event_templates().get("templates", []))
 	var h_arr: Array = Array(_gd.file("events_hooks").get("templates", []))
 	if (
@@ -436,6 +482,7 @@ func npc_capable_templates() -> Array:
 		and is_same(_npc_hook_arr_ref, h_arr)
 		and _npc_hook_arr_size == h_arr.size()
 	):
+		_npc_cap_frozen = _stamp_gd_cache_slot()
 		return _npc_capable_cache
 	var out: Array = []
 	for t in pulse_templates(true):
@@ -450,6 +497,7 @@ func npc_capable_templates() -> Array:
 	_npc_hook_arr_ref = h_arr
 	_npc_hook_arr_size = h_arr.size()
 	_npc_capable_built = true
+	_npc_cap_frozen = _stamp_gd_cache_slot()
 	return _npc_capable_cache
 
 
@@ -461,10 +509,14 @@ func npc_capable_bucket_meta(
 		var pool: Array = npc_capable_templates()
 		if pool.is_empty():
 			return {"items": pool, "has_co_duyen": false, "needs_env": false}
-	var key: String = pkind + "|" + ptype + "|" + ("1" if has_sect else "0") + "|" + str(realm_idx)
-	var hit: Variant = _npc_bucket_meta_cache.get(key)
-	if hit is Dictionary:
-		return hit as Dictionary
+	var sect_slot: int = 1 if has_sect else 0
+	var pk_d_v: Variant = _npc_bucket_meta_cache.get(pkind)
+	if pk_d_v is Dictionary:
+		var pt_pair_v: Variant = (pk_d_v as Dictionary).get(ptype)
+		if pt_pair_v is Array:
+			var hit: Variant = ((pt_pair_v as Array)[sect_slot] as Dictionary).get(realm_idx)
+			if hit is Dictionary:
+				return hit as Dictionary
 	if _min_choices_cached < 0:
 		var b_cfg: Dictionary = _gd.budgets()
 		_min_choices_cached = int(b_cfg.get("min_choices", 2))
@@ -565,7 +617,19 @@ func npc_capable_bucket_meta(
 			"npc_none": mode_s == "none" or mode_s == "",
 		}
 	var pack := {"items": out, "has_co_duyen": any_cd, "needs_env": any_env}
-	_npc_bucket_meta_cache[key] = pack
+	var pk_d: Dictionary
+	if _npc_bucket_meta_cache.has(pkind):
+		pk_d = _npc_bucket_meta_cache[pkind] as Dictionary
+	else:
+		pk_d = {}
+		_npc_bucket_meta_cache[pkind] = pk_d
+	var pt_pair: Array
+	if pk_d.has(ptype):
+		pt_pair = pk_d[ptype] as Array
+	else:
+		pt_pair = [{}, {}]
+		pk_d[ptype] = pt_pair
+	(pt_pair[sect_slot] as Dictionary)[realm_idx] = pack
 	return pack
 
 
@@ -774,7 +838,7 @@ func env_from_ctx(
 			elif ctx_lc is LinhCan:
 				root_merged["linh_can"] = (ctx_lc as LinhCan).to_dict()
 	var place_id: String = str(Dictionary(ctx.get("place", {})).get("id", ""))
-	var place_rec: Dictionary = _db.get_record("places", place_id) if (_db != null and place_id != "") else {}
+	var place_rec: Dictionary = _db.peek_record("places", place_id) if (_db != null and place_id != "") else {}
 	var place_merged: Dictionary
 	if read_only and not place_rec.is_empty():
 		place_merged = place_rec
@@ -784,7 +848,7 @@ func env_from_ctx(
 			if not place_merged.has(k):
 				place_merged[k] = ctx.place[k]
 	var sect_id: String = str(Dictionary(ctx.get("sect", {})).get("id", root_merged.get("sect_id", "")))
-	var sect_rec: Dictionary = _db.get_record("sects", sect_id) if (_db != null and sect_id != "") else {}
+	var sect_rec: Dictionary = _db.peek_record("sects", sect_id) if (_db != null and sect_id != "") else {}
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4)) if _gd != null else 4
 	var year: int = int(ctx.get("year", 0))
 	var season: int = int(ctx.get("season", 0))
@@ -1176,7 +1240,7 @@ func fill_template(
 	env_opt: Dictionary = {},
 	npc_mode: bool = false
 ) -> Dictionary:
-	var npc: Dictionary = _db.get_record("people", npc_id) if (_db != null and npc_id != "") else {}
+	var npc: Dictionary = _db.peek_record("people", npc_id) if (_db != null and npc_id != "") else {}
 	var tid: String = str(t.get("id", ""))
 	if _min_choices_cached < 0:
 		var b_cfg: Dictionary = _gd.budgets()
@@ -1737,7 +1801,7 @@ func _render_npc_text_fast(text: String, ctx: Dictionary, npc: Dictionary, npc_i
 		if reg_name == "" and _db != null:
 			var reg_id: String = str(place_d.get("region_id", ""))
 			if reg_id != "":
-				reg_name = str(_db.get_record("regions", reg_id).get("name", ""))
+				reg_name = str(_db.peek_record("regions", reg_id).get("name", ""))
 		out = out.replace("{region}", reg_name)
 	if out.contains("realm}"):
 		var root_realm: String = str(pl_d.get("realm", ""))
@@ -1793,7 +1857,7 @@ func _build_subs(
 	if reg_name == "" and _db != null and place_d.has("region_id"):
 		var reg_id: String = str(place_d["region_id"])
 		if reg_id != "":
-			reg_name = str(_db.get_record("regions", reg_id).get("name", ""))
+			reg_name = str(_db.peek_record("regions", reg_id).get("name", ""))
 	var subs := {
 		"player": root_name,
 		"root": root_name,
@@ -1915,12 +1979,14 @@ func _pick_wild_authored_beast(place_id: String, realm: int, root_id: String, rn
 
 
 func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String = "") -> String:
-	var mode: String = str(spec.get("mode", "none"))
+	var mode_v: Variant = spec.get("mode")
+	var mode: String = mode_v as String if mode_v is String else ("none" if mode_v == null else str(mode_v))
 	if mode == "none" or mode == "":
 		return ""
 	var pl_v: Variant = ctx.get("player")
 	var pl_d: Dictionary = pl_v as Dictionary if pl_v is Dictionary else {}
-	var root_id: String = str(pl_d.get("id", ""))
+	var rid_v: Variant = pl_d.get("id")
+	var root_id: String = rid_v as String if rid_v is String else ("" if rid_v == null else str(rid_v))
 	match mode:
 		"bound":
 			if bound_npc_id == "":
@@ -1971,7 +2037,8 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 			)
 		"existing_sect", "sect_mate":
 			var sec_v: Variant = ctx.get("sect")
-			var sect_id: String = str((sec_v as Dictionary).get("id", "")) if sec_v is Dictionary else ""
+			var sect_id_v: Variant = (sec_v as Dictionary).get("id") if sec_v is Dictionary else null
+			var sect_id: String = sect_id_v as String if sect_id_v is String else ("" if sect_id_v == null else str(sect_id_v))
 			if sect_id == "":
 				return "!"
 			if _season_cache_active:
@@ -1993,7 +2060,8 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 								var mid: int = (lo + hi) >> 1
 								var m_ord: int = sords[mid]
 								if m_ord == r_ord:
-									if str((slist[mid] as Dictionary)["id"]) == root_id:
+									var mid_id_v: Variant = (slist[mid] as Dictionary)["id"]
+									if (mid_id_v as String if mid_id_v is String else str(mid_id_v)) == root_id:
 										root_idx = mid
 									break
 								elif m_ord < r_ord:
@@ -2002,7 +2070,8 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 									hi = mid - 1
 					else:
 						for ki in sn:
-							if str((slist[ki] as Dictionary)["id"]) == root_id:
+							var ki_id_v: Variant = (slist[ki] as Dictionary)["id"]
+							if (ki_id_v as String if ki_id_v is String else str(ki_id_v)) == root_id:
 								root_idx = ki
 								break
 				var eff_n: int = (sn - 1) if root_idx >= 0 else sn
@@ -2011,8 +2080,9 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				var k_pick: int = rng.randi_range(0, eff_n - 1)
 				var pick_idx: int = (k_pick + 1) if (root_idx >= 0 and k_pick >= root_idx) else k_pick
 				var cand_m: Dictionary = slist[pick_idx]
-				if bool(cand_m.get("alive", false)):
-					var cid: String = str(cand_m.get("id", ""))
+				if cand_m.get("alive"):
+					var cid_v: Variant = cand_m.get("id")
+					var cid: String = cid_v as String if cid_v is String else ("" if cid_v == null else str(cid_v))
 					if cid != root_id:
 						return cid
 				var mates_f: Array = []
@@ -2041,7 +2111,9 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				# Fast O(1) uniform pick from seasonal cache when root_id isn't hit; fallback to filtered array if needed
 				var idx: int = rng.randi_range(0, kn_n - 1)
 				var cand: Dictionary = _season_known[idx]
-				if bool(cand.get("alive", false)) and str(cand.get("id", "")) != root_id:
+				var cand_id_v: Variant = cand.get("id")
+				var cand_id: String = cand_id_v as String if cand_id_v is String else ("" if cand_id_v == null else str(cand_id_v))
+				if cand.get("alive") and cand_id != root_id:
 					pick = cand
 				else:
 					var known_f: Array = []
@@ -2066,15 +2138,18 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 					return "!"
 				pick = RngUtils.pick(rng, known)
 			var loc_ve: Variant = ctx.get("place")
-			var place_id_e: String = str((loc_ve as Dictionary).get("id", "")) if (mode == "existing_any" and loc_ve is Dictionary) else ""
+			var pe_id_v: Variant = (loc_ve as Dictionary).get("id") if (mode == "existing_any" and loc_ve is Dictionary) else null
+			var place_id_e: String = pe_id_v as String if pe_id_v is String else ("" if pe_id_v == null else str(pe_id_v))
+			var pick_id_v: Variant = pick.get("id")
+			var pick_id: String = pick_id_v as String if pick_id_v is String else ("" if pick_id_v == null else str(pick_id_v))
 			if place_id_e != "":
-				var pick_id: String = str(pick.id)
 				NpcTravelResolver.clear_travel(_db, pick_id)
 				pick = _db.get_record("people", pick_id)
 				pick["location_id"] = place_id_e
+				_npc_moved_seq += 1
 				_db.mark_s2_dirty(pick_id)
 				_db.mark_hook_dirty(pick_id)  # NPC Relationships rule 15a: a đạo lữ may have moved
-			return str(pick.id)
+			return pick_id
 		"past_tie":
 			var pt_cands: Array = _living_past_ties(ctx)
 			if pt_cands.is_empty():
@@ -2087,6 +2162,7 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				NpcTravelResolver.clear_travel(_db, pt_id)
 				pick_pt = _db.get_record("people", pt_id)
 				pick_pt["location_id"] = place_id_p
+				_npc_moved_seq += 1
 				_db.mark_s2_dirty(pt_id)
 				_db.mark_hook_dirty(pt_id)
 			return str(pick_pt.id)

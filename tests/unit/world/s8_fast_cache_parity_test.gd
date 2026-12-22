@@ -631,12 +631,18 @@ func test_auction_diag_eval_cache_invalidates_on_inplace_trait_and_layer_edits()
 	})
 	var npc: Dictionary = db.peek_record("people", nid)
 	var gid: int = gd.get_instance_id()
+	var eff_tree: DaoDoTree = (
+		DaoDoTree.load_map(gd)
+		if (gd.registry != null and gd.registry.has_file(DaoDoTree.MAP_FILE))
+		else null
+	)
+	var tid: int = eff_tree.get_instance_id() if eff_tree != null else 0
 
 	# Warm AuctionEvalCache via MarketEval.eval_stage2b.
 	var warm_cache_1: Dictionary = {}
 	var _val1: float = MarketEval.eval_stage2b(gd, db, npc, diag_item, 0.5, null, warm_cache_1)
 	var sig_before: Array = _AuctionEvalCache.diag_eval_sig(db, npc)
-	var initial_hit: Variant = _AuctionEvalCache.get_mt_diag_eval(db, gid, 0, nid, sig_before)
+	var initial_hit: Variant = _AuctionEvalCache.get_mt_diag_eval(db, gid, tid, nid, sig_before)
 	assert_true(initial_hit is Array, "initial eval_stage2b populates AuctionEvalCache diag_eval")
 
 	# Verify interior tree_nodes mutation (same size & same tail) invalidates diag_eval_sig.
@@ -684,18 +690,18 @@ func test_auction_diag_eval_cache_invalidates_on_inplace_trait_and_layer_edits()
 	assert_false(_AuctionEvalCache._diag_sig_eq(sig_before, sig_after), "in-place trait+layer edits invalidate diag_eval_sig")
 	assert_true(sig_after[31] != sig_before[31], "npc_traits content hash changed")
 	assert_true(sig_after[32] != sig_before[32], "l_sig changed after slotted tech layer bump")
-	assert_true(_AuctionEvalCache.get_mt_diag_eval(db, gid, 0, nid, sig_after) == null, "warm cache misses after in-place edits")
+	assert_true(_AuctionEvalCache.get_mt_diag_eval(db, gid, tid, nid, sig_after) == null, "warm cache misses after in-place edits")
 
 	# Re-evaluate with warm cache (cross-season _mt_diag_by_db populated) vs cold cache (clear_all).
 	var warm_cache_2: Dictionary = {}
 	var warm_val: float = MarketEval.eval_stage2b(gd, db, npc, diag_item, 0.5, null, warm_cache_2)
-	var warm_hit: Array = _AuctionEvalCache.get_mt_diag_eval(db, gid, 0, nid, sig_after) as Array
+	var warm_hit: Array = _AuctionEvalCache.get_mt_diag_eval(db, gid, tid, nid, sig_after) as Array
 	assert_true(warm_hit != null, "warm re-eval repopulates cache with new sig")
 
 	_AuctionEvalCache.clear_all()
 	var cold_cache: Dictionary = {}
 	var cold_val: float = MarketEval.eval_stage2b(gd, db, npc, diag_item, 0.5, null, cold_cache)
-	var cold_hit: Array = _AuctionEvalCache.get_mt_diag_eval(db, gid, 0, nid, sig_after) as Array
+	var cold_hit: Array = _AuctionEvalCache.get_mt_diag_eval(db, gid, tid, nid, sig_after) as Array
 	assert_true(cold_hit != null, "cold eval populates cache")
 
 	assert_eq(int(warm_hit[0]), int(cold_hit[0]), "warm vs cold diag_slot_count match")

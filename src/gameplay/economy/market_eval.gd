@@ -175,11 +175,7 @@ static func _slot_meta_for(gd: GameData, tree: DaoDoTree = null) -> Dictionary:
 		extra_by_realm = [2, 3, 4, 5, 6]
 	var cap17_bonus_slots: int = int(roundf(float(gd.capability(17).get("params", {}).get("bonus_slots", -1.0))))
 	var has_reg: bool = gd.registry != null
-	var eff_tree: DaoDoTree = (
-		tree
-		if tree != null
-		else (DaoDoTree.load_map(gd) if (has_reg and gd.registry.has_file(DaoDoTree.MAP_FILE)) else null)
-	)
+	var eff_tree: DaoDoTree = tree if tree != null else (DaoDoTree.load_map(gd) if (has_reg and gd.registry.has_file(DaoDoTree.MAP_FILE)) else null)
 	var tree_slot_nodes: Dictionary = {}
 	if eff_tree != null:
 		for nid_k in eff_tree._fast_plain_mods:
@@ -1197,7 +1193,7 @@ static func eval_mirror_duels(
 			prof_a = _compile_bf(gd, ov.build_a as Dictionary)
 			ov["prof_a"] = prof_a
 	else:
-		var cached: Dictionary = _combat_baseline_for(gd, db, npc, builds.dao_do_tree() if builds != null else null)
+		var cached: Dictionary = _combat_baseline_for(gd, db, npc, _eff_tree(gd, builds))
 		baseline = cached.baseline as Dictionary
 		prof_a = cached.prof_a as RefCounted
 
@@ -1392,7 +1388,7 @@ static func eval_stage2b(
 			var cache_entry: Dictionary = _ensure_npc_cache_entry(npc_combat_cache, nid_d)
 			if cache_entry.has("diag_slot_count") and open_l1_nodes > int(cache_entry["diag_slot_count"]):
 				return 0.0
-			var tree_d: DaoDoTree = builds.dao_do_tree() if builds != null else null
+			var tree_d: DaoDoTree = _eff_tree(gd, builds)
 			var tid_d: int = tree_d.get_instance_id() if tree_d != null else 0
 			var use_mt_d: bool = db != null and gd != null and nid_d != "" and _EvalCache.is_main_thread()
 			var diag_sig: Array = []
@@ -2042,6 +2038,10 @@ static func _npc_has_other_set_piece(
 	return _EvalCache.npc_has_other_set_piece_fast(gd, db, npc, set_id, item_named_id, item_id, {})
 
 
+static func _eff_tree(gd: GameData, builds: BuildGenerator) -> DaoDoTree:
+	return builds.dao_do_tree() if builds != null else (DaoDoTree.load_map(gd) if (gd != null and gd.registry != null and gd.registry.has_file(DaoDoTree.MAP_FILE)) else null)
+
+
 static func _get_npc_combat_snap(
 	gd: GameData, db: WorldDB, npc: Dictionary, builds: BuildGenerator, npc_combat_cache: Variant
 ) -> Dictionary:
@@ -2050,7 +2050,7 @@ static func _get_npc_combat_snap(
 	if hd.has("clone") and hd.has("sh"):
 		return hd
 	var clone := Character.from_dict(npc)
-	var sh: StatSheet = StatSheet.build_combat(clone, gd, db, builds.dao_do_tree() if builds != null else null)
+	var sh: StatSheet = StatSheet.build_combat(clone, gd, db, _eff_tree(gd, builds))
 	if npc_combat_cache is Dictionary and nid != "":
 		hd["clone"] = clone
 		hd["sh"] = sh
