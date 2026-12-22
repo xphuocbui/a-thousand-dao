@@ -309,6 +309,7 @@ static func apply_override(gd: GameData, spec: String, quiet: bool = false) -> S
 	var json_err: String = DataRegistry.validate_json_value(parsed, key_path)
 	if json_err != "":
 		return json_err
+	gd.registry.mark_mutated()
 	(node as Dictionary)[last] = parsed
 	if not quiet:
 		print("data override (this run only): %s = %s" % [key_path, str(parsed)])
