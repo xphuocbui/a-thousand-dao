@@ -5,6 +5,7 @@
 #include "dao_do_tree_solver.hpp"
 #include "fnv1a.hpp"
 #include "pcg32.hpp"
+#include "world_agency_solver.hpp"
 #include "world_economy_solver.hpp"
 #include "world_geo_solver.hpp"
 #include "world_misc_solver.hpp"
@@ -563,12 +564,16 @@ void test_geo_solver() {
 			int32_t expected_sp = (site_spoils[si] > 0) ? (site_spoils[si] - 1) : site_spoils[si];
 			CHECK(mp_out.site_spoils[si] == expected_sp);
 		}
-		// Sparse own_nz consistency check.
+		// Sparse own_nz CSR consistency check.
 		double prov_valid_r_sum = 0.0;
+		CHECK(mp_out.own_nz_offsets.size() == static_cast<size_t>(topo.n_provs) + 1u);
 		for (int32_t p = 0; p < topo.n_provs; ++p) {
 			size_t base = static_cast<size_t>(p) * static_cast<size_t>(topo.n_goods);
 			std::vector<uint8_t> in_nz(static_cast<size_t>(topo.n_goods), 0u);
-			for (int32_t gi : mp_out.own_nz[static_cast<size_t>(p)]) {
+			const int32_t nz0 = mp_out.own_nz_offsets[static_cast<size_t>(p)];
+			const int32_t nz1 = mp_out.own_nz_offsets[static_cast<size_t>(p) + 1u];
+			for (int32_t k = nz0; k < nz1; ++k) {
+				int32_t gi = mp_out.own_nz_gi[static_cast<size_t>(k)];
 				CHECK(gi >= 0 && gi < topo.n_goods);
 				CHECK(in_nz[static_cast<size_t>(gi)] == 0u); // no duplicate nz entries
 				in_nz[static_cast<size_t>(gi)] = 1u;
@@ -641,21 +646,10 @@ void test_geo_solver() {
 		b_infra[static_cast<size_t>(p)] = static_cast<double>(p % 8) * 10.0;
 	}
 
-	// Build explicit CSR from mp_out.own_nz.
-	std::vector<int32_t> own_nz_off(static_cast<size_t>(topo.n_provs) + 1u);
-	std::vector<int32_t> own_nz_gi;
-	for (int32_t p = 0; p < topo.n_provs; ++p) {
-		own_nz_off[static_cast<size_t>(p)] = static_cast<int32_t>(own_nz_gi.size());
-		for (int32_t gi : mp_out.own_nz[static_cast<size_t>(p)]) {
-			own_nz_gi.push_back(gi);
-		}
-	}
-	own_nz_off[static_cast<size_t>(topo.n_provs)] = static_cast<int32_t>(own_nz_gi.size());
-
 	wc::ProvincesStepInputs ps_in;
 	ps_in.own_flat = mp_out.own_flat.data();
-	ps_in.own_nz_offsets = own_nz_off.data();
-	ps_in.own_nz_gi = own_nz_gi.data();
+	ps_in.own_nz_offsets = mp_out.own_nz_offsets.data();
+	ps_in.own_nz_gi = mp_out.own_nz_gi.data();
 	ps_in.prov_mod_prod_mult = prov_mod_prod_mult.data();
 	ps_in.prov_mod_has = prov_mod_has.data();
 	ps_in.prov_mod_struck = prov_mod_struck.data();
@@ -3069,6 +3063,10 @@ void test_synthetic_six_realms() {
 		CHECK_NEAR(out_fast.tot_burned, out_gen.tot_burned, 1e-9);
 		CHECK_NEAR(out_fast.m_fill_sum[5], out_gen.m_fill_sum[5], 1e-9);
 		CHECK(out_fast.m_fill_sum[5] > 1.0); // both realm-5 NPCs filled at slot 5
+		// Verify general fallback path produces identical soa_mult for use_econ_cache_native parity.
+		for (int32_t i = 0; i < N_NPC; ++i) {
+			CHECK_NEAR(out_fast.soa_mult[static_cast<size_t>(i)], out_gen.soa_mult[static_cast<size_t>(i)], 1e-12);
+		}
 
 		// n_realms = 0 must fail cleanly
 		in.n_realms = 0;
@@ -3077,6 +3075,180 @@ void test_synthetic_six_realms() {
 	}
 
 	std::printf("[PASS] synthetic n_realms=6 people + money solvers OK\n");
+}
+
+void test_wave4_kernels() {
+	// 1. S2 sparse_commit parity vs dense commit
+	{
+		constexpr int32_t N = 4;
+		const int32_t living[N] = { 0, 1, 2, 3 };
+		const double age[N] = { 25.0, 79.9, 50.0, 20.0 };
+		const uint8_t flags[N] = {
+			wc::PPL_FLAG_ALIVE,
+			wc::PPL_FLAG_ALIVE,
+			wc::PPL_FLAG_ALIVE,
+			static_cast<uint8_t>(wc::PPL_FLAG_ALIVE | wc::PPL_FLAG_IS_BEAST),
+		};
+		const int32_t realm[N] = { 0, 0, 1, 0 };
+		const int32_t stage[N] = { 1, 0, 3, 2 };
+		const int32_t owner[N] = { -1, -1, -1, 1 }; // beast owned by slot 1 (dies this season)
+		const int32_t zero_i[N] = { 0, 0, 0, 0 };
+		const int32_t neg_i[N] = { -1, -1, -1, -1 };
+		const uint8_t zero_u[N] = { 0, 0, 0, 0 };
+		const double one_d[N] = { 1.0, 1.0, 1.0, 1.0 };
+		const double rlife[2] = { 80.0, 200.0 };
+		const double blife[2] = { 80.0, 200.0 };
+		const int32_t rmax[2] = { 3, 3 };
+		const double pe_lo[2] = { 0.5, 0.5 };
+		const double pe_hi[2] = { 0.9, 0.9 };
+		const double pe_pow[2] = { 1.0, 1.0 };
+
+		wc::S2PeopleInputs in;
+		in.n_slots = N;
+		in.n_living = N;
+		in.n_realms = 2;
+		in.n_sects = 0;
+		in.n_places = 0;
+		in.n_regs = 0;
+		in.n_pe_gates = 2;
+		in.living_slots = living;
+		in.age = age;
+		in.flags = flags;
+		in.realm = realm;
+		in.stage = stage;
+		in.owner_slot = owner;
+		in.sect_idx = neg_i;
+		in.place_idx = neg_i;
+		in.reg_idx = neg_i;
+		in.bt_fate_realm = neg_i;
+		in.bt_fate_ok = zero_u;
+		in.prov_sb_mult = one_d;
+		in.realm_lifespans = rlife;
+		in.beast_lifespans = blife;
+		in.realm_max_stages = rmax;
+		in.pe_gate_lo = pe_lo;
+		in.pe_gate_hi = pe_hi;
+		in.pe_gate_pow = pe_pow;
+		in.rng_state = 123456789ULL;
+		in.stage_chance = 0.75;
+		in.fated_bt_p = 0.8;
+		in.tp_use_formula = false;
+		in.track_families = false;
+		in.n_eff = zero_i;
+
+		wc::S2PeopleOutputs out_dense, out_sparse;
+		in.sparse_commit = false;
+		wc::solve_s2_people_batch(in, out_dense);
+		in.sparse_commit = true;
+		wc::solve_s2_people_batch(in, out_sparse);
+
+		CHECK(out_dense.out_rng_state == out_sparse.out_rng_state);
+		CHECK(out_dense.age == out_sparse.age);
+		CHECK(out_dense.flags == out_sparse.flags);
+		CHECK(out_dense.realm == out_sparse.realm);
+		CHECK(out_dense.death_slots == out_sparse.death_slots);
+		CHECK(out_dense.beast_orphan_slots == out_sparse.beast_orphan_slots);
+		CHECK(out_dense.stage_up_slots == out_sparse.stage_up_slots);
+		CHECK(out_dense.breakthrough_slots == out_sparse.breakthrough_slots);
+		CHECK(out_dense.new_bt_fate_slots == out_sparse.new_bt_fate_slots);
+		CHECK(out_dense.new_bt_fate_ok == out_sparse.new_bt_fate_ok);
+		CHECK(out_sparse.stage.empty());
+		CHECK(out_sparse.bt_fate_realm.empty());
+		CHECK(out_sparse.bt_fate_ok.empty());
+	}
+
+	// 2. Event pulse prefilter exact merge + FNV-1a + PCG32 parity
+	{
+		const std::vector<std::string> c_list = { "p10", "p2", "p5" }; // sorted lex: "p10" < "p2" < "p5"
+		const std::vector<std::string> s_list = { "p100", "p3", "p9" }; // sorted lex: "p100" < "p3" < "p9"
+		std::vector<uint8_t> cb, sb;
+		std::vector<int32_t> co = { 0 }, so = { 0 };
+		for (const auto &x : c_list) {
+			cb.insert(cb.end(), x.begin(), x.end());
+			co.push_back(static_cast<int32_t>(cb.size()));
+		}
+		for (const auto &x : s_list) {
+			sb.insert(sb.end(), x.begin(), x.end());
+			so.push_back(static_cast<int32_t>(sb.size()));
+		}
+		const std::string suf = ":4800";
+		const uint32_t hp_pref = wc::fnv1a_str("npc_pulse:11:", 13u);
+		const uint32_t hk_pref = wc::fnv1a_str("npc_pick:11:", 12u);
+
+		wc::EventPulsePrefilterInputs in;
+		in.c_bytes = cb.data();
+		in.c_offsets = co.data();
+		in.n_c = static_cast<int32_t>(c_list.size());
+		in.s_bytes = sb.data();
+		in.s_offsets = so.data();
+		in.n_s = static_cast<int32_t>(s_list.size());
+		in.suf_bytes = reinterpret_cast<const uint8_t *>(suf.data());
+		in.suf_len = static_cast<int32_t>(suf.size());
+		in.h_pulse_pref = hp_pref;
+		in.h_pick_pref = hk_pref;
+		in.p_npc0 = 0.5;
+
+		wc::EventPulsePrefilterOutputs out;
+		wc::solve_event_pulse_prefilter(in, out);
+
+		// Verify against reference merged list
+		std::vector<std::string> merged = c_list;
+		merged.insert(merged.end(), s_list.begin(), s_list.end());
+		std::sort(merged.begin(), merged.end());
+		std::vector<std::string> ref_hits;
+		std::vector<int64_t> ref_seeds;
+		wc::Pcg32 rng;
+		for (const auto &pid : merged) {
+			const std::string fp = "npc_pulse:11:" + pid + suf;
+			rng.seed(static_cast<uint64_t>(wc::fnv1a_str(fp.data(), fp.size())));
+			if (static_cast<double>(rng.randf()) < 0.5) {
+				const std::string fk = "npc_pick:11:" + pid + suf;
+				ref_hits.push_back(pid);
+				ref_seeds.push_back(static_cast<int64_t>(wc::fnv1a_str(fk.data(), fk.size())));
+			}
+		}
+		CHECK(out.hit_idx.size() == ref_hits.size());
+		for (size_t i = 0; i < ref_hits.size(); ++i) {
+			const std::string got = (out.hit_src[i] == 0u) ? c_list[static_cast<size_t>(out.hit_idx[i])] : s_list[static_cast<size_t>(out.hit_idx[i])];
+			CHECK(got == ref_hits[i]);
+			CHECK(out.hit_pick_seeds[i] == ref_seeds[i]);
+		}
+	}
+
+	// 3. AgencyWorldState hook CSR + AG_STM_PIN_DAO_LU + rolling buckets
+	{
+		wc::AgencyWorldState st;
+		st.n_ambs = 1;
+		st.ensure_slot_capacity(4);
+		st.apply_tie_person_delta(0, 0, 1, 0, 1, 0, 1, 1);
+		st.apply_tie_person_delta(1, 0, 1, 0, 1, 0, 1, 1);
+		st.apply_tie_person_delta(2, 0, 0, 1, 1, 0, 1, 0);
+		st.apply_tie_person_delta(3, 0, 0, 1, 1, 0, 1, 0);
+		CHECK((st.slot_tie_static_mask[0] & wc::AG_STM_PIN_DAO_LU) != 0u);
+		CHECK((st.slot_tie_static_mask[2] & wc::AG_STM_HOOK_TIE) != 0u);
+		CHECK((st.slot_tie_static_mask[2] & wc::AG_STM_PIN_DAO_LU) == 0u);
+
+		wc::AgencyWorldState::TieRecMeta m0;
+		m0.a_sl = 0; m0.b_sl = 1; m0.d_hook = 1; m0.d_pin_dl = 1; m0.hook_role = 1; m0.hook_pos = 0;
+		st.hook_rids.push_back("t1"); st.hook_a.push_back(0); st.hook_b.push_back(1); st.hook_role_arr.push_back(1);
+		st.tie_by_rid.emplace("t1", m0);
+		wc::AgencyWorldState::TieRecMeta m1;
+		m1.a_sl = 2; m1.b_sl = 3; m1.d_hook = 1; m1.hook_role = 2; m1.hook_pos = 1;
+		st.hook_rids.push_back("t2"); st.hook_a.push_back(2); st.hook_b.push_back(3); st.hook_role_arr.push_back(2);
+		st.tie_by_rid.emplace("t2", m1);
+		st.hook_csr_dirty = true;
+		st.ensure_hook_csr();
+		st.ensure_hook_buckets(4, true);
+		CHECK(st.hook_csr_off[1] - st.hook_csr_off[0] == 1);
+		CHECK(st.hook_csr_other[st.hook_csr_off[0]] == 1);
+		CHECK((st.hook_csr_role[st.hook_csr_off[0]] & 1u) != 0u); // dao_lu
+		CHECK((st.hook_csr_role[st.hook_csr_off[3]] & 2u) != 0u); // slot 3 sees slot 2 as master!
+		st.tie_drop("t1");
+		CHECK((st.slot_tie_static_mask[0] & wc::AG_STM_PIN_DAO_LU) == 0u);
+		CHECK(st.hook_rids.size() == 1u && st.hook_rids[0] == "t2");
+	}
+
+	std::printf("[PASS] wave 4 kernels (S2 sparse_commit, event_pulse_prefilter, hook CSR) OK\n");
 }
 
 } // namespace
@@ -3091,6 +3263,7 @@ int main() {
 	test_dao_do_tree_solver();
 	test_adversarial_bounds_and_concurrency();
 	test_synthetic_six_realms();
+	test_wave4_kernels();
 	std::printf("ALL WORLD_CORE SMOKE CHECKS PASSED\n");
 	return 0;
 }

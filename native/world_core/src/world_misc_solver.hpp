@@ -412,4 +412,100 @@ inline void solve_cave_abode(const CaveAbodeInputs &in, CaveAbodeOutputs &out) {
 	out.booked_total = booked_total;
 }
 
+// --- Kernel 4C: EventEngine NPC pulse prefilter (exact 2-pointer lex merge + FNV-1a + PCG32) --------
+
+struct EventPulsePrefilterInputs {
+	const uint8_t *c_bytes = nullptr;
+	const int32_t *c_offsets = nullptr; // [n_c + 1]
+	int32_t n_c = 0;
+
+	const uint8_t *s_bytes = nullptr;
+	const int32_t *s_offsets = nullptr; // [n_s + 1]
+	int32_t n_s = 0;
+
+	const uint8_t *suf_bytes = nullptr;
+	int32_t suf_len = 0;
+
+	uint32_t h_pulse_pref = FNV1A_OFFSET;
+	uint32_t h_pick_pref = FNV1A_OFFSET;
+	double p_npc0 = 0.10;
+};
+
+struct EventPulsePrefilterOutputs {
+	// Source tag (0 = c_pids, 1 = sampled_ids) + index inside that array, plus precomputed pick seed.
+	std::vector<uint8_t> hit_src;
+	std::vector<int32_t> hit_idx;
+	std::vector<int64_t> hit_pick_seeds;
+};
+
+inline void solve_event_pulse_prefilter(const EventPulsePrefilterInputs &in, EventPulsePrefilterOutputs &out) {
+	out.hit_src.clear();
+	out.hit_idx.clear();
+	out.hit_pick_seeds.clear();
+	if (in.p_npc0 <= 0.0 || (in.n_c <= 0 && in.n_s <= 0)) {
+		return;
+	}
+	const size_t suf_len = (in.suf_bytes != nullptr && in.suf_len > 0) ? static_cast<size_t>(in.suf_len) : 0u;
+	auto cmp_bytes = [](const uint8_t *a, int32_t al, const uint8_t *b, int32_t bl) -> bool {
+		const int32_t m = al < bl ? al : bl;
+		for (int32_t i = 0; i < m; ++i) {
+			if (a[i] != b[i]) {
+				return a[i] < b[i];
+			}
+		}
+		return al < bl;
+	};
+	int32_t ic = 0;
+	int32_t is = 0;
+	Pcg32 rng;
+	while (ic < in.n_c || is < in.n_s) {
+		uint8_t src = 0u;
+		int32_t idx = 0;
+		const uint8_t *ptr = nullptr;
+		int32_t len = 0;
+		if (is >= in.n_s) {
+			src = 0u;
+			idx = ic++;
+			ptr = in.c_bytes + in.c_offsets[idx];
+			len = in.c_offsets[idx + 1] - in.c_offsets[idx];
+		} else if (ic >= in.n_c) {
+			src = 1u;
+			idx = is++;
+			ptr = in.s_bytes + in.s_offsets[idx];
+			len = in.s_offsets[idx + 1] - in.s_offsets[idx];
+		} else {
+			const uint8_t *cp = in.c_bytes + in.c_offsets[ic];
+			const int32_t cl = in.c_offsets[ic + 1] - in.c_offsets[ic];
+			const uint8_t *sp = in.s_bytes + in.s_offsets[is];
+			const int32_t sl = in.s_offsets[is + 1] - in.s_offsets[is];
+			if (cmp_bytes(cp, cl, sp, sl)) {
+				src = 0u;
+				idx = ic++;
+				ptr = cp;
+				len = cl;
+			} else {
+				src = 1u;
+				idx = is++;
+				ptr = sp;
+				len = sl;
+			}
+		}
+		uint32_t hp = fnv1a_continue(in.h_pulse_pref, ptr, static_cast<size_t>(len));
+		if (suf_len > 0u) {
+			hp = fnv1a_continue(hp, in.suf_bytes, suf_len);
+		}
+		rng.seed(static_cast<uint64_t>(hp));
+		if (static_cast<double>(rng.randf()) >= in.p_npc0) {
+			continue;
+		}
+		uint32_t hk = fnv1a_continue(in.h_pick_pref, ptr, static_cast<size_t>(len));
+		if (suf_len > 0u) {
+			hk = fnv1a_continue(hk, in.suf_bytes, suf_len);
+		}
+		out.hit_src.push_back(src);
+		out.hit_idx.push_back(idx);
+		out.hit_pick_seeds.push_back(static_cast<int64_t>(hk));
+	}
+}
+
 } // namespace wc

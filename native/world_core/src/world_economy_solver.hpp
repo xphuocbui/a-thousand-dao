@@ -26,6 +26,11 @@ struct ComposeOutput {
 	std::vector<double> ex_out;
 	double shelved = 0.0;
 	double total = 0.0;
+	// Reusable scratch buffers across calls.
+	std::vector<double> scratch_xpre;
+	std::vector<double> scratch_xval;
+	std::vector<double> scratch_inf;
+	std::vector<uint8_t> scratch_sh;
 };
 
 inline void solve_trade_compose(
@@ -53,10 +58,14 @@ inline void solve_trade_compose(
 		return;
 	}
 
-	std::vector<double> xpre(static_cast<size_t>(n_goods), 0.0);
-	std::vector<double> xval(static_cast<size_t>(n_goods), 0.0);
-	std::vector<double> inf(static_cast<size_t>(n_goods), 0.0);
-	std::vector<uint8_t> sh(static_cast<size_t>(n_goods), 0u);
+	out.scratch_xpre.assign(static_cast<size_t>(n_goods), 0.0);
+	out.scratch_xval.assign(static_cast<size_t>(n_goods), 0.0);
+	out.scratch_inf.assign(static_cast<size_t>(n_goods), 0.0);
+	out.scratch_sh.assign(static_cast<size_t>(n_goods), 0u);
+	auto &xpre = out.scratch_xpre;
+	auto &xval = out.scratch_xval;
+	auto &inf = out.scratch_inf;
+	auto &sh = out.scratch_sh;
 
 	double sh_pre = 0.0;
 	for (int32_t i = 0; i < n_goods; ++i) {
@@ -310,6 +319,42 @@ struct EconomyMarketOutputs {
 
 	// Market crafted kind prices [M * CK].
 	std::vector<double> mck_p_kind;
+
+	// Reusable scratch arena across seasons (eliminates 26 per-call heap allocations).
+	struct Scratch {
+		std::vector<int32_t> cls_goods_cnt;
+		std::vector<int32_t> cls_goods_off;
+		std::vector<int32_t> cls_goods_cur;
+		std::vector<int32_t> cls_goods_idx;
+		std::vector<int32_t> m_regs_cnt;
+		std::vector<int32_t> m_regs_off;
+		std::vector<int32_t> m_regs_cur;
+		std::vector<int32_t> m_regs_idx;
+		std::vector<double> xpre_c;
+		std::vector<double> xval_c;
+		std::vector<double> inf_c;
+		std::vector<uint8_t> sh_c;
+		std::vector<double> tot_value;
+		std::vector<double> tot_d;
+		std::vector<double> ci_inv_rho;
+		std::vector<double> ci_bs_ds_bmix;
+		std::vector<double> ci_negeps;
+		std::vector<double> ci_w;
+		std::vector<double> ci_plo;
+		std::vector<double> ci_phi;
+		std::vector<double> kw_num;
+		std::vector<double> kw_den;
+		std::vector<double> psf;
+		std::vector<double> rv_buf;
+		std::vector<uint8_t> rv_valid;
+		std::vector<double> grp_psf;
+		std::vector<double> hb;
+		std::vector<double> w_all_by_kind;
+		std::vector<double> ckw_num;
+		std::vector<double> ckw_den;
+		std::vector<double> tot_g;
+		std::vector<double> cls_sum;
+	} scratch;
 };
 
 inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOutputs &out) {
@@ -344,39 +389,82 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 	out.reg_trade_sell_out.assign(rc_sz, 0.0);
 	out.world_shares_new.assign(static_cast<size_t>(G), 0.0);
 
-	// Group goods by raw class for O(G) inner compose loops.
-	std::vector<std::vector<int32_t>> cls_goods(static_cast<size_t>(C));
+	auto &sc = out.scratch;
+	// Group goods by raw class as flat CSR for O(G) inner compose loops (exact ascending g order).
+	sc.cls_goods_cnt.assign(static_cast<size_t>(C), 0);
 	for (int32_t g = 0; g < G; ++g) {
 		int32_t ci = in.good_cls[g];
 		if (ci >= 0 && ci < C) {
-			cls_goods[static_cast<size_t>(ci)].push_back(g);
+			sc.cls_goods_cnt[static_cast<size_t>(ci)] += 1;
+		}
+	}
+	sc.cls_goods_off.resize(static_cast<size_t>(C) + 1u);
+	sc.cls_goods_cur.resize(static_cast<size_t>(C));
+	int32_t cg_tot = 0;
+	for (int32_t ci = 0; ci < C; ++ci) {
+		sc.cls_goods_off[static_cast<size_t>(ci)] = cg_tot;
+		sc.cls_goods_cur[static_cast<size_t>(ci)] = cg_tot;
+		cg_tot += sc.cls_goods_cnt[static_cast<size_t>(ci)];
+	}
+	sc.cls_goods_off[static_cast<size_t>(C)] = cg_tot;
+	sc.cls_goods_idx.resize(static_cast<size_t>(cg_tot));
+	for (int32_t g = 0; g < G; ++g) {
+		int32_t ci = in.good_cls[g];
+		if (ci >= 0 && ci < C) {
+			sc.cls_goods_idx[static_cast<size_t>(sc.cls_goods_cur[static_cast<size_t>(ci)]++)] = g;
 		}
 	}
 
-	// Group regions by market.
-	std::vector<std::vector<int32_t>> m_regs(static_cast<size_t>(M));
+	// Group regions by market as flat CSR (exact ascending r order).
+	sc.m_regs_cnt.assign(static_cast<size_t>(M), 0);
 	for (int32_t r = 0; r < R; ++r) {
 		int32_t mi = in.reg_market[r];
 		if (mi >= 0 && mi < M) {
-			m_regs[static_cast<size_t>(mi)].push_back(r);
+			sc.m_regs_cnt[static_cast<size_t>(mi)] += 1;
+		}
+	}
+	sc.m_regs_off.resize(static_cast<size_t>(M) + 1u);
+	sc.m_regs_cur.resize(static_cast<size_t>(M));
+	int32_t mr_tot = 0;
+	for (int32_t mi = 0; mi < M; ++mi) {
+		sc.m_regs_off[static_cast<size_t>(mi)] = mr_tot;
+		sc.m_regs_cur[static_cast<size_t>(mi)] = mr_tot;
+		mr_tot += sc.m_regs_cnt[static_cast<size_t>(mi)];
+	}
+	sc.m_regs_off[static_cast<size_t>(M)] = mr_tot;
+	sc.m_regs_idx.resize(static_cast<size_t>(mr_tot));
+	for (int32_t r = 0; r < R; ++r) {
+		int32_t mi = in.reg_market[r];
+		if (mi >= 0 && mi < M) {
+			sc.m_regs_idx[static_cast<size_t>(sc.m_regs_cur[static_cast<size_t>(mi)]++)] = r;
 		}
 	}
 
-	std::vector<double> xpre_c;
-	std::vector<double> xval_c;
-	std::vector<double> inf_c;
-	std::vector<uint8_t> sh_c;
+	auto &xpre_c = sc.xpre_c;
+	auto &xval_c = sc.xval_c;
+	auto &inf_c = sc.inf_c;
+	auto &sh_c = sc.sh_c;
 
-	std::vector<double> tot_value(static_cast<size_t>(C), 0.0);
-	std::vector<double> tot_d(static_cast<size_t>(C), 0.0);
-	std::vector<double> ci_inv_rho(static_cast<size_t>(C), 1.0);
-	std::vector<double> ci_bs_ds_bmix(static_cast<size_t>(C), 0.0);
-	std::vector<double> ci_negeps(static_cast<size_t>(C), 0.0);
-	std::vector<double> ci_w(static_cast<size_t>(C), 0.0);
-	std::vector<double> ci_plo(static_cast<size_t>(C), 0.0);
-	std::vector<double> ci_phi(static_cast<size_t>(C), 0.0);
-	std::vector<double> kw_num(static_cast<size_t>(K), 0.0);
-	std::vector<double> kw_den(static_cast<size_t>(K), 0.0);
+	sc.tot_value.assign(static_cast<size_t>(C), 0.0);
+	sc.tot_d.assign(static_cast<size_t>(C), 0.0);
+	sc.ci_inv_rho.assign(static_cast<size_t>(C), 1.0);
+	sc.ci_bs_ds_bmix.assign(static_cast<size_t>(C), 0.0);
+	sc.ci_negeps.assign(static_cast<size_t>(C), 0.0);
+	sc.ci_w.assign(static_cast<size_t>(C), 0.0);
+	sc.ci_plo.assign(static_cast<size_t>(C), 0.0);
+	sc.ci_phi.assign(static_cast<size_t>(C), 0.0);
+	sc.kw_num.assign(static_cast<size_t>(K), 0.0);
+	sc.kw_den.assign(static_cast<size_t>(K), 0.0);
+	auto &tot_value = sc.tot_value;
+	auto &tot_d = sc.tot_d;
+	auto &ci_inv_rho = sc.ci_inv_rho;
+	auto &ci_bs_ds_bmix = sc.ci_bs_ds_bmix;
+	auto &ci_negeps = sc.ci_negeps;
+	auto &ci_w = sc.ci_w;
+	auto &ci_plo = sc.ci_plo;
+	auto &ci_phi = sc.ci_phi;
+	auto &kw_num = sc.kw_num;
+	auto &kw_den = sc.kw_den;
 
 	const double lo_f = 1.0 - in.loc_band;
 	const double hi_f = 1.0 + in.loc_band;
@@ -385,7 +473,8 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 	for (int32_t mi = 0; mi < M; ++mi) {
 		size_t mc_base = static_cast<size_t>(mi) * static_cast<size_t>(C);
 		size_t mg_base = static_cast<size_t>(mi) * static_cast<size_t>(G);
-		const auto &regs = m_regs[static_cast<size_t>(mi)];
+		const int32_t reg_o0 = sc.m_regs_off[static_cast<size_t>(mi)];
+		const int32_t reg_o1 = sc.m_regs_off[static_cast<size_t>(mi) + 1u];
 
 		for (int32_t ci = 0; ci < C; ++ci) {
 			size_t idx = mc_base + static_cast<size_t>(ci);
@@ -416,8 +505,10 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			double draw = r_exp + d_shared + spoil + over;
 
 			// Inline Formula B (TradeGoods.compose) over cls_goods[ci].
-			const auto &glist = cls_goods[static_cast<size_t>(ci)];
-			int32_t ng = static_cast<int32_t>(glist.size());
+			const int32_t cg_o0 = sc.cls_goods_off[static_cast<size_t>(ci)];
+			const int32_t cg_o1 = sc.cls_goods_off[static_cast<size_t>(ci) + 1u];
+			const int32_t *glist = sc.cls_goods_idx.data() + cg_o0;
+			int32_t ng = cg_o1 - cg_o0;
 			if (static_cast<int32_t>(xpre_c.size()) < ng) {
 				xpre_c.resize(static_cast<size_t>(ng));
 				xval_c.resize(static_cast<size_t>(ng));
@@ -426,7 +517,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			}
 			double sh_pre = 0.0;
 			for (int32_t li = 0; li < ng; ++li) {
-				int32_t g = glist[static_cast<size_t>(li)];
+				int32_t g = glist[li];
 				size_t gslot = mg_base + static_cast<size_t>(g);
 				double pv = in.mg_pool_old[gslot];
 				double ov = in.mg_own[gslot];
@@ -449,7 +540,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			double sh_x = 0.0;
 			if (r_exp == 0.0) {
 				for (int32_t li = 0; li < ng; ++li) {
-					int32_t g = glist[static_cast<size_t>(li)];
+					int32_t g = glist[li];
 					double iv = in.mg_imp_g ? in.mg_imp_g[mg_base + static_cast<size_t>(g)] : 0.0;
 					double xi = xpre_c[static_cast<size_t>(li)] + iv;
 					xval_c[static_cast<size_t>(li)] = xi;
@@ -460,7 +551,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			} else {
 				double inv_sh_pre = (sh_pre > 0.0) ? (1.0 / sh_pre) : 0.0;
 				for (int32_t li = 0; li < ng; ++li) {
-					int32_t g = glist[static_cast<size_t>(li)];
+					int32_t g = glist[li];
 					double ex_i = (sh_c[static_cast<size_t>(li)] != 0u && sh_pre > 0.0) ? (xpre_c[static_cast<size_t>(li)] * inv_sh_pre) : 0.0;
 					double iv = in.mg_imp_g ? in.mg_imp_g[mg_base + static_cast<size_t>(g)] : 0.0;
 					double xi = xpre_c[static_cast<size_t>(li)] + iv - r_exp * ex_i;
@@ -477,7 +568,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			double stock_sh = 0.0;
 			double stock_tot = 0.0;
 			for (int32_t li = 0; li < ng; ++li) {
-				int32_t g = glist[static_cast<size_t>(li)];
+				int32_t g = glist[li];
 				double e = xval_c[static_cast<size_t>(li)];
 				if (sh_c[static_cast<size_t>(li)] != 0u && sh_x > 0.0 && e > 0.0) {
 					e -= e * take_ratio;
@@ -507,7 +598,8 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			double tv = 0.0;
 			double td = 0.0;
 			double bs_ds_bmix = in.mc_bs[idx] * in.mc_d_scale[idx] * in.k_bmix[ki];
-			for (int32_t r : regs) {
+			for (int32_t ri_k = reg_o0; ri_k < reg_o1; ++ri_k) {
+				int32_t r = sc.m_regs_idx[static_cast<size_t>(ri_k)];
 				tv += in.reg_val_rc[static_cast<size_t>(r) * static_cast<size_t>(C) + static_cast<size_t>(ci)];
 				td += bs_ds_bmix * in.reg_need_rk[static_cast<size_t>(r) * static_cast<size_t>(K) + static_cast<size_t>(ki)];
 			}
@@ -523,7 +615,8 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 		}
 
 		// Local prices for each region of market mi (exact match to world_economy.gd:1482-1533).
-		for (int32_t r : regs) {
+		for (int32_t ri_k = reg_o0; ri_k < reg_o1; ++ri_k) {
+			int32_t r = sc.m_regs_idx[static_cast<size_t>(ri_k)];
 			for (int32_t ki = 0; ki < K; ++ki) {
 				kw_num[static_cast<size_t>(ki)] = 0.0;
 				kw_den[static_cast<size_t>(ki)] = 0.0;
@@ -592,14 +685,22 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 		const double cr_inv_deltap = 1.0 / in.cr_deltap;
 		const int32_t n_hb = in.n_realms;
 
-		std::vector<double> psf(static_cast<size_t>(G), 1.0);
-		std::vector<double> rv_buf(static_cast<size_t>(G), 0.0);
-		std::vector<uint8_t> rv_valid(static_cast<size_t>(G), 0u);
-		std::vector<double> grp_psf(static_cast<size_t>(in.n_groups), 1.0);
-		std::vector<double> hb(static_cast<size_t>(n_hb), 0.0);
-		std::vector<double> w_all_by_kind(static_cast<size_t>(CK), 0.0);
-		std::vector<double> ckw_num(static_cast<size_t>(CK), 0.0);
-		std::vector<double> ckw_den(static_cast<size_t>(CK), 0.0);
+		sc.psf.assign(static_cast<size_t>(G), 1.0);
+		sc.rv_buf.assign(static_cast<size_t>(G), 0.0);
+		sc.rv_valid.assign(static_cast<size_t>(G), 0u);
+		sc.grp_psf.assign(static_cast<size_t>(in.n_groups), 1.0);
+		sc.hb.assign(static_cast<size_t>(n_hb), 0.0);
+		sc.w_all_by_kind.assign(static_cast<size_t>(CK), 0.0);
+		sc.ckw_num.assign(static_cast<size_t>(CK), 0.0);
+		sc.ckw_den.assign(static_cast<size_t>(CK), 0.0);
+		auto &psf = sc.psf;
+		auto &rv_buf = sc.rv_buf;
+		auto &rv_valid = sc.rv_valid;
+		auto &grp_psf = sc.grp_psf;
+		auto &hb = sc.hb;
+		auto &w_all_by_kind = sc.w_all_by_kind;
+		auto &ckw_num = sc.ckw_num;
+		auto &ckw_den = sc.ckw_den;
 
 		for (int32_t mi = 0; mi < M; ++mi) {
 			if (in.m_has_crafted != nullptr && in.m_has_crafted[mi] == 0u) {
@@ -626,15 +727,16 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 			// Compute psf[g] = p_rc * scarcity_factor for every good g.
 			std::fill(psf.begin(), psf.end(), 1.0);
 			for (int32_t ci = 0; ci < C; ++ci) {
-				const auto &glist = cls_goods[static_cast<size_t>(ci)];
-				if (glist.empty()) {
+				const int32_t cg_o0 = sc.cls_goods_off[static_cast<size_t>(ci)];
+				const int32_t cg_o1 = sc.cls_goods_off[static_cast<size_t>(ci) + 1u];
+				if (cg_o0 >= cg_o1) {
 					continue;
 				}
 				double p_rc = out.mc_p_new[mc_base + static_cast<size_t>(ci)];
 				bool wsh_nonempty = (in.prev_wsh_cls_nonempty != nullptr && in.prev_wsh_cls_nonempty[ci] != 0u);
 				if (!wsh_nonempty) {
-					for (int32_t g : glist) {
-						psf[static_cast<size_t>(g)] = p_rc;
+					for (int32_t k = cg_o0; k < cg_o1; ++k) {
+						psf[static_cast<size_t>(sc.cls_goods_idx[static_cast<size_t>(k)])] = p_rc;
 					}
 					continue;
 				}
@@ -644,11 +746,12 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				double inv_sh_c = (sh_c_val > 0.0) ? (1.0 / sh_c_val) : 0.0;
 				double sc_mean = 0.0;
 
-				for (int32_t g : glist) {
-					rv_valid[static_cast<size_t>(g)] = 0u;
+				for (int32_t k = cg_o0; k < cg_o1; ++k) {
+					rv_valid[static_cast<size_t>(sc.cls_goods_idx[static_cast<size_t>(k)])] = 0u;
 				}
 				if (sh_c_val > 0.0) {
-					for (int32_t g : glist) {
+					for (int32_t k = cg_o0; k < cg_o1; ++k) {
+						int32_t g = sc.cls_goods_idx[static_cast<size_t>(k)];
 						if (in.prev_wsh_present[g] == 0u) {
 							continue;
 						}
@@ -665,7 +768,8 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				}
 				bool use_norm = (sh_c_val > 0.0 && sc_mean > 0.0);
 				double inv_mean = use_norm ? (1.0 / sc_mean) : 1.0;
-				for (int32_t g : glist) {
+				for (int32_t k = cg_o0; k < cg_o1; ++k) {
+					int32_t g = sc.cls_goods_idx[static_cast<size_t>(k)];
 					if (in.prev_wsh_present[g] == 0u) {
 						psf[static_cast<size_t>(g)] = p_rc;
 					} else {
@@ -818,8 +922,10 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 	}
 
 	// Stage 3: _world_shares (exact match to world_economy.gd:1556-1584).
-	std::vector<double> tot_g(static_cast<size_t>(G), 0.0);
-	std::vector<double> cls_sum(static_cast<size_t>(C), 0.0);
+	sc.tot_g.assign(static_cast<size_t>(G), 0.0);
+	sc.cls_sum.assign(static_cast<size_t>(C), 0.0);
+	auto &tot_g = sc.tot_g;
+	auto &cls_sum = sc.cls_sum;
 	for (int32_t mi = 0; mi < M; ++mi) {
 		size_t mg_base = static_cast<size_t>(mi) * static_cast<size_t>(G);
 		for (int32_t g = 0; g < G; ++g) {

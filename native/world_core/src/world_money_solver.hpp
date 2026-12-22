@@ -52,6 +52,7 @@ struct MoneyNpcInputs {
 	bool m_comm_abundant = true;
 	bool safe_fast_math = true;
 	bool compute_prov_sb = false;
+	bool strict_bounds = false;
 };
 
 struct MoneyNpcOutputs {
@@ -74,9 +75,24 @@ struct MoneyNpcOutputs {
 	double tot_basket = 0.0;
 	double tot_burned = 0.0;
 	double tot_comm = 0.0;
+
+	// Reusable per-r5 scratch buffers across seasons (eliminates 11 per-call allocations).
+	struct Scratch {
+		std::vector<double> inv_cost;
+		std::vector<double> res_mc;
+		std::vector<double> full_bar_mc;
+		std::vector<double> cost_mc;
+		std::vector<double> cost_cap_mc;
+		std::vector<double> mult_slope;
+		std::vector<double> cap_bar_mc;
+		std::vector<double> cap_mult;
+		std::vector<int32_t> r5_cap_cnt;
+		std::vector<int32_t> r5_full_cnt;
+		std::vector<double> r5_burned;
+	} scratch;
 };
 
-inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
+inline bool solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 	const int32_t n_npc = in.n_npc;
 	const int32_t n_sects = in.n_sects;
 	const int32_t n_regs = in.n_regs;
@@ -99,7 +115,7 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 		out.tot_basket = 0.0;
 		out.tot_burned = 0.0;
 		out.tot_comm = 0.0;
-		return;
+		return false;
 	}
 	const int32_t n_r5 = n_regs * n_realms;
 	const int32_t n_m5 = n_markets * n_realms;
@@ -126,7 +142,21 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 		out.tot_basket = 0.0;
 		out.tot_burned = 0.0;
 		out.tot_comm = 0.0;
-		return;
+		return false;
+	}
+	if (in.strict_bounds && n_r5 > 0) {
+		for (int32_t idx5 = 0; idx5 < n_r5; ++idx5) {
+			const int32_t mi = in.r5_mi[idx5];
+			if (mi >= n_markets) {
+				return false;
+			}
+			if (mi >= 0) {
+				const int32_t fidx = in.r5_fidx[idx5];
+				if (fidx < 0 || fidx >= n_m5) {
+					return false;
+				}
+			}
+		}
 	}
 
 	out.purses.resize(static_cast<size_t>(n_npc));
@@ -171,17 +201,30 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 		}
 
 		// Derived per-r5 constants (matches world_money.gd lines 506-557 verbatim).
-		std::vector<double> inv_cost(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> res_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> full_bar_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cost_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cost_cap_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> mult_slope(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cap_bar_mc(static_cast<size_t>(n_r5), 1e300);
-		std::vector<double> cap_mult(static_cast<size_t>(n_r5), 1.0);
-		std::vector<int32_t> r5_cap_cnt(static_cast<size_t>(n_r5), 0);
-		std::vector<int32_t> r5_full_cnt(static_cast<size_t>(n_r5), 0);
-		std::vector<double> r5_burned(static_cast<size_t>(n_r5), 0.0);
+		auto &sc = out.scratch;
+		const size_t ur5_n = static_cast<size_t>(n_r5);
+		sc.inv_cost.assign(ur5_n, 0.0);
+		sc.res_mc.assign(ur5_n, 0.0);
+		sc.full_bar_mc.assign(ur5_n, 0.0);
+		sc.cost_mc.assign(ur5_n, 0.0);
+		sc.cost_cap_mc.assign(ur5_n, 0.0);
+		sc.mult_slope.assign(ur5_n, 0.0);
+		sc.cap_bar_mc.assign(ur5_n, 1e300);
+		sc.cap_mult.assign(ur5_n, 1.0);
+		sc.r5_cap_cnt.assign(ur5_n, 0);
+		sc.r5_full_cnt.assign(ur5_n, 0);
+		sc.r5_burned.assign(ur5_n, 0.0);
+		auto &inv_cost = sc.inv_cost;
+		auto &res_mc = sc.res_mc;
+		auto &full_bar_mc = sc.full_bar_mc;
+		auto &cost_mc = sc.cost_mc;
+		auto &cost_cap_mc = sc.cost_cap_mc;
+		auto &mult_slope = sc.mult_slope;
+		auto &cap_bar_mc = sc.cap_bar_mc;
+		auto &cap_mult = sc.cap_mult;
+		auto &r5_cap_cnt = sc.r5_cap_cnt;
+		auto &r5_full_cnt = sc.r5_full_cnt;
+		auto &r5_burned = sc.r5_burned;
 
 		const double inv_sspend = (in.s_spend_global > 0.0) ? (1.0 / in.s_spend_global) : 1e300;
 		for (int32_t idx5 = 0; idx5 < n_r5; ++idx5) {
@@ -215,12 +258,22 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 			}
 			double purse = in.purses[i];
 			int32_t s5 = in.soa_s5[i];
+			if (in.strict_bounds) {
+				int32_t rl_chk = in.soa_rl[i];
+				int32_t si_chk = in.soa_sect[i];
+				if (rl_chk < 0 || rl_chk >= stip_len || s5 < 0 || s5 >= sp1_len || si_chk < -1 || si_chk >= n_sects) {
+					return false;
+				}
+			}
 			double sp_v = (in.sect_pay_1 != nullptr && s5 >= 0 && s5 < sp1_len) ? in.sect_pay_1[s5] : 0.0;
 			if (sp_v >= 0.0) {
 				purse += sp_v;
 			} else {
 				int32_t si = in.soa_sect[i];
 				int32_t rl = in.soa_rl[i];
+				if (in.strict_bounds && si < 0) {
+					return false;
+				}
 				if (si >= 0 && si < n_sects) {
 					out.insolvent_npc_idx.push_back(i);
 					double left_s = out.insolvent_left[static_cast<size_t>(si)];
@@ -328,12 +381,21 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 			}
 			int32_t rl = in.soa_rl[i];
 			int32_t s5 = in.soa_s5[i];
+			if (in.strict_bounds) {
+				int32_t si_chk = in.soa_sect[i];
+				if (rl < 0 || rl >= stip_len || s5 < 0 || s5 >= sp1_len || si_chk < -1 || si_chk >= n_sects) {
+					return false;
+				}
+			}
 			double sp_v = (in.sect_pay_1 != nullptr && s5 >= 0 && s5 < sp1_len) ? in.sect_pay_1[s5] : 0.0;
 			double purse = in.purses[i];
 			if (sp_v >= 0.0) {
 				purse += sp_v;
 			} else {
 				int32_t si = in.soa_sect[i];
+				if (in.strict_bounds && si < 0) {
+					return false;
+				}
 				if (si >= 0 && si < n_sects) {
 					out.insolvent_npc_idx.push_back(i);
 					double left_s = out.insolvent_left[static_cast<size_t>(si)];
@@ -403,6 +465,7 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 	out.tot_basket = tot_basket;
 	out.tot_burned = tot_burned;
 	out.tot_comm = tot_comm;
+	return true;
 }
 
 struct MissionPayoutResult {

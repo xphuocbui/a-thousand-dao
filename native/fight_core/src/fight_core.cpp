@@ -25,6 +25,13 @@ namespace {
 // Lock-free lookups for all known ASCII keys, avoiding per-call String::utf8() and Variant allocations.
 std::unordered_map<std::string_view, Variant> g_godot_key_cache;
 
+// Module-owned persistent worker pool and fighter registry: stored as shared_ptr under g_runtime_mtx
+// and returned by value so concurrent callers hold ownership safely across uninitialize_fight_core() teardown.
+std::mutex g_runtime_mtx;
+std::shared_ptr<fc::BatchThreadPool> g_batch_pool;
+std::shared_ptr<fc::FighterRegistry> g_fighter_registry;
+bool g_runtime_shutdown = false;
+
 inline String to_godot_utf8(const std::string &s) {
 	return String::utf8(s.c_str(), static_cast<int64_t>(s.size()));
 }
@@ -278,6 +285,56 @@ void init_godot_key_cache() {
 
 void clear_godot_key_cache() {
 	g_godot_key_cache.clear();
+}
+
+void init_runtime_services() {
+	std::lock_guard<std::mutex> lk(g_runtime_mtx);
+	g_runtime_shutdown = false;
+	if (!g_batch_pool) {
+		g_batch_pool = std::make_shared<fc::BatchThreadPool>();
+	}
+	if (!g_fighter_registry) {
+		g_fighter_registry = std::make_shared<fc::FighterRegistry>();
+	}
+}
+
+void shutdown_runtime_services() {
+	std::shared_ptr<fc::BatchThreadPool> pool_to_shutdown;
+	std::shared_ptr<fc::FighterRegistry> reg_to_clear;
+	{
+		std::lock_guard<std::mutex> lk(g_runtime_mtx);
+		g_runtime_shutdown = true;
+		pool_to_shutdown = std::move(g_batch_pool);
+		reg_to_clear = std::move(g_fighter_registry);
+	}
+	if (pool_to_shutdown) {
+		pool_to_shutdown->shutdown();
+	}
+	if (reg_to_clear) {
+		reg_to_clear->clear_world(-1);
+	}
+}
+
+std::shared_ptr<fc::BatchThreadPool> get_batch_pool() {
+	std::lock_guard<std::mutex> lk(g_runtime_mtx);
+	if (g_runtime_shutdown) {
+		return nullptr;
+	}
+	if (!g_batch_pool) {
+		g_batch_pool = std::make_shared<fc::BatchThreadPool>();
+	}
+	return g_batch_pool;
+}
+
+std::shared_ptr<fc::FighterRegistry> get_fighter_registry() {
+	std::lock_guard<std::mutex> lk(g_runtime_mtx);
+	if (g_runtime_shutdown) {
+		return nullptr;
+	}
+	if (!g_fighter_registry) {
+		g_fighter_registry = std::make_shared<fc::FighterRegistry>();
+	}
+	return g_fighter_registry;
 }
 
 int index_of_name(const std::vector<std::string> &v, const String &name) {
@@ -582,11 +639,18 @@ void FightCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pack_profile", "k", "p"), &FightCore::pack_profile);
 	ClassDB::bind_method(D_METHOD("pack_library", "k", "lib_dict"), &FightCore::pack_library);
 	ClassDB::bind_method(D_METHOD("compile_build_file", "k", "lib", "build_file"), &FightCore::compile_build_file);
+	ClassDB::bind_method(
+			D_METHOD("patch_natal_profile", "k", "lib", "base_profile", "new_l3", "patch_ward", "new_w_l1",
+					"new_ws_base", "new_we", "new_w_block", "patch_body", "new_b_l1", "new_b_block"),
+			&FightCore::patch_natal_profile);
+	ClassDB::bind_method(D_METHOD("inspect_profile_natal_fields", "prof"), &FightCore::inspect_profile_natal_fields);
 	ClassDB::bind_method(D_METHOD("scale_profile_rung", "base_profile", "g"), &FightCore::scale_profile_rung);
 	ClassDB::bind_method(D_METHOD("pack_ladder", "k", "typical_profiles", "ladders", "k_max", "rung_div", "k_min"),
 			&FightCore::pack_ladder, DEFVAL(0x7FFFFFFF));
 	ClassDB::bind_method(D_METHOD("rng_probe", "seed", "n"), &FightCore::rng_probe);
 	ClassDB::bind_method(D_METHOD("stable_hash_probe", "s"), &FightCore::stable_hash_probe);
+	ClassDB::bind_method(D_METHOD("pair_seeds_batch", "game_seed", "season", "a_ids", "b_ids", "indices"),
+			&FightCore::pair_seeds_batch);
 	ClassDB::bind_method(D_METHOD("is_debug_build"), &FightCore::is_debug_build);
 	ClassDB::bind_method(D_METHOD("run", "a", "b", "k", "seed", "fixed_order", "setup", "log_enabled"),
 			&FightCore::run);
@@ -599,6 +663,21 @@ void FightCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_mirrors_batch", "k", "profiles", "a_idx", "b_idx", "seeds", "swap_sides",
 								 "threads", "cancel"),
 			&FightCore::run_mirrors_batch, DEFVAL(Ref<NativeBatchCancel>()));
+	ClassDB::bind_method(D_METHOD("upsert_fighters_packed", "k", "world_id", "key_hashes", "profiles"),
+			&FightCore::upsert_fighters_packed);
+	ClassDB::bind_method(D_METHOD("clear_fighter_registry", "world_id"), &FightCore::clear_fighter_registry,
+			DEFVAL(-1));
+	ClassDB::bind_method(D_METHOD("get_fighter_registry_size"), &FightCore::get_fighter_registry_size);
+	ClassDB::bind_method(D_METHOD("run_pairs_by_handle", "k", "a_handles", "b_handles", "seeds", "as_a", "threads",
+								 "cancel"),
+			&FightCore::run_pairs_by_handle, DEFVAL(Ref<NativeBatchCancel>()));
+	ClassDB::bind_method(D_METHOD("run_panels_by_handle", "k", "ladder", "handles", "ids", "realms", "warms",
+								 "start_ks", "coarses", "counts_arr", "knobs", "game_seed", "season", "threads",
+								 "cancel"),
+			&FightCore::run_panels_by_handle, DEFVAL(Ref<NativeBatchCancel>()));
+	ClassDB::bind_method(D_METHOD("run_mirrors_by_handle", "k", "a_handles", "b_handles", "seeds", "swap_sides",
+								 "threads", "cancel"),
+			&FightCore::run_mirrors_by_handle, DEFVAL(Ref<NativeBatchCancel>()));
 }
 
 // ---------------------------------------------------------------- FightCore methods
@@ -664,6 +743,80 @@ Ref<NativeProfile> FightCore::compile_build_file(const Ref<NativeConstants> &kre
 	if (!fc::build::compile_build_file<GodotValAdapter>(kref->k, libref->lib, Variant(build_file), out->p, err)) {
 		out->error = to_godot_utf8(err);
 	}
+	return out;
+}
+
+Ref<NativeProfile> FightCore::patch_natal_profile(const Ref<NativeConstants> &kref, const Ref<NativeLibrary> &libref,
+		const Ref<NativeProfile> &base_profile, double new_l3, bool patch_ward, double new_w_l1, double new_ws_base,
+		double new_we, double new_w_block, bool patch_body, double new_b_l1, double new_b_block) {
+	Ref<NativeProfile> out;
+	out.instantiate();
+	if (kref.is_null() || !kref->error.is_empty()) {
+		out->error = "constants missing or broken";
+		return out;
+	}
+	if (libref.is_null() || !libref->error.is_empty()) {
+		out->error = "library missing or broken";
+		return out;
+	}
+	if (base_profile.is_null() || !base_profile->error.is_empty()) {
+		out->error = "base_profile missing or broken";
+		return out;
+	}
+	if (!base_profile->p.natal_patch.can_patch) {
+		out->error = "profile not eligible for natal fast-patch";
+		return out;
+	}
+	out->p = base_profile->p;
+	std::string err;
+	if (!fc::build::patch_profile_natal(kref->k, libref->lib, out->p, new_l3, patch_ward, new_w_l1, new_ws_base,
+				new_we, new_w_block, patch_body, new_b_l1, new_b_block, err)) {
+		out->error = to_godot_utf8(err);
+	}
+	return out;
+}
+
+Dictionary FightCore::inspect_profile_natal_fields(const Ref<NativeProfile> &prof) const {
+	Dictionary out;
+	if (prof.is_null() || !prof->error.is_empty()) {
+		return out;
+	}
+	const fc::Profile &p = prof->p;
+	out["can_patch_natal"] = p.natal_patch.can_patch;
+	out["has_body_layers"] = p.natal_patch.has_body_layers;
+	out["m"] = p.m;
+	PackedFloat64Array layers;
+	layers.resize(5);
+	for (int i = 0; i < 5; i++) {
+		layers[i] = p.layers[i];
+	}
+	out["layers"] = layers;
+	out["ward_pts"] = p.ward_pts;
+	out["drain"] = p.drain;
+	out["block"] = p.block;
+	out["bs_mult"] = p.bs_mult;
+	out["body_block"] = p.body_block;
+	out["reserved"] = p.reserved;
+	Array wards_arr;
+	wards_arr.resize(static_cast<int>(p.wards.size()));
+	for (size_t i = 0; i < p.wards.size(); i++) {
+		const fc::WardDef &w = p.wards[i];
+		Dictionary wd;
+		wd["model"] = w.model;
+		wd["payload_all"] = w.payload_all;
+		PackedFloat64Array wp;
+		wp.resize(fc::MAXDT);
+		for (int dt = 0; dt < fc::MAXDT; dt++) {
+			wp[dt] = w.payload[dt];
+		}
+		wd["payload"] = wp;
+		wd["block"] = w.block;
+		wd["shield"] = w.shield;
+		wd["cost"] = w.cost;
+		wd["drain"] = w.drain;
+		wards_arr[static_cast<int>(i)] = wd;
+	}
+	out["wards"] = wards_arr;
 	return out;
 }
 
@@ -803,8 +956,9 @@ PackedFloat64Array FightCore::run_pairs_batch(const Ref<NativeConstants> &kref, 
 
 	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
 	std::vector<double> scores;
+	auto pool = fc_bridge::get_batch_pool();
 	fc::run_pairs_batch(kref->k, prof_ptrs, ap, bp, seeds.ptr(), as_a.ptr(), static_cast<size_t>(n), threads,
-			cancel_ptr, scores);
+			cancel_ptr, scores, pool.get());
 
 	out.resize(n);
 	double *dst = out.ptrw();
@@ -813,6 +967,90 @@ PackedFloat64Array FightCore::run_pairs_batch(const Ref<NativeConstants> &kref, 
 	}
 	return out;
 }
+
+namespace {
+
+bool unpack_panel_knobs(const Dictionary &knobs, fc::PanelKnobs &pk) {
+	if (knobs.has("warm_step")) {
+		pk.warm_step = static_cast<int>(int64_t(knobs["warm_step"]));
+	}
+	if (knobs.has("cold_step")) {
+		pk.cold_step = static_cast<int>(int64_t(knobs["cold_step"]));
+	}
+	if (knobs.has("probe_fights")) {
+		pk.probe_fights = static_cast<int>(int64_t(knobs["probe_fights"]));
+	}
+	if (knobs.has("coarse_probe_fights")) {
+		pk.coarse_probe_fights = static_cast<int>(int64_t(knobs["coarse_probe_fights"]));
+	}
+	if (knobs.has("coarse_bracket")) {
+		pk.coarse_bracket = static_cast<int>(int64_t(knobs["coarse_bracket"]));
+	}
+	if (knobs.has("prior_games")) {
+		pk.prior_games = static_cast<double>(knobs["prior_games"]);
+	}
+	return pk.warm_step >= 1 && pk.cold_step >= 1 && pk.probe_fights >= 1 && pk.coarse_probe_fights >= 1
+			&& pk.coarse_bracket >= 1;
+}
+
+void unpack_counts_dict(const Variant &cv, fc::RungCountList &out_counts) {
+	if (cv.get_type() != Variant::DICTIONARY) {
+		return;
+	}
+	Dictionary cd = cv;
+	if (cd.is_empty()) {
+		return;
+	}
+	Array ckeys = cd.keys();
+	const int n_keys = ckeys.size();
+	out_counts.reserve(static_cast<size_t>(n_keys));
+	for (int ci = 0; ci < n_keys; ci++) {
+		Variant ck = ckeys[ci];
+		int rk_int = (ck.get_type() == Variant::INT) ? static_cast<int>(int64_t(ck))
+													 : static_cast<int>(String(ck).to_int());
+		fc::rung_count_ref(out_counts, rk_int) = static_cast<int>(int64_t(cd[ck]));
+	}
+}
+
+Array pack_panel_results(const std::vector<fc::PanelJobOut> &native_out) {
+	const int n = static_cast<int>(native_out.size());
+	Array out;
+	out.resize(n);
+	for (int i = 0; i < n; i++) {
+		const fc::PanelJobOut &po = native_out[static_cast<size_t>(i)];
+		if (!po.completed) {
+			out[i] = Dictionary();
+			continue;
+		}
+		Array probes_arr;
+		probes_arr.resize(static_cast<int>(po.probes.size()));
+		for (size_t pi = 0; pi < po.probes.size(); pi++) {
+			Array row;
+			row.resize(3);
+			row[0] = po.probes[pi].k;
+			row[1] = po.probes[pi].fights;
+			row[2] = po.probes[pi].score;
+			probes_arr[static_cast<int>(pi)] = row;
+		}
+		Dictionary res_dict;
+		res_dict["base"] = po.base;
+		res_dict["probes"] = probes_arr;
+		res_dict["fights"] = po.fights;
+
+		Dictionary counts_dict;
+		for (const auto &kv : po.counts) {
+			counts_dict[String::num_int64(kv.first)] = kv.second;
+		}
+
+		Dictionary entry;
+		entry["result"] = res_dict;
+		entry["counts"] = counts_dict;
+		out[i] = entry;
+	}
+	return out;
+}
+
+} // namespace
 
 Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<NativeLadder> &ladder, const Array &jobs,
 		const Dictionary &knobs, int64_t game_seed, int64_t season, int threads,
@@ -832,26 +1070,7 @@ Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<Na
 	}
 
 	fc::PanelKnobs pk;
-	if (knobs.has("warm_step")) {
-		pk.warm_step = static_cast<int>(int64_t(knobs["warm_step"]));
-	}
-	if (knobs.has("cold_step")) {
-		pk.cold_step = static_cast<int>(int64_t(knobs["cold_step"]));
-	}
-	if (knobs.has("probe_fights")) {
-		pk.probe_fights = static_cast<int>(int64_t(knobs["probe_fights"]));
-	}
-	if (knobs.has("coarse_probe_fights")) {
-		pk.coarse_probe_fights = static_cast<int>(int64_t(knobs["coarse_probe_fights"]));
-	}
-	if (knobs.has("coarse_bracket")) {
-		pk.coarse_bracket = static_cast<int>(int64_t(knobs["coarse_bracket"]));
-	}
-	if (knobs.has("prior_games")) {
-		pk.prior_games = static_cast<double>(knobs["prior_games"]);
-	}
-	if (pk.warm_step < 1 || pk.cold_step < 1 || pk.probe_fights < 1 || pk.coarse_probe_fights < 1
-			|| pk.coarse_bracket < 1) {
+	if (!unpack_panel_knobs(knobs, pk)) {
 		ERR_PRINT("FightCore::run_panels_batch: step/fights/bracket knobs must be >= 1");
 		return out;
 	}
@@ -892,57 +1111,16 @@ Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<Na
 		ji.warm = static_cast<bool>(jd.get("warm", false));
 		ji.start_k = start_k;
 		ji.coarse = static_cast<bool>(jd.get("coarse", false));
-		Variant cv = jd.get("counts", Variant());
-		if (cv.get_type() == Variant::DICTIONARY) {
-			Dictionary cd = cv;
-			Array ckeys = cd.keys();
-			for (int ci = 0; ci < ckeys.size(); ci++) {
-				Variant ck = ckeys[ci];
-				int rk_int = (ck.get_type() == Variant::INT) ? static_cast<int>(int64_t(ck))
-															 : static_cast<int>(String(ck).to_int());
-				ji.counts[rk_int] = static_cast<int>(int64_t(cd[ck]));
-			}
-		}
+		unpack_counts_dict(jd.get("counts", Variant()), ji.counts);
 		native_jobs.push_back(std::move(ji));
 	}
 
 	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
 	std::vector<fc::PanelJobOut> native_out;
-	fc::run_panels_batch(kref->k, ladder->data, native_jobs, pk, game_seed, season, threads, cancel_ptr, native_out);
-
-	out.resize(n);
-	for (int i = 0; i < n; i++) {
-		const fc::PanelJobOut &po = native_out[static_cast<size_t>(i)];
-		if (!po.completed) {
-			out[i] = Dictionary();
-			continue;
-		}
-		Array probes_arr;
-		probes_arr.resize(static_cast<int>(po.probes.size()));
-		for (size_t pi = 0; pi < po.probes.size(); pi++) {
-			Array row;
-			row.resize(3);
-			row[0] = po.probes[pi].k;
-			row[1] = po.probes[pi].fights;
-			row[2] = po.probes[pi].score;
-			probes_arr[static_cast<int>(pi)] = row;
-		}
-		Dictionary res_dict;
-		res_dict["base"] = po.base;
-		res_dict["probes"] = probes_arr;
-		res_dict["fights"] = po.fights;
-
-		Dictionary counts_dict;
-		for (const auto &kv : po.counts) {
-			counts_dict[String::num_int64(kv.first)] = kv.second;
-		}
-
-		Dictionary entry;
-		entry["result"] = res_dict;
-		entry["counts"] = counts_dict;
-		out[i] = entry;
-	}
-	return out;
+	auto pool = fc_bridge::get_batch_pool();
+	fc::run_panels_batch(kref->k, ladder->data, native_jobs, pk, game_seed, season, threads, cancel_ptr, native_out,
+			pool.get());
+	return pack_panel_results(native_out);
 }
 
 Dictionary FightCore::run_mirrors_batch(const Ref<NativeConstants> &kref, const Array &profiles,
@@ -988,9 +1166,259 @@ Dictionary FightCore::run_mirrors_batch(const Ref<NativeConstants> &kref, const 
 
 	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
 	std::vector<fc::MirrorOut> mirrors;
+	auto pool = fc_bridge::get_batch_pool();
 	fc::run_mirrors_batch(kref->k, prof_ptrs, ap, bp, seeds.ptr(), swap_sides.ptr(), static_cast<size_t>(n), threads,
-			cancel_ptr, mirrors);
+			cancel_ptr, mirrors, pool.get());
 
+	PackedByteArray win_codes;
+	PackedFloat64Array a_hp;
+	PackedFloat64Array b_hp;
+	win_codes.resize(n);
+	a_hp.resize(n);
+	b_hp.resize(n);
+	uint8_t *wp = win_codes.ptrw();
+	double *ahp = a_hp.ptrw();
+	double *bhp = b_hp.ptrw();
+	for (int64_t i = 0; i < n; i++) {
+		const fc::MirrorOut &m = mirrors[static_cast<size_t>(i)];
+		wp[i] = m.win_code;
+		ahp[i] = m.a_hp_frac;
+		bhp[i] = m.b_hp_frac;
+	}
+	out["win_codes"] = win_codes;
+	out["a_hp_frac"] = a_hp;
+	out["b_hp_frac"] = b_hp;
+	return out;
+}
+
+PackedInt32Array FightCore::upsert_fighters_packed(const Ref<NativeConstants> &kref, int64_t world_id,
+		const PackedInt64Array &key_hashes, const Array &profiles) {
+	PackedInt32Array out;
+	const int64_t n = key_hashes.size();
+	if (n == 0) {
+		return out;
+	}
+	if (profiles.size() != n) {
+		ERR_PRINT("FightCore::upsert_fighters_packed: key_hashes and profiles length mismatch");
+		return out;
+	}
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		ERR_PRINT("FightCore::upsert_fighters_packed: fighter registry unavailable");
+		return out;
+	}
+	out.resize(n);
+	int32_t *dst = out.ptrw();
+	const int64_t *kptr = key_hashes.ptr();
+	for (int64_t i = 0; i < n; i++) {
+		const uint64_t kh = static_cast<uint64_t>(kptr[i]);
+		Variant pv = profiles[static_cast<int>(i)];
+		if (pv.get_type() == Variant::NIL) {
+			dst[i] = reg->upsert(world_id, kh, nullptr);
+			continue;
+		}
+		if (pv.get_type() == Variant::OBJECT) {
+			NativeProfile *np = Object::cast_to<NativeProfile>(pv.operator Object *());
+			if (np == nullptr || !np->error.is_empty()) {
+				dst[i] = 0;
+				continue;
+			}
+			dst[i] = reg->upsert(world_id, kh, np->p_shared);
+			continue;
+		}
+		if (pv.get_type() == Variant::DICTIONARY) {
+			if (kref.is_null() || !kref->error.is_empty()) {
+				dst[i] = 0;
+				continue;
+			}
+			auto sp = std::make_shared<fc::Profile>();
+			std::string err;
+			if (!fc::pack::unpack_profile<GodotValAdapter>(kref->k, pv, *sp, err)) {
+				dst[i] = 0;
+				continue;
+			}
+			dst[i] = reg->upsert(world_id, kh, std::move(sp));
+			continue;
+		}
+		dst[i] = 0;
+	}
+	return out;
+}
+
+int32_t FightCore::clear_fighter_registry(int64_t world_id) {
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		return 0;
+	}
+	return reg->clear_world(world_id);
+}
+
+int32_t FightCore::get_fighter_registry_size() const {
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		return 0;
+	}
+	return static_cast<int32_t>(reg->size());
+}
+
+PackedFloat64Array FightCore::run_pairs_by_handle(const Ref<NativeConstants> &kref, const PackedInt32Array &a_handles,
+		const PackedInt32Array &b_handles, const PackedInt64Array &seeds, const PackedByteArray &as_a, int threads,
+		const Ref<NativeBatchCancel> &cancel) {
+	PackedFloat64Array out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_pairs_by_handle: constants handle missing or broken");
+		return out;
+	}
+	const int64_t n = a_handles.size();
+	if (b_handles.size() != n || seeds.size() != n || as_a.size() != n) {
+		ERR_PRINT("FightCore::run_pairs_by_handle: input array lengths mismatch");
+		return out;
+	}
+	if (n == 0) {
+		return out;
+	}
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		return out;
+	}
+	std::vector<std::shared_ptr<const fc::Profile>> keep_alive;
+	std::vector<const fc::Profile *> prof_ptrs;
+	std::vector<int32_t> a_idx;
+	std::vector<int32_t> b_idx;
+	if (!reg->resolve_pair_batch(a_handles.ptr(), b_handles.ptr(), static_cast<size_t>(n), keep_alive, prof_ptrs, a_idx,
+				b_idx)) {
+		return out; // stale or evicted handle: caller re-upserts and retries cleanly
+	}
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<double> scores;
+	auto pool = fc_bridge::get_batch_pool();
+	fc::run_pairs_batch(kref->k, prof_ptrs, a_idx.data(), b_idx.data(), seeds.ptr(), as_a.ptr(),
+			static_cast<size_t>(n), threads, cancel_ptr, scores, pool.get());
+	out.resize(n);
+	double *dst = out.ptrw();
+	for (int64_t i = 0; i < n; i++) {
+		dst[i] = scores[static_cast<size_t>(i)];
+	}
+	return out;
+}
+
+Array FightCore::run_panels_by_handle(const Ref<NativeConstants> &kref, const Ref<NativeLadder> &ladder,
+		const PackedInt32Array &handles, const PackedStringArray &ids, const PackedInt32Array &realms,
+		const PackedByteArray &warms, const PackedInt32Array &start_ks, const PackedByteArray &coarses,
+		const Array &counts_arr, const Dictionary &knobs, int64_t game_seed, int64_t season, int threads,
+		const Ref<NativeBatchCancel> &cancel) {
+	Array out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_panels_by_handle: constants handle missing or broken");
+		return out;
+	}
+	if (ladder.is_null() || !ladder->error.is_empty() || ladder->data.realm_count() <= 0) {
+		ERR_PRINT("FightCore::run_panels_by_handle: ladder handle missing or broken");
+		return out;
+	}
+	const int64_t n = handles.size();
+	if (n == 0) {
+		return out;
+	}
+	if (ids.size() != n || realms.size() != n || warms.size() != n || start_ks.size() != n || coarses.size() != n
+			|| (!counts_arr.is_empty() && counts_arr.size() != n)) {
+		ERR_PRINT("FightCore::run_panels_by_handle: input array lengths mismatch");
+		return out;
+	}
+	fc::PanelKnobs pk;
+	if (!unpack_panel_knobs(knobs, pk)) {
+		ERR_PRINT("FightCore::run_panels_by_handle: step/fights/bracket knobs must be >= 1");
+		return out;
+	}
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		return out;
+	}
+	std::vector<std::shared_ptr<const fc::Profile>> keep_alive;
+	std::vector<const fc::Profile *> prof_ptrs;
+	std::vector<int32_t> local_idx;
+	if (!reg->resolve_batch(handles.ptr(), static_cast<size_t>(n), keep_alive, prof_ptrs, local_idx)) {
+		return out; // stale or evicted handle: caller re-upserts and retries cleanly
+	}
+	const int realm_count = ladder->data.realm_count();
+	const int k_min = ladder->data.k_min;
+	const int k_max = ladder->data.k_max;
+	const int32_t *rptr = realms.ptr();
+	const uint8_t *wptr = warms.ptr();
+	const int32_t *skptr = start_ks.ptr();
+	const uint8_t *cptr = coarses.ptr();
+	const bool has_counts = !counts_arr.is_empty();
+
+	std::vector<fc::PanelJobIn> native_jobs;
+	native_jobs.reserve(static_cast<size_t>(n));
+	for (int64_t i = 0; i < n; i++) {
+		const int realm = rptr[i];
+		const int start_k = skptr[i];
+		if (realm < 0 || realm >= realm_count) {
+			ERR_PRINT("FightCore::run_panels_by_handle: job realm out of range");
+			return out;
+		}
+		if (start_k < k_min || start_k > k_max) {
+			ERR_PRINT("FightCore::run_panels_by_handle: job start_k out of range");
+			return out;
+		}
+		fc::PanelJobIn ji;
+		ji.profile = prof_ptrs[static_cast<size_t>(local_idx[static_cast<size_t>(i)])];
+		ji.id = from_godot_utf8(ids[i]);
+		ji.realm = realm;
+		ji.warm = (wptr[i] != 0);
+		ji.start_k = start_k;
+		ji.coarse = (cptr[i] != 0);
+		if (has_counts) {
+			unpack_counts_dict(counts_arr[static_cast<int>(i)], ji.counts);
+		}
+		native_jobs.push_back(std::move(ji));
+	}
+
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<fc::PanelJobOut> native_out;
+	auto pool = fc_bridge::get_batch_pool();
+	fc::run_panels_batch(kref->k, ladder->data, native_jobs, pk, game_seed, season, threads, cancel_ptr, native_out,
+			pool.get());
+	return pack_panel_results(native_out);
+}
+
+Dictionary FightCore::run_mirrors_by_handle(const Ref<NativeConstants> &kref, const PackedInt32Array &a_handles,
+		const PackedInt32Array &b_handles, const PackedInt64Array &seeds, const PackedByteArray &swap_sides,
+		int threads, const Ref<NativeBatchCancel> &cancel) {
+	Dictionary out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_mirrors_by_handle: constants handle missing or broken");
+		return out;
+	}
+	const int64_t n = a_handles.size();
+	if (b_handles.size() != n || seeds.size() != n || swap_sides.size() != n) {
+		ERR_PRINT("FightCore::run_mirrors_by_handle: input array lengths mismatch");
+		return out;
+	}
+	if (n == 0) {
+		out["win_codes"] = PackedByteArray();
+		out["a_hp_frac"] = PackedFloat64Array();
+		out["b_hp_frac"] = PackedFloat64Array();
+		return out;
+	}
+	auto reg = fc_bridge::get_fighter_registry();
+	if (!reg) {
+		return out;
+	}
+	std::vector<std::shared_ptr<const fc::Profile>> keep_alive;
+	std::vector<const fc::Profile *> prof_ptrs;
+	std::vector<int32_t> a_idx;
+	std::vector<int32_t> b_idx;
+	if (!reg->resolve_pair_batch(a_handles.ptr(), b_handles.ptr(), static_cast<size_t>(n), keep_alive, prof_ptrs, a_idx,
+				b_idx)) {
+		return out;
+	}
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<fc::MirrorOut> mirrors;
+	auto pool = fc_bridge::get_batch_pool();
+	fc::run_mirrors_batch(kref->k, prof_ptrs, a_idx.data(), b_idx.data(), seeds.ptr(), swap_sides.ptr(),
+			static_cast<size_t>(n), threads, cancel_ptr, mirrors, pool.get());
 	PackedByteArray win_codes;
 	PackedFloat64Array a_hp;
 	PackedFloat64Array b_hp;
@@ -1028,4 +1456,24 @@ PackedFloat64Array FightCore::rng_probe(int64_t seed, int n) {
 int64_t FightCore::stable_hash_probe(const String &s) const {
 	std::string utf8 = from_godot_utf8(s);
 	return static_cast<int64_t>(fc::fnv1a_32(utf8.data(), utf8.size()));
+}
+
+PackedInt64Array FightCore::pair_seeds_batch(int64_t game_seed, int64_t season, const PackedStringArray &a_ids,
+		const PackedStringArray &b_ids, const PackedInt32Array &indices) const {
+	PackedInt64Array out;
+	const int64_t n = a_ids.size();
+	if (n == 0 || b_ids.size() != n || indices.size() != n) {
+		return out;
+	}
+	out.resize(n);
+	int64_t *dst = out.ptrw();
+	const int32_t *idx_ptr = indices.ptr();
+	const uint32_t prefix_h = fc::pair_seed_prefix(game_seed, season);
+	for (int64_t i = 0; i < n; i++) {
+		CharString ca = a_ids[i].utf8();
+		CharString cb = b_ids[i].utf8();
+		dst[i] = fc::pair_seed_from_prefix(prefix_h, ca.get_data(), static_cast<size_t>(ca.length()), cb.get_data(),
+				static_cast<size_t>(cb.length()), idx_ptr[i]);
+	}
+	return out;
 }

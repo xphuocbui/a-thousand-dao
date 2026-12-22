@@ -294,12 +294,22 @@ struct MapProductionOutputs {
 	std::vector<int32_t> site_spoils;
 	std::vector<double> place_reserve; // unified [herb_reserve..., site_reserve...]
 	std::vector<double> own_flat;      // [n_provs * n_goods]
-	std::vector<std::vector<int32_t>> own_nz;
+	std::vector<int32_t> own_nz_offsets; // [n_provs + 1] flat CSR
+	std::vector<int32_t> own_nz_gi;      // [nnz_own]
 	std::vector<double> reg_v_flat;    // [n_regs * n_goods]
-	std::vector<std::vector<int32_t>> reg_v_nz;
+	std::vector<int32_t> reg_v_nz_offsets; // [n_regs + 1] flat CSR
+	std::vector<int32_t> reg_v_nz_gi;      // [nnz_reg_v]
 	std::vector<double> reg_prod_res;  // [n_regs * n_res]
 	std::vector<double> terr_prod_res; // [n_terrs * n_res]
 	// Scratch buffers reused across calls.
+	std::vector<int32_t> own_nz_row;
+	std::vector<int32_t> own_nz_col;
+	std::vector<int32_t> own_nz_cnt;
+	std::vector<int32_t> own_nz_cur;
+	std::vector<int32_t> reg_v_nz_row;
+	std::vector<int32_t> reg_v_nz_col;
+	std::vector<int32_t> reg_v_nz_cnt;
+	std::vector<int32_t> reg_v_nz_cur;
 	std::vector<int64_t> split_parts;
 	std::vector<int64_t> rem_v;
 	std::vector<int32_t> rem_rank;
@@ -341,38 +351,32 @@ inline void solve_map_production(
 
 	// Zero sparse own_flat & reg_v_flat in O(active_goods) if already allocated.
 	const size_t own_sz = static_cast<size_t>(n_provs) * static_cast<size_t>(n_goods);
-	if (out.own_flat.size() != own_sz || static_cast<int32_t>(out.own_nz.size()) != n_provs) {
+	if (out.own_flat.size() != own_sz) {
 		out.own_flat.assign(own_sz, 0.0);
-		out.own_nz.assign(static_cast<size_t>(n_provs), {});
 	} else {
-		for (int32_t p = 0; p < n_provs; ++p) {
-			auto &nzp = out.own_nz[static_cast<size_t>(p)];
-			if (!nzp.empty()) {
-				size_t base = static_cast<size_t>(p) * static_cast<size_t>(n_goods);
-				for (int32_t gi : nzp) {
-					out.own_flat[base + static_cast<size_t>(gi)] = 0.0;
-				}
-				nzp.clear();
-			}
+		const size_t n_prev = out.own_nz_row.size();
+		for (size_t k = 0; k < n_prev; ++k) {
+			out.own_flat[static_cast<size_t>(out.own_nz_row[k]) * static_cast<size_t>(n_goods) +
+					static_cast<size_t>(out.own_nz_col[k])] = 0.0;
 		}
 	}
+	out.own_nz_row.clear();
+	out.own_nz_col.clear();
+	out.own_nz_cnt.assign(static_cast<size_t>(n_provs), 0);
 
 	const size_t reg_v_sz = static_cast<size_t>(n_regs) * static_cast<size_t>(n_goods);
-	if (out.reg_v_flat.size() != reg_v_sz || static_cast<int32_t>(out.reg_v_nz.size()) != n_regs) {
+	if (out.reg_v_flat.size() != reg_v_sz) {
 		out.reg_v_flat.assign(reg_v_sz, 0.0);
-		out.reg_v_nz.assign(static_cast<size_t>(n_regs), {});
 	} else {
-		for (int32_t r = 0; r < n_regs; ++r) {
-			auto &nzr = out.reg_v_nz[static_cast<size_t>(r)];
-			if (!nzr.empty()) {
-				size_t base = static_cast<size_t>(r) * static_cast<size_t>(n_goods);
-				for (int32_t gi : nzr) {
-					out.reg_v_flat[base + static_cast<size_t>(gi)] = 0.0;
-				}
-				nzr.clear();
-			}
+		const size_t n_prev = out.reg_v_nz_row.size();
+		for (size_t k = 0; k < n_prev; ++k) {
+			out.reg_v_flat[static_cast<size_t>(out.reg_v_nz_row[k]) * static_cast<size_t>(n_goods) +
+					static_cast<size_t>(out.reg_v_nz_col[k])] = 0.0;
 		}
 	}
+	out.reg_v_nz_row.clear();
+	out.reg_v_nz_col.clear();
+	out.reg_v_nz_cnt.assign(static_cast<size_t>(n_regs), 0);
 
 	out.reg_prod_res.assign(static_cast<size_t>(n_regs) * static_cast<size_t>(n_res), 0.0);
 	out.terr_prod_res.assign(static_cast<size_t>(n_terrs) * static_cast<size_t>(n_res), 0.0);
@@ -385,7 +389,9 @@ inline void solve_map_production(
 			size_t sl = static_cast<size_t>(pidx) * static_cast<size_t>(n_goods) + static_cast<size_t>(gi);
 			double prev = out.own_flat[sl];
 			if (prev == 0.0) {
-				out.own_nz[static_cast<size_t>(pidx)].push_back(gi);
+				out.own_nz_row.push_back(pidx);
+				out.own_nz_col.push_back(gi);
+				out.own_nz_cnt[static_cast<size_t>(pidx)] += 1;
 			}
 			out.own_flat[sl] = prev + gv;
 		}
@@ -393,7 +399,9 @@ inline void solve_map_production(
 			size_t rsl = static_cast<size_t>(ridx) * static_cast<size_t>(n_goods) + static_cast<size_t>(gi);
 			double rprev = out.reg_v_flat[rsl];
 			if (rprev == 0.0) {
-				out.reg_v_nz[static_cast<size_t>(ridx)].push_back(gi);
+				out.reg_v_nz_row.push_back(ridx);
+				out.reg_v_nz_col.push_back(gi);
+				out.reg_v_nz_cnt[static_cast<size_t>(ridx)] += 1;
 			}
 			out.reg_v_flat[rsl] = rprev + gv;
 		}
@@ -620,6 +628,37 @@ inline void solve_map_production(
 			}
 		}
 	}
+
+	// Finalize flat CSR for own_nz and reg_v_nz in exact first-seen order.
+	out.own_nz_offsets.resize(static_cast<size_t>(n_provs) + 1u);
+	out.own_nz_cur.resize(static_cast<size_t>(n_provs));
+	int32_t own_tot = 0;
+	for (int32_t p = 0; p < n_provs; ++p) {
+		out.own_nz_offsets[static_cast<size_t>(p)] = own_tot;
+		out.own_nz_cur[static_cast<size_t>(p)] = own_tot;
+		own_tot += out.own_nz_cnt[static_cast<size_t>(p)];
+	}
+	out.own_nz_offsets[static_cast<size_t>(n_provs)] = own_tot;
+	out.own_nz_gi.resize(static_cast<size_t>(own_tot));
+	for (size_t k = 0; k < out.own_nz_row.size(); ++k) {
+		const size_t p = static_cast<size_t>(out.own_nz_row[k]);
+		out.own_nz_gi[static_cast<size_t>(out.own_nz_cur[p]++)] = out.own_nz_col[k];
+	}
+
+	out.reg_v_nz_offsets.resize(static_cast<size_t>(n_regs) + 1u);
+	out.reg_v_nz_cur.resize(static_cast<size_t>(n_regs));
+	int32_t rv_tot = 0;
+	for (int32_t r = 0; r < n_regs; ++r) {
+		out.reg_v_nz_offsets[static_cast<size_t>(r)] = rv_tot;
+		out.reg_v_nz_cur[static_cast<size_t>(r)] = rv_tot;
+		rv_tot += out.reg_v_nz_cnt[static_cast<size_t>(r)];
+	}
+	out.reg_v_nz_offsets[static_cast<size_t>(n_regs)] = rv_tot;
+	out.reg_v_nz_gi.resize(static_cast<size_t>(rv_tot));
+	for (size_t k = 0; k < out.reg_v_nz_row.size(); ++k) {
+		const size_t r = static_cast<size_t>(out.reg_v_nz_row[k]);
+		out.reg_v_nz_gi[static_cast<size_t>(out.reg_v_nz_cur[r]++)] = out.reg_v_nz_col[k];
+	}
 }
 
 struct ProvincesStepInputs {
@@ -646,7 +685,8 @@ struct ProvincesStepOutputs {
 	std::vector<double> cls_flat;      // [n_provs * n_cls]
 	std::vector<double> prod_flat;     // [n_settled * n_goods]
 	std::vector<uint8_t> prod_used;    // [n_settled]
-	std::vector<std::vector<int32_t>> prod_nz;
+	std::vector<int32_t> prod_nz_offsets; // [n_settled + 1] flat CSR
+	std::vector<int32_t> prod_nz_gi;      // [nnz_prod]
 	std::vector<double> set_prod_total;
 	std::vector<double> set_usage;
 	std::vector<double> set_infra;
@@ -657,11 +697,22 @@ struct ProvincesStepOutputs {
 	std::vector<int32_t> wild_slots;
 	std::vector<uint8_t> wild_state_mask; // bit1=struck, bit2=war_touched
 	std::vector<double> reg_acc_goods;    // [n_regs * n_goods]
-	std::vector<std::vector<int32_t>> reg_nz_goods;
+	std::vector<int32_t> reg_nz_offsets;  // [n_regs + 1] flat CSR
+	std::vector<int32_t> reg_nz_gi;       // [nnz_reg]
 	std::vector<double> reg_lost_c;       // [n_regs * n_cls]
 	std::vector<double> reg_wsum;         // [n_regs]
 	std::vector<double> reg_asum;         // [n_regs]
-	// Internal temporary CSR if caller didn't supply own_nz.
+	// Internal reusable flat scratch buffers.
+	std::vector<int32_t> prod_nz_row;
+	std::vector<int32_t> prod_nz_col;
+	std::vector<int32_t> prod_nz_cnt;
+	std::vector<int32_t> prod_nz_cur;
+	std::vector<int32_t> stepA_prod_off;
+	std::vector<int32_t> stepA_prod_gi;
+	std::vector<int32_t> reg_nz_row;
+	std::vector<int32_t> reg_nz_col;
+	std::vector<int32_t> reg_nz_cnt;
+	std::vector<int32_t> reg_nz_cur;
 	std::vector<int32_t> tmp_own_nz_off;
 	std::vector<int32_t> tmp_own_nz_gi;
 };
@@ -704,37 +755,32 @@ inline void solve_provinces_season(
 	if (out.prod_flat.size() != prod_sz || static_cast<int32_t>(out.prod_used.size()) != n_settled) {
 		out.prod_flat.assign(prod_sz, 0.0);
 		out.prod_used.assign(static_cast<size_t>(n_settled), 0u);
-		out.prod_nz.assign(static_cast<size_t>(n_settled), {});
 	} else {
-		for (int32_t si = 0; si < n_settled; ++si) {
-			if (out.prod_used[static_cast<size_t>(si)] != 0u) {
-				size_t pbase = static_cast<size_t>(si) * static_cast<size_t>(n_goods);
-				for (int32_t gi : out.prod_nz[static_cast<size_t>(si)]) {
-					out.prod_flat[pbase + static_cast<size_t>(gi)] = 0.0;
-				}
-				out.prod_nz[static_cast<size_t>(si)].clear();
-				out.prod_used[static_cast<size_t>(si)] = 0u;
-			}
+		const size_t n_prev = out.prod_nz_row.size();
+		for (size_t k = 0; k < n_prev; ++k) {
+			out.prod_flat[static_cast<size_t>(out.prod_nz_row[k]) * static_cast<size_t>(n_goods) +
+					static_cast<size_t>(out.prod_nz_col[k])] = 0.0;
 		}
+		std::fill(out.prod_used.begin(), out.prod_used.end(), uint8_t{ 0 });
 	}
+	out.prod_nz_row.clear();
+	out.prod_nz_col.clear();
+	out.prod_nz_cnt.assign(static_cast<size_t>(n_settled), 0);
 
 	// Sparse reset of reg_acc_goods.
 	const size_t rag_sz = static_cast<size_t>(n_regs) * static_cast<size_t>(n_goods);
-	if (out.reg_acc_goods.size() != rag_sz || static_cast<int32_t>(out.reg_nz_goods.size()) != n_regs) {
+	if (out.reg_acc_goods.size() != rag_sz) {
 		out.reg_acc_goods.assign(rag_sz, 0.0);
-		out.reg_nz_goods.assign(static_cast<size_t>(n_regs), {});
 	} else {
-		for (int32_t ri = 0; ri < n_regs; ++ri) {
-			auto &rnz = out.reg_nz_goods[static_cast<size_t>(ri)];
-			if (!rnz.empty()) {
-				size_t rb = static_cast<size_t>(ri) * static_cast<size_t>(n_goods);
-				for (int32_t gi : rnz) {
-					out.reg_acc_goods[rb + static_cast<size_t>(gi)] = 0.0;
-				}
-				rnz.clear();
-			}
+		const size_t n_prev = out.reg_nz_row.size();
+		for (size_t k = 0; k < n_prev; ++k) {
+			out.reg_acc_goods[static_cast<size_t>(out.reg_nz_row[k]) * static_cast<size_t>(n_goods) +
+					static_cast<size_t>(out.reg_nz_col[k])] = 0.0;
 		}
 	}
+	out.reg_nz_row.clear();
+	out.reg_nz_col.clear();
+	out.reg_nz_cnt.assign(static_cast<size_t>(n_regs), 0);
 
 	out.reg_lost_c.assign(static_cast<size_t>(n_regs) * static_cast<size_t>(n_cls), 0.0);
 	out.reg_wsum.assign(static_cast<size_t>(n_regs), 0.0);
@@ -773,7 +819,6 @@ inline void solve_provinces_season(
 			int32_t si_t = topo.wd_sidx[static_cast<size_t>(ti)];
 			double sh_t = topo.wd_share[static_cast<size_t>(ti)];
 			size_t p_base_t = static_cast<size_t>(si_t) * static_cast<size_t>(n_goods);
-			auto &pnz_t = out.prod_nz[static_cast<size_t>(si_t)];
 			if (out.prod_used[static_cast<size_t>(si_t)] == 0u) {
 				out.prod_used[static_cast<size_t>(si_t)] = 1u;
 				int32_t s_pidx = topo.set_pidx[static_cast<size_t>(si_t)];
@@ -785,7 +830,9 @@ inline void solve_provinces_season(
 					double ogv = in.own_flat[s_own_base + static_cast<size_t>(ogi)];
 					if (ogv != 0.0) {
 						out.prod_flat[p_base_t + static_cast<size_t>(ogi)] = ogv;
-						pnz_t.push_back(ogi);
+						out.prod_nz_row.push_back(si_t);
+						out.prod_nz_col.push_back(ogi);
+						out.prod_nz_cnt[static_cast<size_t>(si_t)] += 1;
 					}
 				}
 			}
@@ -799,7 +846,9 @@ inline void solve_provinces_season(
 						size_t psl = p_base_t + static_cast<size_t>(gi);
 						double prev = out.prod_flat[psl];
 						if (prev == 0.0) {
-							pnz_t.push_back(gi);
+							out.prod_nz_row.push_back(si_t);
+							out.prod_nz_col.push_back(gi);
+							out.prod_nz_cnt[static_cast<size_t>(si_t)] += 1;
 						}
 						out.prod_flat[psl] = prev + add_v;
 					}
@@ -812,13 +861,31 @@ inline void solve_provinces_season(
 						size_t psl = p_base_t + static_cast<size_t>(gi);
 						double prev = out.prod_flat[psl];
 						if (prev == 0.0) {
-							pnz_t.push_back(gi);
+							out.prod_nz_row.push_back(si_t);
+							out.prod_nz_col.push_back(gi);
+							out.prod_nz_cnt[static_cast<size_t>(si_t)] += 1;
 						}
 						out.prod_flat[psl] = prev + add_v;
 					}
 				}
 			}
 		}
+	}
+
+	// Build flat Step-A CSR for settlements touched by wilderness contraction (exact insertion order).
+	out.stepA_prod_off.resize(static_cast<size_t>(n_settled) + 1u);
+	out.prod_nz_cur.resize(static_cast<size_t>(n_settled));
+	int32_t stepA_tot = 0;
+	for (int32_t si = 0; si < n_settled; ++si) {
+		out.stepA_prod_off[static_cast<size_t>(si)] = stepA_tot;
+		out.prod_nz_cur[static_cast<size_t>(si)] = stepA_tot;
+		stepA_tot += out.prod_nz_cnt[static_cast<size_t>(si)];
+	}
+	out.stepA_prod_off[static_cast<size_t>(n_settled)] = stepA_tot;
+	out.stepA_prod_gi.resize(static_cast<size_t>(stepA_tot));
+	for (size_t k = 0; k < out.prod_nz_row.size(); ++k) {
+		const size_t si = static_cast<size_t>(out.prod_nz_row[k]);
+		out.stepA_prod_gi[static_cast<size_t>(out.prod_nz_cur[si]++)] = out.prod_nz_col[k];
 	}
 
 	// Step B: Wilderness provinces.
@@ -855,7 +922,10 @@ inline void solve_provinces_season(
 		int32_t spidx = topo.set_pidx[ssi];
 		int32_t ridx = topo.set_ridx[ssi];
 		bool has_mods = (in.prov_mod_has != nullptr && in.prov_mod_has[spidx] != 0u && in.prov_mod_prod_mult != nullptr);
-		bool use_p_flat = (out.prod_used[ssi] != 0u);
+		const bool from_step_a = (out.prod_used[ssi] != 0u);
+		bool use_p_flat = from_step_a;
+		size_t c_nz_start = 0u;
+		size_t c_nz_end = 0u;
 		size_t c_base = static_cast<size_t>(spidx) * static_cast<size_t>(n_cls);
 		bool do_econ = (ridx >= 0 && ridx < n_regs);
 		size_t rg_base = do_econ ? static_cast<size_t>(ridx) * static_cast<size_t>(n_goods) : 0u;
@@ -867,10 +937,10 @@ inline void solve_provinces_season(
 			double sm2 = in.prov_mod_prod_mult[mb + 2u];
 			double sm3 = in.prov_mod_prod_mult[mb + 3u];
 			size_t p_base_m = ssi * static_cast<size_t>(n_goods);
-			auto &pnz_m = out.prod_nz[ssi];
-			if (!use_p_flat) {
+			if (!from_step_a) {
 				out.prod_used[ssi] = 1u;
 				use_p_flat = true;
+				c_nz_start = out.prod_nz_col.size();
 				size_t s_own_m = static_cast<size_t>(spidx) * static_cast<size_t>(n_goods);
 				int32_t s_nz0 = own_off[spidx];
 				int32_t s_nz1 = own_off[spidx + 1];
@@ -881,20 +951,28 @@ inline void solve_provinces_season(
 					double mult = (ki_m == 0) ? sm0 : ((ki_m == 1) ? sm1 : ((ki_m == 2) ? sm2 : ((ki_m == 3) ? sm3 : 1.0)));
 					double gv = in.own_flat[s_own_m + static_cast<size_t>(ogi)] * mult;
 					out.prod_flat[p_base_m + static_cast<size_t>(ogi)] = gv;
-					pnz_m.push_back(ogi);
+					out.prod_nz_row.push_back(si);
+					out.prod_nz_col.push_back(ogi);
+					out.prod_nz_cnt[ssi] += 1;
 					if (gv != 0.0) {
 						out.cls_flat[c_base + static_cast<size_t>(ci_m)] += gv;
 						if (do_econ) {
 							size_t rsl = rg_base + static_cast<size_t>(ogi);
 							if (out.reg_acc_goods[rsl] == 0.0) {
-								out.reg_nz_goods[static_cast<size_t>(ridx)].push_back(ogi);
+								out.reg_nz_row.push_back(ridx);
+								out.reg_nz_col.push_back(ogi);
+								out.reg_nz_cnt[static_cast<size_t>(ridx)] += 1;
 							}
 							out.reg_acc_goods[rsl] += gv;
 						}
 					}
 				}
+				c_nz_end = out.prod_nz_col.size();
 			} else {
-				for (int32_t gi : pnz_m) {
+				const int32_t a0 = out.stepA_prod_off[ssi];
+				const int32_t a1 = out.stepA_prod_off[ssi + 1u];
+				for (int32_t ak = a0; ak < a1; ++ak) {
+					int32_t gi = out.stepA_prod_gi[static_cast<size_t>(ak)];
 					int32_t ci_s = topo.gi_to_ci[static_cast<size_t>(gi)];
 					int32_t ki_s = topo.cls_kind[static_cast<size_t>(ci_s)];
 					double mult = (ki_s == 0) ? sm0 : ((ki_s == 1) ? sm1 : ((ki_s == 2) ? sm2 : ((ki_s == 3) ? sm3 : 1.0)));
@@ -905,23 +983,30 @@ inline void solve_provinces_season(
 						if (do_econ) {
 							size_t rsl = rg_base + static_cast<size_t>(gi);
 							if (out.reg_acc_goods[rsl] == 0.0) {
-								out.reg_nz_goods[static_cast<size_t>(ridx)].push_back(gi);
+								out.reg_nz_row.push_back(ridx);
+								out.reg_nz_col.push_back(gi);
+								out.reg_nz_cnt[static_cast<size_t>(ridx)] += 1;
 							}
 							out.reg_acc_goods[rsl] += gv;
 						}
 					}
 				}
 			}
-		} else if (use_p_flat) {
+		} else if (from_step_a) {
 			size_t p_base_u = ssi * static_cast<size_t>(n_goods);
-			for (int32_t gi : out.prod_nz[ssi]) {
+			const int32_t a0 = out.stepA_prod_off[ssi];
+			const int32_t a1 = out.stepA_prod_off[ssi + 1u];
+			for (int32_t ak = a0; ak < a1; ++ak) {
+				int32_t gi = out.stepA_prod_gi[static_cast<size_t>(ak)];
 				double gv = out.prod_flat[p_base_u + static_cast<size_t>(gi)];
 				if (gv != 0.0) {
 					out.cls_flat[c_base + static_cast<size_t>(topo.gi_to_ci[static_cast<size_t>(gi)])] += gv;
 					if (do_econ) {
 						size_t rsl = rg_base + static_cast<size_t>(gi);
 						if (out.reg_acc_goods[rsl] == 0.0) {
-							out.reg_nz_goods[static_cast<size_t>(ridx)].push_back(gi);
+							out.reg_nz_row.push_back(ridx);
+							out.reg_nz_col.push_back(gi);
+							out.reg_nz_cnt[static_cast<size_t>(ridx)] += 1;
 						}
 						out.reg_acc_goods[rsl] += gv;
 					}
@@ -939,7 +1024,9 @@ inline void solve_provinces_season(
 					if (do_econ) {
 						size_t rsl = rg_base + static_cast<size_t>(gi);
 						if (out.reg_acc_goods[rsl] == 0.0) {
-							out.reg_nz_goods[static_cast<size_t>(ridx)].push_back(gi);
+							out.reg_nz_row.push_back(ridx);
+							out.reg_nz_col.push_back(gi);
+							out.reg_nz_cnt[static_cast<size_t>(ridx)] += 1;
 						}
 						out.reg_acc_goods[rsl] += gv;
 					}
@@ -998,9 +1085,23 @@ inline void solve_provinces_season(
 			if (acc_v < 1.0) {
 				double loss = 1.0 - acc_v;
 				size_t rc_base = static_cast<size_t>(ridx) * static_cast<size_t>(n_cls);
-				if (use_p_flat) {
+				if (from_step_a) {
 					size_t s_base_l = ssi * static_cast<size_t>(n_goods);
-					for (int32_t gi_l : out.prod_nz[ssi]) {
+					const int32_t a0 = out.stepA_prod_off[ssi];
+					const int32_t a1 = out.stepA_prod_off[ssi + 1u];
+					for (int32_t ak = a0; ak < a1; ++ak) {
+						int32_t gi_l = out.stepA_prod_gi[static_cast<size_t>(ak)];
+						double gv = out.prod_flat[s_base_l + static_cast<size_t>(gi_l)];
+						if (gv != 0.0) {
+							double dv = gv * loss;
+							out.reg_acc_goods[rg_base + static_cast<size_t>(gi_l)] -= dv;
+							out.reg_lost_c[rc_base + static_cast<size_t>(topo.gi_to_ci[static_cast<size_t>(gi_l)])] += dv;
+						}
+					}
+				} else if (use_p_flat) {
+					size_t s_base_l = ssi * static_cast<size_t>(n_goods);
+					for (size_t ck = c_nz_start; ck < c_nz_end; ++ck) {
+						int32_t gi_l = out.prod_nz_col[ck];
 						double gv = out.prod_flat[s_base_l + static_cast<size_t>(gi_l)];
 						if (gv != 0.0) {
 							double dv = gv * loss;
@@ -1038,6 +1139,37 @@ inline void solve_provinces_season(
 		out.set_state_mask[ssi] = sm;
 		int32_t standing = in.b_standing ? in.b_standing[spidx] : 0;
 		out.set_slots[ssi] = std::max(topo.set_base_slots[ssi] + extra, standing);
+	}
+
+	// Finalize flat CSR for prod_nz and reg_nz_goods in exact insertion order.
+	out.prod_nz_offsets.resize(static_cast<size_t>(n_settled) + 1u);
+	out.prod_nz_cur.resize(static_cast<size_t>(n_settled));
+	int32_t p_tot = 0;
+	for (int32_t si = 0; si < n_settled; ++si) {
+		out.prod_nz_offsets[static_cast<size_t>(si)] = p_tot;
+		out.prod_nz_cur[static_cast<size_t>(si)] = p_tot;
+		p_tot += out.prod_nz_cnt[static_cast<size_t>(si)];
+	}
+	out.prod_nz_offsets[static_cast<size_t>(n_settled)] = p_tot;
+	out.prod_nz_gi.resize(static_cast<size_t>(p_tot));
+	for (size_t k = 0; k < out.prod_nz_row.size(); ++k) {
+		const size_t si = static_cast<size_t>(out.prod_nz_row[k]);
+		out.prod_nz_gi[static_cast<size_t>(out.prod_nz_cur[si]++)] = out.prod_nz_col[k];
+	}
+
+	out.reg_nz_offsets.resize(static_cast<size_t>(n_regs) + 1u);
+	out.reg_nz_cur.resize(static_cast<size_t>(n_regs));
+	int32_t r_tot = 0;
+	for (int32_t ri = 0; ri < n_regs; ++ri) {
+		out.reg_nz_offsets[static_cast<size_t>(ri)] = r_tot;
+		out.reg_nz_cur[static_cast<size_t>(ri)] = r_tot;
+		r_tot += out.reg_nz_cnt[static_cast<size_t>(ri)];
+	}
+	out.reg_nz_offsets[static_cast<size_t>(n_regs)] = r_tot;
+	out.reg_nz_gi.resize(static_cast<size_t>(r_tot));
+	for (size_t k = 0; k < out.reg_nz_row.size(); ++k) {
+		const size_t ri = static_cast<size_t>(out.reg_nz_row[k]);
+		out.reg_nz_gi[static_cast<size_t>(out.reg_nz_cur[ri]++)] = out.reg_nz_col[k];
 	}
 }
 

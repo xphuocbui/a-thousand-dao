@@ -115,6 +115,7 @@ struct S2PeopleInputs {
 	bool tp_use_formula = true;
 	bool has_traits_file = true;
 	bool track_families = true;
+	bool sparse_commit = false;
 };
 
 struct S2PeopleOutputs {
@@ -228,12 +229,15 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	}
 
 	const size_t uslots = static_cast<size_t>(n_slots);
+	const bool sc = in.sparse_commit;
 	out.age.resize(uslots);
 	out.flags.resize(uslots);
 	out.realm.resize(uslots);
-	out.stage.resize(uslots);
-	out.bt_fate_realm.resize(uslots);
-	out.bt_fate_ok.resize(uslots);
+	if (!sc) {
+		out.stage.resize(uslots);
+		out.bt_fate_realm.resize(uslots);
+		out.bt_fate_ok.resize(uslots);
+	}
 
 	if (in.age != nullptr) {
 		std::memcpy(out.age.data(), in.age, uslots * sizeof(double));
@@ -250,20 +254,22 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	} else {
 		std::fill(out.realm.begin(), out.realm.end(), 0);
 	}
-	if (in.stage != nullptr) {
-		std::memcpy(out.stage.data(), in.stage, uslots * sizeof(int32_t));
-	} else {
-		std::fill(out.stage.begin(), out.stage.end(), 0);
-	}
-	if (in.bt_fate_realm != nullptr) {
-		std::memcpy(out.bt_fate_realm.data(), in.bt_fate_realm, uslots * sizeof(int32_t));
-	} else {
-		std::fill(out.bt_fate_realm.begin(), out.bt_fate_realm.end(), -1);
-	}
-	if (in.bt_fate_ok != nullptr) {
-		std::memcpy(out.bt_fate_ok.data(), in.bt_fate_ok, uslots * sizeof(uint8_t));
-	} else {
-		std::fill(out.bt_fate_ok.begin(), out.bt_fate_ok.end(), uint8_t{0});
+	if (!sc) {
+		if (in.stage != nullptr) {
+			std::memcpy(out.stage.data(), in.stage, uslots * sizeof(int32_t));
+		} else {
+			std::fill(out.stage.begin(), out.stage.end(), 0);
+		}
+		if (in.bt_fate_realm != nullptr) {
+			std::memcpy(out.bt_fate_realm.data(), in.bt_fate_realm, uslots * sizeof(int32_t));
+		} else {
+			std::fill(out.bt_fate_realm.begin(), out.bt_fate_realm.end(), -1);
+		}
+		if (in.bt_fate_ok != nullptr) {
+			std::memcpy(out.bt_fate_ok.data(), in.bt_fate_ok, uslots * sizeof(uint8_t));
+		} else {
+			std::fill(out.bt_fate_ok.begin(), out.bt_fate_ok.end(), uint8_t{0});
+		}
 	}
 
 	const int32_t start = in.start_idx > 0 ? in.start_idx : 0;
@@ -290,9 +296,12 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	double *age_w = out.age.data();
 	uint8_t *flags_w = out.flags.data();
 	int32_t *realm_w = out.realm.data();
-	int32_t *stage_w = out.stage.data();
-	int32_t *bt_r_w = out.bt_fate_realm.data();
-	uint8_t *bt_ok_w = out.bt_fate_ok.data();
+	int32_t *stage_w = sc ? nullptr : out.stage.data();
+	int32_t *bt_r_w = sc ? nullptr : out.bt_fate_realm.data();
+	uint8_t *bt_ok_w = sc ? nullptr : out.bt_fate_ok.data();
+	const int32_t *stage_r = sc ? in.stage : stage_w;
+	const int32_t *bt_r_r = sc ? in.bt_fate_realm : bt_r_w;
+	const uint8_t *bt_ok_r = sc ? in.bt_fate_ok : bt_ok_w;
 
 	for (int32_t i = start; i < n_living; ++i) {
 		const int32_t sl = in.living_slots[i];
@@ -344,7 +353,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 
 		// Lifespan calculation (base + curved lifespan_bonus + perk lifespan_pct multiplier).
 		int32_t realm_index = realm_w[sl];
-		const int32_t stage = stage_w[sl];
+		const int32_t stage = stage_r != nullptr ? stage_r[sl] : 0;
 		const int32_t r_clamped = detail::ppl_clamp_i32(realm_index, 0, in.n_realms - 1);
 		const double base_life = is_beast ? in.beast_lifespans[r_clamped] : in.realm_lifespans[r_clamped];
 		double lifespan = base_life;
@@ -448,7 +457,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			const double p_stage = std::min(sc_base * tp_mult, 1.0);
 			// RNG draw site #1: stage progression roll.
 			if (static_cast<double>(pcg.randf()) < p_stage * em_v * (1.0 + tie_pct * 0.01)) {
-				stage_w[sl] = stage + 1;
+				if (stage_w != nullptr) {
+					stage_w[sl] = stage + 1;
+				}
 				out.stage_up_slots.push_back(sl);
 			}
 		} else if (realm_index < in.n_realms - 1) {
@@ -457,8 +468,8 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					: (in.n_realms - 1);
 			if (realm_index < max_r_allowed) {
 				bool fate_ok = false;
-				if (bt_r_w[sl] == realm_index) {
-					fate_ok = (bt_ok_w[sl] != 0u);
+				if (bt_r_r != nullptr && bt_r_r[sl] == realm_index) {
+					fate_ok = (bt_ok_r != nullptr && bt_ok_r[sl] != 0u);
 				} else {
 					uint32_t auth_code = 0u;
 					if (!is_beast && in.authored_fate != nullptr && realm_index >= 0 && realm_index < 16) {
@@ -497,8 +508,12 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 						// RNG draw site #2: fresh bt_fate roll.
 						fate_ok = (static_cast<double>(pcg.randf()) < step_p);
 					}
-					bt_r_w[sl] = realm_index;
-					bt_ok_w[sl] = fate_ok ? 1u : 0u;
+					if (bt_r_w != nullptr) {
+						bt_r_w[sl] = realm_index;
+					}
+					if (bt_ok_w != nullptr) {
+						bt_ok_w[sl] = fate_ok ? 1u : 0u;
+					}
 					out.new_bt_fate_slots.push_back(sl);
 					out.new_bt_fate_realm.push_back(realm_index);
 					out.new_bt_fate_ok.push_back(fate_ok ? 1u : 0u);
@@ -508,7 +523,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 				if (fate_ok && static_cast<double>(pcg.randf()) < in.fated_bt_p) {
 					realm_index += 1;
 					realm_w[sl] = realm_index;
-					stage_w[sl] = 0;
+					if (stage_w != nullptr) {
+						stage_w[sl] = 0;
+					}
 					out.breakthrough_slots.push_back(sl);
 				}
 			}

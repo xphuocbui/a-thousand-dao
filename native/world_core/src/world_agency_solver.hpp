@@ -1684,6 +1684,8 @@ static constexpr uint8_t AG_STM_DAO_LU = 1u << 2;
 static constexpr uint8_t AG_STM_BOND = 1u << 3;
 static constexpr uint8_t AG_STM_STRONG = 1u << 4;
 static constexpr uint8_t AG_STM_FEUD_DICT = 1u << 5;
+static constexpr uint8_t AG_STM_HOOK_TIE = 1u << 6;
+static constexpr uint8_t AG_STM_PIN_DAO_LU = 1u << 7;
 
 struct AgencyFilterDueInputs {
 	int32_t n_slots = 0;
@@ -2991,7 +2993,22 @@ struct AgencyColocOutputs {
 		uint8_t prio_fw;
 	};
 	std::vector<RawCand> raw_cands;
-	std::unordered_map<uint64_t, int32_t> seen_pairs;
+	// Flat stamped open-addressing hash table replacing per-place std::unordered_map seen_pairs.
+	std::vector<uint64_t> seen_keys;
+	std::vector<int32_t> seen_vals;
+	std::vector<int32_t> seen_stamps;
+	int32_t seen_stamp = 0;
+	int32_t seen_count = 0;
+	// Flat stamped scratch buffers replacing per-place local vectors & std::unordered_map by_sect.
+	std::vector<uint8_t> sect_has_war;
+	std::vector<int32_t> occ;
+	std::vector<int32_t> by_hook[9];
+	std::vector<int32_t> sect_list;
+	std::vector<int32_t> arr_ordered;
+	std::vector<int32_t> sect_stamp;
+	std::vector<int32_t> sect_cnt;
+	std::vector<int32_t> sect_members;
+	int32_t cur_occ_stamp = 0;
 	std::vector<uint64_t> local_feud_pairs;
 	std::vector<int32_t> actor_counts;
 	std::vector<int32_t> actor_stamp;
@@ -3196,7 +3213,7 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 	// 3. Build war-enemy lookup table.
 	const bool has_wars = (in.n_war_pairs > 0 && n_sects > 0 && in.war_sect_a != nullptr && in.war_sect_b != nullptr);
 	const bool use_war_mat = has_wars && (n_sects <= 512);
-	std::vector<uint8_t> sect_has_war;
+	auto &sect_has_war = out.sect_has_war;
 	if (has_wars) {
 		sect_has_war.assign(static_cast<size_t>(n_sects), uint8_t{ 0 });
 		if (use_war_mat) {
@@ -3270,29 +3287,51 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 		out.tie_edges[static_cast<size_t>(out.tie_cur[static_cast<size_t>(b)]++)] = { a, hk, fd };
 	}
 
-	// Stamp arrays for O(1) per-place membership & actor counts without clearing n_slots per place.
-	if (static_cast<int32_t>(out.slot_occ_stamp.size()) < n_slots) {
-		out.slot_occ_stamp.assign(static_cast<size_t>(n_slots), 0);
-	}
-	if (static_cast<int32_t>(out.actor_counts.size()) < n_slots) {
-		out.actor_counts.assign(static_cast<size_t>(n_slots), 0);
-		out.actor_stamp.assign(static_cast<size_t>(n_slots), 0);
-	}
-	int32_t cur_stamp = 1;
-	// Ensure stamps don't collide with previous call.
-	std::fill(out.slot_occ_stamp.begin(), out.slot_occ_stamp.end(), 0);
-	std::fill(out.actor_stamp.begin(), out.actor_stamp.end(), 0);
-
+	// Stamp arrays for O(1) per-place membership, actor counts, and flat by_sect buckets.
 	const int32_t side_cap = std::max<int32_t>(4, static_cast<int32_t>(std::ceil(std::sqrt(static_cast<double>(max_shortlist) * 2.0))));
 	const int32_t bucket_cap = std::min<int32_t>(max_shortlist, 12);
 	const int32_t pass_a_ord_lim = max_shortlist * 2;
 
-	// Per-place reusable scratch containers.
-	std::vector<int32_t> occ;
-	std::vector<int32_t> by_hook[9];
-	std::vector<int32_t> sect_list;
-	std::unordered_map<int32_t, std::vector<int32_t>> by_sect;
-	std::vector<int32_t> arr_ordered;
+	bool reset_stamps = (out.cur_occ_stamp > 0x70000000);
+	if (static_cast<int32_t>(out.slot_occ_stamp.size()) < n_slots) {
+		out.slot_occ_stamp.assign(static_cast<size_t>(n_slots), 0);
+		reset_stamps = true;
+	}
+	if (static_cast<int32_t>(out.actor_counts.size()) < n_slots) {
+		out.actor_counts.assign(static_cast<size_t>(n_slots), 0);
+		out.actor_stamp.assign(static_cast<size_t>(n_slots), 0);
+		reset_stamps = true;
+	}
+	if (has_wars) {
+		if (static_cast<int32_t>(out.sect_stamp.size()) < n_sects) {
+			out.sect_stamp.assign(static_cast<size_t>(n_sects), 0);
+			out.sect_cnt.assign(static_cast<size_t>(n_sects), 0);
+			reset_stamps = true;
+		}
+		const size_t sm_need = static_cast<size_t>(n_sects) * static_cast<size_t>(side_cap);
+		if (out.sect_members.size() < sm_need) {
+			out.sect_members.resize(sm_need);
+		}
+	}
+	if (reset_stamps) {
+		std::fill(out.slot_occ_stamp.begin(), out.slot_occ_stamp.end(), 0);
+		std::fill(out.actor_stamp.begin(), out.actor_stamp.end(), 0);
+		std::fill(out.sect_stamp.begin(), out.sect_stamp.end(), 0);
+		out.cur_occ_stamp = 0;
+	}
+	int32_t cur_stamp = out.cur_occ_stamp;
+
+	if (out.seen_keys.empty()) {
+		out.seen_keys.resize(256u, 0u);
+		out.seen_vals.resize(256u, 0);
+		out.seen_stamps.assign(256u, 0);
+		out.seen_stamp = 0;
+	}
+
+	auto &occ = out.occ;
+	auto &by_hook = out.by_hook;
+	auto &sect_list = out.sect_list;
+	auto &arr_ordered = out.arr_ordered;
 
 	out.out_place_offsets.push_back(0);
 
@@ -3354,8 +3393,7 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			return std::binary_search(out.local_feud_pairs.begin(), out.local_feud_pairs.end(), key);
 		};
 
-		// Build by_sect and by_hook buckets in exact occ order.
-		by_sect.clear();
+		// Build flat by_sect and by_hook buckets in exact occ order.
 		sect_list.clear();
 		for (int h = 1; h <= 8; ++h) {
 			by_hook[h].clear();
@@ -3366,12 +3404,16 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			if (has_wars) {
 				const int32_t sid = in.s2_sect_idx[sl];
 				if (sid >= 0 && sid < n_sects && sect_has_war[static_cast<size_t>(sid)] != 0u) {
-					auto &vec = by_sect[sid];
-					if (vec.empty()) {
+					const size_t usid = static_cast<size_t>(sid);
+					if (out.sect_stamp[usid] != cur_stamp) {
+						out.sect_stamp[usid] = cur_stamp;
+						out.sect_cnt[usid] = 0;
 						sect_list.push_back(sid);
 					}
-					if (static_cast<int32_t>(vec.size()) < side_cap) {
-						vec.push_back(sl);
+					int32_t scnt = out.sect_cnt[usid];
+					if (scnt < side_cap) {
+						out.sect_members[usid * static_cast<size_t>(side_cap) + static_cast<size_t>(scnt)] = sl;
+						out.sect_cnt[usid] = scnt + 1;
 					}
 				}
 			}
@@ -3387,7 +3429,41 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 		}
 
 		out.raw_cands.clear();
-		out.seen_pairs.clear();
+		if (++out.seen_stamp >= 0x70000000) {
+			std::fill(out.seen_stamps.begin(), out.seen_stamps.end(), 0);
+			out.seen_stamp = 1;
+		}
+		out.seen_count = 0;
+		const int32_t cur_seen_stamp = out.seen_stamp;
+
+		auto seen_hash = [](uint64_t k) -> size_t {
+			k ^= (k >> 30u);
+			k *= 0xbf58476d1ce4e5b9ULL;
+			k ^= (k >> 27u);
+			return static_cast<size_t>(k);
+		};
+		auto seen_grow = [&]() {
+			const size_t old_cap = out.seen_keys.size();
+			const size_t new_cap = old_cap * 2u;
+			const size_t nmask = new_cap - 1u;
+			std::vector<uint64_t> nk(new_cap, 0u);
+			std::vector<int32_t> nv(new_cap, 0);
+			std::vector<int32_t> ns(new_cap, 0);
+			for (size_t i = 0; i < old_cap; ++i) {
+				if (out.seen_stamps[i] == cur_seen_stamp) {
+					size_t slot = seen_hash(out.seen_keys[i]) & nmask;
+					while (ns[slot] == cur_seen_stamp) {
+						slot = (slot + 1u) & nmask;
+					}
+					nk[slot] = out.seen_keys[i];
+					nv[slot] = out.seen_vals[i];
+					ns[slot] = cur_seen_stamp;
+				}
+			}
+			out.seen_keys.swap(nk);
+			out.seen_vals.swap(nv);
+			out.seen_stamps.swap(ns);
+		};
 
 		auto offer_candidate = [&](int32_t u, int32_t v, uint8_t hk) {
 			if (u < 0 || v < 0 || u == v) {
@@ -3402,16 +3478,20 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			const uint64_t pkey = (static_cast<uint64_t>(static_cast<uint32_t>(a_sl)) << 32u) |
 					static_cast<uint64_t>(static_cast<uint32_t>(b_sl));
 
-			auto it = out.seen_pairs.find(pkey);
-			if (it != out.seen_pairs.end()) {
-				auto &prev = out.raw_cands[static_cast<size_t>(it->second)];
-				if (ag_detail::hook_severity(hk) > ag_detail::hook_severity(prev.hook)) {
-					prev.hook = hk;
-					if (hk == AG_HK_BLOOD_FEUD || hk == AG_HK_WAR_ENEMY) {
-						prev.prio_fw = 1u;
+			size_t mask = out.seen_keys.size() - 1u;
+			size_t slot = seen_hash(pkey) & mask;
+			while (out.seen_stamps[slot] == cur_seen_stamp) {
+				if (out.seen_keys[slot] == pkey) {
+					auto &prev = out.raw_cands[static_cast<size_t>(out.seen_vals[slot])];
+					if (ag_detail::hook_severity(hk) > ag_detail::hook_severity(prev.hook)) {
+						prev.hook = hk;
+						if (hk == AG_HK_BLOOD_FEUD || hk == AG_HK_WAR_ENEMY) {
+							prev.prio_fw = 1u;
+						}
 					}
+					return;
 				}
-				return;
+				slot = (slot + 1u) & mask;
 			}
 
 			const uint8_t prio_arc = ((sf[a_sl] & CF_ARC) ? 1u : 0u) + ((sf[b_sl] & CF_ARC) ? 1u : 0u);
@@ -3425,7 +3505,18 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			if (eff_hk == AG_HK_NONE) {
 				eff_hk = has_fd ? AG_HK_BLOOD_FEUD : (is_fw ? AG_HK_WAR_ENEMY : AG_HK_FATE);
 			}
-			out.seen_pairs.emplace(pkey, static_cast<int32_t>(out.raw_cands.size()));
+			if ((out.seen_count + 1) * 2 >= static_cast<int32_t>(out.seen_keys.size())) {
+				seen_grow();
+				mask = out.seen_keys.size() - 1u;
+				slot = seen_hash(pkey) & mask;
+				while (out.seen_stamps[slot] == cur_seen_stamp) {
+					slot = (slot + 1u) & mask;
+				}
+			}
+			out.seen_keys[slot] = pkey;
+			out.seen_vals[slot] = static_cast<int32_t>(out.raw_cands.size());
+			out.seen_stamps[slot] = cur_seen_stamp;
+			++out.seen_count;
 			out.raw_cands.push_back({ a_sl, b_sl, lex_a, lex_b, eff_hk, prio_arc, prio_t0, static_cast<uint8_t>(is_fw ? 1u : 0u) });
 		};
 
@@ -3469,16 +3560,19 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			const size_t n_sl = sect_list.size();
 			for (size_t i = 0; i < n_sl; ++i) {
 				const int32_t sa = sect_list[i];
-				const auto &mem_a = by_sect[sa];
+				const int32_t na = out.sect_cnt[static_cast<size_t>(sa)];
+				const int32_t *mem_a = out.sect_members.data() + static_cast<size_t>(sa) * static_cast<size_t>(side_cap);
 				for (size_t j = i + 1u; j < n_sl; ++j) {
 					const int32_t sb = sect_list[j];
 					if (!are_sects_at_war(sa, sb)) {
 						continue;
 					}
-					const auto &mem_b = by_sect[sb];
-					for (int32_t ma : mem_a) {
-						for (int32_t mb : mem_b) {
-							offer_candidate(ma, mb, AG_HK_WAR_ENEMY);
+					const int32_t nb = out.sect_cnt[static_cast<size_t>(sb)];
+					const int32_t *mem_b = out.sect_members.data() + static_cast<size_t>(sb) * static_cast<size_t>(side_cap);
+					for (int32_t ia = 0; ia < na; ++ia) {
+						const int32_t ma = mem_a[ia];
+						for (int32_t ib = 0; ib < nb; ++ib) {
+							offer_candidate(ma, mem_b[ib], AG_HK_WAR_ENEMY);
 						}
 					}
 				}
@@ -3653,6 +3747,7 @@ inline void solve_agency_coloc_shortlists(const AgencyColocInputs &in, AgencyCol
 			}
 		}
 	}
+	out.cur_occ_stamp = cur_stamp;
 }
 
 // =================================================================================================
@@ -3720,12 +3815,16 @@ struct AgencyWorldState {
 		uint8_t d_bond = 0;
 		uint8_t d_strong = 0;
 		uint8_t d_fdict = 0;
+		uint8_t d_hook = 0;
+		uint8_t d_pin_dl = 0;
+		uint8_t hook_role = 0; // b0=pin_has_dl, b1=su_do(a is master), b2=su_do(b is master)
 		uint8_t coloc_hk = 0;
 		uint8_t is_feud_dict = 0;
 		uint8_t rival_prio = 0;
 		uint8_t pin_flags = 0; // b0=dao_lu, b1=ket_nghia, b2=is_feud_dict
 		int32_t coloc_pos = -1;
 		int32_t hsoft_pos = -1;
+		int32_t hook_pos = -1;
 	};
 	std::unordered_map<std::string, TieRecMeta> tie_by_rid;
 	std::vector<int32_t> cnt_feud;
@@ -3733,7 +3832,25 @@ struct AgencyWorldState {
 	std::vector<int32_t> cnt_bond;
 	std::vector<int32_t> cnt_strong;
 	std::vector<int32_t> cnt_fdict;
+	std::vector<int32_t> cnt_hook;
+	std::vector<int32_t> cnt_pin_dl;
 	std::vector<uint8_t> slot_tie_static_mask;
+	// Persistent hook-tie (`dao_lu` / `su_do`) dense arrays, per-slot CSR & rolling 1/k slice buckets.
+	std::vector<std::string> hook_rids;
+	std::vector<int32_t> hook_a;
+	std::vector<int32_t> hook_b;
+	std::vector<uint8_t> hook_role_arr;
+	bool hook_csr_dirty = true;
+	std::vector<int32_t> hook_csr_off;
+	std::vector<int32_t> hook_csr_other;
+	std::vector<uint8_t> hook_csr_role; // per-endpoint: b0=dao_lu, b1=other_is_master, b2=self_is_master
+	std::vector<int32_t> hook_csr_cur_scratch;
+	int32_t hook_slice_k = 0;
+	int32_t hook_slice_next = 0;
+	std::vector<std::vector<std::string>> hook_buckets;
+	std::unordered_map<std::string, int32_t> hook_rid_to_bucket;
+	std::vector<uint32_t> hook_seen_stamp;
+	uint32_t hook_cur_stamp = 0;
 	// Pair pin/feud refcounts: bits 0..9 = dao_lu, bits 10..19 = ket_nghia, bits 20..29 = feud_dict.
 	std::unordered_map<uint64_t, uint32_t> pair_pin_counts;
 
@@ -3787,6 +3904,8 @@ struct AgencyWorldState {
 	std::vector<int32_t> hsoft_slots_scratch;
 	std::vector<int32_t> pid_sorted_slots;
 	std::vector<int32_t> pid_merge_scratch;
+	std::vector<int32_t> pid_added_scratch;
+	std::vector<int32_t> rival_cur_scratch;
 
 	void ensure_slot_capacity(int32_t new_n) {
 		if (new_n <= n_slots) {
@@ -3822,13 +3941,17 @@ struct AgencyWorldState {
 		cnt_bond.resize(ns, 0);
 		cnt_strong.resize(ns, 0);
 		cnt_fdict.resize(ns, 0);
+		cnt_hook.resize(ns, 0);
+		cnt_pin_dl.resize(ns, 0);
 		slot_tie_static_mask.resize(ns, 0u);
+		hook_seen_stamp.resize(ns, 0u);
 		all_slots_scratch.resize(ns);
 		for (int32_t i = n_slots; i < new_n; ++i) {
 			all_slots_scratch[static_cast<size_t>(i)] = i;
 		}
 		n_slots = new_n;
 		rival_csr_dirty = true;
+		hook_csr_dirty = true;
 	}
 
 	void recompute_pid_lex_ranks() {
@@ -3888,16 +4011,16 @@ struct AgencyWorldState {
 			}
 			return a < b;
 		};
-		std::vector<int32_t> added(static_cast<size_t>(add_n));
+		pid_added_scratch.resize(static_cast<size_t>(add_n));
 		for (int32_t i = 0; i < add_n; ++i) {
-			added[static_cast<size_t>(i)] = old_n + i;
+			pid_added_scratch[static_cast<size_t>(i)] = old_n + i;
 		}
 		if (add_n > 1) {
-			std::sort(added.begin(), added.end(), cmp_slot);
+			std::sort(pid_added_scratch.begin(), pid_added_scratch.end(), cmp_slot);
 		}
 		pid_merge_scratch.resize(static_cast<size_t>(n_slots));
 		std::merge(pid_sorted_slots.begin(), pid_sorted_slots.end(),
-				added.begin(), added.end(), pid_merge_scratch.begin(), cmp_slot);
+				pid_added_scratch.begin(), pid_added_scratch.end(), pid_merge_scratch.begin(), cmp_slot);
 		pid_sorted_slots.swap(pid_merge_scratch);
 		assign_pid_lex_ranks_from_sorted();
 	}
@@ -3922,7 +4045,9 @@ struct AgencyWorldState {
 		}
 	}
 
-	inline void apply_tie_person_delta(int32_t sl, int32_t d_f, int32_t d_dl, int32_t d_b, int32_t d_st, int32_t d_fd) {
+	inline void apply_tie_person_delta(
+			int32_t sl, int32_t d_f, int32_t d_dl, int32_t d_b, int32_t d_st, int32_t d_fd,
+			int32_t d_hk = 0, int32_t d_pdl = 0) {
 		if (sl < 0 || sl >= n_slots) {
 			return;
 		}
@@ -3932,17 +4057,23 @@ struct AgencyWorldState {
 		const int32_t c2 = std::max<int32_t>(0, cnt_bond[u] + d_b);
 		const int32_t c3 = std::max<int32_t>(0, cnt_strong[u] + d_st);
 		const int32_t c4 = std::max<int32_t>(0, cnt_fdict[u] + d_fd);
+		const int32_t c5 = std::max<int32_t>(0, cnt_hook[u] + d_hk);
+		const int32_t c6 = std::max<int32_t>(0, cnt_pin_dl[u] + d_pdl);
 		cnt_feud[u] = c0;
 		cnt_dao_lu[u] = c1;
 		cnt_bond[u] = c2;
 		cnt_strong[u] = c3;
 		cnt_fdict[u] = c4;
+		cnt_hook[u] = c5;
+		cnt_pin_dl[u] = c6;
 		slot_tie_static_mask[u] = static_cast<uint8_t>(
 				(c0 > 0 ? AG_STM_FEUD : 0u) |
 				(c1 > 0 ? AG_STM_DAO_LU : 0u) |
 				(c2 > 0 ? AG_STM_BOND : 0u) |
 				(c3 > 0 ? AG_STM_STRONG : 0u) |
-				(c4 > 0 ? AG_STM_FEUD_DICT : 0u));
+				(c4 > 0 ? AG_STM_FEUD_DICT : 0u) |
+				(c5 > 0 ? AG_STM_HOOK_TIE : 0u) |
+				(c6 > 0 ? AG_STM_PIN_DAO_LU : 0u));
 	}
 
 	inline void apply_pair_pin_delta(int32_t a_sl, int32_t b_sl, uint8_t pin_flags, int32_t sign) {
@@ -4006,12 +4137,14 @@ struct AgencyWorldState {
 		}
 		const TieRecMeta m = it->second;
 		tie_by_rid.erase(it);
-		if (m.d_feud || m.d_dao_lu || m.d_bond || m.d_strong || m.d_fdict) {
+		if (m.d_feud || m.d_dao_lu || m.d_bond || m.d_strong || m.d_fdict || m.d_hook || m.d_pin_dl) {
 			apply_tie_person_delta(m.a_sl, -static_cast<int32_t>(m.d_feud), -static_cast<int32_t>(m.d_dao_lu),
-					-static_cast<int32_t>(m.d_bond), -static_cast<int32_t>(m.d_strong), -static_cast<int32_t>(m.d_fdict));
+					-static_cast<int32_t>(m.d_bond), -static_cast<int32_t>(m.d_strong), -static_cast<int32_t>(m.d_fdict),
+					-static_cast<int32_t>(m.d_hook), -static_cast<int32_t>(m.d_pin_dl));
 			if (m.b_sl != m.a_sl) {
 				apply_tie_person_delta(m.b_sl, -static_cast<int32_t>(m.d_feud), -static_cast<int32_t>(m.d_dao_lu),
-						-static_cast<int32_t>(m.d_bond), -static_cast<int32_t>(m.d_strong), -static_cast<int32_t>(m.d_fdict));
+						-static_cast<int32_t>(m.d_bond), -static_cast<int32_t>(m.d_strong), -static_cast<int32_t>(m.d_fdict),
+						-static_cast<int32_t>(m.d_hook), -static_cast<int32_t>(m.d_pin_dl));
 			}
 		}
 		if (m.pin_flags != 0u) {
@@ -4054,6 +4187,25 @@ struct AgencyWorldState {
 			}
 			hsoft_list.pop_back();
 		}
+		if (m.hook_pos >= 0 && static_cast<size_t>(m.hook_pos) < hook_rids.size()) {
+			const size_t pos = static_cast<size_t>(m.hook_pos);
+			const size_t last = hook_rids.size() - 1u;
+			if (pos != last) {
+				hook_rids[pos] = std::move(hook_rids[last]);
+				hook_a[pos] = hook_a[last];
+				hook_b[pos] = hook_b[last];
+				hook_role_arr[pos] = hook_role_arr[last];
+				auto mit = tie_by_rid.find(hook_rids[pos]);
+				if (mit != tie_by_rid.end()) {
+					mit->second.hook_pos = static_cast<int32_t>(pos);
+				}
+			}
+			hook_rids.pop_back();
+			hook_a.pop_back();
+			hook_b.pop_back();
+			hook_role_arr.pop_back();
+			hook_csr_dirty = true;
+		}
 	}
 
 	void clear_ties() {
@@ -4064,6 +4216,8 @@ struct AgencyWorldState {
 		std::fill(cnt_bond.begin(), cnt_bond.end(), 0);
 		std::fill(cnt_strong.begin(), cnt_strong.end(), 0);
 		std::fill(cnt_fdict.begin(), cnt_fdict.end(), 0);
+		std::fill(cnt_hook.begin(), cnt_hook.end(), 0);
+		std::fill(cnt_pin_dl.begin(), cnt_pin_dl.end(), 0);
 		std::fill(slot_tie_static_mask.begin(), slot_tie_static_mask.end(), uint8_t{ 0 });
 		coloc_tie_rids.clear();
 		coloc_tie_a.clear();
@@ -4072,8 +4226,102 @@ struct AgencyWorldState {
 		coloc_tie_feud.clear();
 		coloc_tie_rival_prio.clear();
 		hsoft_list.clear();
+		hook_rids.clear();
+		hook_a.clear();
+		hook_b.clear();
+		hook_role_arr.clear();
+		hook_csr_dirty = true;
+		hook_slice_k = 0;
+		hook_slice_next = 0;
+		hook_buckets.clear();
+		hook_rid_to_bucket.clear();
 		rival_csr_dirty = true;
 		ties_ready = false;
+	}
+
+	void register_hook_tie_bucket(const std::string &rid) {
+		if (hook_slice_k <= 0 || rid.empty()) {
+			return;
+		}
+		if (hook_rid_to_bucket.find(rid) == hook_rid_to_bucket.end()) {
+			const int32_t bi = hook_slice_next % hook_slice_k;
+			++hook_slice_next;
+			hook_buckets[static_cast<size_t>(bi)].push_back(rid);
+			hook_rid_to_bucket.emplace(rid, bi);
+		}
+	}
+
+	void ensure_hook_buckets(int32_t k, bool force_rebuild = false) {
+		const int32_t kk = k > 1 ? k : 1;
+		if (!force_rebuild && hook_slice_k == kk && static_cast<int32_t>(hook_buckets.size()) == kk) {
+			return;
+		}
+		hook_slice_k = kk;
+		hook_slice_next = 0;
+		hook_buckets.assign(static_cast<size_t>(kk), std::vector<std::string>());
+		hook_rid_to_bucket.clear();
+		hook_rid_to_bucket.reserve(hook_rids.size() * 2u + 8u);
+		for (const auto &rid : hook_rids) {
+			const int32_t bi = hook_slice_next % kk;
+			++hook_slice_next;
+			hook_buckets[static_cast<size_t>(bi)].push_back(rid);
+			hook_rid_to_bucket.emplace(rid, bi);
+		}
+	}
+
+	void ensure_hook_csr() {
+		if (!hook_csr_dirty && static_cast<int32_t>(hook_csr_off.size()) == n_slots + 1) {
+			return;
+		}
+		hook_csr_off.assign(static_cast<size_t>(n_slots) + 1u, 0);
+		const size_t nh = hook_a.size();
+		for (size_t e = 0; e < nh; ++e) {
+			const int32_t a = hook_a[e];
+			const int32_t b = hook_b[e];
+			if (a >= 0 && a < n_slots && b >= 0 && b < n_slots && a != b) {
+				hook_csr_off[static_cast<size_t>(a) + 1u] += 1;
+				hook_csr_off[static_cast<size_t>(b) + 1u] += 1;
+			}
+		}
+		int32_t acc = 0;
+		for (int32_t i = 0; i <= n_slots; ++i) {
+			acc += hook_csr_off[static_cast<size_t>(i)];
+			hook_csr_off[static_cast<size_t>(i)] = acc;
+		}
+		hook_csr_other.resize(static_cast<size_t>(acc));
+		hook_csr_role.resize(static_cast<size_t>(acc));
+		hook_csr_cur_scratch.assign(hook_csr_off.begin(), hook_csr_off.end());
+		auto &cur = hook_csr_cur_scratch;
+		for (size_t e = 0; e < nh; ++e) {
+			const int32_t a = hook_a[e];
+			const int32_t b = hook_b[e];
+			if (a >= 0 && a < n_slots && b >= 0 && b < n_slots && a != b) {
+				const uint8_t r = hook_role_arr[e];
+				// From a's perspective: b0=dao_lu, b1=other(b)_is_master, b2=self(a)_is_master.
+				const uint8_t ra = static_cast<uint8_t>((r & 1u) | ((r & 4u) ? 2u : 0u) | ((r & 2u) ? 4u : 0u));
+				// From b's perspective: b0=dao_lu, b1=other(a)_is_master, b2=self(b)_is_master.
+				const uint8_t rb = static_cast<uint8_t>((r & 1u) | ((r & 2u) ? 2u : 0u) | ((r & 4u) ? 4u : 0u));
+				const int32_t pa = cur[static_cast<size_t>(a)]++;
+				hook_csr_other[static_cast<size_t>(pa)] = b;
+				hook_csr_role[static_cast<size_t>(pa)] = ra;
+				const int32_t pb = cur[static_cast<size_t>(b)]++;
+				hook_csr_other[static_cast<size_t>(pb)] = a;
+				hook_csr_role[static_cast<size_t>(pb)] = rb;
+			}
+		}
+		hook_csr_dirty = false;
+	}
+
+	uint32_t next_hook_stamp() {
+		if (hook_seen_stamp.size() < static_cast<size_t>(n_slots)) {
+			hook_seen_stamp.resize(static_cast<size_t>(n_slots), 0u);
+		}
+		++hook_cur_stamp;
+		if (hook_cur_stamp == 0u) {
+			std::fill(hook_seen_stamp.begin(), hook_seen_stamp.end(), 0u);
+			hook_cur_stamp = 1u;
+		}
+		return hook_cur_stamp;
 	}
 
 	void ensure_rival_csr() {
@@ -4100,7 +4348,8 @@ struct AgencyWorldState {
 		}
 		rival_other_sl.resize(static_cast<size_t>(acc));
 		rival_prio_arr.resize(static_cast<size_t>(acc));
-		std::vector<int32_t> cur = rival_off;
+		rival_cur_scratch.assign(rival_off.begin(), rival_off.end());
+		auto &cur = rival_cur_scratch;
 		for (size_t e = 0; e < nt; ++e) {
 			const uint8_t pr = coloc_tie_rival_prio[e];
 			if (pr == 0u) {

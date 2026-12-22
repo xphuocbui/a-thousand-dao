@@ -79,34 +79,58 @@ inline void reset_side(Side &s) {
 	s.next_batch_id = 1;
 	s.buffs.clear();
 	s.debuffs.clear();
-	for (int i = 0; i < MAXST; i++) {
-		StatusState &st = s.sts[i];
-		st.present = false;
-		st.uid = 0;
-		st.stacks = 0.0;
-		st.until = -1;
-		st.src_idx = 0;
-		st.has_tag = false;
-		st.tag = TAG_NONE;
-		st.layer = 4;
-		st.crossing = false;
-		st.no_lockout = false;
-		st.fast = false;
-		st.cleanse_resist = 0.0;
-		st.base_stacks = 0.0;
-		st.base_until = -1;
-		st.by_dtype.clear();
-		st.stored = 0.0;
-		st.every = 3.0;
-		st.next_release = 0;
-		st.each.clear();
-		st.clock.clear();
-		st.applied_ms = 0;
-		st.seq = 0;
+	// Sparse status reset: only clear StatusState slots present in order[0..n_order-1]
+	// (removed statuses are already reset by erase_status_no_lockout) and lockouts touched via lockout_mask.
+	for (int i = 0; i < s.n_order; i++) {
+		const int sid = s.order[i];
+		if (sid >= 0 && sid < MAXST) {
+			StatusState &st = s.sts[sid];
+			st.present = false;
+			st.uid = 0;
+			st.stacks = 0.0;
+			st.until = -1;
+			st.src_idx = 0;
+			st.has_tag = false;
+			st.tag = TAG_NONE;
+			st.layer = 4;
+			st.crossing = false;
+			st.no_lockout = false;
+			st.fast = false;
+			st.cleanse_resist = 0.0;
+			st.base_stacks = 0.0;
+			st.base_until = -1;
+			st.by_dtype.clear();
+			st.stored = 0.0;
+			st.every = 3.0;
+			st.next_release = 0;
+			st.each.clear();
+			st.clock.clear();
+			st.applied_ms = 0;
+			st.seq = 0;
+		}
 		s.order[i] = -1;
-		s.lockouts[i] = -1;
 	}
 	s.n_order = 0;
+	if (s.lockout_mask != 0ULL) {
+		uint64_t lmask = s.lockout_mask;
+		while (lmask != 0ULL) {
+#if defined(__GNUC__) || defined(__clang__)
+			const int sid = __builtin_ctzll(lmask);
+			lmask &= lmask - 1ULL;
+#else
+			const uint64_t lsb = lmask & (~lmask + 1ULL);
+			int sid = 0;
+			uint64_t tmp = lsb;
+			while (tmp > 1ULL) {
+				tmp >>= 1;
+				sid++;
+			}
+			lmask ^= lsb;
+#endif
+			s.lockouts[sid] = -1;
+		}
+		s.lockout_mask = 0ULL;
+	}
 	s.tam_ma = 0.0;
 	s.ts_spent = 0.0;
 	s.soul_ready = 0;
@@ -135,6 +159,7 @@ inline void reset_side(Side &s) {
 	s.pill_used = false;
 	s.pills_left = 0;
 	s.pill_doubled = false;
+	s.belt_pill_used = false;
 	s.soul_bar_share = 1.0;
 	s.dealt_soul = false;
 	s.has_non_rolled_payoff = false;
@@ -189,6 +214,19 @@ inline void reset_side(Side &s) {
 	s.state_idx = -1;
 	s.state_hash = EMPTY_STR_HASH;
 	s.state_since = 0;
+	for (int i = 0; i < Side::MAX_ACTIVE_STATES; i++) {
+		s.active_states[i] = -1;
+	}
+	s.n_active_states = 0;
+	s.active_states_mask = 0ULL;
+	s.stagger_pool = 0.0;
+	s.stagger_buckets[0] = 0.0;
+	s.stagger_buckets[1] = 0.0;
+	s.stagger_buckets[2] = 0.0;
+	s.stagger_buckets[3] = 0.0;
+	s.in_foe_debuff_read = false;
+	s.in_art_speed_deficit_read = false;
+	s.in_overcap_res_read = false;
 	s.delays.clear();
 	s.summons.clear();
 	s.next_summon_id = 1;
@@ -249,6 +287,18 @@ public:
 	};
 	std::unordered_map<std::string, ArtMissTrack> art_miss_track[2];
 	std::vector<LogRow> log;
+	struct DotGroupScratch {
+		int src_idx = 0;
+		int el = 0;
+		double c = 0.0;
+		double power = 0.0;
+	};
+	struct DotBatchRef {
+		uint64_t id = 0;
+		int group_idx = 0;
+	};
+	DotGroupScratch dot_groups_scratch[2 * MAXEL];
+	std::vector<DotBatchRef> dot_batch_refs_scratch;
 
 	explicit Fight(const Constants &kk) : k(kk) {}
 
@@ -868,6 +918,7 @@ public:
 					at_checked(s.order, static_cast<size_t>(j)) = at_checked(s.order, static_cast<size_t>(j + 1));
 				}
 				s.n_order--;
+				at_checked(s.order, static_cast<size_t>(s.n_order)) = -1;
 				break;
 			}
 		}
@@ -1508,44 +1559,38 @@ public:
 		// Element ticks (Burn, Poison): one tick per (src_idx, el) in first-batch encounter order;
 		// live y.n > 0 summed at tick time; skip if <= 0; xs[0].power fixed for the fight.
 		if (!s.debuffs.empty()) {
-			struct DotGroup {
-				int src_idx;
-				int el;
-				double c;
-				double power;
-				std::vector<uint64_t> batch_ids;
-			};
-			std::vector<DotGroup> groups;
-			groups.reserve(4);
+			int n_groups = 0;
+			dot_batch_refs_scratch.clear();
 			for (const StackBatch &x : s.debuffs) {
 				double cv = at_checked(k.tick_c, static_cast<size_t>(x.el));
 				if (cv == 0.0) {
 					continue;
 				}
 				int gi = -1;
-				for (size_t j = 0; j < groups.size(); j++) {
-					if (groups[j].src_idx == x.src_idx && groups[j].el == x.el) {
-						gi = static_cast<int>(j);
+				for (int j = 0; j < n_groups; j++) {
+					if (dot_groups_scratch[j].src_idx == x.src_idx && dot_groups_scratch[j].el == x.el) {
+						gi = j;
 						break;
 					}
 				}
 				if (gi < 0) {
-					DotGroup g;
-					g.src_idx = x.src_idx;
-					g.el = x.el;
-					g.c = cv;
-					g.power = x.power;
-					g.batch_ids.push_back(x.id);
-					groups.push_back(std::move(g));
-				} else {
-					groups[static_cast<size_t>(gi)].batch_ids.push_back(x.id);
+					gi = n_groups++;
+					dot_groups_scratch[gi].src_idx = x.src_idx;
+					dot_groups_scratch[gi].el = x.el;
+					dot_groups_scratch[gi].c = cv;
+					dot_groups_scratch[gi].power = x.power;
 				}
+				dot_batch_refs_scratch.push_back(DotBatchRef{ x.id, gi });
 			}
-			for (const DotGroup &g : groups) {
+			for (int gi = 0; gi < n_groups; gi++) {
+				const DotGroupScratch &g = dot_groups_scratch[gi];
 				double nsum = 0.0;
-				for (uint64_t bid : g.batch_ids) {
+				for (const DotBatchRef &br : dot_batch_refs_scratch) {
+					if (br.group_idx != gi) {
+						continue;
+					}
 					for (const StackBatch &y : s.debuffs) {
-						if (y.id == bid) {
+						if (y.id == br.id) {
 							if (y.n > 0.0) {
 								nsum += y.n;
 							}
@@ -3106,21 +3151,24 @@ public:
 			}
 			if (art.talisman_ward_s > 0.0) {
 				int64_t until_w = t + ms(art.talisman_ward_dur);
-				std::vector<TalShieldState> keep_ts;
-				keep_ts.reserve(s.tal_shields.size() + 1);
-				for (const TalShieldState &ts : s.tal_shields) {
+				size_t dst = 0;
+				for (size_t i = 0; i < s.tal_shields.size(); i++) {
+					TalShieldState &ts = s.tal_shields[i];
 					if (ts.id_hash != art.id_hash && ts.until > t && ts.left > 0.0) {
-						keep_ts.push_back(ts);
+						if (dst != i) {
+							s.tal_shields[dst] = std::move(ts);
+						}
+						dst++;
 					}
 				}
+				s.tal_shields.resize(dst);
 				TalShieldState nts;
 				nts.uid = s.next_tal_shield_uid++;
 				nts.id = art.id;
 				nts.id_hash = art.id_hash;
 				nts.left = art.talisman_ward_s;
 				nts.until = until_w;
-				keep_ts.push_back(std::move(nts));
-				s.tal_shields = std::move(keep_ts);
+				s.tal_shields.push_back(std::move(nts));
 				if (log_enabled) {
 					log_row(LK_TAL_WARD, s, nullptr, art.id, { art.talisman_ward_s, static_cast<double>(until_w) });
 				}
@@ -4038,10 +4086,10 @@ public:
 						}
 					}
 					if (!dfn.tal_shields.empty()) {
-						std::vector<TalShieldState> live_ts;
-						live_ts.reserve(dfn.tal_shields.size());
+						size_t dst = 0;
 						int broken_count = 0;
-						for (TalShieldState &ts : dfn.tal_shields) {
+						for (size_t i = 0; i < dfn.tal_shields.size(); i++) {
+							TalShieldState &ts = dfn.tal_shields[i];
 							if (ts.until <= t || ts.left <= 0.0) {
 								continue;
 							}
@@ -4052,10 +4100,13 @@ public:
 								broken_count++;
 							}
 							if (ts.left > 0.0) {
-								live_ts.push_back(std::move(ts));
+								if (dst != i) {
+									dfn.tal_shields[dst] = std::move(ts);
+								}
+								dst++;
 							}
 						}
-						dfn.tal_shields = std::move(live_ts);
+						dfn.tal_shields.resize(dst);
 						if (broken_count > 0 && listens(dfn, EV_SHIELD_BROKEN)) {
 							for (int bi = 0; bi < broken_count; bi++) {
 								Context sev;
@@ -4571,20 +4622,19 @@ public:
 		}
 		// Curse reflect (A Fair Copy): reflects incoming foe curse back onto caster with reflected=true (no chance draw, no bounce).
 		if (is_curse && !reflected && &src != &target && !target.curse_charges.empty()) {
-			std::vector<int64_t> live_c;
-			for (int64_t u : target.curse_charges) {
-				if (u > t) {
-					live_c.push_back(u);
+			size_t dst = 0;
+			for (size_t i = 0; i < target.curse_charges.size(); i++) {
+				if (target.curse_charges[i] > t) {
+					target.curse_charges[dst++] = target.curse_charges[i];
 				}
 			}
-			if (!live_c.empty()) {
-				std::sort(live_c.begin(), live_c.end());
-				live_c.erase(live_c.begin());
-				target.curse_charges = std::move(live_c);
+			target.curse_charges.resize(dst);
+			if (!target.curse_charges.empty()) {
+				std::sort(target.curse_charges.begin(), target.curse_charges.end());
+				target.curse_charges.erase(target.curse_charges.begin());
 				apply_status(target, src, spec, true);
 				return false;
 			}
-			target.curse_charges = std::move(live_c);
 		}
 		bool has_dur = spec.dur_mode == 2 || (spec.dur_mode == 0 && d.has_dur);
 		double dur = spec.dur_mode == 2 ? spec.dur : ((spec.dur_mode == 0 && d.has_dur) ? d.dur : 0.0);
@@ -6172,6 +6222,9 @@ private:
 		const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
 		if (d.has_lockout && d.lockout != 0.0 && !no_lockout) {
 			at_checked(s.lockouts, static_cast<size_t>(sid)) = t + ms(d.lockout);
+			if (sid >= 0 && sid < MAXST) {
+				s.lockout_mask |= (uint64_t(1) << sid);
+			}
 		}
 		if (!clock_rec.empty()) {
 			restart_clock(s, clock_rec, until - t);

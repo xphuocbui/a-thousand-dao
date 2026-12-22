@@ -16,6 +16,7 @@ static void initialize_fight_core(ModuleInitializationLevel p_level) {
 		return;
 	}
 	fc_bridge::init_godot_key_cache();
+	fc_bridge::init_runtime_services();
 	GDREGISTER_CLASS(NativeConstants);
 	GDREGISTER_CLASS(NativeProfile);
 	GDREGISTER_CLASS(NativeLibrary);
@@ -32,6 +33,7 @@ static void initialize_fight_core(ModuleInitializationLevel p_level) {
 
 static void uninitialize_fight_core(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
+		fc_bridge::shutdown_runtime_services();
 		fc_bridge::clear_godot_key_cache();
 	}
 }

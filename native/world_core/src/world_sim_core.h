@@ -27,6 +27,11 @@
 #include <string>
 #include <unordered_map>
 
+namespace wc_bridge {
+void init_godot_key_cache();
+void clear_godot_key_cache();
+} // namespace wc_bridge
+
 namespace wc {
 
 // Lock-free single-slot acquisition guard matching DaoDoAllocator: reuses persistent scratch
@@ -81,8 +86,6 @@ private:
 	wc::WorldGeoTopology topo;
 	wc::MapProductionOutputs prod_out;
 	wc::ProvincesStepOutputs prov_out;
-	std::vector<int32_t> cached_own_nz_offsets;
-	std::vector<int32_t> cached_own_nz_gi;
 	std::vector<int32_t> ev_hits_buf;
 	bool has_cached_own = false;
 	godot::String error;
@@ -94,6 +97,10 @@ class WorldSimCore : public godot::RefCounted {
 
 public:
 	godot::Dictionary step_money_npcs(const godot::Dictionary &params);
+	void evict_money_cache(int64_t db_id);
+	godot::Dictionary step_money_npcs_cached(const godot::Dictionary &params);
+	godot::Dictionary flush_money_purses_cached(const godot::Dictionary &params);
+	godot::PackedFloat64Array get_money_cached_purses(int64_t db_id);
 
 	godot::Dictionary apply_mission_payouts_and_sum(
 			const godot::PackedFloat64Array &purses,
@@ -123,6 +130,8 @@ public:
 	godot::Dictionary step_sect_attitudes(const godot::Dictionary &params);
 	godot::Dictionary step_cave_abode(const godot::Dictionary &params);
 	godot::Dictionary step_s2_people_batch(const godot::Dictionary &params);
+	void evict_s2_cache(int64_t db_id);
+	godot::Dictionary step_s2_people_cached(const godot::Dictionary &params);
 	godot::Dictionary recompute_talent_place(const godot::Dictionary &params);
 
 	// Phase 3 Story 3.3b Native Agency Kernels (ADR-0017).
@@ -159,6 +168,19 @@ public:
 			const godot::Dictionary &markets_tbl,
 			const godot::PackedStringArray &canon_sr_names);
 
+	// Wave 4 Native Ties & EventEngine Kernels.
+	godot::Dictionary ties_hook_pass_cached(const godot::Dictionary &params);
+	godot::Dictionary event_pulse_prefilter(const godot::Dictionary &params);
+	godot::Dictionary event_filter_cand_meta(const godot::Dictionary &params);
+
+	// Wave 3 Native Save Security Validator, DB Validator, and TechPool Kernels.
+	bool contains_object_variant(const godot::Variant &v);
+	godot::String validate_db_dict(
+			const godot::Dictionary &raw_db,
+			const godot::PackedStringArray &table_names);
+	godot::Dictionary pack_tech_pool(const godot::Dictionary &tables, bool copy_tables);
+	godot::String expand_tech_pool(const godot::Dictionary &tables, const godot::Array &tech_pool);
+
 protected:
 	static void _bind_methods();
 
@@ -181,16 +203,27 @@ private:
 	std::unordered_map<std::string, std::shared_ptr<wc::AgencyTravelMatrix>> travel_cache;
 	std::deque<std::string> travel_cache_order;
 	struct AgencyGodotCache;
+	struct MoneyWorldCache;
+	struct S2WorldCache;
 	std::mutex agency_cache_mutex;
 	std::unordered_map<int64_t, std::shared_ptr<wc::AgencyWorldState>> agency_cache;
 	std::unordered_map<int64_t, std::shared_ptr<AgencyGodotCache>> agency_gd_cache;
 	std::deque<int64_t> agency_cache_order;
+	std::mutex money_cache_mutex;
+	std::unordered_map<int64_t, std::shared_ptr<MoneyWorldCache>> money_cache;
+	std::deque<int64_t> money_cache_order;
+	std::mutex s2_cache_mutex;
+	std::unordered_map<int64_t, std::shared_ptr<S2WorldCache>> s2_cache;
+	std::deque<int64_t> s2_cache_order;
 	struct AgencyKeyPool;
 	std::unique_ptr<AgencyKeyPool> ag_keys;
 	std::mutex ag_keys_mutex;
 	const AgencyKeyPool &get_ag_keys();
 	std::shared_ptr<wc::AgencyWorldState> get_or_create_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
 	std::shared_ptr<wc::AgencyWorldState> find_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
+	std::shared_ptr<MoneyWorldCache> get_or_create_money_cache(int64_t db_id);
+	std::shared_ptr<MoneyWorldCache> find_money_cache(int64_t db_id);
+	std::shared_ptr<S2WorldCache> get_or_create_s2_cache(int64_t db_id);
 
 public:
 	WorldSimCore();

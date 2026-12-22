@@ -123,6 +123,9 @@ struct LibEffectEntry {
 	std::unordered_map<std::string, int> free_slots;
 	double free_slots_min_cd = 0.0;
 	bool body_as_l3 = false;
+	bool has_x_art = false;
+	std::vector<double> sm_defense_vals;
+	std::vector<double> sm_ward_eff_vals;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
 	bool disable_full_set = false;
@@ -2154,7 +2157,7 @@ template <typename Adapter>
 inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const typename Adapter::Val &ad,
 		const std::string &default_id, bool is_library_art, const std::string &default_mov_counter,
 		const double *base_x, double base_m, ArtDef &a, double &raw_c_art_out, double &raw_cost_share_out,
-		std::string &err) {
+		std::string &err, bool *has_x_out = nullptr) {
 	using Val = typename Adapter::Val;
 	if (!Adapter::is_dict(ad)) {
 		err = "art entry must be a Dictionary";
@@ -2215,6 +2218,9 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 	a.m_mult = 1.0;
 	Val x_v;
 	if (base_x != nullptr && base_m > 0.0 && fc::pack::detail::try_get_non_nil<Adapter>(ad, "x", x_v)) {
+		if (has_x_out != nullptr) {
+			*has_x_out = true;
+		}
 		std::vector<double> ax;
 		if (Adapter::is_array(x_v)) {
 			Adapter::for_each_elem(x_v, [&](const Val &e) -> bool {
@@ -3543,6 +3549,9 @@ struct CompileState {
 	std::unordered_map<std::string, int> free_slots;
 	std::unordered_map<std::string, std::vector<FreeSlotCdRule>> free_slots_cd_rules;
 	bool body_as_l3 = false;
+	bool has_x_art = false;
+	std::vector<double> sm_defense_vals;
+	std::vector<double> sm_ward_eff_vals;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
 	bool disable_full_set = false;
@@ -3606,6 +3615,7 @@ struct CompileState {
 					}
 					ward_ws_base = ws + ln.val;
 					ward_has_ws_base = true;
+					sm_defense_vals.push_back(ln.val);
 					break;
 				}
 				case SM_WARD_EFF: {
@@ -3615,6 +3625,7 @@ struct CompileState {
 						ward_has_we = true;
 					}
 					ward_we += ln.val;
+					sm_ward_eff_vals.push_back(ln.val);
 					break;
 				}
 				case SM_THAN_THUC:
@@ -3873,7 +3884,8 @@ struct CompileState {
 // Apply per-slot override fields on a library art entry {"lib": id, ...overrides}
 template <typename Adapter>
 inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, const typename Adapter::Val &ad,
-		const LibArtEntry &la, const double base_x[5], double base_m, ArtDef &a, std::string &err) {
+		const LibArtEntry &la, const double base_x[5], double base_m, ArtDef &a, std::string &err,
+		bool *has_x_out = nullptr) {
 	using Val = typename Adapter::Val;
 	fc::pack::detail::Reader<Adapter> r;
 	bool any_override = false;
@@ -3939,6 +3951,9 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 			a.dtype = fc::pack::index_of_name(k.dt_names, ks_v);
 			base_changed = true;
 		} else if (ks == "x") {
+			if (has_x_out != nullptr) {
+				*has_x_out = true;
+			}
 			std::vector<double> ax;
 			if (Adapter::is_array(val)) {
 				Adapter::for_each_elem(val, [&](const Val &e) -> bool {
@@ -4887,7 +4902,8 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					return true;
 				}
 				ArtDef art = la.art;
-				if (!detail::apply_lib_art_overrides<Adapter>(k, lib, av, la, st.base_x, st.base_m, art, err)) {
+				if (!detail::apply_lib_art_overrides<Adapter>(
+							k, lib, av, la, st.base_x, st.base_m, art, err, &st.has_x_art)) {
 					ok = false;
 					return false;
 				}
@@ -4915,7 +4931,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				double rc = 0.0, rcs = 0.0;
 				std::string def_id = "art" + std::to_string(art_ord);
 				if (!detail::compile_raw_art<Adapter>(k, lib, av, def_id, false, std::string(), st.base_x, st.base_m,
-							art, rc, rcs, err)) {
+							art, rc, rcs, err, &st.has_x_art)) {
 					ok = false;
 					return false;
 				}
@@ -5828,6 +5844,8 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 
 	// Extra wards
 	double xres = 0.0;
+	bool has_reserved_extra_ward = false;
+	std::vector<NatalPatchExtraWard> np_extra_wards;
 	double ds = st.has_divine_sense ? st.divine_sense : 1.0;
 	int ds_bonus = static_cast<int>(std::floor(ds / lib.ward_slot_sense_step));
 	if (ds_bonus > 2) {
@@ -5863,25 +5881,55 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		w.drain = (lw.model == WM_DRAIN) ? (lw.drain_base / lib.drain_44 / (ws_mult * eff_w)) : 0.0;
 		if (lw.model == WM_RESERVED) {
 			xres += lw.reserve / eff_w;
+			has_reserved_extra_ward = true;
 		}
 		w.cooldown = lw.cooldown;
 		w.up = lw.up;
 		w.evade = lw.evade;
 		p.wards.push_back(w);
+		NatalPatchExtraWard npw;
+		npw.model = lw.model;
+		npw.payload_all = lw.payload_all;
+		for (int dt = 0; dt < k.ndt; dt++) {
+			npw.payload[dt] = lw.payload[dt];
+		}
+		npw.block = lw.block;
+		npw.shield = lw.shield;
+		npw.has_cost = lw.has_cost;
+		npw.cost = lw.cost;
+		npw.drain_base = lw.drain_base;
+		np_extra_wards.push_back(npw);
 	}
 
+	double final_b_layers[4] = { 0.0, 0.0, 0.0, 0.0 };
 	if (st.body_present) {
-		double b_layers[4];
 		for (int j = 0; j < 4; j++) {
-			b_layers[j] = st.body_has_layers ? st.body_layers[j] : lib.file_body_layers[j];
+			final_b_layers[j] = st.body_has_layers ? st.body_layers[j] : lib.file_body_layers[j];
 		}
-		if (body_l3_floor > 0.0 && b_layers[1] < body_l3_floor) {
-			b_layers[1] = body_l3_floor;
+		if (body_l3_floor > 0.0 && final_b_layers[1] < body_l3_floor) {
+			final_b_layers[1] = body_l3_floor;
 		}
-		p.bs_mult = detail::defence_layers(lib, b_layers);
+		p.bs_mult = detail::defence_layers(lib, final_b_layers);
 		p.body_block = st.body_block;
 		p.body_pts = st.body_resistance;
 		p.body_shield = st.body_shield;
+	}
+
+	// Populate exact Natal-Delta fast-patch metadata (guarded against all fallback conditions).
+	p.natal_patch = NatalPatchState();
+	p.natal_patch.can_patch = !st.no_ward && !st.body_as_l3 && !st.has_x_art && !has_reserved_extra_ward;
+	p.natal_patch.has_body_layers = st.body_present && st.body_has_layers;
+	for (int j = 0; j < 4; j++) {
+		p.natal_patch.ward_layers[j] = w_layers[j];
+		p.natal_patch.body_layers[j] = final_b_layers[j];
+	}
+	p.natal_patch.ward_shield_prep_pts = st.ward_shield_prep_pts;
+	p.natal_patch.ward_payload = ward_payload;
+	p.natal_patch.ward_drain_base = drain_base;
+	p.natal_patch.sm_defense_vals = std::move(st.sm_defense_vals);
+	p.natal_patch.sm_ward_eff_vals = std::move(st.sm_ward_eff_vals);
+	if (p.natal_patch.can_patch) {
+		p.natal_patch.extra_wards = std::move(np_extra_wards);
 	}
 
 	p.cleanse_pulse = 0;
@@ -6392,6 +6440,89 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	scan_art_flags(p.arts);
 	scan_art_flags(p.alt_arts);
 	p.has_phu_bao_conds = p.phu_bao.present && (!p.phu_bao.guards.empty() || !p.phu_bao.gate_conds.empty());
+
+	return true;
+}
+
+// Fast-patches an already compiled fc::Profile in place for a Natal nourishment delta without re-parsing
+// the full build_file Dictionary. Exact instruction-for-instruction parity with compile_build_file() lines 5806-5908.
+// Returns false (with reason in err) on any unsupported/fallback condition so callers fall back to full compile.
+inline bool patch_profile_natal(const Constants &k, const LibraryData &lib, Profile &p, double new_l3,
+		bool patch_ward, double new_w_l1, double new_ws_base, double new_we, double new_w_block,
+		bool patch_body, double new_b_l1, double new_b_block, std::string &err) {
+	const NatalPatchState &np = p.natal_patch;
+	if (!np.can_patch) {
+		err = "profile not eligible for natal fast-patch";
+		return false;
+	}
+	if (!p.has_layers || !std::isfinite(new_l3)) {
+		err = "invalid layers or non-finite new_l3";
+		return false;
+	}
+	if (patch_ward) {
+		if (!std::isfinite(new_w_l1) || !std::isfinite(new_ws_base) || !std::isfinite(new_we)
+				|| !std::isfinite(new_w_block)) {
+			err = "non-finite ward patch parameter";
+			return false;
+		}
+		if (p.wards.size() != np.extra_wards.size()) {
+			err = "extra_wards metadata mismatch";
+			return false;
+		}
+	}
+	if (patch_body) {
+		if (!np.has_body_layers || !std::isfinite(new_b_l1) || !std::isfinite(new_b_block)) {
+			err = "body layers absent or non-finite body patch parameter";
+			return false;
+		}
+	}
+
+	p.layers[2] = new_l3;
+	p.m = detail::offence_m(lib, p.layers);
+
+	if (patch_ward) {
+		double w_layers[4] = { np.ward_layers[0], new_w_l1, np.ward_layers[2], np.ward_layers[3] };
+		double ws_base = new_ws_base;
+		for (double v : np.sm_defense_vals) {
+			ws_base += v;
+		}
+		double we_main = new_we;
+		for (double v : np.sm_ward_eff_vals) {
+			we_main += v;
+		}
+		double m_w = detail::defence_layers(lib, w_layers);
+		double ws_mult = fmax_(lib.file_ws_floor, 1.0 + ws_base / 100.0) * m_w / lib.w_ref;
+		double ws_shield_mult = ws_mult;
+		if (np.ward_shield_prep_pts > 0.0) {
+			double wl_sh[4] = { w_layers[0], w_layers[1], w_layers[2] + np.ward_shield_prep_pts, w_layers[3] };
+			ws_shield_mult = fmax_(lib.file_ws_floor, 1.0 + ws_base / 100.0) * detail::defence_layers(lib, wl_sh)
+					/ lib.w_ref;
+		}
+		double eff_w = fmax_(lib.file_ws_floor, 1.0 + we_main / 100.0);
+		p.ward_pts = np.ward_payload * ws_mult;
+		p.drain = np.ward_drain_base / lib.drain_44 / (ws_mult * eff_w);
+		p.block = new_w_block;
+		for (size_t i = 0; i < p.wards.size(); i++) {
+			const NatalPatchExtraWard &ew = np.extra_wards[i];
+			WardDef &w = p.wards[i];
+			w.payload_all = ew.payload_all * ws_mult;
+			for (int dt = 0; dt < k.ndt; dt++) {
+				w.payload[dt] = ew.payload[dt] * ws_mult;
+			}
+			w.block = (ew.block != 0.0) ? (ew.block * ws_mult) : 0.0;
+			w.shield = (ew.shield != 0.0) ? (ew.shield * ws_shield_mult) : 0.0;
+			w.cost = ew.has_cost ? (ew.cost / eff_w) : 0.0;
+			w.drain = (ew.model == WM_DRAIN) ? (ew.drain_base / lib.drain_44 / (ws_mult * eff_w)) : 0.0;
+		}
+		p.natal_patch.ward_layers[1] = new_w_l1;
+	}
+
+	if (patch_body) {
+		double b_layers[4] = { np.body_layers[0], new_b_l1, np.body_layers[2], np.body_layers[3] };
+		p.bs_mult = detail::defence_layers(lib, b_layers);
+		p.body_block = new_b_block;
+		p.natal_patch.body_layers[1] = new_b_l1;
+	}
 
 	return true;
 }

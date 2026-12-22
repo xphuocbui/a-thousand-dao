@@ -14,9 +14,11 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include <atomic>
+#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -39,8 +41,11 @@ class NativeProfile : public godot::RefCounted {
 	GDCLASS(NativeProfile, godot::RefCounted)
 
 public:
-	fc::Profile p;
+	std::shared_ptr<fc::Profile> p_shared;
+	fc::Profile &p;
 	godot::String error;
+
+	NativeProfile() : p_shared(std::make_shared<fc::Profile>()), p(*p_shared) {}
 
 	godot::String get_error() const { return error; }
 
@@ -105,11 +110,18 @@ public:
 	godot::Ref<NativeLibrary> pack_library(const godot::Ref<NativeConstants> &k, const godot::Dictionary &lib_dict);
 	godot::Ref<NativeProfile> compile_build_file(const godot::Ref<NativeConstants> &k,
 			const godot::Ref<NativeLibrary> &lib, const godot::Dictionary &build_file);
+	godot::Ref<NativeProfile> patch_natal_profile(const godot::Ref<NativeConstants> &k,
+			const godot::Ref<NativeLibrary> &lib, const godot::Ref<NativeProfile> &base_profile, double new_l3,
+			bool patch_ward, double new_w_l1, double new_ws_base, double new_we, double new_w_block,
+			bool patch_body, double new_b_l1, double new_b_block);
+	godot::Dictionary inspect_profile_natal_fields(const godot::Ref<NativeProfile> &prof) const;
 	godot::Ref<NativeProfile> scale_profile_rung(const godot::Ref<NativeProfile> &base_profile, double g);
 	godot::Ref<NativeLadder> pack_ladder(const godot::Ref<NativeConstants> &k, const godot::Array &typical_profiles,
 			const godot::Array &ladders, int k_max, int rung_div, int k_min = 0x7FFFFFFF);
 	godot::PackedFloat64Array rng_probe(int64_t seed, int n);
 	int64_t stable_hash_probe(const godot::String &s) const;
+	godot::PackedInt64Array pair_seeds_batch(int64_t game_seed, int64_t season, const godot::PackedStringArray &a_ids,
+			const godot::PackedStringArray &b_ids, const godot::PackedInt32Array &indices) const;
 	bool is_debug_build() const;
 	godot::Dictionary run(const godot::Ref<NativeProfile> &a, const godot::Ref<NativeProfile> &b,
 			const godot::Ref<NativeConstants> &k, int64_t seed, bool fixed_order, const godot::Dictionary &setup,
@@ -125,6 +137,25 @@ public:
 			const godot::PackedInt32Array &a_idx, const godot::PackedInt32Array &b_idx,
 			const godot::PackedInt64Array &seeds, const godot::PackedByteArray &swap_sides, int threads,
 			const godot::Ref<NativeBatchCancel> &cancel = godot::Ref<NativeBatchCancel>());
+	// Persistent native FighterRegistry + handle-addressed batch runners (zero per-stride Object/Dict marshaling).
+	godot::PackedInt32Array upsert_fighters_packed(const godot::Ref<NativeConstants> &k, int64_t world_id,
+			const godot::PackedInt64Array &key_hashes, const godot::Array &profiles);
+	int32_t clear_fighter_registry(int64_t world_id = -1);
+	int32_t get_fighter_registry_size() const;
+	godot::PackedFloat64Array run_pairs_by_handle(const godot::Ref<NativeConstants> &k,
+			const godot::PackedInt32Array &a_handles, const godot::PackedInt32Array &b_handles,
+			const godot::PackedInt64Array &seeds, const godot::PackedByteArray &as_a, int threads,
+			const godot::Ref<NativeBatchCancel> &cancel = godot::Ref<NativeBatchCancel>());
+	godot::Array run_panels_by_handle(const godot::Ref<NativeConstants> &k, const godot::Ref<NativeLadder> &ladder,
+			const godot::PackedInt32Array &handles, const godot::PackedStringArray &ids,
+			const godot::PackedInt32Array &realms, const godot::PackedByteArray &warms,
+			const godot::PackedInt32Array &start_ks, const godot::PackedByteArray &coarses,
+			const godot::Array &counts_arr, const godot::Dictionary &knobs, int64_t game_seed, int64_t season,
+			int threads, const godot::Ref<NativeBatchCancel> &cancel = godot::Ref<NativeBatchCancel>());
+	godot::Dictionary run_mirrors_by_handle(const godot::Ref<NativeConstants> &k,
+			const godot::PackedInt32Array &a_handles, const godot::PackedInt32Array &b_handles,
+			const godot::PackedInt64Array &seeds, const godot::PackedByteArray &swap_sides, int threads,
+			const godot::Ref<NativeBatchCancel> &cancel = godot::Ref<NativeBatchCancel>());
 
 protected:
 	static void _bind_methods();
@@ -135,6 +166,10 @@ namespace fc_bridge {
 
 void init_godot_key_cache();
 void clear_godot_key_cache();
+void init_runtime_services();
+void shutdown_runtime_services();
+std::shared_ptr<fc::BatchThreadPool> get_batch_pool();
+std::shared_ptr<fc::FighterRegistry> get_fighter_registry();
 int index_of_name(const std::vector<std::string> &v, const godot::String &name);
 int index_of_status(const fc::Constants &k, const godot::String &name);
 int buff_key_id(const godot::String &s);

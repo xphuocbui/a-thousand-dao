@@ -8,6 +8,7 @@
     python -I tools/qa/native_smoke.py --no-cache          always recompile from scratch
     python -I tools/qa/native_smoke.py --sanitize          both, with ASan + UBSan (Linux only; CI's sanitizer job)
     python -I tools/qa/native_smoke.py --only world_core
+    python -I tools/qa/native_smoke.py --bench             standalone Godot-free C++17 5k-NPC x 800-season benchmark (-O3)
 
 Exit codes: 0 every program passed, 1 one failed to compile or run, 2 it could not start (no g++, wrong platform).
 """
@@ -88,6 +89,21 @@ def programs(work: Path) -> dict[str, dict]:
     }
 
 
+def bench_program() -> dict:
+    """Standalone Godot-free C++17 5,000-NPC x 800-season benchmark (-O3)."""
+    return {
+        "source": WORLD_CORE / "test_bench_standalone.cpp",
+        "flags": ["-pthread", "-Wall", "-Wextra", "-Werror", f"-I{WORLD_CORE / 'src'}"],
+        "base_flags": ["-std=c++17", "-fno-exceptions", "-ffp-contract=off", "-O3"],
+        "args": [],
+        "full_output": True,
+        "hash_inputs": [
+            WORLD_CORE / "src",
+            WORLD_CORE / "test_bench_standalone.cpp",
+        ],
+    }
+
+
 def compiler_version_string(gxx: str) -> str:
     """Return a stable compiler identity string for cache keying."""
     try:
@@ -154,7 +170,8 @@ def build_and_run(
 ) -> tuple[bool, str]:
     """Compiles (or reuses cached binary) and runs one program; returns (passed, message)."""
     suffix = ".exe" if os.name == "nt" else ""
-    flags = COMMON_FLAGS + (SANITIZE_FLAGS if sanitize else []) + spec["flags"]
+    base_flags = spec.get("base_flags", COMMON_FLAGS)
+    flags = list(base_flags) + (SANITIZE_FLAGS if sanitize else []) + spec["flags"]
     if os.name == "nt":
         flags.append("-static")  # otherwise the program needs the MinGW runtime DLLs on PATH
 
@@ -238,6 +255,9 @@ def build_and_run(
     if ran.returncode != 0:
         return False, f"{name}: exit {ran.returncode}\n{said}"
     cache_tag = ", cached" if cached_hit else ""
+    if spec.get("full_output"):
+        header = f"{name}: passed ({time.monotonic() - started:.1f} s{cache_tag})"
+        return True, f"{header}\n{said}" if said else header
     return True, f"{name}: {said.splitlines()[-1] if said else 'passed'} ({time.monotonic() - started:.1f} s{cache_tag})"
 
 
@@ -246,6 +266,7 @@ def main() -> int:
     parser.add_argument("--sanitize", action="store_true", help="build with ASan + UBSan (Linux only)")
     parser.add_argument("--no-cache", action="store_true", help="always recompile instead of reusing cached binaries")
     parser.add_argument("--only", choices=["rating_batch", "world_core"], help="run one program")
+    parser.add_argument("--bench", action="store_true", help="compile (-O3) and run test_bench_standalone.cpp")
     args = parser.parse_args()
 
     if args.sanitize and not sys.platform.startswith("linux"):
@@ -262,7 +283,10 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="native_smoke_") as tmp:
         work = Path(tmp)
-        chosen = {name: spec for name, spec in programs(work).items() if args.only in (None, name)}
+        if args.bench:
+            chosen = {"world_core_bench": bench_program()}
+        else:
+            chosen = {name: spec for name, spec in programs(work).items() if args.only in (None, name)}
         if "rating_batch" in chosen:
             write_rating_batch_inputs(work)
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(chosen)) as pool:
