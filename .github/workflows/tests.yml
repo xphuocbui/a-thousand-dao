@@ -3,7 +3,19 @@ name: Automated Tests
 on:
   push:
     branches: [main]
+    # Keep site/** active here so compendium-site-verify still runs on site/ PRs.
+    # Never ignore .agents/**, design/**, docs/code-map.md, docs/cli-flags.md,
+    # AGENTS.md, CLAUDE.md, GEMINI.md, assets/**, src/**, tests/**, tools/**,
+    # native/**, or .github/**.
+    paths-ignore:
+      - "docs/postmortems/**"
+      - "README.md"
+      - "CHANGELOG.md"
   pull_request:
+    paths-ignore:
+      - "docs/postmortems/**"
+      - "README.md"
+      - "CHANGELOG.md"
   workflow_dispatch:
 
 permissions:
@@ -39,13 +51,29 @@ jobs:
           set -euo pipefail
           python3 -I -c "import PIL" 2>/dev/null || python3 -I -m pip install --no-user pillow
 
+      - name: Restore Python Combat C ABI Library Cache (libfight_core_py.so)
+        id: restore-fight-core-py
+        uses: actions/cache/restore@v4
+        with:
+          path: bin/linux/libfight_core_py.so
+          key: fight-core-py-${{ runner.os }}-x86_64-${{ hashFiles('native/fight_core/src/**', 'native/fight_core/c_api/**', 'native/fight_core/build_py.sh') }}
+
       - name: Build Python Combat C ABI Library (libfight_core_py.so)
         shell: bash
         run: |
           set -euo pipefail
-          bash native/fight_core/build_py.sh
+          if [ ! -f bin/linux/libfight_core_py.so ]; then
+            bash native/fight_core/build_py.sh
+          fi
           test -f bin/linux/libfight_core_py.so
           ls -lh bin/linux/libfight_core_py.so
+
+      - name: Save Python Combat C ABI Library Cache (libfight_core_py.so)
+        if: steps.restore-fight-core-py.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: bin/linux/libfight_core_py.so
+          key: ${{ steps.restore-fight-core-py.outputs.cache-primary-key }}
 
       # The same command the pre-push hook runs. Add a gate there (GATES in tools/check.py), not as a step here.
       - name: Run Every Godot-Free Gate (tools/check.py)
@@ -138,14 +166,10 @@ jobs:
           set -euo pipefail
           python3 -I tools/site/verify_site.py
 
-  godot-gdunit4:
-    name: Run GdUnit4 Tests (Godot 4.7.1)
+  build-native-linux:
+    name: Build Native FightCore & WorldCore (Linux template_debug)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      GODOT_VERSION: "4.7.1"
-      GODOT_RELEASE: "4.7.1-stable"
-      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -153,19 +177,6 @@ jobs:
         with:
           lfs: false
           submodules: recursive
-
-      - name: Pull Runtime Assets from Git LFS (assets/** only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          git lfs pull --include="assets/**"
-
-      - name: Install SCons
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --upgrade scons
-          python3 -m SCons --version
 
       - name: Compute godot-cpp Submodule Hash
         id: godot-cpp-hash
@@ -176,7 +187,25 @@ jobs:
           echo "hash=${hash}" >> "$GITHUB_OUTPUT"
           echo "godot-cpp HEAD=${hash}"
 
+      - name: Restore Linux Native Extension Cache (bin/linux/*.so)
+        id: restore-native-so
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          key: native-linux-gdext-debug-${{ runner.os }}-x86_64-api4.7-${{ steps.godot-cpp-hash.outputs.hash }}-${{ hashFiles('native/world_core/**', 'native/fight_core/**', 'native/build_extension.sh') }}
+
+      - name: Install SCons
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade scons
+          python3 -m SCons --version
+
       - name: Restore godot-cpp Linux Build Cache
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
         id: restore-godot-cpp
         uses: actions/cache/restore@v4
         with:
@@ -187,6 +216,7 @@ jobs:
           key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
 
       - name: Ensure godot-cpp Static Library Built
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -199,7 +229,7 @@ jobs:
           test -f "$lib_a"
 
       - name: Save godot-cpp Linux Build Cache
-        if: steps.restore-godot-cpp.outputs.cache-hit != 'true'
+        if: steps.restore-native-so.outputs.cache-hit != 'true' && steps.restore-godot-cpp.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -209,11 +239,80 @@ jobs:
           key: ${{ steps.restore-godot-cpp.outputs.cache-primary-key }}
 
       - name: Build Native FightCore & WorldCore (.so template_debug)
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
           bash native/fight_core/build.sh debug
           bash native/world_core/build.sh debug
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Save Linux Native Extension Cache (bin/linux/*.so)
+        if: steps.restore-native-so.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          key: ${{ steps.restore-native-so.outputs.cache-primary-key }}
+
+      - name: Upload Linux Native Extensions Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: |
+            bin/linux/libfight_core.linux.template_debug.x86_64.so
+            bin/linux/libworld_core.linux.template_debug.x86_64.so
+          if-no-files-found: error
+          retention-days: 1
+
+  godot-gdunit4:
+    name: Run GdUnit4 Tests (Godot 4.7.1, Shard ${{ matrix.shard }}/6)
+    needs: build-native-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+      GDUNIT_SHARD_COUNT: "6"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Pull Runtime Assets from Git LFS (assets/** only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/**"
+
+      - name: Download Linux Native Extensions Artifact (bin/linux/*.so)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: bin/linux
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
           ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
 
       - name: Cache Godot 4.7.1 Linux Binary
@@ -267,11 +366,156 @@ jobs:
           grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
 
       - name: Save Godot Imported Resources Cache
-        if: steps.restore-godot-imported.outputs.cache-hit != 'true'
+        if: steps.restore-godot-imported.outputs.cache-hit != 'true' && matrix.shard == 0
         uses: actions/cache/save@v4
         with:
           path: .godot/imported
           key: ${{ steps.restore-godot-imported.outputs.cache-primary-key }}
+
+      - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
+
+      - name: Restore GdUnit4 Suite Timings Cache
+        uses: actions/cache/restore@v4
+        with:
+          path: reports/test-times.tsv
+          key: gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-
+            gdunit-test-times-${{ runner.os }}-
+
+      # Runs the committed addons/gdUnit4 copy in parallel across deterministic
+      # round-robin shards covering 100% of tests/unit, tests/integration, and
+      # tests/parity (including tests/unit/world/world_core_native_parity_test.gd
+      # and ## test-shards: N files) with zero gaps and zero duplicates.
+      - name: Run GdUnit4 Sharded Parallel Suite (Shard ${{ matrix.shard }}/6)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t shard_files < <(python3 -I - "${{ matrix.shard }}" "${GDUNIT_SHARD_COUNT}" <<'PY'
+          import pathlib, sys
+          shard_idx = int(sys.argv[1])
+          shard_total = int(sys.argv[2])
+          all_files = []
+          for base in ("tests/unit", "tests/integration", "tests/parity"):
+              base_dir = pathlib.Path(base)
+              if base_dir.is_dir():
+                  for f in sorted(base_dir.rglob("*_test.gd")):
+                      if f.is_file():
+                          all_files.append(f.as_posix())
+          all_files.sort()
+          selected = all_files[shard_idx::shard_total]
+          if not selected:
+              raise SystemExit(f"Shard {shard_idx}/{shard_total} selected 0 files!")
+          for p in selected:
+              print(p)
+          PY
+          )
+          echo "Shard ${{ matrix.shard }}/${GDUNIT_SHARD_COUNT}: running ${#shard_files[@]} test suite(s)"
+          python3 -I tools/run-tests-balanced.py "${shard_files[@]}" --jobs 4 --record-times --prune-stale --report-dir reports/ci
+
+      - name: Save GdUnit4 Suite Timings Cache
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('reports/test-times.tsv') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: reports/test-times.tsv
+          key: gdunit-test-times-${{ runner.os }}-shard-${{ matrix.shard }}-${{ github.sha }}
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gdunit4-test-reports-shard-${{ matrix.shard }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  godot-qa-gates:
+    name: Run Headless QA & Parity Gates (Godot 4.7.1)
+    needs: build-native-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Pull Runtime Assets from Git LFS (assets/** only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/**"
+
+      - name: Download Linux Native Extensions Artifact (bin/linux/*.so)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-gdext-debug
+          path: bin/linux
+
+      - name: Verify Linux Native Extensions Present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
+
+      - name: Cache Godot 4.7.1 Linux Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot/${{ env.GODOT_RELEASE }}
+          key: godot-linux-x86_64-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot 4.7.1 Linux Binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/godot/${GODOT_RELEASE}"
+          zip_path="${RUNNER_TEMP}/${GODOT_BIN_NAME}.zip"
+          curl -fSL --retry 3 --retry-delay 5 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/${GODOT_BIN_NAME}.zip" \
+            -o "$zip_path"
+          unzip -q -o "$zip_path" -d "$HOME/.cache/godot/${GODOT_RELEASE}"
+          chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          rm -f "$zip_path"
+
+      - name: Export Godot Binary Path
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin="$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          chmod +x "$godot_bin"
+          echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
+          "$godot_bin" --version
+
+      - name: Restore Godot Imported Resources Cache
+        id: restore-godot-imported
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ env.GODOT_RELEASE }}-${{ hashFiles('assets/**/*.import') }}
+          restore-keys: |
+            godot-imported-${{ env.GODOT_RELEASE }}-
+
+      - name: Import Godot Project Resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . --import --quit
+          test -f .godot/extension_list.cfg
+          grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
+          grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
 
       - name: Headless Runtime Tooling Smoke (capture_screen + debug terminal NDJSON)
         shell: bash
@@ -326,28 +570,6 @@ jobs:
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
 
-      - name: Cache GdUnit4 Suite Timings
-        uses: actions/cache@v4
-        with:
-          path: reports/test-times.tsv
-          key: gdunit-test-times-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            gdunit-test-times-${{ runner.os }}-
-
-      - name: Run Native WorldCore Parity Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/run-tests-balanced.py tests/unit/world/world_core_native_parity_test.gd --jobs 1
-
-      # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
-      # tests/integration, and tests/parity (including ## test-shards: N files).
-      - name: Run GdUnit4 Parallel Suite
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/run-tests-balanced.py --all --jobs 4 --record-times --prune-stale --report-dir reports/ci
-
       - name: Run Headless UI Crawl Gate (crawl_ui.gd)
         shell: bash
         run: |
@@ -371,11 +593,11 @@ jobs:
           restore_so
           test -f "$so_path"
 
-      - name: Upload Test Reports
+      - name: Upload QA Gate Reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gdunit4-test-reports
+          name: godot-qa-gate-reports
           path: reports/
           if-no-files-found: warn
           retention-days: 14

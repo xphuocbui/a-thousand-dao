@@ -19,11 +19,14 @@ const _Profiler := preload("res://tools/perf/world_ticker_profiler.gd")
 
 
 func _init() -> void:
-	var args: PackedStringArray = OS.get_cmdline_user_args()
+	quit(run_from_args(OS.get_cmdline_user_args()))
+
+
+## Headless CLI entrypoint used by both `-s` execution and `AppBootstrap`'s `headless_qa` dispatcher.
+static func run_from_args(args: PackedStringArray) -> int:
 	if args.has("--gp-bench"):
-		quit(_run_gp_bench(args))
-		return
-	quit(_Profiler.run_from_args(args))
+		return _run_gp_bench(args)
+	return _Profiler.run_from_args(args)
 
 
 static func _run_gp_bench(args: PackedStringArray) -> int:
@@ -31,6 +34,7 @@ static func _run_gp_bench(args: PackedStringArray) -> int:
 	var gp_warmup: int = maxi(0, int(_Profiler._arg(args, "--gp-warmup", "200")))
 	var save_seasons: int = maxi(0, int(_Profiler._arg(args, "--save-seasons", "200")))
 	var save_trials: int = maxi(1, int(_Profiler._arg(args, "--save-trials", "5")))
+	var section_breakdown: bool = args.has("--section-breakdown")
 
 	var gd: GameData = GameData.load_from(str(cfg.data_dir))
 	if not gd.registry.errors.is_empty():
@@ -54,7 +58,7 @@ static func _run_gp_bench(args: PackedStringArray) -> int:
 	var s6_gp_res: Dictionary = _profile_s6_gp(gd, tree, int(cfg.seed), gp_warmup, int(cfg.seasons), bool(cfg.ratings_on))
 
 	# 3) SAVE_VERSION = 3 populated save/load benchmark at save_seasons.
-	var save_res: Dictionary = _benchmark_save_load(gd, tree, int(cfg.seed), save_seasons, save_trials)
+	var save_res: Dictionary = _benchmark_save_load(gd, tree, int(cfg.seed), save_seasons, save_trials, section_breakdown)
 
 	var out := {
 		"base_profile": base_profile,
@@ -243,7 +247,8 @@ static func _benchmark_save_load(
 	tree: DaoDoTree,
 	seed_v: int,
 	seasons: int,
-	trials: int
+	trials: int,
+	include_table_breakdown: bool = false
 ) -> Dictionary:
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var session := GameSession.new(gd, null, tree)
@@ -260,6 +265,7 @@ static func _benchmark_save_load(
 	var save_times_s: Array = []
 	var load_times_s: Array = []
 	var bytes_n: int = 0
+	var uncompressed_bytes_n: int = 0
 	var all_ok: bool = true
 	var gp_count: int = session.db.count(GreatProjects.TABLE)
 
@@ -271,8 +277,11 @@ static func _benchmark_save_load(
 		if w_err != OK:
 			all_ok = false
 		if bytes_n == 0:
-			var abs_p: String = store.describe_path(slot)
-			bytes_n = FileAccess.get_file_as_bytes(abs_p).size()
+			uncompressed_bytes_n = store.last_write_uncompressed_bytes
+			bytes_n = store.last_write_stored_bytes
+			if bytes_n <= 0:
+				var abs_p: String = store.describe_path(slot)
+				bytes_n = FileAccess.get_file_as_bytes(abs_p).size()
 
 		var loader := GameSession.new(gd, null, tree)
 		var tl0: int = Time.get_ticks_usec()
@@ -282,20 +291,24 @@ static func _benchmark_save_load(
 		if not bool(l_res.get("ok", false)) or loader.db == null or loader.db.count(GreatProjects.TABLE) != gp_count:
 			all_ok = false
 
-	var gp_bytes: int = 0
+	# Avoid redundant full-world to_dict() + JSON.stringify() unless --section-breakdown is explicitly requested.
+	var gp_bytes: int = JSON.stringify(session.db.table_view(GreatProjects.TABLE), "", false, true).to_utf8_buffer().size()
 	var top_tables_mib: Dictionary = {}
-	var doc_probe: Dictionary = session.to_dict(false)
-	var db_tables: Dictionary = doc_probe.get("db", {}).get("tables", {}) if doc_probe.get("db", null) is Dictionary else {}
-	var table_sizes: Array = []
-	for tname in db_tables:
-		var t_bytes: int = JSON.stringify(db_tables[tname], "", false, true).to_utf8_buffer().size()
-		if str(tname) == GreatProjects.TABLE:
-			gp_bytes = t_bytes
-		table_sizes.append([str(tname), t_bytes])
-	table_sizes.sort_custom(func(a: Array, b: Array) -> bool: return int(a[1]) > int(b[1]))
-	for idx in mini(6, table_sizes.size()):
-		var row: Array = table_sizes[idx]
-		top_tables_mib[str(row[0])] = snappedf(float(int(row[1])) / (1024.0 * 1024.0), 0.001)
+	if include_table_breakdown:
+		var doc_probe: Dictionary = session.to_dict(false)
+		var db_tables: Dictionary = doc_probe.get("db", {}).get("tables", {}) if doc_probe.get("db", null) is Dictionary else {}
+		var table_sizes: Array = []
+		for tname in db_tables:
+			var t_bytes: int = (
+				gp_bytes
+				if str(tname) == GreatProjects.TABLE
+				else JSON.stringify(db_tables[tname], "", false, true).to_utf8_buffer().size()
+			)
+			table_sizes.append([str(tname), t_bytes])
+		table_sizes.sort_custom(func(a: Array, b: Array) -> bool: return int(a[1]) > int(b[1]))
+		for idx in mini(6, table_sizes.size()):
+			var row: Array = table_sizes[idx]
+			top_tables_mib[str(row[0])] = snappedf(float(int(row[1])) / (1024.0 * 1024.0), 0.001)
 
 	store.delete(slot)
 	var mib: float = float(bytes_n) / (1024.0 * 1024.0)
@@ -314,7 +327,10 @@ static func _benchmark_save_load(
 		"gp_count": gp_count,
 		"bytes": bytes_n,
 		"mib": snappedf(mib, 0.001),
+		"uncompressed_bytes": uncompressed_bytes_n,
+		"uncompressed_mib": snappedf(float(uncompressed_bytes_n) / (1024.0 * 1024.0), 0.001),
 		"gp_bytes": gp_bytes,
+		"breakdown_computed": include_table_breakdown,
 		"top_tables_mib": top_tables_mib,
 		"save_s": save_st,
 		"load_s": load_st,

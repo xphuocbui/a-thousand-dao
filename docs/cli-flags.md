@@ -10,8 +10,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
   -s res://src/debug_terminal/terminal_main.gd -- --json --no-llm --commands "new quick Hero 42; status"
 ```
 
-- **Total custom flags**: 198
-- **Source files parsing flags**: 50
+- **Total custom flags**: 208
+- **Source files parsing flags**: 51
 - **Verify freshness**: `python -I tools/qa/export_cli_flags.py --check`
 - **Regenerate**: `python -I tools/qa/export_cli_flags.py --write`
 
@@ -20,11 +20,11 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | Category | Flags |
 |---|---:|
 | [Debug Terminal](#debug-terminal) | 14 |
-| [Runtime, World, Seed & Locale](#runtime-world-seed--locale) | 28 |
+| [Runtime, World, Seed & Locale](#runtime-world-seed--locale) | 29 |
 | [Screenshot & UI Capture](#screenshot--ui-capture) | 81 |
-| [Native Backend & Performance](#native-backend--performance) | 42 |
-| [Balance, Autoplay & Simulation](#balance-autoplay--simulation) | 22 |
-| [QA, Fuzzing & Soak Harness](#qa-fuzzing--soak-harness) | 11 |
+| [Native Backend & Performance](#native-backend--performance) | 43 |
+| [Balance, Autoplay & Simulation](#balance-autoplay--simulation) | 23 |
+| [QA, Fuzzing & Soak Harness](#qa-fuzzing--soak-harness) | 18 |
 
 ## Debug Terminal
 
@@ -36,7 +36,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--commands` | `--commands=<val>` / `--commands <val>` | — | `src/debug_terminal/terminal_main.gd:174` (`parse_command_args`)<br>`src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`) | — |
 | `--echo` | `--echo` | — | `src/debug_terminal/terminal_main.gd:68` (`run`) | Echo input when it does not come from an interactive console (pipes, files), except in --json or --stay-open. |
 | `--exit-after-commands` | `--exit-after-commands` | — | `src/debug_terminal/terminal_main.gd:116` (`run`) | — |
-| `--json` | `--json` | — | `src/debug_terminal/terminal_main.gd:12` (`run`)<br>`tests/performance/world/century_bulk_bench.gd:539` (`_parse_args`)<br>`tests/performance/world/world_db_scale_bloat_bench.gd:699` (`_parse_args`)<br>`tools/balance/autoplay.gd:129` (`parse_args`)<br>+4 more | Emit structured NDJSON responses (one JSON object per event/command), suppressing ANSI and borders. |
+| `--json` | `--json` | — | `src/debug_terminal/terminal_main.gd:12` (`run`)<br>`tests/performance/world/century_bulk_bench.gd:539` (`_parse_args`)<br>`tests/performance/world/world_db_scale_bloat_bench.gd:699` (`_parse_args`)<br>`tools/balance/autoplay.gd:143` (`parse_args`)<br>+4 more | Emit structured NDJSON responses (one JSON object per event/command), suppressing ANSI and borders. |
 | `--llm-model` | `--llm-model <val>` | — | `src/debug_terminal/terminal_main.gd:82` (`run`) | — |
 | `--llm-url` | `--llm-url <val>` | — | `src/debug_terminal/terminal_main.gd:76` (`run`) | — |
 | `--no-color` | `--no-color` | — | `src/debug_terminal/terminal_main.gd:62` (`run`) | — |
@@ -58,17 +58,18 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--demo` | `--demo` | — | `src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`)<br>`src/ui/greybox/map_screen.gd:840` (`_complete_cold_boot`) | plays a fixed script (sheet, seasons, events, a journey, region zoom and bubbles) and saves a screenshot at each step to |
 | `--dev-locales` | `--dev-locales` | — | `src/ui/greybox/map_screen.gd:8461` (`_setup_windows`) | — |
 | `--fresh-world` | `--fresh-world` | — | `src/ui/greybox/map_screen.gd:1170` (`_new_game`)<br>`tools/qa/capture_screen.gd:285` (`_parse_config`) | — |
+| `--headless-qa` | `--headless-qa` | — | `src/app/bootstrap.gd:16` | User flag (`-- --headless-qa=<id>` or `-- --headless-qa <id>`) dispatching allow-listed QA scripts. |
 | `--locale` | `--locale=<val>` / `--locale <val>` | `""`, `"en"` | `src/ui/greybox/map_screen.gd:8459` (`_setup_windows`)<br>`tools/qa/capture_emergent_arcs_evidence.gd:126` (`_run`)<br>`tools/qa/capture_god_mode_live.gd:468` (`_run`)<br>`tools/qa/capture_observer_phase1_qa.gd:205` (`_run`)<br>+3 more | — |
 | `--no-formation-diagram` | `--no-formation-diagram` | — | `src/ui/greybox/map_screen.gd:10944` (`_apply_settings`) | — |
 | `--no-title` | `--no-title` | — | `src/ui/greybox/map_screen.gd:857` (`_should_open_title_on_boot`) | — |
 | `--observer-journal-file` | `--observer-journal-file=<val>` / `--observer-journal-file <val>` | — | `src/gameplay/meta/observer_journal_store.gd:134` (`resolve_path_from_args`) | — |
-| `--out` | `--out=<val>` / `--out <val>` | `""`, `"preflight_sheet_en_1080p.png"`, `"user://guides"`, `"user://theme_sheet.png"` | `tests/performance/combat/ratings_world_run.gd:26` (`_ready`)<br>`tests/performance/probes/combat/process_workers_probe.gd:177` (`_worker`)<br>`tools/asset-pipeline/map/terrain/render_guide.gd:20` (`_init`)<br>`tools/asset-pipeline/ui/theme_sheet.gd:22` (`_init`)<br>+6 more | — |
+| `--out` | `--out=<val>` / `--out <val>` | `""`, `"preflight_sheet_en_1080p.png"`, `"reports/sim_cli_seed11_y1200.wcs1"`, `"user://guides"`, `"user://theme_sheet.png"` | `tests/performance/combat/ratings_world_run.gd:26` (`_ready`)<br>`tests/performance/probes/combat/process_workers_probe.gd:177` (`_worker`)<br>`tools/asset-pipeline/map/terrain/render_guide.gd:20` (`_init`)<br>`tools/asset-pipeline/ui/theme_sheet.gd:22` (`_init`)<br>+7 more | — |
 | `--pan-bench` | `--pan-bench <val>` | `"0"` | `src/ui/greybox/map_screen.gd:859` (`_should_open_title_on_boot`)<br>`src/ui/greybox/map_shot_harness.gd:434` (`run`) | — |
 | `--px` | `--px=<val>` / `--px <val>` | `"24"` | `tools/asset-pipeline/map/terrain/render_guide.gd:21` (`_init`) | — |
 | `--quit-on-error` | `--quit-on-error` | — | `src/ui/greybox/map_screen.gd:768` (`_complete_cold_boot`) | — |
 | `--ratings-off` | `--ratings-off` | — | `src/ui/greybox/map_screen.gd:1213` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:283` (`_parse_config`) | — |
 | `--ratings-on` | `--ratings-on` | — | `src/ui/greybox/map_screen.gd:1215` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:281` (`_parse_config`) | — |
-| `--seed` | `--seed=<val>` / `--seed <val>` | `""`, `"101"`, `"101,202,303,404,505,606"`, `"11"`, `"19"`, `101`, `7` | `src/debug_terminal/terminal_main.gd:138` (`_parse_seed_arg`)<br>`src/ui/greybox/map_screen.gd:836` (`_complete_cold_boot`)<br>`tests/performance/combat/ratings_world_run.gd:24` (`_ready`)<br>`tests/performance/world/century_bulk_bench.gd:533` (`_parse_args`)<br>+14 more | — |
+| `--seed` | `--seed=<val>` / `--seed <val>` | `""`, `"101"`, `"101,202,303,404,505,606"`, `"11"`, `"19"`, `101`, `7` | `src/debug_terminal/terminal_main.gd:138` (`_parse_seed_arg`)<br>`src/ui/greybox/map_screen.gd:836` (`_complete_cold_boot`)<br>`tests/performance/combat/ratings_world_run.gd:24` (`_ready`)<br>`tests/performance/world/century_bulk_bench.gd:533` (`_parse_args`)<br>+15 more | — |
 | `--shot-dir` | `--shot-dir <val>` | `"user://hud-greybox"` | `src/ui/greybox/map_screen.gd:13469` (`_run_demo`) | — |
 | `--show-dev-hud` | `--show-dev-hud` | — | `src/ui/greybox/map_screen.gd:10643` (`_show_dev_hud`) | — |
 | `--show-unbuilt` | `--show-unbuilt` | — | `src/ui/greybox/map_screen.gd:1810` (`_build_layout`) | — |
@@ -153,7 +154,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--toast-fixture` | `--toast-fixture` | — | `src/ui/greybox/map_shot_harness.gd:349` (`run`) | — |
 | `--tribulation-confirm-fixture` | `--tribulation-confirm-fixture` | — | `src/ui/greybox/map_shot_harness.gd:366` (`run`) | — |
 | `--tribulation-result-fixture` | `--tribulation-result-fixture` | — | `src/ui/greybox/map_shot_harness.gd:369` (`run`) | — |
-| `--turns` | `--turns=<val>` / `--turns <val>` | `"0"` | `src/ui/greybox/map_shot_harness.gd:439` (`run`)<br>`tools/qa/fuzz_session.gd:54` (`_parse_args`) | — |
+| `--turns` | `--turns=<val>` / `--turns <val>` | `"0"` | `src/ui/greybox/map_shot_harness.gd:439` (`run`)<br>`tools/qa/fuzz_session.gd:105` (`parse_args`) | — |
 | `--wait-frames` | `--wait-frames=<val>` / `--wait-frames <val>` | — | `tools/qa/capture_screen.gd:268` (`_parse_config`) | — |
 | `--window-actions-smoke` | `--window-actions-smoke` | — | `src/ui/greybox/map_shot_harness.gd:166` (`run`) | — |
 | `--window-chooser` | `--window-chooser <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:156` (`run`) | — |
@@ -180,8 +181,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--fight-worker` | `--fight-worker` | — | `tests/performance/combat/combat_bench.gd:26` (`_ready`)<br>`tests/performance/probes/combat/process_workers_probe.gd:21` (`_ready`) | — |
 | `--fights` | `--fights=<val>` / `--fights <val>` | `"3000"` | `tests/performance/combat/rating_spike.gd:61` (`_ready`)<br>`tests/performance/probes/combat/process_workers_probe.gd:36` (`_coordinator`)<br>`tools/perf/native_real_bench.gd:113` (`_parse_args`) | — |
 | `--fixture` | `--fixture=<val>` / `--fixture <val>` | — | `tools/perf/native_slice_gate.gd:196` (`_parse_args`) | — |
-| `--gp-bench` | `--gp-bench` | — | `tools/perf/world_ticker_profile.gd:23` (`_init`) | — |
-| `--gp-warmup` | `--gp-warmup <val>` | `"200"` | `tools/perf/world_ticker_profile.gd:31` (`_run_gp_bench`) | — |
+| `--gp-bench` | `--gp-bench` | — | `tools/perf/world_ticker_profile.gd:27` (`run_from_args`) | — |
+| `--gp-warmup` | `--gp-warmup <val>` | `"200"` | `tools/perf/world_ticker_profile.gd:34` (`_run_gp_bench`) | — |
 | `--job` | `--job <val>` | `""` | `tests/performance/probes/combat/process_workers_probe.gd:152` (`_worker`) | — |
 | `--living-samples` | `--living-samples <val>` | `60` | `tests/performance/world/world_db_scale_bloat_bench.gd:697` (`_parse_args`) | — |
 | `--npcs` | `--npcs=<val>` / `--npcs <val>` | — | `tests/performance/combat/rating_spike.gd:63` (`_ready`) | — |
@@ -191,23 +192,24 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--process-probe` | `--process-probe` | — | `tests/performance/combat/combat_bench.gd:26` (`_ready`) | — |
 | `--rating-spike` | `--rating-spike` | — | `tests/performance/combat/combat_bench.gd:46` (`_ready`) | — |
 | `--rating-worker` | `--rating-worker` | — | `src/gameplay/combat/ranking/rating_worker_pool.gd:6` | User-arg flag passed after `--` to dispatch a headless rating worker via bootstrap (ADR-0003 decision 13a). |
-| `--ratings` | `--ratings <val>` | `"off"`, `"on"` | `tests/performance/world/century_bulk_bench.gd:531` (`_parse_args`)<br>`tools/balance/autoplay.gd:104` (`parse_args`)<br>`tools/balance/npc_cohort.gd:43` (`parse_args`)<br>`tools/balance/world_census.gd:52` (`parse_args`)<br>+3 more | off (default) turns Power Rankings off: its season fights feed no breakthrough odds. |
+| `--ratings` | `--ratings <val>` | `"off"`, `"on"` | `tests/performance/world/century_bulk_bench.gd:531` (`_parse_args`)<br>`tools/balance/autoplay.gd:115` (`parse_args`)<br>`tools/balance/npc_cohort.gd:43` (`parse_args`)<br>`tools/balance/world_census.gd:52` (`parse_args`)<br>+3 more | off (default) turns Power Rankings off: its season fights feed no breakthrough odds. |
 | `--ratings-world` | `--ratings-world` | — | `tests/performance/combat/combat_bench.gd:38` (`_ready`) | — |
 | `--refresh-samples` | `--refresh-samples <val>` | `5` | `tests/performance/world/world_db_scale_bloat_bench.gd:698` (`_parse_args`) | — |
 | `--replay` | `--replay` | — | `tests/performance/world/century_bulk_bench.gd:537` (`_parse_args`) | — |
 | `--replay-seasons` | `--replay-seasons <val>` | `20` | `tests/performance/world/century_bulk_bench.gd:538` (`_parse_args`) | — |
 | `--runs` | `--runs=<val>` / `--runs <val>` | — | `tests/performance/combat/combat_bench.gd:52` (`_ready`) | — |
 | `--samples` | `--samples <val>` | `600` | `tests/performance/world/world_db_scale_bloat_bench.gd:696` (`_parse_args`) | — |
-| `--save-seasons` | `--save-seasons <val>` | `"200"` | `tools/perf/world_ticker_profile.gd:32` (`_run_gp_bench`) | — |
-| `--save-trials` | `--save-trials <val>` | `"5"` | `tools/perf/world_ticker_profile.gd:33` (`_run_gp_bench`) | — |
+| `--save-seasons` | `--save-seasons <val>` | `"200"` | `tools/perf/world_ticker_profile.gd:35` (`_run_gp_bench`) | — |
+| `--save-trials` | `--save-trials <val>` | `"5"` | `tools/perf/world_ticker_profile.gd:36` (`_run_gp_bench`) | — |
 | `--scale-probe` | `--scale-probe` | — | `tests/performance/combat/combat_bench.gd:23` (`_ready`) | — |
-| `--seasons` | `--seasons <val>` | `"24"`, `"40"`, `"800"`, `400` | `tests/performance/world/century_bulk_bench.gd:534` (`_parse_args`)<br>`tools/perf/world_ticker_profiler.gd:95` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:79` (`_parse_args`) | — |
+| `--seasons` | `--seasons <val>` | `"24"`, `"40"`, `"800"`, `400` | `tests/performance/world/century_bulk_bench.gd:534` (`_parse_args`)<br>`tools/perf/world_ticker_profiler.gd:95` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:94` (`_parse_args`) | — |
+| `--section-breakdown` | `--section-breakdown` | — | `tools/perf/world_ticker_profile.gd:37` (`_run_gp_bench`)<br>`tools/qa/phase4_gate2_soak.gd:114` (`_parse_args`) | — |
 | `--slice` | `--slice=<val>` / `--slice <val>` | `"0"` | `src/gameplay/combat/ranking/rating_worker.gd:28` (`parse_args`)<br>`tests/performance/probes/combat/process_workers_probe.gd:155` (`_worker`)<br>`tools/perf/native_slice_gate.gd:180` (`_parse_args`) | — |
 | `--terminal` | `--terminal` | — | `tests/performance/combat/combat_bench.gd:34` (`_ready`) | — |
 | `--tie-cost` | `--tie-cost` | — | `tests/performance/combat/combat_bench.gd:42` (`_ready`) | — |
-| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:1255` (`_run_release_smoke`) | — |
+| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:1478` (`_run_release_smoke`) | — |
 | `--workers` | `--workers <val>` | `"0"` | `tests/performance/probes/combat/process_workers_probe.gd:35` (`_coordinator`)<br>`tools/design/ranking/export_cast_ratings.gd:45` (`_main`) | — |
-| `--world` | `--world <val>` | `"300"`, `"5000"`, `"continent"`, `5000` | `tests/performance/world/century_bulk_bench.gd:535` (`_parse_args`)<br>`tools/balance/autoplay.gd:112` (`parse_args`)<br>`tools/balance/world_census.gd:59` (`parse_args`)<br>`tools/perf/world_ticker_profiler.gd:96` (`parse_args`) | — |
+| `--world` | `--world <val>` | `"300"`, `"5000"`, `"continent"`, `5000` | `tests/performance/world/century_bulk_bench.gd:535` (`_parse_args`)<br>`tools/balance/autoplay.gd:123` (`parse_args`)<br>`tools/balance/world_census.gd:59` (`parse_args`)<br>`tools/perf/world_ticker_profiler.gd:96` (`parse_args`) | — |
 | `--world-seed` | `--world-seed=<val>` / `--world-seed <val>` | — | `tools/perf/native_real_bench.gd:123` (`_parse_args`) | — |
 | `--years` | `--years=<val>` / `--years <val>` | `"100"`, `"200"` | `tests/performance/combat/ratings_world_run.gd:22` (`_ready`)<br>`tests/performance/probes/world/age_shape_probe.gd:26` (`_init`)<br>`tests/performance/probes/world/entry_age_probe.gd:11` (`_init`)<br>`tools/balance/world_census.gd:47` (`parse_args`)<br>+7 more | — |
 
@@ -218,38 +220,46 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--burn` | `--burn <val>` | `"500"` | `tools/balance/world_census.gd:49` (`parse_args`) | — |
 | `--burn-in-years` | `--burn-in-years <val>` | `"10"` | `tools/balance/world_sim.gd:53` (`parse_args`) | — |
 | `--check` | `--check` | — | `tools/design/ranking/export_cast_ratings.gd:43` (`_main`) | — |
-| `--dao` | `--dao <val>` | `""` | `tools/balance/autoplay.gd:108` (`parse_args`) | <id> steers Way glimpses and Way point allocation toward the named Way from dao.json |
-| `--edge` | `--edge <val>` | `"on"` | `tools/balance/autoplay.gd:103` (`parse_args`) | off plays baseline lives (no thiên mệnh, no starting items, no cơ duyên) to tune |
+| `--dao` | `--dao <val>` | `""` | `tools/balance/autoplay.gd:119` (`parse_args`) | <id> steers Way glimpses and Way point allocation toward the named Way from dao.json |
+| `--edge` | `--edge <val>` | `"on"` | `tools/balance/autoplay.gd:114` (`parse_args`) | off plays baseline lives (no thiên mệnh, no starting items, no cơ duyên) to tune |
 | `--edges` | `--edges <val>` | `"0"` | `tools/balance/world_census.gd:51` (`parse_args`) | — |
-| `--elements` | `--elements <val>` | `"0"` | `tools/balance/autoplay.gd:101` (`parse_args`) | N plays Tự Định characters with N elements at purity 60 and all thiên phú 50, |
+| `--elements` | `--elements <val>` | `"0"` | `tools/balance/autoplay.gd:112` (`parse_args`) | N plays Tự Định characters with N elements at purity 60 and all thiên phú 50, |
 | `--every` | `--every <val>` | `"50"` | `tools/balance/world_census.gd:48` (`parse_args`) | — |
+| `--max-age` | `--max-age <val>` | `"0"` | `tools/balance/autoplay.gd:127` (`parse_args`) | — |
 | `--max-seasons` | `--max-seasons <val>` | — | `tools/balance/npc_cohort.gd:42` (`parse_args`) | — |
-| `--max-turns` | `--max-turns <val>` | — | `tools/balance/autoplay.gd:114` (`parse_args`) | — |
-| `--origin` | `--origin <val>` | `"tan_tu,gia_toc,tong_mon"` | `tools/balance/autoplay.gd:97` (`parse_args`) | — |
-| `--origins` | `--origins <val>` | `"tan_tu,gia_toc,tong_mon"` | `tools/balance/autoplay.gd:97` (`parse_args`) | — |
-| `--perk` | `--perk <val>` | `"any"` | `tools/balance/autoplay.gd:106` (`parse_args`) | — |
-| `--policy` | `--policy <val>` | `"competent"` | `tools/balance/autoplay.gd:110` (`parse_args`) | competent\|bare\|ceiling selects the macro fixture policy (canh-gioi.md AC-CG-40b/60). |
+| `--max-turns` | `--max-turns <val>` | — | `tools/balance/autoplay.gd:125` (`parse_args`) | — |
+| `--origin` | `--origin <val>` | `"tan_tu,gia_toc,tong_mon"` | `tools/balance/autoplay.gd:108` (`parse_args`) | — |
+| `--origins` | `--origins <val>` | `"tan_tu,gia_toc,tong_mon"` | `tools/balance/autoplay.gd:108` (`parse_args`) | — |
+| `--perk` | `--perk <val>` | `"any"` | `tools/balance/autoplay.gd:117` (`parse_args`) | — |
+| `--policy` | `--policy <val>` | `"competent"` | `tools/balance/autoplay.gd:121` (`parse_args`) | competent\|bare\|ceiling selects the macro fixture policy (canh-gioi.md AC-CG-40b/60). |
 | `--probe-seed` | `--probe-seed <val>` | `""` | `tools/design/ranking/export_cast_ratings.gd:40` (`_main`) | — |
 | `--recompute` | `--recompute` | — | `tools/design/ranking/export_cast_ratings.gd:44` (`_main`) | — |
-| `--seeds` | `--seeds=<val>` / `--seeds <val>` | `"101,202,303,404,505,606"` | `tools/balance/autoplay.gd:88` (`parse_args`)<br>`tools/qa/fuzz_session.gd:52` (`_parse_args`) | — |
+| `--seeds` | `--seeds=<val>` / `--seeds <val>` | `"101,202,303,404,505,606"` | `tools/balance/autoplay.gd:99` (`parse_args`)<br>`tools/qa/fuzz_session.gd:98` (`parse_args`) | — |
 | `--size` | `--size <val>` | `"0"` | `tools/balance/npc_cohort.gd:40` (`parse_args`)<br>`tools/balance/world_census.gd:50` (`parse_args`) | — |
 | `--solvency-years` | `--solvency-years <val>` | `"50"` | `tools/balance/world_sim.gd:55` (`parse_args`) | — |
-| `--tribulation` | `--tribulation <val>` | `"on"` | `tools/balance/autoplay.gd:105` (`parse_args`) | off disables Heavenly Tribulation (#22) to isolate Gate-3 breakthrough conversion. |
-| `--tsv` | `--tsv` | — | `tools/balance/autoplay.gd:130` (`parse_args`)<br>`tools/balance/npc_cohort.gd:50` (`parse_args`)<br>`tools/balance/world_census.gd:64` (`parse_args`)<br>`tools/balance/world_sim.gd:70` (`parse_args`) | — |
-| `--verbose` | `--verbose` | — | `tools/balance/autoplay.gd:128` (`parse_args`)<br>`tools/qa/crawl_ui.gd:62` (`_initialize`) | — |
+| `--tribulation` | `--tribulation <val>` | `"on"` | `tools/balance/autoplay.gd:116` (`parse_args`) | off disables Heavenly Tribulation (#22) to isolate Gate-3 breakthrough conversion. |
+| `--tsv` | `--tsv` | — | `tools/balance/autoplay.gd:144` (`parse_args`)<br>`tools/balance/npc_cohort.gd:50` (`parse_args`)<br>`tools/balance/world_census.gd:64` (`parse_args`)<br>`tools/balance/world_sim.gd:70` (`parse_args`) | — |
+| `--verbose` | `--verbose` | — | `tools/balance/autoplay.gd:142` (`parse_args`)<br>`tools/qa/crawl_ui.gd:79` (`_initialize`) | — |
 
 ## QA, Fuzzing & Soak Harness
 
 | Flag | Syntax | Default | Defined In | Notes |
 |---|---|---|---|---|
-| `--budget-ms` | `--budget-ms <val>` | — | `tools/qa/crawl_ui.gd:61` (`_initialize`) | — |
-| `--keep-save-at` | `--keep-save-at <val>` | `"-1"` | `tools/qa/phase4_gate2_soak.gd:88` (`_parse_args`) | — |
-| `--keep-save-dir` | `--keep-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:95` (`_parse_args`) | — |
-| `--out-json` | `--out-json <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:96` (`_parse_args`) | — |
-| `--quick` | `--quick` | — | `tools/qa/fuzz_session.gd:56` (`_parse_args`) | — |
-| `--release-smoke` | `--release-smoke` | — | `tools/qa/phase4_gate2_soak.gd:54` (`_init`) | — |
-| `--report-json` | `--report-json <val>` | `""` | `tools/qa/crawl_ui.gd:1622` (`_run`) | — |
-| `--save-checkpoints` | `--save-checkpoints <val>` | `"0,240,400,800"` | `tools/qa/phase4_gate2_soak.gd:81` (`_parse_args`) | — |
-| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:1258` (`_run_release_smoke`) | — |
-| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:1259` (`_run_release_smoke`) | — |
-| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:1250` (`_run_release_smoke`) | — |
+| `--budget-ms` | `--budget-ms <val>` | — | `tools/qa/crawl_ui.gd:78` (`_initialize`) | — |
+| `--fast-money-check` | `--fast-money-check` | — | `tools/qa/fuzz_session.gd:127` (`parse_args`) | — |
+| `--keep-save-at` | `--keep-save-at <val>` | `"-1"` | `tools/qa/phase4_gate2_soak.gd:103` (`_parse_args`) | — |
+| `--keep-save-dir` | `--keep-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:116` (`_parse_args`) | — |
+| `--out-json` | `--out-json <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:117` (`_parse_args`) | — |
+| `--quick` | `--quick` | — | `tools/qa/fuzz_session.gd:129` (`parse_args`) | — |
+| `--ratings-bg` | `--ratings-bg` | — | `tools/qa/phase4_gate2_soak.gd:111` (`_parse_args`) | — |
+| `--release-smoke` | `--release-smoke` | — | `tools/qa/phase4_gate2_soak.gd:65` (`run_from_args`) | — |
+| `--report-json` | `--report-json <val>` | `""` | `tools/qa/crawl_ui.gd:1754` (`_run`) | — |
+| `--save-checkpoints` | `--save-checkpoints <val>` | `"0,240,400,800"` | `tools/qa/phase4_gate2_soak.gd:96` (`_parse_args`) | — |
+| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:1481` (`_run_release_smoke`) | — |
+| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:1482` (`_run_release_smoke`) | — |
+| `--seed-count` | `--seed-count=<val>` / `--seed-count <val>` | — | `tools/qa/fuzz_session.gd:117` (`parse_args`) | — |
+| `--seed-start` | `--seed-start=<val>` / `--seed-start <val>` | — | `tools/qa/fuzz_session.gd:110` (`parse_args`) | — |
+| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:1473` (`_run_release_smoke`) | — |
+| `--start-mode` | `--start-mode <val>` | `"observer"` | `tools/qa/phase4_gate2_soak.gd:104` (`_parse_args`) | — |
+| `--succession-count` | `--succession-count=<val>` / `--succession-count <val>` | — | `tools/qa/fuzz_session.gd:122` (`parse_args`) | — |
+| `--suite` | `--suite <val>` | `"all"` | `tools/qa/crawl_ui.gd:80` (`_initialize`) | — |
