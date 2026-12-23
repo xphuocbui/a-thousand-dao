@@ -953,3 +953,51 @@ func test_fighter_profile_loader_accepts_formation_standing_and_base_lifespan() 
 		return
 	assert_true(p.formation_standing)
 	assert_near(p.base_lifespan, 240.0, 1e-9)
+
+
+func test_concurrent_compile_build_file_shared_frozen_diagram_safe() -> void:
+	var gd: GameData = game_data()
+	if not gd.is_frozen():
+		gd = GameData.load_from(GameData.DEFAULT_DIR)
+		gd.freeze()
+	var core: Object = FightBackend.get_core()
+	assert_true(core != null, "FightCore must be available")
+	if core == null:
+		return
+	var kc := CombatConstants.from_game_data(gd)
+	var nk: RefCounted = NativeFightPack.pack_constants_cached(core, kc)
+	var nlib: RefCounted = NativeFightPack.pack_library_cached(core, nk, gd)
+	var diags: Array = Array(gd.file("crafting_diagrams").get("diagrams", []))
+	assert_false(diags.is_empty(), "crafting_diagrams.json must contain diagrams")
+	if diags.is_empty():
+		return
+	var base_bf := {
+		"name": "thread_safe_diag", "realm": 0, "layers": [1.0, 1.0, 1.0, 1.0, 1.0],
+		"n_body": 1.0, "n_qi": 1.0, "arts": [], "items": [], "modifiers": [],
+		"purity": 1.0, "effects": [], "counters": [], "states": [], "unmodelled": [],
+		"wards": [], "reserved": 0.0,
+	}
+	var err_box: Array = []
+	var err_mtx := Mutex.new()
+	var threads: Array[Thread] = []
+	for ti in range(4):
+		var t := Thread.new()
+		t.start(func() -> void:
+			for it in range(500):
+				var bf: Dictionary = base_bf.duplicate(false)
+				bf["diagram"] = {
+					"record": diags[(it + ti * 7) % diags.size()],
+					"placement": [], "level": 1, "slots": 7,
+					"s": 1.0, "share": 1.0, "laid": true, "eff": 0.0,
+				}
+				var np: RefCounted = core.call(&"compile_build_file", nk, nlib, bf)
+				if np == null or str(np.call(&"get_error")) != "":
+					err_mtx.lock()
+					err_box.append("t=%d it=%d err=%s" % [ti, it, str(np.call(&"get_error")) if np != null else "null"])
+					err_mtx.unlock()
+					return
+		)
+		threads.append(t)
+	for t in threads:
+		t.wait_to_finish()
+	assert_true(err_box.is_empty(), "; ".join(err_box))

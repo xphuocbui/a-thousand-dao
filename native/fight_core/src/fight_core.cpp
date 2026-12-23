@@ -157,9 +157,9 @@ struct GodotValAdapter {
 		if (d.get_type() != Variant::DICTIONARY) {
 			return;
 		}
-		Dictionary dd = d;
-		Array keys = dd.keys();
-		Array vals = dd.values();
+		const Dictionary dd = d;
+		const Array keys = dd.keys();
+		const Array vals = dd.values();
 		const int n = keys.size();
 		for (int i = 0; i < n; i++) {
 			std::string ks = from_godot_utf8(String(keys[i]));
@@ -173,36 +173,44 @@ struct GodotValAdapter {
 	static void for_each_elem(const Val &a, Fn &&fn) {
 		Variant::Type t = a.get_type();
 		if (t == Variant::ARRAY) {
-			Array arr = a;
-			for (int i = 0; i < arr.size(); i++) {
+			// Keep Array/Packed*Array const so operator[] uses *_operator_index_const:
+			// in Godot 4.7.1, non-const Array::operator[] mutates _p->read_only on frozen
+			// Arrays (data race under concurrent threads), and non-const Packed*Array::operator[] triggers COW.
+			const Array arr = a;
+			const int n = arr.size();
+			for (int i = 0; i < n; i++) {
 				if (!fn(arr[i])) {
 					break;
 				}
 			}
 		} else if (t == Variant::PACKED_FLOAT64_ARRAY) {
-			PackedFloat64Array arr = a;
-			for (int64_t i = 0; i < arr.size(); i++) {
+			const PackedFloat64Array arr = a;
+			const int64_t n = arr.size();
+			for (int64_t i = 0; i < n; i++) {
 				if (!fn(Variant(arr[i]))) {
 					break;
 				}
 			}
 		} else if (t == Variant::PACKED_STRING_ARRAY) {
-			PackedStringArray arr = a;
-			for (int64_t i = 0; i < arr.size(); i++) {
+			const PackedStringArray arr = a;
+			const int64_t n = arr.size();
+			for (int64_t i = 0; i < n; i++) {
 				if (!fn(Variant(arr[i]))) {
 					break;
 				}
 			}
 		} else if (t == Variant::PACKED_INT32_ARRAY) {
-			PackedInt32Array arr = a;
-			for (int64_t i = 0; i < arr.size(); i++) {
+			const PackedInt32Array arr = a;
+			const int64_t n = arr.size();
+			for (int64_t i = 0; i < n; i++) {
 				if (!fn(Variant(arr[i]))) {
 					break;
 				}
 			}
 		} else if (t == Variant::PACKED_INT64_ARRAY) {
-			PackedInt64Array arr = a;
-			for (int64_t i = 0; i < arr.size(); i++) {
+			const PackedInt64Array arr = a;
+			const int64_t n = arr.size();
+			for (int64_t i = 0; i < n; i++) {
 				if (!fn(Variant(arr[i]))) {
 					break;
 				}
@@ -869,7 +877,7 @@ Ref<NativeLadder> FightCore::pack_ladder(const Ref<NativeConstants> &kref, const
 	for (int r = 0; r < n_realms; r++) {
 		Variant lv = ladders[r];
 		if (lv.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
-			PackedFloat64Array arr = lv;
+			const PackedFloat64Array arr = lv;
 			const int64_t sz = arr.size();
 			lad_rows[static_cast<size_t>(r)].resize(static_cast<size_t>(sz));
 			const double *src = arr.ptr();
@@ -877,7 +885,7 @@ Ref<NativeLadder> FightCore::pack_ladder(const Ref<NativeConstants> &kref, const
 				lad_rows[static_cast<size_t>(r)][static_cast<size_t>(i)] = src[i];
 			}
 		} else if (lv.get_type() == Variant::ARRAY) {
-			Array arr = lv;
+			const Array arr = lv;
 			const int sz = arr.size();
 			lad_rows[static_cast<size_t>(r)].resize(static_cast<size_t>(sz));
 			for (int i = 0; i < sz; i++) {
@@ -997,15 +1005,15 @@ void unpack_counts_dict(const Variant &cv, fc::RungCountList &out_counts) {
 	if (cv.get_type() != Variant::DICTIONARY) {
 		return;
 	}
-	Dictionary cd = cv;
+	const Dictionary cd = cv;
 	if (cd.is_empty()) {
 		return;
 	}
-	Array ckeys = cd.keys();
+	const Array ckeys = cd.keys();
 	const int n_keys = ckeys.size();
 	out_counts.reserve(static_cast<size_t>(n_keys));
 	for (int ci = 0; ci < n_keys; ci++) {
-		Variant ck = ckeys[ci];
+		const Variant &ck = ckeys[ci];
 		int rk_int = (ck.get_type() == Variant::INT) ? static_cast<int>(int64_t(ck))
 													 : static_cast<int>(String(ck).to_int());
 		fc::rung_count_ref(out_counts, rk_int) = static_cast<int>(int64_t(cd[ck]));
