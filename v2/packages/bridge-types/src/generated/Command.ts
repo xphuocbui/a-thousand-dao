@@ -16,4 +16,16 @@ observer_only: boolean, } | { "kind": "set_frontend_block",
 /**
  * Validated UI preference state stored alongside saves.
  */
-frontend: FrontendBlock, } | { "kind": "save_snapshot" };
+frontend: FrontendBlock, } | { "kind": "save_snapshot" } | { "kind": "import_godot_json", 
+/**
+ * Complete UTF-8 JSON text of the exported Godot v3 save.
+ */
+json: string, } | { "kind": "update_frontend", 
+/**
+ * Validated UI preference state stored alongside saves.
+ */
+frontend: FrontendBlock, } | { "kind": "load_ttd2", 
+/**
+ * Standard base64 representation of a `TTD2` archive.
+ */
+base64_bytes: string, };

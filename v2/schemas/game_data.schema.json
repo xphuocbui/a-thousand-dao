@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GameData",
+  "type": "object",
+  "properties": {
+    "active_file_count": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "active_files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActiveFileSummary"
+      }
+    },
+    "version": {
+      "type": "string"
+    },
+    "w_meta": {
+      "$ref": "#/$defs/WMetaAnchors"
+    }
+  },
+  "required": [
+    "version",
+    "w_meta",
+    "active_file_count",
+    "active_files"
+  ],
+  "$defs": {
+    "ActiveFileSummary": {
+      "description": "Metadata summary recorded for every active JSON asset validated during load.",
+      "type": "object",
+      "properties": {
+        "byte_len": {
+          "description": "Total source byte length across the file or manifest+meta+shards.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "schema_version": {
+          "description": "Optional top-level `schema_version`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sharded": {
+          "description": "True when loaded from `<stem>/_shard_manifest.json`.",
+          "type": "boolean"
+        },
+        "stem": {
+          "description": "Logical stem without `.json`.",
+          "type": "string"
+        },
+        "top_level_count": {
+          "description": "Number of top-level object keys (or array elements for list roots).",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stem",
+        "sharded",
+        "byte_len",
+        "top_level_count"
+      ]
+    },
+    "WMetaAnchors": {
+      "description": "Exact `w_meta` version anchors validated against `data_summary.json`.",
+      "type": "object",
+      "properties": {
+        "cast_ratings_data_version": {
+          "description": "`cast_ratings.json` `data_version` hash string.",
+          "type": "string"
+        },
+        "map_version": {
+          "description": "`world_continent.json` `map_version` (expected `\"c0deaf04bb7f894f\"`).",
+          "type": "string"
+        },
+        "provinces_version": {
+          "description": "`provinces.json` `provinces_version` (expected `2`).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "world_data_version": {
+          "description": "`world_history.json` `world_data_version` (expected `1`).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "world_history_data_version": {
+          "description": "`world_history.json` `data_version` hash string.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "map_version",
+        "provinces_version",
+        "world_data_version",
+        "world_history_data_version",
+        "cast_ratings_data_version"
+      ]
+    }
+  }
+}

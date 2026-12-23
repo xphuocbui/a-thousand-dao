@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ActiveFileSummary",
+  "description": "Metadata summary recorded for every active JSON asset validated during load.",
+  "type": "object",
+  "properties": {
+    "byte_len": {
+      "description": "Total source byte length across the file or manifest+meta+shards.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "schema_version": {
+      "description": "Optional top-level `schema_version`.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "sharded": {
+      "description": "True when loaded from `<stem>/_shard_manifest.json`.",
+      "type": "boolean"
+    },
+    "stem": {
+      "description": "Logical stem without `.json`.",
+      "type": "string"
+    },
+    "top_level_count": {
+      "description": "Number of top-level object keys (or array elements for list roots).",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "stem",
+    "sharded",
+    "byte_len",
+    "top_level_count"
+  ]
+}

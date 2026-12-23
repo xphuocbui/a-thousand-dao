@@ -55,6 +55,18 @@ impl<Id: IdKey, T> Table<Id, T> {
         self.next_id
     }
 
+    /// Raises `next_id` to at least `floor` (never below `1`) so future
+    /// allocations never reuse tombstoned IDs after reload or import.
+    pub fn set_next_id_floor(&mut self, floor: u32) {
+        self.next_id = self.next_id.max(floor.max(1));
+    }
+
+    /// Returns `true` when `id` refers to a live record.
+    #[must_use]
+    pub fn contains_key(&self, id: Id) -> bool {
+        self.get(id).is_some()
+    }
+
     /// Allocates a fresh monotonic ID using `make_value` and appends it.
     pub fn alloc(&mut self, make_value: impl FnOnce(Id) -> T) -> Option<Id> {
         let raw = self.next_id;
@@ -63,6 +75,11 @@ impl<Id: IdKey, T> Table<Id, T> {
         let value = make_value(id);
         self.insert_with_id(id, value);
         Some(id)
+    }
+
+    /// Inserts `value` under an explicit `id`, returning the previous value if replaced.
+    pub fn insert(&mut self, id: Id, value: T) -> Option<T> {
+        self.insert_with_id(id, value)
     }
 
     /// Inserts `value` under an explicit `id`.
@@ -134,6 +151,25 @@ impl<Id: IdKey, T> Table<Id, T> {
             .filter_map(|(id, row)| row.as_ref().map(|v| (id, v)))
     }
 
+    /// Iterates live `(id, &mut value)` pairs in exact insertion order.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (Id, &mut T)> {
+        self.keys
+            .iter()
+            .copied()
+            .zip(self.rows.iter_mut())
+            .filter_map(|(id, row)| row.as_mut().map(|v| (id, v)))
+    }
+
+    /// Iterates live IDs in exact insertion order.
+    pub fn keys(&self) -> impl Iterator<Item = Id> + '_ {
+        self.iter().map(|(id, _)| id)
+    }
+
+    /// Iterates shared references to live values in exact insertion order.
+    pub fn values(&self) -> impl Iterator<Item = &T> + '_ {
+        self.iter().map(|(_, v)| v)
+    }
+
     /// Compacts tombstones while preserving exact insertion order.
     pub fn compact(&mut self) {
         let mut new_rows = Vec::with_capacity(self.live as usize);
@@ -162,12 +198,19 @@ mod tests {
         let a = t.alloc(|_| "a").unwrap();
         let b = t.alloc(|_| "b").unwrap();
         let c = t.alloc(|_| "c").unwrap();
-        t.insert_with_id(b, "b2");
+        t.insert(b, "b2");
+        assert!(t.contains_key(b));
         assert_eq!(
             t.iter().map(|(id, v)| (id, *v)).collect::<Vec<_>>(),
             vec![(a, "a"), (b, "b2"), (c, "c")]
         );
-        assert_eq!(t.remove(b), Some("b2"));
+        for (_, v) in t.iter_mut() {
+            if *v == "b2" {
+                *v = "b2m";
+            }
+        }
+        assert_eq!(t.remove(b), Some("b2m"));
+        assert!(!t.contains_key(b));
         t.insert_with_id(b, "b3");
         assert_eq!(
             t.iter().map(|(id, v)| (id, *v)).collect::<Vec<_>>(),
@@ -179,5 +222,20 @@ mod tests {
             t.iter().map(|(id, v)| (id, *v)).collect::<Vec<_>>(),
             vec![(a, "a"), (c, "c"), (b, "b3")]
         );
+    }
+
+    #[test]
+    fn set_next_id_floor_is_monotonic_and_non_zero() {
+        let mut t: Table<PersonId, &str> = Table::new();
+        t.set_next_id_floor(0);
+        assert_eq!(t.next_id(), 1);
+        let p1 = t.alloc(|_| "one").unwrap();
+        let p2 = t.alloc(|_| "two").unwrap();
+        assert_eq!((p1.get(), p2.get(), t.next_id()), (1, 2, 3));
+        t.set_next_id_floor(2);
+        assert_eq!(t.next_id(), 3);
+        t.set_next_id_floor(10);
+        assert_eq!(t.next_id(), 10);
+        assert_eq!(t.alloc(|_| "ten").unwrap().get(), 10);
     }
 }

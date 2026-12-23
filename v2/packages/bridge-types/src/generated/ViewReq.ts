@@ -3,4 +3,12 @@
 /**
  * Read-only view queries sent to `SimHost::post`.
  */
-export type ViewReq = { "kind": "hud_summary" } | { "kind": "frontend_state" };
+export type ViewReq = { "kind": "hud_summary" } | { "kind": "frontend_state" } | { "kind": "world_summary" } | { "kind": "province_list", 
+/**
+ * Zero-based starting row index.
+ */
+offset: number, 
+/**
+ * Maximum number of province rows to return.
+ */
+limit: number, };

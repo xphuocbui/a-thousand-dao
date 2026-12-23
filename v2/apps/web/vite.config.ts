@@ -7,6 +7,10 @@ import { defineConfig, type Plugin } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ASSETS_ROOT = path.resolve(__dirname, "../../../assets");
+const Y200_FIXTURE_PATH = path.resolve(
+  __dirname,
+  "../../tests/sim-oracle-tests/fixtures/y200_prestate.json",
+);
 
 const ASSET_MIME_TYPES: Readonly<Record<string, string>> = {
   ".json": "application/json; charset=utf-8",
@@ -35,6 +39,26 @@ function serveRepoAssetsPlugin(): Plugin {
   ): void => {
     const rawUrl = req.url ?? "";
     const pathname = rawUrl.split("?")[0] ?? "";
+    if (pathname === "/fixtures/y200_prestate.json") {
+      let fixtureStat: fs.Stats;
+      try {
+        fixtureStat = fs.statSync(Y200_FIXTURE_PATH);
+      } catch {
+        res.statusCode = 404;
+        res.end("Not Found");
+        return;
+      }
+      if (!fixtureStat.isFile()) {
+        res.statusCode = 404;
+        res.end("Not Found");
+        return;
+      }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Content-Length", fixtureStat.size);
+      res.statusCode = 200;
+      fs.createReadStream(Y200_FIXTURE_PATH).pipe(res);
+      return;
+    }
     if (!pathname.startsWith("/assets/")) {
       next();
       return;
@@ -118,6 +142,9 @@ function serveRepoAssetsPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), serveRepoAssetsPlugin()],
+  worker: {
+    format: "es",
+  },
   server: {
     host: "127.0.0.1",
     port: 4173,

@@ -13,6 +13,8 @@ serde_json.workspace = true
 sha2.workspace = true
 sim-api = { path = "../sim-api" }
 sim-core = { path = "../sim-core" }
+sim-data = { path = "../sim-data" }
+sim-state = { path = "../sim-state" }
 sim-story = { path = "../sim-story" }
 
 [lints]

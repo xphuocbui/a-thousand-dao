@@ -928,7 +928,11 @@ name = "sim-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "schemars",
+ "serde_json",
+ "sim-data",
  "sim-session",
+ "sim-state",
 ]
 
 [[package]]
@@ -997,6 +1001,8 @@ dependencies = [
  "sha2",
  "sim-api",
  "sim-core",
+ "sim-data",
+ "sim-state",
  "sim-story",
 ]
 
@@ -1004,6 +1010,11 @@ dependencies = [
 name = "sim-state"
 version = "0.1.0"
 dependencies = [
+ "lz4_flex",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "sha2",
  "sim-core",
  "sim-data",
 ]

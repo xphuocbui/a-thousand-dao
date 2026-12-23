@@ -12,7 +12,7 @@
 
 use std::io::{Read, Write};
 
-use lz4_flex::frame::{FrameDecoder, FrameEncoder};
+use lz4_flex::frame::{BlockSize, FrameDecoder, FrameEncoder, FrameInfo};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sim_api::FrontendBlock;
@@ -96,9 +96,12 @@ pub fn encode_ttd2_raw(meta: &SaveMeta, raw_msgpack: &[u8]) -> SimResult<Vec<u8>
         reason: "meta JSON exceeds u32::MAX".to_owned(),
     })?;
 
-    let mut compressed = Vec::new();
+    let mut compressed = Vec::with_capacity(raw_msgpack.len() / 2);
     {
-        let mut encoder = FrameEncoder::new(&mut compressed);
+        let frame_info = FrameInfo::new()
+            .block_size(BlockSize::Max256KB)
+            .content_checksum(false);
+        let mut encoder = FrameEncoder::with_frame_info(frame_info, &mut compressed);
         encoder
             .write_all(raw_msgpack)
             .map_err(|err| SimError::SaveCorrupt {
@@ -135,6 +138,17 @@ pub fn encode_ttd2_raw(meta: &SaveMeta, raw_msgpack: &[u8]) -> SimResult<Vec<u8>
 
 /// Validates and decodes a `TTD2` byte slice into `(SaveMeta, SavePayload)`.
 pub fn decode_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, SavePayload)> {
+    let (meta, raw) = decompress_and_verify_ttd2(bytes)?;
+    let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
+    de.set_max_depth(MAX_MSGPACK_DEPTH);
+    let payload = SavePayload::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
+        reason: format!("msgpack decode failed: {err}"),
+    })?;
+    Ok((meta, payload))
+}
+
+/// Validates header, SHA-256, and bounded LZ4 decompression, returning `(SaveMeta, raw_msgpack)`.
+pub(crate) fn decompress_and_verify_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, Vec<u8>)> {
     if bytes.len() > MAX_TTD2_FILE_BYTES {
         return Err(SimError::SaveCorrupt {
             reason: format!(
@@ -207,11 +221,14 @@ pub fn decode_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, SavePayload)> {
             reason: format!("invalid meta JSON: {err}"),
         })?;
 
-    // Bounded decompression: never preallocate blindly from untrusted raw_len.
+    // Bounded decompression: cap speculative preallocation so forged headers cannot OOM.
     let limit = u64::from(raw_len).saturating_add(1);
+    let initial_cap = (raw_len as usize)
+        .min(compressed.len().saturating_mul(6))
+        .min(32 * 1024 * 1024);
     let decoder = FrameDecoder::new(compressed);
     let mut bounded = decoder.take(limit);
-    let mut raw = Vec::new();
+    let mut raw = Vec::with_capacity(initial_cap);
     bounded
         .read_to_end(&mut raw)
         .map_err(|err| SimError::SaveCorrupt {
@@ -232,11 +249,106 @@ pub fn decode_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, SavePayload)> {
         });
     }
 
-    let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
-    de.set_max_depth(MAX_MSGPACK_DEPTH);
-    let payload = SavePayload::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
-        reason: format!("msgpack decode failed: {err}"),
-    })?;
+    Ok((meta, raw))
+}
 
-    Ok((meta, payload))
+/// Encodes raw bytes as standard padded base64.
+#[must_use]
+pub fn encode_base64(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((n >> 12) & 0x3f) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(TABLE[((n >> 6) & 0x3f) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(TABLE[(n & 0x3f) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+/// Decodes standard padded base64 into raw bytes, rejecting malformed input.
+pub fn decode_base64(input: &str) -> SimResult<Vec<u8>> {
+    let mut out = Vec::with_capacity((input.len() / 4) * 3);
+    let mut buf = [0u8; 4];
+    let mut len = 0usize;
+    let mut pad = 0usize;
+    let mut seen_pad = false;
+
+    for b in input.bytes() {
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        if b == b'=' {
+            seen_pad = true;
+            pad += 1;
+            if pad > 2 {
+                return Err(SimError::SaveCorrupt {
+                    reason: "invalid base64 padding".to_owned(),
+                });
+            }
+            buf[len] = 0;
+        } else {
+            if seen_pad {
+                return Err(SimError::SaveCorrupt {
+                    reason: "non-trailing base64 padding".to_owned(),
+                });
+            }
+            let val = match b {
+                b'A'..=b'Z' => b - b'A',
+                b'a'..=b'z' => b - b'a' + 26,
+                b'0'..=b'9' => b - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                _ => {
+                    return Err(SimError::SaveCorrupt {
+                        reason: format!("invalid base64 byte {b}"),
+                    });
+                }
+            };
+            buf[len] = val;
+        }
+        len += 1;
+        if len == 4 {
+            let n = (u32::from(buf[0]) << 18)
+                | (u32::from(buf[1]) << 12)
+                | (u32::from(buf[2]) << 6)
+                | u32::from(buf[3]);
+            out.push(((n >> 16) & 0xff) as u8);
+            if pad < 2 {
+                out.push(((n >> 8) & 0xff) as u8);
+            }
+            if pad < 1 {
+                out.push((n & 0xff) as u8);
+            }
+            len = 0;
+            pad = 0;
+        }
+    }
+
+    if len != 0 {
+        return Err(SimError::SaveCorrupt {
+            reason: "truncated base64 input".to_owned(),
+        });
+    }
+    Ok(out)
 }

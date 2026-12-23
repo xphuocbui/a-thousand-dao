@@ -27,4 +27,19 @@ pub enum Command {
     },
     /// Requests a serialized `TTD2` save snapshot as base64 bytes.
     SaveSnapshot,
+    /// Imports a full-precision Godot v3 JSON save payload into the live `SimHost`.
+    ImportGodotJson {
+        /// Complete UTF-8 JSON text of the exported Godot v3 save.
+        json: String,
+    },
+    /// Updates the persisted ADR-0007 frontend preference block without altering `sim_hash`.
+    UpdateFrontend {
+        /// Validated UI preference state stored alongside saves.
+        frontend: FrontendBlock,
+    },
+    /// Decodes and loads a base64-encoded `TTD2` archive back into the live `SimHost`.
+    LoadTtd2 {
+        /// Standard base64 representation of a `TTD2` archive.
+        base64_bytes: String,
+    },
 }

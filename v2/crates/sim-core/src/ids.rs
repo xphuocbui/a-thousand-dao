@@ -198,6 +198,16 @@ define_id!(
     prefix = "pl"
 );
 define_id!(
+    /// Identifier for a clan (`"cl123"`). Does not implement `Ord`.
+    ClanId,
+    prefix = "cl"
+);
+define_id!(
+    /// Identifier for a spirit beast (`"bs123"`). Does not implement `Ord`.
+    BeastId,
+    prefix = "bs"
+);
+define_id!(
     /// Identifier for an item instance (`"i123"`). Does not implement `Ord`.
     ItemId,
     prefix = "i"
@@ -208,6 +218,16 @@ define_id!(
     prefix = "e"
 );
 define_id!(
+    /// Identifier for a live event instance (`"ei123"`). Does not implement `Ord`.
+    EventInstanceId,
+    prefix = "ei"
+);
+define_id!(
+    /// Identifier for an NPC narrative arc (`"arc123"`). Does not implement `Ord`.
+    ArcId,
+    prefix = "arc"
+);
+define_id!(
     /// Identifier for a relationship tie (`"t123"`). Does not implement `Ord`.
     TieId,
     prefix = "t"
@@ -216,6 +236,11 @@ define_id!(
     /// Identifier for an auction record (`"a123"`). Does not implement `Ord`.
     AuctionId,
     prefix = "a"
+);
+define_id!(
+    /// Identifier for a sect/regional war record (`"war123"`). Does not implement `Ord`.
+    WarId,
+    prefix = "war"
 );
 
 #[cfg(test)]
@@ -233,5 +258,17 @@ mod tests {
         assert!("p0".parse::<PersonId>().is_err());
         assert!("p02".parse::<PersonId>().is_err());
         assert!("s2".parse::<PersonId>().is_err());
+    }
+
+    #[test]
+    fn extended_ids_roundtrip() {
+        assert_eq!("cl42".parse::<ClanId>().unwrap().to_string(), "cl42");
+        assert_eq!("bs7".parse::<BeastId>().unwrap().to_string(), "bs7");
+        assert_eq!(
+            "ei99".parse::<EventInstanceId>().unwrap().to_string(),
+            "ei99"
+        );
+        assert_eq!("arc3".parse::<ArcId>().unwrap().to_string(), "arc3");
+        assert_eq!("war12".parse::<WarId>().unwrap().to_string(), "war12");
     }
 }

@@ -17,11 +17,12 @@ pub mod rng;
 pub mod table;
 pub mod text_norm;
 
-pub use breakdown::{Breakdown, BreakdownStep};
+pub use breakdown::{Breakdown, BreakdownOp, BreakdownStep};
 pub use error::{SimError, SimResult};
 pub use ids::{
-    AuctionId, EventId, IdKey, ItemId, PersonId, PlaceId, ProvinceId, RegionId, SectId, TieId,
+    ArcId, AuctionId, BeastId, ClanId, EventId, EventInstanceId, IdKey, ItemId, PersonId, PlaceId,
+    ProvinceId, RegionId, SectId, TieId, WarId,
 };
 pub use ord_map::OrdMap;
-pub use rng::GodotPcg32;
+pub use rng::{GodotPcg32, fnv1a_32, fnv1a_32_str, fnv1a_64, fnv1a_64_str};
 pub use table::Table;

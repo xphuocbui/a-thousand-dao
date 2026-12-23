@@ -33,11 +33,51 @@ const cliExeName = process.platform === "win32" ? "sim-cli.exe" : "sim-cli";
 const simCliPath = path.join(targetDir, "debug", cliExeName);
 
 const SEED = "20261223";
+const UPDATED_FRONTEND = {
+  outliner_pins: ["p42"],
+  focus_baselines: { p42: "high" },
+  once_per_bottleneck: true,
+  once_per_lifespan: false,
+  observer_last_run_speed: "2x",
+  observer_auto_pause: {
+    watched_npc_death: true,
+    watched_npc_duel: true,
+    world_realm_ascension_hoa_than_plus: true,
+    watched_sect_war_or_treaty: true,
+    watched_sect_succession_or_rebellion: true,
+    world_catastrophe_or_cycle: true,
+    watched_betrayal: true,
+    watched_npc_arc_climax: true,
+    watched_milestone: true,
+    watched_npc_realm_breakthrough: true,
+    watched_npc_major_bond: false,
+    watched_arc_stage_advance: false,
+    world_artifact_forged_or_claimed: false,
+    world_era_change: true,
+    run_until_target_reached: true,
+    era_shift: true,
+    great_power_shift: true,
+    preset: "story",
+    spoiler_safe_duels: true,
+  },
+  observer_drawer_open: true,
+  map_traveler_filter: { mortal: "off", observer: "all" },
+  observer_map_lens: "qi_density",
+};
+
 const COMMANDS = [
   '{"kind":"command","command":{"kind":"ping","nonce":"parity_0"},"locale":"en"}',
   '{"kind":"step"}',
   '{"kind":"command","command":{"kind":"pass_season","observer_only":false},"locale":"en"}',
   '{"kind":"view","view":{"kind":"hud_summary"},"locale":"en"}',
+  '{"kind":"view","view":{"kind":"world_summary"},"locale":"en"}',
+  JSON.stringify({
+    kind: "command",
+    command: { kind: "update_frontend", frontend: UPDATED_FRONTEND },
+    locale: "en",
+  }),
+  '{"kind":"view","view":{"kind":"world_summary"},"locale":"en"}',
+  '{"kind":"view","view":{"kind":"province_list","offset":0,"limit":5},"locale":"en"}',
   '{"kind":"command","command":{"kind":"save_snapshot"},"locale":"en"}',
   '{"kind":"command","command":{"kind":"ping","nonce":"parity_final"},"locale":"en"}',
   '{"kind":"step"}',
@@ -215,6 +255,9 @@ async function main() {
 
   let hashChecks = 0;
   let snapshotVerified = false;
+  let simHashBeforeFrontend = null;
+  let simHashAfterFrontend = null;
+  let provinceListVerified = false;
   try {
     for (let i = 0; i < COMMANDS.length; i++) {
       const cmd = COMMANDS[i];
@@ -261,12 +304,47 @@ async function main() {
       if (typeof parsed.state_hash === "string") {
         hashChecks += 1;
       }
+      if (parsed.kind === "world_summary") {
+        hashChecks += 1;
+        if (simHashBeforeFrontend === null) {
+          simHashBeforeFrontend = parsed.sim_hash;
+        } else {
+          simHashAfterFrontend = parsed.sim_hash;
+          if (parsed.frontend?.observer_map_lens !== "qi_density") {
+            console.error("[wasm-parity] FAIL: update_frontend did not persist observer_map_lens");
+            process.exit(1);
+          }
+        }
+      }
+      if (parsed.kind === "province_list") {
+        if (parsed.offset !== 0 || parsed.limit !== 5 || !Array.isArray(parsed.rows)) {
+          console.error(`[wasm-parity] FAIL: unexpected province_list shape: ${nativeLines[i]}`);
+          process.exit(1);
+        }
+        provinceListVerified = true;
+      }
     }
   } finally {
     host.free();
   }
 
-  if (hashChecks < 4 || !snapshotVerified) {
+  if (
+    simHashBeforeFrontend === null ||
+    simHashAfterFrontend === null ||
+    simHashBeforeFrontend !== simHashAfterFrontend
+  ) {
+    console.error(
+      `[wasm-parity] FAIL: ADR-0007 sim_hash drifted across update_frontend ` +
+        `(${simHashBeforeFrontend} -> ${simHashAfterFrontend})`,
+    );
+    process.exit(1);
+  }
+  if (!provinceListVerified) {
+    console.error("[wasm-parity] FAIL: province_list reply was not verified");
+    process.exit(1);
+  }
+
+  if (hashChecks < 6 || !snapshotVerified) {
     console.error(
       `[wasm-parity] FAIL: insufficient parity coverage (hashChecks=${hashChecks}, snapshotVerified=${snapshotVerified})`,
     );
@@ -275,7 +353,8 @@ async function main() {
 
   console.log(
     `[wasm-parity] PASS: ${COMMANDS.length - 1}/${COMMANDS.length - 1} byte-identical JSON replies, ` +
-      `${hashChecks} state_hash matches, save_snapshot TTD2 meta + raw MessagePack byte-identical (seed=${SEED}).`,
+      `${hashChecks} hash matches, ADR-0007 sim_hash invariant (${simHashBeforeFrontend}), ` +
+      `province_list + save_snapshot TTD2 meta/raw MessagePack byte-identical (seed=${SEED}).`,
   );
 }
 

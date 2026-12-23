@@ -14,7 +14,9 @@ pub mod view;
 pub use audio_cue::AudioCue;
 pub use command::Command;
 pub use frontend_block::{AutoPauseConfig, FrontendBlock, TravelerFilter, TravelerScope};
-pub use view::{Reply, ViewReq, WireError, WireRequest};
+pub use view::{
+    ProvinceListView, ProvinceRow, Reply, ViewReq, WireError, WireRequest, WorldSummaryView,
+};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -54,6 +56,9 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     AutoPauseConfig::export_all(&cfg)?;
     FrontendBlock::export_all(&cfg)?;
     Command::export_all(&cfg)?;
+    WorldSummaryView::export_all(&cfg)?;
+    ProvinceRow::export_all(&cfg)?;
+    ProvinceListView::export_all(&cfg)?;
     ViewReq::export_all(&cfg)?;
     WireRequest::export_all(&cfg)?;
     WireError::export_all(&cfg)?;

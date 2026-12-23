@@ -1,0 +1,264 @@
+/**
+ * Pure zero-DOM reducer mirroring `src/ui/windows/full_screen_host.gd` and
+ * the `F1` Wiki suspension flow in `src/ui/greybox/map_screen.gd` (`FP-18`).
+ *
+ * Tracks the 7 full screens (`abode`, `dao_do`, `tribulation`, `succession`,
+ * `refining`, `talismans`, `auction`), hides Back during post-death Succession,
+ * suspends/resumes the active workshop across `F1` Wiki, and unwinds armed
+ * inline confirms before leaving.
+ */
+
+/** Canonical full-screen kinds matching Godot `kind()` returns (Blueprint §4.4). */
+export const FULL_SCREEN_KINDS = [
+  "abode",
+  "dao_do",
+  "tribulation",
+  "succession",
+  "refining",
+  "talismans",
+  "auction",
+] as const;
+
+export type FullScreenKind = (typeof FULL_SCREEN_KINDS)[number];
+
+const FULL_SCREEN_KIND_SET: ReadonlySet<string> = new Set(FULL_SCREEN_KINDS);
+
+/** Active or suspended full-screen entry preserving workshop state across `F1` Wiki. */
+export interface FullScreenEntry<TState = unknown> {
+  readonly kind: FullScreenKind;
+  readonly subject: string;
+  readonly section: string;
+  readonly scrollY: number;
+  readonly postDeathSuccession: boolean;
+  readonly workshopState: TState | null;
+}
+
+/** Immutable state snapshot for `FullScreenHost`. */
+export interface FullScreenHostState<TState = unknown> {
+  readonly visible: boolean;
+  readonly active: FullScreenEntry<TState> | null;
+  readonly wikiSuspendedFull: boolean;
+  readonly backVisible: boolean;
+  readonly confirmArmed: boolean;
+  readonly pendingLeaveDecision: boolean;
+  readonly hasUncommittedEdits: boolean;
+}
+
+/** Actions handled by `fullScreenHostReducer`. */
+export type FullScreenHostAction<TState = unknown> =
+  | {
+      readonly type: "open";
+      readonly kind: FullScreenKind;
+      readonly subject?: string;
+      readonly section?: string;
+      readonly postDeathSuccession?: boolean;
+      readonly workshopState?: TState | null;
+      readonly isBusy?: boolean;
+    }
+  | {
+      readonly type: "update_workshop_state";
+      readonly workshopState: TState | null;
+      readonly scrollY?: number;
+      readonly hasUncommittedEdits?: boolean;
+    }
+  | { readonly type: "suspend_for_wiki"; readonly wikiOpened?: boolean }
+  | { readonly type: "resume_from_wiki" }
+  | { readonly type: "dismiss_suspended_for_window"; readonly windowKind: string }
+  | { readonly type: "set_back_visible"; readonly visible: boolean }
+  | { readonly type: "set_confirm_armed"; readonly armed: boolean }
+  | { readonly type: "set_uncommitted_edits"; readonly dirty: boolean }
+  | { readonly type: "set_scroll"; readonly scrollY: number }
+  | { readonly type: "escape" }
+  | { readonly type: "request_back" }
+  | { readonly type: "leave_decided"; readonly go: boolean }
+  | { readonly type: "close" }
+  | { readonly type: "reset" };
+
+/** Type guard checking whether a window kind belongs to the 7 full screens. */
+export function isFullScreenKind(kind: string): kind is FullScreenKind {
+  return FULL_SCREEN_KIND_SET.has(kind);
+}
+
+function clampScroll(scrollY: number): number {
+  if (!Number.isFinite(scrollY) || scrollY < 0) {
+    return 0;
+  }
+  return scrollY;
+}
+
+/** Creates an initial closed `FullScreenHostState`. */
+export function createFullScreenHostState<TState = unknown>(): FullScreenHostState<TState> {
+  return {
+    visible: false,
+    active: null,
+    wikiSuspendedFull: false,
+    backVisible: true,
+    confirmArmed: false,
+    pendingLeaveDecision: false,
+    hasUncommittedEdits: false,
+  };
+}
+
+function closedState<TState>(): FullScreenHostState<TState> {
+  return createFullScreenHostState<TState>();
+}
+
+/** Pure state transition reducer for `FullScreenHost`. */
+export function fullScreenHostReducer<TState = unknown>(
+  state: FullScreenHostState<TState>,
+  action: FullScreenHostAction<TState>,
+): FullScreenHostState<TState> {
+  switch (action.type) {
+    case "open": {
+      if (action.isBusy) {
+        return state;
+      }
+      const isPostDeathSuccession =
+        action.kind === "succession" && (action.postDeathSuccession ?? true);
+      return {
+        visible: true,
+        active: {
+          kind: action.kind,
+          subject: action.subject ?? "",
+          section: action.section ?? "",
+          scrollY: 0,
+          postDeathSuccession: isPostDeathSuccession,
+          workshopState: action.workshopState ?? null,
+        },
+        wikiSuspendedFull: false,
+        backVisible: !isPostDeathSuccession,
+        confirmArmed: false,
+        pendingLeaveDecision: false,
+        hasUncommittedEdits: false,
+      };
+    }
+
+    case "update_workshop_state": {
+      if (state.active === null) {
+        return state;
+      }
+      return {
+        ...state,
+        active: {
+          ...state.active,
+          workshopState: action.workshopState,
+          scrollY:
+            action.scrollY !== undefined ? clampScroll(action.scrollY) : state.active.scrollY,
+        },
+        hasUncommittedEdits: action.hasUncommittedEdits ?? state.hasUncommittedEdits,
+      };
+    }
+
+    case "suspend_for_wiki": {
+      // Only suspend after Wiki successfully opens so a failed open never strands a hidden screen.
+      if (action.wikiOpened === false || !state.visible || state.active === null) {
+        return state;
+      }
+      return {
+        ...state,
+        visible: false,
+        wikiSuspendedFull: true,
+      };
+    }
+
+    case "resume_from_wiki": {
+      if (!state.wikiSuspendedFull) {
+        return state;
+      }
+      if (state.active === null) {
+        return { ...state, wikiSuspendedFull: false };
+      }
+      return {
+        ...state,
+        visible: true,
+        wikiSuspendedFull: false,
+      };
+    }
+
+    case "dismiss_suspended_for_window": {
+      if (action.windowKind === "wiki" || !state.wikiSuspendedFull) {
+        return state;
+      }
+      return closedState<TState>();
+    }
+
+    case "set_back_visible": {
+      return state.backVisible === action.visible ? state : { ...state, backVisible: action.visible };
+    }
+
+    case "set_confirm_armed": {
+      return state.confirmArmed === action.armed ? state : { ...state, confirmArmed: action.armed };
+    }
+
+    case "set_uncommitted_edits": {
+      return state.hasUncommittedEdits === action.dirty
+        ? state
+        : { ...state, hasUncommittedEdits: action.dirty };
+    }
+
+    case "set_scroll": {
+      if (state.active === null) {
+        return state;
+      }
+      const nextScroll = clampScroll(action.scrollY);
+      if (state.active.scrollY === nextScroll) {
+        return state;
+      }
+      return {
+        ...state,
+        active: { ...state.active, scrollY: nextScroll },
+      };
+    }
+
+    case "escape": {
+      if (!state.visible || state.active === null) {
+        return state;
+      }
+      if (state.confirmArmed) {
+        return { ...state, confirmArmed: false };
+      }
+      if (!state.backVisible || state.active.postDeathSuccession) {
+        return state;
+      }
+      if (state.hasUncommittedEdits) {
+        return { ...state, pendingLeaveDecision: true };
+      }
+      return closedState<TState>();
+    }
+
+    case "request_back": {
+      if (!state.visible || state.active === null) {
+        return state;
+      }
+      if (!state.backVisible || state.active.postDeathSuccession) {
+        return state;
+      }
+      if (state.hasUncommittedEdits) {
+        return { ...state, pendingLeaveDecision: true };
+      }
+      return closedState<TState>();
+    }
+
+    case "leave_decided": {
+      if (!state.pendingLeaveDecision) {
+        return state;
+      }
+      return action.go ? closedState<TState>() : { ...state, pendingLeaveDecision: false };
+    }
+
+    case "close":
+    case "reset": {
+      return closedState<TState>();
+    }
+  }
+}
+
+/** Returns true when a full screen is loaded and suspended behind `F1` Wiki. */
+export function hasSuspendedFullScreen<TState>(state: FullScreenHostState<TState>): boolean {
+  return state.wikiSuspendedFull && state.active !== null && !state.visible;
+}
+
+/** Returns true when the top-left `← Back to map` control should be visible. */
+export function isFullScreenBackVisible<TState>(state: FullScreenHostState<TState>): boolean {
+  return state.visible && state.backVisible && state.active?.postDeathSuccession !== true;
+}

@@ -7,7 +7,11 @@ publish.workspace = true
 
 [dependencies]
 clap.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+sim-data = { path = "../../crates/sim-data" }
 sim-session = { path = "../../crates/sim-session" }
+sim-state = { path = "../../crates/sim-state" }
 
 [lints]
 workspace = true

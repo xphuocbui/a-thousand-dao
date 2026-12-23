@@ -35,6 +35,17 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
         self.0.is_empty()
     }
 
+    /// Removes all entries.
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    /// Returns `true` if `key` is present.
+    #[must_use]
+    pub fn contains_key(&self, key: &K) -> bool {
+        self.0.contains_key(key)
+    }
+
     /// Inserts `value` for `key`, preserving existing slot order on update.
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
         self.0.insert(key, value)
@@ -60,5 +71,20 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
     /// Iterates `(key, value)` pairs in insertion order.
     pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
         self.0.iter()
+    }
+
+    /// Iterates `(key, &mut value)` pairs in insertion order.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&K, &mut V)> {
+        self.0.iter_mut()
+    }
+
+    /// Iterates keys in insertion order.
+    pub fn keys(&self) -> impl Iterator<Item = &K> {
+        self.0.keys()
+    }
+
+    /// Iterates shared references to values in insertion order.
+    pub fn values(&self) -> impl Iterator<Item = &V> {
+        self.0.values()
     }
 }
