@@ -968,7 +968,7 @@ static func event_prepare_met_att(
 		for i in n_c:
 			var pid: String = c_pids[i]
 			var p: Dictionary = ppl_tbl[pid]
-			if p["alive"]:
+			if p["alive"] and not bool(p.get("is_player", false)):
 				if w_c != i: c_pids[w_c] = pid
 				w_c += 1
 				if p.get("attitude") or p.get("met_player"):
@@ -979,7 +979,7 @@ static func event_prepare_met_att(
 		for i in n_o_raw:
 			var pid: String = o_pids[i]
 			var p: Dictionary = ppl_tbl[pid]
-			if p["alive"]:
+			if p["alive"] and not bool(p.get("is_player", false)):
 				if w_o != i: o_pids[w_o] = pid
 				var met_or_att: bool = true if (p.get("attitude") or p.get("met_player")) else false
 				if met_or_att:

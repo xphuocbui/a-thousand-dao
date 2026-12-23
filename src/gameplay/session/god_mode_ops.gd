@@ -6280,6 +6280,8 @@ static func _preview_bless_bloodline(s: GameSession, params: Dictionary) -> Dict
 	var lineages: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
 	var existing: Dictionary = {}
 	var creating_new: bool = false
+	var ev_lid: String = ""
+	var ev_warns: Array = []
 
 	if lin_id != "":
 		if not lineages.has(lin_id) or not (lineages[lin_id] is Dictionary):
@@ -6304,9 +6306,9 @@ static func _preview_bless_bloodline(s: GameSession, params: Dictionary) -> Dict
 				existing = lineages[guess_lid] as Dictionary
 			else:
 				creating_new = true
-				var cap_l: int = preload("res://src/gameplay/session/god_mode_lineage_cap.gd").configured_cap(s)
-				if lineages.size() >= cap_l and preload("res://src/gameplay/session/god_mode_lineage_cap.gd").pick_evictable_id(s.db, lineages) == "":
-					return _err("dao_lineage_cap_exceeded", "Maximum Dao lineages reached (%d/%d)." % [lineages.size(), cap_l], {"current_count": lineages.size(), "max_lineages": cap_l})
+				var ev_pv: Dictionary = preload("res://src/gameplay/session/god_mode_lineage_cap.gd").preview_cap_eviction(s, lineages)
+				if not bool(ev_pv.ok): return ev_pv
+				ev_lid = str(ev_pv.evicted_lineage_id); ev_warns = Array(ev_pv.warnings)
 
 	var cult_cap: float = _bloodline_cult_cap(s)
 	var bt_cap: float = _bloodline_bt_cap(s)
@@ -6338,11 +6340,12 @@ static func _preview_bless_bloodline(s: GameSession, params: Dictionary) -> Dict
 		"kind": kind_s,
 		"creating_new": creating_new,
 		"renown_bonus": renown_bonus,
+		"evicted_lineage_id": ev_lid,
 		"before": {"blessed": prev_blessed, "cult_bonus": prev_cult, "bt_bonus": prev_bt, "renown_points": prev_pts},
 		"after": {"blessed": true, "cult_bonus": next_cult, "bt_bonus": next_bt, "renown_points": next_pts, "renown": next_tier},
 		"delta": 0 if noop_v else 1,
 		"noop": noop_v,
-		"warnings": [],
+		"warnings": ev_warns,
 		"irreversible": false,
 	}
 

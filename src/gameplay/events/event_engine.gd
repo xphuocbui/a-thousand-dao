@@ -1400,32 +1400,27 @@ func run_npc_season(
 	return news
 
 
+## Clears cached NPC people-index pools so the next season tick rebuilds from [member _db].
+func invalidate_npc_people_index() -> void:
+	_npc_idx_db_id = 0; _npc_idx_tbl_ref = null; _npc_idx_people_total = -1
+	_npc_ord = {}; _npc_ord_next = 0; _npc_removed_dead = {}
+	_npc_cast_pids = []; _npc_other_pids = []; _npc_non_cand_recs = []
+	_npc_had_met_att_at_build = false
+	if _db != null: _S8FastCache.mark_event_met_att_dirty(_db.get_instance_id())
+
+
 func _sync_npc_people_index() -> bool:
 	var db_id: int = _db.get_instance_id()
 	var ppl_tbl: Dictionary = _db.table_view("people")
 	var cur_total: int = ppl_tbl.size()
 	var living_was_ok: bool = _db.is_living_index_ready()
-	if not living_was_ok:
-		_db.living_raw()
+	if not living_was_ok: _db.living_raw()
 	_db.ensure_dead_index()
-	if (
-		not living_was_ok
-		or cur_total <= 256
-		or _npc_idx_db_id != db_id
-		or not is_same(_npc_idx_tbl_ref, ppl_tbl)
-		or cur_total < _npc_idx_people_total
-		or _npc_idx_people_total < 0
-	):
-		_npc_idx_db_id = db_id
-		_npc_idx_tbl_ref = ppl_tbl
-		_npc_idx_people_total = cur_total
-		_npc_ord = {}
-		_npc_removed_dead = {}
-		var cast_pids: Array[String] = []
-		var other_pids: Array[String] = []
-		var non_cands: Array = []
-		var had_met_att: bool = false
-		var ord_i: int = 0
+	if not living_was_ok or cur_total <= 256 or _npc_idx_db_id != db_id or not is_same(_npc_idx_tbl_ref, ppl_tbl) or cur_total < _npc_idx_people_total or _npc_idx_people_total < 0:
+		_npc_idx_db_id = db_id; _npc_idx_tbl_ref = ppl_tbl; _npc_idx_people_total = cur_total
+		_npc_ord = {}; _npc_removed_dead = {}
+		var cast_pids: Array[String] = []; var other_pids: Array[String] = []; var non_cands: Array = []
+		var had_met_att: bool = false; var ord_i: int = 0
 		for raw_k in ppl_tbl:
 			var pid: String = raw_k if raw_k is String else str(raw_k)
 			_npc_ord[pid] = ord_i
@@ -1438,20 +1433,13 @@ func _sync_npc_people_index() -> bool:
 					non_cands.append(p)
 				else:
 					var ck_v: Variant = p.get("cast_key")
-					if ck_v != null and ck_v != "":
-						cast_pids.append(pid)
-					else:
-						other_pids.append(pid)
-		_npc_ord_next = ord_i
-		cast_pids.sort()
-		other_pids.sort()
-		_npc_cast_pids = cast_pids
-		_npc_other_pids = other_pids
-		_npc_non_cand_recs = non_cands
-		_npc_had_met_att_at_build = had_met_att
+					if ck_v != null and ck_v != "": cast_pids.append(pid)
+					else: other_pids.append(pid)
+		_npc_ord_next = ord_i; cast_pids.sort(); other_pids.sort()
+		_npc_cast_pids = cast_pids; _npc_other_pids = other_pids
+		_npc_non_cand_recs = non_cands; _npc_had_met_att_at_build = had_met_att
 		var ma_b: Dictionary = _S8FastCache.event_met_att_state(_db, ppl_tbl)
-		ma_b["dirty"] = true
-		ma_b["synced"] = false
+		ma_b["dirty"] = true; ma_b["synced"] = false
 		return (cast_pids.size() + other_pids.size() + non_cands.size()) == _db.living_count()
 	# Incremental births from ppl_tbl tail.
 	if cur_total > _npc_idx_people_total:

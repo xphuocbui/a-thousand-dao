@@ -687,9 +687,7 @@ static func _clear_last_death_hold(s: Object) -> void:
 	s._last_death_estate_held = false
 
 
-static func _mark_prior_player(
-	s: Object, dead_id: String, clear_containers: bool = false, zero_purse: bool = false
-) -> void:
+static func _mark_prior_player(s: Object, dead_id: String, clear_containers: bool = false, zero_purse: bool = false) -> void:
 	var old_rec: Dictionary = s.db.get_record("people", dead_id)
 	if not old_rec.is_empty():
 		s.db.sync_purse(dead_id)
@@ -710,6 +708,7 @@ static func _mark_prior_player(
 				old_rec["equip_slots"] = {}
 		s.db.put("people", old_rec)
 		NpcMilestones.evict_db_cache(s.db.get_instance_id())
+		if s != null and s.event_engine != null and s.event_engine.has_method("invalidate_npc_people_index"): s.event_engine.invalidate_npc_people_index()
 	_record_prior_player(s, dead_id)
 
 
@@ -728,6 +727,7 @@ static func hydrate_player_from_record(s: Object, pid: String) -> Character:
 	var new_p := Character.from_dict(rec.duplicate(true))
 	new_p.is_player = true
 	new_p.alive = true
+	if s.event_engine != null and s.event_engine.has_method("invalidate_npc_people_index"): s.event_engine.invalidate_npc_people_index()
 	if new_p.natal_item_id != "":
 		var base_s: int = maxi(0, int(rec.get("natal_base_seasons", 0)))
 		var anchor_s: int = int(rec.get("natal_anchor_season", -1))

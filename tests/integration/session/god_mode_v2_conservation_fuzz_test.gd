@@ -530,9 +530,16 @@ func test_bless_bloodline_zero_cash_hard_caps_and_128_limit() -> void:
 	assert_near(float(final_lin["bt_bonus"]), 0.03, 1e-6, "tier-3 blessed bt_bonus clamped at exact 0.03")
 	assert_near(ml.money_in_world(), m_before, 1e-9, "still ZERO cash minted after repeated blessings")
 
-	# Verify 128-lineage cap rejects creating a 129th lineage cleanly with ZERO mutation.
+	# Verify 128-lineage cap rejects creating a 129th lineage cleanly with ZERO mutation
+	# when all 128 lineages are protected (renown_points >= 100.0 per dynamic-ages-and-lineages.md Rule 10).
 	var led_rec: Dictionary = WorldLedgers.ensure(s.db)
 	var lins: Dictionary = led_rec["dao_lineages"] as Dictionary
+	for raw_elid in lins.keys():
+		if lins[raw_elid] is Dictionary:
+			var elin: Dictionary = (lins[raw_elid] as Dictionary).duplicate(true)
+			elin["renown_points"] = maxf(float(elin.get("renown_points", 0.0)), 300.0)
+			elin["renown"] = maxi(int(elin.get("renown", 0)), 3)
+			lins[raw_elid] = elin
 	var filler_i: int = 0
 	while lins.size() < DaoLineages.MAX_LINEAGES:
 		var fid: String = "lin_cap_fill_%d" % filler_i

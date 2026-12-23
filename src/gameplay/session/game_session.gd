@@ -412,20 +412,16 @@ func _init(
 func new_game(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB = null, start_mode: String = "") -> Dictionary:
 	multi_end()
 	_finish_ratings(false)
+	var old_db_id: int = db.get_instance_id() if db != null else 0
+	release_transient_caches(old_db_id)
 	_notices = []
 	_events = []
-	last_rating_batch = {}
-	last_divine_checkpoint_meta = {}
-	_divine_checkpoint_uid = ""
 	_last_story_auto_pause_season = -99999
 	_last_story_trigger_pause_season = {}
 	_pending_sandbox_death = false
 	seed_value = seed_v
 	rng.seed = seed_v
-	var old_db_id: int = db.get_instance_id() if db != null else 0
 	db = null
-	if old_db_id != 0:
-		evict_db_caches(old_db_id)
 	# World Generation & History: the authored continent and its history (WorldBuilder); the old random generator
 	# only when the authored data is missing
 	if prebuilt_db != null:
@@ -12962,11 +12958,53 @@ func adopt_disciple_as_child(npc_id: String, keep_name: bool = true) -> Dictiona
 # --- Power Rankings ---------------------------------------------------------------
 
 
-## Evicts all static per-WorldDB caches keyed by [param db_id] via [SessionTeardown] (ADR-0012, ADR-0014).
+## Evicts all static per-WorldDB caches keyed by [param db_id] via [SessionTeardown] (ADR-0012, ADR-0014),
+## including pruning/lineage/rating/dynamic-age caches so reloaded sessions release old worlds cleanly.
 static func evict_all_caches(db_id: int) -> void:
 	if db_id == 0:
 		return
 	_SessionTeardown.evict_all(db_id)
+	NpcWorldPullFast.evict_db_cache(db_id)
+	DaoLineages.evict_db_cache(db_id)
+	NpcMilestones.evict_db_cache(db_id)
+	if DynamicAgesEngine._places_cache_db_id == db_id:
+		DynamicAgesEngine._places_cache_db_id = -1; DynamicAgesEngine._places_cache_ver = -1; DynamicAgesEngine._places_cache_cnt = -1
+		DynamicAgesEngine._places_cache_sites = {}; DynamicAgesEngine._places_cache_site_ids = []; DynamicAgesEngine._places_cache_dyn_qi_ids = []
+	for p_path in ["res://src/gameplay/world/world_pruning_index.gd", "res://src/gameplay/world/world_pruning_fast.gd"]:
+		var sc: Script = load(p_path) as Script
+		if sc != null: sc.call("evict_db_cache", db_id)
+	for ek in RatingBgCompile._eph_extra_cache.keys():
+		var ea_v: Variant = RatingBgCompile._eph_extra_cache[ek]
+		if not (ea_v is Array) or (ea_v as Array).size() < 2 or int((ea_v as Array)[1]) == db_id or ((ea_v as Array)[0] is WeakRef and ((ea_v as Array)[0] as WeakRef).get_ref() == null):
+			RatingBgCompile._eph_extra_cache.erase(ek)
+	for pk in RatingNatalPatch._prov_lut_cache.keys():
+		var pa_v: Variant = RatingNatalPatch._prov_lut_cache[pk]
+		if not (pa_v is Array) or (pa_v as Array).is_empty() or ((pa_v as Array)[0] is WeakRef and ((pa_v as Array)[0] as WeakRef).get_ref() == null):
+			RatingNatalPatch._prov_lut_cache.erase(pk)
+	BuildGeneratorCanonCache.prune_all()
+
+
+## Releases transient per-session caches (read/catalog DTO caches, rating profile caches, stale
+## per-GameData geometry/factory caches, and registered per-WorldDB static caches).
+## Safe across `new_game`, post-commit `load_dict`, `shutdown`, and multi-stage smoke harnesses.
+func release_transient_caches(extra_db_id: int = 0) -> void:
+	_read_cache.clear(); _ap_cat_cache.clear()
+	last_rating_batch = {}; last_divine_checkpoint_meta = {}; _divine_checkpoint_uid = ""; last_tribulation = {}; tribulation_prep = {}
+	if ratings != null:
+		var r_id: int = ratings.get_instance_id()
+		ratings.clear_caches()
+		RatingBgCompile._eph_extra_cache.erase(r_id); RatingNatalPatch._prov_lut_cache.erase(r_id)
+	var target_db_id: int = extra_db_id if extra_db_id != 0 else (db.get_instance_id() if db != null else 0)
+	if target_db_id != 0: evict_db_caches(target_db_id)
+	if gd != null:
+		var gd_id: int = gd.get_instance_id()
+		CaveAbode._grid_cache.erase(gd_id)
+		var afh_sc: Script = load("res://src/gameplay/economy/auction_fast_helpers.gd") as Script
+		if afh_sc != null and int(afh_sc.get("_if_gd_id")) == gd_id:
+			afh_sc.set("_if_gd_id", 0); afh_sc.set("_if_inst", null)
+	_NpcArcEngine._cached_fam_doc_ref = {}; _NpcArcEngine._cached_agency_doc_ref = {}; _NpcArcEngine._cached_fam_idx = {}
+	for gk in CaveAbode._grid_cache.keys():
+		if not is_instance_id_valid(int(gk)): CaveAbode._grid_cache.erase(gk)
 
 
 ## Thread-safely queues [param db_id] for deferred main-thread cache eviction when teardown runs off-thread.
@@ -13048,10 +13086,8 @@ func shutdown() -> void:
 		resolver.session_ref = null
 		resolver.ascension_fn = Callable()
 	if ratings != null:
-		ratings.clear_caches()
 		ratings.sheet_fn = Callable()
-	if db != null:
-		evict_db_caches(db.get_instance_id())
+	release_transient_caches()
 
 
 ## Safety net when a [GameSession] is dropped without calling [method shutdown]: cancels and joins any
@@ -13321,12 +13357,19 @@ func load_from_store(store: SaveStore, slot: String) -> Dictionary:
 ## snapshots may pass true to skip redundant table validation.
 ## Job. One at a time, off the main thread (ADR-0006).
 func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = false) -> Dictionary:
-	last_divine_checkpoint_meta = {}
-	_divine_checkpoint_uid = ""
-	_last_story_auto_pause_season = -99999
-	_last_story_trigger_pause_season = {}
+	var old_db_id_ld: int = db.get_instance_id() if db != null else 0
+	var old_ratings_ld: RatingService = ratings
 	var res: Dictionary = _Persistence.load_dict(self, d, owns_dict, skip_validation)
 	if bool(res.get("ok", false)):
+		_read_cache.clear()
+		_ap_cat_cache.clear()
+		_last_story_auto_pause_season = -99999
+		_last_story_trigger_pause_season = {}
+		if old_ratings_ld != null and old_ratings_ld != ratings:
+			old_ratings_ld.clear_caches()
+		if old_db_id_ld != 0 and (db == null or db.get_instance_id() != old_db_id_ld):
+			evict_db_caches(old_db_id_ld)
+		_divine_checkpoint_uid = ""
 		last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
 		if db != null:
 			db.set_sim_clock(year, season)
