@@ -153,6 +153,8 @@ var colonies: _InsectColonyKeeper
 var formations: Formations
 var market: Market
 var ticker: WorldTicker
+## Optional per-step observer Callable(step_name, db, rng, ctx) forwarded to WorldTicker; inert when invalid.
+var step_hook: Callable = Callable()
 ## Sects & Missions, the member's side (standing, contribution, joining, promotion, leaving).
 var sect_members: SectMembers
 ## Power Rankings (design/gdd/power-rankings.md; ADR-0003), behind combat_rankings.json "enabled".
@@ -1697,6 +1699,7 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 			_notices.append("  " + str(nl))
 		if int(auc_res.get("resolved_count", 0)) > 0:
 			sync_player()
+	if step_hook.is_valid(): step_hook.call("S0_auctions", db, rng, {"year": year, "season": season, "season_index": season_index(), "mode": mode})
 	season += 1
 	var year_rolled: bool = false
 	if season >= spy:
@@ -1756,7 +1759,8 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	var known_before_tick: Dictionary = _known_people_snapshot()
 	if ticker != null:
 		ticker.past_ties = past_ties
-	out.news = ticker.tick(rng, year, season)
+	if step_hook.is_valid(): step_hook.call("S0_pre_tick", db, rng, {"year": year, "season": season, "season_index": s_idx, "year_rolled": year_rolled, "mode": mode})
+	out.news = ticker.tick(rng, year, season, step_hook)
 	# Reconcile player sect release and widow status written on WorldDB during ticker.tick()
 	# BEFORE quest, market, benefit processing, and sync_player().
 	if player != null and db != null:
@@ -15457,6 +15461,7 @@ func _pass_world_only_season() -> Dictionary:
 		out["auctions_resolved"] = _MarketAuctions.auto_resolve_open_auctions(
 			gd, db, MoneyLedger.new(db, null), null, season_index(), seed_value, builds
 		)
+	if step_hook.is_valid(): step_hook.call("S0_auctions", db, rng, {"year": year, "season": season, "season_index": season_index(), "world_only": true})
 	# 2. Rollover & world housekeeping (NEVER calls _yearly() or player-anchored _pass_season() hooks).
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	season += 1
@@ -15470,10 +15475,11 @@ func _pass_world_only_season() -> Dictionary:
 		event_engine.end_of_season_cleanup(year, season)
 	# 3. Ratings & World Tick (every-season _roll_ratings -> ticker.tick -> par manuals -> pavilion leaks -> _start_ratings).
 	_roll_ratings()
+	if step_hook.is_valid(): step_hook.call("S0_pre_tick", db, rng, {"year": year, "season": season, "season_index": s_idx, "year_rolled": bool(out["year_rolled"]), "world_only": true})
 	if ticker != null:
 		ticker.player = null
 		ticker.past_ties = past_ties
-		out["news"] = ticker.tick(rng, year, season)
+		out["news"] = ticker.tick(rng, year, season, step_hook)
 	if market != null:
 		var par_news: Array = market.check_par_manuals_season(year, season, "", "")
 		if not par_news.is_empty():

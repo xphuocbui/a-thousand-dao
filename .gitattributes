@@ -60,3 +60,14 @@ design/map/continent-11/provinces-v2/*.jpg filter=lfs diff=lfs merge=lfs -text
 assets/portraits/**/*.webp filter=lfs diff=lfs merge=lfs -text
 assets/art/places/*.webp filter=lfs diff=lfs merge=lfs -text
 assets/art/tiles/*.webp filter=lfs diff=lfs merge=lfs -text
+# v2 Rust + Electron + Web workspace (LF text; binary artifacts -text)
+v2/** text eol=lf
+v2/**/*.node -text !eol
+v2/**/*.dll -text !eol
+v2/**/*.so -text !eol
+v2/**/*.dylib -text !eol
+v2/**/*.wasm -text !eol
+v2/**/*.png -text !eol
+v2/**/*.webp -text !eol
+v2/**/*.lz4 -text !eol
+v2/**/*.zst -text !eol

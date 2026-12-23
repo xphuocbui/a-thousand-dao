@@ -1500,7 +1500,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -50,
+                "stack_more": -0.5,
                 "element": "ice"
               }
             }
@@ -14732,7 +14732,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -100,
+                "stack_more": -1.0,
                 "element": "water"
               }
             }
@@ -58456,7 +58456,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -100,
+                "stack_more": -1.0,
                 "element": "wood"
               }
             }
@@ -60630,7 +60630,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 25
+                "stack_more": 0.25
               }
             }
           ]
@@ -61883,7 +61883,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 50,
+                "stack_more": 0.5,
                 "element": "earth"
               }
             }
@@ -63143,7 +63143,7 @@
           "do": [
             {
               "mod": {
-                "regen": 25,
+                "regen": 0.25,
                 "hregen_inc": 25
               }
             }
@@ -65246,7 +65246,7 @@
             {
               "mod": {
                 "L5": 15,
-                "stack_more": 50,
+                "stack_more": 0.5,
                 "element": "earth"
               }
             }
@@ -67704,7 +67704,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -67734,7 +67734,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 25
+                "stack_more": 0.25
               }
             }
           ]
@@ -70176,7 +70176,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 40,
+                "stack_more": 0.4,
                 "element": "earth"
               }
             }
@@ -70229,7 +70229,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 25,
+                "stack_more": 0.25,
                 "element": "earth"
               }
             }
@@ -72834,7 +72834,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -100,
+                "stack_more": -1.0,
                 "element": "fire"
               }
             }
@@ -74380,7 +74380,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 200,
+                "stack_more": 2.0,
                 "element": "water"
               }
             }
@@ -77462,7 +77462,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -50
+                "stack_more": -0.5
               }
             }
           ]
@@ -79393,7 +79393,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -80714,7 +80714,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 15
+                "stack_more": 0.15
               }
             }
           ]
@@ -89626,7 +89626,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": -30
+                "stack_more": -0.3
               }
             }
           ]
@@ -92244,7 +92244,7 @@
           "do": [
             {
               "mod": {
-                "regen": 50,
+                "regen": 0.5,
                 "hregen_inc": 50,
                 "for": 2.0
               }
@@ -96688,7 +96688,7 @@
             {
               "mod": {
                 "cost_red": 0.2,
-                "regen": 18
+                "regen": 0.18
               }
             }
           ]
@@ -96842,7 +96842,7 @@
             {
               "mod": {
                 "dampen_taken": 20,
-                "regen": 20
+                "regen": 0.2
               }
             }
           ]
@@ -96867,7 +96867,7 @@
               "mod": {
                 "ignore_block": 1,
                 "ignore_dampen": 100,
-                "bypass": 30,
+                "bypass": 0.3,
                 "evade": -15
               }
             }
@@ -97033,7 +97033,7 @@
             {
               "mod": {
                 "acc": 30,
-                "bypass": 20,
+                "bypass": 0.2,
                 "counted_crit": 4,
                 "heal_taken": -15
               }
@@ -97243,7 +97243,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 15
+                "shield_hold": 0.15
               }
             }
           ]
@@ -97266,7 +97266,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -97786,7 +97786,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "stack_dur": 20
               }
             }
@@ -97902,7 +97902,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -98088,7 +98088,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -98215,7 +98215,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 30,
+                "bypass": 0.3,
                 "ward_pct": -20
               }
             }
@@ -98450,7 +98450,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -98658,7 +98658,7 @@
             {
               "mod": {
                 "sweep_wards": true,
-                "bypass": 30
+                "bypass": 0.3
               }
             }
           ]
@@ -98724,7 +98724,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -98820,7 +98820,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 30
+                "bypass": 0.3
               }
             }
           ]
@@ -99461,7 +99461,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -99569,7 +99569,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 35
+                "shield_hold": 0.35
               }
             }
           ]
@@ -99662,7 +99662,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -99929,7 +99929,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -100057,7 +100057,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 40
+                "dmg_more": 0.4
               }
             }
           ]
@@ -100350,7 +100350,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15
+                "dmg_more": -0.15
               }
             }
           ]
@@ -100632,7 +100632,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -100747,7 +100747,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 1
               }
             },
@@ -101529,7 +101529,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -101935,7 +101935,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -102734,7 +102734,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "acc": 12,
                 "for": 4.0
               }
@@ -102871,7 +102871,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -103099,7 +103099,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "resist": -12
               }
             }
@@ -103166,7 +103166,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "pierce": 15,
                 "for": 1
               }
@@ -103551,7 +103551,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -103737,7 +103737,7 @@
             {
               "mod": {
                 "no_evade": 1,
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "element": "fire"
               }
             }
@@ -103805,7 +103805,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "L2": 12
               }
             }
@@ -103951,7 +103951,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14
+                "dmg_more": 0.14
               }
             }
           ]
@@ -103999,7 +103999,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "crit_mult": 20
               }
             }
@@ -104083,7 +104083,7 @@
           "do": [
             {
               "mod": {
-                "regen": 20
+                "regen": 0.2
               }
             }
           ]
@@ -104136,7 +104136,7 @@
             },
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "for": 1
               }
             }
@@ -104184,7 +104184,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -104366,7 +104366,7 @@
             },
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "for": 3
               }
             }
@@ -104519,7 +104519,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 4
               }
             }
@@ -104550,7 +104550,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -104990,7 +104990,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 22,
+                "bypass": 0.22,
                 "pen": 15
               }
             }
@@ -105017,7 +105017,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 35,
+                "bypass": 0.35,
                 "pen": 20
               }
             }
@@ -105352,7 +105352,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -105420,7 +105420,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -105443,7 +105443,7 @@
           "do": [
             {
               "mod": {
-                "regen": 30
+                "regen": 0.3
               }
             }
           ]
@@ -105472,7 +105472,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -105514,7 +105514,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -105682,7 +105682,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "leech_hp": 12
               }
             }
@@ -106171,7 +106171,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -106232,7 +106232,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -106365,7 +106365,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -106471,7 +106471,7 @@
             {
               "mod": {
                 "opening_haste": 45,
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 8
               }
             }
@@ -106543,7 +106543,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "crit": 15
               }
             }
@@ -106767,7 +106767,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -106961,7 +106961,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14
+                "dmg_more": 0.14
               }
             }
           ]
@@ -107073,7 +107073,7 @@
             },
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "for": 1
               }
             }
@@ -107394,7 +107394,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 3
               }
             }
@@ -107575,7 +107575,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -108080,7 +108080,7 @@
             },
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "ignore_block": true,
                 "for": 1
               }
@@ -108105,7 +108105,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 12
+                "bypass": 0.12
               }
             }
           ]
@@ -108201,7 +108201,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -108658,8 +108658,8 @@
           "do": [
             {
               "mod": {
-                "regen": 2,
-                "hregen": 2
+                "regen": 0.02,
+                "hregen": 0.02
               }
             }
           ]
@@ -109176,7 +109176,7 @@
             {
               "mod": {
                 "dampen_taken": 15,
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -109381,7 +109381,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -109414,7 +109414,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 26,
+                "dmg_more": 0.26,
                 "for": 1
               }
             },
@@ -109615,7 +109615,7 @@
             },
             {
               "mod": {
-                "regen": 10,
+                "regen": 0.1,
                 "for": 4
               }
             }
@@ -109706,7 +109706,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -109841,7 +109841,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -110385,7 +110385,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -110541,7 +110541,7 @@
             },
             {
               "mod": {
-                "dmg_more": 38,
+                "dmg_more": 0.38,
                 "for": 1
               }
             },
@@ -110732,7 +110732,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -110973,7 +110973,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -111290,7 +111290,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -111326,7 +111326,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "crit": 8
               }
             }
@@ -111571,7 +111571,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 18,
+                "bypass": 0.18,
                 "pen": 12
               }
             }
@@ -111911,7 +111911,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -112328,7 +112328,7 @@
             {
               "mod": {
                 "acc": 6,
-                "dmg_more": 5,
+                "dmg_more": 0.05,
                 "for": 6.0
               }
             }
@@ -112423,7 +112423,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -112540,7 +112540,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -112699,7 +112699,7 @@
             {
               "mod": {
                 "cost_red": 0.03,
-                "regen": 4
+                "regen": 0.04
               }
             }
           ]
@@ -112830,7 +112830,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -112924,7 +112924,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -113171,7 +113171,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -113261,7 +113261,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 3
               }
             }
@@ -113434,7 +113434,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 12
+                "stack_more": 0.12
               }
             }
           ]
@@ -113771,7 +113771,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 2
               }
             }
@@ -113975,7 +113975,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 2
               }
             }
@@ -114218,7 +114218,7 @@
             {
               "mod": {
                 "cost_red": 0.2,
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -114404,7 +114404,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "basic_speed": 15
               }
             }
@@ -114488,7 +114488,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -114541,7 +114541,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -114614,7 +114614,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -114708,7 +114708,7 @@
             },
             {
               "mod": {
-                "dmg_more": 14,
+                "dmg_more": 0.14,
                 "for": 1
               }
             },
@@ -115032,7 +115032,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14,
+                "dmg_more": 0.14,
                 "for": 1
               }
             },
@@ -115072,7 +115072,7 @@
             {
               "mod": {
                 "art_speed": 14,
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -115197,7 +115197,7 @@
               "mod": {
                 "curse_reflect": 40,
                 "soul_reflect": 30,
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -115338,7 +115338,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -25
+                "dmg_more": -0.25
               }
             }
           ]
@@ -115878,7 +115878,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 1
+                "hregen": 0.01
               }
             }
           ]
@@ -115937,7 +115937,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -116050,7 +116050,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -116276,7 +116276,7 @@
             },
             {
               "mod": {
-                "dmg_more": 32,
+                "dmg_more": 0.32,
                 "for": 1
               }
             },
@@ -116339,7 +116339,7 @@
               "mod": {
                 "no_evade": true,
                 "ignore_block": true,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -116562,7 +116562,7 @@
           "do": [
             {
               "mod": {
-                "regen": 15
+                "regen": 0.15
               }
             }
           ]
@@ -116872,7 +116872,7 @@
           "do": [
             {
               "mod": {
-                "regen": 18
+                "regen": 0.18
               }
             }
           ]
@@ -117015,7 +117015,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -117061,7 +117061,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -117130,7 +117130,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -117176,7 +117176,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -117222,7 +117222,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -117247,7 +117247,7 @@
               "mod": {
                 "unmoved": 1,
                 "resist": 12,
-                "hregen": 20
+                "hregen": 0.2
               }
             }
           ]
@@ -117427,7 +117427,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 4
               }
             }
@@ -117439,7 +117439,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -117661,7 +117661,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28
+                "dmg_more": 0.28
               }
             }
           ]
@@ -117797,7 +117797,7 @@
             },
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             }
@@ -118110,7 +118110,7 @@
             {
               "mod": {
                 "sure_crit": true,
-                "dmg_more": 35
+                "dmg_more": 0.35
               }
             }
           ]
@@ -118320,7 +118320,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -118465,7 +118465,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -118610,7 +118610,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4
+                "dmg_more": 0.04
               }
             }
           ]
@@ -119241,7 +119241,7 @@
             {
               "mod": {
                 "x_soul": 30,
-                "bypass": 20,
+                "bypass": 0.2,
                 "for": 1
               }
             }
@@ -119494,7 +119494,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -8
+                "dmg_more": -0.08
               }
             }
           ]
@@ -119873,7 +119873,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 12
+                "stack_more": 0.12
               }
             }
           ]
@@ -120288,7 +120288,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -120548,7 +120548,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -120762,7 +120762,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 2
               }
             }
@@ -120872,7 +120872,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -121004,7 +121004,7 @@
           "do": [
             {
               "mod": {
-                "regen": 15
+                "regen": 0.15
               }
             }
           ]
@@ -121347,7 +121347,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             },
@@ -121383,7 +121383,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 35,
+                "dmg_more": 0.35,
                 "basic_speed": 25
               }
             }
@@ -121550,7 +121550,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "block": 15,
                 "for": 3
               }
@@ -121663,7 +121663,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -121854,7 +121854,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -121970,7 +121970,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -122048,8 +122048,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
-                "regen": 25,
+                "hregen": 0.25,
+                "regen": 0.25,
                 "for": 10
               }
             }
@@ -122180,7 +122180,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -122363,7 +122363,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "art_speed": 20
               }
             }
@@ -122437,7 +122437,7 @@
             },
             {
               "mod": {
-                "dmg_more": 35,
+                "dmg_more": 0.35,
                 "pierce": 20,
                 "for": 1
               }
@@ -122671,7 +122671,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ],
@@ -122732,7 +122732,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 4.0
               }
             }
@@ -122911,7 +122911,7 @@
           "do": [
             {
               "mod": {
-                "regen": -15
+                "regen": -0.15
               }
             }
           ]
@@ -123023,7 +123023,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5
+                "dmg_more": 0.05
               }
             }
           ]
@@ -123183,7 +123183,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 3,
+                "dmg_more": 0.03,
                 "for": 5
               }
             }
@@ -123277,7 +123277,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 15,
+                "shield_hold": 0.15,
                 "ward_pct": 10
               }
             }
@@ -123478,7 +123478,7 @@
             },
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 4
               }
             }
@@ -123527,7 +123527,7 @@
               "mod": {
                 "block": 15,
                 "resist": 15,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "speed_locked": 1
               }
             }
@@ -123640,7 +123640,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -123817,7 +123817,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -20
+                "dmg_more": -0.2
               }
             }
           ]
@@ -123871,7 +123871,7 @@
             {
               "mod": {
                 "art_speed": 4,
-                "dmg_more": 5
+                "dmg_more": 0.05
               }
             }
           ]
@@ -124274,7 +124274,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12,
+                "dmg_more": -0.12,
                 "tags": [
                   "arms"
                 ]
@@ -124643,7 +124643,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 2,
+                "hregen": 0.02,
                 "timer_resist": 1.5,
                 "status_dur": -20
               }
@@ -124681,7 +124681,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -125347,7 +125347,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "crit": 12
               }
             }
@@ -125488,7 +125488,7 @@
             {
               "mod": {
                 "pierce": 20,
-                "bypass": 15
+                "bypass": 0.15
               }
             }
           ]
@@ -126278,7 +126278,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -126308,7 +126308,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -126468,7 +126468,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 1
               }
             },
@@ -126922,7 +126922,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "crit": 10
               }
             }
@@ -127424,7 +127424,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -127614,7 +127614,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "crit": 20,
                 "for": 5
               }
@@ -127652,7 +127652,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 6
               }
             }
@@ -127722,7 +127722,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -127745,7 +127745,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -127861,7 +127861,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 40,
+                "dmg_more": 0.4,
                 "pierce": 20,
                 "for": 1
               }
@@ -128006,7 +128006,7 @@
               "mod": {
                 "basic_speed": 20,
                 "acc": 15,
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 8
               }
             }
@@ -128055,7 +128055,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 50,
+                "dmg_more": 0.5,
                 "sure_crit": true
               }
             }
@@ -128231,7 +128231,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 2
+                "stack_more": 0.02
               }
             }
           ]
@@ -128767,7 +128767,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -128898,7 +128898,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -129534,7 +129534,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 10
+                "basic_coef": 0.1
               }
             }
           ]
@@ -129661,7 +129661,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -129875,7 +129875,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 10
+                "basic_coef": 0.1
               }
             }
           ]
@@ -129922,7 +129922,7 @@
             {
               "mod": {
                 "cost_red": 0.3,
-                "hregen": -50
+                "hregen": -0.5
               }
             }
           ]
@@ -129939,7 +129939,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 3
               }
             }
@@ -129963,7 +129963,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 25,
+                "bypass": 0.25,
                 "pierce": 12
               }
             }
@@ -130023,7 +130023,7 @@
             {
               "mod": {
                 "acc": 30,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -130159,7 +130159,7 @@
             {
               "mod": {
                 "art_speed": 6,
-                "stack_more": 5,
+                "stack_more": 0.05,
                 "for": 6.0
               }
             }
@@ -130195,7 +130195,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -130241,7 +130241,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 10
+                "basic_coef": 0.1
               }
             }
           ]
@@ -130714,7 +130714,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -130904,7 +130904,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -20
+                "dmg_more": -0.2
               }
             }
           ]
@@ -131043,7 +131043,7 @@
             },
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "for": 1
               }
             },
@@ -131342,7 +131342,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -131578,7 +131578,7 @@
             {
               "mod": {
                 "cost_red": 0.14,
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -131634,7 +131634,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4,
+                "dmg_more": 0.04,
                 "resist": 4
               }
             }
@@ -131689,7 +131689,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -131827,7 +131827,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 12
+                "stack_more": 0.12
               }
             }
           ]
@@ -132020,7 +132020,7 @@
             {
               "mod": {
                 "acc": 30,
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "for": 1
               }
             }
@@ -132049,7 +132049,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "art_speed": 20
               }
             }
@@ -132516,7 +132516,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 7,
+                "dmg_more": 0.07,
                 "pen": 4
               }
             }
@@ -132569,7 +132569,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5,
+                "dmg_more": 0.05,
                 "evade": 2
               }
             }
@@ -132620,8 +132620,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 2,
-                "regen": 2
+                "hregen": 0.02,
+                "regen": 0.02
               }
             }
           ]
@@ -132728,7 +132728,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "acc": 12,
                 "for": 8.0
               }
@@ -132990,8 +132990,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 30,
-                "regen": 30
+                "hregen": 0.3,
+                "regen": 0.3
               }
             }
           ]
@@ -133201,7 +133201,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -133615,7 +133615,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "element": "fire"
               }
             }
@@ -133722,7 +133722,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 1
               }
             }
@@ -133953,7 +133953,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -133971,7 +133971,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15
+                "dmg_more": -0.15
               }
             }
           ]
@@ -134012,7 +134012,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -134042,7 +134042,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 25
+                "bypass": 0.25
               }
             }
           ]
@@ -134156,7 +134156,7 @@
             },
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 4
               }
             }
@@ -134211,7 +134211,7 @@
             },
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             },
@@ -134425,7 +134425,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 4
               }
             }
@@ -134491,7 +134491,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -134514,7 +134514,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -134563,7 +134563,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -134644,8 +134644,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
-                "regen": 25,
+                "hregen": 0.25,
+                "regen": 0.25,
                 "crit": -15
               }
             }
@@ -134704,7 +134704,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "element": "fire"
               }
             },
@@ -134782,7 +134782,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -135037,8 +135037,8 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 20,
-                "dmg_more": 10
+                "basic_coef": 0.2,
+                "dmg_more": 0.1
               }
             }
           ]
@@ -135149,7 +135149,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 8
+                "basic_coef": 0.08
               }
             }
           ]
@@ -135462,7 +135462,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 25,
+                "bypass": 0.25,
                 "crit": 15,
                 "for": 1
               }
@@ -135698,7 +135698,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -135856,7 +135856,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 1
               }
             },
@@ -136108,7 +136108,7 @@
             },
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 4
               }
             }
@@ -136139,7 +136139,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -136242,7 +136242,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -136357,7 +136357,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -136478,7 +136478,7 @@
           "do": [
             {
               "mod": {
-                "regen": 30,
+                "regen": 0.3,
                 "gain_on_hit": 5,
                 "evade": -15
               }
@@ -136736,7 +136736,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -8
+                "dmg_more": -0.08
               }
             }
           ]
@@ -136873,8 +136873,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
-                "bypass": 20,
+                "dmg_more": 0.28,
+                "bypass": 0.2,
                 "heal_taken": -20
               }
             }
@@ -136950,8 +136950,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
-                "bypass": 25
+                "dmg_more": 0.25,
+                "bypass": 0.25
               }
             }
           ]
@@ -136992,7 +136992,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             }
@@ -137035,7 +137035,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -137089,7 +137089,7 @@
             },
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "pen": 12,
                 "for": 1
               }
@@ -137172,7 +137172,7 @@
             {
               "mod": {
                 "acc": 15,
-                "dmg_more": -12,
+                "dmg_more": -0.12,
                 "tags": [
                   "basic"
                 ]
@@ -137745,7 +137745,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 8
+                "basic_coef": 0.08
               }
             }
           ]
@@ -137792,7 +137792,7 @@
             {
               "mod": {
                 "pen": 16,
-                "bypass": 14
+                "bypass": 0.14
               }
             }
           ]
@@ -138155,7 +138155,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 12
+                "basic_coef": 0.12
               }
             }
           ]
@@ -138178,8 +138178,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
-                "basic_coef": 12
+                "dmg_more": 0.18,
+                "basic_coef": 0.12
               }
             }
           ]
@@ -138293,7 +138293,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             },
@@ -138600,8 +138600,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
-                "bypass": 25
+                "dmg_more": 0.2,
+                "bypass": 0.25
               }
             }
           ]
@@ -138906,7 +138906,7 @@
             {
               "mod": {
                 "dampen_taken": 3,
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -139133,7 +139133,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -139179,7 +139179,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -139248,7 +139248,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 15
+                "bypass": 0.15
               }
             }
           ]
@@ -139430,7 +139430,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -139530,7 +139530,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -139830,8 +139830,8 @@
           "do": [
             {
               "mod": {
-                "bypass": 25,
-                "dmg_more": 22,
+                "bypass": 0.25,
+                "dmg_more": 0.22,
                 "for": 1
               }
             }
@@ -139900,7 +139900,7 @@
             {
               "mod": {
                 "crit": 20,
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -140337,7 +140337,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "crit": 10
               }
             }
@@ -140424,7 +140424,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 1.5,
+                "dmg_more": 0.015,
                 "block": 1.5
               }
             }
@@ -140483,7 +140483,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 2,
+                "dmg_more": 0.02,
                 "block": 2
               }
             }
@@ -141020,8 +141020,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 20,
-                "regen": 20,
+                "hregen": 0.2,
+                "regen": 0.2,
                 "basic_speed": -15
               }
             }
@@ -141156,8 +141156,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
-                "regen": 25,
+                "hregen": 0.25,
+                "regen": 0.25,
                 "status_resist": 15
               }
             }
@@ -141503,7 +141503,7 @@
             {
               "mod": {
                 "status_resist": 25,
-                "dmg_more": -10
+                "dmg_more": -0.1
               }
             }
           ]
@@ -142185,7 +142185,7 @@
             },
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 3
               }
             }
@@ -142398,7 +142398,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 1
               }
             }
@@ -143188,7 +143188,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -143554,7 +143554,7 @@
             {
               "mod": {
                 "block": 20,
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -143851,7 +143851,7 @@
             {
               "mod": {
                 "evade": 12,
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 3
               }
             }
@@ -144334,7 +144334,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -144358,7 +144358,7 @@
             {
               "mod": {
                 "crit_mult": 22,
-                "bypass": 12
+                "bypass": 0.12
               }
             }
           ]
@@ -144562,7 +144562,7 @@
             {
               "mod": {
                 "block": 30,
-                "dmg_more": 28
+                "dmg_more": 0.28
               }
             }
           ]
@@ -144624,7 +144624,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -145039,7 +145039,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4
+                "dmg_more": 0.04
               }
             }
           ]
@@ -145486,7 +145486,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -145820,7 +145820,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "pierce": 10
               }
             }
@@ -145888,7 +145888,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -146012,7 +146012,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -146111,7 +146111,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 15,
+                "stack_more": 0.15,
                 "stack_dur": 15
               }
             }
@@ -146207,7 +146207,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -146495,8 +146495,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
-                "bypass": 20,
+                "dmg_more": 0.3,
+                "bypass": 0.2,
                 "for": 1
               }
             }
@@ -146649,7 +146649,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -146727,7 +146727,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "pierce": 12
               }
             }
@@ -146792,7 +146792,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -147025,7 +147025,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -147319,7 +147319,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16
+                "dmg_more": 0.16
               }
             }
           ]
@@ -147366,7 +147366,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4,
+                "dmg_more": 0.04,
                 "crit": 3
               }
             }
@@ -147416,7 +147416,7 @@
             {
               "mod": {
                 "sure_crit": true,
-                "dmg_more": 30
+                "dmg_more": 0.3
               }
             }
           ]
@@ -147727,7 +147727,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -148153,7 +148153,7 @@
             {
               "mod": {
                 "art_speed": 12,
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 4
               }
             }
@@ -148625,7 +148625,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -148648,7 +148648,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -148694,7 +148694,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -148918,7 +148918,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15
+                "dmg_more": -0.15
               }
             }
           ]
@@ -149668,7 +149668,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -150092,7 +150092,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 1
               }
             }
@@ -150172,7 +150172,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14,
+                "dmg_more": 0.14,
                 "for": 5.0
               }
             }
@@ -150704,7 +150704,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 5
               }
             }
@@ -151091,7 +151091,7 @@
             },
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "element": "light"
               }
             }
@@ -151212,8 +151212,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
-                "regen": 15
+                "hregen": 0.25,
+                "regen": 0.15
               }
             }
           ]
@@ -151363,7 +151363,7 @@
             },
             {
               "mod": {
-                "dmg_more": 45,
+                "dmg_more": 0.45,
                 "for": 1
               }
             },
@@ -151519,7 +151519,7 @@
             },
             {
               "mod": {
-                "dmg_more": 35,
+                "dmg_more": 0.35,
                 "for": 1
               }
             },
@@ -152155,7 +152155,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -152521,7 +152521,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -152659,7 +152659,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 1
               }
             }
@@ -152750,7 +152750,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 10
+                "shield_hold": 0.1
               }
             }
           ]
@@ -152806,7 +152806,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 35
+                "dmg_more": 0.35
               }
             }
           ]
@@ -152884,7 +152884,7 @@
             {
               "mod": {
                 "L2": 16,
-                "shield_hold": 15
+                "shield_hold": 0.15
               }
             }
           ]
@@ -152964,7 +152964,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "crit_mult": 15
               }
             }
@@ -153011,7 +153011,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -153098,7 +153098,7 @@
             },
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "for": 1
               }
             },
@@ -153287,7 +153287,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 35
+                "dmg_more": 0.35
               }
             }
           ]
@@ -153833,7 +153833,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4,
+                "dmg_more": 0.04,
                 "pen": 3
               }
             }
@@ -154376,7 +154376,7 @@
               "mod": {
                 "acc": 40,
                 "ignore_block": true,
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 4
               }
             }
@@ -154393,7 +154393,7 @@
               "mod": {
                 "acc": 40,
                 "ignore_block": true,
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 4
               }
             }
@@ -154738,7 +154738,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "foe_soul_res": -25,
                 "for": 1
               }
@@ -154844,7 +154844,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -155521,7 +155521,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 24
+                "dmg_more": 0.24
               }
             }
           ]
@@ -155565,7 +155565,7 @@
             },
             {
               "mod": {
-                "dmg_more": -10,
+                "dmg_more": -0.1,
                 "for": 3
               }
             }
@@ -155823,7 +155823,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -155881,7 +155881,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -155936,7 +155936,7 @@
             },
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "for": 2
               }
             }
@@ -156214,7 +156214,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "L2": 15
               }
             }
@@ -156274,7 +156274,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -156518,7 +156518,7 @@
             },
             {
               "mod": {
-                "dmg_more": 45,
+                "dmg_more": 0.45,
                 "for": 1
               }
             }
@@ -156605,7 +156605,7 @@
             {
               "mod": {
                 "L3": 6,
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -156628,7 +156628,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 10
+                "basic_coef": 0.1
               }
             }
           ]
@@ -156904,7 +156904,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "acc": 20,
                 "crit_cap_to": 0
               }
@@ -157265,7 +157265,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 15
+                "hregen": 0.15
               }
             }
           ]
@@ -157386,7 +157386,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -157459,7 +157459,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 20
+                "hregen": 0.2
               }
             }
           ]
@@ -157627,7 +157627,7 @@
             {
               "mod": {
                 "hregen_inc": 6,
-                "regen": 6
+                "regen": 0.06
               }
             }
           ]
@@ -158070,7 +158070,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -158225,7 +158225,7 @@
             {
               "mod": {
                 "cost_red": 0.25,
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "for": 5.0
               }
             }
@@ -158493,7 +158493,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4
+                "dmg_more": 0.04
               }
             }
           ]
@@ -158535,7 +158535,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4
+                "dmg_more": 0.04
               }
             }
           ]
@@ -158596,7 +158596,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -158627,7 +158627,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -158838,7 +158838,7 @@
             {
               "mod": {
                 "ignore_block": true,
-                "bypass": 35
+                "bypass": 0.35
               }
             }
           ]
@@ -158941,7 +158941,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -158991,7 +158991,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             }
@@ -159106,7 +159106,7 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 2
               }
             }
@@ -159140,8 +159140,8 @@
             {
               "mod": {
                 "sure_crit": 1,
-                "dmg_more": 30,
-                "bypass": 25,
+                "dmg_more": 0.3,
+                "bypass": 0.25,
                 "for": 1
               }
             }
@@ -159266,7 +159266,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -159314,7 +159314,7 @@
             {
               "mod": {
                 "acc": 1.5,
-                "dmg_more": 2.5
+                "dmg_more": 0.025
               }
             }
           ]
@@ -159403,7 +159403,7 @@
             {
               "mod": {
                 "ignore_dampen": true,
-                "bypass": 25
+                "bypass": 0.25
               }
             }
           ]
@@ -159551,7 +159551,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -159603,7 +159603,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 35
+                "dmg_more": 0.35
               }
             }
           ]
@@ -160053,7 +160053,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "acc": 10,
                 "for": 6
               }
@@ -160201,7 +160201,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -160492,7 +160492,7 @@
             {
               "mod": {
                 "crit": 20,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 8
               }
             }
@@ -160757,7 +160757,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15
+                "dmg_more": -0.15
               }
             }
           ]
@@ -160812,7 +160812,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 3
               }
             }
@@ -161103,7 +161103,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30
+                "dmg_more": 0.3
               }
             }
           ]
@@ -161176,7 +161176,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -161417,7 +161417,7 @@
             {
               "mod": {
                 "pen": 20,
-                "bypass": 18
+                "bypass": 0.18
               }
             }
           ]
@@ -161839,7 +161839,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 1
               }
             },
@@ -161900,7 +161900,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -162108,7 +162108,7 @@
             {
               "mod": {
                 "block": 12,
-                "regen": -15
+                "regen": -0.15
               }
             }
           ]
@@ -162184,7 +162184,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -162337,7 +162337,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -163056,7 +163056,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 1
               }
             }
@@ -163080,7 +163080,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -163274,7 +163274,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -163333,7 +163333,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 8
+                "stack_more": 0.08
               }
             }
           ]
@@ -163401,7 +163401,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -163435,7 +163435,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 6
+                "hregen": 0.06
               }
             }
           ]
@@ -163466,7 +163466,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -163725,7 +163725,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -163803,7 +163803,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 15,
+                "bypass": 0.15,
                 "for": 3
               }
             }
@@ -163978,7 +163978,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8,
+                "dmg_more": 0.08,
                 "for": 5.0
               }
             }
@@ -164143,7 +164143,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 18
+                "bypass": 0.18
               }
             }
           ]
@@ -164484,7 +164484,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -164684,7 +164684,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 25
+                "bypass": 0.25
               }
             }
           ]
@@ -164711,7 +164711,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -165250,7 +165250,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28
+                "dmg_more": 0.28
               }
             }
           ]
@@ -165291,7 +165291,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "cost_red": 0.15
               }
             }
@@ -165465,7 +165465,7 @@
             {
               "mod": {
                 "pen": 14,
-                "bypass": 10
+                "bypass": 0.1
               }
             }
           ]
@@ -165920,7 +165920,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 1
               }
             },
@@ -166069,7 +166069,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -166105,7 +166105,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -166141,7 +166141,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -166224,7 +166224,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 14,
+                "basic_coef": 0.14,
                 "acc": 8
               }
             }
@@ -166305,7 +166305,7 @@
               "mod": {
                 "curse_reflect": 35,
                 "soul_reflect": 35,
-                "dmg_more": -10
+                "dmg_more": -0.1
               }
             }
           ]
@@ -166587,7 +166587,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -166746,7 +166746,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16,
+                "dmg_more": 0.16,
                 "for": 1
               }
             }
@@ -166804,7 +166804,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 1
               }
             }
@@ -167928,7 +167928,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -168026,7 +168026,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -168182,7 +168182,7 @@
             {
               "mod": {
                 "sweep_wards": 1,
-                "bypass": 35,
+                "bypass": 0.35,
                 "ward_pct": -25
               }
             }
@@ -168229,7 +168229,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -168301,7 +168301,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -168324,7 +168324,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -168425,7 +168425,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -168590,7 +168590,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5
+                "dmg_more": 0.05
               }
             }
           ]
@@ -168692,7 +168692,7 @@
             {
               "mod": {
                 "soul_res": 18,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 5
               }
             }
@@ -168744,7 +168744,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -169253,7 +169253,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 6
               }
             }
@@ -169411,7 +169411,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "art_speed": 12
               }
             }
@@ -169498,7 +169498,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "acc": 10,
                 "for": 3
               }
@@ -169790,7 +169790,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -169866,7 +169866,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -169948,7 +169948,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -170113,7 +170113,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 3
               }
             }
@@ -170179,7 +170179,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "pierce": 12,
                 "for": 4
               }
@@ -170228,7 +170228,7 @@
             {
               "mod": {
                 "stack_dur": 35,
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -170246,7 +170246,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -170455,7 +170455,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -170501,7 +170501,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -170689,7 +170689,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -171237,7 +171237,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "tags": [
                   "arts"
                 ]
@@ -171997,7 +171997,7 @@
             },
             {
               "mod": {
-                "regen": 20,
+                "regen": 0.2,
                 "for": 2
               }
             }
@@ -172266,7 +172266,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "status_resist": 15
               }
             }
@@ -172316,7 +172316,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             },
@@ -172339,7 +172339,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             },
@@ -172550,7 +172550,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -172661,7 +172661,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4,
+                "dmg_more": 0.04,
                 "L2": 3
               }
             }
@@ -172846,7 +172846,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16,
+                "dmg_more": 0.16,
                 "for": 1
               }
             },
@@ -172901,7 +172901,7 @@
           "do": [
             {
               "mod": {
-                "regen": 14,
+                "regen": 0.14,
                 "art_speed": 10
               }
             }
@@ -173085,7 +173085,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "block": 10,
                 "for": 6
               }
@@ -173134,7 +173134,7 @@
             {
               "mod": {
                 "L3": 12,
-                "regen": 12,
+                "regen": 0.12,
                 "for": 8
               }
             }
@@ -173181,7 +173181,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -173390,7 +173390,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 10
+                "shield_hold": 0.1
               }
             }
           ]
@@ -173507,7 +173507,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -173710,7 +173710,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "healing": 12
               }
             }
@@ -173742,7 +173742,7 @@
             {
               "mod": {
                 "dampen_taken": 25,
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -174123,7 +174123,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "pen": 15,
                 "tags": [
                   "arts"
@@ -174772,7 +174772,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 2,
+                "dmg_more": 0.02,
                 "resist": 2
               }
             }
@@ -174861,7 +174861,7 @@
             {
               "mod": {
                 "dampen_taken": 3,
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -175051,8 +175051,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
-                "regen": 25
+                "hregen": 0.25,
+                "regen": 0.25
               }
             }
           ]
@@ -175361,7 +175361,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -175384,7 +175384,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "resist": -5
               }
             }
@@ -175430,7 +175430,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -175483,7 +175483,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -175786,7 +175786,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -175926,7 +175926,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -176141,7 +176141,7 @@
           "do": [
             {
               "mod": {
-                "regen": 8
+                "regen": 0.08
               }
             }
           ]
@@ -176348,7 +176348,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -176561,7 +176561,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 1
               }
             }
@@ -176609,7 +176609,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -176668,7 +176668,7 @@
             {
               "mod": {
                 "basic_speed": 4,
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -176694,7 +176694,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 3
               }
             }
@@ -176726,7 +176726,7 @@
             },
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 3.0
               }
             }
@@ -177013,7 +177013,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -177252,7 +177252,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "bypass": 30,
+                "bypass": 0.3,
                 "for": 1
               }
             }
@@ -177473,7 +177473,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -178071,8 +178071,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
-                "bypass": 25
+                "dmg_more": 0.18,
+                "bypass": 0.25
               }
             }
           ]
@@ -178150,7 +178150,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 30
+                "bypass": 0.3
               }
             }
           ]
@@ -178177,7 +178177,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             }
@@ -178220,7 +178220,7 @@
             {
               "mod": {
                 "ignore_block": true,
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -178250,7 +178250,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28,
+                "dmg_more": 0.28,
                 "cost_red": -0.15
               }
             }
@@ -178410,7 +178410,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 30,
+                "bypass": 0.3,
                 "pierce": 15
               }
             }
@@ -178499,7 +178499,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "ignore_block": true
               }
             }
@@ -178659,7 +178659,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8,
+                "hregen": 0.08,
                 "for": 4
               }
             }
@@ -178690,7 +178690,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -178752,7 +178752,7 @@
             },
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 4
               }
             }
@@ -178978,7 +178978,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 4
+                "dmg_more": 0.04
               }
             }
           ]
@@ -179017,7 +179017,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16,
+                "dmg_more": 0.16,
                 "pierce": 12
               }
             }
@@ -179048,7 +179048,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -179250,7 +179250,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 8
+                "basic_coef": 0.08
               }
             }
           ]
@@ -179382,7 +179382,7 @@
             {
               "mod": {
                 "escape_sure": 1,
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -179548,7 +179548,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "bypass": 35,
+                "bypass": 0.35,
                 "for": 1
               }
             },
@@ -179705,7 +179705,7 @@
             },
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -180363,7 +180363,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 2.0
+                "dmg_more": 0.02
               }
             }
           ]
@@ -180903,7 +180903,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -181031,7 +181031,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 2
               }
             },
@@ -181063,7 +181063,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -181243,7 +181243,7 @@
             },
             {
               "mod": {
-                "dmg_more": 35,
+                "dmg_more": 0.35,
                 "for": 1
               }
             },
@@ -181454,7 +181454,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -181923,7 +181923,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5,
+                "dmg_more": 0.05,
                 "basic_speed": 4
               }
             }
@@ -181960,7 +181960,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "element": "fire"
               }
             }
@@ -182062,7 +182062,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -182400,7 +182400,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -182819,7 +182819,7 @@
             {
               "mod": {
                 "art_speed": 12,
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "element": "fire"
               }
             }
@@ -183013,7 +183013,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 15,
+                "bypass": 0.15,
                 "pen": 15
               }
             }
@@ -183287,7 +183287,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 2
               }
             }
@@ -183467,7 +183467,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "for": 1
               }
             },
@@ -183531,7 +183531,7 @@
             {
               "mod": {
                 "foe_soul_res": -15,
-                "bypass": 20
+                "bypass": 0.2
               }
             }
           ]
@@ -183837,7 +183837,7 @@
             },
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             }
@@ -183875,7 +183875,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "pen": 15
               }
             }
@@ -183944,7 +183944,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16,
+                "dmg_more": 0.16,
                 "x_soul": 10
               }
             }
@@ -184239,7 +184239,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -184344,7 +184344,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -184368,7 +184368,7 @@
             {
               "mod": {
                 "crit": 18,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 3
               }
             }
@@ -184428,7 +184428,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -185046,8 +185046,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 4,
-                "dmg_more": 3
+                "hregen": 0.04,
+                "dmg_more": 0.03
               }
             }
           ]
@@ -185104,7 +185104,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 15
+                "hregen": 0.15
               }
             }
           ]
@@ -185150,7 +185150,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -185361,7 +185361,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -185391,7 +185391,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 16
+                "dmg_more": 0.16
               }
             }
           ]
@@ -185414,7 +185414,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 3
               }
             },
@@ -185560,7 +185560,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 4
               }
             }
@@ -185615,7 +185615,7 @@
             {
               "mod": {
                 "dampen_taken": 12,
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -185638,7 +185638,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -185661,7 +185661,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -185757,8 +185757,8 @@
           "do": [
             {
               "mod": {
-                "hregen": 15,
-                "regen": 15
+                "hregen": 0.15,
+                "regen": 0.15
               }
             }
           ]
@@ -185974,7 +185974,7 @@
           "do": [
             {
               "mod": {
-                "regen": 15
+                "regen": 0.15
               }
             }
           ]
@@ -186133,7 +186133,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -186363,7 +186363,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 18
+                "shield_hold": 0.18
               }
             }
           ]
@@ -186509,7 +186509,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 15
+                "hregen": 0.15
               }
             }
           ]
@@ -186653,7 +186653,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -186841,7 +186841,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -186923,7 +186923,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -186992,7 +186992,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -187084,7 +187084,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -187271,8 +187271,8 @@
             {
               "mod": {
                 "counted_crit": 6,
-                "bypass": 25,
-                "hregen": -20
+                "bypass": 0.25,
+                "hregen": -0.2
               }
             }
           ]
@@ -187485,7 +187485,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -187917,7 +187917,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 25,
+                "hregen": 0.25,
                 "resist": 15
               }
             }
@@ -188003,7 +188003,7 @@
             },
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 2
               }
             }
@@ -188115,7 +188115,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -188184,7 +188184,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -188310,7 +188310,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -188435,7 +188435,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 20,
+                "bypass": 0.2,
                 "crit": 8
               }
             }
@@ -188528,7 +188528,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -188551,7 +188551,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -188678,7 +188678,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 10
+                "basic_coef": 0.1
               }
             }
           ]
@@ -188724,7 +188724,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 12
+                "basic_coef": 0.12
               }
             }
           ]
@@ -188885,7 +188885,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -188984,7 +188984,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -189426,7 +189426,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -20
+                "dmg_more": -0.2
               }
             }
           ]
@@ -189558,7 +189558,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 18,
+                "stack_more": 0.18,
                 "for": 1
               }
             },
@@ -189772,7 +189772,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -190085,7 +190085,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14,
+                "dmg_more": 0.14,
                 "for": 1
               }
             },
@@ -190120,7 +190120,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 4.0
               }
             }
@@ -190452,7 +190452,7 @@
             {
               "mod": {
                 "art_speed": 8,
-                "dmg_more": 6
+                "dmg_more": 0.06
               }
             }
           ]
@@ -190573,7 +190573,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -190596,7 +190596,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -190734,7 +190734,7 @@
             },
             {
               "mod": {
-                "bypass": 15,
+                "bypass": 0.15,
                 "for": 1
               }
             }
@@ -190759,7 +190759,7 @@
             },
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "pierce": 12,
                 "for": 1
               }
@@ -190911,7 +190911,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -191931,7 +191931,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 8
+                "shield_hold": 0.08
               }
             }
           ]
@@ -192116,7 +192116,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 12
+                "bypass": 0.12
               }
             }
           ]
@@ -192261,8 +192261,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25,
-                "bypass": 20,
+                "dmg_more": 0.25,
+                "bypass": 0.2,
                 "for": "art"
               }
             }
@@ -192478,7 +192478,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 2.5
+                "dmg_more": 0.025
               }
             }
           ]
@@ -192664,7 +192664,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -192711,7 +192711,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15,
+                "dmg_more": -0.15,
                 "tags": [
                   "basic"
                 ]
@@ -192744,7 +192744,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -192774,7 +192774,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20
+                "dmg_more": 0.2
               }
             }
           ]
@@ -192905,7 +192905,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -15
+                "dmg_more": -0.15
               }
             }
           ]
@@ -193058,7 +193058,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -20
+                "basic_coef": -0.2
               }
             }
           ]
@@ -193105,7 +193105,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -193199,7 +193199,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             },
@@ -193410,7 +193410,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -193434,7 +193434,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 2
               }
             }
@@ -193504,7 +193504,7 @@
             {
               "mod": {
                 "resist": -12,
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -193580,7 +193580,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 35,
+                "dmg_more": 0.35,
                 "for": 1
               }
             },
@@ -193691,7 +193691,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -193763,7 +193763,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 25
+                "dmg_more": 0.25
               }
             }
           ]
@@ -193917,7 +193917,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 1,
+                "dmg_more": 0.01,
                 "L2": 1
               }
             }
@@ -194250,7 +194250,7 @@
               "mod": {
                 "resist": 2.0,
                 "dampen_taken": 1.5,
-                "dmg_more": 1.0
+                "dmg_more": 0.01
               }
             }
           ]
@@ -194386,7 +194386,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 10
+                "hregen": 0.1
               }
             }
           ]
@@ -194504,7 +194504,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             },
@@ -194593,7 +194593,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -194640,7 +194640,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 12
+                "stack_more": 0.12
               }
             }
           ]
@@ -194686,7 +194686,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 10
+                "shield_hold": 0.1
               }
             }
           ]
@@ -194847,7 +194847,7 @@
           "do": [
             {
               "mod": {
-                "stack_more": 10
+                "stack_more": 0.1
               }
             }
           ]
@@ -194923,7 +194923,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 38,
+                "dmg_more": 0.38,
                 "crit": 22
               }
             }
@@ -195049,7 +195049,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             }
@@ -195125,7 +195125,7 @@
           "do": [
             {
               "mod": {
-                "hregen": -15
+                "hregen": -0.15
               }
             }
           ]
@@ -195155,7 +195155,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "status_resist": 15
               }
             }
@@ -195215,7 +195215,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 1
               }
             },
@@ -195361,7 +195361,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "art_speed": -15
               }
             }
@@ -195459,7 +195459,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 24,
+                "dmg_more": 0.24,
                 "for": 1
               }
             }
@@ -195939,7 +195939,7 @@
             {
               "mod": {
                 "ignore_block": true,
-                "dmg_more": -12
+                "dmg_more": -0.12
               }
             }
           ]
@@ -196461,7 +196461,7 @@
           "do": [
             {
               "mod": {
-                "regen": 25,
+                "regen": 0.25,
                 "dampen_taken": 15
               }
             }
@@ -196535,7 +196535,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -196691,7 +196691,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "art_speed": 10
               }
             }
@@ -197010,7 +197010,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -197057,7 +197057,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -198367,7 +198367,7 @@
             {
               "mod": {
                 "resist": 2,
-                "dmg_more": 2
+                "dmg_more": 0.02
               }
             }
           ]
@@ -198397,7 +198397,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "art_speed": 15,
                 "leech_hp": 8
               }
@@ -198662,7 +198662,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -198893,7 +198893,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -199066,7 +199066,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14,
+                "dmg_more": 0.14,
                 "acc": 14
               }
             }
@@ -199219,7 +199219,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18
+                "dmg_more": 0.18
               }
             }
           ]
@@ -199669,7 +199669,7 @@
             {
               "mod": {
                 "art_speed": 15,
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -199791,7 +199791,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -199885,7 +199885,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "for": 1
               }
             },
@@ -200105,7 +200105,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -25
+                "dmg_more": -0.25
               }
             }
           ]
@@ -200365,7 +200365,7 @@
             {
               "mod": {
                 "ignore_block": true,
-                "basic_coef": -15
+                "basic_coef": -0.15
               }
             }
           ]
@@ -200562,8 +200562,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
-                "bypass": 20,
+                "dmg_more": 0.18,
+                "bypass": 0.2,
                 "for": 5
               }
             }
@@ -200622,7 +200622,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -200921,7 +200921,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "resist": 12
               }
             }
@@ -200964,7 +200964,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "for": 1
               }
             }
@@ -201111,7 +201111,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -20
+                "dmg_more": -0.2
               }
             }
           ]
@@ -201397,7 +201397,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -201473,8 +201473,8 @@
           "do": [
             {
               "mod": {
-                "regen": 6,
-                "dmg_more": 4
+                "regen": 0.06,
+                "dmg_more": 0.04
               }
             }
           ]
@@ -201500,7 +201500,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5,
+                "dmg_more": 0.05,
                 "acc": 4,
                 "for": 6.0
               }
@@ -201513,7 +201513,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 5,
+                "dmg_more": 0.05,
                 "acc": 4,
                 "for": 6.0
               }
@@ -201586,7 +201586,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -201636,7 +201636,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -18
+                "dmg_more": -0.18
               }
             }
           ]
@@ -201726,7 +201726,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 40,
+                "hregen": 0.4,
                 "heal_taken": 25,
                 "L3": -10
               }
@@ -202143,7 +202143,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 45,
+                "basic_coef": 0.45,
                 "basic_speed": 15,
                 "art_speed": -40
               }
@@ -202168,9 +202168,9 @@
           "do": [
             {
               "mod": {
-                "basic_coef": 18,
+                "basic_coef": 0.18,
                 "acc": 15,
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -202469,7 +202469,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -202515,7 +202515,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -202848,7 +202848,7 @@
           "do": [
             {
               "mod": {
-                "regen": -10
+                "regen": -0.1
               }
             }
           ]
@@ -203024,7 +203024,7 @@
             {
               "mod": {
                 "dampen_taken": 18,
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "block": 15
               }
             }
@@ -203381,7 +203381,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 14
+                "dmg_more": 0.14
               }
             }
           ]
@@ -203425,7 +203425,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 1
               }
             }
@@ -203472,7 +203472,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -203923,7 +203923,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -204119,7 +204119,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "for": 1
               }
             }
@@ -204200,7 +204200,7 @@
             },
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "basic_speed": 25,
                 "art_speed": 25,
                 "for": 6
@@ -204795,7 +204795,7 @@
               "mod": {
                 "unmoved": 1,
                 "block": 30,
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "evade": -20
               }
             }
@@ -205080,7 +205080,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
+                "dmg_more": 0.2,
                 "basic_speed": 15
               }
             }
@@ -205135,7 +205135,7 @@
             },
             {
               "mod": {
-                "dmg_more": 25,
+                "dmg_more": 0.25,
                 "for": 1
               }
             },
@@ -205506,7 +205506,7 @@
             {
               "mod": {
                 "status_resist": 15,
-                "regen": 15
+                "regen": 0.15
               }
             }
           ]
@@ -205628,7 +205628,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -205712,7 +205712,7 @@
                   "slowed_time",
                   "eroded"
                 ],
-                "dmg_more": 22
+                "dmg_more": 0.22
               }
             }
           ]
@@ -205801,7 +205801,7 @@
             {
               "mod": {
                 "acc": 18,
-                "dmg_more": 12,
+                "dmg_more": 0.12,
                 "for": 4
               }
             }
@@ -205881,7 +205881,7 @@
               "mod": {
                 "timer_resist": 25,
                 "status_resist": 20,
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -206150,7 +206150,7 @@
             {
               "mod": {
                 "crit": 10,
-                "dmg_more": 8,
+                "dmg_more": 0.08,
                 "for": 4
               }
             }
@@ -206166,7 +206166,7 @@
             {
               "mod": {
                 "crit": 10,
-                "dmg_more": 8,
+                "dmg_more": 0.08,
                 "for": 4
               }
             }
@@ -206190,7 +206190,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 8
+                "dmg_more": 0.08
               }
             }
           ]
@@ -206213,7 +206213,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 25,
+                "bypass": 0.25,
                 "pierce": 15
               }
             }
@@ -207002,7 +207002,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 12
+                "dmg_more": 0.12
               }
             }
           ]
@@ -207061,7 +207061,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -207315,7 +207315,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 15
+                "hregen": 0.15
               }
             }
           ]
@@ -207430,7 +207430,7 @@
           "do": [
             {
               "mod": {
-                "regen": 12
+                "regen": 0.12
               }
             }
           ]
@@ -207453,7 +207453,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 8
+                "hregen": 0.08
               }
             }
           ]
@@ -207585,7 +207585,7 @@
           "do": [
             {
               "mod": {
-                "basic_coef": -18
+                "basic_coef": -0.18
               }
             }
           ]
@@ -207654,7 +207654,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -207766,7 +207766,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 30,
+                "dmg_more": 0.3,
                 "dampen_taken": 12
               }
             }
@@ -208283,7 +208283,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 10
+                "bypass": 0.1
               }
             }
           ]
@@ -208470,7 +208470,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 12
+                "bypass": 0.12
               }
             }
           ]
@@ -208493,7 +208493,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 20
+                "bypass": 0.2
               }
             }
           ]
@@ -208533,7 +208533,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 15
+                "bypass": 0.15
               }
             }
           ]
@@ -208560,7 +208560,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -208660,7 +208660,7 @@
           "do": [
             {
               "mod": {
-                "bypass": 20
+                "bypass": 0.2
               }
             }
           ]
@@ -208742,7 +208742,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -208857,7 +208857,7 @@
           "do": [
             {
               "mod": {
-                "regen": 10
+                "regen": 0.1
               }
             }
           ]
@@ -208903,7 +208903,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 12
+                "hregen": 0.12
               }
             }
           ]
@@ -209321,7 +209321,7 @@
             {
               "mod": {
                 "ignore_block": 1,
-                "dmg_more": 40,
+                "dmg_more": 0.4,
                 "for": 1
               }
             }
@@ -209462,7 +209462,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 15
+                "dmg_more": 0.15
               }
             }
           ]
@@ -209820,7 +209820,7 @@
             {
               "mod": {
                 "art_speed": 3,
-                "dmg_more": 3
+                "dmg_more": 0.03
               }
             }
           ]
@@ -211262,7 +211262,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 1
               }
             }
@@ -211312,7 +211312,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 10
+                "dmg_more": 0.1
               }
             }
           ]
@@ -211957,7 +211957,7 @@
             },
             {
               "mod": {
-                "dmg_more": 22,
+                "dmg_more": 0.22,
                 "for": 4.0
               }
             }
@@ -212075,7 +212075,7 @@
             },
             {
               "mod": {
-                "dmg_more": 40,
+                "dmg_more": 0.4,
                 "ignore_block": true,
                 "for": 1
               }
@@ -212181,7 +212181,7 @@
             {
               "mod": {
                 "dampen_taken": 12,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "element": "water"
               }
             }
@@ -212321,7 +212321,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 28
+                "dmg_more": 0.28
               }
             }
           ]
@@ -212370,7 +212370,7 @@
             },
             {
               "mod": {
-                "dmg_more": 10,
+                "dmg_more": 0.1,
                 "for": 4
               }
             }
@@ -212404,7 +212404,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 18,
+                "dmg_more": 0.18,
                 "companion_power": 18,
                 "for": 5
               }
@@ -212914,7 +212914,7 @@
             {
               "mod": {
                 "block": 15,
-                "dmg_more": 15,
+                "dmg_more": 0.15,
                 "basic_speed": 12,
                 "resist": -12
               }
@@ -213048,8 +213048,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 20,
-                "bypass": 15
+                "dmg_more": 0.2,
+                "bypass": 0.15
               }
             }
           ]

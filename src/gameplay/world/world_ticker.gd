@@ -57,6 +57,8 @@ var last_money: Dictionary = {}
 var profile_us: Variant = null
 ## Optional Array to record the exact step execution order (populated only when non-null).
 var trace_steps: Variant = null
+## Optional per-step observer Callable(step_name, db, rng, ctx); inert when invalid.
+var step_hook: Callable = Callable()
 ## Number of old non-news events pruned during the most recent Spring S11 pass.
 var last_pruned_events: int = 0
 ## Number of dead strangers compacted to minimal stubs during the most recent Spring S11 pass.
@@ -70,13 +72,7 @@ var protected_person_ids: Dictionary = {}
 ## Tick-owned `actor_claims` reservation context prepared before S8 for S8 / S8.3 engines (`ADR-0017`).
 var _tick_claims_ctx: Dictionary = {}
 ## Last `S8.3` agency timing breakdown (`{eval_ms, travel_ms, coloc_ms, arcs_ms, total_s8_3_ms}`).
-var last_s8_3_timing: Dictionary = {
-	"eval_ms": 0.0,
-	"travel_ms": 0.0,
-	"coloc_ms": 0.0,
-	"arcs_ms": 0.0,
-	"total_s8_3_ms": 0.0,
-}
+var last_s8_3_timing: Dictionary = {"eval_ms": 0.0, "travel_ms": 0.0, "coloc_ms": 0.0, "arcs_ms": 0.0, "total_s8_3_ms": 0.0}
 
 var _geo_db_id: int = -1
 var _geo_n_places: int = -1
@@ -458,11 +454,14 @@ static func _dec_death_counts(
 
 ## Advances the world by one season in canonical ADR-0014 S1-S11 order on the single caller thread.
 ## Returns the ids of events logged.
-func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
+func tick(rng: RandomNumberGenerator, year: int, season: int, hook_override: Callable = Callable()) -> Array:
 	var do_prof: bool = profile_us is Dictionary
 	var prof: Dictionary = profile_us if do_prof else {}
 	var do_trace: bool = trace_steps is Array
 	var trace: Array = trace_steps if do_trace else []
+	var active_hook: Callable = hook_override if hook_override.is_valid() else step_hook
+	var do_hook: bool = active_hook.is_valid()
+	var hook_ctx: Dictionary = _EMPTY_DICT
 	var t_total0: int = Time.get_ticks_usec() if do_prof else 0
 	var t0: int = t_total0
 
@@ -489,11 +488,13 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			for mid in ml_v as Array:
 				met_set[str(mid)] = true
 	_demographics.begin_tick(player_id, met_set, year)
-	if do_trace:
-		trace.append("S1")
+	if do_trace: trace.append("S1")
 	if do_prof:
 		prof["S1"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook:
+		hook_ctx = {"year": year, "season": season, "abs_season": abs_season, "seed_str": seed_str, "player_id": player_id}
+		active_hook.call("S1", _db, rng, hook_ctx)
 
 	# --- S2: Spring lost-item decay & TalentPlace recompute, then People pass ---
 	var use_native_s2: bool = _WorldSimBackend.is_native_available()
@@ -522,11 +523,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, null, tp_ctx)
 		else:
 			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
-	if do_trace:
-		trace.append("S2_spring")
+	if do_trace: trace.append("S2_spring")
 	if do_prof:
 		prof["S2_spring"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S2_spring", _db, rng, hook_ctx)
 
 	_s2.ensure_s2_luts()
 	var cultivators: int = 0
@@ -1131,11 +1132,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			sect_realm_counts[soa_sect_ids[si]] = sc_arr
 	if _db.has_dirty_ages():
 		_db.flush_all_ages()
-	if do_trace:
-		trace.append("S2_people")
+	if do_trace: trace.append("S2_people")
 	if do_prof:
 		prof["S2_people"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S2_people", _db, rng, hook_ctx)
 
 	# --- S3: Sects season tick ---
 	if has_meta and money != null:
@@ -1196,11 +1197,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					(fsc as Array).fill(0)
 					sect_realm_counts[fsid] = fsc
 				(fsc as Array)[frl] = int((fsc as Array)[frl]) + 1
-	if do_trace:
-		trace.append("S3_sects")
+	if do_trace: trace.append("S3_sects")
 	if do_prof:
 		prof["S3_sects"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S3_sects", _db, rng, hook_ctx)
 
 	# --- S4: Intake & Sect Admission ---
 	var prebuilt_fam: Dictionary = {}
@@ -1234,18 +1235,18 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		soa_slot.append(int(pslot_map.get(rec_b.id, -1)))
 		if bsi < 0:
 			soa_loose_recs.append(rec_b)
-	if do_trace:
-		trace.append("S4_admission")
+	if do_trace: trace.append("S4_admission")
 	if do_prof:
 		prof["S4_admission"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S4_admission", _db, rng, hook_ctx)
 
 	# --- S4b: Wild beast refill (reserved trace/prof slot per AC-LW-19) ---
-	if do_trace:
-		trace.append("S4b_beasts")
+	if do_trace: trace.append("S4b_beasts")
 	if do_prof:
 		prof["S4b_beasts"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S4b_beasts", _db, rng, hook_ctx)
 
 	# --- S5: Rare world duel ---
 	if rng.randf() < float(cfg.event_chance_per_season):
@@ -1356,62 +1357,64 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						"cause": {"kind": "fight", "event": str(news[-1])}
 					}
 				)
-	if do_trace:
-		trace.append("S5_duels")
+	if do_trace: trace.append("S5_duels")
 	if do_prof:
 		prof["S5_duels"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S5_duels", _db, rng, hook_ctx)
 
 	# --- S6: MapProduction -> Provinces -> CaveAbode -> BeastKeeper -> MapChange ---
 	if has_meta:
 		MapProduction.season(_gd, _db, season == 0, true, region_pop_count, true)
-		if do_trace:
-			trace.append("S6_map_prod")
+		if do_trace: trace.append("S6_map_prod")
 		if do_prof:
 			prof["S6_map_prod"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S6_map_prod", _db, rng, hook_ctx)
 		Provinces.season(_gd, _db, season, year, true)
-		if do_trace:
-			trace.append("S6_provinces")
+		if do_trace: trace.append("S6_provinces")
 		if do_prof:
 			prof["S6_provinces"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S6_provinces", _db, rng, hook_ctx)
 		if money != null:
 			CaveAbode.npc_season(_gd, _db, money, seed_str, abs_season, soa_loose_recs)
-		if do_trace:
-			trace.append("S6_abode")
+		if do_trace: trace.append("S6_abode")
 		if do_prof:
 			prof["S6_abode"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S6_abode", _db, rng, hook_ctx)
 		if money != null:
 			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
-		if do_trace:
-			trace.append("S6_beasts")
+		if do_trace: trace.append("S6_beasts")
 		if do_prof:
 			prof["S6_beasts"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S6_beasts", _db, rng, hook_ctx)
 		news.append_array(MapChange.season(_db, year, season, seed_str))
-		if do_trace:
-			trace.append("S6_map_change")
+		if do_trace: trace.append("S6_map_change")
 		if do_prof:
 			prof["S6_map_change"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S6_map_change", _db, rng, hook_ctx)
 	else:
-		if do_trace:
-			trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode"])
+		if do_trace: trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode"])
 		if do_prof:
 			prof["S6_map_prod"] = 0
 			prof["S6_provinces"] = 0
 			prof["S6_abode"] = 0
 			t0 = Time.get_ticks_usec()
+		if do_hook:
+			for sn in ["S6_map_prod", "S6_provinces", "S6_abode"]: active_hook.call(sn, _db, rng, hook_ctx)
 		if money != null:
 			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
-		if do_trace:
-			trace.append_array(["S6_beasts", "S6_map_change"])
+		if do_trace: trace.append_array(["S6_beasts", "S6_map_change"])
 		if do_prof:
 			prof["S6_beasts"] = Time.get_ticks_usec() - t0
 			prof["S6_map_change"] = 0
 			t0 = Time.get_ticks_usec()
+		if do_hook:
+			for sn in ["S6_beasts", "S6_map_change"]: active_hook.call(sn, _db, rng, hook_ctx)
 
 	# --- S7: Regional Economy & Money ---
 	if has_meta and money != null:
@@ -1438,11 +1441,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			true
 		)
 		WorldEconomy.season(_gd, _db, money, shared_econ_idx)
-		if do_trace:
-			trace.append("S7_economy")
+		if do_trace: trace.append("S7_economy")
 		if do_prof:
 			prof["S7_economy"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
+		if do_hook: active_hook.call("S7_economy", _db, rng, hook_ctx)
 		last_money = WorldMoney.season(_gd, _db, money, year, season, shared_econ_idx)
 		if _db.is_econ_dirty():
 			if _db.is_people_soa_ready():
@@ -1470,42 +1473,37 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					):
 						_db.mark_s2_dirty_slot(soa_slot[k])
 		var t_s7b: int = Time.get_ticks_usec() if do_prof else 0
-		if do_prof:
-			prof["S7a_money"] = t_s7b - t0
+		if do_prof: prof["S7a_money"] = t_s7b - t0
+		if do_hook: active_hook.call("S7a_money", _db, rng, hook_ctx)
 		var auc_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
 		news.append_array(
 			_MarketAuctions.tick_world_season(
 				_gd, _db, money, year, season, auc_seed, player_id, _builds, shared_econ_idx
 			)
 		)
-		if do_trace:
-			trace.append("S7_money")
+		if do_trace: trace.append("S7_money")
 		if do_prof:
 			var t_s7_end: int = Time.get_ticks_usec()
 			prof["S7b_auctions"] = t_s7_end - t_s7b
 			prof["S7_money"] = t_s7_end - t0
 			t0 = t_s7_end
+		if do_hook: active_hook.call("S7b_auctions", _db, rng, hook_ctx)
 	else:
-		if do_trace:
-			trace.append_array(["S7_economy", "S7_money"])
+		if do_trace: trace.append_array(["S7_economy", "S7_money"])
 		if do_prof:
 			prof["S7_economy"] = 0
 			prof["S7a_money"] = 0
 			prof["S7b_auctions"] = 0
 			prof["S7_money"] = 0
 			t0 = Time.get_ticks_usec()
+		if do_hook:
+			for sn in ["S7_economy", "S7a_money", "S7b_auctions"]: active_hook.call(sn, _db, rng, hook_ctx)
 
 	# --- S8 Pre-pass: w_npc_arcs & actor_claims stale/dead cleanup (ADR-0017 Decision 5.1) ---
 	var s8_cleaned_claims: int = cleanup_stale_actor_claims(_db, abs_season)
 	var s8_arcs_rec: Dictionary = ensure_npc_arcs(_db)
-	_tick_claims_ctx = {
-		"abs_season": abs_season,
-		"year": year,
-		"season": season,
-		"arcs_rec": s8_arcs_rec,
-		"actor_claims": s8_arcs_rec.get("actor_claims", {}),
-		"cleaned_stale": s8_cleaned_claims,
-	}
+	_tick_claims_ctx = {"abs_season": abs_season, "year": year, "season": season, "arcs_rec": s8_arcs_rec, "actor_claims": s8_arcs_rec.get("actor_claims", {}), "cleaned_stale": s8_cleaned_claims}
+	if do_hook: active_hook.call("S8_claims_prepass", _db, rng, hook_ctx)
 
 	# --- S8: NPC Interaction housekeeping & EventEngine off-screen NPC season ---
 	var s8_t0: int = Time.get_ticks_usec() if do_prof else 0
@@ -1514,6 +1512,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		prof["S8_interaction"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
 	news.append_array(s8_events)
+	if do_hook: active_hook.call("S8_interaction", _db, rng, hook_ctx)
 	if event_engine != null:
 		var seed_for_ev: String = seed_str if seed_str != "" else "0"
 		var game_seed: int = int(seed_for_ev) if seed_for_ev.is_valid_int() else int(RngUtils.stable_hash(seed_for_ev))
@@ -1523,54 +1522,48 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	if do_prof:
 		prof["S8_event_engine"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S8_event_engine", _db, rng, hook_ctx)
 	var swe_ids: Array = _ScriptedWorldEvents.tick_season(_db, _gd, rng, year, season, news, _builds)
 	if do_prof:
 		prof["S8_scripted"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
-	if not swe_ids.is_empty():
-		s8_events.append_array(swe_ids)
+	if not swe_ids.is_empty(): s8_events.append_array(swe_ids)
+	if do_hook: active_hook.call("S8_scripted", _db, rng, hook_ctx)
 	var cl_ids: Array = _CastLifeEngine.tick_season(_db, _gd, rng, year, season, news, _builds, ratings, player_id)
 	if do_prof:
 		prof["S8_cast_life"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
-	if not cl_ids.is_empty():
-		s8_events.append_array(cl_ids)
+	if not cl_ids.is_empty(): s8_events.append_array(cl_ids)
+	if do_hook: active_hook.call("S8_cast_life", _db, rng, hook_ctx)
 	var era_eid: String = _tick_living_era_chronicle(year, season, seed_str, news)
-	if era_eid != "":
-		s8_events.append(era_eid)
+	if era_eid != "": s8_events.append(era_eid)
+	if do_hook: active_hook.call("S8_living_era", _db, rng, hook_ctx)
 	var eg_ids: Array = _EvergreenWorldCycles.tick_season(_db, _gd, year, season, seed_str, news, _builds, player_id)
-	if not eg_ids.is_empty():
-		s8_events.append_array(eg_ids)
+	if not eg_ids.is_empty(): s8_events.append_array(eg_ids)
 	if do_prof:
 		prof["S8_evergreen"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S8_evergreen", _db, rng, hook_ctx)
 	# Procedural annual marriages start on the first live gameplay Spring (Year 1201+);
 	# Year 1200 Season 0 already ran worldgen pair_worldgen_marriages and must keep Tick 0 S2 deferred ages intact.
 	if season == 0 and year > 1200:
 		var pm_news: Array = []
 		var pm_ids: Array = _demographics.tick_procedural_marriages(year, season, seed_str, pm_news)
-		if not pm_ids.is_empty():
-			s8_events.append_array(pm_ids)
+		if not pm_ids.is_empty(): s8_events.append_array(pm_ids)
 		for peid in pm_news:
 			var pev: Dictionary = _db.peek_record("events", str(peid))
 			var pdata: Variant = pev.get("data", {})
 			var is_pm_news: bool = bool(
 				pev.get("news", pdata.get("news", false) if pdata is Dictionary else false)
 			)
-			if is_pm_news:
-				news.append(peid)
+			if is_pm_news: news.append(peid)
 	if do_prof:
 		prof["S8_marriages"] = Time.get_ticks_usec() - s8_t0
 		s8_t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S8_marriages", _db, rng, hook_ctx)
 
 	# --- S8.3: All-Agent NPC Agency, Travel & Co-Location Encounters (ADR-0017 Decision 5.1) ---
-	last_s8_3_timing = {
-		"eval_ms": 0.0,
-		"travel_ms": 0.0,
-		"coloc_ms": 0.0,
-		"arcs_ms": 0.0,
-		"total_s8_3_ms": 0.0,
-	}
+	last_s8_3_timing = {"eval_ms": 0.0, "travel_ms": 0.0, "coloc_ms": 0.0, "arcs_ms": 0.0, "total_s8_3_ms": 0.0}
 	var has_agency_cfg: bool = (
 		_gd != null
 		and _gd.registry != null
@@ -1580,16 +1573,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	if has_agency_cfg:
 		var seed_for_ag: String = seed_str if seed_str != "" else "0"
 		var ag_seed: int = int(seed_for_ag) if seed_for_ag.is_valid_int() else int(RngUtils.stable_hash(seed_for_ag))
-		var s8_3_ctx: Dictionary = {
-			"year": year,
-			"season": season,
-			"player_id": player_id,
-			"ticker": self,
-			"ratings": ratings,
-			"money": money,
-			"actor_claims": _tick_claims_ctx.get("actor_claims", {}),
-			"arcs_rec": _tick_claims_ctx.get("arcs_rec", {}),
-		}
+		var s8_3_ctx: Dictionary = {"year": year, "season": season, "player_id": player_id, "ticker": self, "ratings": ratings, "money": money, "actor_claims": _tick_claims_ctx.get("actor_claims", {}), "arcs_rec": _tick_claims_ctx.get("arcs_rec", {})}
 		var s8_3_res: Dictionary = _NpcAgencyEngine.tick_season(_db, _gd, abs_season, ag_seed, s8_3_ctx)
 		var s8_3_eids_v: Variant = s8_3_res.get("event_ids", null)
 		if s8_3_eids_v is Array and not (s8_3_eids_v as Array).is_empty():
@@ -1624,6 +1608,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	elif do_prof:
 		prof["S8_3_agency"] = 0
 		prof["S8_3_timing"] = last_s8_3_timing.duplicate()
+	if do_hook: active_hook.call("S8_3_agency", _db, rng, hook_ctx)
 
 	if not s8_events.is_empty():
 		var s8_seen := {}
@@ -1646,33 +1631,32 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					var prec: Dictionary = _db.peek_record("people", spid)
 					if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
 						BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
-	if do_prof:
-		prof["S8_natal_sync"] = Time.get_ticks_usec() - s8_t0
-	if do_trace:
-		trace.append("S8_interact_events")
+	if do_prof: prof["S8_natal_sync"] = Time.get_ticks_usec() - s8_t0
+	if do_trace: trace.append("S8_interact_events")
 	if do_prof:
 		prof["S8_interact_events"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S8_natal_sync", _db, rng, hook_ctx)
 
 	# --- S8b: NPC Relationships ---
 	news.append_array(TieTick.run(_gd, _db, abs_season))
-	if do_trace:
-		trace.append("S8b_ties")
+	if do_trace: trace.append("S8b_ties")
 	if do_prof:
 		prof["S8b_ties"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S8b_ties", _db, rng, hook_ctx)
 
 	# --- S9 / S10 ---
-	if do_trace:
-		trace.append("S9_traits")
+	if do_trace: trace.append("S9_traits")
 	if do_prof:
 		prof["S9_traits"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
-	if do_trace:
-		trace.append("S10_news")
+	if do_hook: active_hook.call("S9_traits", _db, rng, hook_ctx)
+	if do_trace: trace.append("S10_news")
 	if do_prof:
 		prof["S10_news"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S10_news", _db, rng, hook_ctx)
 
 	# --- S10b: Dynamic Ages, Great Powers, Ruins & Annual Series (#52 Rule 24) ---
 	if has_meta:
@@ -1710,6 +1694,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		prof["S10b_ages"] = s10b_us
 		prof["S10b_dynamic_ages"] = s10b_us
 		t0 = Time.get_ticks_usec()
+	if do_hook: active_hook.call("S10b_dynamic_ages", _db, rng, hook_ctx)
 
 	# --- S11: Staggered 4-season compaction & pruning (Cycle 9 #10, ADR-0014 Rule 19) ---
 	# Spring (0): dead-stranger stubbing, event pruning, watch-retained snapshot.
@@ -1783,11 +1768,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			_Pruning._S11_SHARD_BUCKETS if cast_shard >= 0 else 1
 		)
 		last_pruned_auctions = _Pruning.prune_old_auctions(_gd, _db, abs_season)
-	if do_trace:
-		trace.append("S11_prune")
+	if do_trace: trace.append("S11_prune")
 	if do_prof:
 		prof["S11_prune"] = Time.get_ticks_usec() - t0
 		prof["TOTAL"] = Time.get_ticks_usec() - t_total0
+	if do_hook: active_hook.call("S11_prune", _db, rng, hook_ctx)
 	_demographics.end_tick()
 	return news
 
