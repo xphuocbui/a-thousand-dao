@@ -288,13 +288,18 @@ static func merge_pending_tie_queue_blocks(db: WorldDB, blocked_by_m: Dictionary
 		if not (raw_q is Dictionary):
 			continue
 		var qd: Dictionary = raw_q as Dictionary
-		if str(qd.get("kind", "")) != "pinned":
-			continue
 		var qpk: String = str(qd.get("pk", ""))
-		if qpk != "ket_nghia" and qpk != "dao_lu" and qpk != "su_do":
+		var qk_s: String = str(qd.get("kind", ""))
+		var qa: String = ""
+		var qb: String = ""
+		if qk_s == "pinned" and (qpk == "ket_nghia" or qpk == "dao_lu" or qpk == "su_do"):
+			qa = str(qd.get("a", "")).strip_edges()
+			qb = str(qd.get("b", "")).strip_edges()
+		elif qk_s == "betrayal":
+			qa = str(qd.get("betrayer", "")).strip_edges()
+			qb = str(qd.get("betrayed", "")).strip_edges()
+		else:
 			continue
-		var qa: String = str(qd.get("a", "")).strip_edges()
-		var qb: String = str(qd.get("b", "")).strip_edges()
 		if qa == "" or qb == "" or qa == qb:
 			continue
 		var ba_v: Variant = blocked_by_m.get(qa, null)
@@ -611,6 +616,108 @@ static func enqueue_spouse_betrayal_tie(
 		"betrayed": betrayed_id,
 		"cause": {"kind": "betrayal", "event": event_id, "betrayer": betrayer_id, "betrayed": betrayed_id},
 	})
+
+
+## Returns `true` when [param rec] lists [param other_id] in `past_su_do`.
+static func has_past_su_do_with(rec: Dictionary, other_id: String) -> bool:
+	if rec.is_empty() or other_id == "":
+		return false
+	var psd_v: Variant = rec.get("past_su_do", null)
+	if psd_v is Array:
+		for x in psd_v as Array:
+			if str(x).strip_edges() == other_id:
+				return true
+	return false
+
+
+## Merges `past_su_do`, `betrayal`/`betrayed_by_ally` memory refs, `took_protege` memory/ledger refs,
+## and active `feud` ties for [param master_id] into [param out] so `take_protege` never re-takes a
+## former master/disciple or fallout/feud partner.
+static func merge_master_protege_history_blocks(
+	db: WorldDB, master_id: String, master: Dictionary, out: Dictionary
+) -> void:
+	var psd_v: Variant = master.get("past_su_do", null)
+	if psd_v is Array:
+		for raw_ps in psd_v as Array:
+			var ps_s: String = str(raw_ps).strip_edges()
+			if ps_s != "": out[ps_s] = true
+	var mems_v: Variant = master.get("memories", null)
+	if mems_v is Array:
+		for raw_m in mems_v as Array:
+			if not (raw_m is Dictionary): continue
+			var m: Dictionary = raw_m as Dictionary
+			var mk: String = str(m.get("kind", "")).strip_edges().to_lower()
+			if not _FALLOUT_MEM_KINDS.has(mk) and mk != "took_protege": continue
+			var mp_v: Variant = m.get("params", null)
+			if not (mp_v is Dictionary): continue
+			var mp: Dictionary = mp_v as Dictionary
+			var matched_id: bool = false
+			for k in _REF_ID_KEYS:
+				var rv: String = str(mp.get(k, "")).strip_edges()
+				if rv != "":
+					matched_id = true; out[rv] = true
+			if not matched_id and _FALLOUT_MEM_KINDS.has(mk):
+				var ov: String = str(mp.get("other", "")).strip_edges()
+				if ov != "": out[ov] = true
+	var ll_v: Variant = master.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if not (raw_e is Dictionary): continue
+			var e: Dictionary = raw_e as Dictionary
+			var ek: String = str(e.get("kind", "")).strip_edges().to_lower()
+			var edet: String = str(e.get("detail", "")).strip_edges().to_lower()
+			if ek == "took_protege" or (ek == "milestone_climax" and edet == "took_protege"):
+				var oid: String = str(e.get("other_id", "")).strip_edges()
+				if oid != "": out[oid] = true
+	if db != null and master_id != "":
+		var ties_tbl: Dictionary = db.table_view("ties")
+		if db.is_tie_index_ready():
+			var bkt_v: Variant = db.tie_index_view().get(master_id, null)
+			if bkt_v is Dictionary and not (bkt_v as Dictionary).is_empty():
+				for rid in bkt_v as Dictionary:
+					var r: Variant = ties_tbl.get(rid, null)
+					if r is Dictionary:
+						var rd: Dictionary = r as Dictionary
+						var pin_v: Variant = rd.get("pin", null)
+						var feud_v: Variant = rd.get("feud", null)
+						var is_blk: bool = (pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do"))) or (feud_v is Dictionary and not (feud_v as Dictionary).is_empty())
+						if is_blk:
+							var ta: String = str(rd.get("a", ""))
+							var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
+							if other_id != "": out[other_id] = true
+		else:
+			for r in db.ties_of(master_id):
+				if r is Dictionary:
+					var rd: Dictionary = r as Dictionary
+					var pin_v: Variant = rd.get("pin", null)
+					var feud_v: Variant = rd.get("feud", null)
+					var is_blk: bool = (pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do"))) or (feud_v is Dictionary and not (feud_v as Dictionary).is_empty())
+					if is_blk:
+						var ta: String = str(rd.get("a", ""))
+						var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
+						if other_id != "": out[other_id] = true
+
+
+## Returns `true` when candidate [param cand] holds one-sided `past_su_do` or fallout memory with [param master_id].
+static func is_protege_candidate_blocked_by_self(cand: Dictionary, master_id: String) -> bool:
+	return has_past_su_do_with(cand, master_id) or has_fallout_memory_with(cand, master_id)
+
+
+## Returns `true` when `(master_id, cand_id)` are blocked from forming `su_do` due to fallout, feud, or past `su_do`.
+static func has_su_do_fallout_or_feud_block(
+	db: WorldDB, master: Dictionary, cand: Dictionary, master_id: String, cand_id: String
+) -> bool:
+	if is_past_or_current_su_do(db, master, cand, master_id, cand_id):
+		return true
+	if has_fallout_memory_with(master, cand_id) or has_fallout_memory_with(cand, master_id):
+		return true
+	if db != null:
+		var t_rec: Dictionary = db.tie_between(master_id, cand_id)
+		if not t_rec.is_empty():
+			var feud_v: Variant = t_rec.get("feud", null)
+			if feud_v is Dictionary and not (feud_v as Dictionary).is_empty():
+				return true
+	return false
 
 
 ## Returns `true` when `(pid_a, pid_b)` are active or pending sworn siblings (`ket_nghia`) with no

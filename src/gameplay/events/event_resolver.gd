@@ -736,7 +736,7 @@ func resolve(
 	if not bool(always_dl_commit.get("ok", false)):
 		warnings.append("blocked dao_lu always choice %d: %s" % [index, str(always_dl_commit.get("reason", ""))])
 		return _blocked_dao_lu_result(event, choice, index, always_dl_commit, warnings)
-	for fx in choice.always:
+	for fx in Array(choice.get("always", [])):
 		var always_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
 		_mark_co_duyen_if_granted(fx, always_line, rctx)
 		lines.append(always_line)
@@ -776,12 +776,12 @@ func resolve(
 	match chk_type:
 		"stat":
 			var is_ev: bool = bool(chk.get("evade", false)) or ev_kind != ""
-			var chance: float = stat_check_chance(c, sheet, str(chk.stat), float(chk.difficulty), is_ev, ev_kind).total
+			var chance: float = stat_check_chance(c, sheet, str(chk.get("stat", "")), float(chk.get("difficulty", 0.0)), is_ev, ev_kind).total
 			var roll: float = rng.randf()
 			success = roll < chance
 			check_line = (
 				"%s check: %.0f%% chance, roll %.0f -> %s"
-				% [str(chk.stat), chance * 100.0, roll * 100.0, "SUCCESS" if success else "FAILURE"]
+				% [str(chk.get("stat", "")), chance * 100.0, roll * 100.0, "SUCCESS" if success else "FAILURE"]
 			)
 			if not success and c.has_capability(19) and not c.cap_used.has("19"):
 				c.cap_used["19"] = true
@@ -791,7 +791,7 @@ func resolve(
 					"; Khí Vận Chi Tử rerolls %.0f -> %s" % [roll * 100.0, "SUCCESS" if success else "FAILURE"]
 				)
 		"combat":
-			var enemy_rec: Dictionary = _db.get_record("people", str(chk.enemy))
+			var enemy_rec: Dictionary = _db.get_record("people", str(chk.get("enemy", "")))
 			var enemy := Character.from_dict(enemy_rec)
 			var sit: int = _parse_situation(str(chk.get("situation", event.get("situation", "foreseen"))))
 			var gtags: Array = Array(chk.get("ground_tags", event.get("ground_tags", [])))
@@ -840,18 +840,18 @@ func resolve(
 					tame_ctx["game_seed"] = int(opts.game_seed)
 				if opts.has("tree"):
 					tame_ctx["tree"] = opts.tree
-				tame_offer = build_tame_offer(c, sheet, str(chk.enemy), tame_ctx)
+				tame_offer = build_tame_offer(c, sheet, str(chk.get("enemy", "")), tame_ctx)
 				if bool(opts.get("opt_in_tame", false)):
 					tame_pending = bool(tame_offer.get("eligible", false))
 					if not tame_pending and str(tame_offer.get("message", "")) != "":
 						lines.append(str(tame_offer.message))
 				else:
-					tame_result = BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, str(chk.enemy), tame_ctx)
+					tame_result = BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, str(chk.get("enemy", "")), tame_ctx)
 					if str(tame_result.get("message", "")) != "":
 						lines.append(str(tame_result.message))
 	if check_line != "":
 		lines.push_front(check_line)
-	var outcome: Dictionary = choice.success if success else choice.failure
+	var outcome: Dictionary = Dictionary(choice.get("success", {})) if success else Dictionary(choice.get("failure", {}))
 	# P0-1 / P1-1: Atomically revalidate and commit any Dao Companion pin BEFORE running rewards,
 	# relationship bonuses, story flags, or story_end effects.
 	var outcome_fxs: Array = Array(outcome.get("effects", []))
@@ -874,7 +874,7 @@ func resolve(
 	var raw_otext: String = str(outcome.get("text", ""))
 	var used_empty_text: bool = bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != ""
 	if used_empty_text:
-		raw_otext = str(outcome.empty_text)
+		raw_otext = str(outcome.get("empty_text", ""))
 	var outcome_text: String = raw_otext.replace("{paid}", str(int(rctx.paid)))
 	var ev_tid: String = str(event.get("template_id", ""))
 	var ev_dom: String = str(event.get("source_domain", ""))
@@ -899,7 +899,7 @@ func resolve(
 	}
 	var mercy_npc_id: String = ""
 	if success and chk_type == "combat" and (bool(chk.get("mercy_allowed", false)) or _has_mercy_choice(event)):
-		var target_id: String = str(chk.enemy)
+		var target_id: String = str(chk.get("enemy", ""))
 		var target_rec: Dictionary = _db.get_record("people", target_id)
 		if (
 			not target_rec.is_empty()

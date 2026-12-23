@@ -319,28 +319,18 @@ func _natal_sig_bucket_fast(person: Dictionary, now_s: int) -> int:
 ## Clears all transient compile, signature, ephemeral, native-registry, and incremental tracking caches cleanly
 ## (e.g., on world switch, session teardown, reset/reload, or unit-test isolation).
 func clear_caches() -> void:
-	_compiled.clear()
-	_mirror_baseline_cache.clear()
-	_sig_cache.clear()
-	_native_sig_fp.clear()
-	_eph_cache.clear()
-	_plan_sigs.clear()
-	_plan_ephs.clear()
-	_ladder_strict_mono.clear()
-	_active_ids.clear()
-	_active_synced = false
-	_tracked_table_count = -1
-	_prev_synced = false
-	_prev_dirty.clear()
-	_prev_table_count = -1
-	_top_buf_full_rebuild = true
-	_top_dirty_pids.clear()
+	_compiled.clear(); _mirror_baseline_cache.clear(); _sig_cache.clear(); _native_sig_fp.clear()
+	_eph_cache.clear(); _plan_sigs.clear(); _plan_ephs.clear(); _ladder_strict_mono.clear()
+	_active_ids.clear(); _active_synced = false; _tracked_table_count = -1
+	_prev_synced = false; _prev_dirty.clear(); _prev_table_count = -1
+	_top_buf_full_rebuild = true; _top_dirty_pids.clear()
+	_top_buf_pids.clear(); _top_buf_rated.clear(); _top_buf_scores.clear()
+	_top_buf_set.clear(); _top_cached_set.clear(); _provisional_cache.clear()
+	_last_planned_diag.clear(); _last_completed_diag.clear()
+	_last_stride_completed_diag.clear(); _last_mirror_completed_diag.clear()
 	_cached_tree = null; _plan_scratch_char = null
-	cache_hits = 0
-	cache_misses = 0
-	cache_invalidations = 0
-	sig_cache_hits = 0
-	sig_cache_misses = 0
+	cache_hits = 0; cache_misses = 0; cache_invalidations = 0
+	sig_cache_hits = 0; sig_cache_misses = 0
 	_db_id = _db.get_instance_id() if _db != null else 0
 	SeasonBatch.clear_native_registry(self)
 
@@ -2337,7 +2327,7 @@ func top50_living_pids(cutoff: int = 50) -> Dictionary:
 		_top_buf_ready
 		and not _top_buf_full_rebuild
 		and _top_buf_cutoff == cutoff
-		and _top_buf_table_count == n_tbl
+		and _top_buf_table_count >= n_tbl
 	):
 		if _top_dirty_pids.is_empty():
 			var top_alive_ok: bool = true
@@ -2357,6 +2347,7 @@ func top50_living_pids(cutoff: int = 50) -> Dictionary:
 					top_alive_ok = false
 					break
 			if top_alive_ok:
+				_top_buf_table_count = n_tbl
 				return _top_cached_set.duplicate(false)
 		var new_pids: Array[String] = []
 		var new_rated := PackedByteArray()
@@ -3127,12 +3118,11 @@ func _kd_slice(
 		st = {"id": SEASON_RECORD, "kd_year": year, "kd_ids": ids}
 		_db.put(TABLE, st)
 		_mark_prev_dirty(SEASON_RECORD)
-		if _active_synced or _prev_synced:
+		if _active_synced or _prev_synced or (_top_buf_ready and not _top_buf_full_rebuild):
 			var kd_cnt: int = _db.count(TABLE)
-			if _active_synced:
-				_tracked_table_count = kd_cnt
-			if _prev_synced:
-				_prev_table_count = kd_cnt
+			if _active_synced: _tracked_table_count = kd_cnt
+			if _prev_synced: _prev_table_count = kd_cnt
+			if _top_buf_ready and not _top_buf_full_rebuild: _top_buf_table_count = kd_cnt
 	if b.pairs.size() >= cap:
 		return  # the year's deal is recorded above; this season's slice could not play
 	var here := {}

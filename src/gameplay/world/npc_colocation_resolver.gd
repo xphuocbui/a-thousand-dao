@@ -3415,8 +3415,12 @@ static func _collect_active_arc_pids(db: WorldDB) -> Dictionary:
 
 
 static func _collect_war_enemies_by_sect(db: WorldDB) -> Dictionary:
-	var out: Dictionary = {}
 	var w_wars_v: Variant = db.table_view("world").get(SectPolitics.WARS, null)
+	if not WorldSimBackend.force_gdscript:
+		var core: RefCounted = WorldSimBackend.get_core()
+		if core != null and core.has_method(&"collect_war_enemies_by_sect"):
+			return core.call(&"collect_war_enemies_by_sect", w_wars_v, db.table_view("sects")) as Dictionary
+	var out: Dictionary = {}
 	if w_wars_v is Dictionary:
 		var wars_v: Variant = (w_wars_v as Dictionary).get("wars", null)
 		if wars_v is Array:

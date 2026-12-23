@@ -265,12 +265,11 @@ static var _cfg_sig_seq: int = 0
 ## When [param db_id] is `< 0`, clears all cached databases.
 static func evict_db_cache(db_id: int = -1) -> void:
 	if db_id < 0:
-		_db_caches.clear()
-		_phase_id_cache.clear()
-		_eval_static_sig_by_db.clear()
+		_db_caches.clear(); _phase_id_cache.clear(); _eval_static_sig_by_db.clear()
+		_ColocResolver._elo_slot_buf = PackedFloat64Array(); _ColocResolver._coloc_chunk_params.clear(); _ColocResolver._prov_lut_by_rsvc.clear()
 	else:
-		_db_caches.erase(db_id)
-		_eval_static_sig_by_db.erase(db_id)
+		_db_caches.erase(db_id); _eval_static_sig_by_db.erase(db_id); _ColocResolver._coloc_chunk_params.clear()
+		if _ColocResolver._elo_slot_buf.size() > 0: _ColocResolver._elo_slot_buf = PackedFloat64Array()
 	_TravelResolver.evict_db_cache(db_id)
 	_S8FastCache.evict_db_cache(db_id)
 
@@ -1402,6 +1401,7 @@ static func tick_season(
 			var rel_p2i: Dictionary = snap.get("_relic_place_to_item", {}) as Dictionary
 			var auc_p2i: Dictionary = snap.get("_auc_place_to_id", {}) as Dictionary
 			var wf_snap: Dictionary = snap.get("war_fronts", {}) as Dictionary
+			var active_cyc_ids: Dictionary = snap.get("_active_cycle_ids", {}) as Dictionary; var has_active_cycs: bool = not active_cyc_ids.is_empty()
 			var new_tr_pids: Array[String] = []
 			var new_tr_slots := PackedInt32Array()
 			var new_tr_dicts: Array = []
@@ -1418,9 +1418,8 @@ static func tick_season(
 				var did_demote: bool = d_demotes[k] != 0
 				var chosen_idx: int = d_chosen[k]
 
-				var next_cooldowns: Dictionary = _prune_cooldowns(agent_ro.get("goal_cooldowns", null), abs_season) if has_agent else {}
-				var active_cyc_ids: Dictionary = snap.get("_active_cycle_ids", {}) as Dictionary
-				var next_visited: Array = _prune_visited_cycles(agent_ro.get("visited_cycle_ids", null), active_cyc_ids) if has_agent else []
+				var next_cooldowns: Dictionary = _prune_cooldowns(agent_ro["goal_cooldowns"], abs_season) if (has_agent and agent_ro.has("goal_cooldowns")) else {}
+				var next_visited: Array = _prune_visited_cycles(agent_ro["visited_cycle_ids"], active_cyc_ids) if (has_agent and has_active_cycs and agent_ro.has("visited_cycle_ids")) else []
 
 				if chosen_idx < 0 or c_ids[chosen_idx] == GOAL_CULTIVATE_DILIGENTLY:
 					_commit_idle_cultivating(
@@ -1640,8 +1639,8 @@ static func tick_season(
 
 		due_pids.sort()
 
-		var weights_buf := PackedFloat64Array()
-		weights_buf.resize(c_ids.size())
+		var weights_buf := PackedFloat64Array(); weights_buf.resize(c_ids.size())
+		var active_cyc_ids_g: Dictionary = snap.get("_active_cycle_ids", {}) as Dictionary; var has_active_cycs_g: bool = not active_cyc_ids_g.is_empty()
 		var traits_buf: Array[String] = []
 
 		for pid in due_pids:
@@ -1674,9 +1673,8 @@ static func tick_season(
 			)
 
 			# Prune expired goal cooldowns & expired visited_cycle_ids so idle Tier-2 records collapse cleanly back to 0 bytes.
-			var next_cooldowns: Dictionary = _prune_cooldowns(agent_ro.get("goal_cooldowns", null), abs_season)
-			var active_cyc_ids_g: Dictionary = snap.get("_active_cycle_ids", {}) as Dictionary
-			var next_visited_g: Array = _prune_visited_cycles(agent_ro.get("visited_cycle_ids", null), active_cyc_ids_g) if has_agent else []
+			var next_cooldowns: Dictionary = _prune_cooldowns(agent_ro["goal_cooldowns"], abs_season) if (has_agent and agent_ro.has("goal_cooldowns")) else {}
+			var next_visited_g: Array = _prune_visited_cycles(agent_ro["visited_cycle_ids"], active_cyc_ids_g) if (has_agent and has_active_cycs_g and agent_ro.has("visited_cycle_ids")) else []
 
 			if chosen_idx < 0 or c_ids[chosen_idx] == GOAL_CULTIVATE_DILIGENTLY:
 				_commit_idle_cultivating(

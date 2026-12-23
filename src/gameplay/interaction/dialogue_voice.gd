@@ -876,7 +876,7 @@ static func _wh_person_name(gd: GameData, cast_key: String) -> String:
 		return ""
 	var reg_id: int = gd.registry.get_instance_id()
 	var name_map: Dictionary = {}
-	var cached_v: Variant = gd.get_meta(_WH_CACHE_META, null)
+	var cached_v: Variant = gd.get_meta(_WH_CACHE_META) if gd.has_meta(_WH_CACHE_META) else null
 	if cached_v is Dictionary and int((cached_v as Dictionary).get("reg_id", -1)) == reg_id:
 		name_map = Dictionary((cached_v as Dictionary).get("map", {}))
 	else:

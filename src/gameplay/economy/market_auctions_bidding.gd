@@ -456,9 +456,8 @@ static func select_stage2a_finalists(
 					if cash_max_c + s_est_c >= afford_floor:
 						seen_art_ids[nid_c] = true
 						art_aff.append([npc, nid_c, cash_max_c, s_est_c, int(npc.get("realm_index", 0))])
-		var nat_art: Variant = WorldSimBackendExt.auction_filter_artifact_stage1(
-			gd, db, item, item_tags, art_aff, k_max, true, true, true, npc_tags_cache
-		)
+		if art_aff.is_empty(): return []
+		var nat_art: Variant = WorldSimBackendExt.auction_filter_artifact_stage1(gd, db, item, item_tags, art_aff, k_max, true, true, true, npc_tags_cache)
 		var out_art: Array = []
 		if nat_art is Dictionary:
 			var na: Dictionary = nat_art as Dictionary

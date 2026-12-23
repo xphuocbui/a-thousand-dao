@@ -144,12 +144,8 @@ static func evict_db_cache(db_id: int) -> void:
 		_geo_inv_by_db.erase(db_id)
 		core_ref = _core
 	if core_ref != null:
-		if core_ref.has_method(&"evict_agency_cache"):
-			core_ref.call(&"evict_agency_cache", db_id)
-		if core_ref.has_method(&"evict_money_cache"):
-			core_ref.call(&"evict_money_cache", db_id)
-		if core_ref.has_method(&"evict_s2_cache"):
-			core_ref.call(&"evict_s2_cache", db_id)
+		for evict_m in [&"evict_agency_cache", &"evict_money_cache", &"evict_s2_cache", &"evict_tie_cause_cache", &"evict_tie_hook_cache"]:
+			if core_ref.has_method(evict_m): core_ref.call(evict_m, db_id)
 
 
 ## Returns a monotonic geo-invalidation version for [param db_id] (bumped by [method invalidate_geo_bundle_cache]).

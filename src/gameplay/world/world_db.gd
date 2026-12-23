@@ -7290,10 +7290,14 @@ static func _compact_event_record(
 					rm_rf.append(rk)
 			if not rm_rf.is_empty():
 				var rf_mut: Dictionary = rf_src if copy_tables else rf_src.duplicate(false)
-				for rk in rm_rf:
-					rf_mut.erase(rk)
+				for rk in rm_rf: rf_mut.erase(rk)
 				dd_mut["refs"] = rf_mut
-				dd_mut["_rf_d"] = rm_rf
+				var rf_sig: String = ",".join(rm_rf)
+				if not rf_sig.contains("\n") and rm_rf.all(func(x): return not str(x).contains(",")):
+					var rfi: int = int(ev_tk_map.get(rf_sig, -1))
+					if rfi < 0: rfi = ev_tk_list.size(); ev_tk_list.append(rf_sig); ev_tk_map[rf_sig] = rfi
+					dd_mut["_rf_i"] = rfi
+				else: dd_mut["_rf_d"] = rm_rf
 				dd_changed = true
 		if tp_v is Dictionary and not (tp_v as Dictionary).is_empty():
 			var tp_src: Dictionary = tp_v as Dictionary
@@ -7318,10 +7322,14 @@ static func _compact_event_record(
 						rm_tp.append(tk)
 			if not rm_tp.is_empty():
 				var tp_mut: Dictionary = tp_src if copy_tables else tp_src.duplicate(false)
-				for tk in rm_tp:
-					tp_mut.erase(tk)
+				for tk in rm_tp: tp_mut.erase(tk)
 				dd_mut["text_params"] = tp_mut
-				dd_mut["_tp_d"] = rm_tp
+				var tp_sig: String = ",".join(rm_tp)
+				if rm_tp.all(func(x): return not str(x).contains(",")):
+					var tpi: int = int(ev_tk_map.get(tp_sig, -1))
+					if tpi < 0: tpi = ev_tk_list.size(); ev_tk_list.append(tp_sig); ev_tk_map[tp_sig] = tpi
+					dd_mut["_tp_i"] = tpi
+				else: dd_mut["_tp_d"] = rm_tp
 				dd_changed = true
 		var pr_v: Variant = dd_mut.get("prose", null)
 		if pr_v is Dictionary:
@@ -7352,97 +7360,44 @@ static func _compact_event_record(
 				if sl_need_copy:
 					sl_out = sl_src if copy_tables else sl_src.duplicate(false)
 					if sl_out.has("outcome") and sl_out["outcome"] is String and (sl_out["outcome"] as String) != "":
-						var ocs: String = sl_out["outcome"] as String
-						var oci: int = int(ev_tk_map.get(ocs, -1))
-						if oci < 0:
-							oci = ev_tk_list.size()
-							ev_tk_list.append(ocs)
-							ev_tk_map[ocs] = oci
-						sl_out.erase("outcome")
-						sl_out["_oc"] = oci
+						var ocs: String = sl_out["outcome"] as String; var oci: int = int(ev_tk_map.get(ocs, -1))
+						if oci < 0: oci = ev_tk_list.size(); ev_tk_list.append(ocs); ev_tk_map[ocs] = oci
+						sl_out.erase("outcome"); sl_out["_oc"] = oci
 					if sl_out.has("trait_tag") and sl_out["trait_tag"] is String and (sl_out["trait_tag"] as String) != "":
-						var tts: String = sl_out["trait_tag"] as String
-						var tti: int = int(ev_tk_map.get(tts, -1))
-						if tti < 0:
-							tti = ev_tk_list.size()
-							ev_tk_list.append(tts)
-							ev_tk_map[tts] = tti
-						sl_out.erase("trait_tag")
-						sl_out["_tt"] = tti
+						var tts: String = sl_out["trait_tag"] as String; var tti: int = int(ev_tk_map.get(tts, -1))
+						if tti < 0: tti = ev_tk_list.size(); ev_tk_list.append(tts); ev_tk_map[tts] = tti
+						sl_out.erase("trait_tag"); sl_out["_tt"] = tti
 					if sl_out.has("place_id") and out.has("places") and out["places"] is Array and not (out["places"] as Array).is_empty() and _val_eq(sl_out["place_id"], (out["places"] as Array)[0]):
-						sl_out.erase("place_id")
-						sl_out["_p0"] = 1
-				dd_mut.erase("prose")
-				dd_mut["_pr"] = [cidi, sl_out]
-				dd_changed = true
+						sl_out.erase("place_id"); sl_out["_p0"] = 1
+				dd_mut.erase("prose"); dd_mut["_pr"] = [cidi, sl_out]; dd_changed = true
 		var nf_mask: int = 0
-		if dd_mut.has("news") and typeof(dd_mut["news"]) == TYPE_BOOL and bool(dd_mut["news"]):
-			nf_mask |= 1
-		if dd_mut.has("newsworthy") and typeof(dd_mut["newsworthy"]) == TYPE_BOOL and bool(dd_mut["newsworthy"]):
-			nf_mask |= 2
-		if dd_mut.has("chronicle") and typeof(dd_mut["chronicle"]) == TYPE_BOOL and bool(dd_mut["chronicle"]):
-			nf_mask |= 4
+		if dd_mut.has("news") and typeof(dd_mut["news"]) == TYPE_BOOL and bool(dd_mut["news"]): nf_mask |= 1
+		if dd_mut.has("newsworthy") and typeof(dd_mut["newsworthy"]) == TYPE_BOOL and bool(dd_mut["newsworthy"]): nf_mask |= 2
+		if dd_mut.has("chronicle") and typeof(dd_mut["chronicle"]) == TYPE_BOOL and bool(dd_mut["chronicle"]): nf_mask |= 4
 		if nf_mask != 0:
-			if (nf_mask & 1) != 0:
-				dd_mut.erase("news")
-			if (nf_mask & 2) != 0:
-				dd_mut.erase("newsworthy")
-			if (nf_mask & 4) != 0:
-				dd_mut.erase("chronicle")
-			dd_mut["_nf"] = nf_mask
-			dd_changed = true
-		if dd_mut.has("kind") and dd_mut["kind"] is String and (dd_mut["kind"] as String) != "":
-			var dks: String = dd_mut["kind"] as String
-			var dki: int = int(ev_tk_map.get(dks, -1))
-			if dki < 0:
-				dki = ev_tk_list.size()
-				ev_tk_list.append(dks)
-				ev_tk_map[dks] = dki
-			dd_mut.erase("kind")
-			dd_mut["_dk"] = dki
-			dd_changed = true
-		if dd_mut.has("family") and dd_mut["family"] is String and (dd_mut["family"] as String) != "":
-			var dfs: String = dd_mut["family"] as String
-			var dfi: int = int(ev_tk_map.get(dfs, -1))
-			if dfi < 0:
-				dfi = ev_tk_list.size()
-				ev_tk_list.append(dfs)
-				ev_tk_map[dfs] = dfi
-			dd_mut.erase("family")
-			dd_mut["_df"] = dfi
-			dd_changed = true
-		if dd_mut.has("hook_kind") and dd_mut["hook_kind"] is String and (dd_mut["hook_kind"] as String) != "":
-			var hks: String = dd_mut["hook_kind"] as String
-			var hki: int = int(ev_tk_map.get(hks, -1))
-			if hki < 0:
-				hki = ev_tk_list.size()
-				ev_tk_list.append(hks)
-				ev_tk_map[hks] = hki
-			dd_mut.erase("hook_kind")
-			dd_mut["_hk"] = hki
-			dd_changed = true
-		var er_mask: int = 0
-		var ev_ppl_v: Variant = out.get("people", null)
+			if (nf_mask & 1) != 0: dd_mut.erase("news")
+			if (nf_mask & 2) != 0: dd_mut.erase("newsworthy")
+			if (nf_mask & 4) != 0: dd_mut.erase("chronicle")
+			dd_mut["_nf"] = nf_mask; dd_changed = true
+		for pair_tk in [["kind", "_dk"], ["family", "_df"], ["hook_kind", "_hk"]]:
+			var sk_t: String = pair_tk[0]
+			if dd_mut.has(sk_t) and dd_mut[sk_t] is String and (dd_mut[sk_t] as String) != "":
+				var s_t: String = dd_mut[sk_t] as String; var i_t: int = int(ev_tk_map.get(s_t, -1))
+				if i_t < 0: i_t = ev_tk_list.size(); ev_tk_list.append(s_t); ev_tk_map[s_t] = i_t
+				dd_mut.erase(sk_t); dd_mut[pair_tk[1]] = i_t; dd_changed = true
+		var er_mask: int = 0; var ev_ppl_v: Variant = out.get("people", null)
 		if ev_ppl_v is Array:
 			var ev_ppl: Array = ev_ppl_v as Array
-			if ev_ppl.size() >= 1 and dd_mut.has("a") and _val_eq(dd_mut["a"], ev_ppl[0]):
-				er_mask |= 1
-			if ev_ppl.size() >= 2 and dd_mut.has("b") and _val_eq(dd_mut["b"], ev_ppl[1]):
-				er_mask |= 2
+			if ev_ppl.size() >= 1 and dd_mut.has("a") and _val_eq(dd_mut["a"], ev_ppl[0]): er_mask |= 1
+			if ev_ppl.size() >= 2 and dd_mut.has("b") and _val_eq(dd_mut["b"], ev_ppl[1]): er_mask |= 2
 		var ev_pl_v: Variant = out.get("places", null)
-		if ev_pl_v is Array and not (ev_pl_v as Array).is_empty() and dd_mut.has("place") and _val_eq(dd_mut["place"], (ev_pl_v as Array)[0]):
-			er_mask |= 4
+		if ev_pl_v is Array and not (ev_pl_v as Array).is_empty() and dd_mut.has("place") and _val_eq(dd_mut["place"], (ev_pl_v as Array)[0]): er_mask |= 4
 		if er_mask != 0:
-			if (er_mask & 1) != 0:
-				dd_mut.erase("a")
-			if (er_mask & 2) != 0:
-				dd_mut.erase("b")
-			if (er_mask & 4) != 0:
-				dd_mut.erase("place")
-			dd_mut["_er"] = er_mask
-			dd_changed = true
-		if dd_changed:
-			out["data"] = dd_mut
+			if (er_mask & 1) != 0: dd_mut.erase("a")
+			if (er_mask & 2) != 0: dd_mut.erase("b")
+			if (er_mask & 4) != 0: dd_mut.erase("place")
+			dd_mut["_er"] = er_mask; dd_changed = true
+		if dd_changed: out["data"] = dd_mut
 	return out
 
 
@@ -7939,41 +7894,59 @@ static func _compact_people_table(
 			out_p["memories"] = _pack_person_memories(out_p["memories"] as Array, copy_tables)
 		if out_p.has("life_ledger") and out_p["life_ledger"] is Array:
 			var ll_arr: Array = out_p["life_ledger"] as Array
-			if ll_arr.is_empty():
-				out_p.erase("life_ledger")
-			else:
-				out_p["life_ledger"] = _pack_person_life_ledger(ll_arr)
+			if ll_arr.is_empty(): out_p.erase("life_ledger")
+			else: out_p["life_ledger"] = _pack_person_life_ledger(ll_arr)
+		var sm: int = 0
+		if out_p.get("created_by", null) is String and out_p["created_by"] == "worldgen": sm |= 1; out_p.erase("created_by")
+		if out_p.get("death_cause", null) is String and out_p["death_cause"] == "Thọ nguyên cạn kiệt": sm |= 2; out_p.erase("death_cause")
+		var gv_sm: Variant = out_p.get("gender", null)
+		if gv_sm is String and gv_sm == "male": sm |= 4; out_p.erase("gender")
+		elif gv_sm is String and gv_sm == "female": sm |= 8; out_p.erase("gender")
+		if typeof(out_p.get("compacted", null)) == TYPE_BOOL and bool(out_p["compacted"]): sm |= 16; out_p.erase("compacted")
+		var srv_sm: Variant = out_p.get("sect_rank", null)
+		if srv_sm is String and srv_sm == "ngoai_mon": sm |= 32; out_p.erase("sect_rank")
+		elif srv_sm is String and srv_sm == "noi_mon": sm |= 64; out_p.erase("sect_rank")
+		if out_p.get("home_id", null) is String and out_p["home_id"] == "": sm |= 128; out_p.erase("home_id")
+		if typeof(out_p.get("has_ledger_or_biography_milestone", null)) == TYPE_BOOL and bool(out_p["has_ledger_or_biography_milestone"]): sm |= 256; out_p.erase("has_ledger_or_biography_milestone")
+		if typeof(out_p.get("cast_compacted", null)) == TYPE_BOOL and bool(out_p["cast_compacted"]): sm |= 512; out_p.erase("cast_compacted")
+		if sm != 0: out_p["_sm"] = sm
+		if not is_dead_stub and out_p.get("tree_nodes", null) is Array and (out_p["tree_nodes"] as Array).size() >= 4:
+			var tn_a: Array = out_p["tree_nodes"] as Array; var tn_ok: bool = true; var tn_b := PackedByteArray(); tn_b.resize(tn_a.size() * 2)
+			for ni in tn_a.size():
+				var xv: Variant = tn_a[ni]; var xt: int = typeof(xv)
+				if (xt != TYPE_INT and (xt != TYPE_FLOAT or floor(float(xv)) != float(xv))) or int(xv) < 0 or int(xv) > 65535: tn_ok = false; break
+				tn_b.encode_u16(ni * 2, int(xv))
+			if tn_ok: out_p["tree_nodes"] = Marshalls.raw_to_base64(tn_b)
 		if not is_dead_stub and out_p.has("techniques") and out_p["techniques"] is Dictionary and not (out_p["techniques"] as Dictionary).is_empty():
 			var src_techs: Dictionary = out_p["techniques"] as Dictionary
-			var any_dedup: bool = false
+			var compact_techs: Dictionary = {}; var any_t_chg: bool = false
 			for raw_tk in src_techs:
 				var ev: Variant = src_techs[raw_tk]
 				if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
-					var tid_s: String = str(((ev as Dictionary)["def"] as Dictionary).get("tech_id", ""))
+					var ed: Dictionary = ev as Dictionary; var def_d: Dictionary = ed["def"] as Dictionary
+					var tid_s: String = str(def_d.get("tech_id", ""))
 					if tid_s != "" and int(tid_counts.get(tid_s, 0)) >= 2:
-						any_dedup = true
-						break
-			if any_dedup:
-				var compact_techs: Dictionary = {}
-				for raw_tk in src_techs:
-					var ev: Variant = src_techs[raw_tk]
-					if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
-						var ed: Dictionary = ev as Dictionary
-						var def_d: Dictionary = ed["def"] as Dictionary
-						var tid_s: String = str(def_d.get("tech_id", ""))
-						if tid_s != "" and int(tid_counts.get(tid_s, 0)) >= 2:
-							var dj: String = _canon_sig(def_d)
-							if not canon_json.has(tid_s):
-								canon_json[tid_s] = dj
-								tech_defs_out[tid_s] = def_d.duplicate(true) if copy_tables else def_d
-							if canon_json[tid_s] == dj:
-								var ce: Dictionary = ed.duplicate(false)
-								ce.erase("def")
-								ce["def_ref"] = tid_s
-								compact_techs[raw_tk] = ce
-								continue
-					compact_techs[raw_tk] = ev
-				out_p["techniques"] = compact_techs
+						var dj: String = _canon_sig(def_d)
+						if not canon_json.has(tid_s): canon_json[tid_s] = dj; tech_defs_out[tid_s] = def_d.duplicate(true) if copy_tables else def_d
+						if canon_json[tid_s] == dj:
+							if ed.size() == 4 and tid_s == str(raw_tk) and typeof(ed.get("layer", null)) == TYPE_INT and typeof(ed.get("mastery", null)) == TYPE_FLOAT and float(ed["mastery"]) == 0.0 and typeof(ed.get("seal_seasons", null)) == TYPE_INT and int(ed["seal_seasons"]) == 0:
+								compact_techs[raw_tk] = int(ed["layer"]); any_t_chg = true; continue
+							var ce: Dictionary = ed.duplicate(false); ce.erase("def"); ce["def_ref"] = tid_s
+							compact_techs[raw_tk] = ce; any_t_chg = true; continue
+					var tf: int = 0
+					if typeof(ed.get("mastery", null)) == TYPE_FLOAT and float(ed["mastery"]) == 0.0: tf |= 1
+					if typeof(ed.get("seal_seasons", null)) == TYPE_INT and int(ed["seal_seasons"]) == 0: tf |= 2
+					if tid_s != "" and tid_s == str(raw_tk): tf |= 4
+					if def_d.get("seal_clusters", null) is Array and (def_d["seal_clusters"] as Array).is_empty(): tf |= 8
+					if tf != 0:
+						var ce2: Dictionary = ed.duplicate(false); var cd2: Dictionary = def_d.duplicate(false)
+						if (tf & 1) != 0: ce2.erase("mastery")
+						if (tf & 2) != 0: ce2.erase("seal_seasons")
+						if (tf & 4) != 0: cd2.erase("tech_id")
+						if (tf & 8) != 0: cd2.erase("seal_clusters")
+						ce2["def"] = cd2; ce2["_tf"] = tf; compact_techs[raw_tk] = ce2; any_t_chg = true; continue
+				compact_techs[raw_tk] = ev
+			if any_t_chg: out_p["techniques"] = compact_techs
 		out_people[raw_pid] = out_p
 	return out_people
 
@@ -8326,6 +8299,8 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 	# Compact people first so canonical `_tech_defs` entries come from `people.techniques[*].def`,
 	# then compact `items` reusing those shared `_tech_defs` entries across `cong_phap` manuals.
 	out_tables["people"] = _compact_people_table(_tables.people, copy_tables, tech_defs, tid_counts)
+	var td_sub_list: Array = []; var ll_tk_list: Array = []
+	_pack_people_pools(out_tables["people"] as Dictionary, copy_tables, td_sub_list, ll_tk_list)
 	var it_out: Dictionary = {}
 	var src_items: Dictionary = _tables.items
 	for ik in src_items:
@@ -8374,8 +8349,9 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 		out["_cp_defs"] = cp_defs
 	if not art_defs.is_empty():
 		out["_art_defs"] = art_defs
-	if not ev_tk_list.is_empty():
-		out["_ev_tk"] = ev_tk_list
+	if not ev_tk_list.is_empty(): out["_ev_tk"] = ev_tk_list
+	if not td_sub_list.is_empty(): out["_td_sub"] = td_sub_list
+	if not ll_tk_list.is_empty(): out["_ll_tk"] = ll_tk_list
 	return out
 
 
@@ -8474,103 +8450,75 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 			if ed_data_v is Dictionary:
 				var ed_data: Dictionary = ed_data_v as Dictionary
 				if has_ev_tk and ed_data.has("_tk"):
-					var tki: int = int(ed_data["_tk"])
-					ed_data.erase("_tk")
-					if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"):
-						ed_data["text_key"] = ev_tk[tki]
+					var tki: int = int(ed_data["_tk"]); ed_data.erase("_tk")
+					if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"): ed_data["text_key"] = ev_tk[tki]
 				if has_ev_tk and ed_data.has("_pr"):
-					var pr_arr_v: Variant = ed_data["_pr"]
-					ed_data.erase("_pr")
+					var pr_arr_v: Variant = ed_data["_pr"]; ed_data.erase("_pr")
 					if pr_arr_v is Array and (pr_arr_v as Array).size() == 2:
-						var pr_arr: Array = pr_arr_v as Array
-						var cidi: int = int(pr_arr[0])
+						var pr_arr: Array = pr_arr_v as Array; var cidi: int = int(pr_arr[0])
 						if cidi >= 0 and cidi < ev_tk_sz and not ed_data.has("prose"):
 							var sl_v: Variant = pr_arr[1]
 							if sl_v is Dictionary:
 								var sl_d: Dictionary = sl_v as Dictionary
 								if sl_d.has("_oc"):
-									var oci: int = int(sl_d["_oc"])
-									sl_d.erase("_oc")
-									if oci >= 0 and oci < ev_tk_sz and not sl_d.has("outcome"):
-										sl_d["outcome"] = ev_tk[oci]
+									var oci: int = int(sl_d["_oc"]); sl_d.erase("_oc")
+									if oci >= 0 and oci < ev_tk_sz and not sl_d.has("outcome"): sl_d["outcome"] = ev_tk[oci]
 								if sl_d.has("_tt"):
-									var tti: int = int(sl_d["_tt"])
-									sl_d.erase("_tt")
-									if tti >= 0 and tti < ev_tk_sz and not sl_d.has("trait_tag"):
-										sl_d["trait_tag"] = ev_tk[tti]
+									var tti: int = int(sl_d["_tt"]); sl_d.erase("_tt")
+									if tti >= 0 and tti < ev_tk_sz and not sl_d.has("trait_tag"): sl_d["trait_tag"] = ev_tk[tti]
 								if sl_d.has("_p0"):
-									sl_d.erase("_p0")
-									var ed_pls0: Array = ed["places"] as Array
-									if not ed_pls0.is_empty() and not sl_d.has("place_id"):
-										sl_d["place_id"] = ed_pls0[0]
+									sl_d.erase("_p0"); var ed_pls0: Array = ed["places"] as Array
+									if not ed_pls0.is_empty() and not sl_d.has("place_id"): sl_d["place_id"] = ed_pls0[0]
 							ed_data["prose"] = {"comp_id": ev_tk[cidi], "slots": sl_v}
 				if ed_data.has("_nf"):
-					var nf_m: int = int(ed_data["_nf"])
-					ed_data.erase("_nf")
-					if (nf_m & 1) != 0 and not ed_data.has("news"):
-						ed_data["news"] = true
-					if (nf_m & 2) != 0 and not ed_data.has("newsworthy"):
-						ed_data["newsworthy"] = true
-					if (nf_m & 4) != 0 and not ed_data.has("chronicle"):
-						ed_data["chronicle"] = true
-				if has_ev_tk and ed_data.has("_dk"):
-					var dki: int = int(ed_data["_dk"])
-					ed_data.erase("_dk")
-					if dki >= 0 and dki < ev_tk_sz and not ed_data.has("kind"):
-						ed_data["kind"] = ev_tk[dki]
-				if has_ev_tk and ed_data.has("_df"):
-					var dfi: int = int(ed_data["_df"])
-					ed_data.erase("_df")
-					if dfi >= 0 and dfi < ev_tk_sz and not ed_data.has("family"):
-						ed_data["family"] = ev_tk[dfi]
-				if has_ev_tk and ed_data.has("_hk"):
-					var hki: int = int(ed_data["_hk"])
-					ed_data.erase("_hk")
-					if hki >= 0 and hki < ev_tk_sz and not ed_data.has("hook_kind"):
-						ed_data["hook_kind"] = ev_tk[hki]
+					var nf_m: int = int(ed_data["_nf"]); ed_data.erase("_nf")
+					if (nf_m & 1) != 0 and not ed_data.has("news"): ed_data["news"] = true
+					if (nf_m & 2) != 0 and not ed_data.has("newsworthy"): ed_data["newsworthy"] = true
+					if (nf_m & 4) != 0 and not ed_data.has("chronicle"): ed_data["chronicle"] = true
+				if has_ev_tk:
+					for pair_h in [["_dk", "kind"], ["_df", "family"], ["_hk", "hook_kind"]]:
+						var hk_h: String = pair_h[0]
+						if ed_data.has(hk_h):
+							var i_h: int = int(ed_data[hk_h]); ed_data.erase(hk_h)
+							if i_h >= 0 and i_h < ev_tk_sz and not ed_data.has(pair_h[1]): ed_data[pair_h[1]] = ev_tk[i_h]
 				if ed_data.has("_er"):
-					var er_m: int = int(ed_data["_er"])
-					ed_data.erase("_er")
-					var ed_ppl_r: Array = ed["people"] as Array
-					var ed_pls_r: Array = ed["places"] as Array
-					if (er_m & 1) != 0 and ed_ppl_r.size() >= 1 and not ed_data.has("a"):
-						ed_data["a"] = ed_ppl_r[0]
-					if (er_m & 2) != 0 and ed_ppl_r.size() >= 2 and not ed_data.has("b"):
-						ed_data["b"] = ed_ppl_r[1]
-					if (er_m & 4) != 0 and ed_pls_r.size() >= 1 and not ed_data.has("place"):
-						ed_data["place"] = ed_pls_r[0]
-				if ed_data.has("_tp_d"):
-					var rm_tp_v: Variant = ed_data["_tp_d"]
-					ed_data.erase("_tp_d")
+					var er_m: int = int(ed_data["_er"]); ed_data.erase("_er")
+					var ed_ppl_r: Array = ed["people"] as Array; var ed_pls_r: Array = ed["places"] as Array
+					if (er_m & 1) != 0 and ed_ppl_r.size() >= 1 and not ed_data.has("a"): ed_data["a"] = ed_ppl_r[0]
+					if (er_m & 2) != 0 and ed_ppl_r.size() >= 2 and not ed_data.has("b"): ed_data["b"] = ed_ppl_r[1]
+					if (er_m & 4) != 0 and ed_pls_r.size() >= 1 and not ed_data.has("place"): ed_data["place"] = ed_pls_r[0]
+				if (has_ev_tk and ed_data.has("_tp_i")) or ed_data.has("_tp_d"):
+					var rm_tp_arr: Array = []
+					if has_ev_tk and ed_data.has("_tp_i"):
+						var tpii: int = int(ed_data["_tp_i"]); ed_data.erase("_tp_i")
+						if tpii >= 0 and tpii < ev_tk_sz: rm_tp_arr = Array(str(ev_tk[tpii]).split(",", false))
+					elif ed_data.has("_tp_d"):
+						var rm_tp_v: Variant = ed_data["_tp_d"]; ed_data.erase("_tp_d")
+						if rm_tp_v is Array: rm_tp_arr = rm_tp_v as Array
 					var tp_v0: Variant = ed_data.get("text_params", null)
-					if rm_tp_v is Array and tp_v0 is Dictionary:
+					if not rm_tp_arr.is_empty() and tp_v0 is Dictionary:
 						var tp_d: Dictionary = tp_v0 as Dictionary
-						for raw_k in rm_tp_v as Array:
+						for raw_k in rm_tp_arr:
 							var ks: String = raw_k as String if raw_k is String else str(raw_k)
-							if tp_d.has(ks):
-								continue
-							if ks == "year" and ed.has("year"):
-								tp_d[ks] = ed["year"]
-							elif ks == "season" and ed.has("season"):
-								tp_d[ks] = ed["season"]
-							elif ed_data.has(ks) and ks != "text_key" and ks != "text_params" and ks != "refs":
-								tp_d[ks] = ed_data[ks]
-							elif ks.ends_with("_name"):
-								var base_k: String = ks.substr(0, ks.length() - 5)
-								if tp_d.has(base_k):
-									tp_d[ks] = tp_d[base_k]
-				if ed_data.has("_rf_d"):
-					var rm_rf_v: Variant = ed_data["_rf_d"]
-					ed_data.erase("_rf_d")
-					var rf_v0: Variant = ed_data.get("refs", null)
-					var tp_v1: Variant = ed_data.get("text_params", null)
-					if rm_rf_v is Array and rf_v0 is Dictionary and tp_v1 is Dictionary:
-						var rf_d: Dictionary = rf_v0 as Dictionary
-						var tp_d2: Dictionary = tp_v1 as Dictionary
-						for raw_k in rm_rf_v as Array:
+							if tp_d.has(ks): continue
+							if ks == "year" and ed.has("year"): tp_d[ks] = ed["year"]
+							elif ks == "season" and ed.has("season"): tp_d[ks] = ed["season"]
+							elif ed_data.has(ks) and ks != "text_key" and ks != "text_params" and ks != "refs": tp_d[ks] = ed_data[ks]
+							elif ks.ends_with("_name") and tp_d.has(ks.substr(0, ks.length() - 5)): tp_d[ks] = tp_d[ks.substr(0, ks.length() - 5)]
+				if (has_ev_tk and ed_data.has("_rf_i")) or ed_data.has("_rf_d"):
+					var rm_rf_arr: Array = []
+					if has_ev_tk and ed_data.has("_rf_i"):
+						var rfii: int = int(ed_data["_rf_i"]); ed_data.erase("_rf_i")
+						if rfii >= 0 and rfii < ev_tk_sz: rm_rf_arr = Array(str(ev_tk[rfii]).split(",", false))
+					elif ed_data.has("_rf_d"):
+						var rm_rf_v: Variant = ed_data["_rf_d"]; ed_data.erase("_rf_d")
+						if rm_rf_v is Array: rm_rf_arr = rm_rf_v as Array
+					var rf_v0: Variant = ed_data.get("refs", null); var tp_v1: Variant = ed_data.get("text_params", null)
+					if not rm_rf_arr.is_empty() and rf_v0 is Dictionary and tp_v1 is Dictionary:
+						var rf_d: Dictionary = rf_v0 as Dictionary; var tp_d2: Dictionary = tp_v1 as Dictionary
+						for raw_k in rm_rf_arr:
 							var ks: String = raw_k as String if raw_k is String else str(raw_k)
-							if not rf_d.has(ks) and tp_d2.has(ks):
-								rf_d[ks] = tp_d2[ks]
+							if not rf_d.has(ks) and tp_d2.has(ks): rf_d[ks] = tp_d2[ks]
 			if ed.has("_dt"):
 				var dt_mask: int = int(ed["_dt"])
 				ed.erase("_dt")
@@ -8618,86 +8566,58 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 						art_merge_tpls[ai] = m_art
 		for key in items_tbl_h:
 			var it_v: Variant = items_tbl_h[key]
-			if not (it_v is Dictionary):
-				continue
+			if not (it_v is Dictionary): continue
 			var it: Dictionary = it_v as Dictionary
 			if has_cp_defs and it.has("_cp"):
-				var cpi: int = int(it["_cp"])
-				it.erase("_cp")
-				if share_defs and cpi >= 0 and cpi < cp_defs_sz and cp_merge_tpls[cpi] is Dictionary:
-					it.merge(cp_merge_tpls[cpi] as Dictionary, false)
-					continue
-				if not it.has("kind"):
-					it["kind"] = "cong_phap"
+				var cpi: int = int(it["_cp"]); it.erase("_cp")
+				if share_defs and cpi >= 0 and cpi < cp_defs_sz and cp_merge_tpls[cpi] is Dictionary: it.merge(cp_merge_tpls[cpi] as Dictionary, false); continue
+				if not it.has("kind"): it["kind"] = "cong_phap"
 				if cpi >= 0 and cpi < cp_defs_sz and cp_defs[cpi] is Dictionary:
 					var cpd: Dictionary = cp_defs[cpi] as Dictionary
 					for fk in cpd:
 						if not it.has(fk):
-							var cv: Variant = cpd[fk]
-							it[fk] = cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv
+							var cv: Variant = cpd[fk]; it[fk] = cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv
 				for ak in _CONG_PHAP_EMPTY_ARRS:
-					if not it.has(ak):
-						it[ak] = []
+					if not it.has(ak): it[ak] = []
 				continue
 			if has_art_defs and it.has("_ad"):
-				var adi: int = int(it["_ad"])
-				it.erase("_ad")
-				if share_defs and adi >= 0 and adi < art_defs_sz and art_merge_tpls[adi] is Dictionary:
-					it.merge(art_merge_tpls[adi] as Dictionary, false)
-					continue
-				if not it.has("kind"):
-					it["kind"] = "artifact"
+				var adi: int = int(it["_ad"]); it.erase("_ad")
+				if share_defs and adi >= 0 and adi < art_defs_sz and art_merge_tpls[adi] is Dictionary: it.merge(art_merge_tpls[adi] as Dictionary, false); continue
+				if not it.has("kind"): it["kind"] = "artifact"
 				if adi >= 0 and adi < art_defs_sz and art_defs[adi] is Dictionary:
 					var ard: Dictionary = art_defs[adi] as Dictionary
 					for fk in ard:
 						if not it.has(fk):
-							var av: Variant = ard[fk]
-							it[fk] = av.duplicate(true) if (av is Dictionary or av is Array) else av
-				if not it.has("affixes"):
-					it["affixes"] = []
+							var av: Variant = ard[fk]; it[fk] = av.duplicate(true) if (av is Dictionary or av is Array) else av
+				if not it.has("affixes"): it["affixes"] = []
 				continue
 			if has_tech_defs and it.has("_tref"):
-				var tref_id: String = str(it["_tref"])
-				it.erase("_tref")
-				var tm: int = -1
-				if it.has("_tm"):
-					tm = int(it["_tm"])
-					it.erase("_tm")
+				var tref_id: String = str(it["_tref"]); it.erase("_tref"); var tm: int = -1
+				if it.has("_tm"): tm = int(it["_tm"]); it.erase("_tm")
 				if share_defs and tm < 0:
 					var mt_v: Variant = tref_merge_tpls.get(tref_id, null)
 					if mt_v == null:
 						var cdef_v0: Variant = tech_defs.get(tref_id, null)
 						if cdef_v0 is Dictionary:
-							var cdef0: Dictionary = cdef_v0 as Dictionary
-							var mt_d: Dictionary = {"kind": "cong_phap", "tech_id": tref_id}
+							var cdef0: Dictionary = cdef_v0 as Dictionary; var mt_d: Dictionary = {"kind": "cong_phap", "tech_id": tref_id}
 							for fk in _TECH_DEF_ITEM_FIELDS:
-								if cdef0.has(fk):
-									mt_d[fk] = cdef0[fk]
+								if cdef0.has(fk): mt_d[fk] = cdef0[fk]
 							for ak in _CONG_PHAP_EMPTY_ARRS:
-								if not mt_d.has(ak):
-									mt_d[ak] = []
-							tref_merge_tpls[tref_id] = mt_d
-							mt_v = mt_d
-					if mt_v is Dictionary:
-						it.merge(mt_v as Dictionary, false)
-						continue
-				if not it.has("kind"):
-					it["kind"] = "cong_phap"
-				if not it.has("tech_id"):
-					it["tech_id"] = tref_id
+								if not mt_d.has(ak): mt_d[ak] = []
+							tref_merge_tpls[tref_id] = mt_d; mt_v = mt_d
+					if mt_v is Dictionary: it.merge(mt_v as Dictionary, false); continue
+				if not it.has("kind"): it["kind"] = "cong_phap"
+				if not it.has("tech_id"): it["tech_id"] = tref_id
 				var cdef_v: Variant = tech_defs.get(tref_id, null)
 				if cdef_v is Dictionary:
 					var cdef: Dictionary = cdef_v as Dictionary
 					for idx in _TECH_DEF_ITEM_FIELDS.size():
-						if tm >= 0 and (tm & (1 << idx)) == 0:
-							continue
+						if tm >= 0 and (tm & (1 << idx)) == 0: continue
 						var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
 						if not it.has(fk) and cdef.has(fk):
-							var cv: Variant = cdef[fk]
-							it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
+							var cv: Variant = cdef[fk]; it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
 				for ak in _CONG_PHAP_EMPTY_ARRS:
-					if not it.has(ak):
-						it[ak] = []
+					if not it.has(ak): it[ak] = []
 				continue
 			var kind_v: Variant = it.get("kind", "")
 			if kind_v is String:
@@ -8716,30 +8636,31 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 		if db._tables.great_projects[key] is Dictionary:
 			_normalize_great_project_record(db._tables.great_projects[key] as Dictionary, str(key))
 	var people_tbl_h: Dictionary = db._tables.people
-	if not WorldSimBackend.hydrate_people_table(people_tbl_h, tech_defs, share_defs):
+	var td_sub_h: Array = d.get("_td_sub", []) as Array if d.get("_td_sub", null) is Array else []
+	var ll_tk_h: Array = d.get("_ll_tk", []) as Array if d.get("_ll_tk", null) is Array else []
+	var nat_ppl_ok: bool = false
+	if not td_sub_h.is_empty() or not ll_tk_h.is_empty():
+		var core_hp: RefCounted = WorldSimBackend.get_core() if WorldSimBackend.is_native_available() else null
+		if core_hp != null and core_hp.has_method(&"hydrate_people_table"):
+			core_hp.call(&"hydrate_people_table", people_tbl_h, tech_defs, share_defs, {"_td_sub": td_sub_h, "_ll_tk": ll_tk_h})
+			nat_ppl_ok = true
+	else: nat_ppl_ok = WorldSimBackend.hydrate_people_table(people_tbl_h, tech_defs, share_defs)
+	if not nat_ppl_ok:
 		for key in people_tbl_h:
 			var pv: Variant = people_tbl_h[key]
 			if typeof(pv) == TYPE_DICTIONARY:
 				var person: Dictionary = pv as Dictionary
-				if person.get("alive") == false and (
-					person.get("compacted") == true or person.get("cast_compacted") == true
-				):
-					if person.has("memories"):
-						_hydrate_person_memories(person)
-					if person.has("life_ledger"):
-						_hydrate_person_life_ledger(person)
-					if person.get("cast_compacted") == true:
-						_restore_dead_legend_header(person, {})
-					if not person.has("level"):
-						person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
-					if not person.has("techniques"):
-						person["techniques"] = {}
-					if not person.has("tree_baseline"):
-						person["tree_baseline"] = "v5"
+				_hydrate_person_sm_bits(person)
+				if person.get("alive") == false and (person.get("compacted") == true or person.get("cast_compacted") == true):
+					if person.has("memories"): _hydrate_person_memories(person)
+					if person.has("life_ledger"): _hydrate_person_life_ledger(person, ll_tk_h)
+					if person.get("cast_compacted") == true: _restore_dead_legend_header(person, {})
+					if not person.has("level"): person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
+					if not person.has("techniques"): person["techniques"] = {}
+					if not person.has("tree_baseline"): person["tree_baseline"] = "v5"
 					continue
-				_hydrate_person_compact_fields(person)
-				if has_tech_defs and person.has("techniques"):
-					_hydrate_person_tech_defs(person, tech_defs, share_defs)
+				_hydrate_person_compact_fields(person, ll_tk_h)
+				if has_tech_defs or not td_sub_h.is_empty() or person.has("techniques"): _hydrate_person_tech_defs(person, tech_defs, share_defs, td_sub_h)
 				_normalize_person_gp_fields(person)
 				_normalize_person_int_fields(person)
 	if db._tables.world.has(NPC_ARCS_RECORD_ID) and db._tables.world[NPC_ARCS_RECORD_ID] is Dictionary:
@@ -8830,62 +8751,23 @@ static func _hydrate_person_memories(person: Dictionary) -> void:
 			var sz: int = a.size()
 			if sz == 4:
 				var r4: Variant = a[3]
-				if r4 != null:
-					mems[i] = {
-						"yr": int(a[0]),
-						"s": int(a[1]),
-						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-						"ref_id": r4 if typeof(r4) == TYPE_STRING else str(r4),
-					}
-				else:
-					mems[i] = {
-						"yr": int(a[0]),
-						"s": int(a[1]),
-						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-					}
+				var d4: Dictionary = {"yr": int(a[0]), "s": int(a[1]), "kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2])}
+				if r4 != null: d4["ref_id"] = r4 if typeof(r4) == TYPE_STRING else str(r4)
+				mems[i] = d4
 			elif sz == 5:
-				var r5: Variant = a[3]
-				var p5: Variant = a[4]
-				if r5 != null and typeof(p5) == TYPE_DICTIONARY:
-					mems[i] = {
-						"yr": int(a[0]),
-						"s": int(a[1]),
-						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-						"ref_id": r5 if typeof(r5) == TYPE_STRING else str(r5),
-						"params": p5,
-					}
-				else:
-					var d5: Dictionary = {
-						"yr": int(a[0]),
-						"s": int(a[1]),
-						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-					}
-					if r5 != null:
-						d5["ref_id"] = r5 if typeof(r5) == TYPE_STRING else str(r5)
-					if typeof(p5) == TYPE_DICTIONARY:
-						d5["params"] = p5
-					mems[i] = d5
+				var r5: Variant = a[3]; var p5: Variant = a[4]
+				var d5: Dictionary = {"yr": int(a[0]), "s": int(a[1]), "kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2])}
+				if r5 != null: d5["ref_id"] = r5 if typeof(r5) == TYPE_STRING else str(r5)
+				if typeof(p5) == TYPE_DICTIONARY: d5["params"] = p5
+				mems[i] = d5
 			elif sz == 3:
-				mems[i] = {
-					"yr": int(a[0]),
-					"s": int(a[1]),
-					"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-				}
+				mems[i] = {"yr": int(a[0]), "s": int(a[1]), "kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2])}
 			elif sz == 6:
-				var d6: Dictionary = {
-					"yr": int(a[0]),
-					"s": int(a[1]),
-					"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
-				}
-				var r6: Variant = a[3]
-				if r6 != null:
-					d6["ref_id"] = r6 if typeof(r6) == TYPE_STRING else str(r6)
-				var p6: Variant = a[4]
-				if typeof(p6) == TYPE_DICTIONARY:
-					d6["params"] = p6
-				var k6: Variant = a[5]
-				if k6 != null:
-					d6["key"] = k6 if typeof(k6) == TYPE_STRING else str(k6)
+				var d6: Dictionary = {"yr": int(a[0]), "s": int(a[1]), "kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2])}
+				var r6: Variant = a[3]; var p6: Variant = a[4]; var k6: Variant = a[5]
+				if r6 != null: d6["ref_id"] = r6 if typeof(r6) == TYPE_STRING else str(r6)
+				if typeof(p6) == TYPE_DICTIONARY: d6["params"] = p6
+				if k6 != null: d6["key"] = k6 if typeof(k6) == TYPE_STRING else str(k6)
 				mems[i] = d6
 
 
@@ -8939,54 +8821,131 @@ static func _pack_person_life_ledger(ledger: Array) -> Array:
 	return out
 
 
-static func _hydrate_person_life_ledger(person: Dictionary) -> void:
+static func _pack_people_pools(out_people: Dictionary, copy_tables: bool, td_sub_out: Array, ll_tk_out: Array) -> void:
+	var sub_cnt := {}; var sub_val := {}; var ll_cnt := {}
+	for pid in out_people:
+		var pv: Variant = out_people[pid]
+		if not (pv is Dictionary): continue
+		var p: Dictionary = pv as Dictionary
+		var is_dead_stub: bool = p.get("alive") == false and (p.get("compacted") == true or p.get("cast_compacted") == true)
+		var tv: Variant = null if is_dead_stub else p.get("techniques", null)
+		if tv is Dictionary:
+			for tk in tv as Dictionary:
+				var ev: Variant = (tv as Dictionary)[tk]
+				if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
+					var dd: Dictionary = (ev as Dictionary)["def"] as Dictionary
+					for fk in ["abilities", "bonuses", "names"]:
+						if dd.has(fk) and not (dd[fk] is Array and (dd[fk] as Array).is_empty()):
+							var sg: String = _canon_sig(dd[fk]); sub_cnt[sg] = int(sub_cnt.get(sg, 0)) + 1
+							if not sub_val.has(sg): sub_val[sg] = dd[fk]
+		var llv: Variant = p.get("life_ledger", null)
+		if llv is Array:
+			for rv in llv as Array:
+				if rv is Array and (rv as Array).size() >= 5 and typeof((rv as Array)[2]) in [TYPE_INT, TYPE_FLOAT]:
+					for ci in range(4, (rv as Array).size()):
+						var sv: Variant = (rv as Array)[ci]
+						if sv is String and (sv as String).length() >= 4: ll_cnt[sv] = int(ll_cnt.get(sv, 0)) + 1
+	var sub_idx := {}; var ll_idx := {}
+	for sg in sub_cnt:
+		if int(sub_cnt[sg]) >= 2 and str(sg).to_utf8_buffer().size() > 6:
+			sub_idx[sg] = td_sub_out.size(); td_sub_out.append(sub_val[sg].duplicate(true) if (copy_tables and (sub_val[sg] is Array or sub_val[sg] is Dictionary)) else sub_val[sg])
+	for s_l in ll_cnt:
+		if int(ll_cnt[s_l]) >= 2 and str(s_l).to_utf8_buffer().size() > 4:
+			ll_idx[s_l] = ll_tk_out.size(); ll_tk_out.append(s_l)
+	if sub_idx.is_empty() and ll_idx.is_empty(): return
+	for pid in out_people:
+		var pv: Variant = out_people[pid]
+		if not (pv is Dictionary): continue
+		var p: Dictionary = pv as Dictionary
+		var is_dead_stub: bool = p.get("alive") == false and (p.get("compacted") == true or p.get("cast_compacted") == true)
+		var tv: Variant = null if is_dead_stub else p.get("techniques", null)
+		if not sub_idx.is_empty() and tv is Dictionary:
+			var t_mut: Dictionary = tv as Dictionary; var t_cp: bool = false
+			for tk in (tv as Dictionary):
+				var ev: Variant = (tv as Dictionary)[tk]
+				if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
+					var dd: Dictionary = (ev as Dictionary)["def"] as Dictionary; var d_mut: Dictionary = dd; var d_chg: bool = false
+					for pair in [["abilities", "_ab"], ["bonuses", "_bn"], ["names", "_nm"]]:
+						var fk: String = pair[0]
+						if dd.has(fk) and not (dd[fk] is Array and (dd[fk] as Array).is_empty()):
+							var sg2: String = _canon_sig(dd[fk])
+							if sub_idx.has(sg2):
+								if not d_chg: d_mut = dd.duplicate(false); d_chg = true
+								d_mut.erase(fk); d_mut[pair[1]] = int(sub_idx[sg2])
+					if d_chg:
+						if not t_cp: t_mut = (tv as Dictionary).duplicate(false); t_cp = true
+						var e_mut: Dictionary = (ev as Dictionary).duplicate(false); e_mut["def"] = d_mut; t_mut[tk] = e_mut
+			if t_cp: p["techniques"] = t_mut
+		var llv: Variant = p.get("life_ledger", null)
+		if not ll_idx.is_empty() and llv is Array:
+			var lla: Array = llv as Array; var ll_cp: Array = []; var ll_chg: bool = false
+			for ri in lla.size():
+				var rv: Variant = lla[ri]
+				if rv is Array and (rv as Array).size() >= 5 and typeof((rv as Array)[2]) in [TYPE_INT, TYPE_FLOAT]:
+					var ra: Array = rv as Array; var r_chg: bool = false; var r_mut: Array = ra
+					for ci in range(4, ra.size()):
+						var sv: Variant = ra[ci]
+						if sv is String and ll_idx.has(sv):
+							if not r_chg: r_mut = ra.duplicate(false); r_chg = true
+							r_mut[ci] = int(ll_idx[sv])
+					if r_chg:
+						if not ll_chg: ll_cp = lla.duplicate(false); ll_chg = true
+						ll_cp[ri] = r_mut
+			if ll_chg: p["life_ledger"] = ll_cp
+
+
+static func _hydrate_person_sm_bits(person: Dictionary) -> void:
+	if not person.has("_sm"): return
+	var sm: int = int(person["_sm"]); person.erase("_sm")
+	if (sm & 1) != 0 and not person.has("created_by"): person["created_by"] = "worldgen"
+	if (sm & 2) != 0 and not person.has("death_cause"): person["death_cause"] = "Thọ nguyên cạn kiệt"
+	if (sm & 4) != 0 and not person.has("gender"): person["gender"] = "male"
+	elif (sm & 8) != 0 and not person.has("gender"): person["gender"] = "female"
+	if (sm & 16) != 0 and not person.has("compacted"): person["compacted"] = true
+	if (sm & 32) != 0 and not person.has("sect_rank"): person["sect_rank"] = "ngoai_mon"
+	elif (sm & 64) != 0 and not person.has("sect_rank"): person["sect_rank"] = "noi_mon"
+	if (sm & 128) != 0 and not person.has("home_id"): person["home_id"] = ""
+	if (sm & 256) != 0 and not person.has("has_ledger_or_biography_milestone"): person["has_ledger_or_biography_milestone"] = true
+	if (sm & 512) != 0 and not person.has("cast_compacted"): person["cast_compacted"] = true
+
+
+static func _hydrate_person_life_ledger(person: Dictionary, ll_tk: Array = []) -> void:
 	var ll_v: Variant = person.get("life_ledger")
 	if typeof(ll_v) != TYPE_ARRAY:
 		return
 	var ll: Array = ll_v as Array
 	var n_kinds: int = _LIFE_LEDGER_PACK_KINDS.size()
+	var n_ll_tk: int = ll_tk.size()
+	var str_at := func(a: Array, sz: int, idx: int) -> String:
+		if idx >= sz or a[idx] == null: return ""
+		var av: Variant = a[idx]
+		if idx >= 4 and n_ll_tk > 0 and (typeof(av) == TYPE_INT or (typeof(av) == TYPE_FLOAT and is_finite(float(av)) and float(av) == floor(float(av)))):
+			var ti: int = int(av)
+			if ti >= 0 and ti < n_ll_tk: return str(ll_tk[ti])
+		return av if typeof(av) == TYPE_STRING else str(av)
 	for i in ll.size():
 		var lv: Variant = ll[i]
 		if typeof(lv) == TYPE_ARRAY:
-			var a: Array = lv as Array
-			var sz: int = a.size()
+			var a: Array = lv as Array; var sz: int = a.size()
 			if sz >= 3:
 				var k_raw: Variant = a[2]
 				if typeof(k_raw) == TYPE_INT or typeof(k_raw) == TYPE_FLOAT:
-					var ki: int = int(k_raw)
-					var k_str: String = _LIFE_LEDGER_PACK_KINDS[ki] if (ki >= 0 and ki < n_kinds) else str(ki)
-					ll[i] = {
-						"y": int(a[0]),
-						"sn": int(a[1]),
-						"kind": k_str,
-						"other_id": (a[7] if typeof(a[7]) == TYPE_STRING else str(a[7])) if sz > 7 and a[7] != null else "",
-						"other_name": (a[8] if typeof(a[8]) == TYPE_STRING else str(a[8])) if sz > 8 and a[8] != null else "",
-						"place_id": (a[4] if typeof(a[4]) == TYPE_STRING else str(a[4])) if sz > 4 and a[4] != null else "",
-						"sect_id": (a[5] if typeof(a[5]) == TYPE_STRING else str(a[5])) if sz > 5 and a[5] != null else "",
-						"item_name": (a[9] if typeof(a[9]) == TYPE_STRING else str(a[9])) if sz > 9 and a[9] != null else "",
-						"detail": (a[6] if typeof(a[6]) == TYPE_STRING else str(a[6])) if sz > 6 and a[6] != null else "",
-						"ev_id": (a[3] if typeof(a[3]) == TYPE_STRING else str(a[3])) if sz > 3 and a[3] != null else "",
-					}
+					var ki: int = int(k_raw); var k_str: String = _LIFE_LEDGER_PACK_KINDS[ki] if (ki >= 0 and ki < n_kinds) else str(ki)
+					ll[i] = {"y": int(a[0]), "sn": int(a[1]), "kind": k_str, "other_id": str_at.call(a, sz, 7), "other_name": str_at.call(a, sz, 8), "place_id": str_at.call(a, sz, 4), "sect_id": str_at.call(a, sz, 5), "item_name": str_at.call(a, sz, 9), "detail": str_at.call(a, sz, 6), "ev_id": str_at.call(a, sz, 3)}
 				else:
-					ll[i] = {
-						"y": int(a[0]),
-						"sn": int(a[1]),
-						"kind": k_raw if typeof(k_raw) == TYPE_STRING else str(k_raw),
-						"other_id": (a[3] if typeof(a[3]) == TYPE_STRING else str(a[3])) if sz > 3 and a[3] != null else "",
-						"other_name": (a[4] if typeof(a[4]) == TYPE_STRING else str(a[4])) if sz > 4 and a[4] != null else "",
-						"place_id": (a[5] if typeof(a[5]) == TYPE_STRING else str(a[5])) if sz > 5 and a[5] != null else "",
-						"sect_id": (a[6] if typeof(a[6]) == TYPE_STRING else str(a[6])) if sz > 6 and a[6] != null else "",
-						"item_name": (a[7] if typeof(a[7]) == TYPE_STRING else str(a[7])) if sz > 7 and a[7] != null else "",
-						"detail": (a[8] if typeof(a[8]) == TYPE_STRING else str(a[8])) if sz > 8 and a[8] != null else "",
-						"ev_id": (a[9] if typeof(a[9]) == TYPE_STRING else str(a[9])) if sz > 9 and a[9] != null else "",
-					}
+					ll[i] = {"y": int(a[0]), "sn": int(a[1]), "kind": k_raw if typeof(k_raw) == TYPE_STRING else str(k_raw), "other_id": str_at.call(a, sz, 3), "other_name": str_at.call(a, sz, 4), "place_id": str_at.call(a, sz, 5), "sect_id": str_at.call(a, sz, 6), "item_name": str_at.call(a, sz, 7), "detail": str_at.call(a, sz, 8), "ev_id": str_at.call(a, sz, 9)}
 
 
-static func _hydrate_person_compact_fields(person: Dictionary) -> void:
-	if person.has("memories"):
-		_hydrate_person_memories(person)
-	if person.has("life_ledger"):
-		_hydrate_person_life_ledger(person)
+static func _hydrate_person_compact_fields(person: Dictionary, ll_tk: Array = []) -> void:
+	if person.has("memories"): _hydrate_person_memories(person)
+	if person.has("life_ledger"): _hydrate_person_life_ledger(person, ll_tk)
+	var tn_s_v: Variant = person.get("tree_nodes", null)
+	if tn_s_v is String:
+		var raw_tn: PackedByteArray = Marshalls.base64_to_raw(tn_s_v as String)
+		if (raw_tn.size() & 1) == 0 and raw_tn.size() > 0:
+			var dec_tn: Array = []; var nn: int = raw_tn.size() >> 1; dec_tn.resize(nn)
+			for ni in nn: dec_tn[ni] = raw_tn.decode_u16(ni * 2)
+			person["tree_nodes"] = dec_tn
 	var tp_v: Variant = person.get("thien_phu", null)
 	if tp_v is Array and (tp_v as Array).size() == 6:
 		var tp_arr: Array = tp_v as Array
@@ -9105,20 +9064,38 @@ static func _restore_item_defaults(
 			it["affixes"] = []
 
 
-static func _hydrate_person_tech_defs(person: Dictionary, tech_defs: Dictionary, share_defs: bool = false) -> void:
+static func _hydrate_person_tech_defs(person: Dictionary, tech_defs: Dictionary, share_defs: bool = false, td_sub: Array = []) -> void:
 	var techs_v: Variant = person.get("techniques", null)
-	if not (techs_v is Dictionary):
-		return
-	var techs: Dictionary = techs_v as Dictionary
+	if not (techs_v is Dictionary): return
+	var techs: Dictionary = techs_v as Dictionary; var td_sub_sz: int = td_sub.size()
 	for tk in techs:
 		var entry_v: Variant = techs[tk]
-		if entry_v is Dictionary:
+		if (typeof(entry_v) == TYPE_INT or (typeof(entry_v) == TYPE_FLOAT and is_finite(float(entry_v)) and float(entry_v) == floor(float(entry_v)))) and tech_defs.has(tk) and tech_defs[tk] is Dictionary:
+			techs[tk] = {"def": tech_defs[tk] if share_defs else (tech_defs[tk] as Dictionary).duplicate(true), "layer": int(entry_v), "mastery": 0.0, "seal_seasons": 0}
+		elif entry_v is Dictionary:
 			var ed: Dictionary = entry_v as Dictionary
 			if ed.has("def_ref") and not ed.has("def"):
 				var ref_id: String = str(ed["def_ref"])
 				if tech_defs.has(ref_id) and tech_defs[ref_id] is Dictionary:
-					ed["def"] = tech_defs[ref_id] if share_defs else (tech_defs[ref_id] as Dictionary).duplicate(true)
-					ed.erase("def_ref")
+					ed["def"] = tech_defs[ref_id] if share_defs else (tech_defs[ref_id] as Dictionary).duplicate(true); ed.erase("def_ref")
+			var tf: int = 0
+			if ed.has("_tf"):
+				tf = int(ed["_tf"]); ed.erase("_tf")
+				if (tf & 1) != 0 and not ed.has("mastery"): ed["mastery"] = 0.0
+				if (tf & 2) != 0 and not ed.has("seal_seasons"): ed["seal_seasons"] = 0
+			var dv_i: Variant = ed.get("def", null)
+			if dv_i is Dictionary:
+				var dd_i: Dictionary = dv_i as Dictionary
+				if (tf & 4) != 0 and not dd_i.has("tech_id"): dd_i["tech_id"] = tk
+				if (tf & 8) != 0 and not dd_i.has("seal_clusters"): dd_i["seal_clusters"] = []
+				if td_sub_sz > 0:
+					for pair in [["_ab", "abilities"], ["_bn", "bonuses"], ["_nm", "names"]]:
+						var rk: String = pair[0]; var tk_out: String = pair[1]
+						if dd_i.has(rk):
+							var si: int = int(dd_i[rk]); dd_i.erase(rk)
+							if si >= 0 and si < td_sub_sz and not dd_i.has(tk_out):
+								var sv: Variant = td_sub[si]
+								dd_i[tk_out] = sv if (share_defs or not (sv is Array or sv is Dictionary)) else sv.duplicate(true)
 
 
 static func _hydrate_compacted_dead_person(person: Dictionary) -> void:

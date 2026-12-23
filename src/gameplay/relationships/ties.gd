@@ -827,7 +827,13 @@ static func _enroll_disciple_su_mon_lineage(db: WorldDB, master_id: String, disc
 static func set_master(gd: GameData, db: WorldDB, disciple_id: String, master_id: String, season: int) -> Dictionary:
 	if master_id == "" or disciple_id == "":
 		return {"ok": false, "reason": "no master"}
-	var alive: bool = bool(db.peek_record("people", master_id).get("alive", true))
+	var pm: Dictionary = db.peek_record("people", master_id)
+	var pd: Dictionary = db.peek_record("people", disciple_id)
+	var alive: bool = bool(pm.get("alive", true))
+	var t_chk: Dictionary = db.tie_between(master_id, disciple_id)
+	var same_su_do: bool = str(pd.get("master_id", "")).strip_edges() == master_id or (not t_chk.is_empty() and t_chk.get("pin") is Dictionary and str((t_chk["pin"] as Dictionary).get("su_do", "")) == master_id)
+	if (not same_su_do and _AgencyGuards.has_su_do_fallout_or_feud_block(db, pm, pd, master_id, disciple_id)) or (same_su_do and (_AgencyGuards.has_fallout_memory_with(pm, disciple_id) or _AgencyGuards.has_fallout_memory_with(pd, master_id) or (not t_chk.is_empty() and t_chk.get("feud") is Dictionary and not (t_chk["feud"] as Dictionary).is_empty()))):
+		return {"ok": false, "reason": "former su_do or fallout pair cannot become master and disciple"}
 	if not alive and is_past_or_current_spouse(db, master_id, disciple_id):
 		return {"ok": false, "reason": "spouses cannot become master and disciple"}
 	var r: Dictionary = add_pinned(gd, db, master_id, disciple_id, "su_do", season, true) if enabled(gd) and alive else {"ok": true}

@@ -104,6 +104,7 @@ const _SOFT_PIVOT_OUTCOMES := {
 
 static var _arc_ev_nat_params: Dictionary = {}
 static var _arc_mem_nat_params: Dictionary = {}
+static var _arc_probe_nat_params: Dictionary = {}
 static var _tick_nat: Dictionary = {}
 const _EMPTY_DICT := {}
 
@@ -1082,14 +1083,14 @@ static func tick_season(
 		duel_min_c = float(dcfg.min_win_chance)
 		duel_max_c = float(dcfg.max_win_chance)
 	var nat_ev_ok: bool = WorldSimBackend.is_native_available() and not db.has_event_signal_listeners()
+	var ag_nat_tk: bool = db.is_agency_native_ready()
 	_tick_nat = {
-		"nat_ev_ok": nat_ev_ok,
-		"events_tbl": events_tbl,
-		"items_tbl": db.table_view("items"),
-		"ev_idx": db.event_index_view() if nat_ev_ok else _EMPTY_DICT,
-		"next_id": db.next_id_view() if nat_ev_ok else _EMPTY_DICT,
+		"nat_ev_ok": nat_ev_ok, "events_tbl": events_tbl, "items_tbl": db.table_view("items"),
+		"ev_idx": db.event_index_view() if nat_ev_ok else _EMPTY_DICT, "next_id": db.next_id_view() if nat_ev_ok else _EMPTY_DICT,
 		"pslot": db.person_slots_view() if nat_ev_ok else _EMPTY_DICT,
 		"trait_cat": NpcTraits.catalogue(gd) if (nat_ev_ok and gd.registry != null and gd.registry.has_file(NpcTraits.FILE)) else _EMPTY_DICT,
+		"ag_nat_ok": ag_nat_tk, "db_id": db.get_instance_id() if ag_nat_tk else 0,
+		"slot_recs": db.slot_records_view() if ag_nat_tk else [], "slot_ids": db.slot_ids_view() if ag_nat_tk else PackedStringArray(),
 	}
 
 	# Lazily built ONLY when w_observer_state exists and a stage duel commits.
@@ -2269,9 +2270,7 @@ static func tick_season(
 	arcs_rec["recent_closed_ids"] = recent_closed
 	arcs_rec["deferred_ripples"] = next_deferred
 	db.put("world", arcs_rec)
-	_arc_ev_nat_params.clear()
-	_arc_mem_nat_params.clear()
-	_tick_nat.clear()
+	_arc_ev_nat_params.clear(); _arc_mem_nat_params.clear(); _arc_probe_nat_params.clear(); _tick_nat.clear()
 
 	return {
 		"active_count": next_active.size(),
@@ -3144,23 +3143,19 @@ static func _pick_organic_pair_fast(
 		var max_probes: int = 96 if (min_realm > 0 or is_romance or is_sect_schism or is_mentor_betrayal or is_prodigy_rivalry or is_fallen_revival) else 48
 		var used_nat_probe: bool = false
 		if not is_romance and WorldSimBackend.is_native_available():
-			var ag_nat_ok: bool = db.is_agency_native_ready()
-			var np_res: Dictionary = WorldSimBackend.arc_sample_o1_candidates({
-				"db_id": db.get_instance_id() if ag_nat_ok else 0,
-				"people_tbl": people_tbl,
-				"claims": claims,
-				"slot_recs": db.slot_records_view() if ag_nat_ok else [],
-				"slot_ids": db.slot_ids_view() if ag_nat_ok else PackedStringArray(),
-				"abs_season": abs_season,
-				"max_pid_num": max_pid_num,
-				"max_probes": max_probes,
-				"target_sample": target_sample,
-				"min_realm": min_realm,
-				"is_sect_schism": is_sect_schism,
-				"skip_traveling": true,
-				"player_id": player_id,
-				"rng_state": rng.state,
-			})
+			var in_tk_p: bool = not _tick_nat.is_empty()
+			var ag_nat_ok: bool = bool(_tick_nat["ag_nat_ok"]) if in_tk_p else db.is_agency_native_ready()
+			var np_p: Dictionary = _arc_probe_nat_params
+			np_p["db_id"] = int(_tick_nat["db_id"]) if in_tk_p else (db.get_instance_id() if ag_nat_ok else 0)
+			np_p["people_tbl"] = people_tbl
+			np_p["claims"] = claims
+			np_p["slot_recs"] = _tick_nat["slot_recs"] if in_tk_p else (db.slot_records_view() if ag_nat_ok else [])
+			np_p["slot_ids"] = _tick_nat["slot_ids"] if in_tk_p else (db.slot_ids_view() if ag_nat_ok else PackedStringArray())
+			np_p["abs_season"] = abs_season; np_p["max_pid_num"] = max_pid_num; np_p["max_probes"] = max_probes
+			np_p["target_sample"] = target_sample; np_p["min_realm"] = min_realm
+			np_p["is_sect_schism"] = is_sect_schism; np_p["skip_traveling"] = true
+			np_p["player_id"] = player_id; np_p["rng_state"] = rng.state
+			var np_res: Dictionary = WorldSimBackend.arc_sample_o1_candidates(np_p)
 			if not np_res.is_empty():
 				used_nat_probe = true
 				rng.state = int(np_res["rng_state"])

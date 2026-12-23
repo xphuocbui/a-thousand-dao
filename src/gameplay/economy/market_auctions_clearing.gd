@@ -216,7 +216,7 @@ static func tick_world_season(
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	if not venues.is_empty():
-		pool_ctx["_item_factory"] = ItemFactory.new(gd)
+		pool_ctx["_item_factory"] = ItemFactory.new(gd); WorldSimBackendExt.auction_filter_artifact_stage1(gd, db, {"id": "_warm"}, [], [], 1, false, false, false, null)
 	for p in venues:
 		var pid: String = str(p.id)
 		var auc_id: String = _Bidding.create_announced_auction(

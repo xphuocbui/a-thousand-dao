@@ -20,6 +20,7 @@ extends RefCounted
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const _S8FastCache = preload("res://src/gameplay/world/s8_fast_cache.gd")
+const _AgencyGuards = preload("res://src/gameplay/world/npc_agency_guards.gd")
 
 ## DataRegistry key for the authored cast-life events file.
 const DATA_FILE := "cast_life_events"
@@ -2262,9 +2263,8 @@ static func _apply_tie_mutation(
 	if tkind == "debt":
 		Ties.write_debt(gd, db, pid_a, pid_b, delta, abs_season, {"cause": cause})
 	elif tkind == "su_do":
-		Ties.set_master(gd, db, pid_b, pid_a, abs_season)
-		db.mark_hook_dirty(pid_a)
-		db.mark_hook_dirty(pid_b)
+		if _AgencyGuards.has_su_do_fallout_or_feud_block(db, db.peek_record("people", pid_a), db.peek_record("people", pid_b), pid_a, pid_b): return
+		if bool(Ties.set_master(gd, db, pid_b, pid_a, abs_season).get("ok", false)): db.mark_hook_dirty(pid_a); db.mark_hook_dirty(pid_b)
 	elif tkind == "dao_lu":
 		var allow_vow: bool = bool(td.get("allow_vow_break", false))
 		if not bool(can_pair_marry(db, pid_a, pid_b, allow_vow).get("ok", false)):

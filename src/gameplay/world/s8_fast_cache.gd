@@ -39,6 +39,7 @@ static func evict_db_cache(db_id: int = -1) -> void:
 		_ag_pull_by_db.clear()
 		_tr_vsets_by_db.clear()
 		_intro_partners_by_db.clear()
+		_swe_sched_by_gd.clear(); _cl_doc_cache.clear()
 		return
 	_swe_cursor_by_db.erase(db_id)
 	_swe_idx_by_db.erase(db_id)

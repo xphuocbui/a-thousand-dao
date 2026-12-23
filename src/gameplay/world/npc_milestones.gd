@@ -3278,6 +3278,7 @@ static func _is_spouse_or_sworn_pair(
 		or Ties.has_pin(db, master_id, cand_id, "su_do")
 		or Ties.is_past_or_current_spouse(db, master_id, cand_id)
 		or _AgencyGuards.is_pending_tie_pair(db, master_id, cand_id)
+		or _AgencyGuards.has_su_do_fallout_or_feud_block(db, master, cand, master_id, cand_id)
 	):
 		return true
 	return false
@@ -3301,28 +3302,8 @@ static func _blocked_protege_set(db: WorldDB, master_id: String, master: Diction
 	if ldl_s != "": out[ldl_s] = true
 	var mm: String = str(master.get("master_id", "")).strip_edges()
 	if mm != "": out[mm] = true
-	if db != null and master_id != "":
-		if db.is_tie_index_ready():
-			var bkt_v: Variant = db.tie_index_view().get(master_id, null)
-			if bkt_v is Dictionary and not (bkt_v as Dictionary).is_empty():
-				var ties_tbl: Dictionary = db.table_view("ties")
-				for rid in bkt_v as Dictionary:
-					var r: Variant = ties_tbl.get(rid, null)
-					if r is Dictionary:
-						var rd: Dictionary = r as Dictionary; var pin_v: Variant = rd.get("pin", null)
-						if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do")):
-							var ta: String = str(rd.get("a", ""))
-							var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
-							if other_id != "": out[other_id] = true
-		else:
-			for r in db.ties_of(master_id):
-				if r is Dictionary:
-					var rd: Dictionary = r as Dictionary; var pin_v: Variant = rd.get("pin", null)
-					if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do")):
-						var ta: String = str(rd.get("a", ""))
-						var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
-						if other_id != "": out[other_id] = true
-		_AgencyGuards.merge_pending_tie_queue_blocks(db, {master_id: out})
+	_AgencyGuards.merge_master_protege_history_blocks(db, master_id, master, out)
+	if db != null and master_id != "": _AgencyGuards.merge_pending_tie_queue_blocks(db, {master_id: out})
 	return out
 
 
@@ -3397,7 +3378,7 @@ static func _find_protege_candidate(
 				var cid: String = str(c_s.get("id", ""))
 				if cid == master_id or int(c_s.get("realm_index", 0)) > m_realm or str(c_s.get("parent_id", "")) == master_id or m_par == cid:
 					continue
-				if blocked_cands.has(cid) or str(c_s.get("spouse_id", "")).strip_edges() == master_id:
+				if blocked_cands.has(cid) or str(c_s.get("spouse_id", "")).strip_edges() == master_id or _AgencyGuards.is_protege_candidate_blocked_by_self(c_s, master_id):
 					continue
 				if str(c_s.get("master_id", "")).strip_edges() != "":
 					continue
@@ -3423,7 +3404,7 @@ static func _find_protege_candidate(
 				var cid2: String = str(c_l.get("id", ""))
 				if cid2 == master_id or int(c_l.get("realm_index", 0)) > m_realm or str(c_l.get("parent_id", "")) == master_id or m_par == cid2:
 					continue
-				if blocked_cands.has(cid2) or str(c_l.get("spouse_id", "")).strip_edges() == master_id:
+				if blocked_cands.has(cid2) or str(c_l.get("spouse_id", "")).strip_edges() == master_id or _AgencyGuards.is_protege_candidate_blocked_by_self(c_l, master_id):
 					continue
 				if sect_id != "" and str(c_l.get("sect_id", "")) == sect_id:
 					continue
@@ -3462,7 +3443,7 @@ static func _find_protege_candidate(
 				continue
 			if str(c.get("parent_id", "")) == master_id or m_par == cid:
 				continue
-			if blocked_cands.has(cid) or str(c.get("spouse_id", "")).strip_edges() == master_id:
+			if blocked_cands.has(cid) or str(c.get("spouse_id", "")).strip_edges() == master_id or _AgencyGuards.is_protege_candidate_blocked_by_self(c, master_id):
 				continue
 			var c_age: float = float(c.get("age", 30.0))
 			if has_dirty_age:

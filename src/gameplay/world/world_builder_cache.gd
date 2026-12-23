@@ -10,7 +10,7 @@ const PREFIX_CACHE_VERSION := 2
 ## Cache file prefix under `DataBinCache.cache_dir()`.
 const CACHE_PREFIX := "cast_builds_prebaked_"
 ## Sentinel passed for `bp_kind` when callers want [method join_member] to look up birthplace kind.
-const BP_KIND_UNSET := "\u0000"
+const BP_KIND_UNSET := "__unset__"
 ## Max stale prefix snapshots retained on disk.
 const MAX_CACHE_FILES := 4
 ## Skip disk caching for tiny synthetic test fixtures below this total history people count.
