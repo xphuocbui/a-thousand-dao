@@ -100,10 +100,30 @@ inline double ht_breakthrough_dampener(int32_t living_ht, bool bypass_caps, doub
 	return v > floor_v ? v : floor_v;
 }
 
-// Cycle 11: live fated TC->KD breakthrough multiplier keeping all mid-run & end-of-run KD
+// Cycle 11/12: live fated TC->KD breakthrough multiplier keeping all mid-run & end-of-run KD
 // checkpoints inside [198, 242] (220 +- 10%) without mutating kd_thermostat_mult().
-// Ceiling 222 absorbs +12..16 scripted/evergreen KD promotions during Y1200-Y1230.
-inline double kd_fated_bt_mult(int32_t living_kd) {
+// Early Y1200-Y1245 ceiling (205 ramping to 222 across Y1235-Y1245) absorbs the ~47 scripted KD
+// promotions clustered in Y1209-Y1230 so zero Y1230 overshoots (>242) occur on Peaceful/Standard.
+inline double kd_fated_bt_mult(int32_t living_kd, int32_t abs_season = -1) {
+	if (abs_season >= 4800 && abs_season < 4980) {
+		double ceil_kd = 205.0;
+		if (abs_season > 4940) {
+			ceil_kd = 205.0 + 17.0 * (static_cast<double>(abs_season - 4940) / 40.0);
+		}
+		const double kd_d = static_cast<double>(living_kd);
+		if (kd_d >= ceil_kd) {
+			return 0.0;
+		}
+		const double taper_lo = std::max(201.0, ceil_kd - 6.0);
+		if (kd_d >= taper_lo) {
+			return ((ceil_kd - kd_d) / std::max(1.0, ceil_kd - taper_lo)) * 0.25;
+		}
+		if (kd_d >= 201.0) {
+			return 0.25 + 0.75 * ((taper_lo - kd_d) / std::max(1.0, taper_lo - 201.0));
+		}
+		const double d_e = kd_d > 1.0 ? kd_d : 1.0;
+		return ppl_clamp_d(std::pow(201.0 / d_e, 6.0), 1.0, 3.0);
+	}
 	if (living_kd >= 222) {
 		return 0.0;
 	}
@@ -130,6 +150,38 @@ inline double ht_floor_bt_mult(int32_t living_ht) {
 		return 4.0;
 	}
 	return 1.0;
+}
+
+// Cycle 12: gentle late-age Hoa Than (realm >= 4) heavenly-tribulation turnover hazard.
+// Strictly gated on living_ht >= 4 and mort_mult <= 1.25 (high-mortality presets already have
+// organic mortality hazard) so HT min >= 3 is preserved while Standard/Peaceful see healthy turnover.
+inline double ht_late_age_tribulation_prob(double new_age, double eff_lifespan, double mort_mult, int32_t living_ht) {
+	if (living_ht < 4 || mort_mult > 1.25 || eff_lifespan <= 1.0) {
+		return 0.0;
+	}
+	const double age_frac = new_age / eff_lifespan;
+	if (age_frac < 0.62) {
+		return 0.0;
+	}
+	const double ramp = ppl_clamp_d((age_frac - 0.62) / 0.25, 0.0, 1.5);
+	const double m_scale = ppl_clamp_d(0.55 + 0.45 * mort_mult, 0.55, 1.15);
+	const double pop_boost = (living_ht >= 5) ? 1.25 : 1.0;
+	return ppl_clamp_d(0.0040 * ramp * m_scale * pop_boost, 0.0, 0.04);
+}
+
+// Cycle 12: gentle twilight-age Ket Dan (realm == 2, age_frac >= 0.72) overcrowding tribulation valve.
+// Strictly gated on living_kd >= 230 so Y1230 scripted surges stay <= 242 without touching young cast or steady state.
+inline double kd_overcrowd_late_age_prob(double new_age, double eff_lifespan, int32_t living_kd) {
+	if (living_kd < 230 || eff_lifespan <= 1.0) {
+		return 0.0;
+	}
+	const double age_frac = new_age / eff_lifespan;
+	if (age_frac < 0.72) {
+		return 0.0;
+	}
+	const double age_ramp = ppl_clamp_d((age_frac - 0.72) / 0.20, 0.25, 1.5);
+	const double excess = static_cast<double>(living_kd - 229);
+	return ppl_clamp_d(0.0025 * excess * age_ramp, 0.0, 0.08);
 }
 
 } // namespace detail
@@ -434,8 +486,14 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			? 1.0
 			: detail::ppl_clamp_d(1.0 - 0.12 * (in.mort_mult - 1.0), 0.75, 1.25);
 	const double haz_p_waning = mort_gt_one ? detail::organic_mortality_hazard_prob(in.mort_mult, true) : 0.0;
-	const bool has_mort_pid_tbl =
-			mort_gt_one && in.pid_bytes != nullptr && in.pid_off != nullptr && in.pid_len != nullptr;
+	const bool has_pid_tbl = (in.pid_bytes != nullptr && in.pid_off != nullptr && in.pid_len != nullptr);
+	const bool has_mort_pid_tbl = mort_gt_one && has_pid_tbl;
+	const uint32_t ht_trib_pfx_h = (in.mort_pfx_h != 0u)
+			? fnv1a_continue(in.mort_pfx_h, reinterpret_cast<const uint8_t *>("ht:"), 3u)
+			: 0u;
+	const uint32_t kd_trib_pfx_h = (in.mort_pfx_h != 0u)
+			? fnv1a_continue(in.mort_pfx_h, reinterpret_cast<const uint8_t *>("kd:"), 3u)
+			: 0u;
 	const bool bt_is_one = detail::ppl_approx_one(in.bt_mult);
 	const double eff_fated_bt_p = detail::effective_fated_bt_prob(in.fated_bt_p, in.bt_mult);
 
@@ -567,6 +625,36 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					Pcg32 mort_rng;
 					mort_rng.seed(static_cast<uint64_t>(h));
 					if (static_cast<double>(mort_rng.randf()) < haz_p) {
+						should_die = true;
+					}
+				}
+			}
+		}
+		if (!should_die && !is_beast && realm_index >= 4 && apply_live_macro_band && has_pid_tbl && ht_trib_pfx_h != 0u) {
+			const double ht_trib_p = detail::ht_late_age_tribulation_prob(new_age, eff_lifespan, in.mort_mult, living_ht);
+			if (ht_trib_p > 0.0) {
+				const int32_t poff = in.pid_off[sl];
+				const int32_t plen = in.pid_len[sl];
+				if (poff >= 0 && plen >= 0) {
+					const uint32_t h_ht = fnv1a_continue(ht_trib_pfx_h, in.pid_bytes + poff, static_cast<size_t>(plen));
+					Pcg32 ht_rng;
+					ht_rng.seed(static_cast<uint64_t>(h_ht));
+					if (static_cast<double>(ht_rng.randf()) < ht_trib_p) {
+						should_die = true;
+					}
+				}
+			}
+		}
+		if (!should_die && !is_beast && realm_index == 2 && apply_live_macro_band && has_pid_tbl && kd_trib_pfx_h != 0u) {
+			const double kd_trib_p = detail::kd_overcrowd_late_age_prob(new_age, eff_lifespan, living_kd);
+			if (kd_trib_p > 0.0) {
+				const int32_t poff = in.pid_off[sl];
+				const int32_t plen = in.pid_len[sl];
+				if (poff >= 0 && plen >= 0) {
+					const uint32_t h_kd = fnv1a_continue(kd_trib_pfx_h, in.pid_bytes + poff, static_cast<size_t>(plen));
+					Pcg32 kd_rng;
+					kd_rng.seed(static_cast<uint64_t>(h_kd));
+					if (static_cast<double>(kd_rng.randf()) < kd_trib_p) {
 						should_die = true;
 					}
 				}
@@ -746,7 +834,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 				// Living World Tick Rule 23 / Formula B2: asymptotic HT >= 5 NPC dampener + Cycle 11 live KD band / HT floor.
 				double eff_bt_p = eff_fated_bt_p;
 				if (!is_beast && realm_index == 1 && apply_live_macro_band) {
-					eff_bt_p = detail::ppl_clamp_d(eff_fated_bt_p * detail::kd_fated_bt_mult(living_kd), 0.0, 1.0);
+					eff_bt_p = detail::ppl_clamp_d(eff_fated_bt_p * detail::kd_fated_bt_mult(living_kd, in.abs_season), 0.0, 1.0);
 				} else if (!is_beast && realm_index == 3) {
 					const double ht_fl = apply_live_macro_band ? detail::ht_floor_bt_mult(living_ht) : 1.0;
 					eff_bt_p = detail::ppl_clamp_d(

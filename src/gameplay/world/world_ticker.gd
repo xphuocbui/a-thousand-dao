@@ -809,7 +809,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var apply_live_macro_band_gd: bool = total_living_np_gd >= 2000 and not ht_bypass_gd
 		var mort_rng_gd := RandomNumberGenerator.new()
 		var mort_pfx_h_gd: int = (
-			RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if s2_mort_mult > 1.0 else 0
+			RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if (s2_mort_mult > 1.0 or apply_live_macro_band_gd) else 0
 		)
 		for raw_p in living_list:
 			var p: Dictionary = raw_p as Dictionary
@@ -886,12 +886,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var eff_lifespan: float = _S2.effective_lifespan_for_mortality(lifespan, s2_mort_mult)
 			var should_wane: bool = (eff_lifespan - new_age) <= waning_share * eff_lifespan + 1e-6
 			var should_die: bool = new_age >= eff_lifespan
-			if not should_die and not is_beast and s2_mort_mult > 1.0:
-				var haz_p: float = _S2.organic_mortality_hazard_prob(s2_mort_mult, should_wane, lifespan)
-				if haz_p > 0.0:
-					mort_rng_gd.seed = RngUtils.stable_hash_continue(mort_pfx_h_gd, pid_s)
-					if mort_rng_gd.randf() < haz_p:
-						should_die = true
+			if not should_die and not is_beast and mort_pfx_h_gd != 0:
+				should_die = _S2.check_s2_mortality_hazard(
+					mort_rng_gd, mort_pfx_h_gd, pid_s, s2_mort_mult, should_wane, lifespan, new_age, eff_lifespan, realm_index, apply_live_macro_band_gd, living_ht_gd, living_kd_gd, p
+				)
 			if should_die:
 				if not is_beast and realm_index == 2 and living_kd_gd > 0:
 					living_kd_gd -= 1
@@ -1013,7 +1011,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					p["bt_fate"] = fate
 				var eff_bt_p_gd: float = eff_fated_bt_p_gd
 				if not is_beast and realm_index == 1 and apply_live_macro_band_gd:
-					eff_bt_p_gd = clampf(eff_fated_bt_p_gd * _S2.kd_fated_bt_mult(living_kd_gd), 0.0, 1.0)
+					eff_bt_p_gd = clampf(eff_fated_bt_p_gd * _S2.kd_fated_bt_mult(living_kd_gd, abs_season), 0.0, 1.0)
 				elif not is_beast and realm_index == 3:
 					var ht_fl_gd: float = _S2.ht_floor_bt_mult(living_ht_gd) if apply_live_macro_band_gd else 1.0
 					eff_bt_p_gd = clampf(

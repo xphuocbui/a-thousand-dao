@@ -41,7 +41,7 @@ var _event_index: Dictionary = {}
 var _event_index_on: bool = true
 ## Living people (id -> record) in table insertion order; lazily rebuilt when stale.
 var _living: Dictionary = {}
-var _living_ok: bool = true
+var _living_ok: bool = true; var _replaced_person_ids: Dictionary = {}
 ## Cached id of the living player record for O(1) S1 lookup.
 var _player_id: String = ""
 var _player_id_ok: bool = true
@@ -2797,6 +2797,8 @@ func _sanitize_stale_travel_on_put(rid: String, record: Dictionary) -> void:
 
 func _note_person(rid: String, record: Dictionary) -> void:
 	var alive: bool = bool(record.get("alive", true))
+	var prev_p_v: Variant = _tables.people.get(rid); var rec_replaced: bool = prev_p_v is Dictionary and not is_same(prev_p_v, record)
+	if rec_replaced and alive: _replaced_person_ids[rid] = true
 	if _slots_on:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v == null:
@@ -2844,7 +2846,7 @@ func _note_person(rid: String, record: Dictionary) -> void:
 	if not alive:
 		_preserve_dead_cast_sect_fields(record)
 	if _dead_ix_on:
-		if is_pl:
+		if is_pl or bool(record.get("prior_player", false)) or bool(record.get("prior_life", false)) or bool(record.get("was_player", false)):
 			_dead_players[rid] = true
 			_dead_uncompacted.erase(rid)
 			_dead_legend_meta.erase(rid)
@@ -2866,20 +2868,18 @@ func _note_person(rid: String, record: Dictionary) -> void:
 	elif _player_id == rid:
 		_player_id = ""
 	if not _living_ok:
-		_living_slots_ok = false
-		_living_slots_missing_adds = true
-		return
+		_living_slots_ok = false; _living_slots_missing_adds = true; return
 	if _living.has(rid):
 		if alive:
 			_living[rid] = record
 		else:
-			_living.erase(rid)
-			_living_slots_ok = false
+			_living.erase(rid); _living_slots_ok = false
+			if rec_replaced or _replaced_person_ids.erase(rid): _living = _living.duplicate(false)
 	elif _tables.people.has(rid):
 		if alive:
-			_living_ok = false
-			_living_slots_ok = false
-			_living_slots_missing_adds = true
+			_living_ok = false; _living_slots_ok = false; _living_slots_missing_adds = true
+		elif rec_replaced or _replaced_person_ids.erase(rid):
+			_living = _living.duplicate(false)
 	elif alive:
 		_living[rid] = record
 		if _slots_on and _person_slot.has(rid):
@@ -2894,8 +2894,8 @@ func _note_person(rid: String, record: Dictionary) -> void:
 func mark_dead(rid: String) -> void:
 	sync_age(rid)
 	flush_econ_for(rid)
-	_living.erase(rid)
-	_living_slots_ok = false
+	_living.erase(rid); _living_slots_ok = false
+	if _replaced_person_ids.erase(rid) and _living_ok: _living = _living.duplicate(false)
 	if _s2_soa_ready or _ag_native_synced:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v != null:
@@ -2916,7 +2916,7 @@ func mark_dead(rid: String) -> void:
 	if _dead_ix_on:
 		if r_dead is Dictionary:
 			var rd: Dictionary = r_dead as Dictionary
-			if bool(rd.get("is_player", false)):
+			if bool(rd.get("is_player", false)) or bool(rd.get("prior_player", false)) or bool(rd.get("prior_life", false)) or bool(rd.get("was_player", false)):
 				_dead_players[rid] = true
 			elif not bool(rd.get("compacted", false)) and not bool(rd.get("cast_compacted", false)):
 				_dead_uncompacted[rid] = true
@@ -2995,7 +2995,7 @@ func ensure_dead_index() -> void:
 			continue
 		var rd: Dictionary = r as Dictionary
 		var ks: String = str(key)
-		if bool(rd.get("is_player", false)):
+		if bool(rd.get("is_player", false)) or bool(rd.get("prior_player", false)) or bool(rd.get("prior_life", false)) or bool(rd.get("was_player", false)):
 			_dead_players[ks] = true
 		elif (
 			not bool(rd.get("alive", true))
@@ -3608,8 +3608,8 @@ func remove(table: String, record_id: String) -> void:
 			_s2_geo_sig = ""
 	_tables[table].erase(record_id)
 	if table == "people":
-		_living.erase(record_id)
-		_living_slots_ok = false
+		_living.erase(record_id); _living_slots_ok = false
+		if _replaced_person_ids.erase(record_id) and _living_ok: _living = _living.duplicate(false)
 		if _slots_on:
 			var sl_v: Variant = _person_slot.get(record_id)
 			if sl_v != null:

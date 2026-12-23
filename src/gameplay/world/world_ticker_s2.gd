@@ -106,10 +106,23 @@ static func ht_floor_gate_mult(living_ht: int) -> float:
 	return 1.0
 
 
-## Cycle 11 live fated TC->KD breakthrough multiplier mirroring `wc::detail::kd_fated_bt_mult`.
+## Cycle 11/12 live fated TC->KD breakthrough multiplier mirroring `wc::detail::kd_fated_bt_mult`.
 ## Keeps all mid-run & end-of-run KD checkpoints inside `[198, 242]` without mutating `kd_thermostat_mult()`.
-## Ceiling 222 absorbs +12..16 scripted/evergreen KD promotions during Y1200-Y1230.
-static func kd_fated_bt_mult(living_kd: int) -> float:
+## Early Y1200-Y1245 ceiling (205 ramping to 222 across Y1235-Y1245) absorbs scripted Y1209-Y1230 KD promotions.
+static func kd_fated_bt_mult(living_kd: int, abs_season: int = -1) -> float:
+	if abs_season >= 4800 and abs_season < 4980:
+		var ceil_kd: float = 205.0
+		if abs_season > 4940:
+			ceil_kd = 205.0 + 17.0 * (float(abs_season - 4940) / 40.0)
+		var kd_d: float = float(living_kd)
+		if kd_d >= ceil_kd:
+			return 0.0
+		var taper_lo: float = maxf(201.0, ceil_kd - 6.0)
+		if kd_d >= taper_lo:
+			return ((ceil_kd - kd_d) / maxf(1.0, ceil_kd - taper_lo)) * 0.25
+		if kd_d >= 201.0:
+			return 0.25 + 0.75 * ((taper_lo - kd_d) / maxf(1.0, taper_lo - 201.0))
+		return clampf(pow(201.0 / maxf(1.0, kd_d), 6.0), 1.0, 3.0)
 	if living_kd >= 222:
 		return 0.0
 	if living_kd >= 214:
@@ -129,6 +142,75 @@ static func ht_floor_bt_mult(living_ht: int) -> float:
 	if living_ht == 3:
 		return 4.0
 	return 1.0
+
+
+## Cycle 12 gentle late-age Hóa Thần (`realm >= 4`) heavenly-tribulation turnover hazard mirroring
+## `wc::detail::ht_late_age_tribulation_prob`. Strictly gated on `living_ht >= 4` & `mort_mult <= 1.25`.
+static func ht_late_age_tribulation_prob(
+	new_age: float, eff_lifespan: float, mort_mult: float, living_ht: int
+) -> float:
+	if living_ht < 4 or mort_mult > 1.25 or eff_lifespan <= 1.0:
+		return 0.0
+	var age_frac: float = new_age / eff_lifespan
+	if age_frac < 0.62:
+		return 0.0
+	var ramp: float = clampf((age_frac - 0.62) / 0.25, 0.0, 1.5)
+	var m_scale: float = clampf(0.55 + 0.45 * mort_mult, 0.55, 1.15)
+	var pop_boost: float = 1.25 if living_ht >= 5 else 1.0
+	return clampf(0.0040 * ramp * m_scale * pop_boost, 0.0, 0.04)
+
+
+## Cycle 12 gentle twilight-age Kết Đan (`realm == 2`, `age_frac >= 0.72`) overcrowding tribulation valve
+## mirroring `wc::detail::kd_overcrowd_late_age_prob`. Strictly gated on `living_kd >= 230`.
+static func kd_overcrowd_late_age_prob(new_age: float, eff_lifespan: float, living_kd: int) -> float:
+	if living_kd < 230 or eff_lifespan <= 1.0:
+		return 0.0
+	var age_frac: float = new_age / eff_lifespan
+	if age_frac < 0.72:
+		return 0.0
+	var age_ramp: float = clampf((age_frac - 0.72) / 0.20, 0.25, 1.5)
+	var excess: float = float(living_kd - 229)
+	return clampf(0.0025 * excess * age_ramp, 0.0, 0.08)
+
+
+## Evaluates S2 organic mortality hazard, late-age Hóa Thần tribulation, and twilight-age Kết Đan
+## overcrowding hazard for GDScript fallback with exact bit-identical RNG parity against `wc::solve_s2_people_batch`.
+static func check_s2_mortality_hazard(
+	mort_rng: RandomNumberGenerator,
+	mort_pfx_h: int,
+	pid_s: String,
+	mort_mult: float,
+	should_wane: bool,
+	lifespan: float,
+	new_age: float,
+	eff_lifespan: float,
+	realm_index: int,
+	apply_live_macro_band: bool,
+	living_ht: int,
+	living_kd: int = 0,
+	_p_rec: Dictionary = {}
+) -> bool:
+	if mort_mult > 1.0:
+		var haz_p: float = organic_mortality_hazard_prob(mort_mult, should_wane, lifespan)
+		if haz_p > 0.0:
+			mort_rng.seed = RngUtils.stable_hash_continue(mort_pfx_h, pid_s)
+			if mort_rng.randf() < haz_p:
+				return true
+	if realm_index >= 4 and apply_live_macro_band and mort_pfx_h != 0:
+		var ht_trib_p: float = ht_late_age_tribulation_prob(new_age, eff_lifespan, mort_mult, living_ht)
+		if ht_trib_p > 0.0:
+			var ht_pfx_h: int = RngUtils.stable_hash_continue(mort_pfx_h, "ht:")
+			mort_rng.seed = RngUtils.stable_hash_continue(ht_pfx_h, pid_s)
+			if mort_rng.randf() < ht_trib_p:
+				return true
+	if realm_index == 2 and apply_live_macro_band and mort_pfx_h != 0:
+		var kd_trib_p: float = kd_overcrowd_late_age_prob(new_age, eff_lifespan, living_kd)
+		if kd_trib_p > 0.0:
+			var kd_pfx_h: int = RngUtils.stable_hash_continue(mort_pfx_h, "kd:")
+			mort_rng.seed = RngUtils.stable_hash_continue(kd_pfx_h, pid_s)
+			if mort_rng.randf() < kd_trib_p:
+				return true
+	return false
 
 
 ## Refreshes the seasonal TC/KD/NA/HT soft breakthrough thermostats (shared by both native & GDScript S2 paths).
@@ -904,8 +986,8 @@ func run_s2_people_native(
 	var bt_mult: float = (
 		StorytellerRules.mult(_db, "breakthrough_mult", _gd) * DynamicAgesEngine.active_modifier(_db, "bt_mult", _gd)
 	)
-	var mort_pfx_h: int = RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if mort_mult > 1.0 else 0
 	var n_living: int = living_slots_snap.size()
+	var mort_pfx_h: int = RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if (mort_mult > 1.0 or n_living >= 2000) else 0
 	var track_families: bool = fam_share_s2 > 0.0
 	var seg_start: int = 0
 	var seg_count: int = 0
@@ -1004,7 +1086,7 @@ func run_s2_people_native(
 		s2_params["mort_mult"] = mort_mult
 		s2_params["bt_mult"] = bt_mult
 		s2_params["mort_pfx_h"] = mort_pfx_h
-		if mort_mult > 1.0:
+		if mort_pfx_h != 0:
 			s2_params["slot_ids"] = _db.slot_ids_view()
 		var res: Dictionary
 		if use_custom_runner:
