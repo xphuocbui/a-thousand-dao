@@ -3250,6 +3250,10 @@ func _draw_names(alpha: float) -> void:
 	var _y_min_lbl: float = _safe_margins.y + 4.0 if _has_hud_b else -1e9
 	var _y_max_lbl: float = (size.y - maxf(_safe_margins.w + 6.0, 144.0 if is_grand_sim_lens(_province_mode) else 78.0)) if _has_hud_b else 1e9
 	var _taken_drawn: Array[Rect2] = []
+	var _lbl_avoid_rects: Array[Rect2] = []
+	if is_grand_sim_lens(_province_mode):
+		_lbl_avoid_rects.append_array(_drawn_place_icon_rects)
+		_lbl_avoid_rects.append_array(_drawn_sprite_rects)
 	for plan in world_plans:
 		if filter_to_legend:
 			var pkey_l: String = str(plan.get("key", "")).strip_edges()
@@ -3260,7 +3264,7 @@ func _draw_names(alpha: float) -> void:
 		var sbox_raw := Rect2(wb.position + orig, wb.size)
 		if not view.intersects(sbox_raw):
 			continue
-		var sbox: Rect2 = _mla_dn.nudge_rect_clear_of_segments(sbox_raw, _active_rt_segs, 6.0, _y_min_lbl, _y_max_lbl, _taken_drawn) if (_has_hud_b or not _active_rt_segs.is_empty()) else sbox_raw
+		var sbox: Rect2 = _mla_dn.nudge_rect_clear_of_segments(sbox_raw, _active_rt_segs, 10.0, _y_min_lbl, _y_max_lbl, _taken_drawn, _lbl_avoid_rects, 8.0) if (_has_hud_b or not _active_rt_segs.is_empty() or not _lbl_avoid_rects.is_empty()) else sbox_raw
 		_taken_drawn.append(sbox)
 		var _lbl_delta: Vector2 = sbox.position - sbox_raw.position
 		if is_grand_sim_lens(_province_mode):
@@ -7059,7 +7063,7 @@ func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2], pin_rad
 		active_rects = occluders.duplicate()
 		for sr_o in _drawn_sprite_rects:
 			if not active_rects.has(sr_o): active_rects.append(sr_o)
-	return preload("res://src/ui/widgets/map_label_avoidance.gd").nudge_point_clear(base_pos, active_rects, maxf(4.0, pin_rad + 4.0), size)
+	return preload("res://src/ui/widgets/map_label_avoidance.gd").nudge_point_clear(base_pos, active_rects, maxf(6.0, pin_rad + 6.0), size)
 
 
 func _resolve_gsl_badge_rect(
@@ -9296,7 +9300,7 @@ func _rebuild_traveler_overlay() -> void:
 		cl["icon_key"] = _traveler_icon_key_for_flags(bool(cl["has_watched"]), bool(cl["has_arc_lead"]), bool(cl["has_elite"]))
 	for raw_tr_d in _traveler_trails:
 		if raw_tr_d is Dictionary and (raw_tr_d as Dictionary).get("pts", null) is PackedVector2Array:
-			(raw_tr_d as Dictionary)["pts"] = _mla_tr.deflect_route_pts_clear_of_labels((raw_tr_d as Dictionary)["pts"] as PackedVector2Array, _tr_lbl_occ)
+			(raw_tr_d as Dictionary)["pts"] = _mla_tr.deflect_route_pts_clear_of_labels((raw_tr_d as Dictionary)["pts"] as PackedVector2Array, _tr_lbl_occ, 12.0)
 	_traveler_clusters = clusters
 
 	if _hover_traveler_idx >= _traveler_clusters.size():

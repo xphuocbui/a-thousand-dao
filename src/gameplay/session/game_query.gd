@@ -13520,13 +13520,9 @@ static func world_happenings_lens(s: GameSession, lookback_seasons: int = 4) -> 
 			"summary": ev_txt,
 			"actor_ids": actors_e,
 			"actor_portraits": build_actor_portraits.call(actors_e),
-			"arc_id": str(edata.get("arc_id", "")),
-			"arc_family": str(edata.get("arc_family", "")),
-			"stage": int(edata.get("stage", 0)),
-			"weight": h_weight,
-			"year": ey,
-			"season": es,
-			"medallion": h_medallion,
+			"arc_id": str(edata.get("arc_id", "")), "arc_family": str(edata.get("arc_family", "")), "stage": int(edata.get("stage", 0)),
+			"event_type": etype, "sect_ids": sects_e.duplicate(), "text_key": str(edata.get("text_key", "")), "op": str(edata.get("op", "")),
+			"weight": h_weight, "year": ey, "season": es, "medallion": h_medallion,
 		})
 
 	hotspots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -14056,7 +14052,7 @@ static func observer_world_pulse(s: GameSession) -> Dictionary:
 	var rp_tot: Dictionary = Dictionary(rp.get("totals", {}))
 	var hotspots: Array = Array(wh.get("hotspots", []))
 	var highlights: Array = hotspots.slice(0, mini(8, hotspots.size()))
-	var feed: Array = Array(wh.get("feed_items", []))
+	var feed: Array = _coalesce_world_feed_cascade(Array(wh.get("feed_items", [])))
 
 	# Index active arc title & stage hook per participating cultivator for rich spotlight cards.
 	var arc_title_by_pid: Dictionary = {}
@@ -14230,6 +14226,29 @@ static func observer_world_pulse(s: GameSession) -> Dictionary:
 	}
 	s.cache_put("observer_world_pulse", {"key": cache_key, "data": out_pulse})
 	return out_pulse.duplicate(true)
+
+
+static func _is_sect_fall_cascade_item(item: Dictionary) -> bool:
+	var ev_type: String = str(item.get("event_type", "")).strip_edges().to_lower()
+	if ev_type in ["sect_fallen", "ruin_formed", "great_power_shift"] or (ev_type == "divine_intervention" and str(item.get("op", "")).strip_edges().to_lower() == "shatter_sect") or str(item.get("text_key", "")).strip_edges().to_lower() == "history.sect_fallen": return true
+	var sum_f: String = TextNorm.fold(str(item.get("summary", "")))
+	return sum_f.contains("shattered into permanent ruin") or sum_f.contains("collapsed and fell into ruin") or sum_f.contains("vanished from active politics") or sum_f.contains("cham dut ton tai") or sum_f.contains("di tich the luong") or sum_f.contains("diet vong")
+
+static func _coalesce_world_feed_cascade(raw_feed: Array) -> Array:
+	var out: Array = []; var group_idx: Dictionary = {}
+	for raw in raw_feed:
+		if not (raw is Dictionary): continue
+		var item: Dictionary = (raw as Dictionary).duplicate(true)
+		if _is_sect_fall_cascade_item(item):
+			var yr: int = int(item.get("year", 0)); var sn: int = int(item.get("season", 0)); var g_key: String = ""; var sids: Array = Array(item.get("sect_ids", []))
+			if not sids.is_empty() and str(sids[0]).strip_edges() != "": g_key = "%d:%d:sect:%s" % [yr, sn, str(sids[0]).strip_edges()]
+			elif str(item.get("place_id", "")).strip_edges() != "": g_key = "%d:%d:place:%s" % [yr, sn, str(item.get("place_id", "")).strip_edges()]
+			elif str(item.get("place_name", "")).strip_edges() != "": g_key = "%d:%d:pn:%s" % [yr, sn, TextNorm.fold(str(item.get("place_name", "")))]
+			if g_key != "":
+				if group_idx.has(g_key): var kept: Dictionary = out[int(group_idx[g_key])] as Dictionary; kept["ripple_count"] = int(kept.get("ripple_count", 0)) + 1; continue
+				group_idx[g_key] = out.size(); item["ripple_count"] = int(item.get("ripple_count", 0))
+		out.append(item)
+	return out
 
 
 ## Pure-peek Qi Density / Danger map lens projection (`Codex #05`, ADR-0006): returns ambient Qi,
@@ -16823,6 +16842,7 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 		living_by_id[pid] = p
 
 	# 1. Relics: current living legendary artifact holders from w_world_ledgers.artifacts.
+	var otw_provider: Object = _active_l10n_provider(null)
 	var relic_cands: Array = []
 	var relic_seen: Dictionary = {}
 	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
@@ -16857,20 +16877,10 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 			var aname: String = str(art.get("name", rt_item.get("name", iid))).strip_edges()
 			var hsid: String = str(hrec.get("sect_id", "")).strip_edges()
 			var hsname: String = str(db.peek_record("sects", hsid).get("name", "")) if hsid != "" else ""
-			var rsn: String = ("Holds %s · %s" % [aname, hsname]) if hsname != "" else ("Holds %s" % aname)
-			relic_cands.append({
-				"prec": hrec,
-				"realm_index": int(hrec.get("realm_index", 0)),
-				"pid": holder_id,
-				"reason": rsn,
-			})
+			var rsn: String = _l10n_t(otw_provider, "ui.spotlight.reason.holds_relic_sect", "Holds {artifact} · {sect}", {"artifact": aname, "sect": hsname}) if hsname != "" else _l10n_t(otw_provider, "ui.spotlight.reason.holds_relic", "Holds {artifact}", {"artifact": aname})
+			relic_cands.append({"prec": hrec, "realm_index": int(hrec.get("realm_index", 0)), "pid": holder_id, "reason": rsn})
 	relic_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ra: int = int(a["realm_index"])
-		var rb: int = int(b["realm_index"])
-		if ra != rb:
-			return ra > rb
-		return str(a["pid"]) < str(b["pid"])
-	)
+		return int(a["realm_index"]) > int(b["realm_index"]) if int(a["realm_index"]) != int(b["realm_index"]) else str(a["pid"]) < str(b["pid"]))
 
 	# 2. Successors: aging sect masters & senior heirs/disciples of active sects.
 	var succ_cands: Array = []
@@ -16901,19 +16911,9 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 		leader_age_ratio_by_sect[sid] = ratio
 		if not succ_seen.has(lid):
 			succ_seen[lid] = true
-			var sname: String = str(srec.get("name", sid))
 			var is_aging: bool = ratio >= 0.55 or l_age >= 80.0
-			var rsn_m: String = (
-				"Aging Sect Master · %s (Age %d)" % [sname, int(l_age)]
-				if is_aging
-				else "Sect Master · %s (Age %d)" % [sname, int(l_age)]
-			)
-			succ_cands.append({
-				"prec": lrec,
-				"score": (200.0 if is_aging else 80.0) + ratio * 100.0 + float(l_ri) * 15.0,
-				"pid": lid,
-				"reason": rsn_m,
-			})
+			var rsn_m: String = _l10n_t(otw_provider, "ui.spotlight.reason.aging_sect_master", "Aging Sect Master · Age {age}", {"age": int(l_age)}) if is_aging else _l10n_t(otw_provider, "ui.spotlight.reason.sect_master", "Sect Master · Age {age}", {"age": int(l_age)})
+			succ_cands.append({"prec": lrec, "score": (200.0 if is_aging else 80.0) + ratio * 100.0 + float(l_ri) * 15.0, "pid": lid, "reason": rsn_m})
 	# Also surface senior elders / heirs of active sects (prioritizing sects with aging masters).
 	for p_v in living_people:
 		var p: Dictionary = p_v as Dictionary
@@ -16933,22 +16933,12 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 		if not is_direct_heir:
 			continue
 		succ_seen[pid] = true
-		var sname: String = str(srec.get("name", sid))
 		var l_ratio: float = float(leader_age_ratio_by_sect.get(sid, 0.3))
 		var ridx: int = int(p.get("realm_index", 0))
-		succ_cands.append({
-			"prec": p,
-			"score": 90.0 + l_ratio * 90.0 + float(ridx) * 20.0,
-			"pid": pid,
-			"reason": "Heir & Senior · %s" % sname,
-		})
+		var p_age_i: int = int(float(p.get("age", 0.0)))
+		succ_cands.append({"prec": p, "score": 90.0 + l_ratio * 90.0 + float(ridx) * 20.0, "pid": pid, "reason": _l10n_t(otw_provider, "ui.spotlight.reason.sect_elder", "Heir & Senior · Age {age}", {"age": p_age_i})})
 	succ_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var sa: float = float(a["score"])
-		var sb: float = float(b["score"])
-		if not is_equal_approx(sa, sb):
-			return sa > sb
-		return str(a["pid"]) < str(b["pid"])
-	)
+		return float(a["score"]) > float(b["score"]) if not is_equal_approx(float(a["score"]), float(b["score"])) else str(a["pid"]) < str(b["pid"]))
 
 	# 3. Prodigies: top rising / high-realm living cultivators.
 	var prod_cands: Array = []
@@ -16961,12 +16951,14 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 		var cast_bonus: float = 25.0 if str(p.get("cast_key", "")).strip_edges() != "" else 0.0
 		var score: float = float(ridx) * 100.0 + float(stg) * 18.0 + cast_bonus - age_f * 0.25
 		var sid: String = str(p.get("sect_id", "")).strip_edges()
-		var sname: String = str(db.peek_record("sects", sid).get("name", "")) if sid != "" else ""
-		var rlbl: String = Loc.en_realm(gd.realm_label(ridx, stg), _active_l10n_provider(null)) if gd != null else "Realm %d" % ridx
+		var rank_p: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
 		var rsn_p: String = (
-			"%s · %s (Age %d)" % [rlbl, sname, int(age_f)]
-			if sname != ""
-			else "%s · Rogue Cultivator (Age %d)" % [rlbl, int(age_f)]
+			_l10n_t(otw_provider, "ui.spotlight.reason.sect_master", "Sect Master · Age {age}", {"age": int(age_f)}) if (sid != "" and rank_p == "tong_chu")
+			else (_l10n_t(otw_provider, "ui.spotlight.reason.sect_elder", "Heir & Senior · Age {age}", {"age": int(age_f)}) if (sid != "" and rank_p in ["pho_tong_chu", "truong_lao", "chan_truyen", "de_tu_chan_truyen", "heir"])
+			else (_l10n_t(otw_provider, "ui.spotlight.reason.rising_prodigy", "Rising Prodigy · Age {age}", {"age": int(age_f)}) if (sid != "" and age_f < (150.0 if ridx >= 2 else 65.0))
+			else (_l10n_t(otw_provider, "ui.spotlight.reason.sect_senior", "Senior Cultivator · Age {age}", {"age": int(age_f)}) if sid != ""
+			else (_l10n_t(otw_provider, "ui.spotlight.reason.unattached_master", "Unattached Master · Age {age}", {"age": int(age_f)}) if ridx >= 3
+			else _l10n_t(otw_provider, "ui.spotlight.reason.rogue_cultivator", "Rogue Cultivator · Age {age}", {"age": int(age_f)})))))
 		)
 		prod_cands.append({
 			"prec": p,
@@ -16993,7 +16985,6 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 	var arcs_rec_otw: Dictionary = db.peek_record("world", "w_npc_arcs")
 	var active_arcs_v: Variant = arcs_rec_otw.get("active", null)
 	if active_arcs_v is Array and not (active_arcs_v as Array).is_empty():
-		var otw_provider: Object = _active_l10n_provider(null)
 		for raw_arc in active_arcs_v as Array:
 			if not (raw_arc is Dictionary):
 				continue
@@ -17016,20 +17007,10 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 					"Climax Imminent" if stg_i == 3 else "Stage {stage}/4",
 					{"stage": stg_i}
 				)
-				var rsn_a: String = "%s · %s" % [fam_lbl, stage_txt]
-				arc_lead_cands.append({
-					"prec": aprec,
-					"score": float(stg_i) * 100.0 + (50.0 if stg_i == 3 else 0.0) + float(a_ridx) * 15.0,
-					"pid": apid,
-					"reason": rsn_a,
-				})
+				var rsn_a: String = _l10n_t(otw_provider, "ui.spotlight.reason.active_drama", "{family} · {stage}", {"family": fam_lbl, "stage": stage_txt})
+				arc_lead_cands.append({"prec": aprec, "score": float(stg_i) * 100.0 + (50.0 if stg_i == 3 else 0.0) + float(a_ridx) * 15.0, "pid": apid, "reason": rsn_a})
 		arc_lead_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var sa: float = float(a["score"])
-			var sb: float = float(b["score"])
-			if not is_equal_approx(sa, sb):
-				return sa > sb
-			return str(a["pid"]) < str(b["pid"])
-		)
+			return float(a["score"]) > float(b["score"]) if not is_equal_approx(float(a["score"]), float(b["score"])) else str(a["pid"]) < str(b["pid"]))
 
 	# 4. Balanced selection across all active categories up to `limit` with zero duplicate pids.
 	var buckets: Array = [

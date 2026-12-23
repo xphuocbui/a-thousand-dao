@@ -25728,3 +25728,51 @@ msgstr "Seeking the Dao"
 
 msgid "ui.spotlight.traveling_to"
 msgstr "Traveling to {place}"
+
+msgid "ui.spotlight.reason.holds_relic"
+msgstr "Holds {artifact}"
+
+msgid "ui.spotlight.reason.holds_relic_sect"
+msgstr "Holds {artifact} · {sect}"
+
+msgid "ui.spotlight.reason.aging_sect_master"
+msgstr "Aging Sect Master · Age {age}"
+
+msgid "ui.spotlight.reason.sect_master"
+msgstr "Sect Master · Age {age}"
+
+msgid "ui.spotlight.reason.rising_prodigy"
+msgstr "Rising Prodigy · Age {age}"
+
+msgid "ui.spotlight.reason.sect_elder"
+msgstr "Heir & Senior · Age {age}"
+
+msgid "ui.spotlight.reason.sect_senior"
+msgstr "Senior Cultivator · Age {age}"
+
+msgid "ui.spotlight.reason.rogue_cultivator"
+msgstr "Rogue Cultivator · Age {age}"
+
+msgid "ui.spotlight.reason.unattached_master"
+msgstr "Unattached Master · Age {age}"
+
+msgid "ui.spotlight.reason.active_drama"
+msgstr "{family} · {stage}"
+
+msgid "ui.spotlight.reason.secluded_status"
+msgstr "Secluded Cultivation · Age {age}"
+
+msgid "ui.pulse.feed_ripples_badge"
+msgstr "+{n} ripples"
+
+msgid "ui.pulse.trade_unit"
+msgstr "SS"
+
+msgid "ui.god.ripple_stamp_op"
+msgstr "Y{year} S{season} · {op}"
+
+msgid "ui.god.ripple_stamp_event"
+msgstr "Y{year} S{season}: {title}"
+
+msgid "ui.bio.date_stamp"
+msgstr "Y{year} {season}"

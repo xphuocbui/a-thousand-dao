@@ -657,7 +657,17 @@ func _refresh_card_highlights() -> void:
 			)
 
 
-static func _extract_drama_or_goal(entry: Dictionary) -> String:
+static func _is_duplicate_line(cand: String, sub_txt: String) -> bool:
+	var cf: String = TextNorm.fold(cand).strip_edges()
+	var sf: String = TextNorm.fold(sub_txt).strip_edges()
+	if cf == "" or sf == "":
+		return false
+	if cf == sf:
+		return true
+	return sf.length() >= 8 and cf.begins_with(sf)
+
+
+static func _extract_drama_or_goal(entry: Dictionary, sub_txt: String = "") -> String:
 	for gk in [
 		"drama_status",
 		"active_drama",
@@ -671,7 +681,7 @@ static func _extract_drama_or_goal(entry: Dictionary) -> String:
 		"reason",
 	]:
 		var cand: String = str(entry.get(gk, "")).strip_edges()
-		if cand != "":
+		if cand != "" and not _is_duplicate_line(cand, sub_txt):
 			return cand
 	return ""
 
@@ -733,10 +743,28 @@ func _rebuild_cards() -> void:
 		var sect_name: String = str(e.get("sect_name", e.get("sect", ""))).strip_edges()
 		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
 		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
-		var drama_or_goal: String = Loc.en_inline_realms(_extract_drama_or_goal(e), _loc())
-		if drama_or_goal == "" and alive and sect_name != "" and place_name != "":
-			if TextNorm.fold(place_name) != TextNorm.fold(sect_name):
+		var sub_txt_preview: String = ""
+		if alive:
+			var loc_parts_p: PackedStringArray = PackedStringArray()
+			if realm_txt != "":
+				loc_parts_p.append(realm_txt)
+			if sect_name != "":
+				loc_parts_p.append(sect_name)
+			elif place_name != "":
+				loc_parts_p.append(place_name)
+			sub_txt_preview = " · ".join(loc_parts_p)
+		var drama_or_goal: String = Loc.en_inline_realms(_extract_drama_or_goal(e, sub_txt_preview), _loc())
+		if alive and _is_duplicate_line(drama_or_goal, sub_txt_preview):
+			drama_or_goal = ""
+		if drama_or_goal == "" and alive:
+			if sect_name != "" and place_name != "" and TextNorm.fold(place_name) != TextNorm.fold(sect_name):
 				drama_or_goal = _t("ui.arcs.place_fmt", {"place": place_name}, "At {place}")
+			elif str(e.get("sect_rank", "")) == "tong_chu" and sect_name != "":
+				drama_or_goal = _t("ui.spotlight.hook_sect_leader", {"sect": sect_name}, "Leading {sect}")
+			elif sect_name != "" or realm_idx >= 3:
+				drama_or_goal = _t("ui.spotlight.hook_apex_cultivation", {}, "Secluded Cultivation")
+			else:
+				drama_or_goal = _t("ui.spotlight.hook_wandering_dao", {}, "Seeking the Dao")
 
 		var card := PanelContainer.new()
 		card.name = ("SuggestedSpotlightCard_" if showing_suggested else "SpotlightCard_") + pid

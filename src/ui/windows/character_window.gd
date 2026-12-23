@@ -9509,7 +9509,7 @@ func _build_memories_timeline_section(parent: Control, bio_v2: Dictionary) -> vo
 		var sea_lbl: String = str(mem.get("season_label", "")).strip_edges()
 		if sea_lbl == "":
 			sea_lbl = _bio_season_label(int(mem.get("s", 0)))
-		var stamp: String = "Y%d %s" % [yr_i, sea_lbl]
+		var stamp: String = _tf("ui.bio.date_stamp", "Y{year} {season}", {"year": yr_i, "season": sea_lbl})
 		var yr_l := _UI.lbl(row, stamp, 11, Illustrated.GILT, false, &"HeadingLabel")
 		yr_l.custom_minimum_size = Vector2(82.0, 0.0)
 		yr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -9740,50 +9740,23 @@ func _count_lineage_members(lineage: Dictionary) -> int:
 
 
 func _resolve_lineage_tree_v2(v: Dictionary, legacy_lineage: Dictionary, bio_v2: Dictionary) -> Dictionary:
+	var _wfc := preload("res://src/ui/widgets/world_feed_coalescer.gd")
 	var tv: Variant = bio_v2.get("lineage_tree", null)
 	if tv is Dictionary and not (tv as Dictionary).is_empty():
-		var td: Dictionary = (tv as Dictionary).duplicate(true)
-		var subj_v: Variant = td.get("subject", null)
-		if not (subj_v is Dictionary) or (subj_v as Dictionary).is_empty():
-			td["subject"] = _subject_tree_stub_from_view(v)
-		return td
+		return _wfc.merge_subject_portrait(tv as Dictionary, v, _resolve_realm_index(v))
 	# Defensive bridge from legacy 2-gen `bio.lineage` shape when `bio_v2` is absent.
 	var gm_d: Dictionary = Dictionary(legacy_lineage.get("grandmaster", {})) if legacy_lineage.get("grandmaster") is Dictionary else {}
 	var m_d: Dictionary = Dictionary(legacy_lineage.get("master", {})) if legacy_lineage.get("master") is Dictionary else {}
-	return {
-		"subject": _subject_tree_stub_from_view(v),
-		"lineage": {},
-		"su_mon_lineage": {},
-		"bonus": {"cult_bonus": 0.0, "bt_bonus": 0.0},
-		"blood": {
-			"grandparents": Array(legacy_lineage.get("grandparents", [])).duplicate(true),
-			"parents": Array(legacy_lineage.get("parents", [])).duplicate(true),
-			"siblings": Array(legacy_lineage.get("siblings", [])).duplicate(true),
-			"children": Array(legacy_lineage.get("children", [])).duplicate(true),
-			"grandchildren": Array(legacy_lineage.get("grandchildren", [])).duplicate(true),
-		},
-		"su_mon": {
-			"grandmasters": [gm_d.duplicate(true)] if not gm_d.is_empty() else [],
-			"masters": [m_d.duplicate(true)] if not m_d.is_empty() else [],
-			"disciples": Array(legacy_lineage.get("disciples", [])).duplicate(true),
-			"granddisciples": Array(legacy_lineage.get("granddisciples", [])).duplicate(true),
-		},
-	}
+	return _wfc.merge_subject_portrait({
+		"lineage": {}, "su_mon_lineage": {}, "bonus": {"cult_bonus": 0.0, "bt_bonus": 0.0},
+		"blood": {"grandparents": Array(legacy_lineage.get("grandparents", [])).duplicate(true), "parents": Array(legacy_lineage.get("parents", [])).duplicate(true), "siblings": Array(legacy_lineage.get("siblings", [])).duplicate(true), "children": Array(legacy_lineage.get("children", [])).duplicate(true), "grandchildren": Array(legacy_lineage.get("grandchildren", [])).duplicate(true)},
+		"su_mon": {"grandmasters": [gm_d.duplicate(true)] if not gm_d.is_empty() else [], "masters": [m_d.duplicate(true)] if not m_d.is_empty() else [], "disciples": Array(legacy_lineage.get("disciples", [])).duplicate(true), "granddisciples": Array(legacy_lineage.get("granddisciples", [])).duplicate(true)},
+	}, v, _resolve_realm_index(v))
 
 
 func _subject_tree_stub_from_view(v: Dictionary) -> Dictionary:
-	var sid: String = str(v.get("id", "")).strip_edges()
-	if sid == "":
-		return {}
-	return {
-		"id": sid,
-		"name": str(v.get("name", sid)),
-		"alive": bool(v.get("alive", true)),
-		"realm_index": _resolve_realm_index(v),
-		"realm_label": str(v.get("realm_label", "")),
-		"sect_name": str(v.get("sect_name", "")),
-		"portrait": v.get("portrait", {}),
-	}
+	var merged: Dictionary = preload("res://src/ui/widgets/world_feed_coalescer.gd").merge_subject_portrait({}, v, _resolve_realm_index(v))
+	return merged.get("subject", {}) as Dictionary if merged.get("subject") is Dictionary else {}
 
 
 static func _count_lineage_tree_v2_members(tree_v2: Dictionary) -> int:
@@ -10215,7 +10188,7 @@ func _build_biography_chapters_section(parent: Control, bio: Dictionary) -> void
 			if ev_id != "":
 				_bio_row_anchors[ev_id] = erow
 			var line_row := _UI.hbox(erow, 6, "", true)
-			var date_txt: String = "Y%d %s" % [int(ev.get("year", 0)), _bio_season_label(int(ev.get("season", 0)))]
+			var date_txt: String = _tf("ui.bio.date_stamp", "Y{year} {season}", {"year": int(ev.get("year", 0)), "season": _bio_season_label(int(ev.get("season", 0)))})
 			_UI.lbl(line_row, date_txt, 12, Illustrated.GILT, false, &"RowLabel")
 			_add_sym_icon(line_row, _bio_event_icon_id(ev), 14, colourblind, "BioEvIcon")
 			_UI.wlbl(line_row, str(ev.get("text", "")), 13, Illustrated.INK, &"", "", true)

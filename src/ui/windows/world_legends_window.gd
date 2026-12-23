@@ -263,6 +263,7 @@ var _tool_row: HBoxContainer = null
 var _banner_panel: PanelContainer = null
 var _banner_art: TextureRect = null
 var _banner_title_lbl: Label = null
+var _banner_count_pill: PanelContainer = null
 var _banner_count_lbl: Label = null
 var _search_edit: LineEdit = null
 var _era_jump_opt: OptionButton = null
@@ -1133,21 +1134,20 @@ func _build_shell() -> void:
 	_banner_title_lbl.add_theme_constant_override(&"outline_size", 3)
 	b_row.add_child(_banner_title_lbl)
 
-	var b_pill := PanelContainer.new()
-	b_pill.name = "BannerCountPill"
-	b_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b_pill.add_theme_stylebox_override(
-		&"panel", _UI.sb(Color("#2A1A12", 0.92), Illustrated.BRASS, 1, 4, 8.0, 2.0)
-	)
-	b_row.add_child(b_pill)
+	_banner_count_pill = PanelContainer.new()
+	_banner_count_pill.name = "BannerCountPill"
+	_banner_count_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_banner_count_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_count_pill.add_theme_stylebox_override(&"panel", _UI.sb(Color("#2A1A12", 0.92), Illustrated.BRASS, 1, 4, 8.0, 2.0))
+	_banner_count_pill.visible = false
+	b_row.add_child(_banner_count_pill)
 
 	_banner_count_lbl = Label.new()
 	_banner_count_lbl.name = "BannerCountLabel"
 	_banner_count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_count_lbl.add_theme_font_size_override(&"font_size", 12)
 	_banner_count_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
-	b_pill.add_child(_banner_count_lbl)
+	_banner_count_pill.add_child(_banner_count_lbl)
 
 	# 3. Era Century Density Sparkline (Eras tab only)
 	_sparkline_box = _UI.panel(
@@ -1601,8 +1601,8 @@ func _banner_name_for_current_tab() -> String:
 func _update_tab_banner(count_text: String = "") -> void:
 	if _banner_art != null:
 		var tex: Texture2D = _banner_tex(_banner_name_for_current_tab())
-		if tex != null:
-			_banner_art.texture = tex
+		_banner_art.texture = tex
+		_banner_art.visible = tex != null
 	if _banner_title_lbl != null:
 		var t_lbl: String = _tab_title(_tab)
 		if _tab == "arcs" and _arc_family_filter != "":
@@ -1611,11 +1611,9 @@ func _update_tab_banner(count_text: String = "") -> void:
 	if _banner_count_lbl != null:
 		var c_str: String = count_text.strip_edges()
 		if c_str == "":
-			if _is_arcs_mortal_fog_empty():
-				c_str = _t("ui.arcs.veiled_count", "Veiled")
-			else:
-				c_str = str(_total_items)
+			c_str = _t("ui.arcs.veiled_count", "Veiled") if _is_arcs_mortal_fog_empty() else (str(_total_items) if _tab != "ledger" else "")
 		_banner_count_lbl.text = c_str
+		if _banner_count_pill != null: _banner_count_pill.visible = c_str != ""
 
 
 func _apply_arcs_payload(payload: Dictionary, restore_anchor: String, restore_scroll: int) -> void:
@@ -3128,6 +3126,7 @@ func _apply_ledger_payload(payload: Dictionary) -> void:
 	_chart_canvas = null
 	_chart_mode_btns.clear()
 
+	_update_tab_banner("")
 	_render_active_era_banner(payload)
 	_render_ledger_chart_card(payload)
 	_render_great_powers_card(payload)

@@ -1978,19 +1978,13 @@ static func character_biography_v2(
 	# 3. 3-Generation Blood / Su Mon Tree via DaoLineages.build_3gen_tree + enrichment.
 	var tree_dto: Dictionary = _DaoLineages.build_3gen_tree(db, clean_pid)
 	var is_en_bio: bool = not is_vi
-	_enrich_tree_node(tree_dto.get("subject", null), s.gd, sects_tbl, is_en_bio)
+	_enrich_tree_node(tree_dto.get("subject", null), s.gd, sects_tbl, is_en_bio, people_tbl)
 	var blood_d: Dictionary = tree_dto.get("blood", {}) as Dictionary
 	for bk in ["grandparents", "parents", "siblings", "children", "grandchildren"]:
-		var arr_v: Variant = blood_d.get(bk, null)
-		if arr_v is Array:
-			for nd in arr_v as Array:
-				_enrich_tree_node(nd, s.gd, sects_tbl, is_en_bio)
+		for nd in Array(blood_d.get(bk, [])): _enrich_tree_node(nd, s.gd, sects_tbl, is_en_bio, people_tbl)
 	var sm_d: Dictionary = tree_dto.get("su_mon", {}) as Dictionary
 	for sk in ["grandmasters", "masters", "disciples", "granddisciples"]:
-		var arr_v2: Variant = sm_d.get(sk, null)
-		if arr_v2 is Array:
-			for nd2 in arr_v2 as Array:
-				_enrich_tree_node(nd2, s.gd, sects_tbl, is_en_bio)
+		for nd2 in Array(sm_d.get(sk, [])): _enrich_tree_node(nd2, s.gd, sects_tbl, is_en_bio, people_tbl)
 
 	var primary_lin: Dictionary = _enrich_lineage_summary(tree_dto.get("lineage", {}) as Dictionary, people_tbl, sects_tbl, prose_bank)
 	var sumon_lin: Dictionary = _enrich_lineage_summary(tree_dto.get("su_mon_lineage", {}) as Dictionary, people_tbl, sects_tbl, prose_bank)
@@ -3729,17 +3723,19 @@ static func _localized_lineage_name(
 	return str(ld.get("id", ""))
 
 
-static func _enrich_tree_node(nd_v: Variant, gd: GameData, sects_tbl: Dictionary, is_en: bool = false) -> void:
-	if not (nd_v is Dictionary):
-		return
+static func _enrich_tree_node(nd_v: Variant, gd: GameData, sects_tbl: Dictionary, is_en: bool = false, people_tbl: Dictionary = {}) -> void:
+	if not (nd_v is Dictionary): return
 	var nd: Dictionary = nd_v as Dictionary
 	var r_idx: int = int(nd.get("realm_index", 0))
 	nd["realm_label"] = _QueryChronicle.format_realm_label(gd, r_idx, 0, is_en)
 	var sid: String = str(nd.get("sect_id", "")).strip_edges()
-	if sid != "" and sects_tbl.get(sid) is Dictionary:
-		nd["sect_name"] = str((sects_tbl[sid] as Dictionary).get("name", sid))
-	else:
-		nd["sect_name"] = ""
+	var srec: Dictionary = sects_tbl[sid] as Dictionary if (sid != "" and sects_tbl.get(sid) is Dictionary) else {}
+	nd["sect_name"] = str(srec.get("name", sid)) if not srec.is_empty() else ""
+	var nid: String = str(nd.get("id", "")).strip_edges()
+	if gd != null and nid != "" and people_tbl.get(nid) is Dictionary:
+		var prec: Dictionary = people_tbl[nid] as Dictionary
+		var pf: Dictionary = _QCommon.portrait_fields(gd, prec, srec)
+		nd["portrait_fields"] = pf; nd["portrait"] = pf.duplicate(false); nd["sex"] = str(pf.get("sex", "m")); nd["gender"] = str(prec.get("gender", "")); nd["age"] = int(pf.get("age", 16)); nd["lifespan_frac"] = float(pf.get("lifespan_frac", 0.0)); nd["aged_old"] = bool(pf.get("aged_old", false)); nd["look"] = str(pf.get("look", "prime")); nd["dress"] = str(pf.get("dress", "loose")); nd["tier"] = str(pf.get("tier", "low")); nd["cast_key"] = str(pf.get("cast", "")); nd["base_stage"] = int(pf.get("base_stage", 0))
 
 
 static func _enrich_lineage_summary(

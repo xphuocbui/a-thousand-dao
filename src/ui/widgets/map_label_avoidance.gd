@@ -159,17 +159,23 @@ static func _count_seg_hits(a: Vector2, b: Vector2, rects: Array[Rect2], pad: fl
 
 static func _detour_segment(a: Vector2, b: Vector2, rects: Array[Rect2], pad: float) -> PackedVector2Array:
 	var first_hit_idx: int = -1
+	var first_non_endpoint_idx: int = -1
 	for i in rects.size():
-		if segment_intersects_rect(a, b, rects[i].grow(pad)):
-			first_hit_idx = i
-			break
+		var grown: Rect2 = rects[i].grow(pad)
+		if segment_intersects_rect(a, b, grown):
+			if first_hit_idx < 0:
+				first_hit_idx = i
+			if not grown.has_point(a) and not grown.has_point(b):
+				first_non_endpoint_idx = i
+				break
 	if first_hit_idx < 0:
 		return PackedVector2Array([a, b])
+	var target_idx: int = first_non_endpoint_idx if first_non_endpoint_idx >= 0 else first_hit_idx
 	var d: Vector2 = b - a
 	var len_d: float = d.length()
 	if len_d < 8.0:
 		return PackedVector2Array([a, b])
-	var er: Rect2 = rects[first_hit_idx].grow(pad + 10.0)
+	var er: Rect2 = rects[target_idx].grow(pad + 12.0)
 	var mid: Vector2 = (a + b) * 0.5
 	var nrm := Vector2(-d.y, d.x) / len_d
 	var single_cands: Array[Vector2] = [
@@ -232,20 +238,23 @@ static func deflect_route_pts_clear_of_labels(
 	return out
 
 
-## Nudges a sect label rect vertically (then lightly horizontally) so it stays inside [y_min, y_max]
-## and clears active watched-traveler route segments without colliding with already-placed label rects.
+## Nudges a sect label rect vertically (then horizontally) so it stays inside [y_min, y_max]
+## and clears active watched-traveler route segments and building/pin rects without colliding
+## with already-placed label rects.
 static func nudge_rect_clear_of_segments(
 	r: Rect2,
 	segs: Array,
 	pad: float,
 	y_min: float,
 	y_max: float,
-	taken: Array[Rect2] = []
+	taken: Array[Rect2] = [],
+	avoid_rects: Array[Rect2] = [],
+	avoid_pad: float = 8.0
 ) -> Rect2:
 	var base: Rect2 = r
 	if y_max > y_min + base.size.y:
 		base.position.y = clampf(base.position.y, y_min, y_max - base.size.y)
-	if segs.is_empty():
+	if segs.is_empty() and avoid_rects.is_empty():
 		return base
 	var count_hits := func(cand: Rect2) -> int:
 		var ec: Rect2 = cand.grow(pad)
@@ -255,6 +264,10 @@ static func nudge_rect_clear_of_segments(
 			var sb: Vector2 = (seg as Array)[1] as Vector2
 			if segment_intersects_rect(sa, sb, ec):
 				hits += 1
+		var ea: Rect2 = cand.grow(avoid_pad)
+		for ar in avoid_rects:
+			if ea.intersects(ar):
+				hits += 1
 		return hits
 	var base_hits: int = count_hits.call(base)
 	if base_hits == 0:
@@ -263,8 +276,8 @@ static func nudge_rect_clear_of_segments(
 	var best_hits: int = base_hits
 	var best_d2: float = INF
 	var shifts: Array[Vector2] = []
-	for dy in [0.0, -20.0, 20.0, -38.0, 38.0, -58.0, 58.0, -82.0, 82.0, -108.0, 108.0]:
-		for dx in [0.0, -32.0, 32.0, -64.0, 64.0]:
+	for dy in [0.0, -24.0, 24.0, -44.0, 44.0, -68.0, 68.0, -96.0, 96.0, -128.0, 128.0]:
+		for dx in [0.0, -36.0, 36.0, -72.0, 72.0, -112.0, 112.0]:
 			if dy == 0.0 and dx == 0.0:
 				continue
 			shifts.append(Vector2(dx, dy))
@@ -285,6 +298,6 @@ static func nudge_rect_clear_of_segments(
 			best_hits = h
 			best_d2 = d2
 			best_r = cand
-			if h == 0 and absf(dv.x) <= 0.1 and d2 <= 20.0 * 20.0:
+			if h == 0 and absf(dv.x) <= 0.1 and d2 <= 24.0 * 24.0:
 				return best_r
 	return best_r

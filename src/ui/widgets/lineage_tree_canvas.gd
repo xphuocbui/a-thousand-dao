@@ -775,6 +775,11 @@ func _resolve_node_portrait_info(
 	if pf_v is Dictionary and not (pf_v as Dictionary).is_empty():
 		var pf_d: Dictionary = (pf_v as Dictionary).duplicate(false)
 		var explicit_cast: String = str(pf_d.get("cast", "")).strip_edges()
+		if str(pf_d.get("id", "")).strip_edges() == "" and nid != "":
+			pf_d["id"] = nid
+		if str(pf_d.get("sex", "")).strip_edges() != "":
+			pf_d["sex"] = _normalize_sex_token(str(pf_d.get("sex", "")), resolved_sex)
+			resolved_sex = str(pf_d["sex"])
 		if explicit_cast != "":
 			pkey = PortraitPicker.key_for(pf_d)
 			if pkey != "":
@@ -782,7 +787,30 @@ func _resolve_node_portrait_info(
 				if ptex != null:
 					_used_portrait_keys[pkey] = true
 					return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
-		# For generic type portraits inside portrait_fields, preserve stored sex/tier while allowing variety.
+			# Match CharacterWindow.resolve_header_portrait_texture cast-missing fallback cleanly.
+			var pf_fb: Dictionary = pf_d.duplicate(false)
+			pf_fb["cast"] = ""
+			pkey = PortraitPicker.key_for(pf_fb)
+			if pkey != "":
+				ptex = PortraitPicker.texture_for(pf_fb)
+				if ptex != null:
+					_used_portrait_keys[pkey] = true
+					return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+		# When real PortraitPicker fields are present, match CharacterWindow / PortraitPicker 1:1
+		# instead of scrambling sex/look/dress/id across lineage nodes.
+		var has_real_pf: bool = (
+			str(pf_d.get("sex", "")).strip_edges() != ""
+			and str(pf_d.get("look", "")).strip_edges() != ""
+			and (str(pf_d.get("dress", "")).strip_edges() != "" or pf_d.has("realm") or pf_d.has("age"))
+		)
+		if has_real_pf:
+			pkey = PortraitPicker.key_for(pf_d)
+			if pkey != "":
+				ptex = PortraitPicker.texture_for(pf_d)
+				if ptex != null:
+					_used_portrait_keys[pkey] = true
+					return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+		# For partial generic dicts, preserve stored sex/tier/look while synthesizing missing fields.
 		if str(pf_d.get("sex", "")).strip_edges() != "":
 			synth_pf["sex"] = _normalize_sex_token(str(pf_d.get("sex", "")), resolved_sex)
 			resolved_sex = str(synth_pf["sex"])
@@ -801,8 +829,17 @@ func _resolve_node_portrait_info(
 				return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
 		synth_pf["cast"] = ""
 
+	# Never scramble the subject portrait away from the CharacterWindow header portrait.
+	if role_key == "subject":
+		pkey = PortraitPicker.key_for(synth_pf)
+		ptex = PortraitPicker.texture_for(synth_pf)
+		if ptex != null:
+			if pkey != "":
+				_used_portrait_keys[pkey] = true
+			return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+
 	# Pick a deterministic varied portrait within the character's exact real sex & realm tier,
-	# avoiding duplicate clones across relatives in the same lineage tree.
+	# avoiding duplicate clones across relatives lacking full portrait_fields.
 	var picked_pf: Dictionary = _pick_varied_portrait_fields(synth_pf, role_key, nid)
 	pkey = PortraitPicker.key_for(picked_pf)
 	ptex = PortraitPicker.texture_for(picked_pf)

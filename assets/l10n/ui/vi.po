@@ -25728,3 +25728,51 @@ msgstr "Du Lịch Tầm Đạo"
 
 msgid "ui.spotlight.traveling_to"
 msgstr "Đang tới {place}"
+
+msgid "ui.spotlight.reason.holds_relic"
+msgstr "Giữ {artifact}"
+
+msgid "ui.spotlight.reason.holds_relic_sect"
+msgstr "Giữ {artifact} · {sect}"
+
+msgid "ui.spotlight.reason.aging_sect_master"
+msgstr "Tông chủ cao niên · {age} tuổi"
+
+msgid "ui.spotlight.reason.sect_master"
+msgstr "Tông chủ · {age} tuổi"
+
+msgid "ui.spotlight.reason.rising_prodigy"
+msgstr "Thiên kiêu quật khởi · {age} tuổi"
+
+msgid "ui.spotlight.reason.sect_elder"
+msgstr "Trưởng bối & người thừa kế · {age} tuổi"
+
+msgid "ui.spotlight.reason.sect_senior"
+msgstr "Tiền bối tông môn · {age} tuổi"
+
+msgid "ui.spotlight.reason.rogue_cultivator"
+msgstr "Tán tu · {age} tuổi"
+
+msgid "ui.spotlight.reason.unattached_master"
+msgstr "Tán tu đại năng · {age} tuổi"
+
+msgid "ui.spotlight.reason.active_drama"
+msgstr "Biến cục: {family} · {stage}"
+
+msgid "ui.spotlight.reason.secluded_status"
+msgstr "Bế quan tu luyện · {age} tuổi"
+
+msgid "ui.pulse.feed_ripples_badge"
+msgstr "+{n} dư chấn"
+
+msgid "ui.pulse.trade_unit"
+msgstr "LT"
+
+msgid "ui.god.ripple_stamp_op"
+msgstr "N{year} M{season} · {op}"
+
+msgid "ui.god.ripple_stamp_event"
+msgstr "N{year} M{season}: {title}"
+
+msgid "ui.bio.date_stamp"
+msgstr "N{year} {season}"

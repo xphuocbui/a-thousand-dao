@@ -307,13 +307,8 @@ static func _focus_ring() -> StyleBoxTexture:
 	return RosewoodTheme.focus_ring(Illustrated.BONE, Illustrated.INK)
 
 
-static func _format_lt_compact(val: float) -> String:
-	var av: float = absf(val)
-	if av >= 1_000_000.0:
-		return "%.1fM LT" % (val / 1_000_000.0)
-	if av >= 1_000.0:
-		return "%.1fk LT" % (val / 1_000.0)
-	return "%d LT" % roundi(val)
+static func _format_lt_compact(val: float, loc: Loc = null) -> String:
+	return preload("res://src/ui/widgets/world_feed_coalescer.gd").format_trade_compact(val, loc)
 
 
 static func _coerce_tile(raw_tile: Variant) -> Vector2i:
@@ -945,7 +940,7 @@ func _refresh_from_dto() -> void:
 
 	# Tile 4: Trade & Auctions
 	if _vital_vals.has("trade"):
-		(_vital_vals["trade"] as Label).text = _format_lt_compact(trade_lt)
+		(_vital_vals["trade"] as Label).text = _format_lt_compact(trade_lt, _loc())
 	if _vital_subs.has("trade"):
 		var tsub: Label = _vital_subs["trade"] as Label
 		tsub.text = _t("ui.pulse.vital_auctions_sub", {"n": aucs_n}, "{n} auc") if aucs_n > 0 else ""
@@ -1307,16 +1302,17 @@ static func _matches_filter(item: Dictionary, filter_id: String) -> bool:
 	return true
 
 
+static func _coalesce_feed_rows(rows: Array) -> Array[Dictionary]:
+	return preload("res://src/ui/widgets/world_feed_coalescer.gd").coalesce_rows(rows)
+
+
 func _rebuild_feed() -> void:
 	if _feed_list == null:
 		return
 	_W.clear(_feed_list)
-	var raw_feed: Array = Array(_last_dto.get("feed", []))
+	var raw_feed: Array = _coalesce_feed_rows(Array(_last_dto.get("feed", [])))
 	var matched: Array[Dictionary] = []
-	for raw in raw_feed:
-		if not (raw is Dictionary):
-			continue
-		var d: Dictionary = raw as Dictionary
+	for d in raw_feed:
 		if _matches_filter(d, _active_filter):
 			matched.append(d)
 			if matched.size() >= MAX_FEED_ROWS:
@@ -1404,15 +1400,33 @@ func _rebuild_feed() -> void:
 		txt_col.add_theme_constant_override(&"separation", 1)
 		inner.add_child(txt_col)
 
+		var meta_row := HBoxContainer.new()
+		meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meta_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta_row.add_theme_constant_override(&"separation", 4)
+		txt_col.add_child(meta_row)
+
 		var meta_lbl := Label.new()
 		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var d_txt: String = _format_date_short(int(item.get("year", 0)), int(item.get("season", 0)))
-		meta_lbl.text = ("%s · %s" % [d_txt, place_name]) if place_name != "" else d_txt
+		meta_lbl.text = ("%s · %s" % [d_txt, place_name]) if (d_txt != "" and place_name != "") else (d_txt if d_txt != "" else place_name)
 		meta_lbl.clip_text = true
 		meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		meta_lbl.add_theme_font_size_override(&"font_size", 10)
 		meta_lbl.add_theme_color_override(&"font_color", GOLD_HI)
-		txt_col.add_child(meta_lbl)
+		meta_row.add_child(meta_lbl)
+
+		var ripple_n: int = int(item.get("ripple_count", 0))
+		if ripple_n > 0:
+			var rip_lbl := Label.new()
+			rip_lbl.name = "FeedRippleBadge_%d" % idx
+			rip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rip_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+			rip_lbl.text = _t("ui.pulse.feed_ripples_badge", {"n": ripple_n}, "+{n} ripples")
+			rip_lbl.add_theme_font_size_override(&"font_size", 9)
+			rip_lbl.add_theme_color_override(&"font_color", Color("#FFF3D0"))
+			meta_row.add_child(rip_lbl)
 
 		var headline_s: String = str(item.get("summary", "")).strip_edges()
 		var f_kind: String = str(item.get("kind", "")).strip_edges().to_lower()

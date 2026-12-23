@@ -7765,12 +7765,7 @@ func _build_tab_ripples() -> void:
 			)
 			ic.name = "DecreeIcon"
 
-			_paper_lbl(
-				hdr,
-				"Y%d S%d · %s" % [yr, sn + 1, op_label],
-				11,
-				Illustrated.GILT
-			)
+			_paper_lbl(hdr, _t("ui.god.ripple_stamp_op", {"year": yr, "season": sn + 1, "op": op_label}, "Y{year} S{season} · {op}"), 11, Illustrated.GILT)
 
 			_paper_lbl(card, sum_s, 12, Illustrated.INK)
 
@@ -7865,12 +7860,7 @@ func _build_tab_ripples() -> void:
 						rp_row.add_theme_constant_override(&"separation", 4)
 						card.add_child(rp_row)
 
-						_paper_lbl(
-							rp_row,
-							"Y%d S%d: %s" % [rp_yr, rp_sn + 1, rp_title],
-							11,
-							Color("#3D2E20")
-						)
+						_paper_lbl(rp_row, _t("ui.god.ripple_stamp_event", {"year": rp_yr, "season": rp_sn + 1, "title": rp_title}, "Y{year} S{season}: {title}"), 11, Color("#3D2E20"))
 						if rp_eid != "":
 							var ev_btn := Button.new()
 							ev_btn.text = _t("ui.god.reply_view", {}, "View")
