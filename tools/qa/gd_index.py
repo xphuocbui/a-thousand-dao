@@ -6,9 +6,9 @@ using Python stdlib only — zero external dependencies, zero resident daemon.
 
 Usage:
   python -I tools/qa/gd_index.py stats [--json]
-  python -I tools/qa/gd_index.py outline <file> [--funcs-only] [--filter <substr>] [--json]
+  python -I tools/qa/gd_index.py outline <file> [--funcs-only] [--filter <substr>] [--full-sigs] [--json]
   python -I tools/qa/gd_index.py slice <file> <symbol> [--kind func|class|struct|signal|const|enum|var|all] [--context N] [--max-lines N] [--index N] [--json]
-  python -I tools/qa/gd_index.py def <symbol> [--kind func|class|struct|signal|const|enum|var|all] [--scope src|tests|tools|native|all] [--exact] [--json]
+  python -I tools/qa/gd_index.py def <symbol> [--kind func|class|struct|signal|const|enum|var|all] [--scope src|tests|tools|native|all] [--exact] [--full-sigs] [--json]
   python -I tools/qa/gd_index.py refs <symbol> [--scope src|tests|tools|native|all] [--limit N] [--json]
   python -I tools/qa/gd_index.py signals <class_or_file_or_signal> [--json]
   python -I tools/qa/gd_index.py deps <file> [--depth N] [--json]
@@ -40,6 +40,7 @@ NATIVE_INDEXED_SUBDIRS: tuple[str, ...] = ("world_core", "fight_core", "sim_cli"
 CPP_EXTENSIONS: tuple[str, ...] = (".h", ".hpp", ".c", ".cc", ".cpp")
 SLICE_MAX_MATCHES = 10
 SLICE_DEFAULT_MAX_LINES = 200
+DEFAULT_MAX_SIG_CHARS = 120
 
 # Excluded directories during repo scanning.
 # Top-level exclusions skip non-scene asset/docs/vendor/tooling folders so warm scandir stays <20 ms.
@@ -3633,9 +3634,117 @@ def query_stats(root: Path, index: dict[str, Any], meta: dict[str, Any]) -> dict
 # ---------------------------------------------------------------------------
 
 
-def _format_outline_text(res: dict[str, Any]) -> str:
+_COMPACT_SIG_TAIL_RE = re.compile(
+    r"^(?:\s+(?:const|noexcept(?:\([^)]*\))?|override|final|volatile|&|&&))*(?:\s*->\s*.+)?$"
+)
+
+
+def _compact_signature(sig: str, max_chars: int = DEFAULT_MAX_SIG_CHARS) -> str:
+    """Compact an overlong declaration signature to at most `max_chars` for plain-text output."""
+    if max_chars <= 0 or len(sig) <= max_chars:
+        return sig
+    if max_chars == 1:
+        return "…"
+
+    # Locate top-level (...) spans while ignoring string/char literals and C++ digit separators.
+    spans: list[tuple[int, int]] = []
+    in_str: str | None = None
+    esc = False
+    depth = 0
+    open_pos = -1
+    n = len(sig)
+    for i, ch in enumerate(sig):
+        if in_str is not None:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == in_str:
+                in_str = None
+            continue
+        if (
+            ch == "'"
+            and 0 < i < n - 1
+            and sig[i - 1] in "0123456789abcdefABCDEF"
+            and sig[i + 1] in "0123456789abcdefABCDEF"
+        ):
+            continue
+        if ch in ('"', "'"):
+            in_str = ch
+            continue
+        if ch == "(":
+            if depth == 0:
+                open_pos = i
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+            if depth == 0 and open_pos >= 0:
+                spans.append((open_pos, i))
+                open_pos = -1
+
+    if spans:
+        open_idx, close_idx = spans[-1]
+        if len(spans) >= 2 and sig[spans[-2][1] + 1 : open_idx].strip() == "noexcept":
+            open_idx, close_idx = spans[-2]
+        tail = sig[close_idx + 1 :]
+        if len(tail) <= 28 and (not tail or _COMPACT_SIG_TAIL_RE.match(tail)):
+            prefix = sig[: open_idx + 1]
+            params = sig[open_idx + 1 : close_idx]
+            closing = ")" + tail
+            budget = max_chars - len(prefix) - len(closing)
+            if budget >= 3:
+                best_comma = -1
+                if budget >= 5:
+                    p_str: str | None = None
+                    p_esc = False
+                    p_depth = 0
+                    p_angle = 0
+                    pn = len(params)
+                    limit = min(pn - 1, budget - 5)
+                    for j in range(limit + 1):
+                        c = params[j]
+                        if p_str is not None:
+                            if p_esc:
+                                p_esc = False
+                            elif c == "\\":
+                                p_esc = True
+                            elif c == p_str:
+                                p_str = None
+                            continue
+                        if (
+                            c == "'"
+                            and 0 < j < pn - 1
+                            and params[j - 1] in "0123456789abcdefABCDEF"
+                            and params[j + 1] in "0123456789abcdefABCDEF"
+                        ):
+                            continue
+                        if c in ('"', "'"):
+                            p_str = c
+                            continue
+                        if c in "([{":
+                            p_depth += 1
+                        elif c in ")]}":
+                            p_depth = max(0, p_depth - 1)
+                        elif c == "<":
+                            p_angle += 1
+                        elif c == ">":
+                            p_angle = max(0, p_angle - 1)
+                        elif c == "," and p_depth == 0 and p_angle == 0:
+                            best_comma = j
+                if best_comma > 0:
+                    return f"{prefix}{params[:best_comma].rstrip()}, ...{closing}"
+                if budget > 3:
+                    kept = params[: budget - 3].rstrip(" ,")
+                    return f"{prefix}{kept}...{closing}"
+                return f"{prefix}...{closing}"
+
+    return sig[: max_chars - 1].rstrip() + "…"
+
+
+def _format_outline_text(res: dict[str, Any], *, full_sigs: bool = False) -> str:
     if not res["ok"]:
         return f"ERROR: {res['error']}"
+    fmt_sig = (lambda s: s) if full_sigs else _compact_signature
     if res.get("language") == "cpp":
         c = res["total_counts"] if res["funcs_only"] else res["counts"]
         lines = [
@@ -3656,31 +3765,31 @@ def _format_outline_text(res: dict[str, Any]) -> str:
                 for ns in res["namespaces"]:
                     owner_tag = f"[{ns['owner_class']}] " if ns.get("owner_class") else ""
                     rng = f"L{ns['start_line']}-L{ns['end_line']}"
-                    lines.append(f"  {rng:<14} {owner_tag}{ns['signature']}")
+                    lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(ns['signature'])}")
             if res.get("classes"):
                 lines.append(f"\nCLASSES / STRUCTS ({len(res['classes'])}):")
                 for cls in res["classes"]:
                     owner_tag = f"[{cls['owner_class']}] " if cls.get("owner_class") else ""
                     rng = f"L{cls['start_line']}-L{cls['end_line']}"
-                    lines.append(f"  {rng:<14} {owner_tag}{cls['signature']}")
+                    lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(cls['signature'])}")
             if res.get("enums"):
                 lines.append(f"\nENUMS ({len(res['enums'])}):")
                 for e in res["enums"]:
                     owner_tag = f"[{e['owner_class']}] " if e.get("owner_class") else ""
                     rng = f"L{e['line']}-L{e['end_line']}"
-                    lines.append(f"  {rng:<14} {owner_tag}{e['signature']}")
+                    lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(e['signature'])}")
             if res.get("consts"):
                 lines.append(f"\nCONSTS ({len(res['consts'])}):")
                 for co in res["consts"]:
                     owner_tag = f"[{co['owner_class']}] " if co.get("owner_class") else ""
                     rng = f"L{co['line']}" if co["line"] == co["end_line"] else f"L{co['line']}-L{co['end_line']}"
-                    lines.append(f"  {rng:<14} {owner_tag}{co['signature']}")
+                    lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(co['signature'])}")
 
         lines.append(f"\nFUNCTIONS ({len(res['functions'])}):")
         for fn in res["functions"]:
             owner_tag = f"[{fn['owner_class']}] " if fn.get("owner_class") else ""
             rng = f"L{fn['line']}-L{fn['end_line']}"
-            lines.append(f"  {rng:<14} {owner_tag}{fn['signature']}")
+            lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(fn['signature'])}")
         return "\n".join(lines)
 
     header_parts: list[str] = []
@@ -3705,7 +3814,7 @@ def _format_outline_text(res: dict[str, Any]) -> str:
             lines.append(f"\nSIGNALS ({len(res['signals'])}):")
             for sg in res["signals"]:
                 owner_tag = f"[{sg['owner_class']}] " if sg["owner_class"] and sg["owner_class"] != top_cn else ""
-                lines.append(f"  L{sg['line']:<6} {owner_tag}{sg['signature']}")
+                lines.append(f"  L{sg['line']:<6} {owner_tag}{fmt_sig(sg['signature'])}")
         if res["enums"]:
             lines.append(f"\nENUMS ({len(res['enums'])}):")
             for e in res["enums"]:
@@ -3733,7 +3842,7 @@ def _format_outline_text(res: dict[str, Any]) -> str:
     for fn in res["functions"]:
         owner_tag = f"[{fn['owner_class']}] " if fn["owner_class"] and fn["owner_class"] != top_cn else ""
         rng = f"L{fn['line']}-L{fn['end_line']}"
-        lines.append(f"  {rng:<14} {owner_tag}{fn['signature']}")
+        lines.append(f"  {rng:<14} {owner_tag}{fmt_sig(fn['signature'])}")
 
     return "\n".join(lines)
 
@@ -3769,15 +3878,16 @@ def _format_slice_text(res: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
-def _format_def_text(res: dict[str, Any]) -> str:
+def _format_def_text(res: dict[str, Any], *, full_sigs: bool = False) -> str:
     header = f"Definitions matching '{res['symbol']}' (kind={res['kind']}, scope={res['scope']}, exact={res['exact']}): {res['count']}"
     if not res["matches"]:
         return header
+    fmt_sig = (lambda s: s) if full_sigs else _compact_signature
     lines = [header]
     for m in res["matches"]:
         loc = f"{m['file']}:{m['line']}-{m['end_line']}" if m["end_line"] != m["line"] else f"{m['file']}:{m['line']}"
         owner = f" [{m['owner_class']}]" if m.get("owner_class") and m["kind"] != "class" else ""
-        lines.append(f"  [{m['kind']:6s}] {loc}{owner}  {m['signature']}")
+        lines.append(f"  [{m['kind']:6s}] {loc}{owner}  {fmt_sig(m['signature'])}")
     return "\n".join(lines)
 
 
@@ -3939,6 +4049,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_outline.add_argument("file", help="Path to .gd or C++ file (repo-relative, res://..., or absolute)")
     p_outline.add_argument("--funcs-only", action="store_true", help="Show functions only")
     p_outline.add_argument("--filter", type=str, default=None, help="Case-insensitive substring filter on symbol names")
+    p_outline.add_argument("--full-sigs", action="store_true", help="Show full untruncated signatures in plain-text output")
     _add_shared_flags(p_outline, is_subparser=True)
 
     p_slice = sub.add_parser("slice", help="Print exact line-numbered source body of a symbol in a .gd or C++ file")
@@ -3975,6 +4086,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Directory scope filter (default: all)",
     )
     p_def.add_argument("--exact", action="store_true", help="Require exact case-sensitive name match")
+    p_def.add_argument("--full-sigs", action="store_true", help="Show full untruncated signatures in plain-text output")
     _add_shared_flags(p_def, is_subparser=True)
 
     p_refs = sub.add_parser("refs", help="Fast lexical scan for references/call sites (ignoring comments & strings)")
@@ -4041,7 +4153,7 @@ def main(argv: list[str] | None = None) -> int:
             use_cache=use_cache,
             rebuild=rebuild,
         )
-        _emit(res, _format_outline_text(res), as_json=as_json)
+        _emit(res, _format_outline_text(res, full_sigs=bool(args.full_sigs)), as_json=as_json)
         return 0 if res["ok"] else 1
 
     if cmd == "slice":
@@ -4069,7 +4181,7 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "def":
         res = query_def(index, args.symbol, kind=args.kind, scope=args.scope, exact=bool(args.exact))
         res["meta"] = meta
-        _emit(res, _format_def_text(res), as_json=as_json)
+        _emit(res, _format_def_text(res, full_sigs=bool(args.full_sigs)), as_json=as_json)
         return 0
 
     if cmd == "refs":

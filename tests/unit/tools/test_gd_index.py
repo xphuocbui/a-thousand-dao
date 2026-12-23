@@ -1582,5 +1582,156 @@ int after_switch() {
             self.assertEqual(fns["after_switch"]["end_line"], 13)
 
 
+class SignatureCompactionTest(unittest.TestCase):
+    def test_compact_signature_unit_cases(self) -> None:
+        # 1. Short signatures (including exact 120-char boundary) are returned unchanged.
+        short_sig = "func foo(a: int, b: String) -> Dictionary"
+        self.assertEqual(gdi._compact_signature(short_sig), short_sig)
+        exact_120 = "func " + ("a" * 100) + "() -> Dictionary"
+        exact_120 = exact_120[:120]
+        self.assertEqual(len(exact_120), 120)
+        self.assertEqual(gdi._compact_signature(exact_120), exact_120)
+
+        # 2. Overlong GDScript signature (>120 chars) preserves ` -> Dictionary` and compacts params with `...`.
+        gd_long = (
+            "static func call_money_world_cache_sync_and_step("
+            "core: RefCounted, db_id: int, slot_refs: Array, "
+            "season_idx: int, flags: PackedByteArray = PackedByteArray(), "
+            "cache_epoch: int = -1) -> Dictionary"
+        )
+        self.assertGreater(len(gd_long), 120)
+        gd_compact = gdi._compact_signature(gd_long)
+        self.assertLessEqual(len(gd_compact), 120)
+        self.assertTrue(gd_compact.endswith("...) -> Dictionary"), gd_compact)
+        self.assertIn("core: RefCounted", gd_compact)
+        self.assertNotIn("cache_epoch", gd_compact)
+
+        # 3. Overlong C++ signature preserves trailing `const` / `noexcept` / `override` qualifiers when <= 28 chars.
+        cpp_long = (
+            "Dictionary WorldSimCore::compute_long_step("
+            "const PackedFloat64Array &purses, const PackedByteArray &alive_mask, "
+            "const std::unordered_map<std::string, int32_t> &tok_map, double init_sum) const noexcept override"
+        )
+        cpp_compact = gdi._compact_signature(cpp_long)
+        self.assertLessEqual(len(cpp_compact), 120)
+        self.assertTrue(cpp_compact.endswith("...) const noexcept override"), cpp_compact)
+        self.assertIn("const PackedFloat64Array &purses", cpp_compact)
+
+        # 4. Overlong non-paren const or overly long return type (>28 chars) falls back cleanly to `…`.
+        const_long = "static constexpr uint32_t MASK = " + " | ".join(f"FLAG_{i:02d}" for i in range(20)) + ";"
+        const_compact = gdi._compact_signature(const_long)
+        self.assertLessEqual(len(const_compact), 120)
+        self.assertTrue(const_compact.endswith("…"), const_compact)
+
+        long_ret = "func compute(" + ", ".join(f"p{i}: int" for i in range(20)) + ") -> ExtremelyLongCustomReturnTypeName"
+        long_ret_compact = gdi._compact_signature(long_ret)
+        self.assertLessEqual(len(long_ret_compact), 120)
+        self.assertTrue(long_ret_compact.endswith("…"), long_ret_compact)
+
+    def test_outline_and_def_full_sigs_opt_in_and_json_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _write(
+                root,
+                "src/gameplay/wide_sig.gd",
+                (
+                    "class_name WideSig\n"
+                    "extends RefCounted\n\n"
+                    "static func wide_bridge("
+                    "a_alpha: int, b_beta: String, c_gamma: Dictionary, d_delta: PackedInt32Array, "
+                    "e_epsilon: PackedFloat64Array, f_zeta: PackedStringArray, g_eta: bool = false) -> Dictionary:\n"
+                    "\treturn {}\n"
+                ),
+            )
+
+            # Default outline plain text compacts signature to <=120 chars and preserves `-> Dictionary`.
+            rc1, out1, _ = _run_cli(["outline", "src/gameplay/wide_sig.gd", "--funcs-only", "--root", str(root)])
+            self.assertEqual(rc1, 0)
+            self.assertIn("...) -> Dictionary", out1)
+            self.assertNotIn("g_eta: bool", out1)
+
+            # `--full-sigs` restores the full signature in outline plain text.
+            rc2, out2, _ = _run_cli(
+                ["outline", "src/gameplay/wide_sig.gd", "--funcs-only", "--full-sigs", "--root", str(root)]
+            )
+            self.assertEqual(rc2, 0)
+            self.assertIn("g_eta: bool = false) -> Dictionary", out2)
+
+            # `--json` ALWAYS keeps the full untruncated signature.
+            rc3, out3, _ = _run_cli(["outline", "src/gameplay/wide_sig.gd", "--root", str(root), "--json"])
+            self.assertEqual(rc3, 0)
+            self.assertIn("g_eta: bool = false) -> Dictionary", json.loads(out3)["functions"][0]["signature"])
+
+            # `def` compacts by default, restores full with `--full-sigs`, and keeps full in `--json`.
+            rc4, out4, _ = _run_cli(["def", "wide_bridge", "--exact", "--root", str(root)])
+            self.assertEqual(rc4, 0)
+            self.assertIn("...) -> Dictionary", out4)
+            self.assertNotIn("g_eta: bool", out4)
+
+            rc5, out5, _ = _run_cli(["def", "wide_bridge", "--exact", "--full-sigs", "--root", str(root)])
+            self.assertEqual(rc5, 0)
+            self.assertIn("g_eta: bool = false) -> Dictionary", out5)
+
+            rc6, out6, _ = _run_cli(["def", "wide_bridge", "--exact", "--root", str(root), "--json"])
+            self.assertEqual(rc6, 0)
+            self.assertIn("g_eta: bool = false) -> Dictionary", json.loads(out6)["matches"][0]["signature"])
+
+    def test_real_repo_signature_compaction_world_money_and_world_sim_core(self) -> None:
+        # 1. GDScript wide native bridge file: world_money_fast.gd
+        rc_c, out_c, _ = _run_cli(
+            ["outline", "src/gameplay/economy/world_money_fast.gd", "--funcs-only", "--root", str(REPO_ROOT)]
+        )
+        rc_f, out_f, _ = _run_cli(
+            [
+                "outline",
+                "src/gameplay/economy/world_money_fast.gd",
+                "--funcs-only",
+                "--full-sigs",
+                "--root",
+                str(REPO_ROOT),
+            ]
+        )
+        rc_j, out_j, _ = _run_cli(
+            [
+                "outline",
+                "src/gameplay/economy/world_money_fast.gd",
+                "--funcs-only",
+                "--root",
+                str(REPO_ROOT),
+                "--json",
+            ]
+        )
+        self.assertEqual((rc_c, rc_f, rc_j), (0, 0, 0))
+        self.assertLess(len(out_c), len(out_f))
+        self.assertIn("...) -> Dictionary", out_c)
+        # Every function line's signature portion in compacted outline must be <= 120 chars.
+        for line in out_c.splitlines():
+            if line.startswith("  L"):
+                sig_part = line.split("  ", 2)[-1].strip()
+                self.assertLessEqual(len(sig_part), 120, f"Overlong compacted sig: {sig_part}")
+        # JSON still carries the full 1000+ char signature for call_money_world_cache_sync_and_step.
+        fns = {f["name"]: f["signature"] for f in json.loads(out_j)["functions"]}
+        self.assertGreater(len(fns["call_money_world_cache_sync_and_step"]), 500)
+        self.assertIn(fns["call_money_world_cache_sync_and_step"], out_f)
+
+        # 2. Native C++ monolith: world_sim_core.cpp
+        rc_cc, out_cc, _ = _run_cli(
+            ["outline", "native/world_core/src/world_sim_core.cpp", "--funcs-only", "--root", str(REPO_ROOT)]
+        )
+        rc_cf, out_cf, _ = _run_cli(
+            [
+                "outline",
+                "native/world_core/src/world_sim_core.cpp",
+                "--funcs-only",
+                "--full-sigs",
+                "--root",
+                str(REPO_ROOT),
+            ]
+        )
+        self.assertEqual((rc_cc, rc_cf), (0, 0))
+        self.assertLess(len(out_cc), len(out_cf))
+        self.assertIn("...", out_cc)
+
+
 if __name__ == "__main__":
     unittest.main()
