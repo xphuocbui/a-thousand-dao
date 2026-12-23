@@ -715,7 +715,7 @@ static func resolve_season(
 								ro_v -= w_sp
 								outcome_code = 2 if ro_v < w_bd else 3
 				else:
-					var may_dao_lu: bool = hook_kind == "courtship" or (sl_a < n_stm_c and sl_b < n_stm_c and (stm_coloc[sl_a] & 4) != 0 and (stm_coloc[sl_b] & 4) != 0)
+					var may_dao_lu: bool = hook_kind == "courtship" or (sl_a < n_stm_c and sl_b < n_stm_c and (stm_coloc[sl_a] & 12) != 0 and (stm_coloc[sl_b] & 12) != 0)
 					var outcome_s: String = _roll_outcome(db, pa_ro, pb_ro, hook_kind, outcome_weights_by_hook, outcome_weights_default, local_rng, may_dao_lu)
 					outcome_code = 0 if outcome_s == "lethal" else (1 if outcome_s == "spar" else (2 if outcome_s == "bond" else 3))
 

@@ -293,7 +293,8 @@ static func _track_candidate_cached(
 		db.set_person_agent_raw(pid, ag_new, false, true)
 		var is_sc_na: bool = _is_special_cast_person(p)
 		var q_sc_na: int = _cast_quiet_seasons(p, season_abs) if is_sc_na else 0
-		var elig_na: int = _milestone_next_wait_season(anchor0, eff_lull_start, season_abs, is_sc_na, q_sc_na)
+		var ld_na: bool = _AgencyGuards.is_cast_low_diversity(p, is_sc_na)
+		var elig_na: int = _AgencyGuards.milestone_next_wait_season_for(anchor0, eff_lull_start, season_abs, is_sc_na, q_sc_na, ld_na)
 		_schedule_wait(cache["wait_buckets"] as Dictionary, maxi(season_abs + 1, elig_na), pid)
 		return
 	var ag: Dictionary = ag_v as Dictionary
@@ -314,7 +315,8 @@ static func _track_candidate_cached(
 		return
 	var is_sc_t: bool = _is_special_cast_person(p)
 	var quiet_sc_t: int = _cast_quiet_seasons(p, season_abs) if is_sc_t else 0
-	var elig: int = _milestone_next_wait_season(anchor, eff_lull_start, season_abs, is_sc_t, quiet_sc_t)
+	var ld_t: bool = _AgencyGuards.is_cast_low_diversity(p, is_sc_t)
+	var elig: int = _AgencyGuards.milestone_next_wait_season_for(anchor, eff_lull_start, season_abs, is_sc_t, quiet_sc_t, ld_t)
 	if elig <= season_abs:
 		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
 	else:
@@ -998,8 +1000,9 @@ static func step_season(
 					var b_is_sc: bool = _is_special_cast_person(bp)
 					var b_quiet_sc: int = _cast_quiet_seasons(bp, season_abs) if b_is_sc else 0
 					var b_extra: int = _TIER1_LULL_EXTRA_SEASONS if (b_tbits & 4) != 0 else 0
-					var b_next_w: int = _milestone_next_wait_season(
-						season_abs, lull_start + b_extra, season_abs, b_is_sc, b_quiet_sc
+					var b_ld: bool = _AgencyGuards.is_cast_low_diversity(bp, b_is_sc)
+					var b_next_w: int = _AgencyGuards.milestone_next_wait_season_for(
+						season_abs, lull_start + b_extra, season_abs, b_is_sc, b_quiet_sc, b_ld
 					)
 					if b_next_w > season_abs:
 						_erase_ready_bucket(ready_buckets, b_tbits, bpid)
@@ -1113,7 +1116,8 @@ static func step_season(
 						drop_ready.append(rpid)
 						var is_sc_rn: bool = _is_special_cast_person(rp)
 						var q_sc_rn: int = _cast_quiet_seasons(rp, season_abs) if is_sc_rn else 0
-						var elig_rn: int = _milestone_next_wait_season(anc_r, b_lull_start, season_abs, is_sc_rn, q_sc_rn)
+						var ld_rn: bool = _AgencyGuards.is_cast_low_diversity(rp, is_sc_rn)
+						var elig_rn: int = _AgencyGuards.milestone_next_wait_season_for(anc_r, b_lull_start, season_abs, is_sc_rn, q_sc_rn, ld_rn)
 						_schedule_wait(wait_buckets, maxi(season_abs + 1, elig_rn), rpid)
 						continue
 					var rag: Dictionary = rag_v as Dictionary
@@ -1147,19 +1151,19 @@ static func step_season(
 						lull_r = season_abs - anchor_r
 					var is_sc_r: bool = _is_special_cast_person(rp)
 					var quiet_sc_r: int = _cast_quiet_seasons(rp, season_abs) if is_sc_r else 0
-					var quiet_eligible_r: bool = (quiet_sc_r >= 72) or (quiet_sc_r >= 56 and lull_r >= 8)
-					if lull_r < b_lull_start and not quiet_eligible_r:
+					var ld_r: bool = _AgencyGuards.is_cast_low_diversity(rp, is_sc_r)
+					var ew_r: int = _AgencyGuards.effective_ms_lull_start(rp, b_lull_start, is_sc_r)
+					var q_elig_r: bool = (quiet_sc_r >= (46 if ld_r else 72)) or (quiet_sc_r >= (36 if ld_r else 56) and lull_r >= (5 if ld_r else 8))
+					if lull_r < ew_r and not q_elig_r:
 						drop_ready.append(rpid)
-						var next_w_r: int = _milestone_next_wait_season(
-							anchor_r, b_lull_start, season_abs, is_sc_r, quiet_sc_r
-						)
+						var next_w_r: int = _AgencyGuards.milestone_next_wait_season_for(anchor_r, b_lull_start, season_abs, is_sc_r, quiet_sc_r, ld_r)
 						_schedule_wait(wait_buckets, maxi(season_abs + 1, next_w_r), rpid)
 						continue
-					var eff_lull_r: int = maxi(lull_r, b_lull_start) if quiet_eligible_r else lull_r
-					var base_p: float = minf(PROB_CEILING, (float(eff_lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
+					var eff_lull_r: int = maxi(lull_r, ew_r) if q_elig_r else lull_r
+					var base_p: float = minf(PROB_CEILING, (float(eff_lull_r - ew_r + 1) / lull_denom) * PROB_CEILING)
 					var eff_cad: float = _effective_cadence_scale(eff_lull_r, cadence_scale, dz_start, dz_end)
 					var q_mult_r: float = _cast_quiet_cadence_mult(quiet_sc_r)
-					var p_trig: float = _cast_quiet_trigger_prob(base_p * tempo_mult * eff_cad * q_mult_r, quiet_sc_r, lull_r)
+					var p_trig: float = _AgencyGuards.cast_quiet_trigger_prob_for(base_p * tempo_mult * eff_cad * q_mult_r, quiet_sc_r, lull_r, ld_r)
 					if p_trig >= 1.0:
 						to_launch.append(rpid)
 					elif p_trig > 0.0:
@@ -1264,14 +1268,17 @@ static func step_season(
 				ag["lull_anchor_season"] = season_abs - lull
 			else:
 				lull = maxi(1, season_abs - anchor)
-			var quiet_sc2: int = _cast_quiet_seasons(p, season_abs)
-			var quiet_eligible2: bool = (quiet_sc2 >= 72) or (quiet_sc2 >= 56 and lull >= 8)
-			if lull >= lull_start or quiet_eligible2:
-				var eff_lull2: int = maxi(lull, lull_start) if quiet_eligible2 else lull
-				var base_p2: float = minf(PROB_CEILING, (float(eff_lull2 - lull_start + 1) / lull_denom) * PROB_CEILING)
+			var is_sc_2: bool = _is_special_cast_person(p)
+			var quiet_sc2: int = _cast_quiet_seasons(p, season_abs) if is_sc_2 else 0
+			var ld_2: bool = _AgencyGuards.is_cast_low_diversity(p, is_sc_2)
+			var ew_2: int = _AgencyGuards.effective_ms_lull_start(p, lull_start, is_sc_2)
+			var quiet_eligible2: bool = (quiet_sc2 >= (46 if ld_2 else 72)) or (quiet_sc2 >= (36 if ld_2 else 56) and lull >= (5 if ld_2 else 8))
+			if lull >= ew_2 or quiet_eligible2:
+				var eff_lull2: int = maxi(lull, ew_2) if quiet_eligible2 else lull
+				var base_p2: float = minf(PROB_CEILING, (float(eff_lull2 - ew_2 + 1) / lull_denom) * PROB_CEILING)
 				var eff_cad2: float = _effective_cadence_scale(eff_lull2, cadence_scale, dz_start, dz_end)
 				var q_mult2: float = _cast_quiet_cadence_mult(quiet_sc2)
-				var p_trig2: float = _cast_quiet_trigger_prob(base_p2 * tempo_mult * eff_cad2 * q_mult2, quiet_sc2, lull)
+				var p_trig2: float = _AgencyGuards.cast_quiet_trigger_prob_for(base_p2 * tempo_mult * eff_cad2 * q_mult2, quiet_sc2, lull, ld_2)
 				if p_trig2 >= 1.0:
 					to_launch.append(pid)
 				elif p_trig2 > 0.0:
@@ -1547,7 +1554,8 @@ static func step_season(
 							var fp_d: Variant = people_tbl.get(fb_pid, null)
 							var f_is_sc: bool = fp_d is Dictionary and _is_special_cast_person(fp_d as Dictionary)
 							var f_qsc: int = _cast_quiet_seasons(fp_d as Dictionary, season_abs) if f_is_sc else 0
-							var f_wk: int = maxi(season_abs + 1, _milestone_next_wait_season(season_abs, lull_start + r_extra3, season_abs, f_is_sc, f_qsc))
+							var f_ld: bool = f_is_sc and _AgencyGuards.is_cast_low_diversity(fp_d as Dictionary, true)
+							var f_wk: int = maxi(season_abs + 1, _AgencyGuards.milestone_next_wait_season_for(season_abs, lull_start + r_extra3, season_abs, f_is_sc, f_qsc, f_ld))
 							_schedule_wait(wait_b_r, f_wk, fb_pid)
 						var reid_fb: String = str(res_fb.get("event_id", ""))
 						if reid_fb != "":
@@ -1567,7 +1575,8 @@ static func step_season(
 						var rp_d: Variant = people_tbl.get(rpid, null)
 						var r_is_sc: bool = rp_d is Dictionary and _is_special_cast_person(rp_d as Dictionary)
 						var r_qsc: int = _cast_quiet_seasons(rp_d as Dictionary, season_abs) if r_is_sc else 0
-						var r_wk: int = maxi(season_abs + 1, _milestone_next_wait_season(season_abs, lull_start + r_extra, season_abs, r_is_sc, r_qsc))
+						var r_ld: bool = r_is_sc and _AgencyGuards.is_cast_low_diversity(rp_d as Dictionary, true)
+						var r_wk: int = maxi(season_abs + 1, _AgencyGuards.milestone_next_wait_season_for(season_abs, lull_start + r_extra, season_abs, r_is_sc, r_qsc, r_ld))
 						_schedule_wait(wait_b_r, r_wk, rpid)
 					var reid: String = str(res.get("event_id", ""))
 					if reid != "":
@@ -1618,7 +1627,8 @@ static func step_season(
 					var tb_rel: int = int(tracked_l.get(r_pid, 0))
 					_erase_ready_bucket(ready_b_l, tb_rel, r_pid)
 					var rel_extra: int = _TIER1_LULL_EXTRA_SEASONS if (tb_rel & 4) != 0 else 0
-					_schedule_wait(wait_b_l, maxi(season_abs + 1, _milestone_next_wait_season(season_abs, lull_start + rel_extra, season_abs, true, 0)), r_pid)
+					var rel_ld: bool = _AgencyGuards.is_cast_low_diversity(lp, true)
+					_schedule_wait(wait_b_l, maxi(season_abs + 1, _AgencyGuards.milestone_next_wait_season_for(season_abs, lull_start + rel_extra, season_abs, true, 0, rel_ld)), r_pid)
 			elif not in_arc_l:
 				remaining_launch.append(r_pid); re_added = true
 		if re_added and remaining_launch.size() > 1:
@@ -1669,6 +1679,7 @@ static func step_season(
 							var bset: Dictionary = _blocked_protege_set(db, lpid_bp, mp_v as Dictionary)
 							if not bset.is_empty():
 								blocked_prot_by_m[lpid_bp] = bset
+			_AgencyGuards.merge_pending_tie_queue_blocks(db, blocked_prot_by_m)
 			season_cache["_blocked_proteges_by_master"] = blocked_prot_by_m
 			lch_p["blocked_proteges_by_master"] = blocked_prot_by_m
 			lch_p["chosen_kinds"] = chosen_launch_kinds
@@ -2081,16 +2092,18 @@ static func resolve_milestone(
 			var protege_id: String = target_id
 			if protege_id == "" or not _is_valid_protege_candidate(db, pid, p, protege_id):
 				protege_id = _find_protege_candidate(db, pid, p, rng, season_cache)
+			var sm_res: Dictionary = {"ok": true}
 			if protege_id != "":
 				target_id = protege_id
 				target_name = _entity_name(db, protege_id)
 				if gd != null and Ties.enabled(gd):
-					Ties.set_master(gd, db, protege_id, pid, season_abs)
+					sm_res = Ties.set_master(gd, db, protege_id, pid, season_abs)
 				else:
 					var disc_rec: Dictionary = db.get_record("people", protege_id)
 					if not disc_rec.is_empty():
 						disc_rec["master_id"] = pid
 						db.put("people", disc_rec)
+			if protege_id != "" and bool(sm_res.get("ok", false)):
 				if lineage_parts.is_empty():
 					lineage_parts = _build_lineage_parts(p, pid, _DaoLineages.KIND_SU_MON, rng)
 				var sm_lin_id: String = str(p.get("su_mon_lineage_id", "")).strip_edges()
@@ -2109,7 +2122,7 @@ static func resolve_milestone(
 				outcome_tag = "took_protege"
 			else:
 				# No eligible protégé available: resolve honestly as sought_protege (never took_protege!).
-				lineage_parts = {}
+				lineage_parts = {}; target_id = ""; target_name = ""
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.02, 0.0, cult_cap)
 				mem_kind_recorded = "sought_protege"
 				outcome_tag = "sought_protege"
@@ -2570,15 +2583,16 @@ static func _fire_relational_lull_beat(
 				close_kin.append(oid)
 
 		rng.seed = RngUtils.stable_hash("rel_lull_pick:" + pid + ":" + str(season_abs))
-		if not discs.is_empty():
+		var _rk_want: String = _AgencyGuards.pick_rel_lull_kind(p, not discs.is_empty(), not rivals.is_empty(), not close_kin.is_empty(), false)
+		if _rk_want == "disciple_guidance":
 			discs.sort()
 			partner_id = discs[rng.randi_range(0, discs.size() - 1)]
 			rel_kind = "disciple_guidance"
-		elif not rivals.is_empty():
+		elif _rk_want == "rival_clash":
 			rivals.sort()
 			partner_id = rivals[rng.randi_range(0, rivals.size() - 1)]
 			rel_kind = "rival_clash"
-		elif not close_kin.is_empty():
+		elif _rk_want == "kin_moment":
 			close_kin.sort()
 			partner_id = close_kin[rng.randi_range(0, close_kin.size() - 1)]
 			rel_kind = "kin_moment"
@@ -3248,13 +3262,13 @@ static func _pick_intent_target(
 static func _is_spouse_or_sworn_pair(
 	db: WorldDB, master_id: String, master: Dictionary, cand_id: String, cand: Dictionary
 ) -> bool:
-	if str(master.get("spouse_id", "")).strip_edges() == cand_id:
-		return true
-	if str(cand.get("spouse_id", "")).strip_edges() == master_id:
+	if str(master.get("spouse_id", "")).strip_edges() == cand_id or str(cand.get("spouse_id", "")).strip_edges() == master_id or str(master.get("master_id", "")).strip_edges() == cand_id:
 		return true
 	if db != null and (
 		Ties.has_pin(db, master_id, cand_id, "dao_lu")
 		or Ties.has_pin(db, master_id, cand_id, "ket_nghia")
+		or Ties.has_pin(db, master_id, cand_id, "su_do")
+		or _AgencyGuards.is_pending_tie_pair(db, master_id, cand_id)
 	):
 		return true
 	return false
@@ -3264,6 +3278,8 @@ static func _blocked_protege_set(db: WorldDB, master_id: String, master: Diction
 	var out: Dictionary = {}
 	var sp: String = str(master.get("spouse_id", "")).strip_edges()
 	if sp != "": out[sp] = true
+	var mm: String = str(master.get("master_id", "")).strip_edges()
+	if mm != "": out[mm] = true
 	if db != null and master_id != "":
 		if db.is_tie_index_ready():
 			var bkt_v: Variant = db.tie_index_view().get(master_id, null)
@@ -3273,7 +3289,7 @@ static func _blocked_protege_set(db: WorldDB, master_id: String, master: Diction
 					var r: Variant = ties_tbl.get(rid, null)
 					if r is Dictionary:
 						var rd: Dictionary = r as Dictionary; var pin_v: Variant = rd.get("pin", null)
-						if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia")):
+						if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do")):
 							var ta: String = str(rd.get("a", ""))
 							var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
 							if other_id != "": out[other_id] = true
@@ -3281,10 +3297,11 @@ static func _blocked_protege_set(db: WorldDB, master_id: String, master: Diction
 			for r in db.ties_of(master_id):
 				if r is Dictionary:
 					var rd: Dictionary = r as Dictionary; var pin_v: Variant = rd.get("pin", null)
-					if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia")):
+					if pin_v is Dictionary and ((pin_v as Dictionary).has("dao_lu") or (pin_v as Dictionary).has("ket_nghia") or (pin_v as Dictionary).has("su_do")):
 						var ta: String = str(rd.get("a", ""))
 						var other_id: String = str(rd.get("b", "")) if ta == master_id else ta
 						if other_id != "": out[other_id] = true
+		_AgencyGuards.merge_pending_tie_queue_blocks(db, {master_id: out})
 	return out
 
 

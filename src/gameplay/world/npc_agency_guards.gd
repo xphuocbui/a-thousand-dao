@@ -6,8 +6,13 @@ extends RefCounted
 const _FALLOUT_MEM_KINDS := {
 	"betrayal": true,
 	"betrayed_by_ally": true,
-	"blood_feud": true,
-	"rival_clash": true,
+}
+
+const _REL_MEM_BY_KIND := {
+	"disciple_guidance": "took_protege",
+	"rival_clash": "duel_win",
+	"kin_moment": "kin_fellowship",
+	"sect_drama": "prestige_gain",
 }
 
 const _SHATTERED_SECT_STATUSES := {
@@ -43,7 +48,7 @@ static func milestone_mem_already_seen(kind_id: String, mem_counts: Dictionary) 
 		"take_protege":
 			return mem_counts.has("took_protege") or mem_counts.has("sought_protege")
 		"usurp_elder_seat", "claim_sect_elder_seat":
-			return mem_counts.has("usurped_elder") or mem_counts.has("prestige_gain")
+			return mem_counts.has("usurped_elder")
 		"found_branch_clan":
 			return mem_counts.has("founded_clan")
 		"ruin_pilgrimage":
@@ -133,6 +138,158 @@ static func resolve_seclusion_mem_kind(is_sc: bool, mem_counts: Dictionary) -> A
 			return ["tribulation_scar", "scarred"]
 		return ["prestige_gain", "prestige_gain"]
 	return ["seclusion_insight", "seclusion_insight"]
+
+
+## Counts distinct non-empty memory `kind` strings recorded on [param p].
+static func distinct_mem_kinds_count(p: Dictionary) -> int:
+	var mems_v: Variant = p.get("memories", null)
+	if not (mems_v is Array):
+		return 0
+	var seen: Dictionary = {}
+	for raw_m in mems_v as Array:
+		if raw_m is Dictionary:
+			var mk: String = str((raw_m as Dictionary).get("kind", "")).strip_edges().to_lower()
+			if mk != "":
+				seen[mk] = true
+	return seen.size()
+
+
+## Returns `true` when Special Cast NPC [param p] still holds fewer than 6 distinct memory kinds.
+static func is_cast_low_diversity(p: Dictionary, is_sc: bool) -> bool:
+	return is_sc and distinct_mem_kinds_count(p) < 6
+
+
+## Exact `0.65x` integer launch-wait interval while a Special Cast NPC has `< 6` distinct memory kinds.
+static func effective_ms_lull_start(p: Dictionary, base_lull_start: int, is_sc: bool) -> int:
+	if is_sc and distinct_mem_kinds_count(p) < 6:
+		return maxi(4, int((base_lull_start * 13) / 20))
+	return base_lull_start
+
+
+## Deterministic wake-up season matching C++17 `wc_milestone_next_wait_season` bit-for-bit.
+static func milestone_next_wait_season_for(
+	anchor: int, eff_lull_start: int, season_abs: int, is_sc: bool, quiet_sc: int, low_div: bool
+) -> int:
+	var eff_wait: int = maxi(4, int((eff_lull_start * 13) / 20)) if (is_sc and low_div) else eff_lull_start
+	var next_w: int = anchor + eff_wait
+	if is_sc:
+		var t56: int = 36 if low_div else 56
+		var t72: int = 46 if low_div else 72
+		var lull_min: int = 5 if low_div else 8
+		var reach56: int = season_abs + maxi(0, t56 - quiet_sc)
+		var w_alt56: int = maxi(anchor + lull_min, reach56)
+		var w_alt72: int = season_abs + maxi(0, t72 - quiet_sc)
+		var w_alt: int = mini(w_alt56, w_alt72)
+		if w_alt < next_w:
+			next_w = w_alt
+	return next_w
+
+
+## Deterministic quiet-life cast trigger probability matching C++17 `wc_cast_quiet_trigger_prob`.
+static func cast_quiet_trigger_prob_for(
+	base_p_trig: float, quiet_s: int, lull_s: int, low_div: bool
+) -> float:
+	var t72: int = 46 if low_div else 72
+	var t56: int = 36 if low_div else 56
+	var lull_min: int = 5 if low_div else 8
+	if quiet_s >= t72:
+		return 1.0
+	var p: float = base_p_trig
+	if quiet_s >= t56 and lull_s >= lull_min and p < 0.50:
+		p = 0.50
+	if low_div and lull_s >= 10 and p < 0.06:
+		p = 0.06
+	return clampf(p, 0.0, 0.95)
+
+
+## Selects relational lull beat kind (`disciple_guidance`, `rival_clash`, `kin_moment`, `sect_drama`),
+## prioritizing unseen memory kinds first while a Special Cast NPC has `< 6` distinct memory kinds.
+static func pick_rel_lull_kind(
+	p: Dictionary, has_discs: bool, has_rivals: bool, has_kin: bool, has_sect_peers: bool
+) -> String:
+	var mems_v: Variant = p.get("memories", null)
+	var seen: Dictionary = {}
+	if mems_v is Array:
+		for raw_m in mems_v as Array:
+			if raw_m is Dictionary:
+				var mk: String = str((raw_m as Dictionary).get("kind", "")).strip_edges().to_lower()
+				if mk != "":
+					seen[mk] = true
+	if seen.size() < 6:
+		if has_discs and not seen.has(str(_REL_MEM_BY_KIND["disciple_guidance"])):
+			return "disciple_guidance"
+		if has_rivals and not seen.has(str(_REL_MEM_BY_KIND["rival_clash"])):
+			return "rival_clash"
+		if has_kin and not seen.has(str(_REL_MEM_BY_KIND["kin_moment"])):
+			return "kin_moment"
+		if has_sect_peers and not seen.has(str(_REL_MEM_BY_KIND["sect_drama"])):
+			return "sect_drama"
+	if has_discs:
+		return "disciple_guidance"
+	if has_rivals:
+		return "rival_clash"
+	if has_kin:
+		return "kin_moment"
+	if has_sect_peers:
+		return "sect_drama"
+	return ""
+
+
+## Returns `true` when `w_tie_queue` holds a pending `pinned` `ket_nghia`, `dao_lu`, or `su_do` tie
+## between [param a] and [param b] that has not yet been committed to `ties`.
+static func is_pending_tie_pair(db: WorldDB, a: String, b: String) -> bool:
+	if db == null or a == "" or b == "" or a == b:
+		return false
+	var q_v: Variant = db.peek_record("world", "w_tie_queue").get("items", null)
+	if not (q_v is Array):
+		return false
+	for raw_q in q_v as Array:
+		if not (raw_q is Dictionary):
+			continue
+		var qd: Dictionary = raw_q as Dictionary
+		if str(qd.get("kind", "")) != "pinned":
+			continue
+		var qpk: String = str(qd.get("pk", ""))
+		if qpk != "ket_nghia" and qpk != "dao_lu" and qpk != "su_do":
+			continue
+		var qa: String = str(qd.get("a", ""))
+		var qb: String = str(qd.get("b", ""))
+		if (qa == a and qb == b) or (qa == b and qb == a):
+			return true
+	return false
+
+
+## Merges any pending `ket_nghia`, `dao_lu`, or `su_do` ties in `w_tie_queue` into [param blocked_by_m]
+## so same-season `take_protege` launches never pick a sworn sibling, spouse, or master.
+static func merge_pending_tie_queue_blocks(db: WorldDB, blocked_by_m: Dictionary) -> void:
+	if db == null:
+		return
+	var q_v: Variant = db.peek_record("world", "w_tie_queue").get("items", null)
+	if not (q_v is Array):
+		return
+	for raw_q in q_v as Array:
+		if not (raw_q is Dictionary):
+			continue
+		var qd: Dictionary = raw_q as Dictionary
+		if str(qd.get("kind", "")) != "pinned":
+			continue
+		var qpk: String = str(qd.get("pk", ""))
+		if qpk != "ket_nghia" and qpk != "dao_lu" and qpk != "su_do":
+			continue
+		var qa: String = str(qd.get("a", "")).strip_edges()
+		var qb: String = str(qd.get("b", "")).strip_edges()
+		if qa == "" or qb == "" or qa == qb:
+			continue
+		var ba_v: Variant = blocked_by_m.get(qa, null)
+		if ba_v is Dictionary:
+			(ba_v as Dictionary)[qb] = true
+		else:
+			blocked_by_m[qa] = {qb: true}
+		var bb_v: Variant = blocked_by_m.get(qb, null)
+		if bb_v is Dictionary:
+			(bb_v as Dictionary)[qa] = true
+		else:
+			blocked_by_m[qb] = {qa: true}
 
 
 ## Returns `true` when [param rec] holds a betrayal/feud/rival-clash memory referencing [param other_id].

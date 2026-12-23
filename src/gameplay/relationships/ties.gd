@@ -781,15 +781,13 @@ static func add_pinned(
 		if not authored and not (TiesFast.notable_tbl(db, ppl_tbl, a) or TiesFast.notable_tbl(db, ppl_tbl, b)):
 			return {"ok": false, "reason": "kết nghĩa and đạo lữ need a notable person"}
 	elif kind == "su_do":
-		if not authored and not allow_taboo:
-			if (
-				existing_pin.has("dao_lu")
-				or is_past_or_current_spouse(db, a, b)
-				or existing_pin.has("ket_nghia")
-				or str(pa.get("spouse_id", "")).strip_edges() == b
-				or str(pb.get("spouse_id", "")).strip_edges() == a
-			):
-				return {"ok": false, "reason": "spouses and sworn siblings cannot become master and disciple"}
+		if existing_pin.has("ket_nghia") or str(existing_pin.get("su_do", "")) == b or str(pa.get("master_id", "")).strip_edges() == b:
+			return {"ok": false, "reason": "sworn siblings or existing master cannot become disciple"}
+		if not allow_taboo and (
+			existing_pin.has("dao_lu") or is_past_or_current_spouse(db, a, b)
+			or str(pa.get("spouse_id", "")).strip_edges() == b or str(pb.get("spouse_id", "")).strip_edges() == a
+		):
+			return {"ok": false, "reason": "spouses cannot become master and disciple"}
 		var m: String = master_of(db, b)
 		if m != "" and m != a:
 			return {"ok": false, "reason": "the disciple has a living master"}

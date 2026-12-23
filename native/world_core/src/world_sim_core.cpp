@@ -9914,7 +9914,7 @@ inline bool wc_has_fallout_memory_with(const Dictionary &rec, const String &othe
 		Variant(String("master_id")),
 	};
 	static const Variant k_other(String("other"));
-	static const String s_bet(String("betrayal")), s_bba(String("betrayed_by_ally")), s_bf(String("blood_feud")), s_rc(String("rival_clash"));
+	static const String s_bet(String("betrayal")), s_bba(String("betrayed_by_ally"));
 	const Variant mv = rec.get(k_mems, nil);
 	if (mv.get_type() != Variant::ARRAY) {
 		return false;
@@ -9926,7 +9926,7 @@ inline bool wc_has_fallout_memory_with(const Dictionary &rec, const String &othe
 		if (rm.get_type() != Variant::DICTIONARY) continue;
 		const Dictionary md = static_cast<Dictionary>(rm);
 		const String mk = String(md.get(k_kind, k_empty)).strip_edges().to_lower();
-		if (mk != s_bet && mk != s_bba && mk != s_bf && mk != s_rc) continue;
+		if (mk != s_bet && mk != s_bba) continue;
 		const Variant mp_v = md.get(k_params, nil);
 		if (mp_v.get_type() != Variant::DICTIONARY) continue;
 		const Dictionary mp = static_cast<Dictionary>(mp_v);
@@ -10113,13 +10113,31 @@ inline int32_t wc_cast_quiet_seasons(const Dictionary &p, int32_t season_abs) {
 	return wc_cast_quiet_seasons_known_cast(p, season_abs);
 }
 
+inline bool wc_cast_low_diversity(const Dictionary &p, bool is_sc) {
+	if (!is_sc) return false;
+	bool dummy_si = false, dummy_ts = false;
+	return wc_count_distinct_mem_kinds(p, dummy_si, dummy_ts) < 6;
+}
+
+inline int32_t wc_effective_ms_lull_start(int32_t base_lull_start, bool is_sc, bool low_div) {
+	if (is_sc && low_div) {
+		const int32_t scaled = (base_lull_start * 13) / 20;
+		return (scaled > 4) ? scaled : 4;
+	}
+	return base_lull_start;
+}
+
 inline int32_t wc_milestone_next_wait_season(
-		int32_t anchor, int32_t eff_lull_start, int32_t season_abs, bool is_sc, int32_t quiet_sc) {
-	int32_t next_w = anchor + eff_lull_start;
+		int32_t anchor, int32_t eff_lull_start, int32_t season_abs, bool is_sc, int32_t quiet_sc, bool low_div = false) {
+	const int32_t eff_wait = wc_effective_ms_lull_start(eff_lull_start, is_sc, low_div);
+	int32_t next_w = anchor + eff_wait;
 	if (is_sc) {
-		const int32_t reach56 = season_abs + std::max<int32_t>(0, 56 - quiet_sc);
-		const int32_t w_alt56 = std::max<int32_t>(anchor + 8, reach56);
-		const int32_t w_alt72 = season_abs + std::max<int32_t>(0, 72 - quiet_sc);
+		const int32_t t56 = low_div ? 36 : 56;
+		const int32_t t72 = low_div ? 46 : 72;
+		const int32_t lull_min = low_div ? 5 : 8;
+		const int32_t reach56 = season_abs + std::max<int32_t>(0, t56 - quiet_sc);
+		const int32_t w_alt56 = std::max<int32_t>(anchor + lull_min, reach56);
+		const int32_t w_alt72 = season_abs + std::max<int32_t>(0, t72 - quiet_sc);
 		const int32_t w_alt = std::min<int32_t>(w_alt56, w_alt72);
 		if (w_alt < next_w) next_w = w_alt;
 	}
@@ -10133,11 +10151,17 @@ inline double wc_cast_quiet_cadence_mult(int32_t quiet_s) {
 	return 1.0;
 }
 
-inline double wc_cast_quiet_trigger_prob(double base_p_trig, int32_t quiet_s, int32_t lull_s) {
-	if (quiet_s >= 72) return 1.0;
+inline double wc_cast_quiet_trigger_prob(double base_p_trig, int32_t quiet_s, int32_t lull_s, bool low_div = false) {
+	const int32_t t72 = low_div ? 46 : 72;
+	const int32_t t56 = low_div ? 36 : 56;
+	const int32_t lull_min = low_div ? 5 : 8;
+	if (quiet_s >= t72) return 1.0;
 	double p = base_p_trig;
-	if (quiet_s >= 56 && lull_s >= 8 && p < 0.50) {
+	if (quiet_s >= t56 && lull_s >= lull_min && p < 0.50) {
 		p = 0.50;
+	}
+	if (low_div && lull_s >= 10 && p < 0.06) {
+		p = 0.06;
 	}
 	if (p < 0.0) p = 0.0;
 	if (p > 0.95) p = 0.95;
@@ -18264,15 +18288,27 @@ Dictionary WorldSimCore::milestone_scan_lull_and_launch(const Dictionary &params
 			String partner_id;
 			String rel_kind;
 			bool need_fb = false;
-			if (!discs.empty()) {
+			int32_t rk_choice = 0;
+			if (wc_cast_low_diversity(lp, true)) {
+				static const String s_tp_rel("took_protege"), s_dw_rel("duel_win"), s_kf_rel("kin_fellowship");
+				if (!discs.empty() && !has_mem_kind(lp, s_tp_rel, String())) rk_choice = 1;
+				else if (!rivals.empty() && !has_mem_kind(lp, s_dw_rel, String())) rk_choice = 2;
+				else if (!close_kin.empty() && !has_mem_kind(lp, s_kf_rel, String())) rk_choice = 3;
+			}
+			if (rk_choice == 0) {
+				if (!discs.empty()) rk_choice = 1;
+				else if (!rivals.empty()) rk_choice = 2;
+				else if (!close_kin.empty()) rk_choice = 3;
+			}
+			if (rk_choice == 1) {
 				std::sort(discs.begin(), discs.end());
 				partner_id = discs[static_cast<size_t>(wc::ag_detail::randi_range_0(rng, static_cast<int32_t>(discs.size())))];
 				rel_kind = s_disc_g;
-			} else if (!rivals.empty()) {
+			} else if (rk_choice == 2) {
 				std::sort(rivals.begin(), rivals.end());
 				partner_id = rivals[static_cast<size_t>(wc::ag_detail::randi_range_0(rng, static_cast<int32_t>(rivals.size())))];
 				rel_kind = s_rival_c;
-			} else if (!close_kin.empty()) {
+			} else if (rk_choice == 3) {
 				std::sort(close_kin.begin(), close_kin.end());
 				partner_id = close_kin[static_cast<size_t>(wc::ag_detail::randi_range_0(rng, static_cast<int32_t>(close_kin.size())))];
 				rel_kind = s_kin_m;
@@ -18349,6 +18385,9 @@ Dictionary WorldSimCore::milestone_scan_lull_and_launch(const Dictionary &params
 			Dictionary bset;
 			const String sp = w6_var_to_str(mp.get(k_spouse_id, k_nil)).strip_edges();
 			if (!sp.is_empty()) bset[sp] = true;
+			static const Variant k_master_id_blk(String("master_id"));
+			const String mm = w6_var_to_str(mp.get(k_master_id_blk, k_nil)).strip_edges();
+			if (!mm.is_empty()) bset[mm] = true;
 			const Variant bkt_v = tie_index.get(lpid, k_nil);
 			if (bkt_v.get_type() == Variant::DICTIONARY) {
 				const Dictionary bkt = static_cast<Dictionary>(bkt_v);
@@ -18360,7 +18399,7 @@ Dictionary WorldSimCore::milestone_scan_lull_and_launch(const Dictionary &params
 					const Variant pin_v = rd.get(k_pin, k_nil);
 					if (pin_v.get_type() == Variant::DICTIONARY) {
 						const Dictionary pd = static_cast<Dictionary>(pin_v);
-						if (pd.has(k_dao_lu) || pd.has(k_ket_nghia)) {
+						if (pd.has(k_dao_lu) || pd.has(k_ket_nghia) || pd.has(k_su_do)) {
 							const String ta = w6_var_to_str(rd.get(k_a, k_nil));
 							const String other_id = (ta == lpid) ? w6_var_to_str(rd.get(k_b, k_nil)) : ta;
 							if (!other_id.is_empty()) bset[other_id] = true;
@@ -26294,6 +26333,35 @@ inline bool wc_record_memory_in_place(
 		}
 	}
 
+	// Mirror GDScript Special Cast kind-diversity retention (keeps dead-cast last-8 slice distinct).
+	static const Variant k_ck_mem(String("cast_key")), v_bet_mem(String("betrayal")), v_wid_mem(String("widowed")), v_div_mem(String("divorced"));
+	const Variant ck_sc_v = rec.get(k_ck_mem, nil);
+	const bool is_sc_mem = (ck_sc_v.get_type() == Variant::STRING && !static_cast<String>(ck_sc_v).strip_edges().is_empty());
+	const bool is_protected_dup = (
+			clean_kind == v_bet_mem ||
+			clean_kind == v_wid_mem ||
+			clean_kind == v_div_mem ||
+			is_marriage_dl ||
+			(cp_cat == String("duel") && is_lethal_new));
+	if (is_sc_mem && !is_protected_dup) {
+		const bool is_kn_new = (clean_kind == v_dao_lu_bond && !is_marriage_dl);
+		for (int64_t di = mems.size() - 1; di >= 0; --di) {
+			const Variant &mv_d = mems[di];
+			if (mv_d.get_type() != Variant::DICTIONARY) continue;
+			const Dictionary md_d = static_cast<Dictionary>(mv_d);
+			if (md_d.get(k_kind, nil) != clean_kind) continue;
+			const Variant mp_dv = md_d.get(k_params, nil);
+			const bool has_mp_d = (mp_dv.get_type() == Variant::DICTIONARY);
+			const Dictionary mp_dd = has_mp_d ? static_cast<Dictionary>(mp_dv) : Dictionary();
+			const bool skip_d = (
+					(is_kn_new && (!has_mp_d || String(mp_dd.get(k_tie_kind, empty_ref)).strip_edges().to_lower() != String("ket_nghia"))) ||
+					(cp_cat == String("duel") && has_mp_d && var_truthy(mp_dd.get(k_lethal_mc, nil))));
+			if (!skip_d) {
+				mems.remove_at(di);
+			}
+		}
+	}
+
 	mems.append(entry);
 	while (mems.size() > 16) {
 		int64_t drop_idx = -1;
@@ -28285,7 +28353,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				}
 				const bool is_sc_na = wc_is_special_cast(p);
 				const int32_t quiet_sc_na = is_sc_na ? wc_cast_quiet_seasons_known_cast(p, season_abs) : 0;
-				const int32_t elig_na = wc_milestone_next_wait_season(anc0, eff_lull_start, season_abs, is_sc_na, quiet_sc_na);
+				const bool ld_na = wc_cast_low_diversity(p, is_sc_na);
+				const int32_t elig_na = wc_milestone_next_wait_season(anc0, eff_lull_start, season_abs, is_sc_na, quiet_sc_na, ld_na);
 				sched_bucket(wait_buckets, static_cast<int64_t>(std::max<int32_t>(season_abs + 1, elig_na)), pid_v);
 				return;
 			}
@@ -28314,7 +28383,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					}
 					quiet_sc_br = (season_abs > ls_br) ? (season_abs - ls_br) : 0;
 				}
-				const int32_t elig_br = wc_milestone_next_wait_season(season_abs, eff_lull_start, season_abs, is_sc_br, quiet_sc_br);
+				const bool ld_br = wc_cast_low_diversity(p, is_sc_br);
+				const int32_t elig_br = wc_milestone_next_wait_season(season_abs, eff_lull_start, season_abs, is_sc_br, quiet_sc_br, ld_br);
 				if (elig_br <= season_abs) {
 					cur_ready[pid_v] = make_ready_val(sl_hint, t_bits, season_abs);
 				} else {
@@ -28342,7 +28412,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				}
 				quiet_sc_t = (season_abs > ls_t) ? (season_abs - ls_t) : 0;
 			}
-			const int32_t elig = wc_milestone_next_wait_season(anchor, eff_lull_start, season_abs, is_sc_t, quiet_sc_t);
+			const bool ld_t = wc_cast_low_diversity(p, is_sc_t);
+			const int32_t elig = wc_milestone_next_wait_season(anchor, eff_lull_start, season_abs, is_sc_t, quiet_sc_t, ld_t);
 			if (elig <= season_abs) {
 				cur_ready[pid_v] = make_ready_val(sl_hint, t_bits, anchor);
 			} else {
@@ -28644,7 +28715,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					b_quiet_sc = (season_abs > ls_b) ? (season_abs - ls_b) : 0;
 				}
 				const int32_t b_extra = ((b_tbits & 4) != 0) ? tier1_extra : 0;
-				const int32_t b_next_w = wc_milestone_next_wait_season(season_abs, b_lull_start + b_extra, season_abs, b_is_sc, b_quiet_sc);
+				const bool b_ld = wc_cast_low_diversity(bp, b_is_sc);
+				const int32_t b_next_w = wc_milestone_next_wait_season(season_abs, b_lull_start + b_extra, season_abs, b_is_sc, b_quiet_sc, b_ld);
 				if (b_next_w > season_abs) {
 					cur_ready.erase(bpid_v);
 					sched_bucket(wait_buckets, static_cast<int64_t>(b_next_w), bpid_v);
@@ -28826,38 +28898,40 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					const int32_t lull_f = season_abs - anchor_f;
 					const bool is_sc_f = ((fl_cur & wc::PPL_FLAG_IS_CAST) != 0u);
 					int32_t quiet_sc_f = 0;
+					bool ld_f = false;
 					if (is_sc_f) {
-						const int32_t cached_ls = (cast_ll_cache_p != nullptr) ? cast_ll_cache_p[sl_p] : 0;
-						// Life-ledger max season is monotonically non-decreasing:
-						// 1) When lull_f >= b_lull_start and season_abs - cached_ls < 56, true quiet_sc < 56 (zero FFI!).
-						// 2) When lull_f < b_lull_start and season_abs - cached_ls < 56 AND cached_ls + 56 >= anchor_f + b_lull_start,
-						//    true quiet_sc < 56 AND next_wait == anchor_f + b_lull_start regardless of newer ledger entries (zero FFI!).
-						if (cached_ls > 0 && (season_abs - cached_ls) < 56 &&
-								(lull_f >= b_lull_start || (cached_ls + 56 >= anchor_f + b_lull_start))) {
-							quiet_sc_f = 0;
-						} else {
-							const Variant rpv_sc = slot_recs_ev[sl_p];
-							if (rpv_sc.get_type() == Variant::DICTIONARY) {
-								const int32_t last_ls = wc_cast_last_ledger_season_known_cast(static_cast<Dictionary>(rpv_sc));
+						const Variant rpv_sc = slot_recs_ev[sl_p];
+						if (rpv_sc.get_type() == Variant::DICTIONARY) {
+							const Dictionary rpd_sc = static_cast<Dictionary>(rpv_sc);
+							ld_f = wc_cast_low_diversity(rpd_sc, true);
+							const int32_t cached_ls = (cast_ll_cache_p != nullptr) ? cast_ll_cache_p[sl_p] : 0;
+							const int32_t t56_c = ld_f ? 36 : 56;
+							const int32_t ew_c = wc_effective_ms_lull_start(b_lull_start, true, ld_f);
+							if (cached_ls > 0 && (season_abs - cached_ls) < t56_c &&
+									(lull_f >= ew_c || (cached_ls + t56_c >= anchor_f + ew_c))) {
+								quiet_sc_f = 0;
+							} else {
+								const int32_t last_ls = wc_cast_last_ledger_season_known_cast(rpd_sc);
 								if (cast_ll_cache_p != nullptr) cast_ll_cache_p[sl_p] = last_ls;
 								quiet_sc_f = (season_abs > last_ls) ? (season_abs - last_ls) : 0;
 							}
 						}
 					}
-					const bool quiet_elig_f = (quiet_sc_f >= 72) || (quiet_sc_f >= 56 && lull_f >= 8);
-					if (lull_f < b_lull_start && !quiet_elig_f) {
+					const int32_t ew_f = wc_effective_ms_lull_start(b_lull_start, is_sc_f, ld_f);
+					const bool quiet_elig_f = (quiet_sc_f >= (ld_f ? 46 : 72)) || (quiet_sc_f >= (ld_f ? 36 : 56) && lull_f >= (ld_f ? 5 : 8));
+					if (lull_f < ew_f && !quiet_elig_f) {
 						drop_ready.append(rpid_v);
-						int32_t next_wf = wc_milestone_next_wait_season(anchor_f, b_lull_start, season_abs, is_sc_f, quiet_sc_f);
+						int32_t next_wf = wc_milestone_next_wait_season(anchor_f, b_lull_start, season_abs, is_sc_f, quiet_sc_f, ld_f);
 						if (next_wf < season_abs + 1) next_wf = season_abs + 1;
 						sched_bucket(wait_buckets, static_cast<int64_t>(next_wf), rpid_v);
 						continue;
 					}
-					const int32_t eff_lull_f = (quiet_elig_f && lull_f < b_lull_start) ? b_lull_start : lull_f;
-					double base_pf = (static_cast<double>(eff_lull_f - b_lull_start + 1) / lull_denom) * 0.95;
+					const int32_t eff_lull_f = (quiet_elig_f && lull_f < ew_f) ? ew_f : lull_f;
+					double base_pf = (static_cast<double>(eff_lull_f - ew_f + 1) / lull_denom) * 0.95;
 					if (base_pf > 0.95) base_pf = 0.95;
 					const double p_trigf = wc_cast_quiet_trigger_prob(
 							base_pf * tempo_mult * eff_cad_scale(eff_lull_f) * wc_cast_quiet_cadence_mult(quiet_sc_f),
-							quiet_sc_f, lull_f);
+							quiet_sc_f, lull_f, ld_f);
 					bool do_launch_f = false;
 					if (p_trigf >= 1.0) {
 						do_launch_f = true;
@@ -28947,7 +29021,8 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			drop_ready.append(rpid_v);
 			const bool is_sc_rn = wc_is_special_cast(rp);
 			const int32_t quiet_sc_rn = is_sc_rn ? wc_cast_quiet_seasons_known_cast(rp, season_abs) : 0;
-			const int32_t next_wrn = wc_milestone_next_wait_season(anc_r, b_lull_start, season_abs, is_sc_rn, quiet_sc_rn);
+			const bool ld_rn = wc_cast_low_diversity(rp, is_sc_rn);
+			const int32_t next_wrn = wc_milestone_next_wait_season(anc_r, b_lull_start, season_abs, is_sc_rn, quiet_sc_rn, ld_rn);
 			sched_bucket(wait_buckets, static_cast<int64_t>(std::max<int32_t>(season_abs + 1, next_wrn)), rpid_v);
 			continue;
 		}
@@ -29006,20 +29081,22 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			}
 			quiet_sc_r = (season_abs > last_ls_r) ? (season_abs - last_ls_r) : 0;
 		}
-		const bool quiet_elig_r = (quiet_sc_r >= 72) || (quiet_sc_r >= 56 && lull_r >= 8);
-		if (lull_r < b_lull_start && !quiet_elig_r) {
+		const bool ld_r = wc_cast_low_diversity(rp, is_sc_r);
+		const int32_t ew_r = wc_effective_ms_lull_start(b_lull_start, is_sc_r, ld_r);
+		const bool quiet_elig_r = (quiet_sc_r >= (ld_r ? 46 : 72)) || (quiet_sc_r >= (ld_r ? 36 : 56) && lull_r >= (ld_r ? 5 : 8));
+		if (lull_r < ew_r && !quiet_elig_r) {
 			drop_ready.append(rpid_v);
-			int32_t next_wr = wc_milestone_next_wait_season(anchor_r, b_lull_start, season_abs, is_sc_r, quiet_sc_r);
+			int32_t next_wr = wc_milestone_next_wait_season(anchor_r, b_lull_start, season_abs, is_sc_r, quiet_sc_r, ld_r);
 			if (next_wr < season_abs + 1) next_wr = season_abs + 1;
 			sched_bucket(wait_buckets, static_cast<int64_t>(next_wr), rpid_v);
 			continue;
 		}
-		const int32_t eff_lull_r = (quiet_elig_r && lull_r < b_lull_start) ? b_lull_start : lull_r;
-		double base_p = (static_cast<double>(eff_lull_r - b_lull_start + 1) / lull_denom) * 0.95;
+		const int32_t eff_lull_r = (quiet_elig_r && lull_r < ew_r) ? ew_r : lull_r;
+		double base_p = (static_cast<double>(eff_lull_r - ew_r + 1) / lull_denom) * 0.95;
 		if (base_p > 0.95) base_p = 0.95;
 		const double p_trig = wc_cast_quiet_trigger_prob(
 				base_p * tempo_mult * eff_cad_scale(eff_lull_r) * wc_cast_quiet_cadence_mult(quiet_sc_r),
-				quiet_sc_r, lull_r);
+				quiet_sc_r, lull_r, ld_r);
 		bool do_launch_r = false;
 		if (p_trig >= 1.0) {
 			do_launch_r = true;
@@ -29208,6 +29285,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 		const bool has_blk_fp = (blk_v_fp.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(blk_v_fp).is_empty());
 		const Dictionary blk_fp = has_blk_fp ? static_cast<Dictionary>(blk_v_fp) : Dictionary();
 		const String m_spouse_fp = static_cast<String>(p.get(k_fp_spouse, k_empty)).strip_edges();
+		const String m_master_fp = static_cast<String>(p.get(k_fp_master, k_empty)).strip_edges();
 
 		const int32_t n_sl_fp = st_ptr_fp->n_slots;
 		if (n_sl_fp <= 0 || slot_ids_fp.size() < n_sl_fp || slot_recs_fp.size() < n_sl_fp ||
@@ -29220,6 +29298,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 		auto is_spouse_or_blocked_fp = [&](int32_t c_sl, const String &cid) -> bool {
 			if (has_blk_fp && blk_fp.has(slid_fp_vp[c_sl])) return true;
 			if (!m_spouse_fp.is_empty() && m_spouse_fp == cid) return true;
+			if (!m_master_fp.is_empty() && m_master_fp == cid) return true;
 			const Variant cv_sp = slot_recs_fp[c_sl];
 			if (cv_sp.get_type() == Variant::DICTIONARY) {
 				const Dictionary cr_sp = static_cast<Dictionary>(cv_sp);
@@ -29646,9 +29725,11 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				const bool has_mb = (mb_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(mb_v).is_empty());
 				const Dictionary mb_d = has_mb ? static_cast<Dictionary>(mb_v) : Dictionary();
 				const String m_sp_s = static_cast<String>(p.get(k_spouse_id, k_empty)).strip_edges();
+				const String m_ma_s = static_cast<String>(p.get(k_master_id, k_empty)).strip_edges();
 				auto is_sp_or_blk_soa = [&](int32_t c_sl, const String &cid) -> bool {
 					if (has_mb && mb_d.has(slid_st_vp[c_sl])) return true;
 					if (!m_sp_s.is_empty() && m_sp_s == cid) return true;
+					if (!m_ma_s.is_empty() && m_ma_s == cid) return true;
 					const Variant cv_sp = slot_recs_st[c_sl];
 					if (cv_sp.get_type() == Variant::DICTIONARY) {
 						const Dictionary cr_sp = static_cast<Dictionary>(cv_sp);
@@ -29661,6 +29742,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				auto is_sp_or_blk_dict = [&](const Dictionary &c_d, const Variant &cid_v, const String &cid) -> bool {
 					if (has_mb && mb_d.has(cid_v)) return true;
 					if (!m_sp_s.is_empty() && m_sp_s == cid) return true;
+					if (!m_ma_s.is_empty() && m_ma_s == cid) return true;
 					if (c_d.has(k_spouse_id) && static_cast<String>(c_d.get(k_spouse_id, k_empty)).strip_edges() == pid) return true;
 					return false;
 				};
@@ -31217,7 +31299,8 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				const int32_t r_extra = ((tb_r & 4) != 0) ? tier1_extra_r : 0;
 				const bool r_is_sc = wc_is_special_cast(p);
 				const int32_t r_qsc = r_is_sc ? wc_cast_quiet_seasons_known_cast(p, season_abs) : 0;
-				const int32_t next_wk = wc_milestone_next_wait_season(season_abs, lull_start_r + r_extra, season_abs, r_is_sc, r_qsc);
+				const bool r_ld = wc_cast_low_diversity(p, r_is_sc);
+				const int32_t next_wk = wc_milestone_next_wait_season(season_abs, lull_start_r + r_extra, season_abs, r_is_sc, r_qsc, r_ld);
 				const int64_t wk = static_cast<int64_t>(std::max<int32_t>(season_abs + 1, next_wk));
 				const Variant wbv = wait_b_r.get(wk, nil);
 				if (wbv.get_type() == Variant::ARRAY) {
@@ -33669,7 +33752,7 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			} else if (kid_v == v_protege) {
 				return (mem_pos.count("took_protege") != 0u) || (mem_pos.count("sought_protege") != 0u);
 			} else if (kid_v == v_usurp || kid_v == v_claim_elder) {
-				return (mem_pos.count("usurped_elder") != 0u) || (mem_pos.count("prestige_gain") != 0u);
+				return (mem_pos.count("usurped_elder") != 0u);
 			} else if (kid_v == v_clan_pk) {
 				return mem_pos.count("founded_clan") != 0u;
 			} else if (kid_v == v_ruin) {

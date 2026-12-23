@@ -25,6 +25,7 @@ extends RefCounted
 
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 const _NpcMilestones := preload("res://src/gameplay/world/npc_milestones.gd")
+const _AgencyGuards := preload("res://src/gameplay/world/npc_agency_guards.gd")
 
 const STATE_SEEDED := "SEEDED"
 const STATE_ABORTED := "ABORTED"
@@ -1700,7 +1701,7 @@ static func tick_season(
 			var winner_pre_chance: float = chance_a if a_won else (1.0 - chance_a)
 			is_upset = winner_pre_chance < upset_threshold
 
-			if not is_nonlethal_spar and not bool(loser_rec.get("is_player", false)):
+			if not is_nonlethal_spar and not bool(loser_rec.get("is_player", false)) and not _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, lead_a, lead_b):
 				var p_fatal_base: float = _eval_p_fatal_direct(
 					loser_rec, lethal_cause, false,
 					mort_base_map, mort_realm_esc, mort_tal_val, mort_cautious_b, mort_reckless_p,
@@ -2906,7 +2907,7 @@ static func _pick_same_sect_peer_fast(
 		if has_pcds and int(pair_cooldowns.get(_pair_key(pid_a, cid), -1)) > abs_season:
 			continue
 		var t_ss: Dictionary = db.tie_between(pid_a, cid)
-		if not t_ss.is_empty() and t_ss.get("pin", null) is Dictionary and (t_ss["pin"] as Dictionary).has("dao_lu"):
+		if not t_ss.is_empty() and t_ss.get("pin", null) is Dictionary and ((t_ss["pin"] as Dictionary).has("dao_lu") or (t_ss["pin"] as Dictionary).has("ket_nghia")):
 			continue
 		best_h = h
 		best_cid = cid
@@ -2951,7 +2952,7 @@ static func _pick_su_do_partner_fast(
 		var ta: String = str(td.get("a", ""))
 		var tb: String = str(td.get("b", ""))
 		var other_id: String = tb if ta == pid_a else (ta if tb == pid_a else "")
-		if other_id == "" or other_id == pid_a:
+		if other_id == "" or other_id == pid_a or (td.get("pin", null) is Dictionary and (td["pin"] as Dictionary).has("ket_nghia")):
 			continue
 		if master_id != pid_a and master_id != other_id:
 			continue
@@ -3064,7 +3065,7 @@ static func _pick_hostile_tie_partner_fast(
 		var ta: String = str(td.get("a", ""))
 		var tb: String = str(td.get("b", ""))
 		var other_id: String = tb if ta == pid_a else (ta if tb == pid_a else "")
-		if other_id == "" or other_id == pid_a:
+		if other_id == "" or other_id == pid_a or (td.get("pin", null) is Dictionary and (td["pin"] as Dictionary).has("ket_nghia")):
 			continue
 		var h: int = RngUtils.stable_hash_continue(pick_salt, other_id) & 0x7FFFFFFF
 		if best_cid != "" and prio == best_prio and (h > best_h or (h == best_h and other_id >= best_cid)):
@@ -3502,7 +3503,7 @@ static func _pick_partner_fast(
 			if not np_p.is_empty():
 				rng.state = int(np_p["rng_state"])
 				var sids_p: PackedStringArray = np_p["sample_ids"] as PackedStringArray
-				return sids_p[0] if not sids_p.is_empty() else ""
+				return (sids_p[0] if _is_spouse_pair_allowed_for_family(db, pa, people_tbl.get(sids_p[0], _EMPTY_DICT) as Dictionary, pid_a, sids_p[0], fam_id) else "") if not sids_p.is_empty() else ""
 		var has_player_p: bool = player_id != ""
 		var has_pcds_p: bool = not pair_cooldowns.is_empty()
 		for _probe in 96:
@@ -3938,7 +3939,7 @@ static func _is_spouse_pair_allowed_for_family(
 	if str(pa.get("spouse_id", "")).strip_edges() == pid_b or str(pb.get("spouse_id", "")).strip_edges() == pid_a:
 		return false
 	var t_sp: Dictionary = db.tie_between(pid_a, pid_b)
-	return t_sp.is_empty() or not (t_sp.get("pin", null) is Dictionary and (t_sp["pin"] as Dictionary).has("dao_lu"))
+	return t_sp.is_empty() or not (t_sp.get("pin", null) is Dictionary and ((t_sp["pin"] as Dictionary).has("dao_lu") or (t_sp["pin"] as Dictionary).has("ket_nghia")))
 
 
 static func _settle_arc_duel_death(

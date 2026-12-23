@@ -846,6 +846,35 @@ static func record_memory(
 				break
 			mems.remove_at(drop_cp_idx)
 
+	# Keep Special Cast NPCs' retained memories (incl. dead-cast last-8 slice) maximally diverse
+	# by replacing older same-kind repeats except marriages, betrayals, widow/divorce, and lethal duels.
+	var ck_sc_v: Variant = rec.get("cast_key", null)
+	var is_sc_mem: bool = ck_sc_v is String and not (ck_sc_v as String).strip_edges().is_empty()
+	var is_protected_dup: bool = (
+		clean_kind == "betrayal"
+		or clean_kind == "widowed"
+		or clean_kind == "divorced"
+		or is_marriage_dl
+		or (cp_cat == "duel" and is_lethal_new)
+	)
+	if is_sc_mem and not is_protected_dup:
+		var is_kn_new: bool = (clean_kind == "dao_lu_bond" and not is_marriage_dl)
+		var di: int = mems.size() - 1
+		while di >= 0:
+			var mv_d: Variant = mems[di]
+			if typeof(mv_d) == TYPE_DICTIONARY:
+				var md_d: Dictionary = mv_d as Dictionary
+				if md_d.get("kind") == clean_kind:
+					var mp_dv: Variant = md_d.get("params", null)
+					var mp_dd: Dictionary = mp_dv as Dictionary if mp_dv is Dictionary else {}
+					var skip_d: bool = (
+						(is_kn_new and str(mp_dd.get("tie_kind", "")).strip_edges().to_lower() != "ket_nghia")
+						or (cp_cat == "duel" and bool(mp_dd.get("lethal", false)))
+					)
+					if not skip_d:
+						mems.remove_at(di)
+			di -= 1
+
 	mems.append(entry)
 
 	while mems.size() > MAX_MEMORIES:
