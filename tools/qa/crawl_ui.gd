@@ -105,6 +105,9 @@ var _verbose: bool = false
 var _suite: String = "all"
 var _emergent_arcs_live_total: int = -1
 var _emergent_arcs_mortal_totals: Array[int] = []
+var _emergent_arcs_mortal_after_step_total: int = -1
+var _emergent_arcs_mortal_revealed_total: int = -1
+var _emergent_arcs_mortal_fog_audit_note: String = ""
 var _timed_out: bool = false
 var _finishing: bool = false
 var _wd_mutex := Mutex.new()
@@ -2054,6 +2057,9 @@ func _run() -> void:
 		"suite": _suite,
 		"emergent_arcs_live_total": _emergent_arcs_live_total,
 		"emergent_arcs_mortal_totals": _emergent_arcs_mortal_totals,
+		"emergent_arcs_mortal_after_step_total": _emergent_arcs_mortal_after_step_total,
+		"emergent_arcs_mortal_revealed_total": _emergent_arcs_mortal_revealed_total,
+		"emergent_arcs_mortal_fog_audit_note": _emergent_arcs_mortal_fog_audit_note,
 		"screens_visited_count": _screens_visited.size(),
 		"screens_visited": _screens_visited,
 		"text_findings_count": _text_findings.size(),
@@ -4421,6 +4427,86 @@ func _crawl_emergent_arcs_mortal_body(ms: Control) -> void:
 						"intersection=%s legends=%s hint_banner=%s vp=%s" % [str(hb_inter), str(wlr_m), str(hb_r), str(vp_mf)]
 					)
 			wl_m.close_window()
+			await _frames(2)
+
+	# Verify post-step and post-acquaintance Mortal Fog-of-War honestly without fabricating counts:
+	# Season-0 Mortal Play starts with 0 NPCs at attitude >= 30 and 0 rumours, so total_all == 0 is
+	# expected above; after stepping and legitimately greeting/gifting a real active-arc participant,
+	# verify that fog-filtered active_arcs reveals that arc while still hiding unrelated world arcs.
+	_emergent_arcs_mortal_fog_audit_note = "Season-0 Mortal start has 0 NPCs with attitude>=30 and 0 rumours; emergent_arcs_mortal_totals records real season-0 fog-filtered counts, while emergent_arcs_mortal_after_step_total and emergent_arcs_mortal_revealed_total record post-step and post-greet/gift visibility."
+	if ms.session != null and not ms.session.is_observer_mode() and ms.session.player != null and ms.session.db != null:
+		ms.loc.set_locale("en")
+		await _frames(1)
+		if str(ms.session.pending_blocker().get("kind", "none")) == "none":
+			ms.session.cultivate(1)
+		var after_step_dto: Dictionary = GameQuery.active_arcs(ms.session, {"page_size": 0, "loc": ms.loc})
+		_emergent_arcs_mortal_after_step_total = int(after_step_dto.get("total_all", 0))
+		var reveal_pid: String = ""
+		var reveal_loc: String = ""
+		var raw_arcs_m: Array = Array(ms.session.db.peek_record("world", "w_npc_arcs").get("active", []))
+		var seen_arc_places: int = 0
+		for raw_a in raw_arcs_m:
+			if not (raw_a is Dictionary):
+				continue
+			var roles_v: Variant = (raw_a as Dictionary).get("roles", null)
+			var cand_ids: Array = []
+			for rp_v in GameQuery._extract_arc_role_pairs(roles_v):
+				if rp_v is Dictionary and str((rp_v as Dictionary).get("pid", "")) != "":
+					cand_ids.append(str((rp_v as Dictionary).get("pid", "")))
+			for cid_m in cand_ids:
+				var prec_m: Dictionary = ms.session.db.peek_record("people", str(cid_m))
+				if prec_m.is_empty() or not bool(prec_m.get("alive", false)) or bool(prec_m.get("is_player", false)):
+					continue
+				var ploc_m: String = str(prec_m.get("location_id", ""))
+				if ploc_m == "":
+					continue
+				seen_arc_places += 1
+				if ploc_m == ms.session.player.location_id or ms.session.knowledge == null or ms.session.knowledge.knows_place(ploc_m):
+					reveal_pid = str(cid_m)
+					reveal_loc = ploc_m
+					if ploc_m == ms.session.player.location_id:
+						break
+			if reveal_pid != "" and reveal_loc == ms.session.player.location_id:
+				break
+		if reveal_pid != "" and str(ms.session.pending_blocker().get("kind", "none")) == "none":
+			if reveal_loc != ms.session.player.location_id:
+				ms.session.travel(reveal_loc)
+			var reveal_att_need: int = int(ms.session.gd.npc_agency().get("ambition_reveal_attitude", 30)) if ms.session.gd != null else 30
+			for _bi in 5:
+				if str(ms.session.pending_blocker().get("kind", "none")) != "none":
+					break
+				var r_now: Dictionary = ms.session.db.peek_record("people", reveal_pid)
+				if not bool(r_now.get("alive", false)) or int(r_now.get("attitude", 0)) >= reveal_att_need:
+					break
+				var cur_p_loc: String = str(r_now.get("location_id", ""))
+				if cur_p_loc != "" and cur_p_loc != ms.session.player.location_id:
+					if ms.session.knowledge != null and not ms.session.knowledge.knows_place(cur_p_loc):
+						break
+					ms.session.travel(cur_p_loc)
+				ms.session.interact(reveal_pid, "greet", {})
+				var r_after_g: Dictionary = ms.session.db.peek_record("people", reveal_pid)
+				if int(r_after_g.get("attitude", 0)) < reveal_att_need and ms.session.player.linh_thach >= 10:
+					var gift_s: int = mini(60, ms.session.player.linh_thach)
+					ms.session.interact(reveal_pid, "gift", {"stones": gift_s})
+				var r_after_gf: Dictionary = ms.session.db.peek_record("people", reveal_pid)
+				if int(r_after_gf.get("attitude", 0)) < reveal_att_need and str(ms.session.pending_blocker().get("kind", "none")) == "none":
+					ms.session.cultivate(1)
+			var r_final_m: Dictionary = ms.session.db.peek_record("people", reveal_pid)
+			_emergent_arcs_mortal_fog_audit_note += " (probe pid=%s final_att=%d need=%d active_arcs=%d)" % [reveal_pid, int(r_final_m.get("attitude", 0)), reveal_att_need, raw_arcs_m.size()]
+		else:
+			_emergent_arcs_mortal_fog_audit_note += " (no reachable arc participant at season 1; active_arcs=%d placed_roles=%d)" % [raw_arcs_m.size(), seen_arc_places]
+		var rev_dto: Dictionary = GameQuery.active_arcs(ms.session, {"page_size": 0, "loc": ms.loc})
+		_emergent_arcs_mortal_revealed_total = int(rev_dto.get("total_all", 0))
+		if live_total > 10 and _emergent_arcs_mortal_revealed_total >= live_total:
+			_add_runtime_finding("emergent_arcs_en/MortalFog:post_bond", "Mortal Fog-of-War leaked world arcs after bonding (mortal=%d vs observer=%d)" % [_emergent_arcs_mortal_revealed_total, live_total])
+		ms._open_world_legends_at("arcs", "", null)
+		await _frames(2)
+		var wl_rev: WorldLegendsWindow = ms._world_legends_win as WorldLegendsWindow
+		if wl_rev != null and wl_rev.is_visible_in_tree():
+			var leak_watch_rev: Array[Node] = wl_rev.find_children("BtnLegendsWatchArc_*", "Button", true, false)
+			if not leak_watch_rev.is_empty():
+				_add_runtime_finding("emergent_arcs_en/MortalFog:post_bond", "Mortal Play leaked %d observer-only BtnLegendsWatchArc_* buttons after bonding" % leak_watch_rev.size())
+			wl_rev.close_window()
 			await _frames(2)
 
 	ms.loc.set_locale("en")
