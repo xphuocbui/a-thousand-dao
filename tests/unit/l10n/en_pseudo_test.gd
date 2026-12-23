@@ -14,6 +14,7 @@ func after_test() -> void:
 	for d in _tmp_dirs:
 		_rm_tree(d)
 	_tmp_dirs.clear()
+	super.after_test()
 
 
 func _make_tmp_dir(tag: String) -> String:

@@ -744,9 +744,17 @@ func test_s11_compaction_hygiene_and_save_size_under_25_mib() -> void:
 		for tk in ["soft", "debt"]:
 			var tv: Variant = t.get(tk, null)
 			if tv is Dictionary:
-				var c_v: Variant = (tv as Dictionary).get("cause", null)
+				var td: Dictionary = tv as Dictionary
+				var c_v: Variant = td.get("cause", null)
 				if c_v is Dictionary and str((c_v as Dictionary).get("event", "")) != "":
 					tie_causes[str((c_v as Dictionary)["event"])] = true
+				var dir_v: Variant = td.get("dir", null)
+				if dir_v is Dictionary:
+					for raw_dv in (dir_v as Dictionary).values():
+						if raw_dv is Dictionary:
+							var dc_v: Variant = (raw_dv as Dictionary).get("cause", null)
+							if dc_v is Dictionary and str((dc_v as Dictionary).get("event", "")) != "":
+								tie_causes[str((dc_v as Dictionary)["event"])] = true
 
 	var pruned_y1200_count: int = 0
 	var unpruned_routine_y1200: int = 0

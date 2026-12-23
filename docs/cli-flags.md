@@ -108,8 +108,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--hud-tooltip-fixture` | `--hud-tooltip-fixture` | — | `src/ui/greybox/map_shot_harness.gd:372` (`run`) | — |
 | `--inventory-fixture` | `--inventory-fixture` | — | `src/ui/greybox/map_shot_harness.gd:334` (`run`) | — |
 | `--keep-centre` | `--keep-centre` | — | `src/ui/greybox/map_shot_harness.gd:69` (`run`) | — |
-| `--late-save-dir` | `--late-save-dir=<val>` / `--late-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/capture_grand_sim_v2_p4.gd:697` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:9314` (`_run_release_smoke`) | — |
-| `--late-save-slot` | `--late-save-slot=<val>` / `--late-save-slot <val>` | `""`, `"gate2_s11_n720"` | `tools/qa/capture_grand_sim_v2_p4.gd:698` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:9315` (`_run_release_smoke`) | — |
+| `--late-save-dir` | `--late-save-dir=<val>` / `--late-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/capture_grand_sim_v2_p4.gd:697` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:9340` (`_run_release_smoke`) | — |
+| `--late-save-slot` | `--late-save-slot=<val>` / `--late-save-slot <val>` | `""`, `"gate2_s11_n720"` | `tools/qa/capture_grand_sim_v2_p4.gd:698` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:9341` (`_run_release_smoke`) | — |
 | `--lens` | `--lens=<val>` / `--lens <val>` | — | `tools/qa/capture_screen.gd:273` (`_parse_config`) | — |
 | `--list-targets` | `--list-targets` | — | `tools/qa/capture_screen.gd:249` (`_parse_config`) | — |
 | `--log` | `--log=<val>` / `--log <val>` | — | `tools/qa/capture_screen.gd:301` (`_parse_config`) | — |
@@ -209,7 +209,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--slice` | `--slice=<val>` / `--slice <val>` | `"0"` | `src/gameplay/combat/ranking/rating_worker.gd:28` (`parse_args`)<br>`tests/performance/probes/combat/process_workers_probe.gd:155` (`_worker`)<br>`tools/perf/native_slice_gate.gd:180` (`_parse_args`) | — |
 | `--terminal` | `--terminal` | — | `tests/performance/combat/combat_bench.gd:34` (`_ready`) | — |
 | `--tie-cost` | `--tie-cost` | — | `tests/performance/combat/combat_bench.gd:42` (`_ready`) | — |
-| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:9309` (`_run_release_smoke`) | — |
+| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:9335` (`_run_release_smoke`) | — |
 | `--workers` | `--workers <val>` | `"0"` | `tests/performance/probes/combat/process_workers_probe.gd:35` (`_coordinator`)<br>`tools/design/ranking/export_cast_ratings.gd:45` (`_main`) | — |
 | `--world` | `--world <val>` | `"300"`, `"5000"`, `"continent"`, `5000` | `tests/performance/world/century_bulk_bench.gd:535` (`_parse_args`)<br>`tools/balance/autoplay.gd:123` (`parse_args`)<br>`tools/balance/world_census.gd:59` (`parse_args`)<br>`tools/perf/world_ticker_profiler.gd:96` (`parse_args`) | — |
 | `--world-seed` | `--world-seed=<val>` / `--world-seed <val>` | — | `tools/perf/native_real_bench.gd:123` (`_parse_args`) | — |
@@ -278,11 +278,11 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--samples-md` | `--samples-md <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:558` (`_parse_args`) | — |
 | `--save-check` | `--save-check <val>` | — | `tools/qa/phase4_gate2_soak.gd:510` (`_parse_args`) | — |
 | `--save-checkpoints` | `--save-checkpoints <val>` | `"0,240,400,800"` | `tools/qa/phase4_gate2_soak.gd:488` (`_parse_args`) | — |
-| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:9312` (`_run_release_smoke`) | — |
-| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:9313` (`_run_release_smoke`) | — |
+| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:9338` (`_run_release_smoke`) | — |
+| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:9339` (`_run_release_smoke`) | — |
 | `--seed-count` | `--seed-count=<val>` / `--seed-count <val>` | — | `tools/qa/fuzz_session.gd:117` (`parse_args`) | — |
 | `--seed-start` | `--seed-start=<val>` / `--seed-start <val>` | — | `tools/qa/fuzz_session.gd:110` (`parse_args`) | — |
-| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:9304` (`_run_release_smoke`) | — |
+| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:9330` (`_run_release_smoke`) | — |
 | `--start-mode` | `--start-mode <val>` | `"observer"` | `tools/qa/phase4_gate2_soak.gd:503` (`_parse_args`) | — |
 | `--succession-count` | `--succession-count=<val>` / `--succession-count <val>` | — | `tools/qa/fuzz_session.gd:122` (`parse_args`) | — |
 | `--suite` | `--suite <val>` | `"all"` | `tools/qa/crawl_ui.gd:123` (`_initialize`) | — |

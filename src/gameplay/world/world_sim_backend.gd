@@ -121,13 +121,14 @@ static func clear_caches() -> void:
 	_registered_travel_keys.clear()
 	_core = null
 	_mutex.unlock()
-	if NpcTravelCostMatrix._cache_mutex != null:
-		NpcTravelCostMatrix._cache_mutex.lock()
+	_reset_travel_mats()
+
+
+static func _reset_travel_mats() -> void:
+	if NpcTravelCostMatrix._cache_mutex != null: NpcTravelCostMatrix._cache_mutex.lock()
 	for cached_mat in NpcTravelCostMatrix._cache.values():
-		if cached_mat is NpcTravelCostMatrix:
-			(cached_mat as NpcTravelCostMatrix)._native_registered = false
-	if NpcTravelCostMatrix._cache_mutex != null:
-		NpcTravelCostMatrix._cache_mutex.unlock()
+		if cached_mat is NpcTravelCostMatrix: (cached_mat as NpcTravelCostMatrix)._native_registered = false
+	if NpcTravelCostMatrix._cache_mutex != null: NpcTravelCostMatrix._cache_mutex.unlock()
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
@@ -911,6 +912,9 @@ static func evict_agency_cache(db_id: int) -> void:
 	var core: RefCounted = get_core()
 	if core != null and core.has_method(&"evict_agency_cache"):
 		core.call(&"evict_agency_cache", db_id)
+	if db_id == 0 or db_id == -1:
+		_mutex.lock(); _registered_travel_keys.clear(); _mutex.unlock()
+		_reset_travel_mats()
 
 
 ## Dispatches [code]WorldSimCore.agency_sync_state[/code] (Phase 3 Story 3.3b Part 3).

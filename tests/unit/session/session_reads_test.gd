@@ -634,8 +634,20 @@ func test_the_rankings_read_orders_by_rating_lists_the_player_and_agrees_with_th
 	var me: Dictionary = rows[int(v.player_rank) - 1]
 	assert_eq(int(me.power), int(GameQuery.resources(s).power), "the window and the rating box show one number")
 	var top: Dictionary = GameQuery.rankings(s, "top")
+	var top_realms: Array = RatingService.top_realms(s.gd)
+	var active_loc: Loc = HudReadouts.active_loc()
 	for r in top.rows:
-		assert_true(["Nguyên Anh", "Hóa Thần"].has(str(r.realm)), "the top list is Nguyên Anh and Hóa Thần only")
+		var ri: int = int(r.realm_index)
+		var base_realm: String = str(s.gd.realm(ri).get("name", ""))
+		assert_true(
+			top_realms.has(ri) and ["Nguyên Anh", "Hóa Thần"].has(base_realm),
+			"the top list is Nguyên Anh and Hóa Thần only"
+		)
+		assert_eq(
+			str(r.realm),
+			Loc.en_realm(base_realm, active_loc),
+			"top row realm label matches active locale"
+		)
 
 
 func test_the_rankings_change_column_counts_places_since_the_snapshot() -> void:

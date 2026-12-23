@@ -627,6 +627,8 @@ func set_safe_margins(left: float, top: float, right: float, bottom: float) -> v
 ## Current HUD safe insets as Vector4(left, top, right, bottom).
 func safe_margins() -> Vector4:
 	return _safe_margins
+
+## Sets the viewport rect occupied by the bottom legend bar for label avoidance.
 func set_bottom_legend_rect(r: Rect2) -> void:
 	if not r.is_equal_approx(_bottom_legend_rect): _bottom_legend_rect = r; queue_redraw()
 

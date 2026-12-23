@@ -4638,7 +4638,33 @@ static func _step_reloaded_session_one_season(session: GameSession, run_mode: St
 
 static func _drain_mortal_pending(session: GameSession) -> void:
 	for _ev_i in 12:
-		if session.has_pending_mercy():
+		if not session.pending_perk_offer.is_empty():
+			var perk_id: String = str(session.pending_perk_offer[0])
+			var pk_r: Dictionary = session.commit_perk(perk_id)
+			if not bool(pk_r.get("ok", false)) and not session.pending_perk_offer.is_empty():
+				break
+		elif session.has_pending_way_glimpse():
+			var wg: Dictionary = session.pending_way_glimpse if session.pending_way_glimpse is Dictionary else {}
+			var offer: Array = Array(wg.get("offer", []))
+			var can_pick: bool = (
+				session.player != null
+				and session.gd != null
+				and session.player.ways_unlocked.size() < DaoWay.max_ways(session.player, session.gd)
+			)
+			var picked: bool = false
+			if can_pick:
+				for raw_wid in offer:
+					var wid: String = str(raw_wid)
+					if wid != "" and not session.player.ways_unlocked.has(wid):
+						var wg_r: Dictionary = session.way_pick_glimpse(wid)
+						if bool(wg_r.get("ok", false)) or not session.has_pending_way_glimpse():
+							picked = true
+							break
+			if not picked and session.has_pending_way_glimpse():
+				var dec_r: Dictionary = session.way_pick_glimpse("")
+				if not bool(dec_r.get("ok", false)) and session.has_pending_way_glimpse():
+					break
+		elif session.has_pending_mercy():
 			session.choose_mercy(false)
 		elif session.has_pending_event():
 			var ev_d: Dictionary = session.pending_event if session.pending_event is Dictionary else {}
