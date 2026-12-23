@@ -33,6 +33,7 @@ const DEFAULT_ENCOUNTER_CHANCE: float = 0.32
 const _TravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 const _S8FastCache := preload("res://src/gameplay/world/s8_fast_cache.gd")
+const _AgencyGuards := preload("res://src/gameplay/world/npc_agency_guards.gd")
 
 static var _coloc_outcome_w := PackedFloat64Array()
 static var _coloc_outcome_w_cfg_ref: Variant = null
@@ -2260,8 +2261,7 @@ static func _roll_outcome(
 	elif check_dao_lu and w_lethal > 0.0:
 		var pid_a: String = str(pa.get("id", ""))
 		var pid_b: String = str(pb.get("id", ""))
-		if Ties.has_pin(db, pid_a, pid_b, "dao_lu"):
-			w_lethal = 0.0
+		if Ties.has_pin(db, pid_a, pid_b, "dao_lu") or _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, pid_a, pid_b): w_lethal = 0.0
 	var total: float = w_lethal + w_spar + w_bond + w_trade
 	if total <= 0.0:
 		return "spar"
@@ -2505,8 +2505,8 @@ static func _resolve_duel_encounter(
 	var loser_id: String = pid_b if a_won else pid_a
 	var winner_pre_chance: float = chance_a if a_won else (1.0 - chance_a)
 
-	var is_lethal: bool = false
-	var talisman_saved: bool = false
+	var is_lethal: bool = false; var talisman_saved: bool = false
+	if lethal_intent and _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, pid_a, pid_b): lethal_intent = false
 	if lethal_intent and not bool(loser.get("is_player", false)):
 		var p_fatal_base: float = (
 			_compute_fatal_chance_fast(loser, hook_kind, year, duel_ctx, 0.0)
@@ -2941,7 +2941,7 @@ static func _resolve_bond_encounter(
 				has_kn = true
 			elif same_pair and qpk == "su_do":
 				has_sd = true
-		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and (sects_tbl_in is Dictionary or not Ties.is_past_or_current_spouse(db, pid_a, pid_b)):
+		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and not Ties.is_past_or_current_spouse(db, pid_a, pid_b):
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary

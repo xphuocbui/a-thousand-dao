@@ -997,7 +997,7 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 			var dao_lu_ok: bool = false
 			if Ties.enabled(gd):
 				var dl_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
-				dao_lu_ok = bool(dl_res.get("ok", false))
+				dao_lu_ok = bool(dl_res.get("ok", false)) and not bool(dl_res.get("already_spouses", false))
 			if not dao_lu_ok:
 				continue
 			for married_pid in [pid_a, pid_b]:

@@ -4366,8 +4366,7 @@ static func _apply_stage_tie_effect(
 				var dl_age_d: bool = db != null and db.has_dirty_ages() and db.is_people_soa_ready() and db.are_person_slots_ready()
 				var dl_slots: Dictionary = db.person_slots_view() if dl_age_d else _EMPTY_DICT
 				if (
-					not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box)
-					and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box)
+					not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box) and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box) and not Ties.is_past_or_current_spouse(db, lead_a, lead_b)
 					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season, dl_age_d, dl_slots)
 					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pb_v as Dictionary, lead_b, player_id, abs_season, dl_age_d, dl_slots)
 					and _can_pair_romance_fast(db, sects_tbl, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, true)

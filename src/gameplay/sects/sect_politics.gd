@@ -2968,17 +2968,8 @@ static func _resolve_wars(
 				"add_casualties": true,
 				"commanders": _war_commanders(a, d),
 			})
-		var mb_cas_thr: int = mb_cas_base_thr
-		if st_war_mb <= 0.70:
-			var calm_mb_j: int = int(RngUtils.stable_hash("calm_mb_thr:%s:%s" % [_seed_s, str(w.get("id", ""))]) % 15) - 10
-			mb_cas_thr = clampi(mb_cas_thr + calm_mb_j, 15, 28)
-		if (
-			not bool(w.get("_mega_ruin_stamped", false))
-			and (
-				int(w.get("casualties", 0)) >= mb_cas_thr
-				or int(w.get("high_realm_casualties", 0)) >= mb_hi_thr
-			)
-		):
+		var _mb_thr: Vector2i = preload("res://src/gameplay/world/npc_agency_guards.gd").calm_ruin_thresholds(db, mb_cas_base_thr, mb_hi_thr, _seed_s, str(w.get("id", "")), st_war_mb)
+		if (not bool(w.get("_mega_ruin_stamped", false)) and (int(w.get("casualties", 0)) >= _mb_thr.x or int(w.get("high_realm_casualties", 0)) >= _mb_thr.y)):
 			var mb_place_id: String = _pick_megabattle_place_id(db, w, a, d)
 			if mb_place_id != "":
 				var mb_res: Dictionary = DynamicAgesEngine.form_ruin(

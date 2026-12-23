@@ -480,12 +480,13 @@ static func _is_person_id(id_s: String) -> bool:
 ## Returns `true` when [param rec] has any recorded marriage history (past or present) with
 ## [param other_id] via `past_spouses`, `late_dao_lu`, `life_ledger`, or `memories`.
 static func has_marriage_history_with(rec: Dictionary, other_id: String, other_cast_key: String = "") -> bool:
-	if rec.is_empty() or other_id == "":
+	if rec.is_empty() or (other_id == "" and other_cast_key == ""):
 		return false
 	var ps_v: Variant = rec.get("past_spouses", null)
 	if ps_v is Array:
 		for x in ps_v as Array:
-			if str(x).strip_edges() == other_id:
+			var xs: String = str(x).strip_edges()
+			if xs != "" and (xs == other_id or (other_cast_key != "" and xs == other_cast_key)):
 				return true
 	var late_dl: String = str(rec.get("late_dao_lu", "")).strip_edges()
 	if late_dl != "" and (late_dl == other_id or (other_cast_key != "" and late_dl == other_cast_key)):
@@ -496,8 +497,11 @@ static func has_marriage_history_with(rec: Dictionary, other_id: String, other_c
 			if raw_e is Dictionary:
 				var e: Dictionary = raw_e as Dictionary
 				var ek: String = str(e.get("kind", "")).strip_edges().to_lower()
-				if ek in ["marriage", "widowed", "divorced"] and str(e.get("other_id", "")).strip_edges() == other_id:
-					return true
+				if ek in ["marriage", "widowed", "divorced"]:
+					for oid_k in ["other_id", "partner_id", "target_id"]:
+						var ev_oid: String = str(e.get(oid_k, "")).strip_edges()
+						if ev_oid != "" and (ev_oid == other_id or (other_cast_key != "" and ev_oid == other_cast_key)):
+							return true
 	var mems_v: Variant = rec.get("memories", null)
 	if mems_v is Array:
 		for raw_m in mems_v as Array:
@@ -510,7 +514,8 @@ static func has_marriage_history_with(rec: Dictionary, other_id: String, other_c
 						var mp: Dictionary = mp_v as Dictionary
 						if mk == "dao_lu_bond" and str(mp.get("tie_kind", "")).strip_edges().to_lower() == "ket_nghia":
 							continue
-						if _memory_counterpart_key(mp) == other_id:
+						var cpk: String = _memory_counterpart_key(mp)
+						if cpk != "" and (cpk == other_id or (other_cast_key != "" and cpk == other_cast_key)):
 							return true
 	return false
 
@@ -608,7 +613,7 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 		# Enforce at most ONE `marriage` life-ledger entry per spouse pair across a biography
 		# (even if tagged `"rekindled"`, preventing duplicate_same_spouse_marriages audits).
 		if kind_s == "marriage":
-			var ex_oid: String = str(e.get("other_id", "")).strip_edges()
+			var ex_oid: String = str(e.get("other_id", e.get("partner_id", e.get("target_id", "")))).strip_edges()
 			if other_id_s != "" and ex_oid == other_id_s:
 				return false
 			if other_id_s == "" and ex_oid == "" and other_name_s != "" and str(e.get("other_name", "")).strip_edges() == other_name_s:
@@ -749,6 +754,14 @@ static func record_memory(
 		if dl_explicit_oid != "" and (not _is_person_id(dl_explicit_oid) or dl_explicit_oid == pid or not people_tbl.has(dl_explicit_oid)):
 			return false
 	var dl_cp_key: String = _memory_counterpart_key(c_params) if is_marriage_dl else ""
+	var dl_other_ck: String = ""
+	if is_marriage_dl:
+		var dl_lookup_id: String = str(c_params.get(
+			"other_id",
+			c_params.get("target_id", c_params.get("partner_id", ""))
+		)).strip_edges()
+		if dl_lookup_id != "" and people_tbl.has(dl_lookup_id) and people_tbl[dl_lookup_id] is Dictionary:
+			dl_other_ck = str((people_tbl[dl_lookup_id] as Dictionary).get("cast_key", "")).strip_edges()
 	for raw_m in mems:
 		if typeof(raw_m) != TYPE_DICTIONARY:
 			continue
@@ -780,7 +793,7 @@ static func record_memory(
 					return false
 				if rc_item_name != "" and str(mp.get("item_name", mp.get("item", ""))) == rc_item_name and absi(year - int(m.get("yr", -99999))) <= 12:
 					return false
-	if is_marriage_dl and dl_cp_key != "" and has_marriage_history_with(rec, dl_cp_key):
+	if is_marriage_dl and (dl_cp_key != "" or dl_other_ck != "") and has_marriage_history_with(rec, dl_cp_key, dl_other_ck):
 		return false
 
 	var entry := {

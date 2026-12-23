@@ -349,10 +349,10 @@ static func is_past_or_current_spouse(db: WorldDB, a: String, b: String) -> bool
 		return true
 	var pa: Dictionary = db.peek_record("people", a)
 	var pb: Dictionary = db.peek_record("people", b)
-	if str(pa.get("spouse_id", "")).strip_edges() == b or str(pb.get("spouse_id", "")).strip_edges() == a:
-		return true
 	var cka: String = str(pa.get("cast_key", "")).strip_edges()
 	var ckb: String = str(pb.get("cast_key", "")).strip_edges()
+	if str(pa.get("spouse_id", "")).strip_edges() == b or (ckb != "" and str(pa.get("spouse_id", "")).strip_edges() == ckb) or str(pb.get("spouse_id", "")).strip_edges() == a or (cka != "" and str(pb.get("spouse_id", "")).strip_edges() == cka):
+		return true
 	if NpcMemories.has_marriage_history_with(pa, b, ckb) or NpcMemories.has_marriage_history_with(pb, a, cka):
 		return true
 	return false

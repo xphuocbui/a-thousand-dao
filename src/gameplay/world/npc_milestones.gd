@@ -16,6 +16,7 @@ extends RefCounted
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 const _DaoLineages := preload("res://src/gameplay/world/dao_lineages.gd")
 const _DynamicAges := preload("res://src/gameplay/world/dynamic_ages_engine.gd")
+const _AgencyGuards := preload("res://src/gameplay/world/npc_agency_guards.gd")
 
 ## Quiet threshold before 2-beat lull-breakers begin ramping (`12` seasons = `3` years).
 const LULL_START_SEASONS: int = 12
@@ -2214,8 +2215,8 @@ static func resolve_milestone(
 						advanced_stage = true
 				db.mark_s2_dirty(pid)
 				barrier_progress = "stage_advance" if advanced_stage else "partial_insight"
-				mem_kind_recorded = "seclusion_insight"
-				outcome_tag = "seclusion_insight"
+				var _sm_res: Array = _AgencyGuards.resolve_seclusion_mem_kind(_is_special_cast_person(p), _extract_person_mem_counts(p))
+				mem_kind_recorded = str(_sm_res[0]); outcome_tag = str(_sm_res[1])
 				_NpcMemories.maybe_evolve_trait(db, pid, "seclusion_trial", season_abs, gd, year, s_idx)
 			else:
 				mem_kind_recorded = "tribulation_scar"
@@ -2349,8 +2350,8 @@ static func resolve_milestone(
 				_NpcMemories.maybe_evolve_trait(db, pid, "tribulation_scar", season_abs, gd, year, s_idx)
 
 		_:
-			mem_kind_recorded = "seclusion_insight"
-			outcome_tag = "seclusion_insight"
+			var _sm_def: Array = _AgencyGuards.resolve_seclusion_mem_kind(_is_special_cast_person(p), _extract_person_mem_counts(p))
+			mem_kind_recorded = str(_sm_def[0]); outcome_tag = str(_sm_def[1])
 
 	# Sync PeopleSoA in O(1) if milestone_cult_bonus changed (avoiding full 20-column slot re-extraction!).
 	var new_cult_bonus: float = float(p.get("milestone_cult_bonus", 0.0))
@@ -2847,8 +2848,11 @@ static func _pick_milestone_kind(
 	var is_sc_pick: bool = _is_special_cast_person(p)
 	var quiet_sc_pick: int = _cast_quiet_seasons(p, season_abs) if is_sc_pick else 0
 	var needs_diversity_boost: bool = is_sc_pick and mem_counts.size() < 7
-
+	var strict_unseen_only: bool = is_sc_pick and mem_counts.size() < 6
+	var seen_flags := PackedByteArray()
+	var has_unseen_eligible: bool = false
 	var n_k: int = kinds_cfg.size()
+	seen_flags.resize(n_k)
 	var weights := PackedFloat64Array()
 	weights.resize(n_k)
 	var total_w: float = 0.0
@@ -2908,35 +2912,15 @@ static func _pick_milestone_kind(
 					if mw_d.has(mk):
 						w += float(mw_d[mk]) * float(int(mem_counts[mk]))
 		w = maxf(0.05, w)
+		var mem_already_seen: bool = _AgencyGuards.milestone_mem_already_seen(kid, mem_counts) if has_mems else false
+		seen_flags[i] = 1 if mem_already_seen else 0
+		if strict_unseen_only and not mem_already_seen: has_unseen_eligible = true
 		if done_cnt >= 1:
 			var rep_dec: float = float(kd.get("repeat_decay", def_repeat_decay))
 			w *= minf(rep_dec, 0.04) if needs_diversity_boost else rep_dec
 		elif needs_diversity_boost:
-			var mem_already_seen: bool = false
-			if has_mems:
-				if kid == KIND_SECLUSION_TRIAL:
-					mem_already_seen = mem_counts.has("seclusion_insight")
-				elif kid == KIND_ALCHEMY_GRAND_CONCOCTION:
-					mem_already_seen = mem_counts.has("alchemy_mastery")
-				elif kid == KIND_PILGRIMAGE_HOLY_PEAK:
-					mem_already_seen = mem_counts.has("holy_pilgrimage")
-				elif kid == KIND_FORGE_ART_OR_RELIC:
-					mem_already_seen = mem_counts.has("forged_art") or mem_counts.has("forged_relic")
-				elif kid == KIND_TAKE_PROTEGE:
-					mem_already_seen = mem_counts.has("took_protege") or mem_counts.has("sought_protege")
-				elif kid == KIND_USURP_ELDER or kid == KIND_CLAIM_SECT_ELDER_SEAT:
-					mem_already_seen = mem_counts.has("usurped_elder") or mem_counts.has("prestige_gain")
-				elif kid == KIND_FOUND_BRANCH_CLAN:
-					mem_already_seen = mem_counts.has("founded_clan")
-				elif kid == KIND_RUIN_PILGRIMAGE:
-					mem_already_seen = mem_counts.has("ruin_pilgrimage")
-				elif kid == KIND_AVENGE_FALLEN_KIN:
-					mem_already_seen = mem_counts.has("duel_win") and mem_counts.has("duel_defeat")
-			# Boost unseen memory-kind milestones (`x8.0`) so 100y+ cast NPCs clear AC-NA-19 (`>= 6` distinct kinds).
-			if not mem_already_seen:
-				w *= 8.0
+			if not mem_already_seen: w *= 8.0
 		elif quiet_sc_pick >= 56:
-			# Prioritize unseen milestone kinds during quiet-life triggers to lift distinct_kinds diversity.
 			w *= 2.0
 		if w <= 0.0:
 			weights[i] = 0.0
@@ -2944,35 +2928,13 @@ static func _pick_milestone_kind(
 		weights[i] = w
 		total_w += w
 		last_valid_id = kid
-
+	if strict_unseen_only:
+		var _f_res: Dictionary = _AgencyGuards.apply_strict_unseen_filter(kinds_cfg, weights, seen_flags, mem_counts, has_unseen_eligible)
+		total_w = float(_f_res["total_w"]); last_valid_id = str(_f_res["last_valid_id"])
 	if total_w <= 0.0:
-		if quiet_sc_pick < 56:
-			return ""
-		# Overflow quiet-life rotation: when a long-lived Special Cast member silent >= 16y has
-		# exhausted `max_per_kind` across all standard kinds, rotate cleanly among the 4 safe
-		# repeatable quiet-life milestones (always emitting a permanent `life_ledger` beat)
-		# preferring the lowest `done_cnt`.
-		var q_pool: PackedStringArray = [
-			KIND_SECLUSION_TRIAL,
-			KIND_PILGRIMAGE_HOLY_PEAK,
-			KIND_RUIN_PILGRIMAGE,
-			KIND_ALCHEMY_GRAND_CONCOCTION,
-			KIND_TAKE_PROTEGE,
-		]
-		var min_c: int = 999999
-		for qk in q_pool:
-			var qc: int = int(ms_counts.get(qk, 0)) if has_ms_counts else 0
-			if qc < min_c:
-				min_c = qc
-		var q_cands: Array[String] = []
-		for qk in q_pool:
-			var qc: int = int(ms_counts.get(qk, 0)) if has_ms_counts else 0
-			if qc == min_c:
-				q_cands.append(qk)
-		if q_cands.is_empty():
-			return KIND_SECLUSION_TRIAL
-		var q_idx: int = clampi(int(floorf(rng.randf() * float(q_cands.size()))), 0, q_cands.size() - 1)
-		return q_cands[q_idx]
+		if quiet_sc_pick < 56: return ""
+		var q_pool: PackedStringArray = [KIND_SECLUSION_TRIAL, KIND_PILGRIMAGE_HOLY_PEAK, KIND_RUIN_PILGRIMAGE, KIND_ALCHEMY_GRAND_CONCOCTION, KIND_TAKE_PROTEGE]
+		return _AgencyGuards.pick_diverse_milestone_fallback(q_pool, ms_counts, has_ms_counts, mem_counts, is_sc_pick, rng)
 	var roll: float = rng.randf() * total_w
 	var acc: float = 0.0
 	for i in n_k:

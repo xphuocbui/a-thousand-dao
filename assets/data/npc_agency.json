@@ -66,7 +66,7 @@
     },
     {
       "id": "take_protege",
-      "base_weight": 2.0,
+      "base_weight": 2.1,
       "max_per_kind": 2,
       "min_realm": 1,
       "gate": "none",
@@ -232,8 +232,8 @@
     },
     {
       "id": "alchemy_grand_concoction",
-      "base_weight": 1.05,
-      "max_per_kind": 1,
+      "base_weight": 1.55,
+      "max_per_kind": 2,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {
@@ -257,8 +257,8 @@
     },
     {
       "id": "pilgrimage_holy_peak",
-      "base_weight": 1.05,
-      "max_per_kind": 1,
+      "base_weight": 1.55,
+      "max_per_kind": 2,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {

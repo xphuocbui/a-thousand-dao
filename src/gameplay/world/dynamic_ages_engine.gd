@@ -53,6 +53,7 @@ static var _places_cache_ver: int = -1
 static var _places_cache_cnt: int = -1
 static var _places_cache_sites: Dictionary = {}
 static var _places_cache_qi: float = 1.0
+const _AgencyGuards := preload("res://src/gameplay/world/npc_agency_guards.gd")
 static var _places_cache_site_ids: Array = []
 static var _places_cache_dyn_qi_ids: Array = []
 static var _places_cache_base_qi_cnt: int = 0
@@ -418,8 +419,8 @@ static func collect_season_stats_and_ht_falls(
 	var event_duel_kills: int = 0
 	var high_bt: int = 0
 	var auc_vol: float = 0.0
-	var ht_fallen_ids: Dictionary = {}
-	var ht_fallen_places: Dictionary = {}
+	var ht_fallen_ids: Dictionary = {}; var ht_fallen_places: Dictionary = {}
+	var _is_calm_ht: bool = StorytellerRules.mult(db, "war_mult", gd) <= 0.75; var _ruins_below_2: bool = _AgencyGuards.current_ruin_count(db) < 2
 
 	# Check war casualties for violent Soul Formation (Hóa Thần) falls.
 	for raw_dp in war_dead_recs:
@@ -449,6 +450,7 @@ static func collect_season_stats_and_ht_falls(
 		match etype:
 			"tick_death":
 				deaths_nat += 1
+				_AgencyGuards.maybe_record_calm_ht_passing(db, ev, ppl_tbl, ht_fallen_ids, ht_fallen_places, _is_calm_ht, _ruins_below_2)
 			"tick_duel_kill", "npc_agency_death":
 				event_duel_kills += 1
 				var ppl_arr_v: Variant = ev.get("people", null)
@@ -823,11 +825,11 @@ static func evaluate_era_scores(
 			1.75
 		)
 		raw_idx["demon_tide"] = clampf(
-			float(raw_idx["demon_tide"]) * (1.15 if is_cataclysmic_st else (0.40 + 0.60 * st_crisis))
-			+ (0.46 if is_cataclysmic_st else (maxf(0.0, st_crisis - 1.0) * 0.28))
+			float(raw_idx["demon_tide"]) * (1.00 if is_cataclysmic_st else (0.40 + 0.60 * st_crisis))
+			+ (0.26 if is_cataclysmic_st else (maxf(0.0, st_crisis - 1.0) * 0.28))
 			- maxf(0.0, 1.0 - st_crisis) * 0.48,
 			0.0,
-			1.95
+			1.75
 		)
 		raw_idx["golden_trade"] = clampf(
 			float(raw_idx["golden_trade"]) * (0.95 if is_peaceful_st else (1.0 + 0.55 * (1.0 - st_war)))
@@ -841,7 +843,7 @@ static func evaluate_era_scores(
 			float(raw_idx["immortal_ascendance"]) * (0.65 + 0.20 * st_qi + 0.15 * st_bt)
 			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.42
 			+ (0.28 if is_peaceful_st else maxf(0.0, 1.0 - st_war) * 0.36)
-			- maxf(0.0, st_crisis - 1.0) * 0.32,
+			- maxf(0.0, st_crisis - 1.0) * (0.14 if is_cataclysmic_st else 0.32),
 			0.0,
 			1.75
 		)
@@ -858,8 +860,7 @@ static func evaluate_era_scores(
 			# Allow waning_qi as a valid soft Era #2/mid-run candidate on peaceful seeds via seed variance.
 			wqi_base = maxf(wqi_base, 0.42)
 		elif is_cataclysmic_st:
-			# Cataclysms can destabilize spirit veins into a Waning Qi era alongside Demon Tide / Warring Sects.
-			wqi_base += 0.22
+			wqi_base = maxf(wqi_base, 0.58) + 0.22
 		elif st_qi >= 1.10 and avg_qi_ratio >= 0.90:
 			wqi_base = maxf(0.0, wqi_base - qi_tide_ebb * 0.45 - 0.15)
 		raw_idx["waning_qi"] = clampf(
@@ -869,22 +870,7 @@ static func evaluate_era_scores(
 			0.0,
 			1.75
 		)
-		# Preset-scoped deterministic seed variance across >= 3 thematic Era #2+ candidates
-		# so different seeds diverge cleanly instead of locking onto one preset sequence.
-		if world_seed != "":
-			var epoch_p: int = int(telemetry.get("epoch_bucket", 0))
-			var preset_pool: Array = (
-				["golden_trade", "immortal_ascendance", "waning_qi"]
-				if is_peaceful_st
-				else (["demon_tide", "warring_sects", "waning_qi"] if is_cataclysmic_st else [])
-			)
-			if not preset_pool.is_empty():
-				var p_pick: String = str(preset_pool[int(RngUtils.stable_hash("era_preset_pri:%s:%d:%s" % [world_seed, epoch_p, cur_era_in]) % preset_pool.size())])
-				var p_boost: float = 0.42 if exiting_compact else 0.38
-				raw_idx[p_pick] = clampf(float(raw_idx[p_pick]) + p_boost, 0.0, 2.25)
-				for cand_p in preset_pool:
-					var cj: int = int(RngUtils.stable_hash("era_preset_jit:%s:%d:%s" % [world_seed, epoch_p, str(cand_p)]) % 1000)
-					raw_idx[cand_p] = clampf(float(raw_idx[cand_p]) + (float(cj) / 999.0 - 0.5) * 0.24, 0.0, 2.25)
+		_AgencyGuards.apply_preset_era_variance(raw_idx, is_peaceful_st, is_cataclysmic_st, world_seed, int(telemetry.get("epoch_bucket", 0)), cur_era_in, exiting_compact)
 
 	var scores: Dictionary = {}
 	for aid in ARCHETYPE_IDS:
@@ -2327,6 +2313,7 @@ static func _step_great_powers(
 			var psid: String = str(psid_v)
 			if not new_top6.has(psid):
 				gp_exit_season[psid] = cur_abs_season
+				if _AgencyGuards.is_sect_shattered_or_fallen(sects_tbl, psid): continue
 				history.append({
 					"year": year,
 					"kind": "top6_exit",
