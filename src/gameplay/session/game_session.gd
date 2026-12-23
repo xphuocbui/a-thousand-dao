@@ -122,7 +122,7 @@ const _MultiRunner := preload("res://src/gameplay/session/session_multi_runner.g
 const _Succession := preload("res://src/gameplay/session/session_succession.gd")
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 const _GOD_MODE_OPS_PATH := "res://src/gameplay/session/god_mode_ops.gd"
-const DESTRUCTIVE_DECREE_REASONS := ["shatter_sect", "force_era_shift"]
+const DESTRUCTIVE_DECREE_REASONS := ["shatter_sect", "force_era_shift", "shatter_the_hegemon", "age_of_cataclysm", "spark_great_war", "spark_coalition", "heavenly_tribulation_storm"]
 var _god_mode_ops_cache: Script = null
 ## Latest divine checkpoint runtime metadata (`{slot, path, year, season, unix, created_at_ms, reason, decree_label, state_hash}`).
 var last_divine_checkpoint_meta: Dictionary = {}
@@ -12988,7 +12988,7 @@ static func evict_all_caches(db_id: int) -> void:
 ## per-GameData geometry/factory caches, and registered per-WorldDB static caches).
 ## Safe across `new_game`, post-commit `load_dict`, `shutdown`, and multi-stage smoke harnesses.
 func release_transient_caches(extra_db_id: int = 0) -> void:
-	_read_cache.clear(); _ap_cat_cache.clear()
+	_read_cache.clear(); _ap_cat_cache.clear(); _last_story_auto_pause_season = -99999; _last_story_trigger_pause_season = {}
 	last_rating_batch = {}; last_divine_checkpoint_meta = {}; _divine_checkpoint_uid = ""; last_tribulation = {}; tribulation_prep = {}
 	if ratings != null:
 		var r_id: int = ratings.get_instance_id()
@@ -13370,6 +13370,7 @@ func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = fals
 		if old_db_id_ld != 0 and (db == null or db.get_instance_id() != old_db_id_ld):
 			evict_db_caches(old_db_id_ld)
 		_divine_checkpoint_uid = ""
+		last_divine_checkpoint_meta = {}
 		last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
 		if db != null:
 			db.set_sim_clock(year, season)
@@ -15126,6 +15127,7 @@ func _rollback_divine_checkpoint_entry(cp_entry: Dictionary, saves_dir: String =
 			"checkpoint_load_failed"
 		)
 	var restored_hash: String = compute_state_hash()
+	last_divine_checkpoint_meta = {}
 	last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
 	return {
 		"ok": true,

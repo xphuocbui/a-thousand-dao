@@ -414,7 +414,7 @@
         "min_pause_gap_seasons": 4,
         "global_min_gap_seasons": 0,
         "death_gap_seasons": 0,
-        "drought_relief_seasons": 52,
+        "drought_relief_seasons": 68,
         "per_trigger_gap": {
           "great_power_shift": 32,
           "watched_npc_duel": 20,
@@ -426,17 +426,21 @@
       },
       "small": {
         "max_watched": 8,
-        "min_pause_gap_seasons": 12,
-        "global_min_gap_seasons": 10,
+        "min_pause_gap_seasons": 14,
+        "global_min_gap_seasons": 12,
         "death_gap_seasons": 10,
-        "drought_relief_seasons": 18,
+        "drought_relief_seasons": 16,
+        "drought_min_pause_gap_seasons": 2,
+        "drought_global_min_gap_seasons": 2,
+        "drought_per_trigger_gap": 4,
+        "catastrophe_drought_seasons": 48,
         "per_trigger_gap": {
-          "great_power_shift": 44,
-          "watched_npc_duel": 28,
-          "watched_milestone": 20,
-          "watched_npc_realm_breakthrough": 14,
-          "watched_betrayal": 18,
-          "watched_npc_arc_climax": 18
+          "great_power_shift": 36,
+          "watched_npc_duel": 24,
+          "watched_milestone": 16,
+          "watched_npc_realm_breakthrough": 12,
+          "watched_betrayal": 14,
+          "watched_npc_arc_climax": 14
         }
       },
       "large": {
