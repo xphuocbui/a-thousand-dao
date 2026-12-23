@@ -4,7 +4,7 @@ extends RefCounted
 ## (`design/gdd/dynamic-ages-and-lineages.md` #52 Rules 10–11, Formula E; `ADR-0011` v2).
 ##
 ## Persists inside `world:w_world_ledgers["dao_lineages"]` under `SAVE_VERSION = 3` (zero new tables,
-## hard cap `<= 128`). Never draws from `session.rng` and NEVER reads `observer_watched` or `memorials`.
+## hard cap `<= 128`). Never draws from `session.rng`; cap eviction honors GDD Rule 10 protection.
 
 ## Global cap on persisted lineage records (`#52` Rule 10).
 const MAX_LINEAGES: int = 128
@@ -289,9 +289,9 @@ static func ensure_store(db: WorldDB) -> Dictionary:
 	return rec["dao_lineages"] as Dictionary
 
 
-## Enforces the hard global lineage ceiling (`<= max_cap`, default `128`) via deterministic
-## eviction (preferring extinct, lowest renown, lowest points, oldest year, lowest id; NEVER
-## consulting `observer_watched`). Fast-path O(1) no-op when already at or below cap.
+## Enforces the hard global lineage ceiling (`<= max_cap`, default `128`) via deterministic GDD Rule 10
+## eviction (unprotected extinct first, then lowest-renown unprotected active, protecting `renown_points >= 100`,
+## `observer_watched` member/founder, and living players). Fast-path O(1) no-op when at or below cap.
 static func enforce_cap(db: WorldDB, max_cap: int = MAX_LINEAGES) -> int:
 	if db == null:
 		return 0
@@ -388,7 +388,7 @@ static func register_lineage(
 	if existing_v is Dictionary:
 		return (existing_v as Dictionary).duplicate(false)
 
-	# Enforce global cap <= 128 via deterministic eviction (NEVER consulting observer_watched).
+	# Enforce global cap <= 128 via deterministic GDD Rule 10 eviction.
 	while lineages.size() >= MAX_LINEAGES:
 		if not _evict_one_lineage(db, lineages):
 			return {}
@@ -1292,6 +1292,7 @@ static func _evict_one_lineage(db: WorldDB, lineages: Dictionary) -> bool:
 		best_id = nat_ev as String
 	else:
 		var has_pl: bool = player_id != ""
+		var best_prot: int = 99
 		var best_extinct: int = -1
 		var best_renown: int = 999
 		var best_pts: float = 1e18
@@ -1306,27 +1307,39 @@ static func _evict_one_lineage(db: WorldDB, lineages: Dictionary) -> bool:
 			var ld: Dictionary = lv as Dictionary
 			var living_n: int = 0
 			var has_living_player: bool = false
+			var has_watched: bool = false
+			var fid_v: Variant = ld.get("founder_id", null)
+			if fid_v != null and str(fid_v) != "":
+				var fp_v: Variant = people_tbl.get(fid_v, null)
+				if typeof(fp_v) == TYPE_DICTIONARY and (fp_v as Dictionary).get("observer_watched") == true:
+					has_watched = true
 			var m_arr_v: Variant = ld.get("member_ids", null)
 			if typeof(m_arr_v) == TYPE_ARRAY:
 				for raw_m in m_arr_v as Array:
 					var mp_v: Variant = people_tbl.get(raw_m, null)
-					if typeof(mp_v) == TYPE_DICTIONARY and (mp_v as Dictionary).get("alive") == true:
-						living_n = 1
-						if has_pl and (raw_m == player_id or (mp_v as Dictionary).get("is_player") == true):
-							has_living_player = true
-							break
-						if not has_pl:
-							break
+					if typeof(mp_v) == TYPE_DICTIONARY:
+						var mpd: Dictionary = mp_v as Dictionary
+						if mpd.get("observer_watched") == true:
+							has_watched = true
+						if mpd.get("alive") == true:
+							living_n = 1
+							if has_pl and (raw_m == player_id or mpd.get("is_player") == true):
+								has_living_player = true
+								break
 			if has_living_player:
 				continue
 			var extinct_score: int = 1 if living_n == 0 else 0
 			var r_tier: int = int(ld.get("renown", 0))
 			var pts: float = float(ld.get("renown_points", 0.0))
 			var yr: int = int(ld.get("founded_year", 0))
-			# Strictly prefer extinct (1 > 0), then lowest renown tier, lowest points, oldest year, lowest id.
+			var prot_rank: int = 2 if has_watched else (1 if pts >= 100.0 else 0)
+			# GDD Rule 10: evict unprotected (0) before renown>=100 (1) before watched (2),
+			# preferring extinct (1 > 0), then lowest renown tier, lowest points, oldest year, lowest id.
 			var better: bool = false
 			if best_id == "":
 				better = true
+			elif prot_rank != best_prot:
+				better = prot_rank < best_prot
 			elif extinct_score != best_extinct:
 				better = extinct_score > best_extinct
 			elif r_tier != best_renown:
@@ -1339,6 +1352,7 @@ static func _evict_one_lineage(db: WorldDB, lineages: Dictionary) -> bool:
 				better = true
 			if better:
 				best_id = lid
+				best_prot = prot_rank
 				best_extinct = extinct_score
 				best_renown = r_tier
 				best_pts = pts

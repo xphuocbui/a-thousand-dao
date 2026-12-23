@@ -665,7 +665,7 @@ static func resolve_season(
 						cres = WorldSimBackend.agency_resolve_coloc_chunk(chunk_resume)
 					if not cres.is_empty():
 						if not gd_eids_all.is_empty() and nat_trait_ops.size() > top_pre:
-							_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, top_pre)
+							_flush_gd_v2(db, events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, top_pre, tie_queue_box)
 						out_encounters += int(cres["encounters"])
 						out_duels += int(cres["duels"])
 						out_ties_formed += int(cres["ties_formed"])
@@ -700,7 +700,7 @@ static func resolve_season(
 				var outcome_code: int = 1 # 0=lethal, 1=spar, 2=bond, 3=trade
 				if has_pf:
 					var bi_o: int = hkc_t * 4
-					var w_let: float = 0.0 if (hkc_t == 2 or (pf_i & 1) != 0) else outcome_w[bi_o]
+					var w_let: float = 0.0 if (hkc_t == 2 or (pf_i & 1) != 0 or (((pf_i & 2) != 0 or (not tie_queue_box.is_empty() and tie_queue_box[0] is Array)) and _AgencyGuards.is_protected_sworn_sibling_pair(db, pa_ro, pb_ro, pid_a, pid_b, tie_queue_box))) else outcome_w[bi_o]
 					var w_sp: float = outcome_w[bi_o + 1]
 					var w_bd: float = outcome_w[bi_o + 2]
 					var w_tr: float = outcome_w[bi_o + 3]
@@ -716,7 +716,7 @@ static func resolve_season(
 								outcome_code = 2 if ro_v < w_bd else 3
 				else:
 					var may_dao_lu: bool = hook_kind == "courtship" or (sl_a < n_stm_c and sl_b < n_stm_c and (stm_coloc[sl_a] & 12) != 0 and (stm_coloc[sl_b] & 12) != 0)
-					var outcome_s: String = _roll_outcome(db, pa_ro, pb_ro, hook_kind, outcome_weights_by_hook, outcome_weights_default, local_rng, may_dao_lu)
+					var outcome_s: String = _roll_outcome(db, pa_ro, pb_ro, hook_kind, outcome_weights_by_hook, outcome_weights_default, local_rng, may_dao_lu, tie_queue_box)
 					outcome_code = 0 if outcome_s == "lethal" else (1 if outcome_s == "spar" else (2 if outcome_s == "bond" else 3))
 
 				var pname_cached: String = ""
@@ -730,7 +730,7 @@ static func resolve_season(
 
 				if outcome_code <= 1:
 					if outcome_code == 0 and use_inline_v2 and not gd_eids_all.is_empty():
-						_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1)
+						_flush_gd_v2(db, events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1, tie_queue_box)
 					out_duels += 1
 					var duel_out: Dictionary = _resolve_duel_encounter(
 						db, gd, people_tbl, places_tbl, obs_watchlist_set, abs_season, year, season, game_seed,
@@ -763,7 +763,7 @@ static func resolve_season(
 						gd_eids_all.append(event_ids[ei_g])
 				ti += 1
 			if use_inline_v2 and not gd_eids_all.is_empty():
-				_flush_gd_v2(events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1)
+				_flush_gd_v2(db, events_tbl_c, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl_c, tie_pair_c, nat_mem_dirty, nat_trait_ops, -1, tie_queue_box)
 			if coloc_ctx_open:
 				var cl_res: Dictionary = WorldSimBackend.agency_resolve_coloc_chunk({"db_id": db.get_instance_id(), "clear_ctx": true})
 				if cl_res.has("elo_slots"):
@@ -788,7 +788,7 @@ static func resolve_season(
 					for ex_c in extra_c:
 						event_ids.append(ex_c)
 			else:
-				_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
+				_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache, tie_queue_box)
 			return {
 				"encounters": out_encounters,
 				"duels": out_duels,
@@ -908,7 +908,7 @@ static func resolve_season(
 					for eid in trade_out.get("event_ids", []):
 						event_ids.append(str(eid))
 
-		_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
+		_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache, tie_queue_box)
 		return {
 			"encounters": out_encounters,
 			"duels": out_duels,
@@ -1178,7 +1178,7 @@ static func resolve_season(
 				for eid in trade_out.get("event_ids", []):
 					event_ids.append(str(eid))
 
-	_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache)
+	_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl, pair_hist_cache, tie_queue_box)
 	return {
 		"encounters": out_encounters,
 		"duels": out_duels,
@@ -1218,13 +1218,13 @@ static func _first_personality_trait(p: Dictionary) -> String:
 
 
 static func _flush_gd_v2(
-	events_tbl: Dictionary, people_tbl: Dictionary, gd_eids_all: Array,
+	db: WorldDB, events_tbl: Dictionary, people_tbl: Dictionary, gd_eids_all: Array,
 	year: int, season: int, abs_season: int, ties_tbl: Dictionary, tie_pair: Dictionary,
-	nat_mem_dirty: Array, nat_trait_ops: Array, ins_at: int
+	nat_mem_dirty: Array, nat_trait_ops: Array, ins_at: int, tie_queue_box: Array = []
 ) -> void:
 	if gd_eids_all.is_empty(): return
 	var gv2: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(events_tbl, people_tbl, gd_eids_all, year, season, abs_season, ties_tbl, tie_pair)
-	gd_eids_all.clear()
+	_AgencyGuards.enqueue_coloc_betrayal_ties(db, events_tbl, gd_eids_all, tie_queue_box); gd_eids_all.clear()
 	if gv2.is_empty(): return
 	for dmp_g in gv2["mem_dirty_pids"] as PackedStringArray: nat_mem_dirty.append(dmp_g)
 	var tops_g: Array = gv2["trait_evolve_ops"] as Array
@@ -1238,22 +1238,14 @@ static func _flush_gd_v2(
 ## so `NpcMemories`, bounded trait evolution, and `data["prose"]` descriptors preserve 100%
 ## bit-identical Native <-> GDScript parity with zero `observer_watched` branching.
 static func _apply_v2_coloc_postpass(
-	db: WorldDB,
-	gd: GameData,
-	event_ids: Array,
-	abs_season: int,
-	year: int,
-	season: int,
-	people_tbl: Dictionary,
-	pair_hist_cache: Dictionary = {}
+	db: WorldDB, gd: GameData, event_ids: Array, abs_season: int, year: int, season: int,
+	people_tbl: Dictionary, pair_hist_cache: Dictionary = {}, tie_queue_box: Array = []
 ) -> void:
-	if db == null or event_ids.is_empty():
-		return
+	if db == null or event_ids.is_empty(): return
 	var events_tbl: Dictionary = db.table_view("events")
-	var nat_full: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(
-		events_tbl, people_tbl, event_ids, year, season, abs_season, db.table_view("ties"), db.tie_pair_view()
-	)
+	var nat_full: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(events_tbl, people_tbl, event_ids, year, season, abs_season, db.table_view("ties"), db.tie_pair_view())
 	if not nat_full.is_empty():
+		_AgencyGuards.enqueue_coloc_betrayal_ties(db, events_tbl, event_ids, tie_queue_box)
 		var dirty_m_pids: PackedStringArray = nat_full["mem_dirty_pids"] as PackedStringArray
 		for dmp in dirty_m_pids:
 			db.mark_ag_memory_dirty(dmp)
@@ -1272,7 +1264,7 @@ static func _apply_v2_coloc_postpass(
 		return
 	var nat_ops: Variant = WorldSimBackend.apply_coloc_v2_postpass(events_tbl, people_tbl, event_ids)
 	if nat_ops is Array:
-		var extra_n: Array[String] = []
+		_AgencyGuards.enqueue_coloc_betrayal_ties(db, events_tbl, event_ids, tie_queue_box); var extra_n: Array[String] = []
 		for raw_op in nat_ops as Array:
 			var op: Array = raw_op as Array
 			var op_pid: String = op[0] as String
@@ -1532,7 +1524,7 @@ static func _apply_v2_coloc_postpass(
 			ev["text"] = ""
 			data.erase("text_params")
 			if is_betrayal:
-				if _is_tier01_for_memory(pa):
+				_AgencyGuards.enqueue_coloc_betrayal_ties(db, events_tbl, [eid], tie_queue_box); if _is_tier01_for_memory(pa):
 					_NpcMemories.record_memory(
 						db, pid_a, "betrayal", eid, "mem.betrayal",
 						{"other": b_name, "other_id": pid_b, "other_name": b_name}, year, season
@@ -2243,8 +2235,7 @@ static func _roll_outcome(
 	hook_kind: String,
 	weights_by_hook: Dictionary,
 	weights_default: Dictionary,
-	rng: RandomNumberGenerator,
-	check_dao_lu: bool = true
+	rng: RandomNumberGenerator, check_dao_lu: bool = true, tie_queue_box: Array = []
 ) -> String:
 	var w_src: Dictionary = (
 		weights_by_hook[hook_kind] as Dictionary
@@ -2261,7 +2252,7 @@ static func _roll_outcome(
 	elif check_dao_lu and w_lethal > 0.0:
 		var pid_a: String = str(pa.get("id", ""))
 		var pid_b: String = str(pb.get("id", ""))
-		if Ties.has_pin(db, pid_a, pid_b, "dao_lu") or _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, pid_a, pid_b): w_lethal = 0.0
+		if Ties.has_pin(db, pid_a, pid_b, "dao_lu") or _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, pid_a, pid_b, tie_queue_box): w_lethal = 0.0
 	var total: float = w_lethal + w_spar + w_bond + w_trade
 	if total <= 0.0:
 		return "spar"
@@ -2506,7 +2497,7 @@ static func _resolve_duel_encounter(
 	var winner_pre_chance: float = chance_a if a_won else (1.0 - chance_a)
 
 	var is_lethal: bool = false; var talisman_saved: bool = false
-	if lethal_intent and _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, pid_a, pid_b): lethal_intent = false
+	if lethal_intent and _AgencyGuards.is_protected_bond_pair_for_kill(db, pa, pb, pid_a, pid_b, tie_queue_box): lethal_intent = false
 	if lethal_intent and not bool(loser.get("is_player", false)):
 		var p_fatal_base: float = (
 			_compute_fatal_chance_fast(loser, hook_kind, year, duel_ctx, 0.0)
@@ -2941,7 +2932,7 @@ static func _resolve_bond_encounter(
 				has_kn = true
 			elif same_pair and qpk == "su_do":
 				has_sd = true
-		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and not Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and not Ties.is_past_or_current_spouse(db, pid_a, pid_b) and not _AgencyGuards.is_past_or_current_su_do(db, pa, pb, pid_a, pid_b, tie_queue_box) and not _AgencyGuards.is_past_or_current_ket_nghia(db, pa, pb, pid_a, pid_b, tie_queue_box):
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary
@@ -3002,7 +2993,7 @@ static func _resolve_bond_encounter(
 		var arc_a_s: String = str((ag_a_v as Dictionary).get("arc_id", "")) if ag_a_v is Dictionary else ""
 		var arc_b_s: String = str((ag_b_v as Dictionary).get("arc_id", "")) if ag_b_v is Dictionary else ""
 		var shared_active_arc: bool = (arc_a_s != "" and arc_a_s == arc_b_s)
-		if either_notable and not has_dl and not has_kn and not has_fd and not has_sd and not shared_active_arc and rng.randf() < 0.15:
+		if either_notable and not has_dl and not has_kn and not has_fd and not has_sd and not shared_active_arc and not Ties.is_past_or_current_spouse(db, pid_a, pid_b) and not _AgencyGuards.is_past_or_current_su_do(db, pa, pb, pid_a, pid_b, tie_queue_box) and not _AgencyGuards.is_past_or_current_ket_nghia(db, pa, pb, pid_a, pid_b, tie_queue_box) and rng.randf() < 0.15:
 			var chg_kn := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "ket_nghia", "authored": false}
 			if not tie_queue_box.is_empty():
 				_enqueue_tie_fast(db, tie_queue_box, chg_kn)

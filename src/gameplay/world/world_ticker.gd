@@ -14,6 +14,7 @@ const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd"
 const _Demographics = preload("res://src/gameplay/world/world_ticker_demographics.gd")
 const _S2 = preload("res://src/gameplay/world/world_ticker_s2.gd")
 const _Pruning = preload("res://src/gameplay/world/world_ticker_pruning.gd")
+const _AgencyGuards = preload("res://src/gameplay/world/npc_agency_guards.gd")
 const _EMPTY_DICT := {}
 ## Post-1349 deterministic Living Era Chronicle parameters (FP-73a).
 const LIVING_ERA_START_YEAR := 1350
@@ -1294,6 +1295,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			news.append(duel_eid)
 			var kp: float = duel_kill_chance(winner, loser, cfg)
 			var is_lethal: bool = kp > 0.0 and not bool(loser.get("is_player", false)) and rng.randf() < kp
+			if is_lethal and _AgencyGuards.is_protected_bond_pair_for_kill(_db, winner, loser, str(winner.id), str(loser.id)): is_lethal = false
 			if _is_observer_watched_raw(_db, str(a.id)) or _is_observer_watched_raw(_db, str(b.id)):
 				capture_spectator_replay(
 					_gd,
@@ -1710,18 +1712,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		t0 = Time.get_ticks_usec()
 
 	# --- S11: Staggered 4-season compaction & pruning (Cycle 9 #10, ADR-0014 Rule 19) ---
-	# Spring (0): dead-stranger stubbing, event pruning, dead-kids sweep, watch-retained snapshot.
-	# Summer (1): dead/unowned mundane item GC.
-	# Autumn (2): living-NPC unequipped item clutter compaction (4-year sharded).
+	# Spring (0): dead-stranger stubbing, event pruning, watch-retained snapshot.
+	# Summer (1): dead/unowned mundane item GC & expired event-state cleanup.
+	# Autumn (2): living-NPC unequipped item clutter compaction (4-year sharded) & dead-kids sweep.
 	# Winter (3): dead cast/history record slimming (4-year sharded) & old auction pruning.
 	last_pruned_events = 0
 	last_compacted_people = 0
 	last_pruned_auctions = 0
 	if season == 0:
 		var s11_ctx := {}
-		var lost_decay_yrs: int = 30
-		if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
-			lost_decay_yrs = maxi(1, int(_gd.file("items_rarity").get("lost_decay_years", 30)))
 		last_compacted_people = _Pruning.compact_dead_strangers(
 			_db,
 			year,
@@ -1731,7 +1730,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			past_ties,
 			protected_person_ids,
 			s11_ctx,
-			lost_decay_yrs,
+			30,
 			false
 		)
 		var agency_keep_years: int = int(cfg.get("npc_agency_keep_years", 10))
@@ -1751,8 +1750,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			s11_ctx,
 			agency_keep_years
 		)
-		_Pruning.prune_expired_event_state(_db, abs_season, player_id)
-		_db.sweep_dead_kids_index()
 		_record_s11_watch_retained(
 			_db, year, player_id, int(cfg.get("news_keep_years", 50)), agency_keep_years, int(cfg.get("retain_full_years", 10)), s11_ctx
 		)
@@ -1761,6 +1758,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
 			lost_decay_yrs_s1 = maxi(1, int(_gd.file("items_rarity").get("lost_decay_years", 30)))
 		_db.gc_mundane_dead_and_unowned_items(year, lost_decay_yrs_s1)
+		_Pruning.prune_expired_event_state(_db, abs_season, player_id)
 	elif season == 2:
 		var clutter_shard: int = posmod(year, _Pruning._S11_SHARD_BUCKETS)
 		_Pruning.compact_living_npc_item_clutter(
@@ -1771,6 +1769,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			clutter_shard,
 			_Pruning._S11_SHARD_BUCKETS
 		)
+		_db.sweep_dead_kids_index()
 	elif season == 3:
 		_db.ensure_dead_index()
 		var dead_uncomp_sz: int = _db.dead_uncompacted_view().size()

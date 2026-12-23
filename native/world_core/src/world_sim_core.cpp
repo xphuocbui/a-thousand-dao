@@ -3859,6 +3859,7 @@ struct WorldSimCore::AgencyKeyPool {
 			{"sought_protege", {{wc::AG_GK_SEEK_MASTER_OR_DAO_LU, 0.06}, {wc::AG_GK_WANDER_FOR_FATE, 0.05}, {wc::AG_GK_CULTIVATE_DILIGENTLY, 0.03}}},
 			{"prestige_gain", {{wc::AG_GK_SERVE_SECT, 0.07}, {wc::AG_GK_SEEK_BREAKTHROUGH, 0.04}, {wc::AG_GK_HUNT_RIVAL, 0.03}}},
 			{"widowed", {{wc::AG_GK_CULTIVATE_DILIGENTLY, 0.06}, {wc::AG_GK_WANDER_FOR_FATE, 0.04}, {wc::AG_GK_SEEK_MASTER_OR_DAO_LU, -0.06}}},
+			{"divorced", {{wc::AG_GK_CULTIVATE_DILIGENTLY, 0.05}, {wc::AG_GK_WANDER_FOR_FATE, 0.05}, {wc::AG_GK_SEEK_MASTER_OR_DAO_LU, -0.08}}},
 		};
 		slot_touch_stats = {
 			"artifact_slots", "than_thuc_pct", "than_thuc", "than_hon", "single_artifact"
@@ -4000,6 +4001,7 @@ struct WorldSimCore::AgencyGodotCache {
 		double pts;
 		int32_t yr;
 		bool has_living_player;
+		int32_t prot_rank;
 	};
 	std::vector<BatchLinRec> ms_lin_evict_cache;
 	int32_t ms_lin_evict_season = -999999;
@@ -4342,6 +4344,33 @@ struct WorldSimCore::AgencyGodotCache {
 		Dictionary promoted_seen;
 		std::unordered_map<int32_t, String> place_name_cache;
 		std::unordered_map<int32_t, double> elo_cache;
+		std::vector<Dictionary> deferred_bt_ties;
+
+		void flush_deferred_bt_ties(const Variant &k_kind, const Variant &k_val_bt, const Variant &k_betrayer, const Variant &k_betrayed) {
+			if (deferred_bt_ties.empty()) return;
+			const Variant empty_s(String(""));
+			for (const Dictionary &tq_bt : deferred_bt_ties) {
+				const Variant p1 = tq_bt.get(k_betrayer, empty_s);
+				const Variant p2 = tq_bt.get(k_betrayed, empty_s);
+				bool dup = false;
+				const int64_t tqn = tie_queue.size();
+				for (int64_t qi = 0; qi < tqn; ++qi) {
+					if (tie_queue[qi].get_type() != Variant::DICTIONARY) continue;
+					const Dictionary qd = static_cast<Dictionary>(tie_queue[qi]);
+					if (qd.get(k_kind, empty_s) != k_val_bt) continue;
+					const Variant q1 = qd.get(k_betrayer, empty_s);
+					const Variant q2 = qd.get(k_betrayed, empty_s);
+					if ((q1 == p1 && q2 == p2) || (q1 == p2 && q2 == p1)) {
+						dup = true;
+						break;
+					}
+				}
+				if (!dup) {
+					tie_queue.push_back(tq_bt);
+				}
+			}
+			deferred_bt_ties.clear();
+		}
 
 		void clear() {
 			active = false;
@@ -4381,6 +4410,7 @@ struct WorldSimCore::AgencyGodotCache {
 			promoted_seen = Dictionary();
 			place_name_cache.clear();
 			elo_cache.clear();
+			deferred_bt_ties.clear();
 		}
 	};
 	ColocChunkCtx coloc_ctx;
@@ -10221,6 +10251,8 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 			dict_set(clr_res, "elo_slots", es);
 			dict_set(clr_res, "elo_vals", ev);
 		}
+		static const Variant k_betrayer_clr(String("betrayer")), k_betrayed_clr(String("betrayed"));
+		ctx.flush_deferred_bt_ties(K.kind, K.val_betrayal_s, k_betrayer_clr, k_betrayed_clr);
 		ctx.clear();
 		return clr_res;
 	}
@@ -10721,9 +10753,23 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 
 		const double *wh = ow_p + static_cast<size_t>(hkc) * 4u;
 		bool protected_sworn = false;
-		if ((pf_i & 2u) != 0u && sl_a != sl_b) {
-			protected_sworn = !wc_has_fallout_memory_with(pa, static_cast<String>(pid_b_v)) &&
-					!wc_has_fallout_memory_with(pb, static_cast<String>(pid_a_v));
+		if (sl_a != sl_b) {
+			if ((pf_i & 2u) != 0u && (pf_i & 4u) == 0u) {
+				protected_sworn = true;
+			} else if (!tie_queue.is_empty()) {
+				const int64_t tqn_s = tie_queue.size();
+				for (int64_t qi = 0; qi < tqn_s; ++qi) {
+					if (tie_queue[qi].get_type() != Variant::DICTIONARY) continue;
+					const Dictionary qd = static_cast<Dictionary>(tie_queue[qi]);
+					if (qd.get(K.kind, K.empty_str) != K.val_pinned || qd.get(K.pk, K.empty_str) != K.ket_nghia) continue;
+					const Variant qa = qd.get(K.a, K.empty_str);
+					const Variant qb = qd.get(K.b, K.empty_str);
+					if ((qa == pid_a_v && qb == pid_b_v) || (qa == pid_b_v && qb == pid_a_v)) {
+						protected_sworn = true;
+						break;
+					}
+				}
+			}
 		}
 		const double w_lethal = (hkc == wc::AG_HK_COURTSHIP || (pf_i & 1u) != 0u || protected_sworn) ? 0.0 : wh[0];
 		const double w_spar = wh[1];
@@ -11177,6 +11223,50 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 						shared_active_arc = (!arc_a_s.is_empty() && arc_a_s == arc_b_s);
 					}
 				}
+				if (either_notable && !has_dl && !has_kn && !has_fd && !has_sd && !shared_active_arc) {
+					auto has_hist_pair = [&](const Dictionary &r, const Variant &ov, const String &os) -> bool {
+						static const Variant hk_ps(String("past_spouses")), hk_psd(String("past_su_do")), hk_pkn(String("past_ket_nghia")), hk_ldl(String("late_dao_lu"));
+						static const Variant hk_ll(String("life_ledger")), hk_k(String("kind")), hk_oid(String("other_id")), hk_det(String("detail")), hk_mem(String("memories")), hk_p(String("params"));
+						static const Variant hk_tid(String("target_id")), hk_pid(String("partner_id")), hk_bid(String("betrayer_id"));
+						if (String(r.get(hk_ldl, K.empty_str)).strip_edges() == os) return true;
+						for (const Variant *ak : { &hk_ps, &hk_psd, &hk_pkn }) {
+							const Variant av = r.get(*ak, K.nil);
+							if (av.get_type() == Variant::ARRAY && static_cast<Array>(av).has(ov)) return true;
+						}
+						const Variant llv = r.get(hk_ll, K.nil);
+						if (llv.get_type() == Variant::ARRAY) {
+							const Array lla = static_cast<Array>(llv);
+							for (int64_t li = 0; li < lla.size(); ++li) {
+								if (lla[li].get_type() != Variant::DICTIONARY) continue;
+								const Dictionary le = static_cast<Dictionary>(lla[li]);
+								if (String(le.get(hk_oid, K.empty_str)).strip_edges() != os) continue;
+								const String ek = String(le.get(hk_k, K.empty_str)).strip_edges().to_lower();
+								const String ed = String(le.get(hk_det, K.empty_str)).strip_edges().to_lower();
+								if (ek == String("marriage") || ek == String("widowed") || ek == String("divorced") || ek == String("sworn_bond") || ek == String("took_protege") || (ek == String("milestone_climax") && ed == String("took_protege"))) return true;
+							}
+						}
+						const Variant mv = r.get(hk_mem, K.nil);
+						if (mv.get_type() == Variant::ARRAY) {
+							const Array ma = static_cast<Array>(mv);
+							for (int64_t mi = 0; mi < ma.size(); ++mi) {
+								if (ma[mi].get_type() != Variant::DICTIONARY) continue;
+								const Dictionary md = static_cast<Dictionary>(ma[mi]);
+								const String mk = String(md.get(hk_k, K.empty_str)).strip_edges().to_lower();
+								if (mk != String("took_protege") && mk != String("dao_lu_bond")) continue;
+								const Variant mpv = md.get(hk_p, K.nil);
+								if (mpv.get_type() != Variant::DICTIONARY) continue;
+								const Dictionary mpd = static_cast<Dictionary>(mpv);
+								if (String(mpd.get(hk_oid, K.empty_str)).strip_edges() == os || String(mpd.get(hk_tid, K.empty_str)).strip_edges() == os || String(mpd.get(hk_pid, K.empty_str)).strip_edges() == os || String(mpd.get(hk_bid, K.empty_str)).strip_edges() == os || String(mpd.get(K.master_id, K.empty_str)).strip_edges() == os) return true;
+							}
+						}
+						return false;
+					};
+					const String pid_a_hs = String(pid_a_v).strip_edges();
+					const String pid_b_hs = String(pid_b_v).strip_edges();
+					if (has_hist_pair(pa, pid_b_v, pid_b_hs) || has_hist_pair(pb, pid_a_v, pid_a_hs)) {
+						has_dl = true;
+					}
+				}
 				if (either_notable && !has_dl && !has_kn && !has_fd && !has_sd && !shared_active_arc && static_cast<double>(rng.randf()) < 0.15) {
 					++out_ties_formed;
 					Dictionary chg_kn;
@@ -11506,6 +11596,68 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 				const String bet_eid = log_ev_fast(K.val_npc_agency, K.empty_str, pid_a_v, pid_b_v, place_id_v, ev_data);
 				if (is_betrayal) {
 					static const Variant k_other_id_bt(String("other_id")), k_other_name_bt(String("other_name"));
+					static const Variant k_spouse_id_bt(String("spouse_id")), k_ms_bt(String("marital_status")), k_ps_bt(String("past_spouses"));
+					static const Variant k_betrayer_bt(String("betrayer")), k_betrayed_bt(String("betrayed")), k_event_bt(String("event"));
+					static const Variant v_single_bt(String("single"));
+					const bool had_sp_bt = (String(pa.get(k_spouse_id_bt, K.empty_str)).strip_edges() == String(pid_b_v)) ||
+							(String(pb.get(k_spouse_id_bt, K.empty_str)).strip_edges() == String(pid_a_v));
+					const bool had_pin_or_sp = ((pf_i & (1u | 2u | 8u)) != 0u) || had_sp_bt;
+					if (ties_on && had_pin_or_sp) {
+						bool dup_bt = false;
+						const int64_t tqn_b = tie_queue.size();
+						for (int64_t qi = 0; qi < tqn_b; ++qi) {
+							if (tie_queue[qi].get_type() != Variant::DICTIONARY) continue;
+							const Dictionary qd = static_cast<Dictionary>(tie_queue[qi]);
+							if (qd.get(K.kind, K.empty_str) != K.val_betrayal_s) continue;
+							const Variant qb1 = qd.get(k_betrayer_bt, K.empty_str);
+							const Variant qb2 = qd.get(k_betrayed_bt, K.empty_str);
+							if ((qb1 == pid_a_v && qb2 == pid_b_v) || (qb1 == pid_b_v && qb2 == pid_a_v)) {
+								dup_bt = true;
+								break;
+							}
+						}
+						if (!dup_bt) {
+							for (const Dictionary &qd : ctx.deferred_bt_ties) {
+								const Variant qb1 = qd.get(k_betrayer_bt, K.empty_str);
+								const Variant qb2 = qd.get(k_betrayed_bt, K.empty_str);
+								if ((qb1 == pid_a_v && qb2 == pid_b_v) || (qb1 == pid_b_v && qb2 == pid_a_v)) {
+									dup_bt = true;
+									break;
+								}
+							}
+						}
+						if (!dup_bt) {
+							Dictionary bc;
+							bc[K.kind] = K.val_betrayal_s;
+							bc[k_event_bt] = bet_eid;
+							bc[k_betrayer_bt] = pid_a_v;
+							bc[k_betrayed_bt] = pid_b_v;
+							Dictionary tq_bt;
+							tq_bt[K.kind] = K.val_betrayal_s;
+							tq_bt[k_betrayer_bt] = pid_a_v;
+							tq_bt[k_betrayed_bt] = pid_b_v;
+							tq_bt[K.cause] = bc;
+							ctx.deferred_bt_ties.push_back(tq_bt);
+						}
+					}
+					if (had_sp_bt) {
+						auto sever_sp = [&](Dictionary &rec_s, const Variant &oid_v) {
+							if (String(rec_s.get(k_spouse_id_bt, K.empty_str)).strip_edges() == String(oid_v)) {
+								rec_s[k_spouse_id_bt] = K.empty_str;
+								if (String(rec_s.get(k_ms_bt, K.empty_str)).strip_edges().to_lower() == String("married")) {
+									rec_s[k_ms_bt] = v_single_bt;
+								}
+								const Variant psv = rec_s.get(k_ps_bt, K.nil);
+								Array psa = (psv.get_type() == Variant::ARRAY) ? static_cast<Array>(psv).duplicate(false) : Array();
+								if (!psa.has(oid_v)) {
+									psa.append(oid_v);
+									rec_s[k_ps_bt] = psa;
+								}
+							}
+						};
+						sever_sp(pa, pid_b_v);
+						sever_sp(pb, pid_a_v);
+					}
 					if (is_tier01_mem_fast(sl_a, pa)) {
 						Dictionary cp;
 						const String bs_c = name_b.strip_edges();
@@ -11616,6 +11768,8 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 			dict_set(res, "elo_slots", es);
 			dict_set(res, "elo_vals", ev);
 		}
+		static const Variant k_betrayer_fin(String("betrayer")), k_betrayed_fin(String("betrayed"));
+		ctx.flush_deferred_bt_ties(K.kind, K.val_betrayal_s, k_betrayer_fin, k_betrayed_fin);
 		ctx.clear();
 	}
 	return res;
@@ -18292,8 +18446,8 @@ Dictionary WorldSimCore::milestone_scan_lull_and_launch(const Dictionary &params
 			if (wc_cast_low_diversity(lp, true)) {
 				static const String s_tp_rel("took_protege"), s_dw_rel("duel_win"), s_kf_rel("kin_fellowship");
 				if (!discs.empty() && !has_mem_kind(lp, s_tp_rel, String())) rk_choice = 1;
-				else if (!rivals.empty() && !has_mem_kind(lp, s_dw_rel, String())) rk_choice = 2;
 				else if (!close_kin.empty() && !has_mem_kind(lp, s_kf_rel, String())) rk_choice = 3;
+				else if (!rivals.empty() && !has_mem_kind(lp, s_dw_rel, String())) rk_choice = 2;
 			}
 			if (rk_choice == 0) {
 				if (!discs.empty()) rk_choice = 1;
@@ -18385,6 +18539,25 @@ Dictionary WorldSimCore::milestone_scan_lull_and_launch(const Dictionary &params
 			Dictionary bset;
 			const String sp = w6_var_to_str(mp.get(k_spouse_id, k_nil)).strip_edges();
 			if (!sp.is_empty()) bset[sp] = true;
+			static const Variant k_past_sp_blk(String("past_spouses")), k_past_kn_blk(String("past_ket_nghia")), k_late_dl_blk(String("late_dao_lu"));
+			const Variant psp_bv = mp.get(k_past_sp_blk, k_nil);
+			if (psp_bv.get_type() == Variant::ARRAY) {
+				const Array psp_ba = static_cast<Array>(psp_bv);
+				for (int64_t pi_b = 0; pi_b < psp_ba.size(); ++pi_b) {
+					const String ps_bs = w6_var_to_str(psp_ba[pi_b]).strip_edges();
+					if (!ps_bs.is_empty()) bset[ps_bs] = true;
+				}
+			}
+			const Variant pkn_bv = mp.get(k_past_kn_blk, k_nil);
+			if (pkn_bv.get_type() == Variant::ARRAY) {
+				const Array pkn_ba = static_cast<Array>(pkn_bv);
+				for (int64_t pi_k = 0; pi_k < pkn_ba.size(); ++pi_k) {
+					const String pk_bs = w6_var_to_str(pkn_ba[pi_k]).strip_edges();
+					if (!pk_bs.is_empty()) bset[pk_bs] = true;
+				}
+			}
+			const String ldl_bs = w6_var_to_str(mp.get(k_late_dl_blk, k_nil)).strip_edges();
+			if (!ldl_bs.is_empty()) bset[ldl_bs] = true;
 			static const Variant k_master_id_blk(String("master_id"));
 			const String mm = w6_var_to_str(mp.get(k_master_id_blk, k_nil)).strip_edges();
 			if (!mm.is_empty()) bset[mm] = true;
@@ -20207,6 +20380,91 @@ Dictionary WorldSimCore::procedural_marriages_select_pairs(const Dictionary &par
 		return false;
 	};
 
+	auto has_su_do_history_with = [&](const Dictionary &rec, const String &other_id) -> bool {
+		if (rec.is_empty() || other_id.is_empty()) return false;
+		static const Variant k_past_sd(String("past_su_do")), k_detail_sd(String("detail"));
+		static const String s_tp_sd("took_protege"), s_mc_sd("milestone_climax");
+		const Variant psd_v = rec.get(k_past_sd, k_nil);
+		if (psd_v.get_type() == Variant::ARRAY) {
+			const Array psda = static_cast<Array>(psd_v);
+			for (int64_t i = 0; i < psda.size(); ++i) {
+				if (var_to_str(psda[i]).strip_edges() == other_id) return true;
+			}
+		}
+		const Variant ll_v = rec.get(k_life_ledger, k_nil);
+		if (ll_v.get_type() == Variant::ARRAY) {
+			const Array lla = static_cast<Array>(ll_v);
+			for (int64_t i = 0; i < lla.size(); ++i) {
+				if (lla[i].get_type() != Variant::DICTIONARY) continue;
+				const Dictionary e = static_cast<Dictionary>(lla[i]);
+				const String ek = var_to_str(e.get(k_kind, k_nil)).strip_edges().to_lower();
+				const String ed = var_to_str(e.get(k_detail_sd, k_nil)).strip_edges().to_lower();
+				if ((ek == s_tp_sd || (ek == s_mc_sd && ed == s_tp_sd)) && var_to_str(e.get(k_other_id, k_nil)).strip_edges() == other_id) {
+					return true;
+				}
+			}
+		}
+		const Variant mems_v = rec.get(k_memories, k_nil);
+		if (mems_v.get_type() == Variant::ARRAY) {
+			const Array ma = static_cast<Array>(mems_v);
+			for (int64_t i = 0; i < ma.size(); ++i) {
+				if (ma[i].get_type() != Variant::DICTIONARY) continue;
+				const Dictionary m = static_cast<Dictionary>(ma[i]);
+				if (var_to_str(m.get(k_kind, k_nil)).strip_edges().to_lower() != s_tp_sd) continue;
+				const Variant mp_v = m.get(k_params, k_nil);
+				if (mp_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary mp = static_cast<Dictionary>(mp_v);
+					for (const Variant *kk : { &k_other_id, &k_target_id, &k_partner_id, &k_betrayer_id, &k_master_id }) {
+						if (var_to_str(mp.get(*kk, k_nil)).strip_edges() == other_id) return true;
+					}
+				}
+			}
+		}
+		return false;
+	};
+
+	auto has_ket_nghia_history_with = [&](const Dictionary &rec, const String &other_id) -> bool {
+		if (rec.is_empty() || other_id.is_empty()) return false;
+		static const Variant k_past_kn(String("past_ket_nghia")), k_tk_kn(String("tie_kind"));
+		static const String s_sb_kn("sworn_bond"), s_dlb_kn("dao_lu_bond"), s_kn_kn("ket_nghia");
+		const Variant pkn_v = rec.get(k_past_kn, k_nil);
+		if (pkn_v.get_type() == Variant::ARRAY) {
+			const Array pkna = static_cast<Array>(pkn_v);
+			for (int64_t i = 0; i < pkna.size(); ++i) {
+				if (var_to_str(pkna[i]).strip_edges() == other_id) return true;
+			}
+		}
+		const Variant ll_v = rec.get(k_life_ledger, k_nil);
+		if (ll_v.get_type() == Variant::ARRAY) {
+			const Array lla = static_cast<Array>(ll_v);
+			for (int64_t i = 0; i < lla.size(); ++i) {
+				if (lla[i].get_type() != Variant::DICTIONARY) continue;
+				const Dictionary e = static_cast<Dictionary>(lla[i]);
+				if (var_to_str(e.get(k_kind, k_nil)).strip_edges().to_lower() == s_sb_kn && var_to_str(e.get(k_other_id, k_nil)).strip_edges() == other_id) {
+					return true;
+				}
+			}
+		}
+		const Variant mems_v = rec.get(k_memories, k_nil);
+		if (mems_v.get_type() == Variant::ARRAY) {
+			const Array ma = static_cast<Array>(mems_v);
+			for (int64_t i = 0; i < ma.size(); ++i) {
+				if (ma[i].get_type() != Variant::DICTIONARY) continue;
+				const Dictionary m = static_cast<Dictionary>(ma[i]);
+				if (var_to_str(m.get(k_kind, k_nil)).strip_edges().to_lower() != s_dlb_kn) continue;
+				const Variant mp_v = m.get(k_params, k_nil);
+				if (mp_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary mp = static_cast<Dictionary>(mp_v);
+					if (var_to_str(mp.get(k_tk_kn, k_nil)).strip_edges().to_lower() != s_kn_kn) continue;
+					for (const Variant *kk : { &k_other_id, &k_target_id, &k_partner_id, &k_betrayer_id, &k_master_id }) {
+						if (var_to_str(mp.get(*kk, k_nil)).strip_edges() == other_id) return true;
+					}
+				}
+			}
+		}
+		return false;
+	};
+
 	auto is_past_or_current_spouse = [&](const Dictionary &pa, const String &a, const Dictionary &pb, const String &b) -> bool {
 		if (a.is_empty() || b.is_empty() || a == b) return false;
 		if (has_dao_lu_pin(a, b)) return true;
@@ -20490,7 +20748,7 @@ Dictionary WorldSimCore::procedural_marriages_select_pairs(const Dictionary &par
 						fi = next_fi;
 						continue;
 					}
-					if (m_sudo_m == fid || var_to_str(su_do_masters.get(fid, k_nil)) == mid) {
+					if (m_sudo_m == fid || var_to_str(su_do_masters.get(fid, k_nil)) == mid || has_su_do_history_with(m, fid) || has_su_do_history_with(b, mid) || has_ket_nghia_history_with(m, fid) || has_ket_nghia_history_with(b, mid)) {
 						prev_fi = fi;
 						fi = next_fi;
 						continue;
@@ -26334,6 +26592,7 @@ inline bool wc_record_memory_in_place(
 	}
 
 	// Mirror GDScript Special Cast kind-diversity retention (keeps dead-cast last-8 slice distinct).
+	// Exempt rival duels (cp_cat == "duel") so the per-opponent <= 2 cap governs them per GDD Rule 9.
 	static const Variant k_ck_mem(String("cast_key")), v_bet_mem(String("betrayal")), v_wid_mem(String("widowed")), v_div_mem(String("divorced"));
 	const Variant ck_sc_v = rec.get(k_ck_mem, nil);
 	const bool is_sc_mem = (ck_sc_v.get_type() == Variant::STRING && !static_cast<String>(ck_sc_v).strip_edges().is_empty());
@@ -26342,7 +26601,7 @@ inline bool wc_record_memory_in_place(
 			clean_kind == v_wid_mem ||
 			clean_kind == v_div_mem ||
 			is_marriage_dl ||
-			(cp_cat == String("duel") && is_lethal_new));
+			cp_cat == String("duel"));
 	if (is_sc_mem && !is_protected_dup) {
 		const bool is_kn_new = (clean_kind == v_dao_lu_bond && !is_marriage_dl);
 		for (int64_t di = mems.size() - 1; di >= 0; --di) {
@@ -26386,7 +26645,88 @@ inline bool wc_record_memory_in_place(
 		}
 		mems.remove_at(drop_idx);
 	}
+
+	// Mirror GDScript tail-8 distinct-kind ordering so dead-cast last-8 slicing preserves up to 8
+	// distinct memory kinds without deleting rival duel history (GDD Rule 9 + AC-NA-19 >= 6.0).
+	if (is_sc_mem && mems.size() > 8) {
+		const int64_t mn = mems.size();
+		std::vector<uint8_t> picked(static_cast<size_t>(mn), 0u);
+		std::unordered_set<std::string> seen_k;
+		seen_k.reserve(8u);
+		int64_t picked_n = 0;
+		for (int64_t mi_p = mn - 1; mi_p >= 0 && picked_n < 8; --mi_p) {
+			const Variant &mv_p = mems[mi_p];
+			if (mv_p.get_type() != Variant::DICTIONARY) continue;
+			const String mk_p = String(static_cast<Dictionary>(mv_p).get(k_kind, empty_ref));
+			if (mk_p.is_empty()) continue;
+			const CharString cs_p = mk_p.utf8();
+			if (seen_k.emplace(cs_p.get_data(), static_cast<size_t>(cs_p.length())).second) {
+				picked[static_cast<size_t>(mi_p)] = 1u;
+				++picked_n;
+			}
+		}
+		for (int64_t mi_f = mn - 1; mi_f >= 0 && picked_n < 8; --mi_f) {
+			if (picked[static_cast<size_t>(mi_f)] == 0u) {
+				picked[static_cast<size_t>(mi_f)] = 1u;
+				++picked_n;
+			}
+		}
+		Array reord;
+		reord.resize(mn);
+		int64_t wr = 0;
+		for (int64_t mi_r = 0; mi_r < mn; ++mi_r) {
+			if (picked[static_cast<size_t>(mi_r)] == 0u) reord[wr++] = mems[mi_r];
+		}
+		for (int64_t mi_r = 0; mi_r < mn; ++mi_r) {
+			if (picked[static_cast<size_t>(mi_r)] != 0u) reord[wr++] = mems[mi_r];
+		}
+		mems = reord;
+	}
 	rec[k_memories] = mems;
+
+	// Mirror GDScript spouse betrayal fallout: sever active spouse_id and mark divorced/single.
+	if (clean_kind == v_bet_mem) {
+		static const Variant k_rec_id_bet(String("id")), k_sp_bet(String("spouse_id")), k_ms_bet(String("marital_status")), k_ps_bet(String("past_spouses"));
+		static const Variant v_single_bet(String("single"));
+		const String self_id_bet = String(rec.get(k_rec_id_bet, empty_ref)).strip_edges();
+		const String bet_oid = String(compact_params.get(
+				k_other_id,
+				compact_params.get(k_betrayer_id, compact_params.get(k_target_id, compact_params.get(k_partner_id, empty_ref))))).strip_edges();
+		if (!bet_oid.is_empty() && bet_oid != self_id_bet) {
+			if (String(rec.get(k_sp_bet, empty_ref)).strip_edges() == bet_oid) {
+				rec[k_sp_bet] = empty_ref;
+				if (String(rec.get(k_ms_bet, empty_ref)).strip_edges().to_lower() == String("married")) {
+					rec[k_ms_bet] = v_single_bet;
+				}
+				const Variant psv = rec.get(k_ps_bet, nil);
+				Array psa = (psv.get_type() == Variant::ARRAY) ? static_cast<Array>(psv).duplicate(false) : Array();
+				const Variant boid_v(bet_oid);
+				if (!psa.has(boid_v)) {
+					psa.append(boid_v);
+					rec[k_ps_bet] = psa;
+				}
+			}
+			if (people_tbl_opt != nullptr && !self_id_bet.is_empty()) {
+				const Variant op_v = people_tbl_opt->get(Variant(bet_oid), nil);
+				if (op_v.get_type() == Variant::DICTIONARY) {
+					Dictionary op_d = static_cast<Dictionary>(op_v);
+					if (String(op_d.get(k_sp_bet, empty_ref)).strip_edges() == self_id_bet) {
+						op_d[k_sp_bet] = empty_ref;
+						if (String(op_d.get(k_ms_bet, empty_ref)).strip_edges().to_lower() == String("married")) {
+							op_d[k_ms_bet] = v_single_bet;
+						}
+						const Variant psv_b = op_d.get(k_ps_bet, nil);
+						Array psb = (psv_b.get_type() == Variant::ARRAY) ? static_cast<Array>(psv_b).duplicate(false) : Array();
+						const Variant sid_bv(self_id_bet);
+						if (!psb.has(sid_bv)) {
+							psb.append(sid_bv);
+							op_d[k_ps_bet] = psb;
+						}
+					}
+				}
+			}
+		}
+	}
 
 	String lkind = wc_memory_to_ledger_kind(clean_kind);
 	if (clean_kind == v_dao_lu_bond &&
@@ -28172,6 +28512,24 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				}
 			}
 		};
+		auto requeue_dirty_anchor = [&](const Variant &pv, int32_t dsl_hint) {
+			const Variant cv = cur_ready.get(pv, nil);
+			if (cv.get_type() == Variant::INT) {
+				const uint64_t pk = static_cast<uint64_t>(static_cast<int64_t>(cv));
+				if ((pk >> 28u) != 0ull) {
+					cur_ready[pv] = Variant(static_cast<int64_t>(pk & 0xFFFFFFFull));
+				}
+			} else if (cv.get_type() == Variant::NIL) {
+				const Variant tb_d = tracked.get(pv, nil);
+				if (tb_d.get_type() != Variant::NIL && !active_ms.has(pv)) {
+					if (use_soa && dsl_hint >= 0 && dsl_hint < n_soa_slots) {
+						cur_ready[pv] = make_ready_val(dsl_hint, static_cast<int32_t>(static_cast<int64_t>(tb_d)));
+					} else {
+						cur_ready[pv] = true;
+					}
+				}
+			}
+		};
 		if (inv_all) {
 			if (gd_ptr != nullptr && !gd_ptr->ms_cast_last_ll_s.empty()) {
 				std::fill(gd_ptr->ms_cast_last_ll_s.begin(), gd_ptr->ms_cast_last_ll_s.end(), 0);
@@ -28195,7 +28553,7 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 						gd_ptr->ms_cast_last_ll_s[static_cast<size_t>(dsl)] = 0;
 					}
 					if (slv_top_p != nullptr && dsl < n_soa_slots) {
-						strip_cur_ready_anchor(slv_top_p[dsl]);
+						requeue_dirty_anchor(slv_top_p[dsl], dsl);
 					}
 				}
 			}
@@ -28204,25 +28562,27 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				const PackedStringArray dap = static_cast<PackedStringArray>(dap_v);
 				for (int64_t di = 0; di < dap.size(); ++di) {
 					const Variant pv(dap[di]);
-					strip_cur_ready_anchor(pv);
+					int32_t dsl = -1;
 					if (use_soa && gd_ptr != nullptr) {
-						const int32_t dsl = gd_ptr->fast_pid_to_slot(pv, pslot_ev, nil);
+						dsl = gd_ptr->fast_pid_to_slot(pv, pslot_ev, nil);
 						if (dsl >= 0 && static_cast<size_t>(dsl) < gd_ptr->ms_cast_last_ll_s.size()) {
 							gd_ptr->ms_cast_last_ll_s[static_cast<size_t>(dsl)] = 0;
 						}
 					}
+					requeue_dirty_anchor(pv, dsl);
 				}
 			} else if (dap_v.get_type() == Variant::ARRAY || dap_v.get_type() == Variant::DICTIONARY) {
 				const Array dap = (dap_v.get_type() == Variant::ARRAY) ? static_cast<Array>(dap_v) : static_cast<Dictionary>(dap_v).keys();
 				for (int64_t di = 0; di < dap.size(); ++di) {
 					const Variant &pv = dap[di];
-					strip_cur_ready_anchor(pv);
+					int32_t dsl = -1;
 					if (use_soa && gd_ptr != nullptr) {
-						const int32_t dsl = gd_ptr->fast_pid_to_slot(pv, pslot_ev, nil);
+						dsl = gd_ptr->fast_pid_to_slot(pv, pslot_ev, nil);
 						if (dsl >= 0 && static_cast<size_t>(dsl) < gd_ptr->ms_cast_last_ll_s.size()) {
 							gd_ptr->ms_cast_last_ll_s[static_cast<size_t>(dsl)] = 0;
 						}
 					}
+					requeue_dirty_anchor(pv, dsl);
 				}
 			}
 		}
@@ -30533,12 +30893,21 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 									const String lid_c = (rk.get_type() == Variant::STRING) ? static_cast<String>(rk) : String(rk);
 									const Variant &lv = lvs_r[li];
 									if (lv.get_type() != Variant::DICTIONARY) {
-										lin_evict_cache.push_back(BatchLinRec{ lid_c, 2, -999, -1e18, -999999999, false });
+										lin_evict_cache.push_back(BatchLinRec{ lid_c, 2, -999, -1e18, -999999999, false, 0 });
 										continue;
 									}
 									const Dictionary ld = static_cast<Dictionary>(lv);
+									static const Variant k_obs_w_lin(String("observer_watched"));
 									int32_t liv_n = 0;
 									bool has_lp = false;
+									bool has_w = false;
+									const Variant fid_lv = ld.get(k_founder_id, nil);
+									if (fid_lv.get_type() == Variant::STRING && !static_cast<String>(fid_lv).is_empty()) {
+										const Variant fp_v = people_tbl.get(fid_lv, nil);
+										if (fp_v.get_type() == Variant::DICTIONARY && static_cast<Dictionary>(fp_v).get(k_obs_w_lin, false) == Variant(true)) {
+											has_w = true;
+										}
+									}
 									const Variant mv = ld.get(k_member_ids, nil);
 									if (mv.get_type() == Variant::ARRAY) {
 										const Array ma = static_cast<Array>(mv);
@@ -30548,17 +30917,24 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 											const int32_t sl_m = gd_ptr_r ? gd_ptr_r->fast_pid_to_slot(rm, pslot, nil) : -1;
 											bool is_al = false;
 											bool is_pl_m = false;
-											if (sl_m >= 0 && sl_m < st_r.n_slots) {
-												const uint8_t fl = st_r.s2_flags[static_cast<size_t>(sl_m)];
-												is_al = (fl & wc::AG_S2_ALIVE) != 0u;
-												is_pl_m = (fl & wc::AG_S2_IS_PLAYER) != 0u;
-											} else {
-												const Variant mp_v = people_tbl.get(rm, nil);
-												if (mp_v.get_type() == Variant::DICTIONARY) {
-													const Dictionary mpd = static_cast<Dictionary>(mp_v);
+											const Variant mp_v = people_tbl.get(rm, nil);
+											if (mp_v.get_type() == Variant::DICTIONARY) {
+												const Dictionary mpd = static_cast<Dictionary>(mp_v);
+												if (mpd.get(k_obs_w_lin, false) == Variant(true)) {
+													has_w = true;
+												}
+												if (sl_m >= 0 && sl_m < st_r.n_slots) {
+													const uint8_t fl = st_r.s2_flags[static_cast<size_t>(sl_m)];
+													is_al = (fl & wc::AG_S2_ALIVE) != 0u;
+													is_pl_m = (fl & wc::AG_S2_IS_PLAYER) != 0u;
+												} else {
 													is_al = (mpd.get(k_alive, false) == Variant(true));
 													is_pl_m = (mpd.get(k_is_player, false) == Variant(true));
 												}
+											} else if (sl_m >= 0 && sl_m < st_r.n_slots) {
+												const uint8_t fl = st_r.s2_flags[static_cast<size_t>(sl_m)];
+												is_al = (fl & wc::AG_S2_ALIVE) != 0u;
+												is_pl_m = (fl & wc::AG_S2_IS_PLAYER) != 0u;
 											}
 											if (is_al) {
 												liv_n = 1;
@@ -30566,19 +30942,19 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 													has_lp = true;
 													break;
 												}
-												if (!has_pl_r) {
-													break;
-												}
 											}
 										}
 									}
+									const double pts_c = var_to_f64(ld.get(k_renown_pts, nil), 0.0);
+									const int32_t prot_c = has_w ? 2 : ((pts_c >= 100.0) ? 1 : 0);
 									lin_evict_cache.push_back(BatchLinRec{
 										lid_c,
 										(liv_n == 0) ? 1 : 0,
 										var_to_i32(ld.get(k_renown, nil), 0),
-										var_to_f64(ld.get(k_renown_pts, nil), 0.0),
+										pts_c,
 										var_to_i32(ld.get(k_founded_year, nil), 0),
 										has_lp,
+										prot_c,
 									});
 								}
 								lin_evict_cache_ready = true;
@@ -30588,6 +30964,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 									gd_ptr_r->ms_lin_evict_ver = lin_cache_ver;
 								}
 							}
+							int32_t b_prot = 99;
 							int32_t b_ext = -1;
 							int32_t b_ren = 999;
 							double b_pts = 1e18;
@@ -30602,6 +30979,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 								}
 								bool better = false;
 								if (evict_id.is_empty()) better = true;
+								else if (r.prot_rank != b_prot) better = (r.prot_rank < b_prot);
 								else if (r.extinct != b_ext) better = (r.extinct > b_ext);
 								else if (r.renown != b_ren) better = (r.renown < b_ren);
 								else if (!Math::is_equal_approx(r.pts, b_pts)) better = (r.pts < b_pts);
@@ -30609,6 +30987,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 								else if (r.lid < evict_id) better = true;
 								if (better) {
 									evict_id = r.lid;
+									b_prot = r.prot_rank;
 									b_ext = r.extinct;
 									b_ren = r.renown;
 									b_pts = r.pts;
@@ -30675,7 +31054,9 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						entry[k_heir_id] = k_empty;
 						lineages_d[lin_id_v] = entry;
 						if (lin_evict_cache_ready) {
-							BatchLinRec new_rec{ lin_id, 0, 1, 25.0, year, false };
+							static const Variant k_obs_w_new(String("observer_watched"));
+							const int32_t new_pr = (p.get(k_obs_w_new, false) == Variant(true)) ? 2 : 0;
+							BatchLinRec new_rec{ lin_id, 0, 1, 25.0, year, false, new_pr };
 							if (evicted_cache_idx >= 0 && static_cast<size_t>(evicted_cache_idx) < lin_evict_cache.size()) {
 								lin_evict_cache[static_cast<size_t>(evicted_cache_idx)] = std::move(new_rec);
 							} else {
@@ -33837,6 +34218,16 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			last_valid = sp.id_v;
 		}
 		if (strict_unseen_only) {
+			bool has_unseen_non_sp = false;
+			if (has_unseen_eligible) {
+				for (size_t ki = 0; ki < specs.size(); ++ki) {
+					if (weights[ki] > 0.0 && seen_flags[ki] == 0u && specs[ki].id_v != k_empty &&
+							specs[ki].id_v != v_secl && specs[ki].id_v != v_holy_peak) {
+						has_unseen_non_sp = true;
+						break;
+					}
+				}
+			}
 			const bool drop_secl_rep = (mem_pos.count("seclusion_insight") != 0u);
 			bool has_non_secl = false;
 			if (drop_secl_rep && !has_unseen_eligible) {
@@ -33851,7 +34242,8 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			last_valid = k_empty;
 			for (size_t ki = 0; ki < specs.size(); ++ki) {
 				if (weights[ki] <= 0.0 || specs[ki].id_v == k_empty) continue;
-				if (has_unseen_eligible && seen_flags[ki] != 0u) {
+				const bool is_sp_ms = (specs[ki].id_v == v_secl || specs[ki].id_v == v_holy_peak);
+				if (has_unseen_eligible && (seen_flags[ki] != 0u || (has_unseen_non_sp && is_sp_ms))) {
 					weights[ki] = 0.0;
 					continue;
 				}
@@ -33885,8 +34277,16 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 			int32_t q_pool_n = 0;
 			if (strict_unseen_only) {
 				for (int qi = 0; qi < 5; ++qi) {
-					if (!is_mem_already_seen(q_pool_all[qi])) {
-						q_pool[q_pool_n++] = q_pool_all[qi];
+					const Variant &qk = q_pool_all[qi];
+					if (qk != v_secl && qk != v_holy_peak && !is_mem_already_seen(qk)) {
+						q_pool[q_pool_n++] = qk;
+					}
+				}
+				if (q_pool_n == 0) {
+					for (int qi = 0; qi < 5; ++qi) {
+						if (!is_mem_already_seen(q_pool_all[qi])) {
+							q_pool[q_pool_n++] = q_pool_all[qi];
+						}
 					}
 				}
 				if (q_pool_n == 0 && mem_pos.count("seclusion_insight") != 0u) {
@@ -35743,6 +36143,7 @@ String WorldSimCore::dao_lineage_pick_evict(
 		const Dictionary &people_tbl,
 		const String &player_id) {
 	static const Variant k_member_ids(String("member_ids")), k_alive(String("alive")), k_is_player(String("is_player"));
+	static const Variant k_obs_w(String("observer_watched")), k_founder_id(String("founder_id"));
 	static const Variant k_renown(String("renown")), k_renown_points(String("renown_points")), k_founded_year(String("founded_year")), nil;
 	const bool has_pl = !player_id.is_empty();
 	const Variant pl_v(player_id);
@@ -35751,6 +36152,7 @@ String WorldSimCore::dao_lineage_pick_evict(
 	const int64_t nl = lkeys.size();
 
 	String best_id;
+	int32_t best_prot = 99;
 	int32_t best_extinct = -1;
 	int32_t best_renown = 999;
 	double best_pts = 1e18;
@@ -35767,7 +36169,10 @@ String WorldSimCore::dao_lineage_pick_evict(
 		const int32_t r_tier = var_to_i32(ld.get(k_renown, nil), 0);
 		const double pts = var_to_f64(ld.get(k_renown_points, nil), 0.0);
 		const int32_t yr = var_to_i32(ld.get(k_founded_year, nil), 0);
-		if (best_extinct == 1) {
+		if (best_prot == 0 && best_extinct == 1) {
+			if (pts >= 100.0) {
+				continue;
+			}
 			if (r_tier > best_renown) {
 				continue;
 			}
@@ -35783,6 +36188,14 @@ String WorldSimCore::dao_lineage_pick_evict(
 		}
 		int32_t living_n = 0;
 		bool has_living_player = false;
+		bool has_watched = false;
+		const Variant fid_v = ld.get(k_founder_id, nil);
+		if (fid_v.get_type() == Variant::STRING && !static_cast<String>(fid_v).is_empty()) {
+			const Variant fp_v = people_tbl.get(fid_v, nil);
+			if (fp_v.get_type() == Variant::DICTIONARY && static_cast<Dictionary>(fp_v).get(k_obs_w, false) == Variant(true)) {
+				has_watched = true;
+			}
+		}
 		const Variant mv = ld.get(k_member_ids, nil);
 		if (mv.get_type() == Variant::ARRAY) {
 			const Array ma = static_cast<Array>(mv);
@@ -35790,14 +36203,17 @@ String WorldSimCore::dao_lineage_pick_evict(
 			for (int64_t j = 0; j < nm; ++j) {
 				const Variant &rm = ma[j];
 				const Variant mp_v = people_tbl.get(rm, nil);
-				if (mp_v.get_type() == Variant::DICTIONARY && static_cast<Dictionary>(mp_v).get(k_alive, false) == Variant(true)) {
-					living_n = 1;
-					if (has_pl && (rm == pl_v || static_cast<Dictionary>(mp_v).get(k_is_player, false) == Variant(true))) {
-						has_living_player = true;
-						break;
+				if (mp_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary mpd = static_cast<Dictionary>(mp_v);
+					if (mpd.get(k_obs_w, false) == Variant(true)) {
+						has_watched = true;
 					}
-					if (!has_pl) {
-						break;
+					if (mpd.get(k_alive, false) == Variant(true)) {
+						living_n = 1;
+						if (has_pl && (rm == pl_v || mpd.get(k_is_player, false) == Variant(true))) {
+							has_living_player = true;
+							break;
+						}
 					}
 				}
 			}
@@ -35806,9 +36222,12 @@ String WorldSimCore::dao_lineage_pick_evict(
 			continue;
 		}
 		const int32_t extinct_score = (living_n == 0) ? 1 : 0;
+		const int32_t prot_rank = has_watched ? 2 : ((pts >= 100.0) ? 1 : 0);
 		bool better = false;
 		if (best_id.is_empty()) {
 			better = true;
+		} else if (prot_rank != best_prot) {
+			better = (prot_rank < best_prot);
 		} else if (extinct_score != best_extinct) {
 			better = (extinct_score > best_extinct);
 		} else if (r_tier != best_renown) {
@@ -35822,6 +36241,7 @@ String WorldSimCore::dao_lineage_pick_evict(
 		}
 		if (better) {
 			best_id = lid;
+			best_prot = prot_rank;
 			best_extinct = extinct_score;
 			best_renown = r_tier;
 			best_pts = pts;

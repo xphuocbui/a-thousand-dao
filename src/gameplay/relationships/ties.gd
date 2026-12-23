@@ -29,6 +29,7 @@ const DAO_LU_MIN_AGE := 18.0
 const DAO_LU_VOW_BLOCKS := ["vowed", "vowed_widow", "solitary"]
 const DAO_LU_CELIBATE_ELDER_RANKS := ["tong_chu", "truong_lao", "thai_thuong", "pho_tong", "pho_tong_chu", "retired_head", "khach_khanh"]
 const _NOTABLE_RANKS := TiesFast.NOTABLE_RANKS
+const _AgencyGuards := preload("res://src/gameplay/world/npc_agency_guards.gd")
 ## Rule 1b's table: the news kind of each end reason ("" for none).
 const NEWS := {
 	"avenged": "feud_end_avenged",
@@ -551,21 +552,10 @@ static func pin_dao_lu(
 			or db.children_of(b).has(a)
 		):
 			return {"ok": false, "already_spouses": false, "reason": "kin cannot become đạo lữ", "code": "kin"}
-		if (
-			has_pin(db, a, b, "su_do")
-			or str(pa.get("master_id", "")) == b
-			or str(pb.get("master_id", "")) == a
-			or master_of(db, a) == b
-			or master_of(db, b) == a
-		):
-			return {
-				"ok": false,
-				"already_spouses": false,
-				"reason": "master and disciple cannot become đạo lữ",
-				"code": "su_do",
-			}
+		if _AgencyGuards.is_past_or_current_su_do(db, pa, pb, a, b):
+			return {"ok": false, "already_spouses": false, "reason": "master and disciple cannot become đạo lữ", "code": "su_do"}
 	# Strict mutual exclusion: sworn siblings (`ket_nghia`) can NEVER become Dao Companions (`dao_lu`).
-	if has_pin(db, a, b, "ket_nghia"):
+	if _AgencyGuards.is_past_or_current_ket_nghia(db, pa, pb, a, b):
 		return {
 			"ok": false,
 			"already_spouses": false,
@@ -768,25 +758,20 @@ static func add_pinned(
 			or is_past_or_current_spouse(db, a, b)
 			or str(pa.get("spouse_id", "")).strip_edges() == b
 			or str(pb.get("spouse_id", "")).strip_edges() == a
+			or _AgencyGuards.is_pending_tie_pair_kind(db, a, b, "dao_lu")
 		):
 			return {"ok": false, "code": "dao_lu", "reason": "spouses cannot become sworn siblings"}
 		if (
 			existing_pin.has("su_do")
-			or str(pa.get("master_id", "")).strip_edges() == b
-			or str(pb.get("master_id", "")).strip_edges() == a
-			or master_of(db, a) == b
-			or master_of(db, b) == a
+			or _AgencyGuards.is_past_or_current_su_do(db, pa, pb, a, b)
 		):
 			return {"ok": false, "code": "su_do", "reason": "master and disciple cannot become sworn siblings"}
 		if not authored and not (TiesFast.notable_tbl(db, ppl_tbl, a) or TiesFast.notable_tbl(db, ppl_tbl, b)):
 			return {"ok": false, "reason": "kết nghĩa and đạo lữ need a notable person"}
 	elif kind == "su_do":
-		if existing_pin.has("ket_nghia") or str(existing_pin.get("su_do", "")) == b or str(pa.get("master_id", "")).strip_edges() == b:
+		if existing_pin.has("ket_nghia") or str(existing_pin.get("su_do", "")) == b or str(pa.get("master_id", "")).strip_edges() == b or _AgencyGuards.is_past_or_current_ket_nghia(db, pa, pb, a, b):
 			return {"ok": false, "reason": "sworn siblings or existing master cannot become disciple"}
-		if not allow_taboo and (
-			existing_pin.has("dao_lu") or is_past_or_current_spouse(db, a, b)
-			or str(pa.get("spouse_id", "")).strip_edges() == b or str(pb.get("spouse_id", "")).strip_edges() == a
-		):
+		if not allow_taboo and (existing_pin.has("dao_lu") or is_past_or_current_spouse(db, a, b) or str(pa.get("spouse_id", "")).strip_edges() == b or str(pb.get("spouse_id", "")).strip_edges() == a or _AgencyGuards.is_pending_tie_pair_kind(db, a, b, "dao_lu")):
 			return {"ok": false, "reason": "spouses cannot become master and disciple"}
 		var m: String = master_of(db, b)
 		if m != "" and m != a:
@@ -843,9 +828,9 @@ static func set_master(gd: GameData, db: WorldDB, disciple_id: String, master_id
 	if master_id == "" or disciple_id == "":
 		return {"ok": false, "reason": "no master"}
 	var alive: bool = bool(db.peek_record("people", master_id).get("alive", true))
-	var r: Dictionary = (
-		add_pinned(gd, db, master_id, disciple_id, "su_do", season, true) if enabled(gd) and alive else {"ok": true}
-	)
+	if not alive and is_past_or_current_spouse(db, master_id, disciple_id):
+		return {"ok": false, "reason": "spouses cannot become master and disciple"}
+	var r: Dictionary = add_pinned(gd, db, master_id, disciple_id, "su_do", season, true) if enabled(gd) and alive else {"ok": true}
 	if bool(r.ok):
 		var d: Dictionary = db.get_record("people", disciple_id)
 		if not d.is_empty():
@@ -1164,6 +1149,10 @@ static func end_part(
 	var clean_reason: String = TiesFast.clean_end_reason(reason)
 	if clean_part == "dao_lu":
 		_on_dao_lu_ended(db, aid, bid, clean_reason, season, {})
+	elif clean_part == "su_do":
+		_AgencyGuards.on_su_do_ended(db, aid, bid, clean_reason)
+	elif clean_part == "ket_nghia":
+		_AgencyGuards.on_ket_nghia_ended(db, aid, bid)
 	var bio_visible: bool = TiesFast.is_bio_visible_end_reason(clean_reason) and (
 		TiesFast.is_major_part(clean_part) or _pair_introduced_in_ledger_or_memories(db, aid, bid)
 	)
@@ -1234,6 +1223,10 @@ static func end_record(
 	var clean_reason: String = TiesFast.clean_end_reason(reason)
 	if had_dao_lu:
 		_on_dao_lu_ended(db, aid, bid, clean_reason, season, death)
+	if rec.get("pin") is Dictionary and (rec["pin"] as Dictionary).has("su_do"):
+		_AgencyGuards.on_su_do_ended(db, aid, bid, clean_reason)
+	if rec.get("pin") is Dictionary and (rec["pin"] as Dictionary).has("ket_nghia"):
+		_AgencyGuards.on_ket_nghia_ended(db, aid, bid)
 	var bio_visible: bool = TiesFast.is_bio_visible_end_reason(clean_reason) and (
 		has_pin_flag or has_feud_flag or _pair_introduced_in_ledger_or_memories(db, aid, bid)
 	)

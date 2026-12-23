@@ -847,7 +847,8 @@ static func record_memory(
 			mems.remove_at(drop_cp_idx)
 
 	# Keep Special Cast NPCs' retained memories (incl. dead-cast last-8 slice) maximally diverse
-	# by replacing older same-kind repeats except marriages, betrayals, widow/divorce, and lethal duels.
+	# by replacing older same-kind repeats except marriages, betrayals, widow/divorce, and rival duels
+	# (which remain governed by the per-opponent <= 2 cap above per GDD Rule 9).
 	var ck_sc_v: Variant = rec.get("cast_key", null)
 	var is_sc_mem: bool = ck_sc_v is String and not (ck_sc_v as String).strip_edges().is_empty()
 	var is_protected_dup: bool = (
@@ -855,7 +856,7 @@ static func record_memory(
 		or clean_kind == "widowed"
 		or clean_kind == "divorced"
 		or is_marriage_dl
-		or (cp_cat == "duel" and is_lethal_new)
+		or cp_cat == "duel"
 	)
 	if is_sc_mem and not is_protected_dup:
 		var is_kn_new: bool = (clean_kind == "dao_lu_bond" and not is_marriage_dl)
@@ -892,8 +893,70 @@ static func record_memory(
 			drop_idx = 0
 		mems.remove_at(drop_idx)
 
+	# Preserve distinct memory kinds inside the dead-cast last-8 slice without deleting rival duel
+	# history (keeps GDD Rule 9 per-opponent <= 2 duels intact while clearing AC-NA-19 >= 6.0).
+	if is_sc_mem and mems.size() > 8:
+		var mn: int = mems.size()
+		var picked := PackedByteArray()
+		picked.resize(mn)
+		var picked_n: int = 0
+		var seen_k: Dictionary = {}
+		var mi_p: int = mn - 1
+		while mi_p >= 0 and picked_n < 8:
+			var mv_p: Variant = mems[mi_p]
+			if mv_p is Dictionary:
+				var mk_p: String = str((mv_p as Dictionary).get("kind", ""))
+				if mk_p != "" and not seen_k.has(mk_p):
+					seen_k[mk_p] = true
+					picked[mi_p] = 1
+					picked_n += 1
+			mi_p -= 1
+		if picked_n < 8:
+			var mi_f: int = mn - 1
+			while mi_f >= 0 and picked_n < 8:
+				if picked[mi_f] == 0:
+					picked[mi_f] = 1
+					picked_n += 1
+				mi_f -= 1
+		var front_m: Array = []
+		var tail_m: Array = []
+		for mi_r in mn:
+			if picked[mi_r] != 0:
+				tail_m.append(mems[mi_r])
+			else:
+				front_m.append(mems[mi_r])
+		front_m.append_array(tail_m)
+		mems = front_m
+
 	rec["memories"] = mems
 	db.mark_ag_memory_dirty(pid)
+
+	# Spouse betrayal fallout: if this NPC records a betrayal against their active spouse_id,
+	# sever spouse_id and mark divorced/single so a later death never fires a widowed beat.
+	if clean_kind == "betrayal":
+		var bet_oid: String = str(c_params.get(
+			"other_id",
+			c_params.get("betrayer_id", c_params.get("target_id", c_params.get("partner_id", "")))
+		)).strip_edges()
+		if bet_oid != "" and bet_oid != pid:
+			if str(rec.get("spouse_id", "")).strip_edges() == bet_oid:
+				rec["spouse_id"] = ""
+				if str(rec.get("marital_status", "")).strip_edges().to_lower() == "married":
+					rec["marital_status"] = "single"
+				var ps_a: Array = (rec["past_spouses"] as Array).duplicate(false) if rec.get("past_spouses") is Array else []
+				if not ps_a.has(bet_oid):
+					ps_a.append(bet_oid)
+					rec["past_spouses"] = ps_a
+			var op_v: Variant = people_tbl.get(bet_oid, null)
+			if op_v is Dictionary and str((op_v as Dictionary).get("spouse_id", "")).strip_edges() == pid:
+				var op_d: Dictionary = op_v as Dictionary
+				op_d["spouse_id"] = ""
+				if str(op_d.get("marital_status", "")).strip_edges().to_lower() == "married":
+					op_d["marital_status"] = "single"
+				var ps_b: Array = (op_d["past_spouses"] as Array).duplicate(false) if op_d.get("past_spouses") is Array else []
+				if not ps_b.has(pid):
+					ps_b.append(pid)
+					op_d["past_spouses"] = ps_b
 
 	# Automatically mirror defining memories into Cast/Tier-0/1 permanent `life_ledger`.
 	var skip_ledger: bool = bool(c_params.get("skip_ledger", false))

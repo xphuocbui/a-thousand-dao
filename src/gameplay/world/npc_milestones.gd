@@ -763,8 +763,8 @@ static func step_season(
 				rp_m["dirty_anchor_pids"] = dirty_anc
 			var nat_m: Dictionary = WorldSimBackend.milestone_eval_ready_bucket(rp_m)
 			rp_m.clear()
-			dirty_anc.clear()
 			if not nat_m.is_empty():
+				dirty_anc.clear()
 				used_nat_maint = true
 				nat_maint_out = nat_m
 				db_cache["last_slots_n"] = cur_slots_n
@@ -1053,6 +1053,14 @@ static func step_season(
 							active_ms.erase(mpid)
 							continue
 						to_resolve.append(mpid)
+
+			# Requeue dirty anchors (e.g. arc end shifted lull_anchor_season earlier than wait_buckets)
+			var dirty_fb: Dictionary = db_cache["dirty_anchor_pids"] as Dictionary
+			for raw_dp in dirty_fb:
+				var dp_s: String = raw_dp as String
+				if tracked.has(dp_s) and not active_ms.has(dp_s):
+					_add_ready_bucket(ready_buckets, int(tracked[dp_s]), dp_s)
+			dirty_fb.clear()
 
 			# Promote due wait buckets (normally just wait_buckets[season_abs]) into ready_buckets.
 			var due_keys: Array[int] = []
@@ -3266,8 +3274,9 @@ static func _is_spouse_or_sworn_pair(
 		return true
 	if db != null and (
 		Ties.has_pin(db, master_id, cand_id, "dao_lu")
-		or Ties.has_pin(db, master_id, cand_id, "ket_nghia")
+		or _AgencyGuards.is_past_or_current_ket_nghia(db, master, cand, master_id, cand_id)
 		or Ties.has_pin(db, master_id, cand_id, "su_do")
+		or Ties.is_past_or_current_spouse(db, master_id, cand_id)
 		or _AgencyGuards.is_pending_tie_pair(db, master_id, cand_id)
 	):
 		return true
@@ -3278,6 +3287,18 @@ static func _blocked_protege_set(db: WorldDB, master_id: String, master: Diction
 	var out: Dictionary = {}
 	var sp: String = str(master.get("spouse_id", "")).strip_edges()
 	if sp != "": out[sp] = true
+	var psp_v: Variant = master.get("past_spouses", null)
+	if psp_v is Array:
+		for raw_ps in psp_v as Array:
+			var ps_s: String = str(raw_ps).strip_edges()
+			if ps_s != "": out[ps_s] = true
+	var pkn_v: Variant = master.get("past_ket_nghia", null)
+	if pkn_v is Array:
+		for raw_pk in pkn_v as Array:
+			var pk_s: String = str(raw_pk).strip_edges()
+			if pk_s != "": out[pk_s] = true
+	var ldl_s: String = str(master.get("late_dao_lu", "")).strip_edges()
+	if ldl_s != "": out[ldl_s] = true
 	var mm: String = str(master.get("master_id", "")).strip_edges()
 	if mm != "": out[mm] = true
 	if db != null and master_id != "":

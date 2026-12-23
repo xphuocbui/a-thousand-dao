@@ -1701,7 +1701,7 @@ static func tick_season(
 			var winner_pre_chance: float = chance_a if a_won else (1.0 - chance_a)
 			is_upset = winner_pre_chance < upset_threshold
 
-			if not is_nonlethal_spar and not bool(loser_rec.get("is_player", false)) and not _AgencyGuards.is_protected_sworn_sibling_pair(db, pa, pb, lead_a, lead_b):
+			if not is_nonlethal_spar and not bool(loser_rec.get("is_player", false)) and not _AgencyGuards.is_protected_bond_pair_for_kill(db, pa, pb, lead_a, lead_b, tie_queue_box):
 				var p_fatal_base: float = _eval_p_fatal_direct(
 					loser_rec, lethal_cause, false,
 					mort_base_map, mort_realm_esc, mort_tal_val, mort_cautious_b, mort_reckless_p,
@@ -1799,6 +1799,12 @@ static func tick_season(
 				tied_dao_lu = true
 			elif tie_eff == "break_tie" and tie_applied:
 				arc["betrayal_tie_ended"] = true
+				var pin_bt_v: Variant = db.tie_between(lead_a, lead_b).get("pin", null)
+				var pin_bt_d: Dictionary = pin_bt_v as Dictionary if pin_bt_v is Dictionary else _EMPTY_DICT
+				if fam_id == "mentor_betrayal" or pin_bt_d.has("su_do") or pin_bt_d.has("ket_nghia") or pin_bt_d.has("dao_lu") or pin_bt_d.has("ally"):
+					for side_l in [[lead_a, pa, lead_b, pb, "betrayed_by_disciple" if fam_id == "mentor_betrayal" else "betrayed"], [lead_b, pb, lead_a, pa, "renounced_master" if fam_id == "mentor_betrayal" else "betrayal"]]:
+						if _NpcMemories.is_life_ledger_eligible(side_l[1] as Dictionary):
+							_NpcMemories.append_life_ledger(db, str(side_l[0]), {"y": year, "sn": season, "kind": "betrayal", "detail": str(side_l[4]), "other_id": str(side_l[2]), "other_name": str((side_l[3] as Dictionary).get("name", side_l[2])), "place_id": place_id, "sect_id": str((side_l[1] as Dictionary).get("sect_id", "")), "ev_id": stage_eid})
 
 		# Record structured memories & bounded trait evolution on climaxes, betrayals, relic claims, and duels.
 		var mem_stage_num: int = 4 if is_lethal_mid_climax else target_stage
@@ -4355,7 +4361,7 @@ static func _apply_stage_tie_effect(
 				pin_kn.has("dao_lu") or pin_kn.has("su_do") or pin_kn.has("ket_nghia")
 				or (pa_kn is Dictionary and (str((pa_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_b or str((pa_kn as Dictionary).get("master_id", "")).strip_edges() == lead_b))
 				or (pb_kn is Dictionary and (str((pb_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_a or str((pb_kn as Dictionary).get("master_id", "")).strip_edges() == lead_a))
-				or Ties.master_of(db, lead_a) == lead_b or Ties.master_of(db, lead_b) == lead_a
+				or Ties.master_of(db, lead_a) == lead_b or Ties.master_of(db, lead_b) == lead_a or _AgencyGuards.is_pending_tie_pair_kind(db, lead_a, lead_b, "dao_lu", tie_queue_box) or _AgencyGuards.is_pending_tie_pair_kind(db, lead_a, lead_b, "su_do", tie_queue_box) or (pa_kn is Dictionary and pb_kn is Dictionary and _AgencyGuards.is_past_or_current_su_do(db, pa_kn as Dictionary, pb_kn as Dictionary, lead_a, lead_b, tie_queue_box))
 			):
 				return false
 			_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "ket_nghia", "authored": false})
@@ -4367,7 +4373,7 @@ static func _apply_stage_tie_effect(
 				var dl_age_d: bool = db != null and db.has_dirty_ages() and db.is_people_soa_ready() and db.are_person_slots_ready()
 				var dl_slots: Dictionary = db.person_slots_view() if dl_age_d else _EMPTY_DICT
 				if (
-					not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box) and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box) and not Ties.is_past_or_current_spouse(db, lead_a, lead_b)
+					not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box) and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box) and not Ties.is_past_or_current_spouse(db, lead_a, lead_b) and not _AgencyGuards.is_past_or_current_su_do(db, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, tie_queue_box) and not _AgencyGuards.is_past_or_current_ket_nghia(db, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, tie_queue_box)
 					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season, dl_age_d, dl_slots)
 					and _is_single_romance_eligible_fast(db, gd, sects_tbl, pb_v as Dictionary, lead_b, player_id, abs_season, dl_age_d, dl_slots)
 					and _can_pair_romance_fast(db, sects_tbl, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, true)
@@ -5494,35 +5500,23 @@ static func _record_arc_memories_and_drift(
 				params_a["item_name"] = eff_item_name
 				params_a["item"] = eff_item_name
 		elif fam_mem_a == "betrayal" and fam_id == "mentor_betrayal":
-			params_a["actor_role"] = "master_betrayed"
-			params_a["betrayer_id"] = lead_b
-			params_a["detail"] = "betrayed_by_disciple"
-			if bool(arc.get("betrayal_tie_ended", false)):
-				params_a["skip_ledger"] = true
-		_NpcMemories.record_memory(
-			db, lead_a, fam_mem_a, ref_a, "mem." + fam_mem_a,
-			params_a, year, season
-		)
-		if trigger_a != "":
-			_NpcMemories.maybe_evolve_trait(db, lead_a, trigger_a, abs_season, gd, year, season)
+			params_a["actor_role"] = "master_betrayed"; params_a["betrayer_id"] = lead_b; params_a["detail"] = "betrayed_by_disciple"
+			if bool(arc.get("betrayal_tie_ended", false)): params_a["skip_ledger"] = true
+		if fam_mem_a == "betrayal" and not bool(arc.get("betrayal_tie_ended", false)) and (str(pa.get("spouse_id", "")).strip_edges() == lead_b or str(pb.get("spouse_id", "")).strip_edges() == lead_a):
+			_AgencyGuards.enqueue_spouse_betrayal_tie(db, lead_b, lead_a, event_id)
+		_NpcMemories.record_memory(db, lead_a, fam_mem_a, ref_a, "mem." + fam_mem_a, params_a, year, season)
+		if trigger_a != "": _NpcMemories.maybe_evolve_trait(db, lead_a, trigger_a, abs_season, gd, year, season)
 	if b_alive and fam_mem_b != "":
-		var params_b: Dictionary = {"target": name_a, "other_id": lead_a}
-		var ref_b: String = event_id
+		var params_b: Dictionary = {"target": name_a, "other_id": lead_a}; var ref_b: String = event_id
 		if fam_mem_b == "relic_claim":
-			if arc_id_m != "":
-				params_b["arc_id"] = arc_id_m
-			if eff_item_id != "":
-				params_b["item_id"] = eff_item_id
-				ref_b = eff_item_id
-			if eff_item_name != "":
-				params_b["item_name"] = eff_item_name
-				params_b["item"] = eff_item_name
+			if arc_id_m != "": params_b["arc_id"] = arc_id_m
+			if eff_item_id != "": params_b["item_id"] = eff_item_id; ref_b = eff_item_id
+			if eff_item_name != "": params_b["item_name"] = eff_item_name; params_b["item"] = eff_item_name
 		elif fam_mem_b == "betrayal" and fam_id == "mentor_betrayal":
-			params_b["actor_role"] = "disciple_renounced"
-			params_b["master_id"] = lead_a
-			params_b["detail"] = "renounced_master"
-			if bool(arc.get("betrayal_tie_ended", false)):
-				params_b["skip_ledger"] = true
+			params_b["actor_role"] = "disciple_renounced"; params_b["master_id"] = lead_a; params_b["detail"] = "renounced_master"
+			if bool(arc.get("betrayal_tie_ended", false)): params_b["skip_ledger"] = true
+		if fam_mem_b == "betrayal" and not bool(arc.get("betrayal_tie_ended", false)) and (str(pa.get("spouse_id", "")).strip_edges() == lead_b or str(pb.get("spouse_id", "")).strip_edges() == lead_a):
+			_AgencyGuards.enqueue_spouse_betrayal_tie(db, lead_a, lead_b, event_id)
 		_NpcMemories.record_memory(
 			db, lead_b, fam_mem_b, ref_b, "mem." + fam_mem_b,
 			params_b, year, season
