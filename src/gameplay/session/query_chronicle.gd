@@ -2351,7 +2351,10 @@ static func _fallback_tie_or_artifact_text(
 			else "Mọi nhân duyên giữa %s và %s đã chấm dứt (%s)." % [an, bn, rsn]
 		)
 	if ev_type.begins_with("artifact_"):
-		return GameQuery._format_artifact_event_fallback_ro(ev_type, ev_data, tp, is_en, locale, db)
+		return _QCL10n.strip_vi_item_paren_if_en(
+			GameQuery._format_artifact_event_fallback_ro(ev_type, ev_data, tp, is_en, locale, db),
+			is_en
+		)
 	return ""
 
 
@@ -3697,6 +3700,7 @@ static func _render_event_display_with_meta(
 					"forging a life-debt ripe for a sworn oath",
 					"sealing a life-debt neither cultivator would forget"
 				)
+			rendered = _QCL10n.align_sect_named_artifacts_en(rendered, ev, db, true)
 			rendered = ProseComposer.localize_inline_vi_terms_en(
 				ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(rendered))
 			)
@@ -4099,7 +4103,7 @@ static func _render_event_display_meta_core(
 		var nk: String = str(tp.get("named_key", ev_data.get("named_key", ""))).strip_edges()
 		var opt_loc: Variant = opts.get("loc", null)
 		var prov: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
-		var loc_it: String = ItemFactory.localize_item_name(raw_it, prov, locale, nk, db)
+		var loc_it: String = _QCL10n.localize_item_name_clean(raw_it, prov, locale, nk, db)
 		if loc_it != "" and loc_it != raw_it:
 			eff_tp = tp.duplicate()
 			tp_mutated = true
@@ -5040,24 +5044,24 @@ static func resolve_signature_forged_item_name(
 
 	var parts_v: Variant = p.get("milestone_forged_parts", p.get("signature_forged_parts", null))
 	if parts_v is Dictionary and not (parts_v as Dictionary).is_empty():
-		var np_res: String = ItemFactory.localize_item_name({"name_parts": parts_v}, provider, backing_loc, "", db)
+		var np_res: String = _QCL10n.localize_item_name_clean({"name_parts": parts_v}, provider, backing_loc, "", db)
 		if np_res != "":
 			return np_res
 
 	var direct_nm: String = str(p.get("signature_forged_item_name", "")).strip_edges()
 	if direct_nm != "":
-		return ItemFactory.localize_item_name(direct_nm, provider, backing_loc, "", db)
+		return _QCL10n.localize_item_name_clean(direct_nm, provider, backing_loc, "", db)
 
 	var ms_nm: String = str(p.get("milestone_forged_name", "")).strip_edges()
 	if ms_nm != "":
-		return ItemFactory.localize_item_name(ms_nm, provider, backing_loc, "", db)
+		return _QCL10n.localize_item_name_clean(ms_nm, provider, backing_loc, "", db)
 
 	if db != null:
 		var sig_id: String = str(p.get("signature_forged_item_id", "")).strip_edges()
 		if sig_id != "":
 			var irec: Dictionary = db.peek_record("items", sig_id)
 			if not irec.is_empty():
-				return ItemFactory.localize_item_name(irec, provider, backing_loc, "", db)
+				return _QCL10n.localize_item_name_clean(irec, provider, backing_loc, "", db)
 		var items_tbl: Dictionary = db.table_view("items")
 		for raw_iv in items_tbl.values():
 			if not (raw_iv is Dictionary):
@@ -5067,7 +5071,7 @@ static func resolve_signature_forged_item_name(
 			var ow_id: String = str(it.get("owner_id", "")).strip_edges()
 			var is_sig: bool = bool(it.get("signature", it.get("forged_signature", false)))
 			if mk_id == pid or (ow_id == pid and is_sig):
-				var nm: String = ItemFactory.localize_item_name(it, provider, backing_loc, "", db)
+				var nm: String = _QCL10n.localize_item_name_clean(it, provider, backing_loc, "", db)
 				if nm != "":
 					return nm
 	return ""
@@ -5112,7 +5116,7 @@ static func _relics_held_by_person(
 				break
 		if held:
 			var nkey: String = str(art.get("named_key", ""))
-			var disp_nm: String = ItemFactory.localize_item_name(
+			var disp_nm: String = _QCL10n.localize_item_name_clean(
 				str(art.get("name", iid)), provider, eff_loc, nkey, db
 			)
 			out.append({
@@ -6198,16 +6202,16 @@ static func _build_artifacts_raw_rows(
 		var last_seq: int = int((events[events.size() - 1] as Dictionary).get("seq", 0)) if not events.is_empty() else 0
 		var named_k: String = str(art.get("named_key", rt_item.get("named", "")))
 		var raw_art_name: String = str(art.get("name", rt_item.get("name", iid)))
-		var loc_art_name: String = ItemFactory.localize_item_name(
+		var is_en_art: bool = eff_locale.begins_with("en")
+		var loc_art_name: String = _QCL10n.localize_item_name_clean(
 			raw_art_name, art_provider, eff_locale, named_k, db
 		)
-		var is_en_art: bool = eff_locale.begins_with("en")
 		if is_en_art and cur_place_name != "" and not location_masked:
 			cur_place_name = ProseComposer.localize_dynamic_place_name(cur_place_name, true)
 		rows.append({
 			"item_id": iid,
 			"named_key": named_k,
-			"name": loc_art_name if loc_art_name != "" else raw_art_name,
+			"name": loc_art_name if loc_art_name != "" else _QCL10n.strip_vi_item_paren_if_en(raw_art_name, is_en_art),
 			"name_han": str(art.get("name_han", rt_item.get("name_han", ""))),
 			"kind": str(art.get("kind", rt_item.get("kind", "artifact"))),
 			"current_holder_id": cur_holder_id,

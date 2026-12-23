@@ -138,6 +138,38 @@ const _DEATH_EN: PackedStringArray = [
 	"%s (%s) drifted quietly past the threshold of mortality at dusk.",
 	"%s (%s) finished an allotted span beneath pine shadows in quiet peace.",
 	"%s (%s) passed onward softly, honored in silence by surviving kin.",
+	"%s (%s) set down old ledgers and jade slips, slipping peacefully beyond worldly ties.",
+	"%s (%s) finished the evening watch by a low brazier and drifted past waking forever.",
+	"%s (%s) eased back against cedar cushions as a long life settled into stillness.",
+	"%s (%s) bade farewell to disciples at daybreak and exhaled one unhurried final breath.",
+	"%s (%s) closed the courtyard gate against autumn chill and never rose again.",
+	"%s (%s) ended decades of patient craft in calm repose beneath quiet rafters.",
+	"%s (%s) listened to temple bells fading across the ridge until breathing ceased.",
+	"%s (%s) yielded an exhausted dantian back to heaven as evening settled.",
+	"%s (%s) met old age without fear, passing quietly beside warm tea and ash.",
+	"%s (%s) rested upright on a worn straw mat until the appointed hour arrived.",
+	"%s (%s) left unfinished marginal notes beside the lamp and parted cleanly from life.",
+	"%s (%s) exhaled the last thread of refined qi at moonrise, undisturbed by grief.",
+	"%s (%s) took quiet leave of junior kin after granting final words of counsel.",
+	"%s (%s) surrendered remaining years softly while frost gathered on the lintel.",
+	"%s (%s) passed beyond the mortal ledger at noon with an untroubled brow.",
+	"%s (%s) ended a disciplined vigil in deep stillness, spirit fading without recoil.",
+	"%s (%s) placed a worn spirit sword across both knees and quietly departed.",
+	"%s (%s) lingered briefly past the solstice before fading like smoke in calm air.",
+	"%s (%s) completed a hundred seasons of discipline and slipped gently into silence.",
+	"%s (%s) closed a quiet chapter of solitary service as dusk cooled the corridor.",
+	"%s (%s) turned peacefully toward the ancestral alcove and drew no further breath.",
+	"%s (%s) set aside unfinished pill jars and bowed out of the living realm.",
+	"%s (%s) finished a final round of slow breathing and faded beyond earthly sight.",
+	"%s (%s) met the boundary of mortal years with steady pulse and parted in peace.",
+	"%s (%s) departed silently beneath a paper lantern as dawn grayed the eaves.",
+	"%s (%s) laid down worldly office and crossed quietly past the final threshold.",
+	"%s (%s) spent one last calm hour listening to courtyard rain before passing away.",
+	"%s (%s) breathed out the last spark of vitality amid incense and muted reverence.",
+	"%s (%s) entered quiet sleep after a full span and did not wake with morning.",
+	"%s (%s) dissolved old worldly debts through a serene and unhurried passing.",
+	"%s (%s) ended a modest life of cultivation beside stone steps bathed in twilight.",
+	"%s (%s) passed calmly from the sect rolls, leaving only tidy robes and calm memory.",
 ]
 const _DEATH_VI: PackedStringArray = [
 	"%s (%s) đã tọa hóa.",
@@ -164,6 +196,38 @@ const _DEATH_VI: PackedStringArray = [
 	"%s (%s) lặng lẽ trôi qua ngưỡng cửa phàm trần giữa khoảnh khắc hoàng hôn.",
 	"%s (%s) đi hết quãng đời được định sẵn dưới bóng thông trong niềm an yên.",
 	"%s (%s) nhẹ nhàng quy tiên, được thân hữu còn lại lặng lẽ tưởng niệm.",
+	"%s (%s) gác lại sổ cũ và thẻ ngọc, thanh thản rời khỏi mọi ràng buộc hồng trần.",
+	"%s (%s) khép lại buổi canh khuya bên lò than ấm rồi chìm vào giấc ngủ vĩnh hằng.",
+	"%s (%s) tựa lưng trên gối gỗ tuyết tùng khi quãng đời dài lắng xuống tĩnh lặng.",
+	"%s (%s) từ biệt môn đồ lúc hừng đông rồi trút một hơi thở cuối cùng thong dong.",
+	"%s (%s) khép chặt cửa sân trước hơi lạnh mùa thu rồi chẳng bao giờ thức giấc nữa.",
+	"%s (%s) khép lại nhiều thập kỷ nhẫn nại tu tập trong an nhiên dưới mái xà trầm mặc.",
+	"%s (%s) lắng nghe tiếng chuông chùa xa dần qua triền núi cho tới khi dứt hơi thở.",
+	"%s (%s) trả lại đan điền mỏi mệt về trời đất đúng lúc bóng chiều buông nhẹ.",
+	"%s (%s) đối diện tuổi già không chút sợ hãi, ra đi thanh thản bên chén trà nguội và tro tàn.",
+	"%s (%s) an tọa ngay ngắn trên chiếu cói sờn cho đến khi giờ phút định sẵn điểm tới.",
+	"%s (%s) để lại vài dòng chú giải dang dở cạnh đèn dầu rồi nhẹ nhàng lìa đời.",
+	"%s (%s) thở ra sợi linh khí tinh luyện cuối cùng lúc trăng lên, lòng chẳng gợn buồn thương.",
+	"%s (%s) lặng lẽ từ giã hậu bối sau khi gửi lại đôi lời căn dặn cuối cùng.",
+	"%s (%s) khép lại những năm tháng còn lại đúng lúc sương giá đọng trên bậu cửa.",
+	"%s (%s) bước khỏi sổ đời trần thế giữa buổi chính ngọ với vầng trán thanh thản.",
+	"%s (%s) kết thúc buổi tĩnh tọa nghiêm mật trong yên ắng, thần thức tan nhẹ không phản phệ.",
+	"%s (%s) đặt thanh linh kiếm cũ ngang gối rồi lặng lẽ viên tịch.",
+	"%s (%s) nán lại ít lâu sau tiết đông chí rồi tan biến như làn khói giữa không gian tĩnh.",
+	"%s (%s) đi trọn trăm mùa khổ luyện và dịu dàng hòa vào cõi lặng.",
+	"%s (%s) khép lại quãng đời âm thầm cống hiến khi hoàng hôn làm dịu hành lang đá.",
+	"%s (%s) hướng về khám thờ tổ tiên trong an lành rồi ngừng hẳn hơi thở.",
+	"%s (%s) đặt sang bên những lọ linh đan dang dở và bước khỏi cõi nhân gian.",
+	"%s (%s) hoàn tất lượt điều tức chậm rãi cuối cùng rồi khuất dạng khỏi tầm mắt trần ai.",
+	"%s (%s) chạm tới ranh giới thọ nguyên với nhịp mạch ổn định và bình an rời cõi thế.",
+	"%s (%s) ra đi âm thầm dưới ánh đèn giấy khi rạng đông làm xám nhẹ mái hiên.",
+	"%s (%s) gác lại chức vị trần tục và tĩnh lặng bước qua ngưỡng cửa sau cùng.",
+	"%s (%s) ngồi nghe mưa sân thêm một khắc bình yên trước khi trút hơi thở cuối.",
+	"%s (%s) thở tắt tia sinh cơ cuối cùng giữa làn khói hương và sự kính cẩn trầm lặng.",
+	"%s (%s) chìm vào giấc ngủ sâu sau trọn kiếp người và chẳng tỉnh lại khi trời sáng.",
+	"%s (%s) hóa giải mọi nợ trần trong khoảnh khắc quy tiên an nhiên thong dong.",
+	"%s (%s) khép lại đời tu hành bình dị bên bậc thềm đá ngập ánh chạng vạng.",
+	"%s (%s) bình thản rời khỏi danh sách tông môn, để lại bộ đạo bào ngay ngắn và ký ức hiền hòa.",
 ]
 
 static var _dao_loaded: bool = false
@@ -187,6 +251,78 @@ static func _load_json_dict(path: String) -> Dictionary:
 	f.close()
 	var parsed: Variant = JSON.parse_string(raw)
 	return parsed as Dictionary if parsed is Dictionary else {}
+
+
+const _SECT_NAMED_ARTIFACT_ALIGN_EN := [
+	{"en_gloss": "Frost Seal of the Pavilion", "en_aligned": "Frost Seal of Băng Tâm Các", "sect_name": "Băng Tâm Các"},
+	{"en_gloss": "Fan of the Gracious Door", "en_aligned": "Fan of Nhã Môn", "sect_name": "Nhã Môn"},
+]
+
+
+## Strips Vietnamese-diacritic parentheticals (e.g. `" (Hoàng Đạo Kỳ)"`) when rendering English.
+static func strip_vi_item_paren_if_en(text: String, is_en: bool) -> String:
+	if not is_en or text.is_empty():
+		return text
+	return ProseComposer.strip_vi_item_paren_en(text)
+
+
+## Localizes an item/relic name via [ItemFactory.localize_item_name] and strips any trailing
+## Vietnamese-diacritic parenthetical when [param locale] is English so EN bios stay leak-free.
+static func localize_item_name_clean(
+	item_val: Variant,
+	provider: Object,
+	locale: String,
+	named_key: String = "",
+	db: WorldDB = null
+) -> String:
+	var nm: String = ItemFactory.localize_item_name(item_val, provider, locale, named_key, db)
+	if nm.is_empty():
+		return nm
+	return strip_vi_item_paren_if_en(nm, locale.strip_edges().to_lower().begins_with("en"))
+
+
+## Aligns EN glosses of named artifacts that embed a proper sect name in VI when [param ev]
+## references that sect, preserving Hán-Việt sect proper nouns and EN/VI entity parity.
+static func align_sect_named_artifacts_en(
+	text: String, ev: Dictionary, db: WorldDB, is_en: bool
+) -> String:
+	if not is_en or text.is_empty() or db == null:
+		return text
+	var matched_any: bool = false
+	for rule_v in _SECT_NAMED_ARTIFACT_ALIGN_EN:
+		if text.contains(str((rule_v as Dictionary)["en_gloss"])):
+			matched_any = true
+			break
+	if not matched_any:
+		return text
+	var sect_names: Dictionary = {}
+	for raw_sid in Array(ev.get("sects", [])):
+		var srec: Dictionary = db.peek_record("sects", str(raw_sid).strip_edges())
+		var snm: String = str(srec.get("name", "")).strip_edges()
+		if not snm.is_empty():
+			sect_names[snm] = true
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	var slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	for sid_cand in [str(ev_data.get("sect_id", "")), str(slots.get("sect_id", ""))]:
+		var sid_t: String = sid_cand.strip_edges()
+		if not sid_t.is_empty():
+			var srec2: Dictionary = db.peek_record("sects", sid_t)
+			var snm2: String = str(srec2.get("name", "")).strip_edges()
+			if not snm2.is_empty():
+				sect_names[snm2] = true
+	for sn_cand in [str(slots.get("sect", "")), str(ev_data.get("sect_name", ""))]:
+		var sn_t: String = sn_cand.strip_edges()
+		if not sn_t.is_empty():
+			sect_names[sn_t] = true
+	var out: String = text
+	for rule_v2 in _SECT_NAMED_ARTIFACT_ALIGN_EN:
+		var rule: Dictionary = rule_v2 as Dictionary
+		var s_req: String = str(rule["sect_name"])
+		var gloss: String = str(rule["en_gloss"])
+		if sect_names.has(s_req) and out.contains(gloss):
+			out = out.replace(gloss, str(rule["en_aligned"]))
+	return out
 
 
 static func _contains_vi_diacritic(s: String) -> bool:

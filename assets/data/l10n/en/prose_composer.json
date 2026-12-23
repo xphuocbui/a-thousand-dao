@@ -75,7 +75,8 @@
         "{open}, {core}, {inflect}.",
         "{open}, {core} — {coda}.",
         "{core}.",
-        "{coda_lead}: {core}."
+        "{coda_lead}: {core}.",
+        "{core}, {coda}."
       ],
       "base_caused": [
         "{frame}{core}, {cause} — {coda}.",
@@ -87,7 +88,9 @@
         "{open}, {core}, {cause}.",
         "{inflect_cap}, {core}, {cause}.",
         "{core}, {cause}.",
-        "{coda_lead}: {core}, {cause}."
+        "{coda_lead}: {core}, {cause}.",
+        "{core}, {coda}.",
+        "{core}, {cause} — {coda}."
       ],
       "macro": [
         "{frame}{core}, {coda}.",
@@ -97,7 +100,8 @@
         "{open}, {core}.",
         "{open}, {core}, {coda}.",
         "{core}.",
-        "{coda_lead}: {core}."
+        "{coda_lead}: {core}.",
+        "{core}, {coda}."
       ],
       "with_place": [
         "{frame}{core} {loc_inline}, {coda}.",
@@ -112,7 +116,8 @@
         "{open}, {core} {loc_inline}, {coda}.",
         "{loc_lead}, {core}.",
         "{core} {loc_inline}.",
-        "{coda_lead}: {core} {loc_inline}."
+        "{coda_lead}: {core} {loc_inline}.",
+        "{core} {loc_inline}, {coda}."
       ],
       "with_place_caused": [
         "{frame}{core} {loc_inline}, {cause}.",
@@ -126,7 +131,8 @@
         "{frame}{core} — {coda}.",
         "{open}, {core} {loc_inline}, {cause}.",
         "{loc_lead}, {core}, {cause}.",
-        "{core} {loc_inline}, {cause}."
+        "{core} {loc_inline}, {cause}.",
+        "{core} {loc_inline}, {inflect}."
       ],
       "with_sect": [
         "{frame}{core} {sect_inline}, {coda}.",
@@ -141,7 +147,8 @@
         "{open}, {core} {sect_inline}, {coda}.",
         "{sect_lead}, {core}.",
         "{core} {sect_inline}.",
-        "{coda_lead}: {core} {sect_inline}."
+        "{coda_lead}: {core} {sect_inline}.",
+        "{core} {sect_inline}, {coda}."
       ],
       "with_sect_caused": [
         "{frame}{core} {sect_inline}, {cause}.",
@@ -155,7 +162,8 @@
         "{frame}{core} — {coda}.",
         "{open}, {core} {sect_inline}, {cause}.",
         "{sect_lead}, {core}, {cause}.",
-        "{core} {sect_inline}, {cause}."
+        "{core} {sect_inline}, {cause}.",
+        "{core} {sect_inline}, {inflect}."
       ]
     },
     "loc_phrases": {
@@ -207,7 +215,27 @@
         "in full view of {sect}",
         "near the council steps of {sect}",
         "along the terrace walks of {sect}",
-        "throughout the halls of {sect}"
+        "throughout the halls of {sect}",
+        "by the outer archive of {sect}",
+        "along {sect}'s western wall",
+        "near {sect}'s steward quarters",
+        "past {sect}'s bell platform",
+        "inside {sect}'s lower courtyard",
+        "across {sect}'s side cloisters",
+        "before {sect}'s tribute desk",
+        "by {sect}'s eastern side gate",
+        "at {sect}'s guest reception hall",
+        "beside {sect}'s tally office",
+        "along {sect}'s scripture steps",
+        "near {sect}'s herbal storehouse",
+        "through {sect}'s outer arcade",
+        "by {sect}'s practice gallery",
+        "outside {sect}'s registry gate",
+        "around {sect}'s senior wing",
+        "along {sect}'s lantern walk",
+        "beside {sect}'s stone cistern",
+        "inside {sect}'s upper annex",
+        "by {sect}'s courier post"
       ],
       "lead": [
         "Within {sect}",
@@ -281,7 +309,19 @@
         "At the turning point of an otherwise unremarkable month",
         "With pine-scented drafts sweeping across the high veranda",
         "As pale clouds drifted past the ancient boundary cairns",
-        "Shortly before dusk lanterns were raised along the gatehouse"
+        "Shortly before dusk lanterns were raised along the gatehouse",
+        "By sheer force of necessity",
+        "Without waiting for elders to ratify it",
+        "In direct answer to mounting pressure",
+        "After weighing the cost of further delay",
+        "Acting well ahead of rival timetables",
+        "Refusing to let old terms stand unchallenged",
+        "Once every polite option had run dry",
+        "Turning quiet patience into sudden leverage",
+        "On the strength of a single calculated move",
+        "Rather than cede ground without a fight",
+        "With the season's ledger still unfinished",
+        "At the exact moment hesitation proved costliest"
       ],
       "martial": [
         "Beneath a gathering squall of sword intent",
@@ -313,7 +353,15 @@
         "As cold steel flashed beneath the mountain gate",
         "With sword-qi humming taut along the frontier line",
         "Once rival banners halted a bowshot apart",
-        "Before dust settled over the trampled drill-ground"
+        "Before dust settled over the trampled drill-ground",
+        "Before either side finished citing terms",
+        "Without wasting breath on formal taunts",
+        "Refusing the mediator's offer to pause",
+        "Answering the challenge on the first count",
+        "Cutting short a stalemate no longer tolerable",
+        "Choosing speed over cautious formation work",
+        "Pressed by debts that words could never clear",
+        "Stepping past the line marked by truce clerks"
       ],
       "bond": [
         "Over a quiet pot of mountain tea",
@@ -329,7 +377,13 @@
         "When old suspicions gave way to quiet respect",
         "Amid drifting plum blossoms in the courtyard",
         "After standing shoulder to shoulder in a tight hour",
-        "Across a candlelit table in a quiet inn"
+        "Across a candlelit table in a quiet inn",
+        "Setting old rivalries deliberately aside",
+        "Choosing frank speech over polite distance",
+        "After seasons of quietly trading favors",
+        "Rather than trust a vow left unspoken",
+        "Sealing in public what began in private",
+        "Without asking approval from senior houses"
       ],
       "craft": [
         "Beside a steady lamp inside the inner workshop",
@@ -449,7 +503,13 @@
         "Along a secluded cliff path frequented only by cranes",
         "After shedding every worldly distraction in closed retreat",
         "Beneath clear moonlight falling across an unmarked meditation stone",
-        "Within a tranquil sanctuary far from sect rivalry"
+        "Within a tranquil sanctuary far from sect rivalry",
+        "Closing off correspondence for a full term",
+        "Setting every mundane commission aside",
+        "Refusing shortcuts urged by impatient peers",
+        "Holding to one strict schedule day after day",
+        "Returning to fundamentals long left neglected",
+        "Trading easy acclaim for uninterrupted study"
       ]
     },
     "inflections_motive": {
@@ -792,7 +852,7 @@
         "preserving dignity even as stakes climbed higher",
         "with dry poise that revealed neither haste nor doubt",
         "moving with the unhurried precision of long practice",
-        "keeping composure crisp even as onlookers stirred",
+        "keeping composure steady even as onlookers stirred",
         "acting with disciplined restraint from start to finish",
         "carrying quiet conviction earned across demanding years",
         "speaking sparingly while letting conduct close the argument",
@@ -857,16 +917,16 @@
       ],
       "duel_win": [
         "buoyed by confidence forged in past duel victories",
-        "drawing on the sharp instincts of an undefeated bout",
+        "drawing on the keen instincts of an undefeated bout",
         "carrying the poise of one who prevailed under lethal steel",
-        "emboldened by earlier triumph on the dueling ground",
-        "guided by sharp timing honed in hard-won bouts",
+        "guided by exact timing honed in hard-won bouts",
+        "guided by sure timing honed in hard-won bouts",
         "tempered by the quiet assurance of proven steel",
-        "recalling the crisp calm that brought earlier foes to yield",
+        "recalling the unhurried poise that brought earlier foes to yield",
         "drawing steady composure from past victories won fairly"
       ],
       "duel_loss": [
-        "stung still by the memory of a bitter defeat",
+        "stung still by the memory of a stinging loss",
         "determined never to repeat an earlier humiliation",
         "tempered by hard lessons paid in spilled blood",
         "using the scar of past defeat as a whetstone",
@@ -989,7 +1049,7 @@
       ],
       "realm_breakthrough": [
         "buoyed by the fresh momentum of a major realm breakthrough",
-        "radiating the crisp vigor of newly ascended cultivation",
+        "radiating the fresh vigor of newly ascended cultivation",
         "carrying the calm certainty forged in crossing a high threshold",
         "emboldened by hard-won ascent to a loftier stage",
         "steadied by the expanded horizon of a fresh realm",
@@ -1637,7 +1697,7 @@
         "Word of heightened spiritual clarity spread gently through the hills",
         "Patient contemplation revealed its quiet reward",
         "An austere milestone was etched into personal cultivation lore",
-        "The mountain air seemed crisper in the wake of the insight",
+        "The mountain air seemed clearer in the wake of the insight",
         "Steadfast practice quietly raised a new benchmark of resolve",
         "Calm spiritual poise marked a lasting inward ascent"
       ],
@@ -1785,7 +1845,7 @@
         "{actor} resolved the long trial beside {target}, accepting every consequence of their choice",
         "{actor} and {target} brought their defied bond to a decisive, unforgettable conclusion",
         "{actor} answered the final test of devotion with {target}, silencing lingering doubters",
-        "{actor} closed the turbulent chapter with {target}, their oath weighed against the world",
+        "{actor} cast aside sect censure to swear public alliance with {target}, forfeiting old favors",
         "{actor} defied every barrier to seal a fateful climax with {target}",
         "{actor} and {target} forced their elders to reckon with an unbreakable vow",
         "{actor} paid the price of defiance and emerged at {target}'s side as the saga closed",
@@ -1795,8 +1855,8 @@
         "{actor} concluded a perilous romance with {target}, rewriting the expectations of both houses",
         "{actor} and {target} stood firm at the climax of their trial, winning grudging acceptance",
         "{actor} broke free of ancestral chains to settle a new future alongside {target}",
-        "{actor} sealed the final chapter of a forbidden devotion to {target} before silent hills",
-        "{actor} faced down the last obstacle dividing them from {target} in dramatic fashion",
+        "{actor} signed away hereditary rights to depart openly alongside {target}",
+        "{actor} overturned the elders' veto and kept {target} at their side before the assembled hall",
         "{actor} turned a scandal into an enduring legend of fidelity beside {target}"
       ],
       "relic_scramble.1": [
@@ -1906,11 +1966,11 @@
       "mentor_betrayal.4": [
         "{actor} and {target} settled their shattered mentorship in a stark, irreversible reckoning",
         "{actor} brought the bitter rupture with {target} to a final verdict",
-        "{actor} faced {target} across an unbridgeable gulf, closing a tragic chapter of betrayal",
+        "{actor} stripped {target}'s lineage token and banished the betrayer from the inner hall",
         "{actor} resolved the long fallout with {target}, leaving old oaths broken in the dust",
         "{actor} ended the feud born of {target}'s broken trust in a decisive final clash",
         "{actor} sealed the final break with {target}, walking away from a ruined lineage bond",
-        "{actor} brought the bitter mentor-betrayal saga with {target} to an unforgettable climax",
+        "{actor} broke {target}'s stolen technique in open combat and reclaimed the school's honor",
         "{actor} settled the broken lineage oath with {target} in a devastating final showdown",
         "{actor} purged the stain of treachery in a decisive reckoning against {target}",
         "{actor} closed the painful rift with {target} through steel where counsel had failed",
@@ -1926,7 +1986,7 @@
       "prodigy_rivalry.1": [
         "{actor} drew sharp comparisons with {target}, sparking a spirited generational rivalry",
         "{actor} matched feats against {target}, setting elders debating which prodigy shone brighter",
-        "{actor} issued a crisp challenge to {target}'s rising fame among younger cultivators",
+        "{actor} issued a sharp challenge to {target}'s rising fame among younger cultivators",
         "{actor} eclipsed a benchmark held by {target}, drawing an immediate competitive glare",
         "{actor} traded pointed demonstrations of Spirit Qi with {target} before a gathered crowd",
         "{actor} staked a bold claim to preeminence directly opposite {target}",
@@ -1971,7 +2031,7 @@
         "{actor} closed the generational contest with {target}, etching both names into local legend",
         "{actor} faced {target} in a crowning clash that answered who led their peers",
         "{actor} resolved the fierce rivalry with {target}, earning grudging respect across the region",
-        "{actor} brought the duel of prodigies against {target} to a resonant finish",
+        "{actor} dropped {target} to one knee, taking first rank on the rising-generation roll",
         "{actor} triumphed over {target} in the climactic clash of a celebrated prodigy rivalry",
         "{actor} settled seasons of generational debate by besting {target} at full strength",
         "{actor} claimed undisputed primacy of their generation over {target}",
@@ -1979,9 +2039,9 @@
         "{actor} outshone {target} at the decisive summit, etching both names into local legend",
         "{actor} broke the deadlock with {target} through a breathtaking final sequence",
         "{actor} proved the stronger blade against {target}, earning respectful acclaim from rivals",
-        "{actor} brought the famed prodigy contest with {target} to a resonant finish",
+        "{actor} beat {target} by a full stance, claiming the contested inner-court stipend",
         "{actor} emerged ahead of {target} when every eye in the jianghu turned to watch",
-        "{actor} clinched the long-awaited showdown with {target} in unforgettable style",
+        "{actor} snapped {target}'s winning streak and forced the rival to forfeit the championship banner",
         "{actor} overcame {target}'s peak form to wear the crown of the rising generation",
         "{actor} ended a fierce race of genius by standing tall above {target}"
       ],
@@ -2042,10 +2102,10 @@
         "{actor} prevailed over {target}'s rival hall in a climactic struggle for sect primacy",
         "{actor} closed a bruising internal rupture with {target}, sealing a new order",
         "{actor} carried the day in the sect's hour of crisis against {target}",
-        "{actor} ended months of bitter factional deadlock with {target} in dramatic fashion",
+        "{actor} compelled {target}'s dissenting elders to sign the loyalty register under duress",
         "{actor} imposed a hard-won resolution upon the fractured halls opposing {target}",
         "{actor} silenced rival banners inside the gate at the climax of the schism with {target}",
-        "{actor} turned a threatened collapse into a stern new chapter over {target}'s bloc"
+        "{actor} disbanded {target}'s rival faction and absorbed its treasury into the main hall"
       ],
       "fallen_sect_revival.1": [
         "{actor} uncovered charred relics of a vanished lineage and vowed to rekindle its flame",
@@ -2090,12 +2150,12 @@
         "{actor} stood on the threshold of full revival as {target} marshaled final resistance"
       ],
       "fallen_sect_revival.4": [
-        "{actor} brought the long campaign of sect revival to a defining climax",
+        "{actor} re-lit the main hall brazier and enrolled the restored sect on regional boundary maps",
         "{actor} sealed the fate of the reborn lineage after a decisive reckoning with {target}",
         "{actor} answered every skeptic, bringing the revival struggle to its culminating verdict",
-        "{actor} closed the arduous crusade to restore a fallen heritage in memorable style",
+        "{actor} reclaimed the old mountain gate deeds and raised fresh banners over the ancestral ridge",
         "{actor} proved whether ancient embers could burn anew after facing down {target}",
-        "{actor} inscribed a bold final chapter onto the effort to raise a vanished house",
+        "{actor} secured tribute recognition from neighboring houses, making the revival permanent",
         "{actor} crowned a long struggle of revival by prevailing over {target}",
         "{actor} raised the fallen sect's banner high once more despite {target}'s opposition",
         "{actor} brought the revival crusade to a stirring climax, securing the reborn gate",
@@ -2152,10 +2212,10 @@
         "{actor} brought the contest for the hermit's legacy to a breathtaking final test"
       ],
       "hermit_inheritance.4": [
-        "{actor} brought the quest for the hermit's inheritance to a resonant conclusion",
+        "{actor} passed the recluse's final seal test and removed the locked manual from the grotto",
         "{actor} closed the ancient sanctuary's long vigil after a final reckoning with {target}",
         "{actor} resolved the trial of the reclusive master, emerging forever altered by the legacy",
-        "{actor} sealed the final chapter of the hermit's bequest in decisive fashion",
+        "{actor} claimed the master's sealed bequest, locking rival seekers outside the stone gate",
         "{actor} emerged from the hidden abode with the ancient trial settled at last",
         "{actor} completed the arduous pursuit of the hermit's Dao, settling matters with {target}",
         "{actor} inherited the vanished hermit's complete legacy ahead of {target}",
@@ -2214,24 +2274,24 @@
         "{actor} met {target} in a fierce turning point that reshaped both paths"
       ],
       "default.4": [
-        "{actor} brought a long-running reckoning with {target} to its decisive close",
-        "{actor} reached a resonant final verdict in their contest with {target}",
-        "{actor} sealed the outcome of seasons of struggle in stark finality",
-        "{actor} closed a memorable personal chapter alongside {target}",
-        "{actor} settled an arduous karmic thread once and for all",
-        "{actor} carried a hard-fought rivalry through to its final reckoning",
-        "{actor} brought a tumultuous personal saga with {target} to its decisive climax",
-        "{actor} settled the long contest with {target} in a memorable final turn",
-        "{actor} closed a defining chapter opposite {target} before watching eyes",
+        "{actor} forced {target} to yield the disputed claim, closing their long feud",
+        "{actor} prevailed over {target} in the deciding hearing, locking the ruling into sect ledgers",
+        "{actor} claimed the disputed stake and left rival houses to redraw their terms",
+        "{actor} broke {target}'s hold on the contested dispute, setting binding terms before witnesses",
+        "{actor} paid the owed debt in full and struck the old grudge from the register",
+        "{actor} outlasted rival opposition, claiming uncontested control of the contested seat",
+        "{actor} defeated {target}'s final bid and claimed the contested ground outright",
+        "{actor} forced {target} to retract earlier demands in front of regional envoys",
+        "{actor} took full custody of the contested pledge while {target} stood down empty-handed",
         "{actor} forced an unmistakable conclusion to the struggle with {target}",
         "{actor} emerged from the final reckoning with {target} forever marked by the trial",
         "{actor} settled a tangled feud alongside {target} with unmistakable finality",
-        "{actor} sealed the outcome of an intense karmic entanglement with {target}",
-        "{actor} wrote a bold finale to a season-spanning clash with {target}",
+        "{actor} severed the last binding claim with {target}, rewriting both houses' standing",
+        "{actor} overturned {target}'s advantage and won binding concessions from the losing camp",
         "{actor} left the final stage with {target}'s challenge firmly answered",
         "{actor} turned months of upheaval with {target} into a lasting resolution",
         "{actor} reached the summit of a long personal trial against {target}",
-        "{actor} closed a contested chapter across the province involving {target}"
+        "{actor} won the provincial ruling over {target}, shifting toll rights and alliances"
       ]
     },
     "cores_arc_fallback": {
@@ -2246,7 +2306,7 @@
         "{actor} seized local initiative, bringing a delayed scheme back to vibrant life"
       ],
       "local_resolution": [
-        "{actor} brought the stalled affair to a crisp local settlement",
+        "{actor} brought the stalled affair to a clean local settlement",
         "{actor} resolved the lingering dispute before nearby witnesses rather than chasing shadows",
         "{actor} closed the open thread through firm local action",
         "{actor} answered lingering uncertainty with a direct local reckoning",
@@ -2469,7 +2529,7 @@
         "{actor} finalized the closing verse of {item}, leaving a personal imprint on martial history",
         "{actor} crystallized decades of combat experience into the original manual {item}",
         "{actor} inscribed {item} onto fresh jade slips after mastering its signature flow",
-        "{actor} proved the lethality of newly devised {item} in a crisp courtyard demonstration",
+        "{actor} proved the lethality of newly devised {item} in an incisive courtyard demonstration",
         "{actor} gave formal name to {item}, a self-created discipline born of solitary insight",
         "{actor} completed {item}, weaving elemental cadence and footwork into one seamless method",
         "{actor} refined the rough drafts of {item} into an enduring signature scripture",
@@ -2615,7 +2675,7 @@
         "{actor} kept lamps dark through two winters and smoothed a rough seam in inner qi flow",
         "{actor} emerged from a carved cliff cell with steadier breath and unclouded eyes",
         "{actor} spent quiet months testing ancient breathing charts until stagnation gave way",
-        "{actor} let mountain silence pare away excess impulse, leaving meridians crisp and clear",
+        "{actor} let mountain silence pare away excess impulse, leaving meridians unclouded and clear",
         "{actor} closed off outside correspondence and refined an old foundation crack back into order",
         "{actor} stepped across the cave threshold noticeably calmer after patient solitary practice",
         "{actor} followed one elemental cycle from equinox to solstice, gaining surer internal poise",
@@ -2641,7 +2701,49 @@
         "{actor} passed two silent harvests inside a bamboo cell before stepping forth wholly renewed",
         "{actor} broke solitary stillness at frostfall, having quieted years of restless impatience",
         "{actor} drew subtle harmony from old starlight charts during an uninterrupted retreat",
-        "{actor} returned from hermit meditation with a cleaner rhythm running through the inner core"
+        "{actor} returned from hermit meditation with a cleaner rhythm running through the inner core",
+        "{actor} rewrote flawed circulation notes from memory and left retreat with surer technique",
+        "{actor} stripped out three reckless casting habits during unbroken indoor discipline",
+        "{actor} held silent watch for ninety days until ragged breathing turned even",
+        "{actor} mapped every stutter along the minor channels and smoothed the full circuit",
+        "{actor} traded restless ambition for plain repetition, unlocking a tougher inner reserve",
+        "{actor} spent one quiet quarter tempering spirit sense without touching a single pill",
+        "{actor} reconciled two contradictory commentaries inside a locked study room",
+        "{actor} slowed every movement in the core manual until subtle leaks vanished",
+        "{actor} checked old training scars by hand and rebuilt a more durable stance",
+        "{actor} kept a stark ledger of daily lapses, emerging with far tighter self-control",
+        "{actor} balanced fierce offensive intent against calm recovery cycles inside the cell",
+        "{actor} memorized an entire forgotten scroll and tested its rhythm safely in private",
+        "{actor} cured a nagging wobble in dantian spin after weeks of austere discipline",
+        "{actor} discarded flashy flourishes from core arts, doubling stability under load",
+        "{actor} broke long routine into tiny measurable drills and gained unhurried accuracy",
+        "{actor} outlasted stubborn boredom in isolation, forging a noticeably steadier temperament",
+        "{actor} trimmed excess force from every exhale until qi flowed without friction",
+        "{actor} traced an inherited flaw back to early habits and corrected it at the root",
+        "{actor} rested through twenty silent nights of observation, gaining keener inner warning",
+        "{actor} tested foundation wards repeatedly from within until every seam held firm",
+        "{actor} pared down daily distractions to breath, posture, and ink until focus sharpened",
+        "{actor} turned an old training mistake into a disciplined counter-habit before unsealing",
+        "{actor} worked steadily through three notebooks of elder questions, resolving half of them",
+        "{actor} anchored erratic spirit currents by repeating one plain mantra through fatigue",
+        "{actor} closed the retreat with leaner form, quieter pulse, and clearer strategic sense",
+        "{actor} spent forty days rebuilding basic footwork inside a cramped stone chamber",
+        "{actor} tempered impatient nerves against unbroken silence, emerging noticeably composed",
+        "{actor} cleared stubborn residue left by past pills through austere fasting and sweat",
+        "{actor} aligned heart-rate and spirit-flow until stress no longer muddied judgment",
+        "{actor} rebuilt confidence patiently from foundational stances after setting aside old vanity",
+        "{actor} studied a single sword principle for six weeks without leaving the mat",
+        "{actor} sealed off every mirror and tally bell, relying solely on internal sensation",
+        "{actor} turned lingering resentment into cool determination over a long solitary vigil",
+        "{actor} verified every junction along the belt meridian before declaring retreat complete",
+        "{actor} simplified an overgrown combat script down to seven reliable core transitions",
+        "{actor} practiced quiet visualization until wasted spiritual spark vanished from the core",
+        "{actor} ended a long stretch of solitary reading with fresh answers to old bottlenecks",
+        "{actor} held posture unbroken through long fatigue and uncovered an unexpected reserve",
+        "{actor} reconciled swift casting with steady footing during weeks of solitary repetition",
+        "{actor} emerged rested yet leaner, having settled nagging doubts without outside counsel",
+        "{actor} distilled ten thick treatises onto a single palm-sized strip of clear notes",
+        "{actor} stepped from the locked cell with steadier grip and sharper sense of timing"
       ],
       "scarred": [
         "{actor} emerged from closed-door seclusion battered by qi backlash, bearing a sobering inner scar",
@@ -2683,7 +2785,29 @@
         "{actor} skirted dormant array trenches and brought home clear sketches of an elder gatehouse",
         "{actor} sifted wind-packed rubble beneath mossy arches and retrieved an uncracked jade slip",
         "{actor} read weathered banner-staves along a silent ridge and pieced together an old retreat map",
-        "{actor} crossed cracked courtyard tiles alone, securing brittle notes left by a vanished sect"
+        "{actor} crossed cracked courtyard tiles alone, securing brittle notes left by a vanished sect",
+        "{actor} catalogued three intact boundary glyphs inside the fallen western annex",
+        "{actor} extracted uncorroded brass fittings from a sealed vault niche before leaving",
+        "{actor} verified two collapsed escape shafts and updated regional ruin charts",
+        "{actor} recovered a water-stained inventory tablet listing vanished sect holdings",
+        "{actor} pried loose a cracked jade compass still pointing toward buried ducts",
+        "{actor} photographed nothing in haste, taking careful charcoal rubbings of lintel seals",
+        "{actor} cleared a narrow doorway of rubble and found dried spirit-ink flasks intact",
+        "{actor} tracked old blast marks across the drill yard to deduce the battle's final move",
+        "{actor} carried out two warped copper plates bearing rare tempering notes",
+        "{actor} mapped every dead ward peg inside the perimeter before stepping clear",
+        "{actor} checked a sunken cellar by rope and retrieved an unmarked alloy seal",
+        "{actor} pieced together shattered ledger tiles showing how the outpost supplied itself",
+        "{actor} slipped past loosened floor slabs and pocketed three unspent talisman blanks",
+        "{actor} recorded structural flaws along the main arch so later expeditions avoided collapse",
+        "{actor} unearthed a bent iron hairpin engraved with an extinct branch crest",
+        "{actor} timed dormant echo runes carefully and exited with clean field sketches",
+        "{actor} salvaged dry timber-sealed maps from beneath a collapsed roof beam",
+        "{actor} counted twelve shattered pillar bases to estimate the hall's former garrison",
+        "{actor} cleared ash off an inner courtyard drain and discovered a hidden brass key",
+        "{actor} retrieved intact bone dice and old dispatch tubes from the guard cellar",
+        "{actor} tested residual barrier needles cautiously and escaped with intact armor",
+        "{actor} copied half-legible recipe weights off a cracked stone mortar before retreat"
       ],
       "ruin_pilgrimage.setback": [
         "{actor} retreated from the ancient ruins empty-handed after dormant wards flared violently",
@@ -2793,7 +2917,25 @@
         "{actor} drew clear medicinal mist from the closed vessel, yielding a celebrated autumn brew",
         "{actor} coaxed twin spirit-herbs past their boiling crest and sealed six prized restorative pills",
         "{actor} cooled a fragrant cauldron beneath lantern light, saving every drop of rare essence",
-        "{actor} finished a hushed seven-day decoction whose crisp aroma lingered across neighboring courts"
+        "{actor} finished a hushed seven-day decoction whose clean herbal aroma lingered across neighboring courts",
+        "{actor} balanced bitter stalk and late-season sap into nine even restorative beads",
+        "{actor} kept charcoal steady through two watches to finish a spotless tonic run",
+        "{actor} condensed leftover essence after the main batch into four potent recovery vials",
+        "{actor} lowered furnace heat a hair at the final turn, preserving rare potency intact",
+        "{actor} sealed twelve pearlescent pills into dry wax tubes ahead of rival alchemists",
+        "{actor} refined coarse border roots through triple distillation into clear liquid medicine",
+        "{actor} salvaged an unstable brew mid-cycle by adding chilled dew at the exact beat",
+        "{actor} divided a precious triple-herb yield evenly between labeled celadon jars",
+        "{actor} trimmed harsh fire toxins cleanly without sacrificing shelf strength",
+        "{actor} tested one finished pill personally before stamping the whole run complete",
+        "{actor} turned wilted auction lots into serviceable recovery pills via patient soaking",
+        "{actor} worked silently with double vents open to deliver a mild, steady tonic batch",
+        "{actor} measured every pinch by brass balance rather than habit, hitting full purity",
+        "{actor} skimmed bitter foam three times before pouring a dozen smooth jade pills",
+        "{actor} adapted a stubborn highland recipe to local fuel without losing yield",
+        "{actor} cleaned ash from the crucible rim and logged every heat shift for future runs",
+        "{actor} closed a two-day refinement cleanly with zero cracked vessels and even grain",
+        "{actor} exchanged cold water cloths every hour until the fragrant elixir set solid"
       ],
       "cauldron_ruined": [
         "{actor} suffered a violent cauldron backlash that reduced rare herbs to bitter ash",
@@ -2839,7 +2981,33 @@
         "{actor} paused beside cedar roots crowning the sacred bluff and felt cluttered thoughts untangle",
         "{actor} greeted pale mountain dawn at the peak altar, gaining calm poise for distant trials",
         "{actor} bowed beneath snow-dusted eaves at the hermit peak and walked downward lighter in heart",
-        "{actor} spent three quiet watches tracing old prayer flags above the clouds before returning"
+        "{actor} spent three quiet watches tracing old prayer flags above the clouds before returning",
+        "{actor} completed the full circumambulation of the upper shrine and returned composed",
+        "{actor} read worn oath plaques along the summit stair and clarified personal resolve",
+        "{actor} spent three disciplined nights tending lamps at the waystation altar",
+        "{actor} asked no boon at the peak, leaving only gratitude and returning steadier",
+        "{actor} traced donor names carved centuries ago and gained humbled long-term perspective",
+        "{actor} kept absolute silence from lower gate to high altar, freeing cluttered thought",
+        "{actor} copied three neglected maxims from the shrine lintel into a travel pouch",
+        "{actor} endured thin high-altitude air calmly and found breathing smoother on descent",
+        "{actor} repaired a fallen marker stone along the pilgrim stair before bowing out",
+        "{actor} paused beneath old cypress roots near the shrine wall, shedding impatient haste",
+        "{actor} shared plain millet rations with passing pilgrims and left lighter in spirit",
+        "{actor} marked an entire day counting steady bell strikes from the side terrace",
+        "{actor} offered pure spring water instead of costly jade and left with calmer conviction",
+        "{actor} measured every stride down the steep return path without rushing once",
+        "{actor} verified ancient directional markers on the high terrace before turning homeward",
+        "{actor} kept a solitary dawn vigil inside the upper gallery and settled inner doubts",
+        "{actor} swept ash from the upper brazier and rediscovered patience for ordinary duty",
+        "{actor} walked barefoot across the final courtyard threshold in quiet self-reckoning",
+        "{actor} studied faded murals of past pilgrims and saw old struggles in plainer light",
+        "{actor} carried a plain wooden staff the entire climb, trading pride for endurance",
+        "{actor} bowed once at each landing marker until restless thoughts finally thinned",
+        "{actor} took notes on the monastery's quiet daily rhythm before departing south",
+        "{actor} left an uninscribed token at the high railing and turned back renewed",
+        "{actor} finished the demanding return march ahead of schedule with surer stride",
+        "{actor} lingered briefly in the lower library to copy one plain meditation verse",
+        "{actor} met an elderly gatekeeper whose blunt counsel cut straight through old confusion"
       ],
       "pilgrimage_repelled": [
         "{actor} was forced down from the holy peak by fierce mountain pressure before reaching the summit",
@@ -2883,15 +3051,15 @@
       ],
       "duel_win": [
         "{actor} savored the decisive duel victory won over {target}",
-        "{actor} remembered the crisp moment steel prevailed against {target}",
+        "{actor} remembered the exact instant steel prevailed against {target}",
         "{actor} carried quiet pride from outmatching {target} in open combat",
         "{actor} recalled besting {target} under the watchful eyes of peers",
         "{actor} kept sharp memory of the technique that broke {target}'s guard",
         "{actor} treasured the hard-fought triumph claimed over {target}",
-        "{actor} carried sharp poise from the decisive clash won against {target}",
+        "{actor} carried hard-earned poise from the decisive clash won against {target}",
         "{actor} remembered breaking {target}'s stance in a battle that honed true martial instinct",
         "{actor} drew lasting confidence from outmatching {target} when steel rang loud",
-        "{actor} recalled the crisp instant victory over {target} fell into hand",
+        "{actor} recalled the fleeting opening against {target} that turned the duel in one stroke",
         "{actor} reflected on the hard-fought duel where {target} was forced to yield",
         "{actor} prized the battle-tested sharpness earned by overcoming {target}",
         "{actor} looked back on the duel against {target} as proof of steady discipline",
@@ -3099,7 +3267,7 @@
       ],
       "claimed_elder_seat": [
         "{actor} remembered ascending the council dais to claim a sect elder's seal",
-        "{actor} recalled the crisp applause of inner halls upon winning an elder seat",
+        "{actor} recalled the measured applause of inner halls upon winning an elder seat",
         "{actor} drew steady authority from the hard-fought day elder rank was secured",
         "{actor} kept bright the memory of donning an elder's robe before ancestral tablets",
         "{actor} reflected on the council trials that elevated them into high leadership",
@@ -3382,7 +3550,7 @@
         "{actor} proved grit could outmatch pedigree by overcoming {target} in an upset bout"
       ],
       "victory": [
-        "{actor} defeated {target} in a crisp test of blade and balance",
+        "{actor} defeated {target} in a clean test of blade and balance",
         "{actor} bested {target} without pushing the bout to mortal injury",
         "{actor} forced {target} to yield ground after a fierce mid-range exchange",
         "{actor} outmaneuvered {target} step by step until no counter remained",
@@ -3413,7 +3581,7 @@
         "{actor} turned aside {target}'s elemental surge and claimed a clear triumph",
         "{actor} bested {target} in a tense duel that stopped just short of bloodshed",
         "{actor} left {target} breathless and out of stance after a sharp final flurry",
-        "{actor} secured a crisp victory over {target}, earning respectful silence from onlookers"
+        "{actor} secured a clean victory over {target}, earning respectful silence from onlookers"
       ],
       "nonlethal": [
         "{actor} bested {target} in a disciplined sparring bout without drawing fatal blood",
@@ -3422,7 +3590,7 @@
         "{actor} touched {target}'s sleeve with a blunted edge to end the bout cleanly",
         "{actor} won a controlled trial of skill against {target} with mutual salute",
         "{actor} checked {target}'s strike a hair's breadth from contact, claiming the spar",
-        "{actor} tested {target}'s defenses across nine crisp passes before taking the win",
+        "{actor} tested {target}'s defenses across nine rapid passes before taking the win",
         "{actor} outscored {target} in a spirited practice bout watched by fellow disciples",
         "{actor} guided {target}'s lunge harmlessly aside to clinch the friendly contest",
         "{actor} held the upper hand over {target} in a courteous demonstration of martial arts",
@@ -3447,7 +3615,7 @@
         "{actor} traded swift nonlethal passes with {target} before securing the spar",
         "{actor} pressed {target} across the practice flags in an energetic friendly bout",
         "{actor} kept {target} guessing with alternating sword feints to win the practice round",
-        "{actor} turned a casual warm-up with {target} into a crisp, memorable victory",
+        "{actor} turned a casual warm-up with {target} into a keen, memorable victory",
         "{actor} parried {target}'s rapid combo and claimed the sparring match",
         "{actor} demonstrated sharper timing than {target} in a spirited practice duel",
         "{actor} outmaneuvered {target} around the stone ring to take a clean spar",
@@ -3457,7 +3625,7 @@
         "{actor} edged out {target} in a friendly trial of sword intent and balance",
         "{actor} held center ground against {target} through ten swift exchanges",
         "{actor} caught {target}'s wrist mid-cast, winning the sparring session cleanly",
-        "{actor} answered {target}'s challenge to a friendly bout with a crisp triumph",
+        "{actor} answered {target}'s challenge to a friendly bout with a decisive triumph",
         "{actor} nudged {target} outside the chalk circle to claim the sparring bout",
         "{actor} proved nimbler than {target} in a lively courtyard spar",
         "{actor} broke {target}'s rhythm with a feinted palm strike to win the bout",
@@ -4564,7 +4732,7 @@
         "exterior_rumor": true
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -4626,7 +4794,7 @@
         ]
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -4834,7 +5002,7 @@
         ]
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -4993,7 +5161,7 @@
         ]
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -5041,7 +5209,7 @@
         ]
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -5095,7 +5263,7 @@
         ]
       },
       {
-        "weight": 2,
+        "weight": 1,
         "join": " ",
         "parts": [
           [
@@ -5153,6 +5321,143 @@
             "where brass plaques hung straight,",
             "where tall gates stood ajar,",
             "where mossy steps climbed steeply,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "After",
+            "Before",
+            "Once",
+            "As",
+            "While",
+            "Until",
+            "When",
+            "Since"
+          ],
+          [
+            "two quiet weeks",
+            "three calm months",
+            "four brief spans",
+            "five watch shifts",
+            "six tense days",
+            "seven long nights",
+            "eight council terms",
+            "nine market cycles",
+            "ten busy mornings",
+            "several guarded terms",
+            "multiple short pauses",
+            "repeated formal delays",
+            "two routine audits",
+            "three tribute rounds"
+          ],
+          [
+            "passed,",
+            "closed,",
+            "slipped by,",
+            "ended,",
+            "elapsed,",
+            "unfolded,",
+            "moved on,",
+            "concluded,",
+            "turned over,",
+            "ran out,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "Plain",
+            "Fresh",
+            "Worn",
+            "Carved",
+            "Aged",
+            "Clean",
+            "Tidy",
+            "Dusty",
+            "Sealed",
+            "Spare",
+            "Simple",
+            "Heavy"
+          ],
+          [
+            "wood tablets",
+            "jade slips",
+            "ink stones",
+            "brass weights",
+            "paper seals",
+            "scroll cases",
+            "brush racks",
+            "tally rods",
+            "bronze locks",
+            "abacus beads",
+            "lacquer trays",
+            "ledger books"
+          ],
+          [
+            "rested on the desk as",
+            "sat beside the wall while",
+            "lined the side shelf as",
+            "waited by the door while",
+            "filled the corner chest as",
+            "stood untouched nearby while",
+            "lay in neat rows as",
+            "kept their quiet place while"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "exterior_rumor": true,
+        "parts": [
+          [
+            "Quiet",
+            "Brief",
+            "Measured",
+            "Steady",
+            "Solemn",
+            "Terse",
+            "Orderly",
+            "Guarded",
+            "Urgent",
+            "Brisk",
+            "Formal",
+            "Candid"
+          ],
+          [
+            "dispatches",
+            "records",
+            "tallies",
+            "notices",
+            "entries",
+            "missives",
+            "reports",
+            "scrolls",
+            "tablets",
+            "ledgers",
+            "annals",
+            "registers"
+          ],
+          [
+            "marked the hour when",
+            "noted the moment when",
+            "fixed the day when",
+            "preserved the account as",
+            "logged the turn when",
+            "dated the turning point when",
+            "confirmed the hour when",
+            "recorded how",
+            "stated that",
+            "attested that",
+            "showed how",
+            "entered the note that"
           ]
         ]
       }
@@ -5325,7 +5630,7 @@
         "honoring a quiet challenge issued after the previous season's bout",
         "seeking clean resolution rather than letting rumors fester",
         "measuring discipline against an opponent of equal renown",
-        "defending a bruised reputation with crisp, open conduct",
+        "defending a bruised reputation with candid, open conduct",
         "clearing lingering doubts raised around the training courtyard"
       ],
       "trade_dispute": [
