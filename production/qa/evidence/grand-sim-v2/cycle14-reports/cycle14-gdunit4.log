@@ -1,0 +1,18 @@
+=== CYCLE 14 WAVE 14B FULL 43-SUITE GDUNIT4 SWEEP (2026-12-23T11:33:13.3280200+01:00) ===
+GIT_BRANCH=t3/living-world-grand-sim-depth
+GIT_HEAD=e0bed68da7894e5a170c0672af9dc2581432c8e7
+GIT_WRITE_TREE=0875b284fac618fa673d0654fe58ba33e3b52e5f
+GIT_STATUS_SHORT=
+SUITES=43
+JOBS=6
+== Running 43 units in 6 buckets (jobs=6, balanced(max=24), est 171.5s) ==
+ok      B04  (1 file, 11 cases,  63.5s est  48.5s)  [tests/integration/session/god_mode_v2_conservation_fuzz_test.gd]
+ok      B05  (1 file, 3 cases,  74.5s est  48.5s)  [tests/integration/session/observer_speed_invariance_test.gd]
+ok      B06  (1 file, 11 cases,  80.3s est  48.5s)  [tests/integration/world/world_core_s2_parity_test.gd]
+ok      B02  (13 files, 147 cases, 201.6s est 159.5s)  [tests/unit/grand_sim/test_cycle12_92_certification_gates.gd, tests/unit/ranking/rating_service_test.gd, tests/unit/session/grand_sim_query_and_autopause_test.gd (+10 more)]
+ok      B01  (14 files, 213 cases, 261.8s est 171.5s)  [tests/unit/grand_sim/test_cycle11_opus_92_gates.gd, tests/unit/ranking/rating_season_batch_test.gd, tests/unit/session/god_mode_ops_test.gd (+11 more)]
+ok      B03  (13 files, 135 cases, 290.3s est 159.5s)  [tests/unit/narrative/narrative_chronicle_and_wiki_test.gd, tests/unit/session/biography_and_ledgers_test.gd, tests/unit/session/observer_autopause_and_rollback_test.gd (+10 more)]
+== PASS: 520 cases across 43 units in 6 buckets (jobs=6) | wall 290.3s | serial-sum 971.9s | speedup 3.35x | slowest B03 290.3s (tests/unit/narrative/narrative_chronicle_and_wiki_test.gd (+12 more)) ==
+
+EXIT_GDUNIT4=0
+WALL_S=290.5

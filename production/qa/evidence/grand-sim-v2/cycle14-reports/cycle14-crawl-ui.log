@@ -1,0 +1,131 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+Godot_v4.7.1-stable_win64_console.exe : Unicode parsing error, some characters were replaced with � (U+FFFD): 
+Unexpected NUL character
+At line:5 char:1
++ & "C:\Godot\Godot_v4.7.1-stable_win64_console.exe" --headless --path  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Unicode parsing...d NUL character:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+UI_CRAWL_PHASE +1ms startup suite=all
+UI_CRAWL_PHASE +5057ms worldgen
+World ready in 4300 ms
+UI_CRAWL_PHASE +13346ms early_en hud 1920x1080
+UI_CRAWL_PHASE +20331ms early_en windows 1920x1080
+UI_CRAWL_PHASE +27062ms early_en full_screens 1920x1080
+UI_CRAWL_PHASE +28814ms early_en hud 1280x720
+UI_CRAWL_PHASE +31313ms mid_life enrich
+UI_CRAWL_PHASE +32579ms mid_en hud 1280x720
+UI_CRAWL_PHASE +35858ms mid_en windows 1280x720
+UI_CRAWL_PHASE +40002ms mid_en full_screens 1280x720
+UI_CRAWL_PHASE +41484ms mid_en fight 1280x720
+UI_CRAWL_PHASE +42416ms mid_en hud 1920x1080
+UI_CRAWL_PHASE +45524ms mid_en windows 1920x1080
+UI_CRAWL_PHASE +49673ms mid_en full_screens 1920x1080
+UI_CRAWL_PHASE +51084ms mid_en fight 1920x1080
+UI_CRAWL_PHASE +51824ms window_host history
+UI_CRAWL_PHASE +52609ms locale -> vi
+UI_CRAWL_PHASE +53777ms mid_vi hud 1920x1080
+UI_CRAWL_PHASE +56984ms mid_vi windows 1920x1080
+UI_CRAWL_PHASE +61049ms mid_vi full_screens 1920x1080
+UI_CRAWL_PHASE +62552ms mid_vi fight 1920x1080
+UI_CRAWL_PHASE +63297ms mid_vi hud 1280x720
+UI_CRAWL_PHASE +66420ms mid_vi windows 1280x720
+UI_CRAWL_PHASE +70139ms mid_vi full_screens 1280x720
+UI_CRAWL_PHASE +71558ms mid_vi fight 1280x720
+UI_CRAWL_PHASE +72307ms locale -> en
+UI_CRAWL_PHASE +72631ms save_and_load
+UI_CRAWL_PHASE +75264ms post_load_en hud 1280x720
+UI_CRAWL_PHASE +78584ms post_load_en full_screens 1280x720
+UI_CRAWL_PHASE +80152ms post_load_en windows 1920x1080
+UI_CRAWL_PHASE +84304ms observer_mode_pass
+UI_CRAWL_PHASE +91863ms observer_en 1920x1080
+UI_CRAWL_PHASE +95819ms observer_en 1280x720
+UI_CRAWL_PHASE +97513ms observer_vi 1280x720
+UI_CRAWL_PHASE +99405ms god_mode_pass
+UI_CRAWL_PHASE +108464ms god_en drawer 1920x1080
+UI_CRAWL_PHASE +111458ms god_en drawer 1280x720
+UI_CRAWL_PHASE +114505ms god_vi drawer 1280x720
+UI_CRAWL_PHASE +116786ms god_en_PSEUDO drawer 1280x720
+UI_CRAWL_PHASE +119034ms god_possessed_sandbox 1280x720
+UI_CRAWL_PHASE +123265ms npc_agency_ui_pass
+UI_CRAWL_PHASE +125669ms npc_agency_z4_filters 1280x720
+UI_CRAWL_PHASE +128445ms npc_agency_cluster_picker 1280x720
+UI_CRAWL_PHASE +130886ms npc_agency_province_incoming 1280x720
+UI_CRAWL_PHASE +134755ms npc_agency_char_observer 1280x720
+UI_CRAWL_PHASE +138421ms npc_agency_1080p 1920x1080
+UI_CRAWL_PHASE +150809ms npc_agency_char_mortal_veiled 1280x720
+UI_CRAWL_PHASE +154857ms emergent_arcs_ui_pass
+UI_CRAWL_PHASE +160207ms emergent_arcs_legends_tab5
+UI_CRAWL_PHASE +172347ms emergent_arcs_watchlist_popover
+UI_CRAWL_PHASE +180334ms emergent_arcs_god_drawer
+UI_CRAWL_PHASE +185117ms emergent_arcs_map_overlay
+UI_CRAWL_PHASE +186261ms emergent_arcs_mortal_fog
+UI_CRAWL_PHASE +193394ms god_mode_v2_rules_forge_pass
+UI_CRAWL_PHASE +211057ms grand_sim_v2_p4_pass
+UI_CRAWL_PHASE +238387ms teardown
+UI_CRAWL_REPORT_WRITTEN C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/ui-crawl-cycle14-grand-sim-2026-12-23.json
+UI_CRAWL_SUMMARY screens=1103 text_findings=41 (bare_vi_in_en=0 annotated_vi_in_en=511 bare_en_in_vi=41) truncated_labels=1425 layout_findings=0 runtime_findings=0 orphan_delta=0 head=e0bed68da7 tree=0875b284fa wall_ms=239929
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_3(HBoxContainer)/@Label@4966(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Mid
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_2(HBoxContainer)/@Label@4958(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Early
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_1(HBoxContainer)/@Label@4950(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Late
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_3(PanelContainer)/@HBoxContainer@4930(HBoxContainer)/@VBoxContainer@4931(VBoxContainer)/@Label@4932(Label) | size=253.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Mid · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_2(PanelContainer)/@HBoxContainer@4924(HBoxContainer)/@VBoxContainer@4925(VBoxContainer)/@Label@4926(Label) | size=253.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Early · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_1(PanelContainer)/@HBoxContainer@4918(HBoxContainer)/@VBoxContainer@4919(VBoxContainer)/@Label@4920(Label) | size=252.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Late · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6325(MarginContainer)/@HBoxContainer@6326(HBoxContainer)/Entry_term_dev_unlocalized_tools(Button) | button size=203.0x32.0 overrun=3 clip=true | Debug Terminal (#36) & Balance Harness (#33)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6322(MarginContainer)/@HBoxContainer@6323(HBoxContainer)/Entry_term_dev_combat_effect_keys(Button) | button size=203.0x32.0 overrun=3 clip=true | combat_effects.json keys (immutable Tier 5)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6313(MarginContainer)/@HBoxContainer@6314(HBoxContainer)/Entry_term_chan_truyen_bi_tich(Button) | button size=203.0x32.0 overrun=3 clip=true | Legacy Manual (Chân Truyền Bí Tịch)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6310(MarginContainer)/@HBoxContainer@6311(HBoxContainer)/Entry_term_chan_truyen_de_tu(Button) | button size=203.0x32.0 overrun=3 clip=true | True Disciple (Chân Truyền Đệ Tử)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6307(MarginContainer)/@HBoxContainer@6308(HBoxContainer)/Entry_term_ky_ngo(Button) | button size=203.0x32.0 overrun=3 clip=true | Lucky Encounter (Kỳ Ngộ)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6304(MarginContainer)/@HBoxContainer@6305(HBoxContainer)/Entry_term_co_duyen(Button) | button size=203.0x32.0 overrun=3 clip=true | Fortuitous Encounter (Cơ Duyên)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6301(MarginContainer)/@HBoxContainer@6302(HBoxContainer)/Entry_term_tang_cong_phap(Button) | button size=203.0x32.0 overrun=3 clip=true | Technique Layer (Tầng Công Pháp)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6286(MarginContainer)/@HBoxContainer@6287(HBoxContainer)/Entry_term_khi_dao(Button) | button size=203.0x32.0 overrun=3 clip=true | Way of Artifacts (Khí Đạo)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6283(MarginContainer)/@HBoxContainer@6284(HBoxContainer)/Entry_term_luyen_bao(Button) | button size=203.0x32.0 overrun=3 clip=true | Artifact Refining (Luyện Bảo)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6265(MarginContainer)/@HBoxContainer@6266(HBoxContainer)/Entry_term_ngo_tinh(Button) | button size=203.0x32.0 overrun=3 clip=true | Comprehension (Ngộ Tính)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6253(MarginContainer)/@HBoxContainer@6254(HBoxContainer)/Entry_term_linh_luc(Button) | button size=203.0x32.0 overrun=3 clip=true | Spiritual Power (Linh Lực)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6247(MarginContainer)/@HBoxContainer@6248(HBoxContainer)/Entry_term_hon_don(Button) | button size=203.0x32.0 overrun=3 clip=true | Primordial Chaos (Hỗn Độn)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6199(MarginContainer)/@HBoxContainer@6200(HBoxContainer)/Entry_term_cong_phap(Button) | button size=203.0x32.0 overrun=3 clip=true | Cultivation Technique (Công Pháp)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6196(MarginContainer)/@HBoxContainer@6197(HBoxContainer)/Entry_term_phap_bao(Button) | button size=203.0x32.0 overrun=3 clip=true | Magic Treasure (Pháp Bảo)
+  [TEXT] mid_vi/1920x1080/HUD/Z2 | bare_en_in_vi | @GridContainer@358(GridContainer)/WorldLegendsButton(Button) | world legends in: World Legends (L)
+  [TEXT] mid_vi/1280x720/HUD/Z2 | bare_en_in_vi | @GridContainer@358(GridContainer)/WorldLegendsButton(Button).tooltip | world legends in: World Legends (L)
+  [TEXT] observer_vi/1280x720/Observer/HUD/Z2 | bare_en_in_vi | @GridContainer@358(GridContainer)/WorldLegendsButton(Button).tooltip | world legends in: World Legends (L)
+  [TEXT] observer_vi/1280x720/Observer/WorldLegends:eras | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] observer_vi/1280x720/Observer/WorldLegends:eras | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] possessed_sandbox_vi/1280x720/HUD/Z1 | bare_en_in_vi | @Control@320(Control)/@HBoxContainer@322(HBoxContainer)/Z1SandboxBar(HBoxContainer)/Z1SandboxMenuBtn(Button).tooltip | world legends in: Open Thiên Đạo Drawer (G), World Legends (L), or Detach to Observer View.
+  [TEXT] possessed_sandbox_vi/1280x720/HUD/Z2 | bare_en_in_vi | @GridContainer@358(GridContainer)/WorldLegendsButton(Button).tooltip | world legends in: World Legends (L)
+  [TEXT] possessed_sandbox_vi/1280x720/Z6:world_legends | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] possessed_sandbox_vi/1280x720/Z6:world_legends | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:default | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:default | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:family_blood_vendetta | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:family_blood_vendetta | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:stage_climax | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:stage_climax | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:search | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1280x720/WorldLegends:search | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:default | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:default | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:family_blood_vendetta | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:family_blood_vendetta | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:stage_climax | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:stage_climax | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:search | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1920x1080/WorldLegends:search | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1280x720/MortalFog/WorldLegends:arcs | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1280x720/MortalFog/WorldLegends:arcs | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] emergent_arcs_vi/1920x1080/MortalFog/WorldLegends:arcs | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] emergent_arcs_vi/1920x1080/MortalFog/WorldLegends:arcs | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:pop_realms | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:pop_realms | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:top_sects | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:top_sects | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:economy_wars | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] grand_sim_v2_p4_vi/1920x1080/world_legends:ledger:economy_wars | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1280x720/world_legends:ledger:pop_realms | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] grand_sim_v2_p4_vi/1280x720/world_legends:ledger:pop_realms | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1280x720/world_legends:ledger:top_sects | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends
+  [TEXT] grand_sim_v2_p4_vi/1280x720/world_legends:ledger:top_sects | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsTitleLabel(Label) | world legends in: World Legends — Thiên Hạ Sử Ký
+  [TEXT] grand_sim_v2_p4_vi/1280x720/world_legends:ledger:economy_wars | bare_en_in_vi | WorldLegendsWindow(Control)/WorldLegendsFrame(PanelContainer)/WorldLegendsRoot(VBoxContainer)/LegendsHeaderRow(HBoxContainer)/LegendsCloseBtn(Button).tooltip | world legends in: Close World Legends

@@ -1,0 +1,54 @@
+=== CYCLE 14 WAVE 14B CHECK.PY + CI GATE TRIO (2026-12-23T11:31:27.0814413+01:00) ===
+GIT_BRANCH=t3/living-world-grand-sim-depth
+GIT_HEAD=e0bed68da7894e5a170c0672af9dc2581432c8e7
+GIT_WRITE_TREE=0875b284fac618fa673d0654fe58ba33e3b52e5f
+GIT_STATUS_SHORT=
+WORLD_CORE_DEBUG=E40016A1AFE4BA48DEB393F9652B873F816B346B8D14ABFEB4D5712295EFDA5A
+WORLD_CORE_RELEASE=C86391F8C017A8B8BCFDD38DCBDB59503DC7C0A4612CC8F101C1BA83759B55C0
+FIGHT_CORE_DEBUG=3C7B5AA09DB80467C540237D68224E5187C0483B36E6D5EEC42BD672F7A6CE72
+FIGHT_CORE_RELEASE=BBCB5C89FC92033E0B5880F0E3E5B351D3C814C19026CF6B6A361E203746B681
+
+--- [1/4] python -I tools/check.py ---
+PASS  test_runner      0.2 s
+PASS  native_smoke     0.3 s
+PASS  site_js          0.2 s
+PASS  registry         0.6 s
+PASS  event_hooks      0.5 s
+PASS  layers           1.0 s
+PASS  wasm_parity      1.1 s
+PASS  code_map         0.1 s
+PASS  file_sizes       0.3 s
+PASS  world_flags      1.7 s
+PASS  data_refs        0.4 s
+PASS  builds_lint      1.7 s
+PASS  combat_parity    2.7 s
+PASS  cli_flags        1.6 s
+PASS  exported_data    1.6 s
+PASS  combat_engine    4.2 s
+PASS  l10n            12.2 s
+PASS  python_tools    36.8 s
+
+check: 18 passed, 0 failed, 0 skipped in 36.8 s
+EXIT_CHECK=0
+
+--- [2/4] python -I tools/l10n/run_l10n_ci.py ---
+L10N LAUNCH CI GATE PASS: C_ui(vi/en)=1.0000/1.0000 (5038 keys) | C_data_P0(vi/en)=1.0000/1.0000 (13603 recs) | C_data_P1(vi/en)=1.0000/1.0000 (7091 recs) | K_collision=0 | world_history_bare_hv=0/1011 | data_bin_l10n_bytes=0 | preset1_ok=True | G_tofu=0 H_ratio=[1.4375,1.5000] bbox_clips=0 | violations=0
+EXIT_L10N=0
+
+--- [3/4] python -I tools/qa/check_player_prose_tokens.py ---
+PASS: 0 violations across 4 JSON file(s) (108 prose fields), 36 locale sidecar desc checks, and 1179 GDScript string literals in src/gameplay/session/query_talismans.gd.
+EXIT_PROSE=0
+
+--- [4/4] C:\Program Files\Git\bin\bash.exe .agents/scripts/registry.sh validate ---
+registry	entities	design/registry/entities.yaml	786
+registry	tr	docs/architecture/tr-registry.yaml	34
+registry	architecture	docs/registry/architecture.yaml	62
+checked	production/epics	108
+duplicate	0
+tr_unknown	0
+path_missing	0
+status	0
+layout	0
+EXIT_REGISTRY=0
+
+SUMMARY: CHECK=0 L10N=0 PROSE=0 REGISTRY=0 WALL_S=64.99
