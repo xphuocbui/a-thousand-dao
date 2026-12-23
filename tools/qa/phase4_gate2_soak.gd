@@ -2397,7 +2397,11 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 	var places: Array = GameQuery.known_places(session)
 	var place_id: String = str((places[0] as Dictionary).get("id", "")) if not places.is_empty() else ""
 	var place_id_2: String = str((places[1] as Dictionary).get("id", place_id)) if places.size() >= 2 else place_id
-	var unoccupied_place_id: String = ""
+	var _is_ruined_place := func(pr: Dictionary) -> bool:
+		var st: String = str(pr.get("status", "")).strip_edges().to_lower()
+		var rst: String = str(pr.get("ruin_status", "")).strip_edges().to_lower()
+		return bool(pr.get("ruined", false)) or st == "ruined" or (rst != "" and rst != "none" and rst != "intact")
+	var unoccupied_place_ids: Array[String] = []
 	for raw_pl in places:
 		if not (raw_pl is Dictionary):
 			continue
@@ -2406,21 +2410,24 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 			continue
 		var p_rec: Dictionary = db.peek_record("places", plid)
 		var ptype: String = str(p_rec.get("type", "")).strip_edges().to_lower()
-		if ptype == "sea" or bool(p_rec.get("impassable", false)):
+		if ptype == "sea" or bool(p_rec.get("impassable", false)) or bool(_is_ruined_place.call(p_rec)):
 			continue
 		if GodModeOps._place_has_active_sect_pure(db, plid) == "":
-			unoccupied_place_id = plid
-			break
-	if unoccupied_place_id == "":
+			unoccupied_place_ids.append(plid)
+			if unoccupied_place_ids.size() >= 32:
+				break
+	if unoccupied_place_ids.is_empty():
 		for raw_plk in db.table_view("places").keys():
 			var plk: String = str(raw_plk)
 			var p_rec2: Dictionary = db.peek_record("places", plk)
 			var ptype2: String = str(p_rec2.get("type", "")).strip_edges().to_lower()
-			if ptype2 == "sea" or bool(p_rec2.get("impassable", false)):
+			if ptype2 == "sea" or bool(p_rec2.get("impassable", false)) or bool(_is_ruined_place.call(p_rec2)):
 				continue
 			if GodModeOps._place_has_active_sect_pure(db, plk) == "":
-				unoccupied_place_id = plk
-				break
+				unoccupied_place_ids.append(plk)
+				if unoccupied_place_ids.size() >= 32:
+					break
+	var unoccupied_place_id: String = unoccupied_place_ids[0] if not unoccupied_place_ids.is_empty() else ""
 
 	var npc_cands: Array = GameQuery.god_mode_picker_candidates(session, "npc", "", 160)
 	var npc_ids: Array[String] = []
@@ -2474,10 +2481,15 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 		var frank: String = str(frec.get("sect_rank", "")).strip_edges().to_lower()
 		if frank in ["tong_chu", "mon_chu"]:
 			continue
-		if unoccupied_place_id != "" and not bool(GodModeOps.preview(session, "found_sect", {"founder_id": cand_fid, "place_id": unoccupied_place_id, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}).get("ok", false)):
-			continue
-		founder_pid = cand_fid
-		break
+		var found_pl: String = ""
+		for cand_pl in unoccupied_place_ids:
+			if bool(GodModeOps.preview(session, "found_sect", {"founder_id": cand_fid, "place_id": cand_pl, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}).get("ok", false)):
+				found_pl = cand_pl
+				break
+		if found_pl != "":
+			founder_pid = cand_fid
+			unoccupied_place_id = found_pl
+			break
 	if founder_pid == "":
 		founder_pid = alt_pid
 	if rich_npc_id == "":
@@ -2574,17 +2586,42 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 			trib_pid = cand_p
 			break
 
-	# NPC-eligible event template.
+	# NPC-eligible event template: scan candidate NPCs & events, verifying `GodModeOps.preview` (preferring solo templates without npc-bind risk).
 	var ev_pid: String = target_pid
 	var ev_id: String = ""
-	var elig_evs: Array = GodModeOps.list_npc_eligible_events(session, ev_pid)
-	for raw_ev in elig_evs:
-		if not (raw_ev is Dictionary):
-			continue
-		var eid_c: String = str((raw_ev as Dictionary).get("id", "")).strip_edges()
-		if eid_c != "" and bool(GodModeOps.preview(session, "trigger_event", {"target_id": ev_pid, "event_id": eid_c}).get("ok", false)):
-			ev_id = eid_c
+	var ev_fallback_pid: String = ""
+	var ev_fallback_id: String = ""
+	var cand_ev_pids: Array[String] = []
+	if target_pid != "":
+		cand_ev_pids.append(target_pid)
+	for nid_ev in npc_ids:
+		if nid_ev != target_pid and cand_ev_pids.size() < 40:
+			cand_ev_pids.append(nid_ev)
+	for cand_ep in cand_ev_pids:
+		var elig_evs: Array = GodModeOps.list_npc_eligible_events(session, cand_ep)
+		for raw_ev in elig_evs:
+			if not (raw_ev is Dictionary):
+				continue
+			var eid_c: String = str((raw_ev as Dictionary).get("id", "")).strip_edges()
+			if eid_c == "":
+				continue
+			if not bool(GodModeOps.preview(session, "trigger_event", {"target_id": cand_ep, "event_id": eid_c}).get("ok", false)):
+				continue
+			if ev_fallback_id == "":
+				ev_fallback_pid = cand_ep
+				ev_fallback_id = eid_c
+			var tpl_ev: Dictionary = GodModeOps._lookup_event_template_pure(session, eid_c)
+			var npc_spec_ev: Variant = tpl_ev.get("npc", null)
+			var is_solo_ev: bool = (npc_spec_ev == null) or (npc_spec_ev is Dictionary and (npc_spec_ev as Dictionary).is_empty())
+			if is_solo_ev:
+				ev_pid = cand_ep
+				ev_id = eid_c
+				break
+		if ev_id != "":
 			break
+	if ev_id == "" and ev_fallback_id != "":
+		ev_pid = ev_fallback_pid
+		ev_id = ev_fallback_id
 
 	# Valid emergent arc pair + family.
 	var arc_params: Dictionary = {}
@@ -2749,7 +2786,7 @@ static func _run_single_god_rollback_sweep(
 				printerr("GOD_RB_ERR seed=%d warmup=%d step=%d failed: %s" % [seed_v, warmup_seasons, _s, str(sr)])
 				session.shutdown()
 				return {"ok": false, "all_ok": false, "error": "warmup_step_failed", "tag": sweep_tag, "seed": seed_v, "warmup_seasons": warmup_seasons}
-		baseline_snap = session.to_dict(false)
+		baseline_snap = session.to_dict(true)
 
 	var start_year: int = session.year
 	var start_season: int = session.season_index()
@@ -3979,13 +4016,25 @@ static func _has_affordable_mortal_heir(gd: GameData, session: GameSession) -> D
 		var is_child: bool = false
 		if bool(pin_d.get("kin", false)):
 			var o_chk: Dictionary = session.db.peek_record("people", o_id)
-			is_child = (str(o_chk.get("father_id", "")) == p_id or str(o_chk.get("mother_id", "")) == p_id)
+			is_child = (
+				str(o_chk.get("father_id", "")) == p_id
+				or str(o_chk.get("mother_id", "")) == p_id
+				or str(o_chk.get("parent_id", "")) == p_id
+				or str(o_chk.get("co_parent_id", "")) == p_id
+			)
 		if is_disc or is_child:
 			var o_rec: Dictionary = session.db.peek_record("people", o_id)
 			if bool(o_rec.get("alive", false)):
 				var o_cost: int = KarmicRules.heir_cost(gd, int(o_rec.get("realm_index", 0)))
 				if o_cost <= session.karma:
 					return {"has_heir": true, "disciple_id": o_id if is_disc else "", "child_id": o_id if is_child else ""}
+	for c_raw in session.db.children_of(p_id):
+		var cid_chk: String = str(c_raw)
+		if cid_chk == "":
+			continue
+		var c_rec: Dictionary = session.db.peek_record("people", cid_chk)
+		if bool(c_rec.get("alive", false)) and KarmicRules.heir_cost(gd, int(c_rec.get("realm_index", 0))) <= session.karma:
+			return {"has_heir": true, "disciple_id": "", "child_id": cid_chk}
 	return {"has_heir": false, "disciple_id": "", "child_id": ""}
 
 
@@ -3997,7 +4046,7 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 	if session.life_over or session.is_observer_mode() or session.player == null:
 		return
 	var abs_s: int = session.season_index()
-	if abs_s % 12 != 0:
+	if abs_s % 2 != 0:
 		return
 	var p_id: String = session.player.id
 	var p_realm: int = session.player.realm_index
@@ -4010,24 +4059,79 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 			diag["last_heir_source"] = "organic"
 			diag["organic_disciples_seen"] = int(diag.get("organic_disciples_seen", 0)) + 1
 		return
-	var player_has_dao_lu: bool = false
-	for raw_pt in session.db.ties_of_any(p_id):
-		if raw_pt is Dictionary:
-			var pt_pin: Dictionary = (raw_pt as Dictionary).get("pin", {}) as Dictionary if (raw_pt as Dictionary).get("pin") is Dictionary else {}
-			if bool(pt_pin.get("dao_lu", false)):
-				var dl_oid: String = str((raw_pt as Dictionary).get("b", "")) if str((raw_pt as Dictionary).get("a", "")) == p_id else str((raw_pt as Dictionary).get("a", ""))
-				if dl_oid != "" and bool(session.db.peek_record("people", dl_oid).get("alive", false)):
-					player_has_dao_lu = true
-					break
+	# Authentic `GameSession.adopt_disciple_as_child` action for any eligible affordable orphan/disciple
+	# (zero bypasses — enforces age gap, realm cap, no living parent, and lineage cycle guards).
+	var adopt_cands: Array = session.adoptable_child_candidates()
+	for raw_ac in adopt_cands:
+		if not (raw_ac is Dictionary):
+			continue
+		var ac: Dictionary = raw_ac as Dictionary
+		var ac_id: String = str(ac.get("id", ""))
+		var ac_realm: int = int(ac.get("realm_index", 0))
+		if ac_id == "" or KarmicRules.heir_cost(gd, ac_realm) > session.karma:
+			continue
+		if not diag.is_empty():
+			diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
+		var ad_r: Dictionary = session.adopt_disciple_as_child(ac_id)
+		if bool(ad_r.get("ok", false)):
+			if not diag.is_empty():
+				diag["player_action_children_adopted"] = int(diag.get("player_action_children_adopted", 0)) + 1
+				diag["last_heir_source"] = "player_action_adopt"
+			return
+	# If none are local yet, travel authentically to a deterministic eligible orphan (age >= 36 avoids wasted early scans).
+	if session.player.age >= 36.0 and str(session.pending_blocker().get("kind", "none")) == "none":
+		var best_orphan_id: String = ""
+		var best_orphan_loc: String = ""
+		for raw_op in session.db.living_raw():
+			if not (raw_op is Dictionary):
+				continue
+			var opd: Dictionary = raw_op as Dictionary
+			var op_id: String = str(opd.get("id", ""))
+			if op_id == "" or op_id == p_id or bool(opd.get("is_beast", false)) or bool(opd.get("is_player", false)):
+				continue
+			if int(opd.get("realm_index", 0)) > p_realm or KarmicRules.heir_cost(gd, int(opd.get("realm_index", 0))) > session.karma:
+				continue
+			var op_chk: Dictionary = Families.can_register_player_child(session.db, session.player, op_id, "adopted", gd)
+			if not bool(op_chk.get("ok", false)):
+				continue
+			var op_loc: String = str(opd.get("location_id", ""))
+			if op_loc == "":
+				continue
+			if op_loc != session.player.location_id and session.knowledge != null and not session.knowledge.knows_place(op_loc):
+				continue
+			if best_orphan_id == "" or op_id < best_orphan_id:
+				best_orphan_id = op_id
+				best_orphan_loc = op_loc
+		if best_orphan_id != "":
+			var tr_ok: bool = (best_orphan_loc == session.player.location_id)
+			if not tr_ok:
+				var tr_op: Dictionary = session.travel(best_orphan_loc)
+				_drain_mortal_pending(session)
+				tr_ok = bool(tr_op.get("ok", false)) and not session.life_over and not session.is_observer_mode()
+			if tr_ok:
+				if not diag.is_empty():
+					diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
+				var ad_r2: Dictionary = session.adopt_disciple_as_child(best_orphan_id)
+				if bool(ad_r2.get("ok", false)):
+					if not diag.is_empty():
+						diag["player_action_children_adopted"] = int(diag.get("player_action_children_adopted", 0)) + 1
+						diag["last_heir_source"] = "player_action_adopt"
+					return
+	var player_rec: Dictionary = session.player.to_dict()
+	var take_disc_verb: Dictionary = InteractionRules.verb_def(gd, "take_disciple")
+	var disc_verb: Dictionary = InteractionRules.verb_def(gd, "disciple")
+	var dao_lu_verb: Dictionary = InteractionRules.verb_def(gd, "dao_lu")
+	var player_has_dao_lu: bool = InteractionRules.has_living_dao_lu(session.db, p_id)
+	var max_per_season: int = maxi(1, int(InteractionRules.knobs(gd).get("interactions_per_person_per_season", 2)))
 	# Authentic player-action recruitment ONLY (zero direct `Ties.set_master` shortcut!).
-	# Allow same-or-lower realm candidates (`c_realm <= p_realm`) so even a Qi Refining (realm=0)
-	# mortal player can court/mentor via `take_disciple` / `dao_lu`, and recruit via `disciple` once realm >= 1.
-	var lower_local: Array[Dictionary] = []
-	var lower_sect: Array[Dictionary] = []
-	var lower_remote: Array[Dictionary] = []
-	var same_local: Array[Dictionary] = []
-	var same_sect: Array[Dictionary] = []
-	var same_remote: Array[Dictionary] = []
+	# Never call `take_disciple` unless `InteractionRules.check_trait_side` unlocks it (requires `teacher_at_heart`).
+	# Prefer lower-realm candidates (`disciple`, no trait hook), then trait-unlocked `take_disciple`, then romance-eligible `dao_lu`.
+	var disc_local: Array[Dictionary] = []
+	var disc_sect: Array[Dictionary] = []
+	var disc_remote: Array[Dictionary] = []
+	var dl_local: Array[Dictionary] = []
+	var dl_sect: Array[Dictionary] = []
+	var dl_remote: Array[Dictionary] = []
 	var ppl_list: Array = session.db.living_raw()
 	for raw_p in ppl_list:
 		if not (raw_p is Dictionary):
@@ -4045,21 +4149,35 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 			continue
 		var c_loc: String = str(pd.get("location_id", ""))
 		var c_sect: String = str(pd.get("sect_id", ""))
-		var item := {"id": cid, "att": int(pd.get("attitude", 0)), "realm": c_realm}
-		if c_realm < p_realm:
+		var can_disc: bool = (
+			c_realm < p_realm
+			and not disc_verb.is_empty()
+			and InteractionRules.check_trait_side(gd, player_rec, pd, disc_verb)
+		)
+		var can_take_disc: bool = (
+			c_realm <= p_realm
+			and not take_disc_verb.is_empty()
+			and InteractionRules.check_trait_side(gd, player_rec, pd, take_disc_verb)
+		)
+		if can_disc or can_take_disc:
+			var item_d := {"id": cid, "att": int(pd.get("attitude", 0)), "realm": c_realm, "verb": "disciple" if can_disc else "take_disciple"}
 			if c_loc == p_loc:
-				lower_local.append(item)
+				disc_local.append(item_d)
 			elif p_sect != "" and c_sect == p_sect:
-				lower_sect.append(item)
+				disc_sect.append(item_d)
 			else:
-				lower_remote.append(item)
-		else:
-			if c_loc == p_loc:
-				same_local.append(item)
-			elif p_sect != "" and c_sect == p_sect:
-				same_sect.append(item)
-			else:
-				same_remote.append(item)
+				disc_remote.append(item_d)
+		elif not player_has_dao_lu and not Ties.has_pin(session.db, p_id, cid, "ket_nghia") and not dao_lu_verb.is_empty():
+			if Ties.notable(gd, session.db, p_id) or Ties.notable(gd, session.db, cid):
+				var rom_chk: Dictionary = InteractionRules.is_romance_eligible(gd, session.db, session.player, pd, "dao_lu")
+				if not bool(rom_chk.get("structural_block", true)):
+					var item_dl := {"id": cid, "att": int(pd.get("attitude", 0)), "realm": c_realm, "verb": "dao_lu"}
+					if c_loc == p_loc:
+						dl_local.append(item_dl)
+					elif p_sect != "" and c_sect == p_sect:
+						dl_sect.append(item_dl)
+					else:
+						dl_remote.append(item_dl)
 	var sort_cand := func(a: Dictionary, b: Dictionary) -> bool:
 		var aa: int = int(a["att"])
 		var ab: int = int(b["att"])
@@ -4067,7 +4185,7 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 			return aa > ab
 		return str(a["id"]) < str(b["id"])
 	var ordered: Array[Dictionary] = []
-	for bucket in [lower_local, lower_sect, lower_remote, same_local, same_sect, same_remote]:
+	for bucket in [disc_local, disc_sect, disc_remote, dl_local, dl_sect, dl_remote]:
 		bucket.sort_custom(sort_cand)
 		for entry_c in bucket:
 			ordered.append(entry_c)
@@ -4077,56 +4195,78 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 			break
 	if ordered.is_empty():
 		return
-	var tries_done: int = 0
-	for cand_d in ordered:
-		if session.life_over or session.is_observer_mode() or session.player == null:
-			break
-		var cand_id: String = str(cand_d["id"])
-		var cand_realm: int = int(cand_d["realm"])
-		var cand_rec: Dictionary = session.db.peek_record("people", cand_id)
-		var cand_loc: String = str(cand_rec.get("location_id", ""))
-		if cand_loc != "" and cand_loc != session.player.location_id:
-			var blk: Dictionary = session.pending_blocker()
-			if str(blk.get("kind", "none")) != "none":
-				break
-			var tr_r: Dictionary = session.travel(cand_loc)
-			if not bool(tr_r.get("ok", false)) or session.life_over or session.is_observer_mode():
-				continue
-		if not diag.is_empty():
-			diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
-		# Greet first via real interaction verb so the player has met the NPC and builds attitude.
-		session.interact(cand_id, "greet", {})
-		var cur_att: int = int(session.db.peek_record("people", cand_id).get("attitude", 0))
-		if cur_att < 65 and session.player.linh_thach >= 40.0:
-			var gift_amt: int = mini(60, int(floorf(session.player.linh_thach * 0.5)))
-			if gift_amt >= 10:
-				session.interact(cand_id, "gift", {"stones": gift_amt})
-		var verb_id: String = "disciple" if cand_realm < p_realm else "take_disciple"
-		var disc_r: Dictionary = session.interact(cand_id, verb_id, {})
-		tries_done += 1
-		if bool(disc_r.get("ok", false)) and bool(disc_r.get("accepted", false)):
+	# Focus authentically on the single highest-attitude eligible candidate so repeated
+	# `greet` (+2 then +1/yr) and `gift` accumulate enough attitude without scattering across NPCs.
+	# Pure function of session state (zero external `diag` state) to preserve save/reload determinism.
+	var focus_cand: Dictionary = ordered[0]
+	var cand_id: String = str(focus_cand["id"])
+	var verb_id: String = str(focus_cand["verb"])
+	var verb_def: Dictionary = dao_lu_verb if verb_id == "dao_lu" else (take_disc_verb if verb_id == "take_disciple" else disc_verb)
+	var cand_rec: Dictionary = session.db.peek_record("people", cand_id)
+	var cand_loc: String = str(cand_rec.get("location_id", ""))
+	if cand_loc != "" and cand_loc != session.player.location_id:
+		var blk: Dictionary = session.pending_blocker()
+		if str(blk.get("kind", "none")) != "none":
+			return
+		var tr_r: Dictionary = session.travel(cand_loc)
+		_drain_mortal_pending(session)
+		if not bool(tr_r.get("ok", false)) or session.life_over or session.is_observer_mode():
+			return
+	var used_this_season: int = 0
+	var was_met: bool = bool(session.db.peek_record("people", cand_id).get("met_player", false))
+	if not was_met:
+		var gr0: Dictionary = session.interact(cand_id, "greet", {})
+		if bool(gr0.get("ok", false)):
+			used_this_season += 1
+	cand_rec = session.db.peek_record("people", cand_id)
+	var cur_att: int = int(cand_rec.get("attitude", 0))
+	var req_chk: Dictionary = InteractionRules.check_requirements(gd, session.db, verb_def, session.player, cand_rec, {})
+	if not bool(req_chk.get("ok", false)):
+		# Build attitude/resources authentically via free `greet`, paid `gift`, or `work` before proposing.
+		if was_met and used_this_season < max_per_season:
+			var gr1: Dictionary = session.interact(cand_id, "greet", {})
+			if bool(gr1.get("ok", false)):
+				used_this_season += 1
+		if used_this_season < max_per_season:
+			if session.player.linh_thach >= 20.0:
+				var gift_amt: int = mini(120, int(floorf(session.player.linh_thach * 0.5)))
+				if gift_amt >= 10:
+					var gf_r: Dictionary = session.interact(cand_id, "gift", {"stones": gift_amt})
+					if bool(gf_r.get("ok", false)):
+						used_this_season += 1
+			else:
+				var wk_r: Dictionary = session.interact(cand_id, "work", {})
+				if bool(wk_r.get("ok", false)):
+					used_this_season += 1
+		return
+	var target_att: int = 75 if verb_id == "dao_lu" else 55
+	if cur_att < target_att and used_this_season < max_per_season and session.player.linh_thach >= 20.0:
+		var gift_amt2: int = mini(120, int(floorf(session.player.linh_thach * 0.5)))
+		if gift_amt2 >= 10:
+			var gf_r2: Dictionary = session.interact(cand_id, "gift", {"stones": gift_amt2})
+			if bool(gf_r2.get("ok", false)):
+				used_this_season += 1
+	if used_this_season >= max_per_season:
+		return
+	if not diag.is_empty():
+		diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
+	var act_r: Dictionary = session.interact(cand_id, verb_id, {})
+	if bool(act_r.get("ok", false)) and bool(act_r.get("accepted", false)):
+		if verb_id == "dao_lu":
+			if not diag.is_empty():
+				diag["player_action_dao_lu_formed"] = int(diag.get("player_action_dao_lu_formed", 0)) + 1
+				diag["last_heir_source"] = "player_action_dao_lu"
+		else:
 			if not diag.is_empty():
 				diag["player_action_disciples_recruited"] = int(diag.get("player_action_disciples_recruited", 0)) + 1
 				diag["last_heir_source"] = "player_action"
-			return
-		# Fallback real verb: court as Dao Companion when eligible on same-realm candidate.
-		if not player_has_dao_lu and cand_realm <= p_realm and not Ties.has_pin(session.db, p_id, cand_id, "ket_nghia"):
-			var dl_r: Dictionary = session.interact(cand_id, "dao_lu", {})
-			if bool(dl_r.get("ok", false)) and bool(dl_r.get("accepted", false)):
-				player_has_dao_lu = true
-				if not diag.is_empty():
-					diag["player_action_dao_lu_formed"] = int(diag.get("player_action_dao_lu_formed", 0)) + 1
-					diag["last_heir_source"] = "player_action_dao_lu"
-		# Record refusal reason honestly without bypassing acceptance rules.
-		if not diag.is_empty():
-			diag["player_action_refused"] = int(diag.get("player_action_refused", 0)) + 1
-			var r_msg: String = str(disc_r.get("reason", "refused" if bool(disc_r.get("ok", false)) else "failed"))
-			var p_fails: Array = diag.get("player_action_fail_reasons", []) as Array
-			if p_fails.size() < 20:
-				p_fails.append(r_msg)
-			diag["player_action_fail_reasons"] = p_fails
-		if tries_done >= 3:
-			break
+	elif not diag.is_empty():
+		diag["player_action_refused"] = int(diag.get("player_action_refused", 0)) + 1
+		var r_msg: String = str(act_r.get("reason", "refused" if bool(act_r.get("ok", false)) else "failed"))
+		var p_fails: Array = diag.get("player_action_fail_reasons", []) as Array
+		if p_fails.size() < 20:
+			p_fails.append(r_msg)
+		diag["player_action_fail_reasons"] = p_fails
 
 
 static func _step_reloaded_session_one_season(session: GameSession, run_mode: String) -> bool:
@@ -5892,6 +6032,7 @@ static func _run(cfg: Dictionary) -> int:
 		"organic_disciples_seen": 0,
 		"player_action_attempts": 0,
 		"player_action_disciples_recruited": 0,
+		"player_action_children_adopted": 0,
 		"player_action_dao_lu_formed": 0,
 		"mortal_breakthrough_attempts": 0,
 		"mortal_breakthrough_successes": 0,
@@ -7950,6 +8091,7 @@ static func _run(cfg: Dictionary) -> int:
 			"organic_disciples_seen": int(mortal_diag.get("organic_disciples_seen", 0)),
 			"player_action_attempts": int(mortal_diag.get("player_action_attempts", 0)),
 			"player_action_disciples_recruited": int(mortal_diag.get("player_action_disciples_recruited", 0)),
+			"player_action_children_adopted": int(mortal_diag.get("player_action_children_adopted", 0)),
 			"player_action_dao_lu_formed": int(mortal_diag.get("player_action_dao_lu_formed", 0)),
 			"mortal_breakthrough_attempts": int(mortal_diag.get("mortal_breakthrough_attempts", 0)),
 			"mortal_breakthrough_successes": int(mortal_diag.get("mortal_breakthrough_successes", 0)),
