@@ -757,11 +757,11 @@ func _rebuild_geometry() -> void:
 				v_hi = 0.0
 			var sk_pair: Array = band_short_keys.get(bid, ["", bid])
 			var b_short: String = _gl(str(sk_pair[0]), str(sk_pair[1])) if str(sk_pair[0]) != "" else str(sk_pair[1])
-			var range_txt: String = (
-				_fmt_compact(v_lo, loc_code)
-				if is_equal_approx(v_lo, v_hi)
-				else "%s–%s" % [_fmt_compact(v_lo, loc_code), _fmt_compact(v_hi, loc_code)]
-			)
+			var _use_exact: bool = (v_hi - v_lo) < 150.0
+			var _pc := preload("res://src/ui/widgets/observer_preset_cards.gd")
+			var _lo_s: String = _pc.fmt_precise_val(v_lo, loc_code) if _use_exact else _fmt_compact(v_lo, loc_code)
+			var _hi_s: String = _pc.fmt_precise_val(v_hi, loc_code) if _use_exact else _fmt_compact(v_hi, loc_code)
+			var range_txt: String = _lo_s if is_equal_approx(v_lo, v_hi) else "%s–%s" % [_lo_s, _hi_s]
 			var is_r_b: bool = bool(sd_b.get("right_axis", false))
 			_band_guides.append({
 				"id": bid,

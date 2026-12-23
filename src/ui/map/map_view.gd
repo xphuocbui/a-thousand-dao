@@ -147,12 +147,7 @@ const _TITANS_RELICS_PALETTE: Dictionary = {
 	"relic": Color("#D4A017"),
 	"relic_lure": Color("#0096A6"),
 }
-const _TITANS_RELICS_PALETTE_CB: Dictionary = {
-	"ht_titan": Color("#B8142A"),
-	"na_titan": Color("#642CA9"),
-	"relic": Color("#F2D600"),
-	"relic_lure": Color("#56B4E9"),
-}
+const _TITANS_RELICS_PALETTE_CB: Dictionary = {"ht_titan": Color("#D55E00"), "na_titan": Color("#CC79A7"), "relic": Color("#E69F00"), "relic_lure": Color("#56B4E9")}
 
 
 ## Canonical 4-way Titans & Relics palette for normal or colour-blind mode.
@@ -399,6 +394,8 @@ var _gsl_pin_screen_pos_cache: PackedVector2Array = PackedVector2Array()
 var _gsl_last_occluded_badges: int = 0
 var _drawn_place_icon_rects: Array[Rect2] = []
 var _drawn_sect_label_rects: Array[Rect2] = []
+var _drawn_traveler_pin_rects: Array[Rect2] = []
+var _drawn_sprite_rects: Array[Rect2] = []
 var _sect_labels_drawn_above_icons: bool = true
 var _prepared_lens_links: Array = []  # map-local prepared links for drawing & midpoint hit-testing
 var _prepared_lens_markers: Array = []  # map-local prepared lens medallion markers for drawing & hit-testing
@@ -1421,6 +1418,9 @@ func _draw() -> void:
 	_gsl_drawn_pin_rects.clear()
 	_drawn_place_icon_rects.clear()
 	_drawn_sect_label_rects.clear()
+	_drawn_sprite_rects = preload("res://src/ui/widgets/map_label_avoidance.gd").collect_sprite_rects(_gp_layer, _layer)
+	if is_grand_sim_lens(_province_mode):
+		_gsl_occluder_rects.append_array(_drawn_sprite_rects)
 	_draw_map()
 	draw_usec = Time.get_ticks_usec() - t_draw
 
@@ -1561,7 +1561,7 @@ func _draw_map() -> void:
 			draw_texture_rect(
 				gp_tex, Rect2(at - Vector2(gp_side * 0.5, gp_side * 0.90), Vector2(gp_side, gp_side)), false, gp_col
 			)
-			var gp_icon_r := Rect2(at - Vector2(gp_side * 0.44, gp_side * 0.84), Vector2(gp_side * 0.88, gp_side * 0.84))
+			var gp_icon_r := Rect2(at - Vector2(gp_side * 0.50, gp_side * 0.90), Vector2(gp_side, gp_side * 0.90))
 			_drawn_place_icon_rects.append(gp_icon_r)
 			if is_grand_sim_lens(_province_mode):
 				_gsl_occluder_rects.append(gp_icon_r)
@@ -1606,7 +1606,7 @@ func _draw_map() -> void:
 					false,
 					Color(1.15, 1.05, 0.82, seat_a) if hover else Color(1.0, 1.0, 1.0, seat_a)
 				)
-				var seat_icon_r := Rect2(at - Vector2(draw_side * 0.44, draw_side * 0.84), Vector2(draw_side * 0.88, draw_side * 0.84))
+				var seat_icon_r := Rect2(at - Vector2(draw_side * 0.50, draw_side * 0.90), Vector2(draw_side, draw_side * 0.90))
 				_drawn_place_icon_rects.append(seat_icon_r)
 				if is_grand_sim_lens(_province_mode):
 					_gsl_occluder_rects.append(seat_icon_r)
@@ -1664,7 +1664,7 @@ func _draw_map() -> void:
 					tex, Rect2(at - Vector2(full_side * 0.5, full_side * 0.92), Vector2(full_side, full_side)), false, c
 				)
 				if kind in ["minor_seat", "sect_hall", "city"]:
-					var city_icon_r := Rect2(at - Vector2(full_side * 0.44, full_side * 0.86), Vector2(full_side * 0.88, full_side * 0.86))
+					var city_icon_r := Rect2(at - Vector2(full_side * 0.50, full_side * 0.92), Vector2(full_side, full_side * 0.92))
 					_drawn_place_icon_rects.append(city_icon_r)
 					if is_grand_sim_lens(_province_mode):
 						_gsl_occluder_rects.append(city_icon_r)
@@ -7002,15 +7002,12 @@ func count_occluded_sect_labels() -> int:
 			var sbox := Rect2(wb.position + orig, wb.size)
 			if size.x <= 0.0 or view.intersects(sbox):
 				labels.append(sbox)
-	if labels.is_empty():
-		return 0
+	if labels.is_empty(): return 0
 	var occluded: int = 0
 	for lrect in labels:
-		if not _sect_labels_drawn_above_icons and not _drawn_place_icon_rects.is_empty():
-			if _rect_overlaps_any(lrect, _drawn_place_icon_rects):
-				occluded += 1
-				continue
-		if not _gsl_drawn_pin_rects.is_empty() and _rect_overlaps_any(lrect, _gsl_drawn_pin_rects):
+		if not _sect_labels_drawn_above_icons and not _drawn_place_icon_rects.is_empty() and _rect_overlaps_any(lrect, _drawn_place_icon_rects):
+			occluded += 1; continue
+		if (not _gsl_drawn_pin_rects.is_empty() and _rect_overlaps_any(lrect, _gsl_drawn_pin_rects)) or (not _drawn_traveler_pin_rects.is_empty() and _rect_overlaps_any(lrect, _drawn_traveler_pin_rects)):
 			occluded += 1
 	return occluded
 
@@ -7039,63 +7036,15 @@ func _collect_live_gsl_occluders() -> Array[Rect2]:
 func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2], pin_rad: float = 0.0) -> Vector2:
 	var active_rects: Array[Rect2] = occluders
 	if _province_mode in [MODE_SECT_REALMS, MODE_LIVE_DRAMAS]:
-		active_rects = _gsl_sect_label_rects
+		active_rects = _gsl_sect_label_rects.duplicate()
+		active_rects.append_array(_drawn_sprite_rects)
 	elif not (_province_mode in [MODE_LEGACY_RUINS, MODE_TITANS_RELICS]):
 		return base_pos
-	if active_rects.is_empty():
-		return base_pos
-	var pad: float = maxf(4.0, pin_rad + 4.0)
-	var hits_any: bool = false
-	var first_hits: Array[Rect2] = []
-	for r in active_rects:
-		var er: Rect2 = r.grow(pad)
-		if er.has_point(base_pos):
-			hits_any = true
-			first_hits.append(er)
-	if not hits_any:
-		return base_pos
-	# Pass 1: Minimum-displacement orthogonal exit off every intersecting inflated label/occluder rect
-	# so pins clear wide horizontal sect banners cleanly straight up/down without drifting far.
-	var cands: Array[Vector2] = []
-	for er_h in first_hits:
-		cands.append(Vector2(base_pos.x, er_h.position.y - 0.5))
-		cands.append(Vector2(base_pos.x, er_h.end.y + 0.5))
-		cands.append(Vector2(er_h.position.x - 0.5, base_pos.y))
-		cands.append(Vector2(er_h.end.x + 0.5, base_pos.y))
-	cands.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-		return a.distance_squared_to(base_pos) < b.distance_squared_to(base_pos)
-	)
-	for cand_raw in cands:
-		var cand: Vector2 = cand_raw
-		if size.x > 40.0 and size.y > 40.0:
-			cand.x = clampf(cand.x, 18.0, size.x - 18.0)
-			cand.y = clampf(cand.y, 18.0, size.y - 18.0)
-		var clear: bool = true
-		for r2 in active_rects:
-			if r2.grow(pad).has_point(cand):
-				clear = false
-				break
-		if clear:
-			return cand
-	# Pass 2: Radial ring fallback for corner/2-line label intersections.
-	const DIRS := [
-		Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0),
-		Vector2(0.7071, -0.7071), Vector2(0.7071, 0.7071), Vector2(-0.7071, 0.7071), Vector2(-0.7071, -0.7071),
-	]
-	for rad_step in [20.0, 30.0, 42.0, 56.0, 72.0]:
-		for d in DIRS:
-			var cand2: Vector2 = base_pos + (d as Vector2) * rad_step
-			if size.x > 40.0 and size.y > 40.0:
-				cand2.x = clampf(cand2.x, 18.0, size.x - 18.0)
-				cand2.y = clampf(cand2.y, 18.0, size.y - 18.0)
-			var clear2: bool = true
-			for r3 in active_rects:
-				if r3.grow(pad).has_point(cand2):
-					clear2 = false
-					break
-			if clear2:
-				return cand2
-	return base_pos
+	else:
+		active_rects = occluders.duplicate()
+		for sr_o in _drawn_sprite_rects:
+			if not active_rects.has(sr_o): active_rects.append(sr_o)
+	return preload("res://src/ui/widgets/map_label_avoidance.gd").nudge_point_clear(base_pos, active_rects, maxf(4.0, pin_rad + 4.0), size)
 
 
 func _resolve_gsl_badge_rect(
@@ -9314,24 +9263,24 @@ func _rebuild_traveler_overlay() -> void:
 				"max_realm_index": realm_idx,
 			})
 
+	var _mla_tr := preload("res://src/ui/widgets/map_label_avoidance.gd")
+	var _tr_occ: Array[Rect2] = _drawn_sect_label_rects.duplicate()
+	if _tr_occ.is_empty():
+		var _sc_t: float = maxf(tile_scale(), _fit_px())
+		for tb in _gsl_realm_label_tile_boxes(): _tr_occ.append(Rect2(_origin() + tb.position * _sc_t, tb.size * _sc_t))
+	_tr_occ.append_array(_gsl_placed_badge_rects)
+	_tr_occ.append_array(_mla_tr.collect_sprite_rects(_gp_layer, _layer))
+	_drawn_traveler_pin_rects = _mla_tr.repulse_traveler_clusters(clusters, _tr_occ, size, global_position, _traveler_hit_side(false), _traveler_hit_side(true))
 	for raw_cl in clusters:
 		var cl: Dictionary = raw_cl as Dictionary
-		var cnt: int = int(cl["count"])
-		var pos: Vector2 = cl["pos"] as Vector2
-		var hit_side: float = _traveler_hit_side(cnt > 1)
-		var half := Vector2(hit_side * 0.5, hit_side * 0.5)
-		var rect := Rect2(pos - half, Vector2(hit_side, hit_side))
-		var screen_rect := Rect2(global_position + rect.position, rect.size)
 		var pids_arr: Array = cl["pids"] as Array
 		var pids_str := PackedStringArray()
-		for p_item in pids_arr:
-			pids_str.append(str(p_item))
-		cl["rect"] = rect
-		cl["screen_rect"] = screen_rect
+		for p_item in pids_arr: pids_str.append(str(p_item))
 		cl["sig"] = ",".join(pids_str)
-		cl["icon_key"] = _traveler_icon_key_for_flags(
-			bool(cl["has_watched"]), bool(cl["has_arc_lead"]), bool(cl["has_elite"])
-		)
+		cl["icon_key"] = _traveler_icon_key_for_flags(bool(cl["has_watched"]), bool(cl["has_arc_lead"]), bool(cl["has_elite"]))
+	for raw_tr_d in _traveler_trails:
+		if raw_tr_d is Dictionary and (raw_tr_d as Dictionary).get("pts", null) is PackedVector2Array:
+			(raw_tr_d as Dictionary)["pts"] = _mla_tr.deflect_route_pts_clear_of_labels((raw_tr_d as Dictionary)["pts"] as PackedVector2Array, _tr_occ)
 	_traveler_clusters = clusters
 
 	if _hover_traveler_idx >= _traveler_clusters.size():

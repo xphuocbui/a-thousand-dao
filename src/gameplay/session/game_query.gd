@@ -3639,18 +3639,9 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 	var b: Dictionary = s.last_rating_batch
 	var ratings_svc: RatingService = s.ratings
 	var cache_slot: String = "rankings:" + which_s
-	var cache_key: Array = [
-		s.state_revision,
-		ratings_svc.table_version if ratings_svc != null else 0,
-		which_s,
-		s.season_index(),
-		c.realm_index if c != null else -1,
-		c.level if c != null else -1,
-		c.stage if c != null else -1,
-		db.count(RatingService.TABLE),
-		int(b.get("panels", 0)),
-		int(b.get("pair_fights", 0)),
-	]
+	var _rk_prov: Object = _active_l10n_provider(null)
+	var _rk_loc: String = _active_locale_code(_rk_prov)
+	var cache_key: Array = [s.state_revision, ratings_svc.table_version if ratings_svc != null else 0, which_s, s.season_index(), c.realm_index if c != null else -1, c.level if c != null else -1, c.stage if c != null else -1, db.count(RatingService.TABLE), int(b.get("panels", 0)), int(b.get("pair_fights", 0)), _rk_loc]
 	var cached_v: Variant = s._read_cache.get(cache_slot, null)
 	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
 		return ((cached_v as Dictionary)["data"] as Dictionary).duplicate(true)
@@ -3666,7 +3657,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 	realm_names.resize(r_cnt)
 	for ri_i in r_cnt:
 		var rd: Dictionary = gd.realm(ri_i)
-		realm_names[ri_i] = str(rd.get("name", ""))
+		realm_names[ri_i] = Loc.en_realm(str(rd.get("name", "")), _rk_prov)
 	var stage_labels: Dictionary = {}
 	var prov_cache: Dictionary = {}  # ri * 16 + stage -> [base, power]
 	var get_prov := func(ri: int, st_i: int) -> Array:
@@ -3746,7 +3737,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		var sect_id: String = str(src.get("sect_id", ""))
 		var stage_k: int = ri * 16 + st_i
 		if not stage_labels.has(stage_k):
-			stage_labels[stage_k] = gd.realm_label(ri, st_i)
+			stage_labels[stage_k] = Loc.en_realm(gd.realm_label(ri, st_i), _rk_prov)
 		var ri_c: int = clampi(ri, 0, max_realm)
 		var age_v: float = float(src.get("age", 0.0))
 		var n_v: int = int(stored.get("n", 0)) if not stored.is_empty() else 0
@@ -3847,7 +3838,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 	var out: Dictionary = {
 		"on": true,
 		"which": which_s,
-		"title": "Vấn Đỉnh Bảng" if is_top else str(gd.realm(target_realm).get("name", "")),
+		"title": "Vấn Đỉnh Bảng" if is_top else Loc.en_realm(str(gd.realm(target_realm).get("name", "")), _rk_prov),
 		"realms": top_realms.duplicate() if is_top else [target_realm],
 		"player_realm": c.realm_index if c != null else -1,
 		"total": n_rows,

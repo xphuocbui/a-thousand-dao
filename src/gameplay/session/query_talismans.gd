@@ -142,8 +142,8 @@ static func _realm_display_name(gd: GameData, realm_idx: int, provider: Object) 
 		if bool(provider.call(&"has_key", canon_key)):
 			var hit_c: String = str(provider.call(&"t", canon_key, {}))
 			if hit_c != "" and not hit_c.begins_with("[MISSING:"):
-				return hit_c
-	return _loc_t(provider, "ui.talisman.realm.%d" % realm_idx, canonical)
+				return Loc.en_realm(hit_c, provider)
+	return Loc.en_realm(_loc_t(provider, "ui.talisman.realm.%d" % realm_idx, canonical), provider)
 
 
 static func _element_display_name(gd: GameData, elem_s: String, provider: Object) -> String:

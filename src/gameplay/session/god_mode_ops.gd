@@ -6304,12 +6304,9 @@ static func _preview_bless_bloodline(s: GameSession, params: Dictionary) -> Dict
 				existing = lineages[guess_lid] as Dictionary
 			else:
 				creating_new = true
-				if lineages.size() >= DaoLineages.MAX_LINEAGES:
-					return _err(
-						"dao_lineage_cap_exceeded",
-						"Maximum Dao lineages reached (%d/%d)." % [lineages.size(), DaoLineages.MAX_LINEAGES],
-						{"current_count": lineages.size(), "max_lineages": DaoLineages.MAX_LINEAGES}
-					)
+				var cap_l: int = preload("res://src/gameplay/session/god_mode_lineage_cap.gd").configured_cap(s)
+				if lineages.size() >= cap_l and preload("res://src/gameplay/session/god_mode_lineage_cap.gd").pick_evictable_id(s.db, lineages) == "":
+					return _err("dao_lineage_cap_exceeded", "Maximum Dao lineages reached (%d/%d)." % [lineages.size(), cap_l], {"current_count": lineages.size(), "max_lineages": cap_l})
 
 	var cult_cap: float = _bloodline_cult_cap(s)
 	var bt_cap: float = _bloodline_bt_cap(s)
@@ -6367,6 +6364,8 @@ static func _apply_bless_bloodline(s: GameSession, params: Dictionary) -> Dictio
 	var created_new: bool = bool(pv.creating_new)
 
 	if created_new:
+		var _lc := preload("res://src/gameplay/session/god_mode_lineage_cap.gd")
+		_lc.evict_to_fit(s.db, _lc.configured_cap(s))
 		var custom_lname: String = str(params.get("lineage_name", params.get("name", ""))).strip_edges()
 		var reg_res: Dictionary = DaoLineages.register_lineage(
 			s.db,
@@ -6790,12 +6789,10 @@ static func _preflight_bless_bloodline_for_created_npc_pure(s: GameSession, para
 		return _err("invalid_renown_bonus", "renown_bonus must be a finite non-negative number.")
 	var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
 	var lineages: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
-	if lineages.size() >= DaoLineages.MAX_LINEAGES:
-		return _err(
-			"dao_lineage_cap_exceeded",
-			"Maximum Dao lineages reached (%d/%d)." % [lineages.size(), DaoLineages.MAX_LINEAGES],
-			{"current_count": lineages.size(), "max_lineages": DaoLineages.MAX_LINEAGES}
-		)
+	var _lc2 := preload("res://src/gameplay/session/god_mode_lineage_cap.gd")
+	var cap_p: int = _lc2.configured_cap(s)
+	if lineages.size() >= cap_p and _lc2.pick_evictable_id(s.db, lineages) == "":
+		return _err("dao_lineage_cap_exceeded", "Maximum Dao lineages reached (%d/%d)." % [lineages.size(), cap_p], {"current_count": lineages.size(), "max_lineages": cap_p})
 	return {"ok": true, "op": "bless_bloodline"}
 
 

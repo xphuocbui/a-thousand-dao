@@ -378,11 +378,11 @@ func _build_index(v: Dictionary) -> void:
 			var row: HBoxContainer = _UI.hbox(cell, 7)
 			var sock: PanelContainer = _make_icon_socket(e_tex, icon_px, is_ph, 1)
 			row.add_child(sock)
-			var display_title: String = e_title + ((" (" + e_vi + ")") if e_vi != "" else "")
+			var display_title: String = _en_first_term(e_title + ((" (" + e_vi + ")") if e_vi != "" else ""))
 			var b: LinkButton = _link(display_title, e_key, row)
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if e_sum != "":
-				var tip_spec: Dictionary = {"title": e_title, "fact": cat_title, "summary": e_sum}
+				var tip_spec: Dictionary = {"title": _en_first_term(e_title), "fact": cat_title, "summary": e_sum}
 				TooltipLayer.set_tip(b, tip_spec)
 				TooltipLayer.set_tip(cell, tip_spec)
 			_entry_rows.append([cell, TextNorm.fold(e_title + " " + e_vi + " " + e_sum)])
@@ -448,6 +448,18 @@ func _build_chapter_tab_defs(cats: Array) -> Array:
 				"a11y": _t("ui.wiki.go_to_the_section", {"p0": g_lbl}),
 			})
 	return defs
+
+
+func _en_first_term(text: String) -> String:
+	if text == "" or not Loc.is_en_locale(_loc()):
+		return text
+	return (
+		text
+		.replace("Đạo lữ (道侶, Dao Companion)", "Dao Companion (道侶, Đạo lữ)")
+		.replace("Đạo lữ (Dao Companion)", "Dao Companion (Đạo lữ)")
+		.replace("Đạo Lữ (道侶, Dao Companion)", "Dao Companion (道侶, Đạo Lữ)")
+		.replace("Đạo Lữ (Dao Companion)", "Dao Companion (Đạo Lữ)")
+	)
 
 
 static func _first_present_id(by_id: Dictionary, ids: Array) -> String:
@@ -554,7 +566,7 @@ func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 						)
 						cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 						cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					var cur_l := _UI.wlbl(erow, e_title, 13, Color("#FFF4D8"), &"", "ActiveEntryTitle", true)
+					var cur_l := _UI.wlbl(erow, _en_first_term(e_title), 13, Color("#FFF4D8"), &"", "ActiveEntryTitle", true)
 					cur_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				else:
 					var erow := _UI.hbox(m, 5, "", true)
@@ -566,7 +578,7 @@ func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 						eic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					var eb := _UI.btn(
 						erow,
-						e_title,
+						_en_first_term(e_title),
 						func(): open_requested.emit("wiki", e_key, ""),
 						"Entry_" + e_key.replace(":", "_"),
 						&"TextButton"

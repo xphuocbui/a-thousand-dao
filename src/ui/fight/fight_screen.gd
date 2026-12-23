@@ -10589,13 +10589,12 @@ func _build_column(side: String, info: Dictionary) -> void:
 			ring_overlay.queue_redraw()
 	)
 
-	var realm_s: String = str(info.get("realm", "")).strip_edges()
+	var realm_raw_s: String = str(info.get("realm", "")).strip_edges()
+	var realm_s: String = Loc.en_realm(realm_raw_s, _loc())
 	var roots_s: String = str(info.get("roots", "")).strip_edges()
-	var realm_tex: Texture2D = null
-	if info.has("realm_index"):
-		realm_tex = UiSymbols.realm_tex(int(info.get("realm_index", 0)))
-	if realm_tex == null and realm_s != "":
-		realm_tex = UiSymbols.tex("realm:" + realm_s, _colourblind)
+	var realm_tex: Texture2D = UiSymbols.realm_tex(int(info.get("realm_index", 0))) if info.has("realm_index") else null
+	if realm_tex == null and realm_raw_s != "":
+		realm_tex = UiSymbols.tex("realm:" + realm_raw_s, _colourblind)
 	var realm_crest: Control = _make_hud_realm_medallion(realm_tex, 20.0 if short else 24.0) if realm_tex != null else null
 	var primary_way: Dictionary = _resolve_side_primary_way(info)
 	var way_badge: PanelContainer = null

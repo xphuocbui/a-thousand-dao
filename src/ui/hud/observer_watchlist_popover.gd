@@ -2319,7 +2319,7 @@ func _append_one_to_watch_card(rec: Dictionary, prefix: String) -> void:
 
 	if reason != "":
 		var reason_lbl := Label.new()
-		reason_lbl.text = reason
+		reason_lbl.text = Loc.en_inline_realms(reason, _loc())
 		reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		reason_lbl.add_theme_font_size_override(&"font_size", 11)
 		reason_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)

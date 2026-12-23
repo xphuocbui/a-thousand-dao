@@ -92,13 +92,13 @@ func _init() -> void:
 
 
 ## Window kind identifier for WindowHost routing (`"rankings"`).
-func kind() -> String:
-	return "rankings"
+func kind() -> String: return "rankings"
 
 
 ## Localized title for the Power Rankings window (with realm/board subtitle when present).
 func window_title(v: Dictionary) -> String:
-	return _t("ui.char.rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
+	var t: String = Loc.en_realm(str(v.get("title", "")), _loc())
+	return _t("ui.char.rankings") + ((": " + t) if t != "" else "")
 
 
 ## Returns the sticky search field (keeping scroll at y = 0 so the Top-3 Podium stays visible) or the base focus target.
@@ -527,7 +527,7 @@ func _build() -> void:
 				{
 					"p0": _ordinal(rank),
 					"p1": int(v.get("total", 0)),
-					"p2": str(v.get("title", "")),
+					"p2": Loc.en_realm(str(v.get("title", "")), _loc()),
 					"p3": "~" if mine_prov else "",
 					"p4": HudReadouts.stones_text(float(my.get("power", 0.0)))
 				}
@@ -550,7 +550,7 @@ func _build() -> void:
 			"ui.rankings.observer_standing",
 			"Observer View — {p0} cultivators ranked in {p1}",
 			"Chế độ Quan Sát — {p0} tu sĩ trên bảng {p1}",
-			{"p0": int(v.get("total", rows_all.size())), "p1": str(v.get("title", ""))}
+			{"p0": int(v.get("total", rows_all.size())), "p1": Loc.en_realm(str(v.get("title", "")), _loc())}
 		)
 	else:
 		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
@@ -948,7 +948,7 @@ static func _attach_right_aligned_lead_icon(
 
 
 func _realm_name(i: int) -> String:
-	return str(realm_names[i]) if i >= 0 and i < realm_names.size() else "?"
+	return Loc.en_realm(str(realm_names[i]), _loc()) if i >= 0 and i < realm_names.size() else "?"
 
 
 func _ordinal(n: int) -> String:

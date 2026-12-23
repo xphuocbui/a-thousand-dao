@@ -1464,14 +1464,10 @@ func _build_new_game() -> void:
 				),
 			}
 		)
-		st_opt.item_selected.connect(
-			func(idx: int) -> void:
-				var chosen: String = str(st_opt.get_item_metadata(idx)).strip_edges().to_lower()
-				if chosen in OBSERVER_STORYTELLER_PRESETS:
-					_new_storyteller_preset = chosen
-					st_desc_lbl.text = _storyteller_preset_desc(_new_storyteller_preset)
-		)
 		obs_preset_row.add_child(st_opt)
+		preload("res://src/ui/widgets/observer_preset_cards.gd").wire_storyteller_preset_ui(obs_preset_wrap, st_opt, st_desc_lbl, _new_storyteller_preset, _busy, compact_ng, _loc(), func(p: String) -> String: return _storyteller_preset_desc(p), func(p: String) -> void:
+			if p in OBSERVER_STORYTELLER_PRESETS: _new_storyteller_preset = p
+		)
 		var obs_seed_row := _UI.hbox(_box, 6, "ObserverSeedRow")
 		var obs_sd := LineEdit.new()
 		obs_sd.name = "NewSeed"
@@ -2496,7 +2492,7 @@ func _add_divine_checkpoint_badge(parent: Control, s: Dictionary, slot_suffix: S
 func format_save_row_date(s: Dictionary) -> String:
 	if s.has("year") and s.has("season"):
 		return _loc().fmt.format_date(int(s["year"]), int(s["season"]), false)
-	return str(s.get("date", "")).strip_edges()
+	return preload("res://src/ui/widgets/observer_preset_cards.gd").format_legacy_save_date(str(s.get("date", "")), _loc())
 
 
 ## Formats a W8 save row's localized realm from raw typed {realm_index, stage} (or legacy fallback string).
@@ -2516,7 +2512,7 @@ func format_save_row_realm(s: Dictionary) -> String:
 		var s_key: String = "stage.%d" % clampi(stg, 0, 3)
 		var s_name: String = _t(s_key) if _loc().has_key(s_key) else str(stg)
 		return _t("realm.stage_full", {"realm": r_name, "stage": s_name})
-	return str(s.get("realm", "")).strip_edges()
+	return Loc.en_realm(str(s.get("realm", "")).strip_edges(), _loc())
 
 
 func _row_text(s: Dictionary) -> String:

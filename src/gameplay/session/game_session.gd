@@ -17018,7 +17018,7 @@ func _collect_observer_auto_pause(
 			var cat: Dictionary = raw_cat as Dictionary
 			var tkey_v: Variant = cat.get("key", "")
 			var tkey: String = tkey_v as String if tkey_v is String else str(tkey_v)
-			if not bool(eff_prefs.get(tkey, false)):
+			if not bool(eff_prefs.get(tkey, false)) and not preload("res://src/gameplay/session/observer_pacing_helper.gd").allows_zero_drought_catastrophe(is_story_preset, auto_pause_prefs, watched_npcs_star.size(), tkey, abs_s, _last_story_auto_pause_season, story_filters):
 				continue
 			# Under spoiler_safe_duels, let fatal arc_duel/arc_climax match watched_npc_duel (which
 			# elevates to Priority 1 with [Spectate] replay & hides outcome) before watched_npc_death.
@@ -17259,75 +17259,7 @@ func _collect_observer_auto_pause(
 		)
 
 	if is_story_preset and not matches.is_empty():
-		var w_count: int = watched_npcs_star.size()
-		var wp_all: Dictionary = Dictionary(story_filters.get("watched_pacing", {}))
-		var tier_key: String = "zero"
-		var zero_max: int = 1
-		if wp_all.has("zero") and wp_all["zero"] is Dictionary:
-			zero_max = maxi(0, int((wp_all["zero"] as Dictionary).get("max_watched", 1)))
-		var small_max: int = 8
-		if wp_all.has("small") and wp_all["small"] is Dictionary:
-			small_max = maxi(zero_max + 1, int((wp_all["small"] as Dictionary).get("max_watched", 8)))
-		if w_count <= zero_max:
-			tier_key = "zero"
-		elif w_count <= small_max:
-			tier_key = "small"
-		else:
-			tier_key = "large"
-		var tier_cfg: Dictionary = Dictionary(wp_all.get(tier_key, {}))
-		var default_min_gap: int = 4 if tier_key == "zero" else (11 if tier_key == "small" else 6)
-		var min_gap: int = maxi(0, int(tier_cfg.get("min_pause_gap_seasons", story_filters.get("min_pause_gap_seasons", default_min_gap))))
-		var global_min_gap: int = maxi(0, int(tier_cfg.get("global_min_gap_seasons", 5 if tier_key == "large" else 0)))
-		var death_gap: int = maxi(0, int(tier_cfg.get("death_gap_seasons", 4 if tier_key == "large" else 0)))
-		var per_trig_cfg: Dictionary = Dictionary(tier_cfg.get("per_trigger_gap", {}))
-		var kept_story: Array = []
-		for raw_cm in matches:
-			var cm: Dictionary = raw_cm as Dictionary
-			var ck_m: String = str(cm.get("trigger_key", ""))
-			if ck_m in ["run_until_target_reached", "era_shift", "world_era_change"]:
-				kept_story.append(cm)
-				continue
-			if ck_m == "watched_npc_death":
-				if (
-					global_min_gap > 0
-					and _last_story_auto_pause_season >= 0
-					and abs_s > _last_story_auto_pause_season
-					and (abs_s - _last_story_auto_pause_season) < global_min_gap
-				):
-					continue
-				if death_gap > 0:
-					var last_d: int = int(_last_story_trigger_pause_season.get(ck_m, -99999))
-					if last_d >= 0 and abs_s > last_d and (abs_s - last_d) < death_gap:
-						continue
-				kept_story.append(cm)
-				continue
-			var eff_any_gap: int = maxi(min_gap, global_min_gap)
-			if (
-				eff_any_gap > 0
-				and _last_story_auto_pause_season >= 0
-				and abs_s > _last_story_auto_pause_season
-				and (abs_s - _last_story_auto_pause_season) < eff_any_gap
-			):
-				continue
-			var per_trig_gap: int = 0
-			if per_trig_cfg.has(ck_m):
-				per_trig_gap = maxi(0, int(per_trig_cfg[ck_m]))
-			elif ck_m == "great_power_shift":
-				per_trig_gap = 32 if tier_key == "zero" else (38 if tier_key == "small" else 20)
-			elif ck_m == "watched_npc_duel":
-				per_trig_gap = 20 if tier_key == "zero" else (30 if tier_key == "small" else 14)
-			elif ck_m == "watched_milestone":
-				per_trig_gap = 20 if tier_key == "zero" else (34 if tier_key == "small" else 16)
-			elif ck_m == "watched_npc_realm_breakthrough":
-				per_trig_gap = 16 if tier_key == "zero" else (24 if tier_key == "small" else 10)
-			elif ck_m == "watched_betrayal" or ck_m == "watched_npc_arc_climax":
-				per_trig_gap = 12 if tier_key == "zero" else (24 if tier_key == "small" else 10)
-			if per_trig_gap > 0:
-				var last_t: int = int(_last_story_trigger_pause_season.get(ck_m, -99999))
-				if last_t >= 0 and abs_s > last_t and (abs_s - last_t) < per_trig_gap:
-					continue
-			kept_story.append(cm)
-		matches = kept_story
+		matches = preload("res://src/gameplay/session/observer_pacing_helper.gd").filter_story_matches(matches, watched_npcs_star.size(), abs_s, _last_story_auto_pause_season, _last_story_trigger_pause_season, story_filters)
 
 	# Coalesce clustered same-season watched NPC deaths into one grouped auto-pause row so a major
 	# war battle never floods the banner with separate death rows for the same season.

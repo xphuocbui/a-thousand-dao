@@ -3017,9 +3017,8 @@ func _build_header(v: Dictionary) -> void:
 	power_group.add_child(power)
 	var ss: Dictionary = _resolve_social_status(v)
 	var ss_label: String = str(ss.get("label", "")).strip_edges()
-	if ss_label != "":
-		var ss_badge: PanelContainer = _social_status_badge(ss, compact, colourblind)
-		nums.add_child(ss_badge)
+	if ss_label != "": nums.add_child(_social_status_badge(ss, compact, colourblind))
+	preload("res://src/ui/widgets/observer_preset_cards.gd").append_bio_header_realm_sect(nums, v, compact, _loc())
 	header.accessibility_name = _t("ui.char.character_sheet") + ((", " + who_name) if who_name != "" else "")
 
 
@@ -3265,9 +3264,9 @@ func _sect_rank_label(v: Dictionary) -> String:
 func _standing(v: Dictionary) -> String:
 	var parts: Array = [
 		(
-			str(v.get("realm_label", ""))
+			Loc.en_realm(str(v.get("realm_label", "")), _loc())
 			+ " L%d" % int(v.get("level", 1))
-			+ ((" (" + _t("ui.char.tang", {"p0": int(v.layer)}) + ")") if int(v.get("layer", 0)) > 0 else "")
+			+ ((" (" + (("Layer %d" % int(v.layer)) if Loc.is_en_locale(_loc()) else _t("ui.char.tang", {"p0": int(v.layer)})) + ")") if int(v.get("layer", 0)) > 0 else "")
 		)
 	]
 	if str(v.get("sect", "")) != "":
@@ -3335,8 +3334,8 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var realm := _UI.lbl(
 		null,
 		(
-			str(v.get("realm_label", ""))
-			+ ((" · " + _t("ui.char.tang", {"p0": int(v.layer)})) if int(v.get("layer", 0)) > 0 else "")
+			Loc.en_realm(str(v.get("realm_label", "")), _loc())
+			+ ((" · " + (("Layer %d" % int(v.layer)) if Loc.is_en_locale(_loc()) else _t("ui.char.tang", {"p0": int(v.layer)}))) if int(v.get("layer", 0)) > 0 else "")
 			+ "  L%d" % int(v.get("level", 1))
 		),
 		0,

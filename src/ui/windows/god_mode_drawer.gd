@@ -2105,8 +2105,7 @@ func _style_cinnabar_commit(b: Button, min_w: float = 0.0, min_h: float = 32.0) 
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(min_w, min_h)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.clip_text = true; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var norm: StyleBoxFlat = _W.sb(Color("#84191B"), Color("#C9A25A"), 1, 3, 8.0, 4.0)
 	var hov: StyleBoxFlat = _W.sb_dup(norm, Color("#9D2224"), Color("#E8C166"))
 	var prs: StyleBoxFlat = _W.sb_dup(norm, Color("#661113"), Color("#C9A25A"))
@@ -2187,8 +2186,9 @@ func _style_duel_mode_toggle(b: Button, active: bool, is_lethal: bool) -> void:
 	b.toggle_mode = true
 	b.button_pressed = active
 	b.custom_minimum_size = Vector2(0.0, 30.0)
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.clip_text = false
+	b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var norm: StyleBoxFlat
 	var hov: StyleBoxFlat
 	var prs: StyleBoxFlat
@@ -5559,7 +5559,7 @@ func _build_weave_duel_body(col_duel: VBoxContainer) -> void:
 		nm_a.add_theme_color_override(&"font_color", Illustrated.INK)
 		col_a.add_child(nm_a)
 		var rlm_a := Label.new()
-		rlm_a.text = str(fa.get("realm_name", pa_dto.get("realm_label", "")))
+		rlm_a.text = _localized_realm_label(str(fa.get("realm_name", pa_dto.get("realm_label", ""))), int(fa.get("realm_index", -1)), int(fa.get("stage", -1)))
 		rlm_a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rlm_a.clip_text = true
 		rlm_a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -5605,7 +5605,7 @@ func _build_weave_duel_body(col_duel: VBoxContainer) -> void:
 		nm_b.add_theme_color_override(&"font_color", Illustrated.INK)
 		col_b.add_child(nm_b)
 		var rlm_b := Label.new()
-		rlm_b.text = str(fb.get("realm_name", pb_dto.get("realm_label", "")))
+		rlm_b.text = _localized_realm_label(str(fb.get("realm_name", pb_dto.get("realm_label", ""))), int(fb.get("realm_index", -1)), int(fb.get("stage", -1)))
 		rlm_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rlm_b.clip_text = true
 		rlm_b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -5686,7 +5686,7 @@ func _build_weave_duel_body(col_duel: VBoxContainer) -> void:
 		func(p: bool) -> void: _duel_watch_both = p
 	)
 
-	var mode_row := HBoxContainer.new()
+	var mode_row := VBoxContainer.new()
 	mode_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mode_row.add_theme_constant_override(&"separation", 4)
 	col_duel.add_child(mode_row)
@@ -7079,7 +7079,7 @@ func _build_world_sects_body(col_sects: VBoxContainer) -> void:
 		"BtnPickSuccessor"
 	)
 
-	var pol_row := HBoxContainer.new()
+	var pol_row := VBoxContainer.new()
 	pol_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pol_row.add_theme_constant_override(&"separation", 6)
 	col_sects.add_child(pol_row)
@@ -7088,7 +7088,7 @@ func _build_world_sects_body(col_sects: VBoxContainer) -> void:
 	btn_rebel.name = "BtnForceRebellion"
 	btn_rebel.text = _t("ui.god.btn_force_rebellion", {}, "Force Rebellion")
 	btn_rebel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_rebel, "", 0.0, 30.0)
+	_style_wood_action(btn_rebel, "", 0.0, 30.0, false)
 	btn_rebel.pressed.connect(
 		func() -> void:
 			if _busy or _sect_a_id == "":
@@ -7119,7 +7119,7 @@ func _build_world_sects_body(col_sects: VBoxContainer) -> void:
 	btn_succ.name = "BtnForceSuccession"
 	btn_succ.text = _t("ui.god.btn_force_succession", {}, "Force Succession")
 	btn_succ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_succ, "", 0.0, 30.0)
+	_style_wood_action(btn_succ, "", 0.0, 30.0, false)
 	btn_succ.pressed.connect(
 		func() -> void:
 			if _busy or _sect_a_id == "":
@@ -7671,7 +7671,7 @@ func _build_tab_ripples() -> void:
 	var btn_find := Button.new()
 	btn_find.name = "BtnRipplesFilter"
 	btn_find.text = _t("ui.common.filter", {}, "Filter")
-	_style_wood_action(btn_find, "", 64.0, 30.0)
+	_style_wood_action(btn_find, "", 0.0, 30.0, false)
 	btn_find.pressed.connect(
 		func() -> void:
 			_ripples_search = sedit.text

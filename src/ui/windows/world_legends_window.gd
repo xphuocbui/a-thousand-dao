@@ -2379,7 +2379,7 @@ func _render_dynasty_card(d: Dictionary) -> void:
 			trow.add_child(_make_entity_link("person", lid, lname))
 		else:
 			_UI.lbl(trow, lname, 12, Illustrated.INK)
-		var reason_s: String = str(t.get("end_reason", "")).strip_edges()
+		var reason_s: String = Loc.en_inline_realms(str(t.get("end_reason", "")).strip_edges(), _loc)
 		var tail: String = rspan + ((" · " + reason_s.replace("_", " ")) if reason_s != "" else "")
 		_UI.wlbl(trow, tail, 12, Color(Illustrated.INK, 0.78), &"RowLabel", "", true)
 
