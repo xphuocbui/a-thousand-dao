@@ -147,7 +147,7 @@ const _TITANS_RELICS_PALETTE: Dictionary = {
 	"relic": Color("#D4A017"),
 	"relic_lure": Color("#0096A6"),
 }
-const _TITANS_RELICS_PALETTE_CB: Dictionary = {"ht_titan": Color("#D55E00"), "na_titan": Color("#CC79A7"), "relic": Color("#E69F00"), "relic_lure": Color("#56B4E9")}
+const _TITANS_RELICS_PALETTE_CB: Dictionary = {"ht_titan": Color("#B8142A"), "na_titan": Color("#642CA9"), "relic": Color("#F2D600"), "relic_lure": Color("#56B4E9")}
 
 
 ## Canonical 4-way Titans & Relics palette for normal or colour-blind mode.
@@ -3238,6 +3238,18 @@ func _draw_names(alpha: float) -> void:
 	var filter_to_legend: bool = (
 		_province_mode == MODE_SECT_REALMS and not _gsl_legend_sect_ids.is_empty()
 	)
+	var _mla_dn := preload("res://src/ui/widgets/map_label_avoidance.gd")
+	var _active_rt_segs: Array = []
+	for raw_tr_n in _traveler_trails:
+		if raw_tr_n is Dictionary and bool((raw_tr_n as Dictionary).get("agency_visible", false)) and bool((raw_tr_n as Dictionary).get("watched", false)):
+			var pts_n: Variant = (raw_tr_n as Dictionary).get("pts", null)
+			if pts_n is PackedVector2Array and (pts_n as PackedVector2Array).size() >= 2:
+				var pna: PackedVector2Array = pts_n as PackedVector2Array
+				for si in range(pna.size() - 1): _active_rt_segs.append([pna[si], pna[si + 1]])
+	var _has_hud_b: bool = _safe_margins.w > 0.0 and size.y > 200.0
+	var _y_min_lbl: float = _safe_margins.y + 4.0 if _has_hud_b else -1e9
+	var _y_max_lbl: float = (size.y - maxf(_safe_margins.w + 6.0, 144.0 if is_grand_sim_lens(_province_mode) else 78.0)) if _has_hud_b else 1e9
+	var _taken_drawn: Array[Rect2] = []
 	for plan in world_plans:
 		if filter_to_legend:
 			var pkey_l: String = str(plan.get("key", "")).strip_edges()
@@ -3245,9 +3257,12 @@ func _draw_names(alpha: float) -> void:
 			if not _gsl_legend_sect_ids.has(pkey_l) and not _gsl_legend_sect_names.has(pname_l):
 				continue
 		var wb: Rect2 = plan.world_box
-		var sbox := Rect2(wb.position + orig, wb.size)
-		if not view.intersects(sbox):
+		var sbox_raw := Rect2(wb.position + orig, wb.size)
+		if not view.intersects(sbox_raw):
 			continue
+		var sbox: Rect2 = _mla_dn.nudge_rect_clear_of_segments(sbox_raw, _active_rt_segs, 6.0, _y_min_lbl, _y_max_lbl, _taken_drawn) if (_has_hud_b or not _active_rt_segs.is_empty()) else sbox_raw
+		_taken_drawn.append(sbox)
+		var _lbl_delta: Vector2 = sbox.position - sbox_raw.position
 		if is_grand_sim_lens(_province_mode):
 			_gsl_occluder_rects.append(sbox)
 			_gsl_sect_label_rects.append(sbox)
@@ -3255,7 +3270,7 @@ func _draw_names(alpha: float) -> void:
 		var lines: PackedStringArray = plan.lines
 		var line_widths: PackedFloat32Array = plan.line_widths
 		var fs_i: int = int(plan.font_size)
-		var centre: Vector2 = (plan.world_centre as Vector2) + orig
+		var centre: Vector2 = (plan.world_centre as Vector2) + orig + _lbl_delta
 		var line_step: float = round(float(fs_i) * 1.18)
 		var bh: float = float(fs_i) * 1.12 + line_step * float(lines.size() - 1)
 		var block_top: float = centre.y - bh * 0.5
@@ -9264,10 +9279,11 @@ func _rebuild_traveler_overlay() -> void:
 			})
 
 	var _mla_tr := preload("res://src/ui/widgets/map_label_avoidance.gd")
-	var _tr_occ: Array[Rect2] = _drawn_sect_label_rects.duplicate()
-	if _tr_occ.is_empty():
+	var _tr_lbl_occ: Array[Rect2] = _drawn_sect_label_rects.duplicate()
+	if _tr_lbl_occ.is_empty():
 		var _sc_t: float = maxf(tile_scale(), _fit_px())
-		for tb in _gsl_realm_label_tile_boxes(): _tr_occ.append(Rect2(_origin() + tb.position * _sc_t, tb.size * _sc_t))
+		for tb in _gsl_realm_label_tile_boxes(): _tr_lbl_occ.append(Rect2(_origin() + tb.position * _sc_t, tb.size * _sc_t))
+	var _tr_occ: Array[Rect2] = _tr_lbl_occ.duplicate()
 	_tr_occ.append_array(_gsl_placed_badge_rects)
 	_tr_occ.append_array(_mla_tr.collect_sprite_rects(_gp_layer, _layer))
 	_drawn_traveler_pin_rects = _mla_tr.repulse_traveler_clusters(clusters, _tr_occ, size, global_position, _traveler_hit_side(false), _traveler_hit_side(true))
@@ -9280,7 +9296,7 @@ func _rebuild_traveler_overlay() -> void:
 		cl["icon_key"] = _traveler_icon_key_for_flags(bool(cl["has_watched"]), bool(cl["has_arc_lead"]), bool(cl["has_elite"]))
 	for raw_tr_d in _traveler_trails:
 		if raw_tr_d is Dictionary and (raw_tr_d as Dictionary).get("pts", null) is PackedVector2Array:
-			(raw_tr_d as Dictionary)["pts"] = _mla_tr.deflect_route_pts_clear_of_labels((raw_tr_d as Dictionary)["pts"] as PackedVector2Array, _tr_occ)
+			(raw_tr_d as Dictionary)["pts"] = _mla_tr.deflect_route_pts_clear_of_labels((raw_tr_d as Dictionary)["pts"] as PackedVector2Array, _tr_lbl_occ)
 	_traveler_clusters = clusters
 
 	if _hover_traveler_idx >= _traveler_clusters.size():

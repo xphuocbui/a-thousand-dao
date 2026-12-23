@@ -326,7 +326,7 @@ func format_realm_for_entry(entry: Dictionary, compact_en: bool = true) -> Strin
 	if r_idx < 0:
 		r_idx = _infer_realm_index_from_label(raw_lbl)
 	if r_idx < 0:
-		return raw_lbl
+		return Loc.en_realm(raw_lbl, _loc())
 	var clamped_r: int = clampi(r_idx, 0, _EN_REALM_NAMES.size() - 1)
 	var l: Loc = _loc()
 	var is_vi: bool = l != null and l.active_locale().begins_with("vi")
@@ -733,7 +733,7 @@ func _rebuild_cards() -> void:
 		var sect_name: String = str(e.get("sect_name", e.get("sect", ""))).strip_edges()
 		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
 		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
-		var drama_or_goal: String = _extract_drama_or_goal(e)
+		var drama_or_goal: String = Loc.en_inline_realms(_extract_drama_or_goal(e), _loc())
 		if drama_or_goal == "" and alive and sect_name != "" and place_name != "":
 			if TextNorm.fold(place_name) != TextNorm.fold(sect_name):
 				drama_or_goal = _t("ui.arcs.place_fmt", {"place": place_name}, "At {place}")

@@ -835,9 +835,9 @@ func test_cycle5_titans_relics_unified_4_way_palette_across_query_map_and_popove
 			"relic_lure": "#0096A6",
 		},
 		true: {
-			"ht_titan": "#D55E00",
-			"na_titan": "#CC79A7",
-			"relic": "#E69F00",
+			"ht_titan": "#B8142A",
+			"na_titan": "#642CA9",
+			"relic": "#F2D600",
 			"relic_lure": "#56B4E9",
 		},
 	}

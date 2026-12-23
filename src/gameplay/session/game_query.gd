@@ -12566,12 +12566,14 @@ static func _localize_happening_event_text_ro(
 			return resolved_direct
 		if not is_en and resolved_direct != "":
 			return resolved_direct
-	if bool(edata.get("divine", false)) or str(ev.get("type", "")).strip_edges().to_lower() == "divine_intervention":
-		var op_lbl: String = _god_op_label_fallback(ev_op, is_en)
+	var ev_t_low: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var op_key: String = ev_op if ev_op != "" else ("shatter_sect" if tkey == "history.sect_fallen" else "")
+	if ev_t_low == "divine_intervention" or (bool(edata.get("divine", false)) and op_key != ""):
+		var op_lbl: String = _god_op_label_fallback(op_key, is_en)
 		var tname: String = str(edata.get("target_name", tp.get("name", tp.get("person", tp.get("sect", ""))))).strip_edges()
 		var pname: String = str(tp.get("place", "")).strip_edges()
 		var sname: String = str(tp.get("sect", "")).strip_edges()
-		var div_fb: String = _format_divine_summary_fallback(ev_op, op_lbl, tp, tname, pname, sname, edata, is_en)
+		var div_fb: String = _format_divine_summary_fallback(op_key, op_lbl, tp, tname, pname, sname, edata, is_en)
 		if div_fb != "":
 			return _sanitize_unresolved_placeholders_ro(div_fb, patched_data, ev, tp)
 	return _sanitize_unresolved_placeholders_ro(
@@ -13489,6 +13491,13 @@ static func world_happenings_lens(s: GameSession, lookback_seasons: int = 4) -> 
 				var s2_nm: String = str((sects_tbl.get(sects_e[1], {}) as Dictionary).get("name", sects_e[1])).strip_edges()
 				if s1_nm != "" and s2_nm != "":
 					ev_title = "%s vs %s" % [s1_nm, s2_nm]
+			elif h_kind == "divine":
+				var d_op: String = str(edata.get("op", "")).strip_edges().to_lower()
+				if d_op == "" and str(edata.get("text_key", "")) == "history.sect_fallen": d_op = "shatter_sect"
+				if d_op != "": ev_title = _l10n_t(provider, "ui.god.op." + d_op, _god_op_label_fallback(d_op, is_en))
+				elif etype != "" and etype != "divine_intervention":
+					const DIV_EV_FB := {"great_power_shift": ["Great Power Shift", "Biến Động Bá Quyền"], "ruin_formed": ["Ruin Formed", "Di Tích Hình Thành"], "sect_succession": ["Sect Succession", "Kế Vị Tông Chủ"], "sect_fallen": ["Sect Fallen", "Tông Môn Sụp Đổ"]}
+					ev_title = _l10n_t(provider, "ui.happenings.ev_" + etype, str(DIV_EV_FB[etype][0 if is_en else 1]) if DIV_EV_FB.has(etype) else etype.replace("_", " ").capitalize())
 			if ev_title == "":
 				const KIND_FB := {
 					"divine": "Divine Decree",
@@ -16794,7 +16803,7 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 	var gd: GameData = s.gd
 	var player_id: String = s.player.id if s.player != null else ""
 	var otw_slot: String = "ones_to_watch:" + str(max_n)
-	var otw_key: Array = [s.state_revision, max_n, player_id, db.count("people"), db.count("sects")]
+	var otw_key: Array = [s.state_revision, max_n, player_id, db.count("people"), db.count("sects"), _active_locale_code(_active_l10n_provider(null))]
 	var otw_hit: Variant = s.cache_get(otw_slot, null)
 	if otw_hit is Dictionary and (otw_hit as Dictionary).get("key", null) == otw_key:
 		return ((otw_hit as Dictionary)["data"] as Array).duplicate(true)
@@ -16953,7 +16962,7 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 		var score: float = float(ridx) * 100.0 + float(stg) * 18.0 + cast_bonus - age_f * 0.25
 		var sid: String = str(p.get("sect_id", "")).strip_edges()
 		var sname: String = str(db.peek_record("sects", sid).get("name", "")) if sid != "" else ""
-		var rlbl: String = gd.realm_label(ridx, stg) if gd != null else "Realm %d" % ridx
+		var rlbl: String = Loc.en_realm(gd.realm_label(ridx, stg), _active_l10n_provider(null)) if gd != null else "Realm %d" % ridx
 		var rsn_p: String = (
 			"%s · %s (Age %d)" % [rlbl, sname, int(age_f)]
 			if sname != ""

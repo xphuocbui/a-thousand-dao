@@ -646,6 +646,33 @@ func _focus_now(c: Control) -> void:
 	_UI.focus_now(c)
 
 
+## Scrolls [param sc] so [param c] sits strictly inside the visible viewport using relative layout
+## coordinates (immune to stale global transforms right after [method ScrollContainer.ensure_control_visible]).
+static func reveal_control_in_scroll(sc: ScrollContainer, c: Control) -> void:
+	if sc == null or not (is_instance_valid(c) and c.is_inside_tree() and sc.is_ancestor_of(c) and not c.is_queued_for_deletion()):
+		return
+	var content: Control = sc.get_child(0) as Control if sc.get_child_count() > 0 else null
+	if content == null:
+		sc.ensure_control_visible(c)
+		return
+	var c_r: Rect2 = c.get_global_rect()
+	var ct_r: Rect2 = content.get_global_rect()
+	var sc_r: Rect2 = sc.get_global_rect()
+	var vis_h: float = sc_r.size.y
+	var hbar: HScrollBar = sc.get_h_scroll_bar()
+	if hbar != null and hbar.visible:
+		vis_h = maxf(0.0, vis_h - hbar.size.y)
+	if vis_h <= 0.0 or c_r.size.y <= 0.0:
+		return
+	var rel_top: float = c_r.position.y - ct_r.position.y
+	var rel_bot: float = rel_top + c_r.size.y
+	var cur_y: float = float(sc.scroll_vertical)
+	if rel_top < cur_y:
+		sc.scroll_vertical = maxi(0, int(floorf(rel_top)))
+	elif rel_bot > cur_y + vis_h:
+		sc.scroll_vertical = maxi(0, int(ceilf(rel_bot - vis_h)))
+
+
 ## Scroll cue overlay is disabled: styled antique-brass scrollbars clearly indicate overflow without dimming content.
 func _update_scroll_cue() -> void:
 	_more.visible = false

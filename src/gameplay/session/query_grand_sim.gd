@@ -1429,9 +1429,9 @@ static func _build_lens_titans_relics(
 		var pid: String = str(p.get("id", ""))
 		var pname: String = str(p.get("name", pid))
 		if r_idx >= 4:
-			_merge_lens_pin(places_out, pl_id, _lens_color("#C4451C", "#D55E00", is_cb), 1.0, "ht_titan", pid, pname, 4)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#C4451C", "#B8142A", is_cb), 1.0, "ht_titan", pid, pname, 4)
 		else:
-			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#CC79A7", is_cb), 0.75, "na_titan", pid, pname, 2)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#642CA9", is_cb), 0.75, "na_titan", pid, pname, 2)
 
 	# 2. Unowned map relic lures + legendary/named/divine relics.
 	for raw_iid in items_tbl:
@@ -1467,7 +1467,7 @@ static func _build_lens_titans_relics(
 		var r_tint: Color = (
 			_lens_color("#0096A6", "#56B4E9", is_cb)
 			if is_unowned_lure
-			else _lens_color("#D4A017", "#E69F00", is_cb)
+			else _lens_color("#D4A017", "#F2D600", is_cb)
 		)
 		var r_label: String = iname
 		if r_label == "":
@@ -1492,8 +1492,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.soul_formation_titan", "Deity Transformation Titan", "Hóa Thần Cự Phách"
 			),
 			"label_key": "ui.map_lens.legend.soul_formation_titan",
-			"color": _lens_color("#C4451C", "#D55E00", is_cb),
-			"cb_color": Color("#D55E00"),
+			"color": _lens_color("#C4451C", "#B8142A", is_cb),
+			"cb_color": Color("#B8142A"),
 			"pin_kind": "ht_titan",
 		},
 		{
@@ -1502,8 +1502,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.nascent_soul", "Nascent Soul", "Nguyên Anh"
 			),
 			"label_key": "ui.map_lens.legend.nascent_soul",
-			"color": _lens_color("#6E4898", "#CC79A7", is_cb),
-			"cb_color": Color("#CC79A7"),
+			"color": _lens_color("#6E4898", "#642CA9", is_cb),
+			"cb_color": Color("#642CA9"),
 			"pin_kind": "na_titan",
 		},
 		{
@@ -1512,8 +1512,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.legendary_relic", "Legendary Relic", "Chí Bảo Truyền Thế"
 			),
 			"label_key": "ui.map_lens.legend.legendary_relic",
-			"color": _lens_color("#D4A017", "#E69F00", is_cb),
-			"cb_color": Color("#E69F00"),
+			"color": _lens_color("#D4A017", "#F2D600", is_cb),
+			"cb_color": Color("#F2D600"),
 			"pin_kind": "relic",
 		},
 		{

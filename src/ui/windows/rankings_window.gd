@@ -172,8 +172,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 
 
 func _scroll_to(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree() and scroll.is_ancestor_of(c) and not c.is_queued_for_deletion():
-		scroll.ensure_control_visible(c)
+	GameWindow.reveal_control_in_scroll(scroll, c)
 
 
 func _focus_and_reveal(ctrl: Control) -> void:
@@ -181,6 +180,7 @@ func _focus_and_reveal(ctrl: Control) -> void:
 		return
 	ctrl.call_deferred("grab_focus")
 	_scroll_to.call_deferred(ctrl)
+	(func() -> void: _scroll_to.call_deferred(ctrl)).call_deferred()
 
 
 func _update_scroll_cue() -> void:

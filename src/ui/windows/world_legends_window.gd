@@ -2498,7 +2498,7 @@ func _resolve_arc_lead_info(pd: Dictionary) -> Dictionary:
 			"tier": "high" if r_idx >= 2 else "low",
 			"realm": maxi(0, r_idx),
 		})
-	var realm_lbl: String = str(cached_p.get("realm_label", pd.get("realm_label", ""))).strip_edges()
+	var realm_lbl: String = Loc.en_realm(str(cached_p.get("realm_label", pd.get("realm_label", ""))).strip_edges(), _loc_ref())
 	return {
 		"tex": p_tex,
 		"realm_index": r_idx,
@@ -3398,15 +3398,15 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 		_UI.sb(Color("#D8C7A0"), Color(Illustrated.SEPIA, 0.65), 1, 2, 6.0, 3.0),
 		"GreatPowersTableHead"
 	)
-	var th_row := _UI.hbox(head_panel, 6, "", true)
+	var th_row := _UI.hbox(head_panel, 4, "", true)
 	var col_specs := [
-		[_gl("gp_col_rank", "Rank"), 44.0, false],
-		[_gl("gp_col_sect", "Sect"), 140.0, true],
-		[_gl("gp_col_power", "Power"), 68.0, false],
-		[_gl("gp_col_regions", "Regions"), 58.0, false],
-		[_gl("gp_col_members", "Members"), 62.0, false],
-		[_gl("gp_col_treasury", "Treasury"), 82.0, false],
-		[_gl("gp_col_status", "Standing"), 118.0, false],
+		[_gl("gp_col_rank", "Rank"), 40.0, false],
+		[_gl("gp_col_sect", "Sect"), 112.0, true],
+		[_gl("gp_col_power", "Power"), 56.0, false],
+		[_gl("gp_col_regions", "Regions"), 50.0, false],
+		[_gl("gp_col_members", "Members"), 54.0, false],
+		[_gl("gp_col_treasury", "Treasury"), 68.0, false],
+		[_gl("gp_col_status", "Standing"), 104.0, false],
 	]
 	for cs in col_specs:
 		var cl := _UI.lbl(th_row, str(cs[0]), 11, Illustrated.GILT, false, &"RowLabel", "", bool(cs[2]))
@@ -3435,11 +3435,11 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 			_UI.sb(row_bg, Color(Illustrated.SEPIA, 0.45), 1, 2, 6.0, 4.0),
 			"GreatPowerRow_%d" % rank_no
 		)
-		var rr := _UI.hbox(rp, 6, "", true)
+		var rr := _UI.hbox(rp, 4, "", true)
 
 		# Rank cell with top-3 painted medal icon
-		var rank_cell := _UI.hbox(rr, 4)
-		rank_cell.custom_minimum_size = Vector2(44.0, 24.0)
+		var rank_cell := _UI.hbox(rr, 3)
+		rank_cell.custom_minimum_size = Vector2(40.0, 24.0)
 		rank_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var m_id: String = ""
 		if rank_no == 1:
@@ -3458,7 +3458,7 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 
 		# Clickable Sect Name cell (opens SectWindow via entity_clicked)
 		var sect_cell := _UI.hbox(rr, 4, "", true)
-		sect_cell.custom_minimum_size = Vector2(140.0, 24.0)
+		sect_cell.custom_minimum_size = Vector2(112.0, 24.0)
 		sect_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if sid != "":
 			var slink := _make_entity_link("sect", sid, sname)
@@ -3468,17 +3468,17 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 			_UI.lbl(sect_cell, sname, 12, Illustrated.INK)
 
 		var pwr_l := _UI.lbl(rr, _UI.fmt_int(pwr, loc_r), 12, Illustrated.INK, false, &"RowLabel")
-		pwr_l.custom_minimum_size = Vector2(68.0, 0.0)
+		pwr_l.custom_minimum_size = Vector2(56.0, 0.0)
 		pwr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var reg_l := _UI.lbl(rr, str(regs), 12, Illustrated.INK, false, &"RowLabel")
-		reg_l.custom_minimum_size = Vector2(58.0, 0.0)
+		reg_l.custom_minimum_size = Vector2(50.0, 0.0)
 		reg_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var mem_l := _UI.lbl(rr, _UI.fmt_int(mems, loc_r), 12, Illustrated.INK, false, &"RowLabel")
-		mem_l.custom_minimum_size = Vector2(62.0, 0.0)
+		mem_l.custom_minimum_size = Vector2(54.0, 0.0)
 		mem_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var tr_cell := _UI.hbox(rr, 3)
 		tr_cell.name = "GreatPowerTreasuryCell_%d" % rank_no
-		tr_cell.custom_minimum_size = Vector2(82.0, 0.0)
+		tr_cell.custom_minimum_size = Vector2(68.0, 0.0)
 		tr_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if treas <= 0:
 			var tr_pill := _UI.panel(
@@ -3500,7 +3500,7 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 			_UI.lbl(tr_cell, _UI.fmt_int(treas, loc_r), 12, Illustrated.GILT, false, &"RowLabel")
 
 		var st_box := _UI.hbox(rr, 4)
-		st_box.custom_minimum_size = Vector2(118.0, 22.0)
+		st_box.custom_minimum_size = Vector2(104.0, 22.0)
 		st_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var pct_of_top: int = int(roundf((float(pwr) / maxf(1.0, top_pwr)) * 100.0)) if top_pwr > 0.0 else 100
 		var gap_from_top: int = maxi(0, int(roundf(top_pwr - float(pwr))))
@@ -3568,7 +3568,7 @@ func _render_ledger_summary_cards(payload: Dictionary) -> void:
 	var ruins: Array = Array(payload.get("ruins", []))
 	var lineages: Array = Array(payload.get("dao_lineages_top", []))
 
-	var cols: int = 2 if size.x >= 680.0 else 1
+	var cols: int = 2 if size.x >= 860.0 else 1
 	var grid := GridContainer.new()
 	grid.name = "LedgerSummaryGrid"
 	grid.columns = cols

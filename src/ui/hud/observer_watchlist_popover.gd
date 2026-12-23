@@ -1174,7 +1174,7 @@ func _build_npcs_tab() -> void:
 			var gs: String = str(gv).strip_edges()
 			var gs_low: String = gs.to_lower()
 			if gs != "" and gs_low != "null" and gs != "<null>":
-				goal_txt = gs
+				goal_txt = Loc.en_inline_realms(gs, _loc()).strip_edges()
 				break
 		if not _matches_search([nm, realm_txt, sect_txt, place_txt, goal_txt]):
 			continue
