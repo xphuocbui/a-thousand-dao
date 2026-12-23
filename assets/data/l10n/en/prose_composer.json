@@ -197,9 +197,17 @@
         "before the halls of {sect}",
         "among the elders of {sect}",
         "among the ranks of {sect}",
-        "inside the mountain gate of {sect}",
+        "behind the outer threshold of {sect}",
         "alongside the disciples of {sect}",
-        "across the domains of {sect}"
+        "across the domains of {sect}",
+        "in the inner courts of {sect}",
+        "across the outer precincts of {sect}",
+        "beneath the ancestral roof of {sect}",
+        "around the training yards of {sect}",
+        "in full view of {sect}",
+        "near the council steps of {sect}",
+        "along the terrace walks of {sect}",
+        "throughout the halls of {sect}"
       ],
       "lead": [
         "Within {sect}",
@@ -1355,7 +1363,7 @@
         "turning long mountain vigils into unmistakable spiritual depth",
         "inspiring younger cultivators to prize stillness over haste",
         "echoing gently through secluded cloisters and meditation caves",
-        "affirming that true enlightenment blooms far from worldly noise",
+        "proving steady stillness outlasts noisy ambition",
         "widening the gulf between disciplined practice and idle ambition",
         "leaving a calm spiritual aura that lingered until dusk",
         "rewarding seasons of quiet contemplation with clear insight",
@@ -1838,7 +1846,7 @@
         "{actor} and {target} settled possession of {item} in a stark final contest",
         "{actor} closed the turbulent hunt for {item}, leaving {target} to reckon with the outcome",
         "{actor} emerged from the final clash with {target} to seal the fate of {item}",
-        "{actor} ended the protracted race for {item} against {target} in dramatic fashion",
+        "{actor} won the grueling race for {item} ahead of {target} in a decisive turn",
         "{actor} resolved the bitter contention over {item} with {target} once and for all",
         "{actor} seized the decisive prize over {target} in the climax of the relic scramble",
         "{actor} walked out of the crumbling vault victorious while {target} left empty-handed",
@@ -2006,7 +2014,7 @@
         "{actor} rejected mediation proposals, pushing the rift with {target} past easy repair"
       ],
       "sect_schism.3": [
-        "{actor} clashed openly with {target} as factional banners rose inside the mountain gate",
+        "{actor} clashed openly with {target} as factional banners rose over the courtyard",
         "{actor} confronted {target}'s partisans in a heated contest for control of the grand hall",
         "{actor} drove the internal schism against {target} into direct, decisive confrontation",
         "{actor} traded blows and decrees with {target} while stunned juniors chose sides",
@@ -2164,7 +2172,7 @@
         "{actor} sealed the inheritance saga by proving worthy where generations had failed"
       ],
       "default.1": [
-        "{actor} set a fateful personal drama in motion alongside {target}",
+        "{actor} traded pointed words with {target}, sparking a tense turn of karma",
         "{actor} crossed paths with {target}, opening an unpredictable turn of karma",
         "{actor} took an opening step that bound their course to {target}",
         "{actor} stirred quiet currents into a deepening personal contest",
@@ -2178,7 +2186,7 @@
         "{actor} lit the fuse on an emerging struggle involving {target}"
       ],
       "default.2": [
-        "{actor} pressed the unfolding drama forward, raising the stakes with {target}",
+        "{actor} pressed the advantage hard, raising the price of retreat for {target}",
         "{actor} deepened their entanglement with {target} through a decisive maneuver",
         "{actor} refused to yield ground as tensions with {target} intensified",
         "{actor} shifted the momentum of an ongoing struggle in striking fashion",
@@ -2189,10 +2197,10 @@
         "{actor} deepened the entanglement with {target}, drawing wider notice",
         "{actor} refused to back down as friction with {target} hardened",
         "{actor} pressed a hard advantage against {target} mid-contest",
-        "{actor} raised the stakes dramatically in the ongoing struggle with {target}"
+        "{actor} refused every compromise, sharpening the ongoing feud with {target}"
       ],
       "default.3": [
-        "{actor} collided with {target} as their unfolding drama neared its zenith",
+        "{actor} collided with {target} as months of simmering rivalry boiled over",
         "{actor} faced a fierce turning point opposite {target}",
         "{actor} forced a high-stakes confrontation that brooked no retreat",
         "{actor} pushed an intense struggle with {target} to the edge of resolution",
@@ -2206,24 +2214,24 @@
         "{actor} met {target} in a fierce turning point that reshaped both paths"
       ],
       "default.4": [
-        "{actor} brought a long-running drama with {target} to its decisive close",
+        "{actor} brought a long-running reckoning with {target} to its decisive close",
         "{actor} reached a resonant final verdict in their contest with {target}",
         "{actor} sealed the outcome of seasons of struggle in stark finality",
         "{actor} closed a memorable personal chapter alongside {target}",
         "{actor} settled an arduous karmic thread once and for all",
-        "{actor} saw a protracted drama through to its culminating beat",
+        "{actor} carried a hard-fought rivalry through to its final reckoning",
         "{actor} brought a tumultuous personal saga with {target} to its decisive climax",
         "{actor} settled the long contest with {target} in a memorable final turn",
         "{actor} closed a defining chapter opposite {target} before watching eyes",
         "{actor} forced an unmistakable conclusion to the struggle with {target}",
         "{actor} emerged from the final reckoning with {target} forever marked by the trial",
-        "{actor} ended a winding drama alongside {target} in dramatic fashion",
+        "{actor} settled a tangled feud alongside {target} with unmistakable finality",
         "{actor} sealed the outcome of an intense karmic entanglement with {target}",
         "{actor} wrote a bold finale to a season-spanning clash with {target}",
         "{actor} left the final stage with {target}'s challenge firmly answered",
         "{actor} turned months of upheaval with {target} into a lasting resolution",
         "{actor} reached the summit of a long personal trial against {target}",
-        "{actor} concluded a celebrated regional drama involving {target}"
+        "{actor} closed a contested chapter across the province involving {target}"
       ]
     },
     "cores_arc_fallback": {
@@ -2479,7 +2487,7 @@
         "{actor} completed {item}, a bespoke treasure etched with personal Dao marks",
         "{actor} shaped rare spirit ore into {item}, a signature artifact built to last ages",
         "{actor} quenched the glowing spirit-steel of {item}, drawing a clear chime from the anvil",
-        "{actor} etched the final formation seal onto {item}, awakening a signature treasure",
+        "{actor} bound the last guiding rune into {item}, awakening a signature treasure",
         "{actor} lifted {item} from cooling spirit-water, its aura humming in quiet harmony",
         "{actor} shaped rare ores and personal Qi into the signature relic {item}",
         "{actor} completed the painstaking forging of {item} as sparks faded across the workshop",
@@ -4279,6 +4287,26 @@
         "lingering tremors and collapsed cisterns closed {place} to ordinary caravans for generations",
         "remnant formations continued humming unpredictably across {place}, turning it into a feared site",
         "fallen masonry settled into permanent silence across {place}, drawing cautious relic hunters"
+      ],
+      "already_ruined": [
+        "another violent clash scarred {place} anew, shaking loose masonry across its battered walls",
+        "fresh battle-fire left {place} shattered once more, reopening wounds long thought settled",
+        "renewed upheaval tore through {place}, sending surviving pillars crashing into silent dust",
+        "warring factions fought across {place} again, compounding old scars with fresh devastation",
+        "lingering tremors cracked the remaining arches of {place}, driving relic seekers back from its edge",
+        "new fissures split the weathered terraces of {place}, leaving the ravaged site even more treacherous",
+        "bitter fighting swept {place} a second time, scattering broken tiles over older wreckage",
+        "surging shockwaves battered {place} again, knocking loose remnants of forgotten wards",
+        "tempestuous qi tore away the last intact galleries of {place}, deepening its bleak reputation",
+        "fierce blows struck {place} again, churning weathered rubble into fresh mounds of stone",
+        "the latest calamity hollowed {place} further, leaving jagged vaults exposed to biting wind",
+        "unchecked force lashed across {place} anew, stripping moss and soot alike from crooked beams",
+        "heavy bombardment left the scarred remnant of {place} splintered from ridge to lower court",
+        "a brutal clash churned older ash across {place}, erasing half-legible carvings along its steps",
+        "fractured spirit-currents ripped through {place} once more, warning cautious caravans away",
+        "desperate combatants traded ruinous strikes across {place}, toppling its final standing gate",
+        "the site of {place} suffered another punishing blow, collapsing narrow paths beneath broken lintels",
+        "echoing blasts ripped through the hollow frame of {place}, leaving nothing but shifting gravel behind"
       ]
     },
     "art_prefixes": [
@@ -4621,7 +4649,21 @@
             "crept through the pass as",
             "thinned in the breeze as",
             "hung low along the eaves while",
-            "drifted over the terrace as"
+            "drifted over the terrace as",
+            "brushed the tiled eaves as",
+            "curled around stone lanterns while",
+            "washed across low railings as",
+            "slipped beneath mossy arches while",
+            "hugged the courtyard walls as",
+            "drifted past quiet balustrades while",
+            "swirled across damp flagstones as",
+            "pooled along the lower veranda while",
+            "swept silently between pillars as",
+            "ghosted past cedar boughs while",
+            "folded over garden bridges as",
+            "hovered by the gatehouse roof while",
+            "threaded old bamboo screens as",
+            "settled in cool hollows while"
           ]
         ]
       },
@@ -4665,7 +4707,19 @@
             "faded into silence as",
             "marked the watch while",
             "reverberated softly as",
-            "called across the hills as"
+            "called across the hills as",
+            "carried through open valleys as",
+            "rolled over outer ramparts while",
+            "echoed off damp cliffside walls as",
+            "trembled along tiled eaves while",
+            "drifted past border towers as",
+            "shook loose falling leaves while",
+            "rose above quiet courtyards as",
+            "travelled far across misty ridges while",
+            "answered from a neighboring peak as",
+            "punctuated the quiet hour while",
+            "swept down stone stairways as",
+            "lingered above distant roofs while"
           ]
         ]
       },
@@ -4809,7 +4863,15 @@
             "settled near the side terrace,",
             "brushed past old pine boughs,",
             "faded past the lower steps,",
-            "drifted over tiled corridors,"
+            "drifted over tiled corridors,",
+            "glided across low stone eaves,",
+            "swept through the cedar grove,",
+            "eddied by the courtyard well,",
+            "parted around the outer pagoda,",
+            "hugged the weathered cliff road,",
+            "drifted beside old training rings,",
+            "trailed past the northern archway,",
+            "gathered beneath the dark pines,"
           ]
         ]
       },
@@ -5058,7 +5120,15 @@
             "where gate bells rested still,",
             "where inkstones waited dry,",
             "where outer torches burned low,",
-            "where clerks tallied silent notes,"
+            "where clerks tallied silent notes,",
+            "where carved pillars caught late sun,",
+            "where watchmen kept quiet vigils,",
+            "where stone braziers cooled to ash,",
+            "where runners paused for water,",
+            "where swept paths shone with dew,",
+            "where brass plaques hung straight,",
+            "where tall gates stood ajar,",
+            "where mossy steps climbed steeply,"
           ]
         ]
       }
@@ -5106,7 +5176,7 @@
         "vying for control of the sect's resource allotments",
         "over an open challenge to elder authority",
         "fighting for primacy among the sect's rising generation",
-        "sparked by factional rivalry inside the mountain gate",
+        "sparked by factional rivalry among senior disciples",
         "over disputed stewardship of a prime cultivation peak",
         "testing who truly held sway over the inner halls",
         "vying for greater voice in the inner council's deliberations",
@@ -5994,7 +6064,7 @@
         "{actor} ascended to the headship dais of {sect} after a turbulent internal upheaval reshaped the council",
         "emerging victorious from fierce hall-politics, {actor} claimed the sovereign seal of {sect}",
         "{actor} overturned entrenched factions to take command as the new Sect Head of {sect}",
-        "following an audacious power struggle inside the mountain gate, {actor} seized leadership of {sect}",
+        "following an audacious power struggle before the ancestral hall, {actor} seized leadership of {sect}",
         "rival elders bowed reluctantly as {actor} assumed the headship chair of {sect} after an internal coup",
         "{actor} took the reins of {sect} in the aftermath of a sharp uprising within the inner halls",
         "a dramatic realignment of elder votes carried {actor} to the sovereign seat of {sect}",

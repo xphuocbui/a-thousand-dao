@@ -8,6 +8,7 @@ extends RefCounted
 ## bounded to [constant MAX_CACHE_ENTRIES] entries. Fully safe when `s.player == null`.
 
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _QCL10n := preload("res://src/gameplay/session/query_chronicle_l10n.gd")
 const _WorldLedgers := preload("res://src/gameplay/world/world_ledgers.gd")
 
 ## Maximum number of memoized chronicle query payloads retained per session.
@@ -3815,40 +3816,29 @@ static func _render_event_display_meta_core(
 
 	# Render `great_project_completed` with literary chronicle prose (zero UI jargon `(Stage 4/4)` / `Signature Landmark Perk`).
 	if ev_type == "great_project_completed" or tk == "history.great_project_completed":
-		var gp_txt: String = _format_great_project_completed_text(ev, ev_data, tp, is_en)
+		var gp_txt: String = _QCL10n.format_great_project_completed_text(ev, ev_data, tp, is_en)
 		if gp_txt != "":
 			return {"text": gp_txt, "template_ids": {"comp_id": "great_project_completed"}}
 
-	# Render `npc_dao_way` ahead of `.po` so EN translates untranslated Vietnamese Dao names (e.g. `Hiệp Đạo`).
+	# Render `npc_dao_way` ahead of `.po` so EN translates all 301 Dao names from `dao.json` + `l10n/{en,vi}/dao.json`.
 	if ev_type == "npc_dao_way" or tk == "history.npc_dao_way":
 		var dw_actor: String = _resolve_person_name_ro(db, str(tp.get("actor", Array(ev.get("people", []))[0] if not Array(ev.get("people", [])).is_empty() else "")), str(tp.get("actor_name", "")))
 		var dw_raw: String = str(tp.get("way_name", ev_data.get("way_name", ""))).strip_edges()
-		if dw_actor != "" and dw_raw != "":
+		var dw_id: String = str(tp.get("way_id", ev_data.get("way_id", ""))).strip_edges()
+		if dw_actor != "" and (dw_raw != "" or dw_id != ""):
 			if is_en:
-				var dw_en: String = _localize_dao_way_name_en(dw_raw)
+				var dw_en: String = _QCL10n.localize_dao_way_name_en(dw_raw, dw_id)
 				return {"text": "%s comprehended %s." % [dw_actor, dw_en], "template_ids": {"comp_id": "npc_dao_way"}}
-			return {"text": "%s lĩnh ngộ %s." % [dw_actor, dw_raw], "template_ids": {"comp_id": "npc_dao_way"}}
+			return {"text": "%s lĩnh ngộ %s." % [dw_actor, dw_raw if dw_raw != "" else dw_id], "template_ids": {"comp_id": "npc_dao_way"}}
 
-	# Render `tick_npc_marriage` ahead of `.po` so EN omits parenthetical `(đạo lữ)` bilingual clutter.
+	# Render `tick_npc_marriage` ahead of `.po` with 8 varied EN<->VI templates and no `(đạo lữ)` clutter in EN.
 	if ev_type == "tick_npc_marriage" or tk == "history.tick_npc_marriage":
 		var ppl_m: Array = Array(ev.get("people", []))
 		var ma_nm: String = _resolve_person_name_ro(db, str(tp.get("a", ppl_m[0] if ppl_m.size() >= 1 else "")), str(tp.get("a_name", "")))
 		var mb_nm: String = _resolve_person_name_ro(db, str(tp.get("b", ppl_m[1] if ppl_m.size() >= 2 else "")), str(tp.get("b_name", "")))
 		var mpl_nm: String = _resolve_place_name_ro(db, str(tp.get("place", "")), str(tp.get("place_name", "")), is_en)
 		if ma_nm != "" and mb_nm != "":
-			if is_en:
-				var m_en: String = (
-					"%s and %s bound themselves as Dao Companions at %s." % [ma_nm, mb_nm, mpl_nm]
-					if mpl_nm != ""
-					else "%s and %s bound themselves as Dao Companions." % [ma_nm, mb_nm]
-				)
-				return {"text": m_en, "template_ids": {"comp_id": "tick_npc_marriage"}}
-			var m_vi: String = (
-				"%s và %s kết duyên đạo lữ tại %s." % [ma_nm, mb_nm, mpl_nm]
-				if mpl_nm != ""
-				else "%s và %s kết duyên đạo lữ." % [ma_nm, mb_nm]
-			)
-			return {"text": m_vi, "template_ids": {"comp_id": "tick_npc_marriage"}}
+			return {"text": _QCL10n.format_tick_npc_marriage_text(ev, ma_nm, mb_nm, mpl_nm, is_en), "template_ids": {"comp_id": "tick_npc_marriage"}}
 
 	# Route `tick_duel` through varied literary `ProseComposer` duel prose (locale-invariant raw place slot!).
 	if ev_type == "tick_duel":
@@ -4805,97 +4795,11 @@ static func _translate_raw_vi_hook_log_en(text_vi: String) -> String:
 static func _format_great_project_completed_text(
 	ev: Dictionary, ev_data: Dictionary, tp: Dictionary, is_en: bool
 ) -> String:
-	var proj_nm: String = str(tp.get("project_name", ev_data.get("project_name", ""))).strip_edges()
-	var pl_nm: String = str(tp.get("place_name", tp.get("place", ev_data.get("place_name", "")))).strip_edges()
-	if proj_nm == "":
-		proj_nm = "the grand landmark" if is_en else "đại công trình"
-	if is_en and pl_nm != "":
-		pl_nm = ProseComposer.localize_dynamic_place_name(pl_nm, true)
-	var eid_gp: String = str(ev.get("id", "gp:%s:%d" % [proj_nm, int(ev.get("year", 0))])).strip_edges()
-	var gi: int = clampi(RngUtils.keyed_index("gp_done:%s" % eid_gp, 4), 0, 3)
-	if pl_nm != "":
-		const EN_GP := [
-			"The grand landmark %s stood complete at %s, drawing pilgrims and tribute from surrounding provinces.",
-			"At %s, the final stone of %s settled into place, crowning the region with a lasting monument.",
-			"After seasons of toil, %s rose finished at %s, its prestige echoing across the jianghu.",
-			"With ceremonies across %s, %s was consecrated at last as a renowned landmark of the age.",
-		]
-		const VI_GP := [
-			"Đại công trình %s tại %s đã lạc thành trọn vẹn, tiếng tăm vang dội khắp châu quận lân cận.",
-			"Nơi %s, viên đá cuối cùng của %s chính thức an vị, dựng nên một địa tiêu trường tồn giữa non sông.",
-			"Sau bao mùa dốc sức kiến thiết, %s đã hoàn thành rực rỡ tại %s, uy danh lan khắp giang hồ.",
-			"Giữa lễ lạc thành trang nghiêm tại %s, %s chính thức hiện diện như một kỳ quan của thời đại.",
-		]
-		if gi == 1 or gi == 3:
-			return (str(EN_GP[gi]) % [pl_nm, proj_nm]) if is_en else (str(VI_GP[gi]) % [pl_nm, proj_nm])
-		return (str(EN_GP[gi]) % [proj_nm, pl_nm]) if is_en else (str(VI_GP[gi]) % [proj_nm, pl_nm])
-	return (
-		"The grand landmark %s stood complete at last, its renown echoing across the realm." % proj_nm
-		if is_en
-		else "Đại công trình %s đã lạc thành trọn vẹn, tiếng tăm vang vọng khắp đại lục." % proj_nm
-	)
+	return _QCL10n.format_great_project_completed_text(ev, ev_data, tp, is_en)
 
 
-static func _localize_dao_way_name_en(raw_way: String) -> String:
-	var w: String = raw_way.strip_edges()
-	const _DAO_WAY_EN := {
-		"Hiệp Đạo": "the Way of Chivalry",
-		"Kiếm Đạo": "the Way of the Sword",
-		"Đan Đạo": "the Way of Alchemy",
-		"Hỏa Đạo": "the Way of Flame",
-		"Băng Đạo": "the Way of Frost",
-		"Lôi Đạo": "the Way of Thunder",
-		"Thủy Đạo": "the Way of Water",
-		"Mộc Đạo": "the Way of Wood",
-		"Thổ Đạo": "the Way of Earth",
-		"Kim Đạo": "the Way of Metal",
-		"Trận Đạo": "the Way of Formations",
-		"Hồn Đạo": "the Way of the Soul",
-		"Âm Dương Đạo": "the Way of Yin and Yang",
-		"Thiên Đạo": "the Heavenly Way",
-		"Ma Đạo": "the Demonic Way",
-		"Tâm Đạo": "the Way of the Heart",
-		"Thể Đạo": "the Way of the Body",
-		"Đao Đạo": "the Way of the Saber",
-		"Quyền Đạo": "the Way of the Fist",
-		"Thương Đạo": "the Way of the Spear",
-		"Nhân Quả Đạo": "the Way of Karma",
-		"Luân Hồi Đạo": "the Way of Samsara",
-		"Sinh Tử Đạo": "the Way of Life and Death",
-		"Hồng Trần Đạo": "the Mortal Way",
-		"Vô Tình Đạo": "the Heartless Way",
-		"Tiêu Dao Đạo": "the Carefree Way",
-		"Vô Vi Đạo": "the Way of Non-Action",
-		"Chú Kiếm Đạo": "the Way of Sword-Forging",
-		"Y Đạo": "the Way of Medicine",
-		"Độc Đạo": "the Way of Poison",
-		"Cầm Đạo": "the Way of the Zither",
-		"Phong Đạo": "the Way of Wind",
-		"Ám Đạo": "the Way of Shadow",
-		"Quang Đạo": "the Way of Light",
-		"Thời Đạo": "the Way of Time",
-		"Thú Đạo": "the Way of Beasts",
-		"Hỗn Độn Đạo": "the Way of Primordial Chaos",
-		"Càn Khôn Đạo": "the Way of Heaven and Earth",
-		"Sát Đạo": "the Way of Slaughter",
-		"Kiếp Đạo": "the Way of Tribulation",
-		"Mệnh Đạo": "the Way of Fate",
-		"Ngũ Hành Đạo": "the Way of the Five Elements",
-		"Tình Đạo": "the Way of Affection",
-		"Thiền Đạo": "the Way of Zen",
-		"Nho Đạo": "the Way of the Scholar",
-		"Văn Đạo": "the Way of Letters",
-		"Tửu Đạo": "the Way of Wine",
-		"Họa Đạo": "the Way of Painting",
-		"Kỳ Đạo": "the Way of Go",
-		"Long Đạo": "the Way of the Dragon",
-		"Phượng Đạo": "the Way of the Phoenix",
-	}
-	if _DAO_WAY_EN.has(w):
-		return str(_DAO_WAY_EN[w])
-	if w.ends_with(" Đạo"):
-		return "the %s Dao" % w.substr(0, w.length() - " Đạo".length()).strip_edges()
-	return w
+static func _localize_dao_way_name_en(raw_way: String, way_id: String = "") -> String:
+	return _QCL10n.localize_dao_way_name_en(raw_way, way_id)
 
 
 static func _format_generic_event_en_fallback(
@@ -4981,49 +4885,7 @@ static func _format_sect_succession_text(
 static func _format_tick_death_text(
 	db: WorldDB, ev: Dictionary, ev_data: Dictionary, is_en: bool
 ) -> String:
-	var pid: String = str(ev_data.get("a", ev_data.get("person_id", ""))).strip_edges()
-	if pid == "":
-		var ppl: Array = Array(ev.get("people", []))
-		if not ppl.is_empty():
-			pid = str(ppl[0]).strip_edges()
-	var pname: String = ""
-	var r_idx: int = int(ev_data.get("realm_index", -1))
-	if db != null and pid != "":
-		var prec: Dictionary = db.peek_record("people", pid)
-		if not prec.is_empty():
-			pname = str(prec.get("name", pid)).strip_edges()
-			if r_idx < 0:
-				r_idx = int(prec.get("realm_index", 0))
-	if pname == "":
-		return ""
-	const REALM_EN: PackedStringArray = ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
-	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
-	const DEATH_EN: PackedStringArray = [
-		"%s (%s) passed away peacefully.",
-		"%s (%s) breathed a quiet final breath at the close of a mortal span.",
-		"%s (%s) departed the world in tranquil meditation.",
-		"%s (%s) reached the end of lifespan and faded gently from the realm.",
-		"%s (%s) closed a lifelong cultivation journey in serene stillness.",
-		"%s (%s) laid down earthly pursuits and passed quietly beyond.",
-		"%s (%s) sat in calm repose until lifespan ran its appointed course.",
-		"%s (%s) slipped peacefully into rest, leaving behind quiet remembrance.",
-	]
-	const DEATH_VI: PackedStringArray = [
-		"%s (%s) đã tọa hóa.",
-		"%s (%s) thanh thản trút hơi thở cuối cùng khi thọ nguyên mãn hạn.",
-		"%s (%s) lặng lẽ rời cõi đời trong lúc tĩnh tọa an nhiên.",
-		"%s (%s) đi trọn quãng đường thọ mệnh và nhẹ nhàng tan vào đất trời.",
-		"%s (%s) khép lại hành trình tu hành cả đời giữa khoảng lặng yên bình.",
-		"%s (%s) gác lại trần duyên, thanh tịnh bước qua bến cuối kiếp người.",
-		"%s (%s) an tọa trầm mặc cho tới khi khí số điểm tròn cuối đời.",
-		"%s (%s) yên nghỉ giữa sự tưởng nhớ trầm lắng của người quen cũ.",
-	]
-	var ri: int = clampi(r_idx if r_idx >= 0 else 0, 0, REALM_EN.size() - 1)
-	var eid_d: String = str(ev.get("id", "death:%s:%d" % [pid, int(ev.get("year", 0))])).strip_edges()
-	var di: int = clampi(RngUtils.keyed_index("death_tpl:%s" % eid_d, DEATH_EN.size()), 0, DEATH_EN.size() - 1)
-	if is_en:
-		return DEATH_EN[di] % [pname, REALM_EN[ri]]
-	return DEATH_VI[di] % [pname, REALM_VI[ri]]
+	return _QCL10n.format_tick_death_text(db, ev, ev_data, is_en)
 
 
 static func _expand_npc_event_stub(

@@ -154,7 +154,8 @@ static func compose_bilingual_with_masks(loc_en, loc_vi, ev: Dictionary, db = nu
 	var cause_elig: bool = _PC._CAUSE_ELIGIBLE_COMP_IDS.has(cid)
 	var succ_vc: bool = (cid == "sect_succession" and ((ctx["succ_kind"] as String) == "violent" or (ctx["succ_kind"] as String) == "coup"))
 
-	var en_ce: Dictionary = _resolve_core_entry(en_bank, cid, en_tok); var vi_ce: Dictionary = _resolve_core_entry(vi_bank, cid, vi_tok)
+	var ruin_alr: bool = (cid == "ruin_formed" or cid == "ruin_deepened") and (bool(ctx.get("already_ruined", false)) or _PC._is_already_ruined_place(en_tok["place"] as String) or _PC._is_already_ruined_place(vi_tok["place"] as String))
+	var en_ce: Dictionary = _resolve_core_entry(en_bank, cid, en_tok, ruin_alr); var vi_ce: Dictionary = _resolve_core_entry(vi_bank, cid, vi_tok, ruin_alr)
 	var en_cp: PackedStringArray = en_ce["pool"] as PackedStringArray; var vi_cp: PackedStringArray = vi_ce["pool"] as PackedStringArray
 	if en_cp.is_empty() or vi_cp.is_empty(): return _fallback_bilingual(loc_en, loc_vi, ev, db)
 	var en_cf_arr: PackedInt32Array = en_ce["flags"] as PackedInt32Array; var vi_cf_arr: PackedInt32Array = vi_ce["flags"] as PackedInt32Array
@@ -644,7 +645,7 @@ static func _build_shared_context(loc_en: Object, loc_vi: Object, en_bank: Dicti
 		"is_non_lethal_non_death": (not lethal_b) and (not is_mourn) and not (cid == "memory_entry" and mem_k in ["death", "death_duel", "kin_slain", "master_slain", "disciple_slain"]) and not ((cid == "coloc_duel" or cid == "duel_lethal") and outcome == "lethal"),
 		"req_coda_mode": req_cm, "strict_decline": kind in ["top6_exit", "exited_top6", "sect_demoted"],
 		"martial_mask": (1 if allow_sc else 0) | (2 if (cid != "artifact_chronicle" and cid != "coloc_betrayal" and cid != "betrayal") else 0),
-		"base_cause_key_static": ck_info[0], "fixed_cause_key": ck_info[1], "succ_kind": succ_kind,
+		"base_cause_key_static": ck_info[0], "fixed_cause_key": ck_info[1], "succ_kind": succ_kind, "already_ruined": bool(slots.get("already_ruined", false)),
 	}
 
 static func _opt_pair(en_b: Dictionary, vi_b: Dictionary, loc_en: Object, loc_vi: Object, dom: String, rec_id: String, fb_key: String, en_bank_first: bool) -> Array:
@@ -711,12 +712,12 @@ static func _maybe_loc_place_en(raw_name: String) -> String:
 	var s: String = raw_name.strip_edges()
 	if s.length() <= 6: return raw_name
 	var low: String = s.to_lower()
-	if low.begins_with("phế") or low.begins_with("động") or low.begins_with("di ") or low.begins_with("tàn") or low.begins_with("cố ") or low.begins_with("bí ") or low.begins_with("phúc"): return _PC.localize_dynamic_place_name(raw_name, true)
+	if low.begins_with("phế") or low.begins_with("động") or low.begins_with("di ") or low.begins_with("tàn") or low.begins_with("cố ") or low.begins_with("bí ") or low.begins_with("phúc") or low.contains("phúc địa") or low.contains("động phủ") or low.contains("di tích") or low.contains("phế tích") or low.contains("tàn tích") or low.contains("di chỉ") or low.contains("cố địa") or low.contains("bí cảnh"): return _PC.localize_dynamic_place_name(raw_name, true)
 	return raw_name
 
 # --- Dimension Pool Selectors & Helpers ---------------------------------------
 
-static func _resolve_core_entry(bank: Dictionary, cid: String, tok: Dictionary) -> Dictionary:
+static func _resolve_core_entry(bank: Dictionary, cid: String, tok: Dictionary, ruin_alr: bool = false) -> Dictionary:
 	var cb: Dictionary = bank["core_banks"] as Dictionary; var e: Dictionary = {}; var k: String = tok["kind"] as String; var oc: String = tok["outcome"] as String
 	match cid:
 		"arc_stage", "arc_climax":
@@ -767,7 +768,9 @@ static func _resolve_core_entry(bank: Dictionary, cid: String, tok: Dictionary) 
 			e = (b[xk] if (not xk.is_empty() and b.has(xk)) else (b["betrayal"] if b.has("betrayal") else b.get("default", {}))) as Dictionary
 		"dynamic_era_shift": e = _bank_or_def(cb["cores_dynamic_era_shift"] as Dictionary, (tok["era_id"] as String) if not (tok["era_id"] as String).is_empty() else k)
 		"great_power_shift": e = _bank_or_def(cb["cores_great_power_shift"] as Dictionary, str(_GP_ALIAS.get(k, k)))
-		"ruin_formed", "ruin_deepened": e = _bank_or_def(cb["cores_ruin_formed"] as Dictionary, "ruin_deepened" if cid == "ruin_deepened" else k)
+		"ruin_formed", "ruin_deepened":
+			var brf: Dictionary = cb["cores_ruin_formed"] as Dictionary
+			e = _bank_or_def(brf, "already_ruined" if (ruin_alr and brf.has("already_ruined")) else ("ruin_deepened" if cid == "ruin_deepened" else k))
 		"sect_shattered": e = _bank_or_def(cb["cores_sect_shattered"] as Dictionary, k)
 		"sect_schism":
 			var b: Dictionary = cb["cores_sect_schism"] as Dictionary; var sck: String = _PC._normalize_schism_kind(k, tok["cause_kind"] as String)

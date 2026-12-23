@@ -332,37 +332,21 @@ const _SKY_LOC_INLINE_INDICES := {
 ## Ordered longest-prefix-first so compound prefixes match before shorter bases; proper noun suffixes
 ## (personal/sect/region names) are preserved verbatim. VI locale leaves all names untouched.
 const _VI_DYNAMIC_PLACE_PREFIXES := [
-	["phế động phủ của ", "Ruined Abode of "],
-	["phế động phủ ở ", "Ruined Abode in "],
-	["phế động phủ ", "Ruined Abode of "],
-	["động phủ cũ của ", "Former Abode of "],
-	["động phủ của ", "Cave Abode of "],
-	["động phủ ở ", "Cave Abode in "],
-	["động phủ ", "Cave Abode of "],
-	["di tích cổ của ", "Ancient Ruins of "],
-	["di tích cổ ở ", "Ancient Ruins in "],
-	["di tích cổ ", "Ancient Ruins of "],
-	["di tích của ", "Ruins of "],
-	["di tích ở ", "Ruins in "],
-	["di tích ", "Ruins of "],
-	["phế tích của ", "Ruins of "],
-	["phế tích ở ", "Ruins in "],
-	["phế tích ", "Ruins of "],
-	["tàn tích của ", "Ruins of "],
-	["tàn tích ở ", "Ruins in "],
-	["tàn tích ", "Ruins of "],
-	["di chỉ của ", "Ruins of "],
-	["di chỉ ở ", "Ruins in "],
-	["di chỉ ", "Ruins of "],
-	["cố địa của ", "Former Grounds of "],
-	["cố địa ở ", "Former Grounds in "],
-	["cố địa ", "Former Grounds of "],
-	["bí cảnh của ", "Secret Realm of "],
-	["bí cảnh ở ", "Secret Realm in "],
-	["bí cảnh ", "Secret Realm of "],
-	["phúc địa của ", "Blessed Land of "],
-	["phúc địa ở ", "Blessed Land in "],
-	["phúc địa ", "Blessed Land of "],
+	["phế động phủ của ", "Ruined Abode of "], ["phế động phủ ở ", "Ruined Abode in "], ["phế động phủ ", "Ruined Abode of "],
+	["động phủ cũ của ", "Former Abode of "], ["động phủ của ", "Cave Abode of "], ["động phủ ở ", "Cave Abode in "], ["động phủ ", "Cave Abode of "],
+	["di tích cổ của ", "Ancient Ruins of "], ["di tích cổ ở ", "Ancient Ruins in "], ["di tích cổ ", "Ancient Ruins of "],
+	["di tích của ", "Ruins of "], ["di tích ở ", "Ruins in "], ["di tích ", "Ruins of "],
+	["phế tích của ", "Ruins of "], ["phế tích ở ", "Ruins in "], ["phế tích ", "Ruins of "],
+	["tàn tích của ", "Ruins of "], ["tàn tích ở ", "Ruins in "], ["tàn tích ", "Ruins of "],
+	["di chỉ của ", "Ruins of "], ["di chỉ ở ", "Ruins in "], ["di chỉ ", "Ruins of "],
+	["cố địa của ", "Former Grounds of "], ["cố địa ở ", "Former Grounds in "], ["cố địa ", "Former Grounds of "],
+	["bí cảnh của ", "Secret Realm of "], ["bí cảnh ở ", "Secret Realm in "], ["bí cảnh ", "Secret Realm of "],
+	["phúc địa của ", "Blessed Land of "], ["phúc địa ở ", "Blessed Land in "], ["phúc địa ", "Blessed Land of "],
+]
+const _VI_DYNAMIC_PLACE_SUFFIXES := [
+	[" phúc địa", " Blessed Land"], [" bí cảnh", " Secret Realm"], [" động phủ", " Cave Abode"],
+	[" di tích cổ", " Ancient Ruins"], [" di tích", " Ruins"], [" phế tích", " Ruins"],
+	[" tàn tích", " Ruins"], [" di chỉ", " Ruins"], [" cố địa", " Former Grounds"],
 ]
 
 static var _stateless_doc_cache: Dictionary = {}
@@ -564,13 +548,21 @@ static func localize_dynamic_place_name(raw_name: String, is_en: bool) -> String
 	var s: String = raw_name.strip_edges()
 	if not is_en or s.is_empty():
 		return raw_name
+	var low_s: String = s.to_lower()
 	for pair in _VI_DYNAMIC_PLACE_PREFIXES:
 		var vi_pref: String = str(pair[0])
 		var plen: int = vi_pref.length()
-		if s.length() > plen and s.substr(0, plen).to_lower() == vi_pref:
+		if s.length() > plen and low_s.begins_with(vi_pref):
 			var suffix: String = s.substr(plen).strip_edges()
 			if not suffix.is_empty():
 				return str(pair[1]) + suffix
+	for spair in _VI_DYNAMIC_PLACE_SUFFIXES:
+		var vi_suf: String = str(spair[0])
+		var slen: int = vi_suf.length()
+		if s.length() > slen and low_s.ends_with(vi_suf):
+			var stem: String = s.substr(0, s.length() - slen).strip_edges()
+			if not stem.is_empty():
+				return stem + str(spair[1])
 	return raw_name
 
 
@@ -2233,6 +2225,7 @@ static func _build_resolved_tokens(
 		"upset": upset_b,
 		"renewed_bond": bool(slots.get("renewed_bond", false)),
 		"tie_kind": tie_kind,
+		"already_ruined": bool(slots.get("already_ruined", false)),
 		"hook_kind": hook_kind,
 		"cause_kind": cause_kind,
 		"name_part_kind": name_part_kind,
@@ -2813,7 +2806,8 @@ static func _select_core_with_meta(
 			pool = _arr(bank_gp.get(gk)) if (gk != "" and bank_gp.has(gk)) else _arr(bank_gp.get("default"))
 		"ruin_formed", "ruin_deepened":
 			var bank_rf: Dictionary = _dict(records.get("cores_ruin_formed"))
-			var rfk: String = "ruin_deepened" if cid == "ruin_deepened" else str(tokens["kind"])
+			var is_ar: bool = bool(tokens.get("already_ruined", false)) or _is_already_ruined_place(str(tokens.get("place", ""))) or _is_already_ruined_place(peer_place)
+			var rfk: String = "already_ruined" if (is_ar and bank_rf.has("already_ruined")) else ("ruin_deepened" if cid == "ruin_deepened" else str(tokens["kind"]))
 			pool = _arr(bank_rf.get(rfk)) if (rfk != "" and bank_rf.has(rfk)) else _arr(bank_rf.get("default"))
 		"sect_shattered":
 			var bank_ss: Dictionary = _dict(records.get("cores_sect_shattered"))
@@ -2912,12 +2906,10 @@ static func _select_core_with_meta(
 
 	# Skip redundant "ruin of {place}" / "phế tích {place}" wording symmetrically across EN & VI
 	# so both locales drop the exact same indices and keep 100% `core_idx` parity (Cycle 11).
-	if cid in ["ruin_formed", "ruin_deepened"] and (_is_already_ruined_place(str(tokens.get("place", ""))) or _is_already_ruined_place(peer_place)):
-		var peer_rf_pool: Array = []
-		if not peer_records.is_empty():
-			var peer_bank_rf: Dictionary = _dict(peer_records.get("cores_ruin_formed"))
-			var rfk_p: String = "ruin_deepened" if cid == "ruin_deepened" else str(tokens["kind"])
-			peer_rf_pool = _arr(peer_bank_rf.get(rfk_p)) if (rfk_p != "" and peer_bank_rf.has(rfk_p)) else _arr(peer_bank_rf.get("default"))
+	if cid in ["ruin_formed", "ruin_deepened"] and (bool(tokens.get("already_ruined", false)) or _is_already_ruined_place(str(tokens.get("place", ""))) or _is_already_ruined_place(peer_place)):
+		var peer_bank_rf: Dictionary = _dict(peer_records.get("cores_ruin_formed")) if not peer_records.is_empty() else {}
+		var rfk_p: String = "already_ruined" if peer_bank_rf.has("already_ruined") else ("ruin_deepened" if cid == "ruin_deepened" else str(tokens["kind"]))
+		var peer_rf_pool: Array = _arr(peer_bank_rf.get(rfk_p)) if (rfk_p != "" and peer_bank_rf.has(rfk_p)) else _arr(peer_bank_rf.get("default"))
 		var non_pref_pool: Array = []
 		var non_pref_idx: Array[int] = []
 		for ri in pool.size():
@@ -3335,17 +3327,10 @@ static func _is_already_ruined_place(place_name: String) -> bool:
 
 
 static func _is_redundant_ruin_core_tpl(low_tpl: String) -> bool:
-	if low_tpl.is_empty():
-		return false
-	return (
-		low_tpl.contains("ruin of {place}")
-		or low_tpl.contains("ruin at {place}")
-		or low_tpl.contains("ruined grounds of {place}")
-		or low_tpl.contains("phế tích tại {place}")
-		or low_tpl.contains("phế tích {place}")
-		or low_tpl.contains("di tích tại {place}")
-		or low_tpl.contains("di tích {place}")
-	)
+	if low_tpl.is_empty(): return false
+	for p in ["ruin of {place}", "ruin at {place}", "ruined grounds of {place}", "monument of ruin", "newly formed ruin", "fresh ruin", "permanent battlefield ruin", "into a permanent", "into an enduring", "into a haunted", "into a perilous", "into a grim", "into a scarred", "into a mythic", "into a legendary", "into a resonant", "into a forbidding", "into a lasting", "into a stark", "phế tích tại {place}", "phế tích {place}", "di tích tại {place}", "di tích {place}", "chứng tích đổ nát", "di tích mới", "phế tích mới", "biến {place} thành"]:
+		if low_tpl.contains(p): return true
+	return false
 
 
 ## Detects a fronted participial, prepositional, or subordinate clause at the start of an EN core

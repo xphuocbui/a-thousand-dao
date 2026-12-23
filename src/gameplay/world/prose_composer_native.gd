@@ -190,8 +190,10 @@ static func build_item_params(
 ) -> Dictionary:
 	var en_tok: Dictionary = ctx["en_tokens"] as Dictionary
 	var vi_tok: Dictionary = ctx["vi_tokens"] as Dictionary
-	var en_ref: Array = resolve_core_ref(en_bank, cid, en_tok)
-	var vi_ref: Array = resolve_core_ref(vi_bank, cid, vi_tok)
+	var flags: int = _build_flags(cid, ctx, en_tok, vi_tok)
+	var ruin_already: bool = (flags & 8388608) != 0
+	var en_ref: Array = resolve_core_ref(en_bank, cid, en_tok, ruin_already)
+	var vi_ref: Array = resolve_core_ref(vi_bank, cid, vi_tok, ruin_already)
 	if en_ref.is_empty() or vi_ref.is_empty():
 		return {}
 	var en_ce: Dictionary = en_ref[2] as Dictionary
@@ -206,8 +208,6 @@ static func build_item_params(
 		vi_tok["sect"] as String, vi_tok["other_sect"] as String, vi_tok["place"] as String,
 		vi_tok["title"] as String, vi_tok["era"] as String, vi_tok["new_trait"] as String,
 	])
-	var flags: int = _build_flags(cid, ctx, en_tok, vi_tok)
-	var ruin_already: bool = (flags & 8388608) != 0
 	var need_unk_t: bool = (
 		(en_w[0].is_empty() or vi_w[0].is_empty())
 		and (
@@ -303,7 +303,8 @@ static func _build_flags(cid: String, ctx: Dictionary, en_tok: Dictionary, vi_to
 	if (
 		(cid == "ruin_formed" or cid == "ruin_deepened")
 		and (
-			_PC._is_already_ruined_place(en_tok["place"] as String)
+			bool(ctx.get("already_ruined", false))
+			or _PC._is_already_ruined_place(en_tok["place"] as String)
 			or _PC._is_already_ruined_place(vi_tok["place"] as String)
 		)
 	):
@@ -317,7 +318,7 @@ static func _bank_or_def_key(b: Dictionary, k: String) -> String:
 
 ## Mirrors `ProseComposerBatch._resolve_core_entry`, returning `[bank_name, core_key, entry]`,
 ## or `[]` when the resolved pool is empty.
-static func resolve_core_ref(bank: Dictionary, cid: String, tok: Dictionary) -> Array:
+static func resolve_core_ref(bank: Dictionary, cid: String, tok: Dictionary, ruin_already: bool = false) -> Array:
 	var cb: Dictionary = bank["core_banks"] as Dictionary
 	var bname: String = "cores_arc_fallback"
 	var key: String = "default"
@@ -407,7 +408,8 @@ static func resolve_core_ref(bank: Dictionary, cid: String, tok: Dictionary) -> 
 			key = _bank_or_def_key(cb[bname] as Dictionary, str(_GP_ALIAS.get(k, k)))
 		"ruin_formed", "ruin_deepened":
 			bname = "cores_ruin_formed"
-			key = _bank_or_def_key(cb[bname] as Dictionary, "ruin_deepened" if cid == "ruin_deepened" else k)
+			var brf: Dictionary = cb[bname] as Dictionary
+			key = "already_ruined" if (ruin_already and brf.has("already_ruined")) else _bank_or_def_key(brf, "ruin_deepened" if cid == "ruin_deepened" else k)
 		"sect_shattered":
 			bname = "cores_sect_shattered"
 			key = _bank_or_def_key(cb[bname] as Dictionary, k)

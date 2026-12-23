@@ -197,9 +197,17 @@
         "trước đại điện {sect}",
         "giữa chư vị trưởng lão {sect}",
         "trong hàng ngũ {sect}",
-        "bên trong sơn môn {sect}",
+        "bên trong cửa ngõ {sect}",
         "cùng môn nhân {sect}",
-        "khắp cương vực {sect}"
+        "khắp cương vực {sect}",
+        "giữa nội viện {sect}",
+        "khắp ngoại viện {sect}",
+        "dưới mái tổ đường {sect}",
+        "quanh sân luyện võ {sect}",
+        "ngay trước mắt môn đồ {sect}",
+        "cạnh bậc thềm nghị sự {sect}",
+        "dọc hành lang đá {sect}",
+        "trên khắp điện đường {sect}"
       ],
       "lead": [
         "Trong {sect}",
@@ -1355,7 +1363,7 @@
         "biến chuỗi ngày tĩnh tọa núi sâu thành nội hàm tu vi không thể phủ nhận",
         "khích lệ lớp hậu bối coi trọng sự tĩnh tâm hơn thói nóng vội",
         "vang vọng êm đềm qua các sơn viện thanh vắng và động phủ bế quan",
-        "khẳng định đại ngộ chân chính luôn nở rộ cách xa chốn trần tục ồn ã",
+        "chứng tỏ sự tĩnh tại bền bỉ vượt xa hư danh ồn ã",
         "nới rộng khoảng cách giữa sự khổ tu nghiêm mật và hư danh phù phiếm",
         "để lại đạo vận thanh hòa vương vấn mãi tới tận lúc chiều buông",
         "đền đáp nhiều mùa trầm tư lặng lẽ bằng tia giác ngộ sáng rõ",
@@ -1838,7 +1846,7 @@
         "{actor} và {target} phân định quyền sở hữu {item} trong trận đối đầu cuối cùng",
         "{actor} chấm dứt cuộc săn bảo kéo dài quanh {item}, để {target} tự nuốt lấy kết quả",
         "{actor} bước ra từ cuộc va chạm cuối với {target}, chính thức định đoạt số phận {item}",
-        "{actor} kết thúc cuộc chạy đua kịch tính vì {item} trước {target}",
+        "{actor} giành thắng lợi quyết định trước {target} trong cuộc chạy đua cam go vì {item}",
         "{actor} giải quyết dứt điểm mối tranh chấp xoay quanh {item} với {target}",
         "{actor} đoạt được chiến lợi phẩm quyết định trước {target} ở hồi kết cuộc tranh bảo",
         "{actor} hiên ngang rời khỏi mật thất đổ nát với bảo vật trong tay còn {target} ra về tay trắng",
@@ -2006,7 +2014,7 @@
         "{actor} bác bỏ mọi đề nghị hòa giải, đẩy vết nứt với {target} vượt ngưỡng khó hàn gắn"
       ],
       "sect_schism.3": [
-        "{actor} va chạm công khai với {target} khi cờ hiệu hai phe cùng dựng ngay trong sơn môn",
+        "{actor} công khai đối đầu với {target} khi cờ hiệu phe phái dâng lên khắp sân viện",
         "{actor} đối đầu trực diện phe cánh {target} để tranh giành quyền chủ trì đại điện",
         "{actor} đẩy cuộc phân liệt tông môn với {target} tới ngưỡng va chạm không thể tránh",
         "{actor} đấu khẩu lẫn đấu pháp cùng {target} khiến hàng đệ tử bàng hoàng phải chọn phe",
@@ -2164,7 +2172,7 @@
         "{actor} khép lại truyền thuyết tầm bảo khi chứng tỏ tư cách xứng đáng ở nơi bao đời từng thất bại"
       ],
       "default.1": [
-        "{actor} khởi động một màn biến cục nhân quả gắn liền cùng {target}",
+        "{actor} trao lời sắc bén với {target}, châm ngòi cho bước ngoặt nhân quả đầy căng thẳng",
         "{actor} vô tình giao lộ với {target}, mở ra bước ngoặt khó lường",
         "{actor} bước nước đi đầu tiên gắn chặt vận mệnh mình với {target}",
         "{actor} khuấy động sóng ngầm thành cuộc tranh đấu cá nhân đáng chú ý",
@@ -2178,7 +2186,7 @@
         "{actor} châm ngòi cho cuộc tranh chấp đang dần thành hình liên quan tới {target}"
       ],
       "default.2": [
-        "{actor} đẩy diễn biến thêm căng thẳng, nâng cao thế đối đầu cùng {target}",
+        "{actor} ép sát lợi thế mạnh mẽ, nâng cao cái giá nếu {target} muốn thoái lui",
         "{actor} lún sâu hơn vào vòng xoáy nhân quả với {target} bằng nước đi dứt khoát",
         "{actor} kiên quyết giữ vững lập trường khi xung đột với {target} leo thang",
         "{actor} xoay chuyển thế cục đang diễn ra theo hướng đầy bất ngờ",
@@ -2189,10 +2197,10 @@
         "{actor} làm sâu sắc thêm mối dây nhân quả với {target}, thu hút sự chú ý rộng rãi",
         "{actor} kiên quyết không lùi bước khi va chạm với {target} ngày càng căng thẳng",
         "{actor} dốc sức khuếch đại ưu thế trước {target} giữa chặng đường tranh đấu",
-        "{actor} đẩy mức cược lên cao trào trong cuộc giằng co chưa dứt với {target}"
+        "{actor} khước từ mọi thỏa hiệp, khiến mối bất hòa cùng {target} thêm gay gắt"
       ],
       "default.3": [
-        "{actor} va chạm trực diện với {target} khi màn biến cục tiến sát cao trào",
+        "{actor} va chạm trực diện với {target} khi nhiều tháng đối đầu âm ỉ bùng phát",
         "{actor} đối diện bước ngoặt quyết liệt ngay trước mặt {target}",
         "{actor} đẩy sự việc tới cuộc đối đầu sinh tử không còn đường lui",
         "{actor} đưa màn tranh chấp gay gắt với {target} tới sát hồi kết",
@@ -2206,24 +2214,24 @@
         "{actor} đụng độ {target} tại bước ngoặt dữ dội làm thay đổi đường đi của cả hai"
       ],
       "default.4": [
-        "{actor} đưa màn biến cục kéo dài cùng {target} tới hồi kết dứt khoát",
+        "{actor} đưa cuộc phân định kéo dài cùng {target} tới hồi kết dứt khoát",
         "{actor} định đoạt kết cục vang dội trong cuộc tranh đấu với {target}",
         "{actor} khép lại bao mùa sóng gió bằng một phán quyết rõ ràng",
         "{actor} ghi dấu hồi kết đáng nhớ cho chương biến cố cùng {target}",
         "{actor} thanh toán dứt điểm sợi dây nhân quả kéo dài bấy lâu",
-        "{actor} đi trọn hành trình đầy kịch tính tới khoảnh khắc hạ màn",
+        "{actor} kiên trì đi trọn cuộc tranh tài cam go tới hồi phân định cuối cùng",
         "{actor} đưa câu chuyện đầy sóng gió cùng {target} tới hồi kết quyết định",
         "{actor} khép lại cuộc tranh đấu kéo dài với {target} bằng bước ngoặt đáng nhớ",
         "{actor} khép lại chương đời mang tính bước ngoặt trước {target} dưới nhiều ánh nhìn",
         "{actor} đặt dấu chấm hết rõ ràng cho cuộc giằng co với {target}",
         "{actor} bước ra khỏi cuộc phân định cuối cùng với {target} mang mãi dấu ấn thử thách",
-        "{actor} hạ màn biến cố quanh co liên quan tới {target} đầy kịch tính",
+        "{actor} khép lại mối ân oán quanh co liên quan tới {target} đầy dứt khoát",
         "{actor} định đoạt kết cục cho mối dây nhân quả sâu nặng với {target}",
         "{actor} viết nên hồi kết táo bạo cho cuộc đối đầu kéo dài nhiều mùa cùng {target}",
         "{actor} rời khỏi sân khấu cuối cùng sau khi đáp trả trọn vẹn thách thức từ {target}",
         "{actor} khép lại nhiều tháng biến động cùng {target} bằng kết cục vững chắc",
         "{actor} chạm tới đỉnh điểm của thử thách kéo dài chống lại {target}",
-        "{actor} khép lại biến cố giang hồ lừng danh trong vùng liên quan tới {target}"
+        "{actor} khép lại chương tranh chấp chấn động khắp vùng liên quan tới {target}"
       ]
     },
     "cores_arc_fallback": {
@@ -2479,7 +2487,7 @@
         "{actor} khắc xong đạo văn cuối cùng lên {item}, hoàn thành bảo vật bản mệnh",
         "{actor} tinh luyện linh khoáng quý hiếm thành kiện pháp bảo {item} đầy uy lực",
         "{actor} tôi nguội khối linh thiết rực đỏ của {item}, vang lên tiếng ngân thanh thúy trên mặt đe",
-        "{actor} khắc xong đạo trận văn cuối cùng lên {item}, đánh thức một kiện pháp bảo trấn danh",
+        "{actor} khóa đạo phù dẫn linh cuối cùng vào {item}, đánh thức bảo vật mang dấu ấn riêng",
         "{actor} nhấc {item} khỏi chậu linh thủy, linh áp ngân vang hòa điệu êm dịu",
         "{actor} dung luyện khoáng thạch quý cùng linh lực bản mệnh thành trọng bảo trấn danh {item}",
         "{actor} hoàn thành công đoạn rèn đúc dày công của {item} khi ánh lửa tàn dần trong phòng luyện",
@@ -4279,6 +4287,26 @@
         "dư chấn âm ỉ cùng bể nước sụp đổ khiến {place} đóng cửa với các đoàn xe thường suốt nhiều đời",
         "tàn trận còn ngân rung khó lường khắp {place}, biến nơi đây thành chốn đáng sợ trong vùng",
         "gạch đá sụp xuống chìm vào khoảng lặng vĩnh viễn trên {place}, thu hút những kẻ tìm cổ bảo dè chừng"
+      ],
+      "already_ruined": [
+        "một trận giao tranh dữ dội nữa lại hằn thêm vết sẹo lên {place}, rung sập những bờ tường đổ nát",
+        "binh lửa mới khiến {place} tan hoang thêm lần nữa, xé toạc những vết thương tưởng đã nguôi yên",
+        "biến loạn mới quét qua {place}, xô đổ các cột đá sót lại vào lớp bụi tĩnh lặng",
+        "các phe đối địch lại giao chiến giữa {place}, chồng thêm tang thương mới lên vết tích xưa",
+        "dư chấn kéo dài làm nứt vỡ những vòm đá còn lại tại {place}, buộc kẻ tầm bảo phải lùi xa bờ mép",
+        "những khe nứt mới xé toạc thềm đá phong hóa ở {place}, khiến chốn hoang tàn càng thêm hiểm ác",
+        "trận chiến cay nghiệt càn quét {place} lần nữa, hất tung ngói vỡ phủ lên đống đổ nát cũ",
+        "sóng xung kích dữ dội lại vùi dập {place}, làm bung rời những mảnh cổ trận sót lại",
+        "linh khí cuồng loạn cuốn phăng hành lang nguyên vẹn cuối cùng tại {place}, khiến nơi đây càng thêm u ám",
+        "những đòn công phá khốc liệt giáng xuống {place} lần nữa, xới tung gạch đá cũ thành gò vụn mới",
+        "tai kiếp mới khoét sâu thêm lòng đất {place}, phơi bày những hầm vòm lởm chởm trước gió lạnh",
+        "sức mạnh khó kiểm soát quét ngang {place} lần nữa, bóc sạch rêu phong lẫn tro muội trên xà nghiêng",
+        "đòn oanh kích dữ dội khiến dấu tích đổ nát tại {place} nứt toác từ đỉnh dốc xuống sân dưới",
+        "cuộc ác chiến khuấy tung lớp tro cũ trên đất {place}, xóa mờ những nét khắc còn sót nơi bậc thềm",
+        "dòng linh lực đứt gãy lại càn qua {place}, răn đe các đoàn thương nhân thận trọng tránh xa",
+        "những cường giả tuyệt vọng trao đổi tuyệt chiêu khắp {place}, đánh sập cánh cổng còn đứng cuối cùng",
+        "nền đất {place} hứng thêm một cú giáng nặng nề, chôn vùi lối mòn dưới xà đá gãy",
+        "tiếng nổ dội vang xé rách khung tường rỗng tại {place}, chỉ còn lại sỏi đá trôi trượt sau cùng"
       ]
     },
     "art_prefixes": [
@@ -4621,7 +4649,21 @@
             "len lỏi qua cửa ải khi",
             "mỏng dần trong gió khi",
             "sà thấp bên mái hiên lúc",
-            "trôi qua đài đá khi"
+            "trôi qua đài đá khi",
+            "lướt qua mái ngói cong khi",
+            "vờn quanh đèn đá sân trong lúc",
+            "tràn ngang lan can thấp khi",
+            "luồn dưới vòm cổng rêu phong lúc",
+            "men dọc bờ tường sân viện khi",
+            "trôi qua bao lơn tĩnh lặng lúc",
+            "xoáy nhẹ trên nền đá ẩm khi",
+            "đọng lại dọc hiên nhà dưới lúc",
+            "lặng lẽ quét qua hàng cột khi",
+            "lướt bóng ngang tán tuyết tùng lúc",
+            "phủ xuống nhịp cầu hoa viên khi",
+            "lửng lơ bên nóc cổng gác lúc",
+            "len qua bình phong trúc cũ khi",
+            "lắng lại nơi hõm đất lạnh lúc"
           ]
         ]
       },
@@ -4665,7 +4707,19 @@
             "lắng dần vào tĩnh lặng khi",
             "điểm canh giữa lúc",
             "ngân nhẹ trong không gian khi",
-            "vang khắp đồi núi lúc"
+            "vang khắp đồi núi lúc",
+            "vang xuyên thung lũng rộng khi",
+            "dội qua lũy thành ngoại vi lúc",
+            "vọng lại từ vách đá ẩm khi",
+            "rung nhẹ dưới mái ngói cổ lúc",
+            "lan qua những chòi canh biên ải khi",
+            "làm rơi rụng lá khô bên đường lúc",
+            "dâng lên trên khoảng sân yên tĩnh khi",
+            "ngân xa qua triền núi mờ sương lúc",
+            "hưởng ứng từ đỉnh núi kế cận khi",
+            "ngắt quãng canh giờ tĩnh lặng lúc",
+            "tràn xuống dãy bậc thang đá khi",
+            "vương vấn trên mái nhà xa lúc"
           ]
         ]
       },
@@ -4809,7 +4863,15 @@
             "lắng lại cạnh hiên đá phụ,",
             "khẽ chạm cành thông già,",
             "tan dần nơi bậc thềm dưới,",
-            "trôi qua dãy hành lang ngói,"
+            "trôi qua dãy hành lang ngói,",
+            "lướt qua mái hiên đá thấp,",
+            "tràn ngang rặng tuyết tùng,",
+            "cuộn nhẹ cạnh giếng đá sân trong,",
+            "rẽ quanh tòa bảo tháp ngoài cổng,",
+            "men sát con đường vách đá cũ,",
+            "trôi bên bãi luyện công xưa,",
+            "lướt qua vòm cổng phía bắc,",
+            "tụ lại dưới tán thông sẫm màu,"
           ]
         ]
       },
@@ -5058,7 +5120,15 @@
             "nơi chuông cổng im ắng không ngân,",
             "nơi nghiên mực đã cạn khô nét bút,",
             "nơi đuốc ngoài cổng cháy lụi dần,",
-            "nơi lại điển lặng lẽ ghi chép,"
+            "nơi lại điển lặng lẽ ghi chép,",
+            "nơi cột đá chạm khắc đón nắng tà,",
+            "nơi lính canh âm thầm trực đêm,",
+            "nơi vạc lửa đồng nguội thành tro,",
+            "nơi người truyền tin dừng chân uống nước,",
+            "nơi lối đá quét sạch óng ánh sương,",
+            "nơi biển đồng treo ngay ngắn trên cao,",
+            "nơi cánh cổng lớn khép hờ yên ắng,",
+            "nơi bậc thềm rêu phong vút thẳng lên cao,"
           ]
         ]
       }
@@ -5106,7 +5176,7 @@
         "tranh đoạt quyền phân bổ tài nguyên tông môn",
         "vì lời thách thức công khai trước uy quyền trưởng lão",
         "tranh ngôi đầu giữa lớp đệ tử tinh anh trong phái",
-        "bùng phát từ mâu thuẫn phe cánh trong sơn môn",
+        "khởi nguồn từ tranh đấu phe phái giữa các đệ tử kỳ cựu",
         "vì tranh chấp quyền cai quản linh phong đắc địa",
         "nhằm phân định ai mới thực sự nắm đại quyền nội điện",
         "giành thêm tiếng nói trọng yếu trong hội nghị nội viện",
@@ -5994,7 +6064,7 @@
         "{actor} bước lên ghế chưởng môn {sect} sau cơn biến loạn nội bộ làm xoay chuyển trưởng lão hội",
         "toàn thắng sau cuộc đấu đá kịch liệt nơi nội điện, {actor} đoạt lấy chưởng môn ấn của {sect}",
         "{actor} lật đổ các phe cánh bảo thủ để chính thức nắm quyền chưởng môn {sect}",
-        "sau cuộc tranh đoạt quyền lực táo bạo ngay trong sơn môn, {actor} lên ngôi lãnh đạo {sect}",
+        "sau cuộc tranh quyền táo bạo trước tổ điện, {actor} đoạt lấy ngôi vị lãnh đạo của {sect}",
         "các trưởng lão đối lập đành cúi đầu khi {actor} ngồi lên ghế chưởng môn {sect} sau cuộc chính biến",
         "{actor} nắm trọn quyền hành tại {sect} ngay sau đợt nổi dậy quyết liệt trong nội viện",
         "cục diện lá phiếu trưởng lão xoay chiều đột ngột đã đưa {actor} lên ngôi chưởng môn {sect}",
