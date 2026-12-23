@@ -558,6 +558,8 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 		"samples_md": _arg(args, "--samples-md", ""),
 		"verify_save_reload": raw_verify_sr == "on" or raw_verify_sr == "true" or raw_verify_sr == "1",
 		"out_json": _arg(args, "--out-json", ""),
+		"git_head": _arg(args, "--git-head", ""),
+		"git_tree": _arg(args, "--git-tree", ""),
 		"data_dir": _arg(args, "--data-dir", GameData.DEFAULT_DIR),
 	}
 
@@ -774,7 +776,7 @@ static func _pre_tick_mission_est(
 	var want_by_msid: Dictionary = {}
 	for m in markets:
 		var msid: String = str(m.sect_id)
-		pool_pre[msid] = money.balance("pool:" + msid)
+		pool_pre[msid] = float(db.peek_record(MoneyLedger.TABLE, "pool:" + msid).get("balance", 0.0)) if db != null else money.balance("pool:" + msid)
 		want_by_msid[msid] = 0.0
 		for rid in m.regions:
 			reg_to_msid[str(rid)] = msid
@@ -3412,6 +3414,7 @@ static func _collect_cast_memories_and_bios(
 
 	var mem_counts: Array = []
 	var kind_counts: Array = []
+	var milestone_lived_kind_counts: Array = []
 	var bio_cands: Array = []
 
 	for raw_pid in people_tbl:
@@ -3443,6 +3446,15 @@ static func _collect_cast_memories_and_bios(
 					distinct_kinds[mk] = true
 		mem_counts.append(float(mems.size()))
 		kind_counts.append(float(distinct_kinds.size()))
+		var ll_v_m: Variant = p.get("life_ledger", [])
+		var ll_arr_m: Array = ll_v_m as Array if ll_v_m is Array else []
+		var ms_lived_kinds: Dictionary = {}
+		for raw_le in ll_arr_m:
+			if raw_le is Dictionary:
+				var lk_m: String = str((raw_le as Dictionary).get("kind", "")).strip_edges().to_lower()
+				if lk_m != "" and lk_m != "death":
+					ms_lived_kinds[lk_m] = true
+		milestone_lived_kind_counts.append(float(ms_lived_kinds.size()))
 
 		var has_shift: bool = int(p.get("last_trait_shift_season", -99999)) > -9999
 		var has_forged: bool = (
@@ -3486,6 +3498,7 @@ static func _collect_cast_memories_and_bios(
 	var top_rel_overlapping_marriages: int = 0
 	var top_rel_unexplained_remarriages: int = 0
 	var top_rel_sworn_kill_no_fallout: int = 0
+	var top_rel_md_kill_no_fallout: int = 0
 	var top_max_coda_repeat_in_bio: int = 0
 	var top_rel_samples: Array = []
 	for bi in mini(3, bio_cands.size()):
@@ -3534,6 +3547,7 @@ static func _collect_cast_memories_and_bios(
 			top_rel_overlapping_marriages += int(rel_chk_top["overlapping_marriage_violations"])
 			top_rel_unexplained_remarriages += int(rel_chk_top["unexplained_remarriage_violations"])
 			top_rel_sworn_kill_no_fallout += int(rel_chk_top.get("sworn_sibling_kill_without_fallout", 0))
+			top_rel_md_kill_no_fallout += int(rel_chk_top.get("master_disciple_kill_without_fallout", 0))
 			for rs_t in Array(rel_chk_top.get("samples", [])):
 				if top_rel_samples.size() < 12:
 					top_rel_samples.append(rs_t)
@@ -3662,11 +3676,13 @@ static func _collect_cast_memories_and_bios(
 
 	var mem_stats: Dictionary = _compute_float_stats(mem_counts)
 	var kind_stats: Dictionary = _compute_float_stats(kind_counts)
+	var ms_lived_stats: Dictionary = _compute_float_stats(milestone_lived_kind_counts)
 	var has_100y: bool = mem_counts.size() > 0
 	return {
 		"cast_100y_count": mem_counts.size(),
 		"memories_per_npc": mem_stats,
 		"distinct_kinds_per_npc": kind_stats,
+		"milestones_lived_distinct_per_npc": ms_lived_stats,
 		"pass_memories_p50_ge_6": has_100y and float(mem_stats["p50"]) >= 6.0,
 		"pass_memories_mean_ge_6": has_100y and float(mem_stats["mean"]) >= 6.0,
 		"pass_distinct_kinds_p50_ge_6": has_100y and float(kind_stats["p50"]) >= 6.0,
@@ -3678,6 +3694,7 @@ static func _collect_cast_memories_and_bios(
 		"overlapping_marriage_violations": top_rel_overlapping_marriages,
 		"unexplained_remarriage_violations": top_rel_unexplained_remarriages,
 		"sworn_sibling_kill_without_fallout": top_rel_sworn_kill_no_fallout,
+		"master_disciple_kill_without_fallout": top_rel_md_kill_no_fallout,
 		"max_coda_repeat_in_bio": top_max_coda_repeat_in_bio,
 		"relationship_violation_samples": top_rel_samples,
 		"sample_biographies": sample_bios,
@@ -3685,7 +3702,10 @@ static func _collect_cast_memories_and_bios(
 
 
 static func _collect_phase2_telemetry(
-	db: WorldDB, end_year: int, max_active_great_sects: int
+	db: WorldDB, end_year: int, max_active_great_sects: int,
+	ruins_formed_total: int = -1,
+	ruins_deepened_total: int = 0,
+	ruins_formed_events_total: int = 0
 ) -> Dictionary:
 	var w_led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
 	var sects_tbl: Dictionary = db.table_view("sects")
@@ -3918,6 +3938,9 @@ static func _collect_phase2_telemetry(
 		"active_great_sects_end": active_great_end,
 		"max_active_great_sects": max_greats,
 		"permanent_ruins_total": ruins_out.size(),
+		"permanent_ruins_formed_total": ruins_formed_total if ruins_formed_total >= 0 else ruins_out.size(),
+		"permanent_ruins_deepened_total": ruins_deepened_total,
+		"permanent_ruins_formed_events_total": ruins_formed_events_total if ruins_formed_events_total > 0 else (ruins_formed_total if ruins_formed_total >= 0 else ruins_out.size()),
 		"permanent_ruins_map_active": ruins_map_active,
 		"max_ruins_per_place": max_ruins_per_place,
 		"permanent_ruins_by_kind": ruins_by_kind,
@@ -4820,6 +4843,9 @@ static func _audit_biography_relationship_integrity(
 	var active_sworn: Dictionary = {} # partner_id -> true
 	var sworn_fallout_partners: Dictionary = {} # partner_id -> true
 	var sworn_kill_no_fallout: int = 0
+	var active_su_do: Dictionary = {} # partner_id -> true
+	var su_do_fallout_partners: Dictionary = {} # partner_id -> true
+	var md_kill_no_fallout: int = 0
 	var last_spouse_id: String = ""
 	var total_marriages_seen: int = 0
 	var widowed_since_last_marriage: bool = false
@@ -4911,7 +4937,8 @@ static func _audit_biography_relationship_integrity(
 		)
 		var has_active_spouses: bool = not active_spouses.is_empty()
 		var has_active_sworn: bool = not active_sworn.is_empty()
-		if not (is_sworn or is_marriage or is_disciple or is_fallout_cand or is_lethal_kill) and not has_active_spouses and not has_active_sworn:
+		var has_active_su_do: bool = not active_su_do.is_empty()
+		if not (is_sworn or is_marriage or is_disciple or is_fallout_cand or is_lethal_kill) and not has_active_spouses and not has_active_sworn and not has_active_su_do:
 			continue
 
 		var ev_txt_low: String = ""
@@ -4937,7 +4964,7 @@ static func _audit_biography_relationship_integrity(
 			is_death_cand = _REL_DEATH_TYPES.has(etype)
 
 		var is_text_fallout: bool = false
-		if has_active_sworn and not is_fallout_cand:
+		if (has_active_sworn or has_active_su_do) and not is_fallout_cand:
 			if ev_txt_low.is_empty():
 				ev_txt_low = str(ev.get("text", "")).to_lower()
 			if not ev_txt_low.is_empty():
@@ -4958,17 +4985,24 @@ static func _audit_biography_relationship_integrity(
 			for oid_f in others:
 				active_sworn.erase(oid_f)
 				sworn_fallout_partners[oid_f] = true
+				active_su_do.erase(oid_f)
+				su_do_fallout_partners[oid_f] = true
 		if is_lethal_kill and not (is_fallout_cand or is_text_fallout):
 			for oid_k in others:
 				var sworn_active_now: bool = active_sworn.has(oid_k)
-				if not sworn_active_now and not sworn_fallout_partners.has(oid_k) and db != null:
-					var dt_k: Dictionary = db.tie_between(pid, oid_k)
-					if not dt_k.is_empty():
-						var pin_k: Dictionary = dt_k.get("pin", {}) as Dictionary if dt_k.get("pin") is Dictionary else {}
-						var feud_k: Variant = dt_k.get("feud", null)
-						var has_feud_k: bool = (feud_k is Dictionary and not (feud_k as Dictionary).is_empty())
-						if bool(pin_k.get("ket_nghia", false)) and not has_feud_k:
-							sworn_active_now = true
+				var md_active_now: bool = active_su_do.has(oid_k)
+				if (not sworn_active_now and not sworn_fallout_partners.has(oid_k)) or (not md_active_now and not su_do_fallout_partners.has(oid_k)):
+					if db != null:
+						var dt_k: Dictionary = db.tie_between(pid, oid_k)
+						if not dt_k.is_empty():
+							var pin_k: Dictionary = dt_k.get("pin", {}) as Dictionary if dt_k.get("pin") is Dictionary else {}
+							var feud_k: Variant = dt_k.get("feud", null)
+							var has_feud_k: bool = (feud_k is Dictionary and not (feud_k as Dictionary).is_empty())
+							if not has_feud_k:
+								if not sworn_active_now and not sworn_fallout_partners.has(oid_k) and bool(pin_k.get("ket_nghia", false)):
+									sworn_active_now = true
+								if not md_active_now and not su_do_fallout_partners.has(oid_k) and str(pin_k.get("su_do", "")).strip_edges() != "":
+									md_active_now = true
 				if sworn_active_now and not sworn_fallout_partners.has(oid_k):
 					sworn_kill_no_fallout += 1
 					samples.append({
@@ -4977,6 +5011,15 @@ static func _audit_biography_relationship_integrity(
 						"year": ev_year,
 						"eid": eid,
 						"kind": "sworn_sibling_kill_without_fallout",
+					})
+				if md_active_now and not su_do_fallout_partners.has(oid_k):
+					md_kill_no_fallout += 1
+					samples.append({
+						"pid": pid,
+						"partner_id": oid_k,
+						"year": ev_year,
+						"eid": eid,
+						"kind": "master_disciple_kill_without_fallout",
 					})
 		var is_widow_or_loss: bool = has_active_spouses and (is_widow_base or (is_death_cand and not others.is_empty()))
 
@@ -5067,6 +5110,8 @@ static func _audit_biography_relationship_integrity(
 					widowed_since_last_marriage = false
 			if is_disciple:
 				disciple_partners[other_id] = true
+				active_su_do[other_id] = true
+				su_do_fallout_partners.erase(other_id)
 
 	# Also inspect live biography ties and live WorldDB ties for active pin overlaps.
 	var live_living_spouses: Dictionary = {}
@@ -5140,6 +5185,7 @@ static func _audit_biography_relationship_integrity(
 		"overlapping_marriage_violations": overlapping_marriages,
 		"unexplained_remarriage_violations": unexplained_remarriages,
 		"sworn_sibling_kill_without_fallout": sworn_kill_no_fallout,
+		"master_disciple_kill_without_fallout": md_kill_no_fallout,
 		"samples": samples,
 	}
 
@@ -5242,34 +5288,45 @@ static func _ac_og_30_target_band(watch_count: int, preset: String) -> Array[int
 	return [12, 28]
 
 
-static func _current_git_short_commit() -> String:
+static func _current_git_short_commit(head_fallback: String = "") -> String:
 	var out: Array = []
 	var rc: int = OS.execute("git", ["rev-parse", "--short", "HEAD"], out, false)
 	if rc == 0 and not out.is_empty():
 		var s: String = str(out[0]).strip_edges()
 		if not s.is_empty():
 			return s
+	var fb: String = head_fallback.strip_edges()
+	if fb.is_empty():
+		fb = OS.get_environment("TTD_VERIFIED_GIT_HEAD").strip_edges()
+	if fb != "" and fb != "unknown":
+		return fb.left(9)
 	return "working-tree"
 
 
-static func _current_git_head_commit() -> String:
+static func _current_git_head_commit(fallback: String = "") -> String:
 	var out: Array = []
 	var rc: int = OS.execute("git", ["rev-parse", "HEAD"], out, false)
 	if rc == 0 and not out.is_empty():
 		var s: String = str(out[0]).strip_edges()
 		if not s.is_empty():
 			return s
-	return "unknown"
+	var fb: String = fallback.strip_edges()
+	if fb.is_empty():
+		fb = OS.get_environment("TTD_VERIFIED_GIT_HEAD").strip_edges()
+	return fb if not fb.is_empty() else "unknown"
 
 
-static func _current_git_write_tree() -> String:
+static func _current_git_write_tree(fallback: String = "") -> String:
 	var out: Array = []
 	var rc: int = OS.execute("git", ["write-tree"], out, false)
 	if rc == 0 and not out.is_empty():
 		var s: String = str(out[0]).strip_edges()
 		if not s.is_empty():
 			return s
-	return "unknown"
+	var fb: String = fallback.strip_edges()
+	if fb.is_empty():
+		fb = OS.get_environment("TTD_VERIFIED_GIT_TREE").strip_edges()
+	return fb if not fb.is_empty() else "unknown"
 
 
 static func _index_archived_events_by_pid(obs_d: Dictionary) -> Dictionary:
@@ -5484,6 +5541,7 @@ static func _audit_random_cast_biographies(
 	var rel_overlapping_marriage_hits: int = 0
 	var rel_unexplained_remarriage_hits: int = 0
 	var rel_sworn_kill_no_fallout_hits: int = 0
+	var rel_md_kill_no_fallout_hits: int = 0
 	var max_coda_repeat_in_bio: int = 0
 	var max_clause_repeat_in_bio: int = 0
 	var rel_violation_samples: Array = []
@@ -5578,6 +5636,7 @@ static func _audit_random_cast_biographies(
 		rel_overlapping_marriage_hits += int(rel_chk_all["overlapping_marriage_violations"])
 		rel_unexplained_remarriage_hits += int(rel_chk_all["unexplained_remarriage_violations"])
 		rel_sworn_kill_no_fallout_hits += int(rel_chk_all.get("sworn_sibling_kill_without_fallout", 0))
+		rel_md_kill_no_fallout_hits += int(rel_chk_all.get("master_disciple_kill_without_fallout", 0))
 		for rvs_a in Array(rel_chk_all.get("samples", [])):
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs_a)
@@ -5603,6 +5662,7 @@ static func _audit_random_cast_biographies(
 		rel_overlapping_marriage_hits += int(rel_chk["overlapping_marriage_violations"])
 		rel_unexplained_remarriage_hits += int(rel_chk["unexplained_remarriage_violations"])
 		rel_sworn_kill_no_fallout_hits += int(rel_chk.get("sworn_sibling_kill_without_fallout", 0))
+		rel_md_kill_no_fallout_hits += int(rel_chk.get("master_disciple_kill_without_fallout", 0))
 		for rvs in Array(rel_chk.get("samples", [])):
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs)
@@ -5814,6 +5874,7 @@ static func _audit_random_cast_biographies(
 		"overlapping_marriage_violations": rel_overlapping_marriage_hits,
 		"unexplained_remarriage_violations": rel_unexplained_remarriage_hits,
 		"sworn_sibling_kill_without_fallout": rel_sworn_kill_no_fallout_hits,
+		"master_disciple_kill_without_fallout": rel_md_kill_no_fallout_hits,
 		"max_coda_repeat_in_bio": max_coda_repeat_in_bio,
 		"max_clause_repeat_in_bio": max_clause_repeat_in_bio,
 		"relationship_violation_samples": rel_violation_samples,
@@ -6171,7 +6232,7 @@ static func _run(cfg: Dictionary) -> int:
 		var keep0: String = str(cfg["keep_save_dir"]) if keep_at_map.has(0) else ""
 		var t_sc0: int = Time.get_ticks_usec()
 		save_samples["Y0_s0"] = _measure_save_checkpoint(
-			gd, tree, session, 0, seed_v, keep0, section_breakdown or (0 == last_ckpt_season)
+			gd, tree, session, 0, seed_v, keep0, true
 		)
 		save_ckpt_us += Time.get_ticks_usec() - t_sc0
 
@@ -6202,6 +6263,9 @@ static func _run(cfg: Dictionary) -> int:
 	var ht_deaths_total: int = 0
 	var seen_ht_asc_pids: Dictionary = {}
 	var seen_ht_dead_pids: Dictionary = {}
+	var seen_ruin_ids_formed: Dictionary = {}
+	var permanent_ruins_deepened_total: int = 0
+	var permanent_ruins_formed_events_total: int = 0
 
 	# Read-only default-toggle ("story") Observer auto-pause audit across 200y for 0, 4, and 16 watched cast.
 	var ap_watch_configs: Dictionary = {}
@@ -6427,7 +6491,9 @@ static func _run(cfg: Dictionary) -> int:
 	var ap_wset_16: Dictionary = (ap_watch_configs[16] as Dictionary)["watch_set"] as Dictionary
 	var realms_n: int = maxi(1, gd.realms().size())
 	var final_db_flushed: bool = false
-	var money := MoneyLedger.new(session.db, session.player if run_mode == "mortal" else null)
+	var money: MoneyLedger = null
+	if session.db.has_record(MoneyLedger.TABLE, MoneyLedger.BOOKS):
+		money = MoneyLedger.new(session.db, session.player if run_mode == "mortal" else null)
 	print("[Gate2] Starting mode=%s seed=%d seasons=%d ratings=%s ratings_bg=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
 		run_mode, seed_v, seasons, str(ratings_on), str(ratings_bg), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
 	])
@@ -6445,7 +6511,6 @@ static func _run(cfg: Dictionary) -> int:
 						return 1
 			if not session.is_observer_mode():
 				_maybe_adopt_mortal_heir(gd, session, mortal_diag)
-			money = MoneyLedger.new(session.db, session.player)
 		var cur_pr_ver: int = session.db.places_version()
 		if cur_pr_ver != cached_pr_ver:
 			var pr_idx_d: Dictionary = _build_place_region_index(session.db)
@@ -6550,13 +6615,15 @@ static func _run(cfg: Dictionary) -> int:
 		milestones_started_total += int(td.get("milestones_started", 0))
 		milestones_resolved_total += int(td.get("milestones_resolved", 0))
 
-		# MoneyLedger conservation check every season.
+		# MoneyLedger conservation check every season (strictly read-only when books already exist).
 		# Re-bind in mortal mode after stepping so mid-step succession or post_death transition
 		# reads the live `session.player` purse rather than the dead predecessor (`#195`).
-		if run_mode == "mortal":
-			money = MoneyLedger.new(session.db, session.player if not session.is_observer_mode() else null)
-		var sc: Dictionary = money.season_check()
-		var g_abs: float = absf(float(sc.get("gap", 0.0)))
+		var g_abs: float = 0.0
+		if session.db.has_record(MoneyLedger.TABLE, MoneyLedger.BOOKS):
+			if run_mode == "mortal" or money == null:
+				money = MoneyLedger.new(session.db, session.player if not session.is_observer_mode() else null)
+			var sc: Dictionary = money.season_check()
+			g_abs = absf(float(sc.get("gap", 0.0)))
 		gap_max_abs = maxf(gap_max_abs, g_abs)
 		if g_abs >= 1e-5:
 			gap_gt_1e5_seasons += 1
@@ -6576,7 +6643,7 @@ static func _run(cfg: Dictionary) -> int:
 			for mi_cov in cached_mkt_sids.size():
 				var m_cash: float = float(mission_est.get(cached_mkt_sids[mi_cov], 0.0))
 				if m_cash > 1e-6:
-					var cov: float = money.balance(cached_pool_keys[mi_cov]) / m_cash
+					var cov: float = float(session.db.peek_record(MoneyLedger.TABLE, cached_pool_keys[mi_cov]).get("balance", 0.0)) / m_cash
 					pool_min_cover = minf(pool_min_cover, cov)
 					if cov < 2.0 - 1e-6:
 						pool_below_2s_count += 1
@@ -6723,6 +6790,14 @@ static func _run(cfg: Dictionary) -> int:
 				if not seen_ht_asc_pids.has(hta_pid):
 					seen_ht_asc_pids[hta_pid] = true
 					ht_ascensions_total += 1
+			elif etype == "ruin_formed":
+				permanent_ruins_formed_events_total += 1
+				if bool(data_d.get("deepened", false)):
+					permanent_ruins_deepened_total += 1
+				else:
+					var rf_id: String = str(data_d.get("ruin_id", eid))
+					if rf_id != "" and not seen_ruin_ids_formed.has(rf_id):
+						seen_ruin_ids_formed[rf_id] = true
 			elif etype == "tick_breakthrough" or etype == "realm_breakthrough" or etype == "breakthrough":
 				breakthroughs_total += 1
 				if _is_ht_ascension_event(ev):
@@ -7274,7 +7349,7 @@ static func _run(cfg: Dictionary) -> int:
 			var yr_offset: int = int(s_i / spy)
 			var ck_key: String = "Y%d_s%d" % [yr_offset, s_i]
 			var keep_dir: String = str(cfg["keep_save_dir"]) if keep_at_map.has(s_i) else ""
-			var inc_sec_now: bool = section_breakdown or (s_i == last_ckpt_season) or (s_i == seasons)
+			var inc_sec_now: bool = true
 			var t_sc: int = Time.get_ticks_usec()
 			save_samples[ck_key] = _measure_save_checkpoint(
 				gd, tree, session, s_i, seed_v, keep_dir,
@@ -7291,6 +7366,8 @@ static func _run(cfg: Dictionary) -> int:
 		var finished_splits: Array[int] = []
 		for sp_k in sr_active_splits:
 			var st: Dictionary = sr_active_splits[sp_k] as Dictionary
+			if s_i == int(sp_k) + 1:
+				st["orig_s1_hashes"] = _hash_save_sections(session)
 			if s_i == int(st["end_season"]):
 				if cached_o_h == "":
 					if not ckpt_doc_box.is_empty():
@@ -7359,8 +7436,8 @@ static func _run(cfg: Dictionary) -> int:
 					per_sec_eq["ratings"] = true
 				elif o_h != ha or ha != hb:
 					# Zero happy-path overhead: only run s+1 / end diagnostics when hashes diverge.
-					# When sa_seq and sb_seq diverge (ha != hb), compare two fresh reloaded sessions at s+1.
 					var orig_end_hashes: Dictionary = _hash_save_sections(session)
+					var orig_s1_hashes: Dictionary = st.get("orig_s1_hashes", {}) as Dictionary
 					var rel_end_hashes: Dictionary = {}
 					var rel_s1_a_hashes: Dictionary = {}
 					if w_ok_r and sr_store_r != null and sr_slot_r != "":
@@ -7374,13 +7451,16 @@ static func _run(cfg: Dictionary) -> int:
 							for step_d in range(1, n_steps + 1):
 								if not _step_reloaded_session_one_season(sd_seq, run_mode):
 									steps_d_ok = false
-								elif step_d == 1 and ha != hb:
+								elif step_d == 1:
 									rel_s1_a_hashes = _hash_save_sections(sd_seq)
 							if steps_d_ok:
 								rel_end_hashes = _hash_save_sections(sd_seq)
 						sd_seq.shutdown()
 						sd_seq = null
-						if ha != hb and not rel_s1_a_hashes.is_empty():
+						if o_h != ha and not orig_s1_hashes.is_empty() and not rel_s1_a_hashes.is_empty():
+							var s1_lvr_diag: Dictionary = _compare_section_hashes(orig_s1_hashes, rel_s1_a_hashes)
+							div_s1 = s1_lvr_diag.get("divergent_sections", []) as Array
+						elif ha != hb and not rel_s1_a_hashes.is_empty():
 							var llm_e := LlmService.new(gd)
 							llm_e.enabled = false
 							var se_seq := GameSession.new(gd, llm_e, tree)
@@ -7433,6 +7513,7 @@ static func _run(cfg: Dictionary) -> int:
 				"slot": sr_slot,
 				"save_ok": w_ok,
 				"end_season": mini(seasons, s_i + 16),
+				"orig_s1_hashes": {},
 			}
 		ckpt_doc_box.clear()
 
@@ -7583,7 +7664,14 @@ static func _run(cfg: Dictionary) -> int:
 	var w_led_end: Dictionary = session.db.peek_record("world", WorldLedgers.WORLD_ID)
 	var dao_lineages_end: int = (w_led_end.get("dao_lineages", {}) as Dictionary).size() if w_led_end.get("dao_lineages") is Dictionary else 0
 	var dyn_tech_end: int = int(w_led_end.get("dynamic_techniques_count", 0))
-	var phase2_gates: Dictionary = _collect_phase2_telemetry(session.db, session.year, max_active_great_sects)
+	var phase2_gates: Dictionary = _collect_phase2_telemetry(
+		session.db,
+		session.year,
+		max_active_great_sects,
+		seen_ruin_ids_formed.size(),
+		permanent_ruins_deepened_total,
+		permanent_ruins_formed_events_total
+	)
 
 	# Aggregate all Save -> Reload -> Continue (16 seasons) split-point receipts (`s=200`, `s=500`, `s=784`).
 	for rem_k in sr_active_splits:
@@ -7743,6 +7831,8 @@ static func _run(cfg: Dictionary) -> int:
 			"cast_100y_count": int(cast_mem_report["cast_100y_count"]),
 			"cast_100y_distinct_kinds_p50": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["p50"]),
 			"cast_100y_distinct_kinds_mean": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["mean"]),
+			"cast_100y_milestones_lived_distinct_p50": float((cast_mem_report["milestones_lived_distinct_per_npc"] as Dictionary)["p50"]),
+			"cast_100y_milestones_lived_distinct_mean": float((cast_mem_report["milestones_lived_distinct_per_npc"] as Dictionary)["mean"]),
 			"pass_distinct_kinds_ge_6": bool(cast_mem_report["pass_distinct_kinds_p50_ge_6"]) and bool(cast_mem_report["pass_distinct_kinds_mean_ge_6"]),
 		},
 		"save_sizes_by_checkpoint": save_sizes_by_checkpoint,
@@ -7802,6 +7892,7 @@ static func _run(cfg: Dictionary) -> int:
 			"cast_100y_memories_mean": float((cast_mem_report["memories_per_npc"] as Dictionary)["mean"]),
 			"cast_100y_distinct_kinds_p50": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["p50"]),
 			"cast_100y_distinct_kinds_mean": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["mean"]),
+			"cast_100y_milestones_lived_distinct_p50": float((cast_mem_report["milestones_lived_distinct_per_npc"] as Dictionary)["p50"]),
 			"pass_memories_ge_6": bool(cast_mem_report["pass_memories_p50_ge_6"]) and bool(cast_mem_report["pass_memories_mean_ge_6"]),
 			"pass_distinct_kinds_ge_6": bool(cast_mem_report["pass_distinct_kinds_p50_ge_6"]) and bool(cast_mem_report["pass_distinct_kinds_mean_ge_6"]),
 			"prose_total_events": prose_corpus_en.size(),
@@ -7951,6 +8042,7 @@ static func _run(cfg: Dictionary) -> int:
 		"distinct_eras": int(phase2_gates["dynamic_eras_distinct"]),
 		"era_archetypes": phase2_gates["dynamic_eras_archetypes"],
 		"max_ruins_per_place": int(phase2_gates["max_ruins_per_place"]),
+		"permanent_ruins_formed_total": int(phase2_gates["permanent_ruins_formed_total"]),
 		"lineages_end": dao_lineages_end,
 		"kd_start": kd_start,
 		"kd_end": kd_end,
@@ -8036,6 +8128,7 @@ static func _run(cfg: Dictionary) -> int:
 		"overlapping_marriage_violations": int(random_bios_audit["overlapping_marriage_violations"]) + int(cast_mem_report.get("overlapping_marriage_violations", 0)),
 		"unexplained_remarriage_violations": int(random_bios_audit["unexplained_remarriage_violations"]) + int(cast_mem_report.get("unexplained_remarriage_violations", 0)),
 		"sworn_sibling_kill_without_fallout": int(random_bios_audit.get("sworn_sibling_kill_without_fallout", 0)) + int(cast_mem_report.get("sworn_sibling_kill_without_fallout", 0)),
+		"master_disciple_kill_without_fallout": int(random_bios_audit.get("master_disciple_kill_without_fallout", 0)) + int(cast_mem_report.get("master_disciple_kill_without_fallout", 0)),
 	}
 
 	var bio_rel_sworn_spouse: int = int(cycle2_kpis["sworn_and_spouse_violations"])
@@ -8045,6 +8138,7 @@ static func _run(cfg: Dictionary) -> int:
 	var bio_rel_overlapping_mar: int = int(cycle2_kpis["overlapping_marriage_violations"])
 	var bio_rel_unexplained_remar: int = int(cycle2_kpis["unexplained_remarriage_violations"])
 	var bio_rel_sworn_kill_no_fallout: int = int(cycle2_kpis["sworn_sibling_kill_without_fallout"])
+	var bio_rel_md_kill_no_fallout: int = int(cycle2_kpis["master_disciple_kill_without_fallout"])
 	var biography_relationship_integrity := {
 		"sampled_bios_count": int(random_bios_audit.get("rel_audited_all_cast_count", random_bios_audit["audited_count"])),
 		"audited_all_special_cast": true,
@@ -8055,6 +8149,7 @@ static func _run(cfg: Dictionary) -> int:
 		"overlapping_marriage_violations": bio_rel_overlapping_mar,
 		"unexplained_remarriage_violations": bio_rel_unexplained_remar,
 		"sworn_sibling_kill_without_fallout": bio_rel_sworn_kill_no_fallout,
+		"master_disciple_kill_without_fallout": bio_rel_md_kill_no_fallout,
 		"pass_zero_relationship_violations": (
 			bio_rel_sworn_spouse == 0
 			and bio_rel_dup_marriages == 0
@@ -8063,6 +8158,7 @@ static func _run(cfg: Dictionary) -> int:
 			and bio_rel_overlapping_mar == 0
 			and bio_rel_unexplained_remar == 0
 			and bio_rel_sworn_kill_no_fallout == 0
+			and bio_rel_md_kill_no_fallout == 0
 		),
 	}
 
@@ -8071,12 +8167,14 @@ static func _run(cfg: Dictionary) -> int:
 	var ratings_other_s: float = float(obs_other_us_total + finish_ratings_us) / 1_000_000.0
 	var save_ckpt_s: float = float(save_ckpt_us) / 1_000_000.0
 	var harness_s: float = maxf(0.0, wall_s - worldgen_s - ticker_s - ratings_other_s - save_ckpt_s)
+	var git_head_out: String = _current_git_head_commit(str(cfg.get("git_head", "")))
+	var git_tree_out: String = _current_git_write_tree(str(cfg.get("git_tree", "")))
 	var result := {
 		"probe": "phase4_gate2_soak",
 		"git_branch": _current_git_branch(),
-		"git_head": _current_git_head_commit(),
-		"git_write_tree": _current_git_write_tree(),
-		"git_short_commit": _current_git_short_commit(),
+		"git_head": git_head_out,
+		"git_write_tree": git_tree_out,
+		"git_short_commit": _current_git_short_commit(git_head_out),
 		"mode": run_mode,
 		"preset": preset_name,
 		"ac_na_19": grand_sim_v2_gates["ac_na_19"],
@@ -8304,7 +8402,7 @@ static func _run(cfg: Dictionary) -> int:
 	for raw_t6 in Array(phase2_gates["great_powers_top6"]):
 		var t6: Dictionary = raw_t6 as Dictionary
 		p2_top6_parts.append("#%d:%s(%.0f)" % [int(t6["rank"]), str(t6["sect_id"]), float(t6["power_score"])])
-	print("[Gate2 Phase2] seed=%d | eras=%d (distinct=%d, post1350=%d, lt30=%d, gt75=%d) [%s] | gp_shifts=%d (max_greats=%d, heg=%s ratio=%.3f) [%s] | ruins=%d (map=%d | sect_fall=%d mega=%d ht=%d | ruined=%d scarred=%d) | series=%d pts (%d B gz / %d B raw) | pass_all=%s" % [
+	print("[Gate2 Phase2] seed=%d | eras=%d (distinct=%d, post1350=%d, lt30=%d, gt75=%d) [%s] | gp_shifts=%d (max_greats=%d, heg=%s ratio=%.3f) [%s] | ruins=%d (formed=%d map=%d | sect_fall=%d mega=%d ht=%d | ruined=%d scarred=%d) | series=%d pts (%d B gz / %d B raw) | pass_all=%s" % [
 		seed_v,
 		int(phase2_gates["dynamic_eras_total"]),
 		int(phase2_gates["dynamic_eras_distinct"]),
@@ -8318,6 +8416,7 @@ static func _run(cfg: Dictionary) -> int:
 		float(phase2_gates["hegemony_ratio"]),
 		", ".join(p2_top6_parts),
 		int(phase2_gates["permanent_ruins_total"]),
+		int(phase2_gates["permanent_ruins_formed_total"]),
 		int(phase2_gates["permanent_ruins_map_active"]),
 		int(p2_ruins_k.get("sect_fall", 0)),
 		int(p2_ruins_k.get("mega_battle", 0)),
@@ -8389,10 +8488,11 @@ static func _run(cfg: Dictionary) -> int:
 		bio_rel_overlapping_mar,
 		bio_rel_unexplained_remar,
 	])
-	print("[Gate2 Cycle12] seed=%d | branch=%s | sworn_kill_no_fallout=%d | top6_exit_shat=%d double_ruin=%d | ap0_band=%s" % [
+	print("[Gate2 Cycle12] seed=%d | branch=%s | sworn_kill_no_fallout=%d md_kill_no_fallout=%d | top6_exit_shat=%d double_ruin=%d | ap0_band=%s" % [
 		seed_v,
 		str(result["git_branch"]),
 		bio_rel_sworn_kill_no_fallout,
+		bio_rel_md_kill_no_fallout,
 		top50_t6_shat,
 		top50_dbl_ruin,
 		str((ac_og_30_bands["0"] as Dictionary)["target_band"]),
@@ -8573,6 +8673,19 @@ static func _top_n_living_rated_ids(s: GameSession, n: int) -> Array[String]:
 	return out
 
 
+static func _teardown_smoke_session(s: GameSession, extra_db: WorldDB = null) -> void:
+	var db_id: int = 0
+	if s != null:
+		if s.db != null:
+			db_id = s.db.get_instance_id()
+		s.shutdown()
+		s.db = null
+	if extra_db != null and db_id == 0:
+		db_id = extra_db.get_instance_id()
+	if db_id != 0:
+		WorldDB.evict_all_caches(db_id)
+
+
 static func _profile_observer_run(
 	gd: GameData,
 	tree: DaoDoTree,
@@ -8590,13 +8703,15 @@ static func _profile_observer_run(
 	var init_res: Dictionary = session.new_game_with_world(seed_v, {}, pre_db, "observer")
 	var init_s: float = float(Time.get_ticks_usec() - t_init0) / 1_000_000.0
 	if not bool(init_res.get("ok", false)):
-		session.shutdown()
+		_teardown_smoke_session(session, pre_db)
+		session = null
 		return {"ok": false, "error": str(init_res)}
 
 	for _w in warmup:
 		var wres: Dictionary = session.observer_step("10x", {"preset": "quiet"}, {})
 		if not bool(wres.get("ok", false)):
-			session.shutdown()
+			_teardown_smoke_session(session, pre_db)
+			session = null
 			return {"ok": false, "error": "warmup_fail: " + str(wres)}
 
 	var step_samples: Dictionary = {}
@@ -8618,7 +8733,8 @@ static func _profile_observer_run(
 		var step_us: int = Time.get_ticks_usec() - ts0
 		session.ticker.profile_us = null
 		if not bool(res.get("ok", false)):
-			session.shutdown()
+			_teardown_smoke_session(session, pre_db)
+			session = null
 			return {"ok": false, "error": "step_fail_%d: %s" % [s_i, str(res)]}
 		obs_wall_ms.append(float(step_us) / 1000.0)
 		for k in _TICK_STEPS:
@@ -8639,7 +8755,8 @@ static func _profile_observer_run(
 	var bench_s: float = maxf(0.0001, float(Time.get_ticks_usec() - t_bench0) / 1_000_000.0)
 	var seasons_per_s: float = float(seasons) / bench_s
 
-	var top50: Array[String] = _top_n_living_rated_ids(session, 50) if session.ratings_on() else ([] as Array[String])
+	var is_ratings_on: bool = session.ratings_on()
+	var top50: Array[String] = _top_n_living_rated_ids(session, 50) if is_ratings_on else ([] as Array[String])
 	var active_end: int = (session.db.npc_arcs().get("active", []) as Array).size()
 	var end_year: int = session.year
 	var ratings_diag: Dictionary = _capture_ratings_diag(session)
@@ -8648,7 +8765,8 @@ static func _profile_observer_run(
 	var ratings_completed_post: Dictionary = _capture_ratings_completed_diag(session)
 	if not ratings_completed_post.is_empty():
 		ratings_completed_diag = ratings_completed_post
-	session.shutdown()
+	_teardown_smoke_session(session, pre_db)
+	session = null
 
 	var step_stats: Dictionary = {}
 	for k in _TICK_STEPS:
@@ -8656,7 +8774,7 @@ static func _profile_observer_run(
 
 	return {
 		"ok": true,
-		"ratings_on": session.ratings_on(),
+		"ratings_on": is_ratings_on,
 		"ratings_background": bg_ratings,
 		"ratings_last_batch_diag": ratings_diag,
 		"ratings_last_completed_diag": ratings_completed_diag,
@@ -8693,12 +8811,16 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 	var late_save_dir: String = _arg(args, "--late-save-dir", save_dir)
 	var late_save_slot: String = _arg(args, "--late-save-slot", "")
 	var out_json: String = _arg(args, "--out-json", "")
+	var git_head_fb: String = _arg(args, "--git-head", "")
+	var git_tree_fb: String = _arg(args, "--git-tree", "")
+	var git_head_s: String = _current_git_head_commit(git_head_fb)
+	var git_tree_s: String = _current_git_write_tree(git_tree_fb)
 
 	var out := {
 		"probe": "phase4_gate5b_release_smoke",
-		"git_head": _current_git_head_commit(),
-		"git_write_tree": _current_git_write_tree(),
-		"git_short_commit": _current_git_short_commit(),
+		"git_head": git_head_s,
+		"git_write_tree": git_tree_s,
+		"git_short_commit": _current_git_short_commit(git_head_s),
 		"mode": mode,
 		"seed": seed_v,
 		"seasons": seasons,
@@ -8752,15 +8874,17 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		# 1. Observer 10x Ratings-ON (warmup=4, 40s, stride=4, budget=6000, multi-worker ratings_background=true)
 		var db_on: WorldDB = clone_base_db.call()
 		var res_on: Dictionary = _profile_observer_run(gd_on, tree, db_on, seed_v, warmup, seasons, true)
+		db_on = null
 		if not bool(res_on.get("ok", false)):
 			printerr("[Gate5b] ERROR perf ratings=on: " + str(res_on))
 			return 1
 		var res_on_clean: Dictionary = res_on.duplicate(true)
 		res_on_clean.erase("top50")
 		out["perf_observer_ratings_on"] = res_on_clean
-		print("[Gate5b] Observer ratings=on (%ds, warmup=%d, bg=true): %.2f seasons/s | S8.3=%.2fms | tick=%.1fms (p99=%.1fms)" % [
+		print("[Gate5b] Observer ratings=on (%ds, warmup=%d, bg=true): %.2f seasons/s | S8.3=%.2fms (p99=%.2fms) | tick=%.1fms (p99=%.1fms)" % [
 			seasons, warmup, float(res_on["seasons_per_s"]),
 			float((res_on["s8_3_agency_ms"] as Dictionary)["mean"]),
+			float((res_on["s8_3_agency_ms"] as Dictionary)["p99"]),
 			float((res_on["world_ticker_total_ms"] as Dictionary)["mean"]),
 			float((res_on["world_ticker_total_ms"] as Dictionary)["p99"]),
 		])
@@ -8771,15 +8895,18 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			return 1
 		var db_off: WorldDB = clone_base_db.call()
 		var res_off: Dictionary = _profile_observer_run(gd_off, tree, db_off, seed_v, warmup, seasons, false)
+		db_off = null
+		gd_off = null
 		if not bool(res_off.get("ok", false)):
 			printerr("[Gate5b] ERROR perf ratings=off: " + str(res_off))
 			return 1
 		var res_off_clean: Dictionary = res_off.duplicate(true)
 		res_off_clean.erase("top50")
 		out["perf_observer_ratings_off"] = res_off_clean
-		print("[Gate5b] Observer ratings=off (%ds, warmup=%d): %.2f seasons/s | S8.3=%.2fms | tick=%.1fms (p99=%.1fms)" % [
+		print("[Gate5b] Observer ratings=off (%ds, warmup=%d): %.2f seasons/s | S8.3=%.2fms (p99=%.2fms) | tick=%.1fms (p99=%.1fms)" % [
 			seasons, warmup, float(res_off["seasons_per_s"]),
 			float((res_off["s8_3_agency_ms"] as Dictionary)["mean"]),
+			float((res_off["s8_3_agency_ms"] as Dictionary)["p99"]),
 			float((res_off["world_ticker_total_ms"] as Dictionary)["mean"]),
 			float((res_off["world_ticker_total_ms"] as Dictionary)["p99"]),
 		])
@@ -8789,6 +8916,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		#    Observer default (stride=4, budget=6000) vs Reference (stride=1, budget=60000) + Rising Contender (<=2 strides)
 		var db_obs: WorldDB = clone_base_db.call()
 		var res_obs: Dictionary = _profile_observer_run(gd_on, tree, db_obs, seed_v, 0, seasons, true)
+		db_obs = null
 		if not bool(res_obs.get("ok", false)):
 			printerr("[Gate5b] ERROR ac_og_25 obs: " + str(res_obs))
 			return 1
@@ -8799,6 +8927,8 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			return 1
 		var db_ref: WorldDB = clone_base_db.call()
 		var res_ref: Dictionary = _profile_observer_run(gd_ref, tree, db_ref, seed_v, 0, seasons, true)
+		db_ref = null
+		gd_ref = null
 		if not bool(res_ref.get("ok", false)):
 			printerr("[Gate5b] ERROR ac_og_25 ref: " + str(res_ref))
 			return 1
@@ -8820,7 +8950,9 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		s_c.ratings_background = true
 		var init_c: Dictionary = s_c.new_game_with_world(seed_v, {}, db_c, "observer")
 		if not bool(init_c.get("ok", false)):
-			s_c.shutdown()
+			_teardown_smoke_session(s_c, db_c)
+			s_c = null
+			db_c = null
 			printerr("[Gate5b] ERROR ac_og_25 contender init: " + str(init_c))
 			return 1
 		var top50_pre: Array[String] = _top_n_living_rated_ids(s_c, 50)
@@ -8858,7 +8990,9 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		for step_s in range(1, 9):
 			var st_r: Dictionary = s_c.observer_step("10x", {"preset": "quiet"}, {})
 			if not bool(st_r.get("ok", false)):
-				s_c.shutdown()
+				_teardown_smoke_session(s_c, db_c)
+				s_c = null
+				db_c = null
 				return 1
 			var top_now: Array[String] = _top_n_living_rated_ids(s_c, 50)
 			var rrec_c: Dictionary = s_c.db.peek_record(RatingService.TABLE, contender_pid)
@@ -8866,7 +9000,10 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 				entered_season = step_s
 				entered_strides = int(ceilf(float(step_s) / 4.0))
 				break
-		s_c.shutdown()
+		_teardown_smoke_session(s_c, db_c)
+		s_c = null
+		db_c = null
+		llm_c = null
 
 		out["ac_og_25"] = {
 			"observer_40s_wall_s": res_obs["bench_wall_s"],
@@ -8920,7 +9057,9 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 				out["memory_y1400"] = mem_y1400
 				load_meta["memory"] = mem_y1400
 				print("[Gate5b] Memory Y1400: %s" % str(mem_y1400))
-			loader.shutdown()
+			_teardown_smoke_session(loader)
+			loader = null
+			llm_l = null
 			trials.append({"trial": t_i + 1, "ok": lok, "load_s": snappedf(ls, 0.001), "error": "" if lok else str(lres)})
 			print("[Gate5b] Load Y1400 trial %d: ok=%s load_s=%.3fs" % [t_i + 1, str(lok), ls])
 		var load_vals: Array = []
@@ -8988,7 +9127,9 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			l_step_stats[lk3] = _compute_float_stats(l_step_samples[lk3])
 		var l_census: Dictionary = _collect_census(gd_on, s_late.db, s_late.year)
 		var l_end_yr: int = s_late.year
-		s_late.shutdown()
+		_teardown_smoke_session(s_late)
+		s_late = null
+		llm_late = null
 		out["perf_late_game_ratings_on"] = {
 			"ok": true,
 			"save_dir": late_save_dir,
@@ -9008,11 +9149,55 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			"events_count_end": int(l_census["events_count"]),
 			"items_count_end": int(l_census["items_count"]),
 		}
-		print("[Gate5b] Late-game Y%d->Y%d ratings=on (%ds, bg=true): %.2f seasons/s | S8.3=%.2fms | tick=%.1fms (p99=%.1fms)" % [
+		print("[Gate5b] Late-game Y%d->Y%d ratings=on (%ds, bg=true): %.2f seasons/s | S8.3=%.2fms (p99=%.2fms) | tick=%.1fms (p99=%.1fms)" % [
 			start_yr_late, l_end_yr, seasons, l_sps,
 			float((out["perf_late_game_ratings_on"]["s8_3_agency_ms"] as Dictionary)["mean"]),
+			float((out["perf_late_game_ratings_on"]["s8_3_agency_ms"] as Dictionary)["p99"]),
 			float((l_step_stats["TOTAL"] as Dictionary)["mean"]),
 			float((l_step_stats["TOTAL"] as Dictionary)["p99"]),
+		])
+
+	var smoke_summary: Dictionary = {}
+	if out.has("perf_observer_ratings_on"):
+		var pon: Dictionary = out["perf_observer_ratings_on"] as Dictionary
+		var pon_s83: Dictionary = pon["s8_3_agency_ms"] as Dictionary
+		var pon_tk: Dictionary = pon["world_ticker_total_ms"] as Dictionary
+		smoke_summary["early_ratings_on_s8_3_mean_ms"] = float(pon_s83["mean"])
+		smoke_summary["early_ratings_on_s8_3_p99_ms"] = float(pon_s83["p99"])
+		smoke_summary["early_ratings_on_tick_mean_ms"] = float(pon_tk["mean"])
+		smoke_summary["early_ratings_on_tick_p99_ms"] = float(pon_tk["p99"])
+	if out.has("perf_observer_ratings_off"):
+		var poff: Dictionary = out["perf_observer_ratings_off"] as Dictionary
+		var poff_s83: Dictionary = poff["s8_3_agency_ms"] as Dictionary
+		var poff_tk: Dictionary = poff["world_ticker_total_ms"] as Dictionary
+		smoke_summary["early_ratings_off_s8_3_mean_ms"] = float(poff_s83["mean"])
+		smoke_summary["early_ratings_off_s8_3_p99_ms"] = float(poff_s83["p99"])
+		smoke_summary["early_ratings_off_tick_mean_ms"] = float(poff_tk["mean"])
+		smoke_summary["early_ratings_off_tick_p99_ms"] = float(poff_tk["p99"])
+	if out.has("perf_late_game_ratings_on"):
+		var plate: Dictionary = out["perf_late_game_ratings_on"] as Dictionary
+		var plate_s83: Dictionary = plate["s8_3_agency_ms"] as Dictionary
+		var plate_tk: Dictionary = plate["world_ticker_total_ms"] as Dictionary
+		smoke_summary["late_ratings_on_s8_3_mean_ms"] = float(plate_s83["mean"])
+		smoke_summary["late_ratings_on_s8_3_p99_ms"] = float(plate_s83["p99"])
+		smoke_summary["late_ratings_on_tick_mean_ms"] = float(plate_tk["mean"])
+		smoke_summary["late_ratings_on_tick_p99_ms"] = float(plate_tk["p99"])
+	out["summary"] = smoke_summary
+	if not smoke_summary.is_empty():
+		print("[Gate5b Summary] head=%s tree=%s | early_on(S8.3=%.2f/%.2fms tick=%.1f/%.1fms) | early_off(S8.3=%.2f/%.2fms tick=%.1f/%.1fms) | late_on(S8.3=%.2f/%.2fms tick=%.1f/%.1fms)" % [
+			git_head_s.left(10), git_tree_s.left(10),
+			float(smoke_summary.get("early_ratings_on_s8_3_mean_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_on_s8_3_p99_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_on_tick_mean_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_on_tick_p99_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_off_s8_3_mean_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_off_s8_3_p99_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_off_tick_mean_ms", 0.0)),
+			float(smoke_summary.get("early_ratings_off_tick_p99_ms", 0.0)),
+			float(smoke_summary.get("late_ratings_on_s8_3_mean_ms", 0.0)),
+			float(smoke_summary.get("late_ratings_on_s8_3_p99_ms", 0.0)),
+			float(smoke_summary.get("late_ratings_on_tick_mean_ms", 0.0)),
+			float(smoke_summary.get("late_ratings_on_tick_p99_ms", 0.0)),
 		])
 
 	if out_json != "":

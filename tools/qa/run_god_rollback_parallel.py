@@ -252,6 +252,43 @@ def _extract_sweep_dict(worker_res: dict[str, Any]) -> dict[str, Any]:
     return sw
 
 
+_GAP_FIELDS = (
+    "money_gap_abs",
+    "money_gap_max_abs",
+    "money_gap_after_replay",
+    "money_gap_after_rollback",
+    "money_gap_after_run1",
+    "explicit_rollback_money_gap_abs",
+)
+
+
+def _scan_dict_max_gap(d: Any) -> float:
+    if not isinstance(d, dict):
+        return 0.0
+    mx = 0.0
+    for k in _GAP_FIELDS:
+        v = d.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            mx = max(mx, abs(float(v)))
+    return mx
+
+
+def _scan_sweep_max_money_gap(sw: dict[str, Any]) -> float:
+    mx = 0.0
+    for k in ("max_money_gap_abs", "money_gap_max_abs"):
+        v = sw.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            mx = max(mx, abs(float(v)))
+    for arr_key in ("per_decree", "per_story_seed"):
+        arr = sw.get(arr_key)
+        if isinstance(arr, list):
+            for entry in arr:
+                mx = max(mx, _scan_dict_max_gap(entry))
+    for dict_key in ("batch_sequence", "slot_eviction"):
+        mx = max(mx, _scan_dict_max_gap(sw.get(dict_key)))
+    return mx
+
+
 def merge_sweep_reports(
     ordered_worker_results: list[dict[str, Any]],
     seeds_tested: list[int],
@@ -266,10 +303,13 @@ def merge_sweep_reports(
     max_orphans = 0
     for wr in ordered_worker_results:
         sw = _extract_sweep_dict(wr)
+        sw_gap = _scan_sweep_max_money_gap(sw)
+        sw["max_money_gap_abs"] = sw_gap
+        sw["money_gap_max_abs"] = sw_gap
         sweeps.append(sw)
         if not bool(sw.get("all_ok", False)):
             all_ok = False
-        max_gap = max(max_gap, float(sw.get("max_money_gap_abs", sw.get("money_gap_max_abs", 0.0))))
+        max_gap = max(max_gap, sw_gap)
         max_orphans = max(max_orphans, int(sw.get("max_orphaned_ripples", 0)))
 
     primary: dict[str, Any] = sweeps[0] if sweeps else {}

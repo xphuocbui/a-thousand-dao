@@ -48,6 +48,20 @@ const _EN_ALLOWED_PROPER_NOUN_PHRASES: PackedStringArray = [
 	"luyện khí sư",
 ]
 
+const _VI_FORBIDDEN_EN_TOKENS: PackedStringArray = [
+	"(age ",
+	"rogue cultivator",
+	"aging sect master",
+	"divine decree",
+	"sect master",
+	"cultivation realm",
+	"breakthrough chance",
+	"spirit stone",
+	"life expectancy",
+	"world legends",
+	"character finder",
+]
+
 var _re_l10n_key: RegEx
 var _re_missing_marker: RegEx
 var _re_el_key: RegEx
@@ -64,6 +78,7 @@ var _runtime_findings: Array[Dictionary] = []
 var _seen_finding_keys: Dictionary = {}
 var _clean_text_cache: Dictionary = {}
 var _clean_en_text_cache: Dictionary = {}
+var _clean_vi_text_cache: Dictionary = {}
 var _orphan_checkpoints: Array[Dictionary] = []
 var _locale_switch_timings: Array[Dictionary] = []
 
@@ -358,6 +373,60 @@ static func classify_vi_token_in_en(txt: String) -> Dictionary:
 	return {"kind": "", "token": ""}
 
 
+static func classify_en_token_in_vi(txt: String) -> Dictionary:
+	if txt.is_empty():
+		return {"kind": "", "token": ""}
+	var low: String = txt.to_lower()
+	for tok in _VI_FORBIDDEN_EN_TOKENS:
+		if low.contains(tok):
+			return {"kind": "bare_en_in_vi", "token": tok}
+	return {"kind": "", "token": ""}
+
+
+func _current_git_branch() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "--abbrev-ref", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "unknown"
+
+
+func _current_git_head_commit() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	var env_head: String = OS.get_environment("TTD_VERIFIED_GIT_HEAD").strip_edges()
+	return env_head if not env_head.is_empty() else "unknown"
+
+
+func _current_git_write_tree() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["write-tree"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	var env_tree: String = OS.get_environment("TTD_VERIFIED_GIT_TREE").strip_edges()
+	return env_tree if not env_tree.is_empty() else "unknown"
+
+
+func _current_git_short_commit(head_fallback: String = "") -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "--short", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	if head_fallback != "" and head_fallback != "unknown":
+		return head_fallback.left(9)
+	return "working-tree"
+
+
 static func _is_pos_inside_english_paren(txt: String, pos: int, tok_len: int) -> bool:
 	var open_p: int = txt.rfind("(", pos)
 	if open_p < 0:
@@ -432,7 +501,7 @@ static func is_button_truncated(btn: Button) -> bool:
 	return false
 
 
-func _check_text(txt: String, ctx: String, where: String, is_en: bool = false) -> void:
+func _check_text(txt: String, ctx: String, where: String, is_en: bool = false, is_vi: bool = false) -> void:
 	if txt.is_empty():
 		return
 	if txt.strip_edges() == "":
@@ -475,17 +544,25 @@ func _check_text(txt: String, ctx: String, where: String, is_en: bool = false) -
 			_add_annotated_vi_finding(ctx, where, "%s in: %s" % [vi_tok, txt.left(120)])
 		else:
 			_clean_en_text_cache[txt] = true
+	if is_vi and not _clean_vi_text_cache.has(txt):
+		var en_cls: Dictionary = classify_en_token_in_vi(txt)
+		var en_kind: String = str(en_cls.get("kind", ""))
+		var en_tok: String = str(en_cls.get("token", ""))
+		if en_kind == "bare_en_in_vi":
+			_add_text_finding(ctx, where, "bare_en_in_vi", "%s in: %s" % [en_tok, txt.left(120)])
+		else:
+			_clean_vi_text_cache[txt] = true
 
 
-func _check_text_lazy(txt: String, ctx: String, ctl: Node, ms: Control, suffix: String = "", is_en: bool = false) -> void:
+func _check_text_lazy(txt: String, ctx: String, ctl: Node, ms: Control, suffix: String = "", is_en: bool = false, is_vi: bool = false) -> void:
 	if txt.is_empty():
 		return
-	if _clean_text_cache.has(txt) and (not is_en or _clean_en_text_cache.has(txt)):
+	if _clean_text_cache.has(txt) and (not is_en or _clean_en_text_cache.has(txt)) and (not is_vi or _clean_vi_text_cache.has(txt)):
 		return
 	var where: String = _node_path_label(ctl, ms)
 	if suffix != "":
 		where += suffix
-	_check_text(txt, ctx, where, is_en)
+	_check_text(txt, ctx, where, is_en, is_vi)
 
 
 func _collect_tip_strings(tip: Variant, out: Array[String]) -> void:
@@ -572,6 +649,13 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 		and not ctx.contains("_vi/")
 		and not ctx.contains("PSEUDO")
 	)
+	var is_vi_ctx: bool = (
+		ms != null
+		and ms.loc != null
+		and ms.loc.active_locale() == "vi"
+		and not ctx.contains("_en/")
+		and not ctx.contains("PSEUDO")
+	)
 	var init_anc: Dictionary = _find_clipping_ancestors(scope as Control, ms) if scope is Control else {"scroll": null, "clip": null}
 	var stack_n: Array[Node] = [scope]
 	var stack_sc: Array[ScrollContainer] = [init_anc.get("scroll", null) as ScrollContainer]
@@ -595,27 +679,27 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 
 			if ctl is Label:
 				var lbl_c := ctl as Label
-				_check_text_lazy(lbl_c.text, ctx, ctl, ms, "", is_en_ctx)
+				_check_text_lazy(lbl_c.text, ctx, ctl, ms, "", is_en_ctx, is_vi_ctx)
 				if is_label_truncated(lbl_c):
 					_add_truncated_label_finding(ctx, _node_path_label(lbl_c, ms), "size=%.1fx%.1f overrun=%d lines=%d/%d" % [lbl_c.size.x, lbl_c.size.y, lbl_c.text_overrun_behavior, lbl_c.get_visible_line_count(), lbl_c.get_line_count()], lbl_c.text)
 			elif ctl is RichTextLabel:
-				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms, "", is_en_ctx)
+				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms, "", is_en_ctx, is_vi_ctx)
 			elif ctl is Button:
 				var btn_c := ctl as Button
-				_check_text_lazy(btn_c.text, ctx, ctl, ms, "", is_en_ctx)
+				_check_text_lazy(btn_c.text, ctx, ctl, ms, "", is_en_ctx, is_vi_ctx)
 				if is_button_truncated(btn_c):
 					_add_truncated_label_finding(ctx, _node_path_label(btn_c, ms), "button size=%.1fx%.1f overrun=%d clip=%s" % [btn_c.size.x, btn_c.size.y, btn_c.text_overrun_behavior, str(btn_c.clip_text)], btn_c.text)
 			elif ctl is LinkButton:
-				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms, "", is_en_ctx)
+				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms, "", is_en_ctx, is_vi_ctx)
 			elif ctl is LineEdit:
-				_check_text_lazy((ctl as LineEdit).placeholder_text, ctx, ctl, ms, ".placeholder", is_en_ctx)
-				_check_text_lazy((ctl as LineEdit).text, ctx, ctl, ms, ".text", is_en_ctx)
+				_check_text_lazy((ctl as LineEdit).placeholder_text, ctx, ctl, ms, ".placeholder", is_en_ctx, is_vi_ctx)
+				_check_text_lazy((ctl as LineEdit).text, ctx, ctl, ms, ".text", is_en_ctx, is_vi_ctx)
 
 			if ctl.has_meta(TooltipLayer.META):
 				var tip_strs: Array[String] = []
 				_collect_tip_strings(ctl.get_meta(TooltipLayer.META), tip_strs)
 				for ts in tip_strs:
-					_check_text_lazy(ts, ctx, ctl, ms, ".tooltip", is_en_ctx)
+					_check_text_lazy(ts, ctx, ctl, ms, ".tooltip", is_en_ctx, is_vi_ctx)
 
 			if ctl.modulate.a > 0.01 and ctl.name != "A11yLiveRegion":
 				var sz: Vector2 = ctl.size
@@ -1951,10 +2035,22 @@ func _run() -> void:
 	var orphans_end: int = _record_orphan("after_free_map_screen")
 
 	var bare_vi_cnt: int = 0
+	var bare_en_cnt: int = 0
 	for tf_c in _text_findings:
-		if str(tf_c.get("kind", "")) == "bare_vi_in_en":
+		var fk_c: String = str(tf_c.get("kind", ""))
+		if fk_c == "bare_vi_in_en":
 			bare_vi_cnt += 1
+		elif fk_c == "bare_en_in_vi":
+			bare_en_cnt += 1
+	var git_head_s: String = _current_git_head_commit()
+	var git_tree_s: String = _current_git_write_tree()
+	var git_branch_s: String = _current_git_branch()
+	var git_short_s: String = _current_git_short_commit(git_head_s)
 	var report := {
+		"git_branch": git_branch_s,
+		"git_head": git_head_s,
+		"git_write_tree": git_tree_s,
+		"git_short_commit": git_short_s,
 		"suite": _suite,
 		"emergent_arcs_live_total": _emergent_arcs_live_total,
 		"emergent_arcs_mortal_totals": _emergent_arcs_mortal_totals,
@@ -1963,6 +2059,7 @@ func _run() -> void:
 		"text_findings_count": _text_findings.size(),
 		"text_findings": _text_findings,
 		"bare_vi_in_en_count": bare_vi_cnt,
+		"bare_en_in_vi_count": bare_en_cnt,
 		"annotated_vi_in_en_count": _annotated_vi_findings.size(),
 		"vi_token_in_en_total_count": bare_vi_cnt + _annotated_vi_findings.size(),
 		"annotated_vi_in_en_findings": _annotated_vi_findings,
@@ -1994,8 +2091,9 @@ func _run() -> void:
 		else:
 			printerr("UI_CRAWL_REPORT_ERROR could not open %s for writing" % abs_json)
 
-	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d (bare_vi_in_en=%d annotated_vi_in_en=%d) truncated_labels=%d layout_findings=%d runtime_findings=%d orphan_delta=%d wall_ms=%d" % [
-		_screens_visited.size(), _text_findings.size(), bare_vi_cnt, _annotated_vi_findings.size(), _truncated_labels.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
+	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d (bare_vi_in_en=%d annotated_vi_in_en=%d bare_en_in_vi=%d) truncated_labels=%d layout_findings=%d runtime_findings=%d orphan_delta=%d head=%s tree=%s wall_ms=%d" % [
+		_screens_visited.size(), _text_findings.size(), bare_vi_cnt, _annotated_vi_findings.size(), bare_en_cnt, _truncated_labels.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
+		git_head_s.left(10), git_tree_s.left(10),
 		_elapsed_ms()
 	])
 	for tl in _truncated_labels.slice(0, 20):
