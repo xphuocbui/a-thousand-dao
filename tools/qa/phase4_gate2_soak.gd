@@ -20,6 +20,10 @@ const _StorytellerRules := preload("res://src/gameplay/world/storyteller_rules.g
 const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd")
 
 static var _re_vi_dao: RegEx = null
+static var _re_vi_dao_of: RegEx = null
+static var _re_vi_dao_multi: RegEx = null
+static var _re_double_ruin_en: RegEx = null
+static var _re_double_ruin_vi: RegEx = null
 static var _re_en_semi_ing: RegEx = null
 static var _re_en_semi_gerund_cl: RegEx = null
 static var _re_en_semi_past: RegEx = null
@@ -240,7 +244,7 @@ const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"sư môn",
 	"cân bằng",
 ]
-const _VI_DAO_CHARS := "ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ"
+const _VI_DAO_CHARS := "ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵÁÀẢÃẠẤẦẨẪẬẮẰẲẴẶÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ"
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
 	"chợt": true, "bỗng": true, "nay": true, "chính": true, "riêng": true, "tự": true,
@@ -1589,11 +1593,24 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 	for leak_tok in _VI_REALM_AND_PROSE_LEAK_TOKENS:
 		if low_work.contains(leak_tok):
 			return true
-	# Catch untranslated capitalized Vietnamese Dao names (e.g. "Cân Bằng Dao", "Âm Dương Đạo").
+	# Catch untranslated Vietnamese Dao names while EXCLUDING personal given names ending in Dao/Đạo
+	# (e.g. "Kỷ Dao's stolen forms", "Trần Đạo", "the Elder Kỷ Dao").
 	if _re_vi_dao == null:
 		_re_vi_dao = RegEx.new()
-		_re_vi_dao.compile("(?i)\\S*[" + _VI_DAO_CHARS + "]\\S*\\s+(?:dao|đạo)\\b|\\b(?:dao|đạo)\\s+of\\s+\\S*[" + _VI_DAO_CHARS + "]\\S*")
-	if _re_vi_dao.search(work) != null:
+		_re_vi_dao.compile(
+			"\\b[Tt]he\\s+(?:(?!(?:Elder|Master|Lord|Lady|Brother|Sister|Senior|Junior|Patriarch|Sect)\\s+)[A-ZĐÂĂÊÔƠƯÁÀẢÃẠẤẦẨẪẬẮẰẲẴẶÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ]\\S*\\s+){0,3}\\S*["
+			+ _VI_DAO_CHARS
+			+ "]\\S*\\s+(?:[Dd]ao|[Đđ]ạo)\\b"
+		)
+	if _re_vi_dao_of == null:
+		_re_vi_dao_of = RegEx.new()
+		_re_vi_dao_of.compile("\\b(?:dao|đạo)\\s+of\\s+\\S*[" + _VI_DAO_CHARS + "]\\S*")
+	if _re_vi_dao_multi == null:
+		_re_vi_dao_multi = RegEx.new()
+		_re_vi_dao_multi.compile(
+			"\\b(?:cân\\s+bằng|quy\\s+ẩn|âm\\s+dương|hồng\\s+trần|nhân\\s+quả|luân\\s+hồi|sinh\\s+tử|vô\\s+tình|vô\\s+vi|hỗn\\s+độn|càn\\s+khôn|ngũ\\s+hành|ẩn\\s+dật|ân\\s+oán|trấn\\s+hồn)\\s+(?:dao|đạo)\\b"
+		)
+	if _re_vi_dao.search(work) != null or _re_vi_dao_of.search(low_work) != null or _re_vi_dao_multi.search(low_work) != null:
 		return true
 	var cur_word: String = ""
 	var n: int = work.length()
@@ -1919,6 +1936,22 @@ static func _hash_save_sections(session: GameSession) -> Dictionary:
 	w_led_rest.erase("dynamic_eras")
 	w_rest[WorldLedgers.WORLD_ID] = w_led_rest
 	out["world_other"] = JSON.stringify(GameSession._canonicalize_for_hash(w_rest), "", true, true).sha256_text()
+	# Include mortal player state, top-level session metadata, and ratings so mortal save/reload splits
+	# NEVER report an empty `divergent_sections` list.
+	var player_data: Variant = session.player.to_dict() if session.player != null else {}
+	out["player"] = JSON.stringify(GameSession._canonicalize_for_hash(player_data), "", true, true).sha256_text()
+	var sess_meta: Dictionary = {}
+	var ratings_data: Dictionary = {}
+	for dk in doc:
+		var dks: String = str(dk)
+		if dks == "db" or dks == "frontend":
+			continue
+		if dks.begins_with("rating_"):
+			ratings_data[dks] = doc[dk]
+		else:
+			sess_meta[dks] = doc[dk]
+	out["session_meta"] = JSON.stringify(GameSession._canonicalize_for_hash(sess_meta), "", true, true).sha256_text()
+	out["ratings"] = JSON.stringify(GameSession._canonicalize_for_hash(ratings_data), "", true, true).sha256_text()
 	return out
 
 
@@ -2422,6 +2455,31 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 	var titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 5}).get("rows", []))
 	var target_pid: String = str((titans[0] as Dictionary).get("id", "")) if not titans.is_empty() else (npc_ids[0] if not npc_ids.is_empty() else "")
 	var alt_pid: String = npc_ids[1] if npc_ids.size() >= 2 else target_pid
+	# Select a valid non-leader founder for `found_sect` so late-game Y1380 never picks an active sect leader.
+	var active_leader_ids: Dictionary = {}
+	for raw_sec_l in db.table_view("sects").values():
+		if raw_sec_l is Dictionary:
+			var srd: Dictionary = raw_sec_l as Dictionary
+			if str(srd.get("status", "active")) != "fallen" and str(srd.get("status", "active")) != "shattered":
+				var lid_s: String = str(srd.get("leader_id", "")).strip_edges()
+				if lid_s != "":
+					active_leader_ids[lid_s] = true
+	var founder_pid: String = ""
+	for cand_fid in npc_ids:
+		if active_leader_ids.has(cand_fid):
+			continue
+		var frec: Dictionary = db.peek_record("people", cand_fid)
+		if bool(frec.get("is_player", false)):
+			continue
+		var frank: String = str(frec.get("sect_rank", "")).strip_edges().to_lower()
+		if frank in ["tong_chu", "mon_chu"]:
+			continue
+		if unoccupied_place_id != "" and not bool(GodModeOps.preview(session, "found_sect", {"founder_id": cand_fid, "place_id": unoccupied_place_id, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}).get("ok", false)):
+			continue
+		founder_pid = cand_fid
+		break
+	if founder_pid == "":
+		founder_pid = alt_pid
 	if rich_npc_id == "":
 		rich_npc_id = target_pid
 	if low_realm_npc_id == "":
@@ -2596,7 +2654,7 @@ static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary
 	specs.append({"label": "set_storyteller_rules", "op": "set_storyteller_rules", "params": {"preset": "turbulent_jianghu"}})
 	specs.append({"label": "create_cultivator", "op": "create_cultivator", "params": {"place_id": place_id, "realm_index": 2, "element": "hoa"}})
 	specs.append({"label": "drop_relic_lure", "op": "drop_relic_lure", "params": {"place_id": place_id, "tier": 2, "element": "kim"}})
-	specs.append({"label": "found_sect", "op": "found_sect", "params": {"founder_id": alt_pid, "place_id": unoccupied_place_id, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}})
+	specs.append({"label": "found_sect", "op": "found_sect", "params": {"founder_id": founder_pid, "place_id": unoccupied_place_id, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}})
 	specs.append({"label": "shatter_sect", "op": "shatter_sect", "params": {"sect_id": shatter_sid, "confirmed": true}})
 	specs.append({"label": "bless_bloodline", "op": "bless_bloodline", "params": {"person_id": target_pid, "kind": "blood"}})
 	return specs
@@ -3155,8 +3213,10 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		return 0 if bool(single_res.get("all_ok", single_res.get("ok", false))) else 1
 
 	var sweep_specs: Array[Dictionary] = []
+	var custom_tag: String = str(cfg.get("god_rollback_tag", "")).strip_edges()
 	for sv in rb_seeds:
-		sweep_specs.append({"seed": int(sv), "warmup_seasons": warmup_s, "tag": "early_s%d" % int(sv)})
+		var e_tag: String = custom_tag if (custom_tag != "" and rb_seeds.size() == 1 and late_s <= 0) else ("early_s%d" % int(sv))
+		sweep_specs.append({"seed": int(sv), "warmup_seasons": warmup_s, "tag": e_tag})
 	if late_s > 0:
 		sweep_specs.append({"seed": late_seed, "warmup_seasons": late_s, "tag": "late_y1380_s%d" % late_seed})
 
@@ -3179,6 +3239,7 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	var primary: Dictionary = sweeps[0] as Dictionary if not sweeps.is_empty() else {}
 	var report := {
 		"probe": "god_rollback_soak",
+		"git_branch": _current_git_branch(),
 		"git_head": _current_git_head_commit(),
 		"git_write_tree": _current_git_write_tree(),
 		"git_short_commit": _current_git_short_commit(),
@@ -3387,6 +3448,7 @@ static func _collect_cast_memories_and_bios(
 	var top_rel_sworn_disciple: int = 0
 	var top_rel_overlapping_marriages: int = 0
 	var top_rel_unexplained_remarriages: int = 0
+	var top_rel_sworn_kill_no_fallout: int = 0
 	var top_max_coda_repeat_in_bio: int = 0
 	var top_rel_samples: Array = []
 	for bi in mini(3, bio_cands.size()):
@@ -3434,6 +3496,7 @@ static func _collect_cast_memories_and_bios(
 			top_rel_sworn_disciple += int(rel_chk_top["sworn_and_disciple_violations"])
 			top_rel_overlapping_marriages += int(rel_chk_top["overlapping_marriage_violations"])
 			top_rel_unexplained_remarriages += int(rel_chk_top["unexplained_remarriage_violations"])
+			top_rel_sworn_kill_no_fallout += int(rel_chk_top.get("sworn_sibling_kill_without_fallout", 0))
 			for rs_t in Array(rel_chk_top.get("samples", [])):
 				if top_rel_samples.size() < 12:
 					top_rel_samples.append(rs_t)
@@ -3577,6 +3640,7 @@ static func _collect_cast_memories_and_bios(
 		"sworn_and_disciple_violations": top_rel_sworn_disciple,
 		"overlapping_marriage_violations": top_rel_overlapping_marriages,
 		"unexplained_remarriage_violations": top_rel_unexplained_remarriages,
+		"sworn_sibling_kill_without_fallout": top_rel_sworn_kill_no_fallout,
 		"max_coda_repeat_in_bio": top_max_coda_repeat_in_bio,
 		"relationship_violation_samples": top_rel_samples,
 		"sample_biographies": sample_bios,
@@ -3876,37 +3940,94 @@ static func _try_mortal_succession(session: GameSession, diag: Dictionary = {}) 
 	return bool(sr.get("ok", false))
 
 
+static func _maybe_progress_mortal_cultivation(gd: GameData, session: GameSession, diag: Dictionary = {}) -> void:
+	if session == null or session.is_observer_mode() or session.player == null or session.life_over or gd == null:
+		return
+	var blk: Dictionary = session.pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return
+	if session.player.realm_index >= gd.realms().size() - 1:
+		return
+	if not CultivationRules.at_bottleneck(session.player, gd):
+		return
+	var bt_pv: Dictionary = session.breakthrough_preview()
+	var is_pill: bool = bool(bt_pv.get("is_pill", false))
+	var bt_res: Dictionary = {}
+	if is_pill:
+		bt_res = session.attempt_breakthrough(false)
+	elif CultivationRules.bare_attempt_left(session.player, gd):
+		bt_res = session.attempt_breakthrough(true)
+	else:
+		return
+	if not diag.is_empty():
+		diag["mortal_breakthrough_attempts"] = int(diag.get("mortal_breakthrough_attempts", 0)) + 1
+		if bool(bt_res.get("success", false)):
+			diag["mortal_breakthrough_successes"] = int(diag.get("mortal_breakthrough_successes", 0)) + 1
+
+
+static func _has_affordable_mortal_heir(gd: GameData, session: GameSession) -> Dictionary:
+	var p_id: String = session.player.id
+	for raw_t in session.db.ties_of_any(p_id):
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		var pin_d: Dictionary = td.get("pin", {}) as Dictionary if td.get("pin") is Dictionary else {}
+		var o_id: String = str(td.get("b", "")) if str(td.get("a", "")) == p_id else str(td.get("a", ""))
+		if o_id == "":
+			continue
+		var is_disc: bool = (str(pin_d.get("su_do", "")) != "" and Ties.master_of(session.db, o_id) == p_id)
+		var is_child: bool = false
+		if bool(pin_d.get("kin", false)):
+			var o_chk: Dictionary = session.db.peek_record("people", o_id)
+			is_child = (str(o_chk.get("father_id", "")) == p_id or str(o_chk.get("mother_id", "")) == p_id)
+		if is_disc or is_child:
+			var o_rec: Dictionary = session.db.peek_record("people", o_id)
+			if bool(o_rec.get("alive", false)):
+				var o_cost: int = KarmicRules.heir_cost(gd, int(o_rec.get("realm_index", 0)))
+				if o_cost <= session.karma:
+					return {"has_heir": true, "disciple_id": o_id if is_disc else "", "child_id": o_id if is_child else ""}
+	return {"has_heir": false, "disciple_id": "", "child_id": ""}
+
+
 static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: Dictionary = {}) -> void:
 	if session == null or session.is_observer_mode() or session.player == null or session.life_over or session.db == null:
 		return
+	# Actively attempt bottlenecks via real player breakthrough actions so mortal progresses past Qi Refining.
+	_maybe_progress_mortal_cultivation(gd, session, diag)
+	if session.life_over or session.is_observer_mode() or session.player == null:
+		return
 	var abs_s: int = session.season_index()
-	if abs_s % 20 != 0:
+	if abs_s % 12 != 0:
 		return
 	var p_id: String = session.player.id
 	var p_realm: int = session.player.realm_index
 	var p_sect: String = session.player.sect_id
 	var p_loc: String = session.player.location_id
-	# Skip only if player already has a living AFFORDABLE disciple heir (`heir_cost <= karma`).
-	for raw_t in session.db.ties_of_any(p_id):
-		if raw_t is Dictionary:
-			var td: Dictionary = raw_t as Dictionary
-			var pin_d: Dictionary = td.get("pin", {}) as Dictionary if td.get("pin") is Dictionary else {}
-			if str(pin_d.get("su_do", "")) != "":
-				var o_id: String = str(td.get("b", "")) if str(td.get("a", "")) == p_id else str(td.get("a", ""))
-				if o_id != "" and Ties.master_of(session.db, o_id) == p_id:
-					var o_rec: Dictionary = session.db.peek_record("people", o_id)
-					if bool(o_rec.get("alive", false)):
-						var o_cost: int = KarmicRules.heir_cost(gd, int(o_rec.get("realm_index", 0)))
-						if o_cost <= session.karma:
-							if not diag.is_empty() and str(diag.get("last_heir_source", "")) == "":
-								diag["last_heir_source"] = "organic"
-								diag["organic_disciples_seen"] = int(diag.get("organic_disciples_seen", 0)) + 1
-							return
+	# Skip only if player already has a living AFFORDABLE disciple or child heir (`heir_cost <= karma`).
+	var heir_chk: Dictionary = _has_affordable_mortal_heir(gd, session)
+	if bool(heir_chk.get("has_heir", false)):
+		if not diag.is_empty() and str(diag.get("last_heir_source", "")) == "":
+			diag["last_heir_source"] = "organic"
+			diag["organic_disciples_seen"] = int(diag.get("organic_disciples_seen", 0)) + 1
+		return
+	var player_has_dao_lu: bool = false
+	for raw_pt in session.db.ties_of_any(p_id):
+		if raw_pt is Dictionary:
+			var pt_pin: Dictionary = (raw_pt as Dictionary).get("pin", {}) as Dictionary if (raw_pt as Dictionary).get("pin") is Dictionary else {}
+			if bool(pt_pin.get("dao_lu", false)):
+				var dl_oid: String = str((raw_pt as Dictionary).get("b", "")) if str((raw_pt as Dictionary).get("a", "")) == p_id else str((raw_pt as Dictionary).get("a", ""))
+				if dl_oid != "" and bool(session.db.peek_record("people", dl_oid).get("alive", false)):
+					player_has_dao_lu = true
+					break
 	# Authentic player-action recruitment ONLY (zero direct `Ties.set_master` shortcut!).
-	# Prefer eligible living NPCs strictly below player realm (`realm_below_player`), local first.
-	var cands_local: Array[String] = []
-	var cands_sect: Array[String] = []
-	var cands_remote: Array[String] = []
+	# Allow same-or-lower realm candidates (`c_realm <= p_realm`) so even a Qi Refining (realm=0)
+	# mortal player can court/mentor via `take_disciple` / `dao_lu`, and recruit via `disciple` once realm >= 1.
+	var lower_local: Array[Dictionary] = []
+	var lower_sect: Array[Dictionary] = []
+	var lower_remote: Array[Dictionary] = []
+	var same_local: Array[Dictionary] = []
+	var same_sect: Array[Dictionary] = []
+	var same_remote: Array[Dictionary] = []
 	var ppl_list: Array = session.db.living_raw()
 	for raw_p in ppl_list:
 		if not (raw_p is Dictionary):
@@ -3916,7 +4037,7 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 		if cid == "" or cid == p_id or not bool(pd.get("alive", false)) or bool(pd.get("is_beast", false)) or bool(pd.get("is_player", false)):
 			continue
 		var c_realm: int = int(pd.get("realm_index", 0))
-		if c_realm >= p_realm or float(pd.get("age", 16.0)) < 12.0:
+		if c_realm > p_realm or float(pd.get("age", 16.0)) < 12.0:
 			continue
 		if str(pd.get("master_id", "")) != "" or Ties.master_of(session.db, cid) != "":
 			continue
@@ -3924,29 +4045,44 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 			continue
 		var c_loc: String = str(pd.get("location_id", ""))
 		var c_sect: String = str(pd.get("sect_id", ""))
-		if c_loc == p_loc:
-			cands_local.append(cid)
-		elif p_sect != "" and c_sect == p_sect:
-			cands_sect.append(cid)
+		var item := {"id": cid, "att": int(pd.get("attitude", 0)), "realm": c_realm}
+		if c_realm < p_realm:
+			if c_loc == p_loc:
+				lower_local.append(item)
+			elif p_sect != "" and c_sect == p_sect:
+				lower_sect.append(item)
+			else:
+				lower_remote.append(item)
 		else:
-			cands_remote.append(cid)
-	cands_local.sort()
-	cands_sect.sort()
-	cands_remote.sort()
-	var ordered: Array[String] = []
-	for arr_src in [cands_local, cands_sect, cands_remote]:
-		for item_id in arr_src:
-			ordered.append(item_id)
-			if ordered.size() >= 4:
+			if c_loc == p_loc:
+				same_local.append(item)
+			elif p_sect != "" and c_sect == p_sect:
+				same_sect.append(item)
+			else:
+				same_remote.append(item)
+	var sort_cand := func(a: Dictionary, b: Dictionary) -> bool:
+		var aa: int = int(a["att"])
+		var ab: int = int(b["att"])
+		if aa != ab:
+			return aa > ab
+		return str(a["id"]) < str(b["id"])
+	var ordered: Array[Dictionary] = []
+	for bucket in [lower_local, lower_sect, lower_remote, same_local, same_sect, same_remote]:
+		bucket.sort_custom(sort_cand)
+		for entry_c in bucket:
+			ordered.append(entry_c)
+			if ordered.size() >= 6:
 				break
-		if ordered.size() >= 4:
+		if ordered.size() >= 6:
 			break
 	if ordered.is_empty():
 		return
 	var tries_done: int = 0
-	for cand_id in ordered:
+	for cand_d in ordered:
 		if session.life_over or session.is_observer_mode() or session.player == null:
 			break
+		var cand_id: String = str(cand_d["id"])
+		var cand_realm: int = int(cand_d["realm"])
 		var cand_rec: Dictionary = session.db.peek_record("people", cand_id)
 		var cand_loc: String = str(cand_rec.get("location_id", ""))
 		if cand_loc != "" and cand_loc != session.player.location_id:
@@ -3958,16 +4094,30 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession, diag: D
 				continue
 		if not diag.is_empty():
 			diag["player_action_attempts"] = int(diag.get("player_action_attempts", 0)) + 1
-		# Greet first via real interaction verb so the player has met the NPC.
+		# Greet first via real interaction verb so the player has met the NPC and builds attitude.
 		session.interact(cand_id, "greet", {})
-		var disc_r: Dictionary = session.interact(cand_id, "disciple", {})
+		var cur_att: int = int(session.db.peek_record("people", cand_id).get("attitude", 0))
+		if cur_att < 65 and session.player.linh_thach >= 40.0:
+			var gift_amt: int = mini(60, int(floorf(session.player.linh_thach * 0.5)))
+			if gift_amt >= 10:
+				session.interact(cand_id, "gift", {"stones": gift_amt})
+		var verb_id: String = "disciple" if cand_realm < p_realm else "take_disciple"
+		var disc_r: Dictionary = session.interact(cand_id, verb_id, {})
 		tries_done += 1
 		if bool(disc_r.get("ok", false)) and bool(disc_r.get("accepted", false)):
 			if not diag.is_empty():
 				diag["player_action_disciples_recruited"] = int(diag.get("player_action_disciples_recruited", 0)) + 1
 				diag["last_heir_source"] = "player_action"
 			return
-		# If refused once, record refusal reason honestly without bypassing acceptance rules.
+		# Fallback real verb: court as Dao Companion when eligible on same-realm candidate.
+		if not player_has_dao_lu and cand_realm <= p_realm and not Ties.has_pin(session.db, p_id, cand_id, "ket_nghia"):
+			var dl_r: Dictionary = session.interact(cand_id, "dao_lu", {})
+			if bool(dl_r.get("ok", false)) and bool(dl_r.get("accepted", false)):
+				player_has_dao_lu = true
+				if not diag.is_empty():
+					diag["player_action_dao_lu_formed"] = int(diag.get("player_action_dao_lu_formed", 0)) + 1
+					diag["last_heir_source"] = "player_action_dao_lu"
+		# Record refusal reason honestly without bypassing acceptance rules.
 		if not diag.is_empty():
 			diag["player_action_refused"] = int(diag.get("player_action_refused", 0)) + 1
 			var r_msg: String = str(disc_r.get("reason", "refused" if bool(disc_r.get("ok", false)) else "failed"))
@@ -4361,6 +4511,8 @@ static func _audit_world_headlines_y1350_1400(
 			"season": int(ed.get("season", 0)),
 			"type": str(ed.get("type", "")),
 			"comp_id": comp_id,
+			"shift_kind": str(slots_dict.get("kind", d_dict.get("shift_kind", d_dict.get("kind", "")))).strip_edges().to_lower(),
+			"sect_id": str(slots_dict.get("sect_id", d_dict.get("sect_id", Array(ed.get("sects", []))[0] if not Array(ed.get("sects", [])).is_empty() else ""))).strip_edges(),
 			"importance_tier": int(ed.get("importance_tier", 1)),
 			"en": en_txt,
 			"vi": vi_txt,
@@ -4525,6 +4677,9 @@ static func _audit_biography_relationship_integrity(
 		)
 
 	var active_spouses: Dictionary = {} # partner_id -> marriage_year
+	var active_sworn: Dictionary = {} # partner_id -> true
+	var sworn_fallout_partners: Dictionary = {} # partner_id -> true
+	var sworn_kill_no_fallout: int = 0
 	var last_spouse_id: String = ""
 	var total_marriages_seen: int = 0
 	var widowed_since_last_marriage: bool = false
@@ -4601,8 +4756,22 @@ static func _audit_biography_relationship_integrity(
 			or (is_bond_cid and (_REL_DISCIPLE_KINDS.has(oc) or _REL_DISCIPLE_KINDS.has(tk)))
 			or (_REL_MS_OUTCOME_COMPS.has(cid) and oc == "took_protege")
 		)
+		var is_fallout_cand: bool = (
+			etype in ["betrayal", "coloc_betrayal", "sworn_fallout", "oath_broken", "feud_started", "enmity"]
+			or (etype == "tie_end" and rsn in ["betrayed", "dissolved", "fallout", "enmity", "feud", "severed", "oath_broken", "renounced", "diverged"])
+			or mk in ["betrayal", "coloc_betrayal", "sworn_fallout"]
+			or cid in ["coloc_betrayal", "betrayal"]
+			or tk in ["enmity", "feud"]
+			or oc in ["betrayal", "fell_out", "oath_broken"]
+		)
+		var is_lethal_kill: bool = (
+			etype in ["tick_duel_kill", "duel_kill", "arc_kill"]
+			or (etype in ["coloc_duel", "tick_duel", "arc_duel", "forced_duel", "arc_climax"] and (bool(d.get("lethal", false)) or oc == "lethal"))
+			or (cid in ["coloc_duel", "tick_duel"] and (bool(d.get("lethal", false)) or oc == "lethal"))
+		)
 		var has_active_spouses: bool = not active_spouses.is_empty()
-		if not (is_sworn or is_marriage or is_disciple) and not has_active_spouses:
+		var has_active_sworn: bool = not active_sworn.is_empty()
+		if not (is_sworn or is_marriage or is_disciple or is_fallout_cand or is_lethal_kill) and not has_active_spouses and not has_active_sworn:
 			continue
 
 		var ev_txt_low: String = ""
@@ -4627,10 +4796,48 @@ static func _audit_biography_relationship_integrity(
 					)
 			is_death_cand = _REL_DEATH_TYPES.has(etype)
 
-		if not (is_sworn or is_marriage or is_disciple) and not is_widow_base and not is_death_cand:
+		var is_text_fallout: bool = false
+		if has_active_sworn and not is_fallout_cand:
+			if ev_txt_low.is_empty():
+				ev_txt_low = str(ev.get("text", "")).to_lower()
+			if not ev_txt_low.is_empty():
+				is_text_fallout = (
+					ev_txt_low.contains("betray")
+					or ev_txt_low.contains("falling out")
+					or ev_txt_low.contains("fell out")
+					or ev_txt_low.contains("severed their oath")
+					or ev_txt_low.contains("broke their oath")
+					or ev_txt_low.contains("renounced")
+				)
+
+		if not (is_sworn or is_marriage or is_disciple or is_fallout_cand or is_text_fallout or is_lethal_kill) and not is_widow_base and not is_death_cand:
 			continue
 
 		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+		if (is_fallout_cand or is_text_fallout) and not others.is_empty():
+			for oid_f in others:
+				active_sworn.erase(oid_f)
+				sworn_fallout_partners[oid_f] = true
+		if is_lethal_kill and not (is_fallout_cand or is_text_fallout):
+			for oid_k in others:
+				var sworn_active_now: bool = active_sworn.has(oid_k)
+				if not sworn_active_now and not sworn_fallout_partners.has(oid_k) and db != null:
+					var dt_k: Dictionary = db.tie_between(pid, oid_k)
+					if not dt_k.is_empty():
+						var pin_k: Dictionary = dt_k.get("pin", {}) as Dictionary if dt_k.get("pin") is Dictionary else {}
+						var feud_k: Variant = dt_k.get("feud", null)
+						var has_feud_k: bool = (feud_k is Dictionary and not (feud_k as Dictionary).is_empty())
+						if bool(pin_k.get("ket_nghia", false)) and not has_feud_k:
+							sworn_active_now = true
+				if sworn_active_now and not sworn_fallout_partners.has(oid_k):
+					sworn_kill_no_fallout += 1
+					samples.append({
+						"pid": pid,
+						"partner_id": oid_k,
+						"year": ev_year,
+						"eid": eid,
+						"kind": "sworn_sibling_kill_without_fallout",
+					})
 		var is_widow_or_loss: bool = has_active_spouses and (is_widow_base or (is_death_cand and not others.is_empty()))
 
 		# Detect widowed / divorced / spouse-death / bereavement beats before checking new marriages.
@@ -4669,6 +4876,8 @@ static func _audit_biography_relationship_integrity(
 		for other_id in others:
 			if is_sworn:
 				sworn_partners[other_id] = true
+				active_sworn[other_id] = true
+				sworn_fallout_partners.erase(other_id)
 			if is_marriage:
 				spouse_partners[other_id] = true
 				marriage_counts[other_id] = int(marriage_counts.get(other_id, 0)) + 1
@@ -4790,8 +4999,107 @@ static func _audit_biography_relationship_integrity(
 		"sworn_and_disciple_violations": sworn_and_disciple,
 		"overlapping_marriage_violations": overlapping_marriages,
 		"unexplained_remarriage_violations": unexplained_remarriages,
+		"sworn_sibling_kill_without_fallout": sworn_kill_no_fallout,
 		"samples": samples,
 	}
+
+
+static func _audit_top50_semantic_issues(db: WorldDB, headline_items: Array) -> Dictionary:
+	var t6_shattered: int = 0
+	var double_ruin: int = 0
+	var samples: Array = []
+	var sects_tbl: Dictionary = db.table_view("sects") if db != null else {}
+	var shattered_in_feed: Dictionary = {}
+	if _re_double_ruin_en == null:
+		_re_double_ruin_en = RegEx.new()
+		_re_double_ruin_en.compile("(?i)\\bruined\\b[^.;!?]*\\bmonument of ruin\\b|\\bmonument of ruin\\b[^.;!?]*\\bruined\\b|\\bruined\\s+ruined\\b|\\bruin(?:s|ed)?\\s+(?:of|at)\\s+ruined\\b")
+	if _re_double_ruin_vi == null:
+		_re_double_ruin_vi = RegEx.new()
+		_re_double_ruin_vi.compile("(?i)phế\\s+tích[^.;!?]*phế\\s+tích|di\\s+tích\\s+hoang\\s+tàn[^.;!?]*phế\\s+tích")
+
+	# Sort chronologically by (year, season) so earlier sect_shattered events register before later top6_exit checks.
+	var ordered: Array = headline_items.duplicate()
+	ordered.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var da: Dictionary = a as Dictionary if a is Dictionary else {}
+		var db_d: Dictionary = b as Dictionary if b is Dictionary else {}
+		var ya: int = int(da.get("year", 0))
+		var yb: int = int(db_d.get("year", 0))
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(da.get("season", 0))
+		var sb: int = int(db_d.get("season", 0))
+		return sa < sb
+	)
+
+	for raw_it in ordered:
+		if not (raw_it is Dictionary):
+			continue
+		var ev: Dictionary = raw_it as Dictionary
+		var eid: String = str(ev.get("eid", ev.get("id", ev.get("event_id", ""))))
+		var yr: int = int(ev.get("year", 0))
+		var sn: int = int(ev.get("season", 0))
+		var abs_s: int = yr * 4 + sn
+		var et: String = str(ev.get("type", "")).strip_edges().to_lower()
+		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+		var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+		var cid: String = str(ev.get("comp_id", pr.get("comp_id", ""))).strip_edges().to_lower()
+		var sk: String = str(ev.get("shift_kind", sl.get("kind", d.get("shift_kind", d.get("kind", ""))))).strip_edges().to_lower()
+		var sects_arr: Array = Array(ev.get("sects", [])) if ev.get("sects") is Array else []
+		var sid: String = str(ev.get("sect_id", sl.get("sect_id", d.get("sect_id", d.get("source_sect_id", sects_arr[0] if not sects_arr.is_empty() else ""))))).strip_edges()
+
+		if et == "sect_shattered" or cid == "sect_shattered" or ((et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_shattered", "sect_fall", "sect_dissolution"]):
+			if sid != "":
+				shattered_in_feed[sid] = abs_s
+
+		if (et == "great_power_shift" or cid == "great_power_shift") and sk in ["top6_exit", "exited_top6"] and sid != "":
+			var already_shat: bool = shattered_in_feed.has(sid) and int(shattered_in_feed[sid]) <= abs_s
+			if not already_shat and sects_tbl.has(sid) and sects_tbl[sid] is Dictionary:
+				var srec: Dictionary = sects_tbl[sid] as Dictionary
+				var sst: String = str(srec.get("status", srec.get("state", "active"))).strip_edges().to_lower()
+				if sst in ["fallen", "shattered"]:
+					var fell_abs: int = int(srec.get("fell_abs_season", -1))
+					var fell_yr: int = int(srec.get("fell_year", -1))
+					if (fell_abs >= 0 and fell_abs <= abs_s) or (fell_abs < 0 and fell_yr >= 0 and fell_yr <= yr) or (fell_abs < 0 and fell_yr < 0):
+						already_shat = true
+			if already_shat:
+				t6_shattered += 1
+				if samples.size() < 12:
+					samples.append({"kind": "top6_exit_on_shattered_sect", "eid": eid, "sect_id": sid, "year": yr})
+
+		var en_t: String = str(ev.get("en", ev.get("text", ""))).strip_edges()
+		var vi_t: String = str(ev.get("vi", "")).strip_edges()
+		if (not en_t.is_empty() and _re_double_ruin_en.search(en_t) != null) or (not vi_t.is_empty() and _re_double_ruin_vi.search(vi_t) != null):
+			double_ruin += 1
+			if samples.size() < 12:
+				samples.append({"kind": "double_ruin_wording", "eid": eid, "detail": en_t.left(140) if not en_t.is_empty() else vi_t.left(140)})
+
+	return {
+		"top6_exit_on_shattered_sect": t6_shattered,
+		"double_ruin_wording": double_ruin,
+		"samples": samples,
+	}
+
+
+static func _current_git_branch() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "--abbrev-ref", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "unknown"
+
+
+static func _ac_og_30_target_band(watch_count: int, preset: String) -> Array[int]:
+	var p: String = preset.strip_edges().to_lower()
+	if watch_count == 0:
+		if p == "turbulent_jianghu" or p == "cataclysmic_chaos":
+			return [2, 10]
+		return [2, 8]
+	if watch_count == 4:
+		return [7, 14]
+	return [12, 28]
 
 
 static func _current_git_short_commit() -> String:
@@ -5035,6 +5343,7 @@ static func _audit_random_cast_biographies(
 	var rel_sworn_disciple_hits: int = 0
 	var rel_overlapping_marriage_hits: int = 0
 	var rel_unexplained_remarriage_hits: int = 0
+	var rel_sworn_kill_no_fallout_hits: int = 0
 	var max_coda_repeat_in_bio: int = 0
 	var max_clause_repeat_in_bio: int = 0
 	var rel_violation_samples: Array = []
@@ -5128,6 +5437,7 @@ static func _audit_random_cast_biographies(
 		rel_sworn_disciple_hits += int(rel_chk_all["sworn_and_disciple_violations"])
 		rel_overlapping_marriage_hits += int(rel_chk_all["overlapping_marriage_violations"])
 		rel_unexplained_remarriage_hits += int(rel_chk_all["unexplained_remarriage_violations"])
+		rel_sworn_kill_no_fallout_hits += int(rel_chk_all.get("sworn_sibling_kill_without_fallout", 0))
 		for rvs_a in Array(rel_chk_all.get("samples", [])):
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs_a)
@@ -5152,6 +5462,7 @@ static func _audit_random_cast_biographies(
 		rel_sworn_disciple_hits += int(rel_chk["sworn_and_disciple_violations"])
 		rel_overlapping_marriage_hits += int(rel_chk["overlapping_marriage_violations"])
 		rel_unexplained_remarriage_hits += int(rel_chk["unexplained_remarriage_violations"])
+		rel_sworn_kill_no_fallout_hits += int(rel_chk.get("sworn_sibling_kill_without_fallout", 0))
 		for rvs in Array(rel_chk.get("samples", [])):
 			if rel_violation_samples.size() < 12:
 				rel_violation_samples.append(rvs)
@@ -5362,6 +5673,7 @@ static func _audit_random_cast_biographies(
 		"sworn_and_disciple_violations": rel_sworn_disciple_hits,
 		"overlapping_marriage_violations": rel_overlapping_marriage_hits,
 		"unexplained_remarriage_violations": rel_unexplained_remarriage_hits,
+		"sworn_sibling_kill_without_fallout": rel_sworn_kill_no_fallout_hits,
 		"max_coda_repeat_in_bio": max_coda_repeat_in_bio,
 		"max_clause_repeat_in_bio": max_clause_repeat_in_bio,
 		"relationship_violation_samples": rel_violation_samples,
@@ -5384,8 +5696,10 @@ static func _write_samples_markdown(
 ) -> bool:
 	var lines: PackedStringArray = PackedStringArray()
 	var git_sha: String = _current_git_short_commit()
+	var git_br: String = _current_git_branch()
 	lines.append("# Living World Grand-Sim v2 — 200-Year Narrative Samples (Y1350–Y1400)")
 	lines.append("")
+	lines.append("- **Branch:** `%s`" % git_br)
 	lines.append("- **Commit:** `%s`" % git_sha)
 	lines.append("- **Generated From:** `tools/qa/phase4_gate2_soak.gd` (Observer Mode, Seed `%d`, `%d` seasons `Y1200–Y1400`, `ratings=%s`, `native` backend)" % [seed_v, seasons, "on" if ratings_on else "off"])
 	lines.append("- **Sim Projection Hash (Seed %d):** `%s`" % [seed_v, sim_hash])
@@ -5402,7 +5716,7 @@ static func _write_samples_markdown(
 		int(hl_audit.get("max_coda_repeat_in_top50", 0)),
 		int(hl_audit.get("max_clause_repeat_in_top50", 0)),
 	])
-	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `max_coda_repeat_in_bio=%d`, `max_clause_repeat_in_bio=%d`, `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `en_semi_ing=%d`, `vi_slang=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse=%d`, `dup_marriages=%d`, `spouse_as_disciple=%d`, `sworn_and_disciple=%d`, `overlapping_marriages=%d`, `unexplained_remarriages=%d`." % [
+	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `max_coda_repeat_in_bio=%d`, `max_clause_repeat_in_bio=%d`, `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `en_semi_ing=%d`, `vi_slang=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse=%d`, `dup_marriages=%d`, `spouse_as_disciple=%d`, `sworn_and_disciple=%d`, `overlapping_marriages=%d`, `unexplained_remarriages=%d`, `sworn_kill_no_fallout=%d`." % [
 		int(rand_bio_audit.get("audited_count", 0)),
 		int(rand_bio_audit.get("eligible_pool", 0)),
 		int(rand_bio_audit.get("max_gap_years", 0)),
@@ -5420,6 +5734,7 @@ static func _write_samples_markdown(
 		int(rand_bio_audit.get("sworn_and_disciple_violations", 0)),
 		int(rand_bio_audit.get("overlapping_marriage_violations", 0)),
 		int(rand_bio_audit.get("unexplained_remarriage_violations", 0)),
+		int(rand_bio_audit.get("sworn_sibling_kill_without_fallout", 0)),
 	])
 	lines.append("")
 	lines.append("---")
@@ -5577,6 +5892,9 @@ static func _run(cfg: Dictionary) -> int:
 		"organic_disciples_seen": 0,
 		"player_action_attempts": 0,
 		"player_action_disciples_recruited": 0,
+		"player_action_dao_lu_formed": 0,
+		"mortal_breakthrough_attempts": 0,
+		"mortal_breakthrough_successes": 0,
 		"player_action_refused": 0,
 		"player_action_fail_reasons": [],
 		"last_heir_source": "",
@@ -6895,6 +7213,9 @@ static func _run(cfg: Dictionary) -> int:
 					for sec_ok in _SAVE_HASH_SECTIONS:
 						per_sec_eq[str(sec_ok)] = true
 					per_sec_eq["world_other"] = true
+					per_sec_eq["player"] = true
+					per_sec_eq["session_meta"] = true
+					per_sec_eq["ratings"] = true
 				elif o_h != ha or ha != hb:
 					# Zero happy-path overhead: only run s+1 / end diagnostics when hashes diverge.
 					# When sa_seq and sb_seq diverge (ha != hb), compare two fresh reloaded sessions at s+1.
@@ -7398,8 +7719,9 @@ static func _run(cfg: Dictionary) -> int:
 		var wmap_out: Dictionary = apd["by_50y_window"] as Dictionary
 		var w_keys_out: Array = wmap_out.keys()
 		w_keys_out.sort()
-		var band_lo: int = 0 if wc_out == 0 else (7 if wc_out == 4 else 12)
-		var band_hi: int = 10 if wc_out == 0 else (14 if wc_out == 4 else 28)
+		var target_band_pair: Array[int] = _ac_og_30_target_band(wc_out, preset_name)
+		var band_lo: int = target_band_pair[0]
+		var band_hi: int = target_band_pair[1]
 		var w_min_p: int = 999999
 		var w_max_p: int = 0
 		var w_in_band_12_28: int = 0
@@ -7457,6 +7779,19 @@ static func _run(cfg: Dictionary) -> int:
 	var ap_pauses_total: int = int(auto_pause_audit["pauses_total"])
 	var ap_pauses_per_50y: float = float(auto_pause_audit["pauses_per_50y"])
 	var semantic_ledger_audit: Dictionary = random_bios_audit.get("semantic_ledger_audit", {}) as Dictionary
+	var top50_sem_audit: Dictionary = _audit_top50_semantic_issues(session.db, Array(headlines_audit.get("items", [])))
+	var top50_t6_shat: int = int(top50_sem_audit.get("top6_exit_on_shattered_sect", 0))
+	var top50_dbl_ruin: int = int(top50_sem_audit.get("double_ruin_wording", 0))
+	semantic_ledger_audit["top6_exit_on_shattered_sect"] = top50_t6_shat
+	semantic_ledger_audit["double_ruin_wording"] = top50_dbl_ruin
+	var sem_tot_merged: int = int(semantic_ledger_audit.get("total_violations", 0)) + top50_t6_shat + top50_dbl_ruin
+	semantic_ledger_audit["total_violations"] = sem_tot_merged
+	semantic_ledger_audit["pass_zero_violations"] = sem_tot_merged == 0
+	var sem_samples_merged: Array = Array(semantic_ledger_audit.get("samples", []))
+	for tsamp in Array(top50_sem_audit.get("samples", [])):
+		if sem_samples_merged.size() < 24:
+			sem_samples_merged.append(tsamp)
+	semantic_ledger_audit["samples"] = sem_samples_merged
 
 	var cycle2_kpis := {
 		"preset": preset_name,
@@ -7522,6 +7857,8 @@ static func _run(cfg: Dictionary) -> int:
 		"sect_change_missing_ledger": int(semantic_ledger_audit.get("sect_change_missing_ledger", 0)),
 		"first_meeting_with_known_other": int(semantic_ledger_audit.get("first_meeting_with_known_other", 0)),
 		"character_bio_coda_direction_mismatch": int(semantic_ledger_audit.get("character_bio_coda_direction_mismatch", 0)),
+		"top6_exit_on_shattered_sect": top50_t6_shat,
+		"double_ruin_wording": top50_dbl_ruin,
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
 		"headlines_en_semicolon_participle_leaks": int(headlines_audit.get("headlines_en_semicolon_participle_leaks", 0)),
@@ -7557,6 +7894,7 @@ static func _run(cfg: Dictionary) -> int:
 		"sworn_and_disciple_violations": int(random_bios_audit["sworn_and_disciple_violations"]) + int(cast_mem_report.get("sworn_and_disciple_violations", 0)),
 		"overlapping_marriage_violations": int(random_bios_audit["overlapping_marriage_violations"]) + int(cast_mem_report.get("overlapping_marriage_violations", 0)),
 		"unexplained_remarriage_violations": int(random_bios_audit["unexplained_remarriage_violations"]) + int(cast_mem_report.get("unexplained_remarriage_violations", 0)),
+		"sworn_sibling_kill_without_fallout": int(random_bios_audit.get("sworn_sibling_kill_without_fallout", 0)) + int(cast_mem_report.get("sworn_sibling_kill_without_fallout", 0)),
 	}
 
 	var bio_rel_sworn_spouse: int = int(cycle2_kpis["sworn_and_spouse_violations"])
@@ -7565,6 +7903,7 @@ static func _run(cfg: Dictionary) -> int:
 	var bio_rel_sworn_disciple: int = int(cycle2_kpis["sworn_and_disciple_violations"])
 	var bio_rel_overlapping_mar: int = int(cycle2_kpis["overlapping_marriage_violations"])
 	var bio_rel_unexplained_remar: int = int(cycle2_kpis["unexplained_remarriage_violations"])
+	var bio_rel_sworn_kill_no_fallout: int = int(cycle2_kpis["sworn_sibling_kill_without_fallout"])
 	var biography_relationship_integrity := {
 		"sampled_bios_count": int(random_bios_audit.get("rel_audited_all_cast_count", random_bios_audit["audited_count"])),
 		"audited_all_special_cast": true,
@@ -7574,6 +7913,7 @@ static func _run(cfg: Dictionary) -> int:
 		"sworn_and_disciple_violations": bio_rel_sworn_disciple,
 		"overlapping_marriage_violations": bio_rel_overlapping_mar,
 		"unexplained_remarriage_violations": bio_rel_unexplained_remar,
+		"sworn_sibling_kill_without_fallout": bio_rel_sworn_kill_no_fallout,
 		"pass_zero_relationship_violations": (
 			bio_rel_sworn_spouse == 0
 			and bio_rel_dup_marriages == 0
@@ -7581,6 +7921,7 @@ static func _run(cfg: Dictionary) -> int:
 			and bio_rel_sworn_disciple == 0
 			and bio_rel_overlapping_mar == 0
 			and bio_rel_unexplained_remar == 0
+			and bio_rel_sworn_kill_no_fallout == 0
 		),
 	}
 
@@ -7591,6 +7932,7 @@ static func _run(cfg: Dictionary) -> int:
 	var harness_s: float = maxf(0.0, wall_s - worldgen_s - ticker_s - ratings_other_s - save_ckpt_s)
 	var result := {
 		"probe": "phase4_gate2_soak",
+		"git_branch": _current_git_branch(),
 		"git_head": _current_git_head_commit(),
 		"git_write_tree": _current_git_write_tree(),
 		"git_short_commit": _current_git_short_commit(),
@@ -7608,6 +7950,9 @@ static func _run(cfg: Dictionary) -> int:
 			"organic_disciples_seen": int(mortal_diag.get("organic_disciples_seen", 0)),
 			"player_action_attempts": int(mortal_diag.get("player_action_attempts", 0)),
 			"player_action_disciples_recruited": int(mortal_diag.get("player_action_disciples_recruited", 0)),
+			"player_action_dao_lu_formed": int(mortal_diag.get("player_action_dao_lu_formed", 0)),
+			"mortal_breakthrough_attempts": int(mortal_diag.get("mortal_breakthrough_attempts", 0)),
+			"mortal_breakthrough_successes": int(mortal_diag.get("mortal_breakthrough_successes", 0)),
 			"player_action_refused": int(mortal_diag.get("player_action_refused", 0)),
 			"player_action_fail_reasons": mortal_diag.get("player_action_fail_reasons", []),
 			"last_heir_source": str(mortal_diag.get("last_heir_source", "")),
@@ -7901,6 +8246,14 @@ static func _run(cfg: Dictionary) -> int:
 		bio_rel_sworn_disciple,
 		bio_rel_overlapping_mar,
 		bio_rel_unexplained_remar,
+	])
+	print("[Gate2 Cycle12] seed=%d | branch=%s | sworn_kill_no_fallout=%d | top6_exit_shat=%d double_ruin=%d | ap0_band=%s" % [
+		seed_v,
+		str(result["git_branch"]),
+		bio_rel_sworn_kill_no_fallout,
+		top50_t6_shat,
+		top50_dbl_ruin,
+		str((ac_og_30_bands["0"] as Dictionary)["target_band"]),
 	])
 
 	print("[Gate2 Cycle9] seed=%d | sr_splits=%d (all_ok=%s) | sem_viol=%d | tid_mis=%d coda_dir=%d op_scene=%d micro_g=%d max_op_rep=%d bio_body_reuse=%d | ap_50y(0/4/16)=%.2f/%.2f/%.2f | y1400_save=%s" % [

@@ -73,7 +73,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--shot-dir` | `--shot-dir <val>` | `"user://hud-greybox"` | `src/ui/greybox/map_screen.gd:14311` (`_run_demo`) | — |
 | `--show-dev-hud` | `--show-dev-hud` | — | `src/ui/greybox/map_screen.gd:11332` (`_show_dev_hud`) | — |
 | `--show-unbuilt` | `--show-unbuilt` | — | `src/ui/greybox/map_screen.gd:9008` (`_setup_windows`) | — |
-| `--ui-scale` | `--ui-scale=<val>` / `--ui-scale <val>` | `""`, `"100"` | `src/ui/greybox/map_screen.gd:767` (`_ready`)<br>`src/ui/windows/game_menu.gd:3159` (`_cli_ui_scale_pct`) | — |
+| `--ui-scale` | `--ui-scale=<val>` / `--ui-scale <val>` | `""`, `"100"` | `src/ui/greybox/map_screen.gd:767` (`_ready`)<br>`src/ui/windows/game_menu.gd:3155` (`_cli_ui_scale_pct`) | — |
 | `--windowed` | `--windowed <val>` | — | `src/ui/greybox/map_screen.gd:11688` (`resolve_window_mode`) | — |
 | `--windowed-run` | `--windowed-run` | — | `src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`)<br>`src/ui/greybox/map_screen.gd:1159` (`_is_test_run`) | — |
 | `--world-cache` | `--world-cache` | — | `src/ui/greybox/map_screen.gd:1266` (`_world_cache_path`) | — |
@@ -108,8 +108,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--hud-tooltip-fixture` | `--hud-tooltip-fixture` | — | `src/ui/greybox/map_shot_harness.gd:372` (`run`) | — |
 | `--inventory-fixture` | `--inventory-fixture` | — | `src/ui/greybox/map_shot_harness.gd:334` (`run`) | — |
 | `--keep-centre` | `--keep-centre` | — | `src/ui/greybox/map_shot_harness.gd:69` (`run`) | — |
-| `--late-save-dir` | `--late-save-dir=<val>` / `--late-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/capture_grand_sim_v2_p4.gd:483` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:8198` (`_run_release_smoke`) | — |
-| `--late-save-slot` | `--late-save-slot=<val>` / `--late-save-slot <val>` | `""`, `"gate2_s11_n720"` | `tools/qa/capture_grand_sim_v2_p4.gd:484` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:8199` (`_run_release_smoke`) | — |
+| `--late-save-dir` | `--late-save-dir=<val>` / `--late-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/capture_grand_sim_v2_p4.gd:697` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:8551` (`_run_release_smoke`) | — |
+| `--late-save-slot` | `--late-save-slot=<val>` / `--late-save-slot <val>` | `""`, `"gate2_s11_n720"` | `tools/qa/capture_grand_sim_v2_p4.gd:698` (`_run`)<br>`tools/qa/phase4_gate2_soak.gd:8552` (`_run_release_smoke`) | — |
 | `--lens` | `--lens=<val>` / `--lens <val>` | — | `tools/qa/capture_screen.gd:273` (`_parse_config`) | — |
 | `--list-targets` | `--list-targets` | — | `tools/qa/capture_screen.gd:249` (`_parse_config`) | — |
 | `--log` | `--log=<val>` / `--log <val>` | — | `tools/qa/capture_screen.gd:301` (`_parse_config`) | — |
@@ -204,12 +204,12 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--save-seasons` | `--save-seasons <val>` | `"200"` | `tools/perf/world_ticker_profile.gd:35` (`_run_gp_bench`) | — |
 | `--save-trials` | `--save-trials <val>` | `"5"` | `tools/perf/world_ticker_profile.gd:36` (`_run_gp_bench`) | — |
 | `--scale-probe` | `--scale-probe` | — | `tests/performance/combat/combat_bench.gd:23` (`_ready`) | — |
-| `--seasons` | `--seasons <val>` | `"24"`, `"40"`, `"800"`, `400` | `tests/performance/world/century_bulk_bench.gd:534` (`_parse_args`)<br>`tools/perf/world_ticker_profiler.gd:95` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:482` (`_parse_args`) | — |
-| `--section-breakdown` | `--section-breakdown` | — | `tools/perf/world_ticker_profile.gd:37` (`_run_gp_bench`)<br>`tools/qa/phase4_gate2_soak.gd:549` (`_parse_args`) | — |
+| `--seasons` | `--seasons <val>` | `"24"`, `"40"`, `"800"`, `400` | `tests/performance/world/century_bulk_bench.gd:534` (`_parse_args`)<br>`tools/perf/world_ticker_profiler.gd:95` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:486` (`_parse_args`) | — |
+| `--section-breakdown` | `--section-breakdown` | — | `tools/perf/world_ticker_profile.gd:37` (`_run_gp_bench`)<br>`tools/qa/phase4_gate2_soak.gd:553` (`_parse_args`) | — |
 | `--slice` | `--slice=<val>` / `--slice <val>` | `"0"` | `src/gameplay/combat/ranking/rating_worker.gd:28` (`parse_args`)<br>`tests/performance/probes/combat/process_workers_probe.gd:155` (`_worker`)<br>`tools/perf/native_slice_gate.gd:180` (`_parse_args`) | — |
 | `--terminal` | `--terminal` | — | `tests/performance/combat/combat_bench.gd:34` (`_ready`) | — |
 | `--tie-cost` | `--tie-cost` | — | `tests/performance/combat/combat_bench.gd:42` (`_ready`) | — |
-| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:8193` (`_run_release_smoke`) | — |
+| `--warmup` | `--warmup <val>` | `"0"`, `"4"` | `tools/perf/world_ticker_profiler.gd:97` (`parse_args`)<br>`tools/qa/phase4_gate2_soak.gd:8546` (`_run_release_smoke`) | — |
 | `--workers` | `--workers <val>` | `"0"` | `tests/performance/probes/combat/process_workers_probe.gd:35` (`_coordinator`)<br>`tools/design/ranking/export_cast_ratings.gd:45` (`_main`) | — |
 | `--world` | `--world <val>` | `"300"`, `"5000"`, `"continent"`, `5000` | `tests/performance/world/century_bulk_bench.gd:535` (`_parse_args`)<br>`tools/balance/autoplay.gd:123` (`parse_args`)<br>`tools/balance/world_census.gd:59` (`parse_args`)<br>`tools/perf/world_ticker_profiler.gd:96` (`parse_args`) | — |
 | `--world-seed` | `--world-seed=<val>` / `--world-seed <val>` | — | `tools/perf/native_real_bench.gd:123` (`_parse_args`) | — |
@@ -248,40 +248,40 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | Flag | Syntax | Default | Defined In | Notes |
 |---|---|---|---|---|
 | `--budget-ms` | `--budget-ms <val>` | — | `tools/qa/crawl_ui.gd:103` (`_initialize`) | — |
-| `--cp-dir` | `--cp-dir <val>` | `"user://phase4_gate2_god_rb_tmp"` | `tools/qa/phase4_gate2_soak.gd:553` (`_parse_args`) | — |
+| `--cp-dir` | `--cp-dir <val>` | `"user://phase4_gate2_god_rb_tmp"` | `tools/qa/phase4_gate2_soak.gd:557` (`_parse_args`) | — |
 | `--fast-money-check` | `--fast-money-check` | — | `tools/qa/fuzz_session.gd:127` (`parse_args`) | — |
-| `--god-rollback-include-batch` | `--god-rollback-include-batch` | — | `tools/qa/phase4_gate2_soak.gd:546` (`_parse_args`) | — |
-| `--god-rollback-include-eviction` | `--god-rollback-include-eviction` | — | `tools/qa/phase4_gate2_soak.gd:547` (`_parse_args`) | — |
-| `--god-rollback-late-seasons` | `--god-rollback-late-seasons <val>` | `"720"` | `tools/qa/phase4_gate2_soak.gd:515` (`_parse_args`) | — |
-| `--god-rollback-late-seed` | `--god-rollback-late-seed <val>` | `"11"` | `tools/qa/phase4_gate2_soak.gd:516` (`_parse_args`) | — |
-| `--god-rollback-load-baseline` | `--god-rollback-load-baseline <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:543` (`_parse_args`) | — |
-| `--god-rollback-mode` | `--god-rollback-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:519` (`_parse_args`) | — |
-| `--god-rollback-replay-seasons` | `--god-rollback-replay-seasons <val>` | `"8"` | `tools/qa/phase4_gate2_soak.gd:518` (`_parse_args`) | — |
-| `--god-rollback-save-baseline` | `--god-rollback-save-baseline <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:542` (`_parse_args`) | — |
-| `--god-rollback-seeds` | `--god-rollback-seeds <val>` | `"11,23,37"` | `tools/qa/phase4_gate2_soak.gd:507` (`_parse_args`) | — |
-| `--god-rollback-shard-count` | `--god-rollback-shard-count <val>` | `"1"` | `tools/qa/phase4_gate2_soak.gd:523` (`_parse_args`) | — |
-| `--god-rollback-shard-index` | `--god-rollback-shard-index <val>` | `"0"` | `tools/qa/phase4_gate2_soak.gd:522` (`_parse_args`) | — |
-| `--god-rollback-soak` | `--god-rollback-soak` | — | `tools/qa/phase4_gate2_soak.gd:535` (`_parse_args`) | — |
-| `--god-rollback-tag` | `--god-rollback-tag <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:548` (`_parse_args`) | — |
-| `--god-rollback-warmup-seasons` | `--god-rollback-warmup-seasons <val>` | `"8"` | `tools/qa/phase4_gate2_soak.gd:517` (`_parse_args`) | — |
-| `--headline-samples` | `--headline-samples <val>` | `"50"` | `tools/qa/phase4_gate2_soak.gd:503` (`_parse_args`) | — |
-| `--keep-save-at` | `--keep-save-at <val>` | `"-1"` | `tools/qa/phase4_gate2_soak.gd:491` (`_parse_args`) | — |
-| `--keep-save-dir` | `--keep-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:552` (`_parse_args`) | — |
-| `--out-json` | `--out-json <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:556` (`_parse_args`) | — |
-| `--preset` | `--preset <val>` | `"standard"` | `tools/qa/phase4_gate2_soak.gd:502` (`_parse_args`) | — |
+| `--god-rollback-include-batch` | `--god-rollback-include-batch` | — | `tools/qa/phase4_gate2_soak.gd:550` (`_parse_args`) | — |
+| `--god-rollback-include-eviction` | `--god-rollback-include-eviction` | — | `tools/qa/phase4_gate2_soak.gd:551` (`_parse_args`) | — |
+| `--god-rollback-late-seasons` | `--god-rollback-late-seasons <val>` | `"720"` | `tools/qa/phase4_gate2_soak.gd:519` (`_parse_args`) | — |
+| `--god-rollback-late-seed` | `--god-rollback-late-seed <val>` | `"11"` | `tools/qa/phase4_gate2_soak.gd:520` (`_parse_args`) | — |
+| `--god-rollback-load-baseline` | `--god-rollback-load-baseline <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:547` (`_parse_args`) | — |
+| `--god-rollback-mode` | `--god-rollback-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:523` (`_parse_args`) | — |
+| `--god-rollback-replay-seasons` | `--god-rollback-replay-seasons <val>` | `"8"` | `tools/qa/phase4_gate2_soak.gd:522` (`_parse_args`) | — |
+| `--god-rollback-save-baseline` | `--god-rollback-save-baseline <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:546` (`_parse_args`) | — |
+| `--god-rollback-seeds` | `--god-rollback-seeds <val>` | `"11,23,37"` | `tools/qa/phase4_gate2_soak.gd:511` (`_parse_args`) | — |
+| `--god-rollback-shard-count` | `--god-rollback-shard-count <val>` | `"1"` | `tools/qa/phase4_gate2_soak.gd:527` (`_parse_args`) | — |
+| `--god-rollback-shard-index` | `--god-rollback-shard-index <val>` | `"0"` | `tools/qa/phase4_gate2_soak.gd:526` (`_parse_args`) | — |
+| `--god-rollback-soak` | `--god-rollback-soak` | — | `tools/qa/phase4_gate2_soak.gd:539` (`_parse_args`) | — |
+| `--god-rollback-tag` | `--god-rollback-tag <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:552` (`_parse_args`) | — |
+| `--god-rollback-warmup-seasons` | `--god-rollback-warmup-seasons <val>` | `"8"` | `tools/qa/phase4_gate2_soak.gd:521` (`_parse_args`) | — |
+| `--headline-samples` | `--headline-samples <val>` | `"50"` | `tools/qa/phase4_gate2_soak.gd:507` (`_parse_args`) | — |
+| `--keep-save-at` | `--keep-save-at <val>` | `"-1"` | `tools/qa/phase4_gate2_soak.gd:495` (`_parse_args`) | — |
+| `--keep-save-dir` | `--keep-save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:556` (`_parse_args`) | — |
+| `--out-json` | `--out-json <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:560` (`_parse_args`) | — |
+| `--preset` | `--preset <val>` | `"standard"` | `tools/qa/phase4_gate2_soak.gd:506` (`_parse_args`) | — |
 | `--quick` | `--quick` | — | `tools/qa/fuzz_session.gd:129` (`parse_args`) | — |
-| `--ratings-bg` | `--ratings-bg` | — | `tools/qa/phase4_gate2_soak.gd:531` (`_parse_args`) | — |
-| `--release-smoke` | `--release-smoke` | — | `tools/qa/phase4_gate2_soak.gd:451` (`run_from_args`) | — |
+| `--ratings-bg` | `--ratings-bg` | — | `tools/qa/phase4_gate2_soak.gd:535` (`_parse_args`) | — |
+| `--release-smoke` | `--release-smoke` | — | `tools/qa/phase4_gate2_soak.gd:455` (`run_from_args`) | — |
 | `--report-json` | `--report-json <val>` | `""` | `tools/qa/crawl_ui.gd:1979` (`_run`) | — |
-| `--samples-md` | `--samples-md <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:554` (`_parse_args`) | — |
-| `--save-check` | `--save-check <val>` | — | `tools/qa/phase4_gate2_soak.gd:506` (`_parse_args`) | — |
-| `--save-checkpoints` | `--save-checkpoints <val>` | `"0,240,400,800"` | `tools/qa/phase4_gate2_soak.gd:484` (`_parse_args`) | — |
-| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:8196` (`_run_release_smoke`) | — |
-| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:8197` (`_run_release_smoke`) | — |
+| `--samples-md` | `--samples-md <val>` | `""` | `tools/qa/phase4_gate2_soak.gd:558` (`_parse_args`) | — |
+| `--save-check` | `--save-check <val>` | — | `tools/qa/phase4_gate2_soak.gd:510` (`_parse_args`) | — |
+| `--save-checkpoints` | `--save-checkpoints <val>` | `"0,240,400,800"` | `tools/qa/phase4_gate2_soak.gd:488` (`_parse_args`) | — |
+| `--save-dir` | `--save-dir <val>` | `"user://phase4_gate2_saves"` | `tools/qa/phase4_gate2_soak.gd:8549` (`_run_release_smoke`) | — |
+| `--save-slot` | `--save-slot <val>` | `"gate2_s11_n800"` | `tools/qa/phase4_gate2_soak.gd:8550` (`_run_release_smoke`) | — |
 | `--seed-count` | `--seed-count=<val>` / `--seed-count <val>` | — | `tools/qa/fuzz_session.gd:117` (`parse_args`) | — |
 | `--seed-start` | `--seed-start=<val>` / `--seed-start <val>` | — | `tools/qa/fuzz_session.gd:110` (`parse_args`) | — |
-| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:8188` (`_run_release_smoke`) | — |
-| `--start-mode` | `--start-mode <val>` | `"observer"` | `tools/qa/phase4_gate2_soak.gd:499` (`_parse_args`) | — |
+| `--smoke-mode` | `--smoke-mode <val>` | `"all"` | `tools/qa/phase4_gate2_soak.gd:8541` (`_run_release_smoke`) | — |
+| `--start-mode` | `--start-mode <val>` | `"observer"` | `tools/qa/phase4_gate2_soak.gd:503` (`_parse_args`) | — |
 | `--succession-count` | `--succession-count=<val>` / `--succession-count <val>` | — | `tools/qa/fuzz_session.gd:122` (`parse_args`) | — |
 | `--suite` | `--suite <val>` | `"all"` | `tools/qa/crawl_ui.gd:105` (`_initialize`) | — |
-| `--verify-save-reload` | `--verify-save-reload <val>` | `"on"` | `tools/qa/phase4_gate2_soak.gd:504` (`_parse_args`) | — |
+| `--verify-save-reload` | `--verify-save-reload <val>` | `"on"` | `tools/qa/phase4_gate2_soak.gd:508` (`_parse_args`) | — |

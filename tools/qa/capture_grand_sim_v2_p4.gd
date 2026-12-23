@@ -73,59 +73,273 @@ func _log_occluded_cluster_badges(ms: Control, tag: String) -> void:
 		print("P4_QA_INFO [%s] occluded_cluster_badges=unimplemented" % tag)
 
 
+static func _current_git_branch() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "--abbrev-ref", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "unknown"
+
+
+static func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var p0: Vector2 = rect.position
+	var p1 := Vector2(rect.end.x, rect.position.y)
+	var p2: Vector2 = rect.end
+	var p3 := Vector2(rect.position.x, rect.end.y)
+	return (
+		Geometry2D.segment_intersects_segment(a, b, p0, p1) != null
+		or Geometry2D.segment_intersects_segment(a, b, p1, p2) != null
+		or Geometry2D.segment_intersects_segment(a, b, p2, p3) != null
+		or Geometry2D.segment_intersects_segment(a, b, p3, p0) != null
+	)
+
+
+static func _append_rects_from_prop(target: Array[Rect2], obj: Object, prop_name: String) -> void:
+	if obj == null:
+		return
+	var raw_v: Variant = obj.get(prop_name)
+	if raw_v is Array:
+		for item in raw_v as Array:
+			if item is Rect2:
+				target.append(item as Rect2)
+
+
+func _collect_map_occlusion_snapshot(map_node: Control) -> Dictionary:
+	var label_rects: Array[Rect2] = []
+	var pill_rects: Array[Rect2] = []
+	var pin_rects: Array[Rect2] = []
+	var traveler_rects: Array[Rect2] = []
+	var building_rects: Array[Rect2] = []
+	var route_rects: Array[Rect2] = []
+	var route_segs: Array = [] # Array of [Vector2, Vector2]
+
+	_append_rects_from_prop(label_rects, map_node, "_drawn_sect_label_rects")
+	_append_rects_from_prop(pill_rects, map_node, "_gsl_placed_badge_rects")
+
+	# 1. Strategic lens / sect pin discs (prefer map_view drawn rect buffer, else cache fallback).
+	_append_rects_from_prop(pin_rects, map_node, "_gsl_drawn_pin_rects")
+	if pin_rects.is_empty():
+		var pos_v: Variant = map_node.get("_gsl_pin_screen_pos_cache")
+		var rad_v: Variant = map_node.get("_gsl_radius")
+		var has_v: Variant = map_node.get("_gsl_has_tile")
+		if pos_v is PackedVector2Array and rad_v is PackedFloat32Array and has_v is PackedByteArray:
+			var pos_arr: PackedVector2Array = pos_v as PackedVector2Array
+			var rad_arr: PackedFloat32Array = rad_v as PackedFloat32Array
+			var has_arr: PackedByteArray = has_v as PackedByteArray
+			var nw_s: float = lerpf(0.92, 1.16, float(map_node.call(&"near_weight"))) if map_node.has_method(&"near_weight") else 1.0
+			var n_pins: int = mini(pos_arr.size(), mini(rad_arr.size(), has_arr.size()))
+			for pi in n_pins:
+				if has_arr[pi] == 0:
+					continue
+				var ppos: Vector2 = pos_arr[pi]
+				if ppos.x < -1000.0 or ppos.y < -1000.0:
+					continue
+				var r_px: float = maxf(6.0, float(rad_arr[pi]) * nw_s)
+				pin_rects.append(Rect2(ppos - Vector2(r_px, r_px), Vector2(r_px * 2.0, r_px * 2.0)))
+
+	# 2. Watched traveler pins (prefer dedicated drawn buffer, else read `_traveler_clusters`).
+	_append_rects_from_prop(traveler_rects, map_node, "_drawn_traveler_rects")
+	if traveler_rects.is_empty():
+		_append_rects_from_prop(traveler_rects, map_node, "_traveler_drawn_rects")
+	if traveler_rects.is_empty():
+		var cl_v: Variant = map_node.get("_traveler_clusters")
+		if cl_v is Array:
+			for raw_cl in cl_v as Array:
+				if not (raw_cl is Dictionary):
+					continue
+				var cl: Dictionary = raw_cl as Dictionary
+				if not bool(cl.get("has_watched", false)):
+					continue
+				var cpos: Vector2 = cl.get("pos", Vector2(-9999.0, -9999.0)) as Vector2
+				if cpos.x < -1000.0 or cpos.y < -1000.0:
+					continue
+				var cnt: int = maxi(1, int(cl.get("count", 1)))
+				var base_r: float = 12.0 if cnt > 1 else 11.0
+				var tr_r: float = base_r + 2.0 + 1.5
+				traveler_rects.append(Rect2(cpos - Vector2(tr_r, tr_r), Vector2(tr_r * 2.0, tr_r * 2.0)))
+				if cnt > 1:
+					var bc: Vector2 = cpos + Vector2(base_r * 0.78, -base_r * 0.74)
+					traveler_rects.append(Rect2(bc - Vector2(12.0, 9.0), Vector2(24.0, 18.0)))
+
+	# 3. Building / estate / place sprites.
+	_append_rects_from_prop(building_rects, map_node, "_drawn_place_icon_rects")
+	_append_rects_from_prop(building_rects, map_node, "_drawn_building_rects")
+	_append_rects_from_prop(building_rects, map_node, "_drawn_estate_rects")
+	_append_rects_from_prop(building_rects, map_node, "_drawn_sprite_rects")
+	var gp_layer_v: Variant = map_node.get("_gp_layer")
+	if gp_layer_v is Node:
+		for gc in (gp_layer_v as Node).get_children():
+			if gc is Control and (gc as Control).visible:
+				var ctrl_g: Control = gc as Control
+				if ctrl_g.size.x > 0.0 and ctrl_g.size.y > 0.0:
+					building_rects.append(Rect2(ctrl_g.position, ctrl_g.size))
+
+	# 4. Route arrows & active travel/lens link segments.
+	_append_rects_from_prop(route_rects, map_node, "_drawn_route_rects")
+	_append_rects_from_prop(route_rects, map_node, "_drawn_route_arrow_rects")
+	_append_rects_from_prop(route_rects, map_node, "_drawn_travel_route_rects")
+	if route_rects.is_empty():
+		var lk_v: Variant = map_node.get("_prepared_lens_links")
+		if lk_v is Array:
+			for raw_lk in lk_v as Array:
+				if not (raw_lk is Dictionary):
+					continue
+				var lk: Dictionary = raw_lk as Dictionary
+				var pa: Vector2 = lk.get("p_a", Vector2(-9999.0, -9999.0)) as Vector2
+				var pb: Vector2 = lk.get("p_b", Vector2(-9999.0, -9999.0)) as Vector2
+				if pa.x < -1000.0 or pb.x < -1000.0:
+					continue
+				var mid_pt: Vector2 = lk.get("mid_pt", (pa + pb) * 0.5) as Vector2
+				route_segs.append([pa, mid_pt])
+				route_segs.append([mid_pt, pb])
+		var has_rt: bool = map_node.has_method(&"has_active_travel_route") and bool(map_node.call(&"has_active_travel_route"))
+		if has_rt:
+			var sc_rt: float = float(map_node.call(&"tile_scale")) if map_node.has_method(&"tile_scale") else 1.0
+			var org_rt: Vector2 = map_node.call(&"_origin") as Vector2 if map_node.has_method(&"_origin") else Vector2.ZERO
+			for wp_prop in ["_travel_fastest_waypoints", "_travel_safest_waypoints"]:
+				var wp_v: Variant = map_node.get(wp_prop)
+				if wp_v is Array and (wp_v as Array).size() >= 2:
+					var wpa: Array = wp_v as Array
+					for wi in range(wpa.size() - 1):
+						if wpa[wi] is Vector2 and wpa[wi + 1] is Vector2:
+							route_segs.append([org_rt + (wpa[wi] as Vector2) * sc_rt, org_rt + (wpa[wi + 1] as Vector2) * sc_rt])
+		var tr_v: Variant = map_node.get("_traveler_trails")
+		if tr_v is Array:
+			for raw_tr in tr_v as Array:
+				if not (raw_tr is Dictionary):
+					continue
+				var tr: Dictionary = raw_tr as Dictionary
+				if not bool(tr.get("agency_visible", false)) or not bool(tr.get("watched", false)):
+					continue
+				var pts_v: Variant = tr.get("pts", null)
+				if pts_v is PackedVector2Array:
+					var pts: PackedVector2Array = pts_v as PackedVector2Array
+					for ti in range(pts.size() - 1):
+						route_segs.append([pts[ti], pts[ti + 1]])
+
+	return {
+		"label_rects": label_rects,
+		"pill_rects": pill_rects,
+		"pin_rects": pin_rects,
+		"traveler_rects": traveler_rects,
+		"building_rects": building_rects,
+		"route_rects": route_rects,
+		"route_segs": route_segs,
+	}
+
+
+func _count_targets_occluded(
+	targets: Array[Rect2],
+	pin_rects: Array[Rect2],
+	traveler_rects: Array[Rect2],
+	building_rects: Array[Rect2],
+	route_rects: Array[Rect2],
+	route_segs: Array
+) -> Dictionary:
+	var occ_pins: int = 0
+	var occ_travelers: int = 0
+	var occ_buildings: int = 0
+	var occ_routes: int = 0
+	var occ_total: int = 0
+	for tr in targets:
+		var hit_pin: bool = false
+		for pr in pin_rects:
+			if tr.intersects(pr):
+				hit_pin = true
+				break
+		var hit_trav: bool = false
+		for tvr in traveler_rects:
+			if tr.intersects(tvr):
+				hit_trav = true
+				break
+		var hit_bld: bool = false
+		for br in building_rects:
+			if tr.intersects(br):
+				hit_bld = true
+				break
+		var hit_rt: bool = false
+		for rr in route_rects:
+			if tr.intersects(rr):
+				hit_rt = true
+				break
+		if not hit_rt:
+			for seg in route_segs:
+				var sa: Vector2 = (seg as Array)[0] as Vector2
+				var sb: Vector2 = (seg as Array)[1] as Vector2
+				if _segment_intersects_rect(sa, sb, tr):
+					hit_rt = true
+					break
+		if hit_pin:
+			occ_pins += 1
+		if hit_trav:
+			occ_travelers += 1
+		if hit_bld:
+			occ_buildings += 1
+		if hit_rt:
+			occ_routes += 1
+		if hit_pin or hit_trav or hit_bld or hit_rt:
+			occ_total += 1
+	return {
+		"total": occ_total,
+		"pins": occ_pins,
+		"travelers": occ_travelers,
+		"buildings": occ_buildings,
+		"routes": occ_routes,
+	}
+
+
 func _log_occluded_sect_labels(ms: Control, tag: String) -> void:
 	if ms._map == null:
 		return
 	var map_api_occ: int = -1
 	if ms._map.has_method(&"count_occluded_sect_labels"):
 		map_api_occ = int(ms._map.call(&"count_occluded_sect_labels"))
-	var label_rects: Array = Array(ms._map._drawn_sect_label_rects) if "_drawn_sect_label_rects" in ms._map else []
-	var place_rects: Array = Array(ms._map._drawn_place_icon_rects) if "_drawn_place_icon_rects" in ms._map else []
-	var pin_rects: Array[Rect2] = []
-	if "_gsl_pin_screen_pos_cache" in ms._map and "_gsl_radius" in ms._map and "_gsl_has_tile" in ms._map:
-		var pos_arr: PackedVector2Array = ms._map._gsl_pin_screen_pos_cache
-		var rad_arr: PackedFloat32Array = ms._map._gsl_radius
-		var has_arr: PackedByteArray = ms._map._gsl_has_tile
-		var nw_s: float = lerpf(0.92, 1.16, float(ms._map.near_weight())) if ms._map.has_method(&"near_weight") else 1.0
-		var n_pins: int = mini(pos_arr.size(), mini(rad_arr.size(), has_arr.size()))
-		for pi in n_pins:
-			if has_arr[pi] == 0:
-				continue
-			var ppos: Vector2 = pos_arr[pi]
-			if ppos.x < -1000.0 or ppos.y < -1000.0:
-				continue
-			var r_px: float = maxf(6.0, float(rad_arr[pi]) * nw_s)
-			pin_rects.append(Rect2(ppos - Vector2(r_px, r_px), Vector2(r_px * 2.0, r_px * 2.0)))
-	var occ_pins: int = 0
-	var occ_places: int = 0
-	var occ_total: int = 0
-	for raw_lr in label_rects:
-		if not (raw_lr is Rect2):
-			continue
-		var lrect: Rect2 = raw_lr as Rect2
-		var hit_pin: bool = false
-		for pr in pin_rects:
-			if lrect.intersects(pr):
-				hit_pin = true
-				break
-		var hit_place: bool = false
-		for raw_plr in place_rects:
-			if raw_plr is Rect2 and lrect.intersects(raw_plr as Rect2):
-				hit_place = true
-				break
-		if hit_pin:
-			occ_pins += 1
-		if hit_place:
-			occ_places += 1
-		if hit_pin or hit_place:
-			occ_total += 1
-	if occ_pins > 0:
-		printerr("P4_QA_ERR [%s] occluded_sect_labels=%d (pin_discs=%d place_icons=%d map_api=%d)" % [tag, occ_total, occ_pins, occ_places, map_api_occ])
-	elif occ_total > 0:
-		print("P4_QA_WARN [%s] occluded_sect_labels=%d (pin_discs=%d place_icons=%d map_api=%d)" % [tag, occ_total, occ_pins, occ_places, map_api_occ])
-	print("P4_QA_INFO [%s] occluded_sect_labels=%d pin_discs=%d place_icons=%d labels=%d pins=%d map_api=%d" % [
-		tag, occ_total, occ_pins, occ_places, label_rects.size(), pin_rects.size(), map_api_occ
-	])
+	var snap: Dictionary = _collect_map_occlusion_snapshot(ms._map)
+	var label_rects: Array[Rect2] = snap["label_rects"] as Array[Rect2]
+	var pill_rects: Array[Rect2] = snap["pill_rects"] as Array[Rect2]
+	var pin_rects: Array[Rect2] = snap["pin_rects"] as Array[Rect2]
+	var traveler_rects: Array[Rect2] = snap["traveler_rects"] as Array[Rect2]
+	var building_rects: Array[Rect2] = snap["building_rects"] as Array[Rect2]
+	var route_rects: Array[Rect2] = snap["route_rects"] as Array[Rect2]
+	var route_segs: Array = snap["route_segs"] as Array
+
+	var lbl_occ: Dictionary = _count_targets_occluded(label_rects, pin_rects, traveler_rects, building_rects, route_rects, route_segs)
+	# Cluster pills already sit above pin discs by design; check them against watched traveler pins,
+	# building/estate sprites, and route arrows (and still report pin overlap as separate info).
+	var empty_pins: Array[Rect2] = []
+	var pill_occ: Dictionary = _count_targets_occluded(pill_rects, empty_pins, traveler_rects, building_rects, route_rects, route_segs)
+	var lbl_tot: int = int(lbl_occ["total"])
+	var pill_tot: int = int(pill_occ["total"])
+	var err_hits: int = int(lbl_occ["pins"]) + int(lbl_occ["travelers"]) + int(pill_occ["travelers"])
+	if err_hits > 0:
+		printerr(
+			"P4_QA_ERR [%s] occluded_sect_labels=%d (pin_discs=%d travelers=%d buildings=%d routes=%d) occluded_pills=%d (travelers=%d buildings=%d routes=%d) map_api=%d"
+			% [
+				tag, lbl_tot, int(lbl_occ["pins"]), int(lbl_occ["travelers"]), int(lbl_occ["buildings"]), int(lbl_occ["routes"]),
+				pill_tot, int(pill_occ["travelers"]), int(pill_occ["buildings"]), int(pill_occ["routes"]), map_api_occ,
+			]
+		)
+	elif lbl_tot > 0 or pill_tot > 0:
+		print(
+			"P4_QA_WARN [%s] occluded_sect_labels=%d (pin_discs=%d travelers=%d buildings=%d routes=%d) occluded_pills=%d (travelers=%d buildings=%d routes=%d) map_api=%d"
+			% [
+				tag, lbl_tot, int(lbl_occ["pins"]), int(lbl_occ["travelers"]), int(lbl_occ["buildings"]), int(lbl_occ["routes"]),
+				pill_tot, int(pill_occ["travelers"]), int(pill_occ["buildings"]), int(pill_occ["routes"]), map_api_occ,
+			]
+		)
+	print(
+		"P4_QA_INFO [%s] occluded_sect_labels=%d pin_discs=%d travelers=%d buildings=%d routes=%d | occluded_pills=%d pill_trav=%d pill_bld=%d pill_rt=%d | counts(labels=%d pills=%d pins=%d trav=%d bld=%d rt_rects=%d rt_segs=%d) map_api=%d"
+		% [
+			tag, lbl_tot, int(lbl_occ["pins"]), int(lbl_occ["travelers"]), int(lbl_occ["buildings"]), int(lbl_occ["routes"]),
+			pill_tot, int(pill_occ["travelers"]), int(pill_occ["buildings"]), int(pill_occ["routes"]),
+			label_rects.size(), pill_rects.size(), pin_rects.size(), traveler_rects.size(), building_rects.size(), route_rects.size(), route_segs.size(),
+			map_api_occ,
+		]
+	)
 
 
 func _dump_sect_rgb_by_id(ms: Control, tag: String) -> void:
@@ -487,6 +701,7 @@ func _run() -> void:
 	var abs_tmp_j: String = ProjectSettings.globalize_path(TMP_JOURNAL_FILE)
 	if FileAccess.file_exists(abs_tmp_j):
 		DirAccess.remove_absolute(abs_tmp_j)
+	print("P4_QA_INFO git_branch=%s res=%s locale=%s seed=%d" % [_current_git_branch(), res_tag, locale_code, seed_v])
 
 	var gd: GameData = GameData.load_from("res://assets/data")
 	if gd == null or gd.registry == null or not gd.registry.errors.is_empty():

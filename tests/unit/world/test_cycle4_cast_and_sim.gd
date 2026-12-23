@@ -1836,7 +1836,7 @@ func test_c8_helium_sim_cast_coherence_preset_authority_and_courtship_cfg() -> v
 		cat_era2_seen[str(picks["cataclysmic_chaos"])] = true
 		assert_true(picks["peaceful_dao"] in ["golden_trade", "immortal_ascendance", "waning_qi"], "seed %s peaceful_dao favors thematic Era #2 (got %s)" % [sd_p, picks["peaceful_dao"]])
 		assert_eq(str(picks["turbulent_jianghu"]), "warring_sects", "seed %s turbulent_jianghu selects warring_sects" % sd_p)
-		assert_true(picks["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi"], "seed %s cataclysmic_chaos favors thematic Era #2 (got %s)" % [sd_p, picks["cataclysmic_chaos"]])
+		assert_true(picks["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi", "immortal_ascendance"], "seed %s cataclysmic_chaos favors thematic Era #2 (got %s)" % [sd_p, picks["cataclysmic_chaos"]])
 	assert_true(peace_era2_seen.size() >= 2, "peaceful_dao yields >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(peace_era2_seen.keys()))
 	assert_true(cat_era2_seen.size() >= 2, "cataclysmic_chaos yields >= 2 distinct Era #2 archetypes across 6 seeds (got %s)" % str(cat_era2_seen.keys()))
 

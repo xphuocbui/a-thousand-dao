@@ -807,13 +807,40 @@ func test_world_era_change_matches_scripted_world_eras_dict() -> void:
 	}
 	var ap_era: Dictionary = s._collect_observer_auto_pause(
 		[scripted_era_ev],
-		{"preset": "story"},
+		{"preset": "everything"},
 		{},
 		s.season_index()
 	)
 	assert_true(
 		bool(ap_era.get("pause_triggered", false)),
 		"Row 12 world_era_change matches ScriptedWorldEvents data.world_eras Dictionary"
+	)
+	var ap_story_suppressed: Dictionary = s._collect_observer_auto_pause(
+		[scripted_era_ev],
+		{"preset": "story"},
+		{},
+		s.season_index()
+	)
+	assert_false(
+		bool(ap_story_suppressed.get("pause_triggered", false)),
+		"Story preset suppresses minor scripted_world_shift qi nudge via real_era_shifts_only"
+	)
+	var real_era_ev := {
+		"id": "ev_real_era",
+		"type": "dynamic_era_shift",
+		"text": "A new dynamic era has dawned.",
+		"people": [],
+		"data": {"prev_era_id": "age_calm", "era_id": "age_storm"},
+	}
+	var ap_story_real: Dictionary = s._collect_observer_auto_pause(
+		[real_era_ev],
+		{"preset": "story"},
+		{},
+		s.season_index()
+	)
+	assert_true(
+		bool(ap_story_real.get("pause_triggered", false)),
+		"Story preset triggers on real dynamic_era_shift (prev_era_id != era_id)"
 	)
 	var ru_era: Dictionary = s._evaluate_run_until(
 		{"kind": "next_era", "max_seasons": 40, "seasons_elapsed": 1},

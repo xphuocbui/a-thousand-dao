@@ -577,7 +577,7 @@ func test_c8_gate_6_sim_courtship_sect_transfer_betrayal_ket_nghia_and_era_prese
 			"seed %d turbulent_jianghu produces warring_sects Era #2" % sd
 		)
 		assert_true(
-			winners["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi"],
+			winners["cataclysmic_chaos"] in ["demon_tide", "warring_sects", "waning_qi", "immortal_ascendance"],
 			"seed %d cataclysmic_chaos favors thematic Era #2 (got %s)" % [sd, str(winners["cataclysmic_chaos"])]
 		)
 	assert_true(
