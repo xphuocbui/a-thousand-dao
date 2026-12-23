@@ -853,3 +853,22 @@ func test_ac4_map_bubble_cache_bounded_market_hints_reset_turn_controller_and_pi
 	var ms_src: String = FileAccess.get_file_as_string("res://src/ui/greybox/map_screen.gd")
 	assert_true(ms_src.contains("session.cancel_ratings()"), "MapScreen cancels running rating batches on close")
 	assert_true(ms_src.contains("size_changed.disconnect"), "MapScreen disconnects viewport size_changed in _exit_tree()")
+
+
+func test_input_guards_is_ime_composing_safe_when_unfocused_and_detects_test_hook() -> void:
+	InputGuards.clear_test_ime_preedit()
+	assert_false(InputGuards.is_ime_composing(), "is_ime_composing returns false cleanly without focused window or test hook")
+	assert_false(InputGuards.is_text_input_active(get_viewport()), "is_text_input_active returns false cleanly without focus owner or IME")
+	InputGuards.set_test_ime_preedit("truc", Vector2i(0, 4))
+	assert_true(InputGuards.is_ime_composing(), "is_ime_composing still detects _test_ime_active preedit text/selection")
+	assert_true(InputGuards.is_text_input_active(get_viewport()), "is_text_input_active true when _test_ime_active is set")
+	assert_true(InputGuards.cancel_text_input(get_viewport()), "cancel_text_input clears simulated IME preedit safely")
+	assert_false(InputGuards.is_ime_composing(), "is_ime_composing returns false after cancel_text_input")
+	InputGuards.clear_test_ime_preedit()
+	var ig_src: String = FileAccess.get_file_as_string("res://src/ui/input/input_guards.gd")
+	assert_true(ig_src.contains("DisplayServer.window_is_focused(DisplayServer.MAIN_WINDOW_ID)"),
+		"InputGuards gates OS IME calls on focused MAIN_WINDOW_ID")
+	assert_true(ig_src.contains("DisplayServer.get_window_list().has(DisplayServer.MAIN_WINDOW_ID)"),
+		"InputGuards verifies MAIN_WINDOW_ID exists before querying OS IME")
+	assert_true(ig_src.contains("DisplayServer.has_feature(DisplayServer.FEATURE_IME)"),
+		"InputGuards keeps FEATURE_IME guard")

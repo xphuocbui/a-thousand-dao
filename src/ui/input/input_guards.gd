@@ -46,12 +46,24 @@ static func should_reduce_transparency() -> bool:
 	return DisplayServer.accessibility_should_reduce_transparency() == 1
 
 
+## Returns true when the main window exists and currently holds OS input focus.
+## Godot 4.7.1 [code]DisplayServer.ime_get_text()[/code] / [code]ime_get_selection()[/code] index
+## [code]windows[focused_window][/code] inside [code]DisplayServerWindows[/code] without checking
+## existence, triggering a fatal [code]RBMap::operator[][/code] crash (signal 4) when unfocused.
+static func _has_focused_main_window() -> bool:
+	return (
+		DisplayServer.get_window_list().has(DisplayServer.MAIN_WINDOW_ID)
+		and DisplayServer.window_is_focused(DisplayServer.MAIN_WINDOW_ID)
+	)
+
+
 ## Returns true when OS/TSF IME preedit composition is active, strictly gated by
-## [constant DisplayServer.FEATURE_IME] so headless CI logs zero engine errors.
+## [constant DisplayServer.FEATURE_IME] and a focused main window so headless CI logs zero errors
+## and unfocused Windows captures never hit Godot 4.7.1's [code]DisplayServerWindows[/code] RBMap crash.
 static func is_ime_composing() -> bool:
 	if _test_ime_active and (not _test_ime_text.is_empty() or _test_ime_selection.y > 0):
 		return true
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
+	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and _has_focused_main_window():
 		if not DisplayServer.ime_get_text().is_empty() or DisplayServer.ime_get_selection().y > 0:
 			return true
 	return false
@@ -83,7 +95,7 @@ static func cancel_text_input(viewport: Viewport) -> bool:
 		_test_ime_active = false
 		_test_ime_text = ""
 		_test_ime_selection = Vector2i.ZERO
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
+		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and _has_focused_main_window():
 			DisplayServer.window_set_ime_active(false)
 			DisplayServer.window_set_ime_active(true)
 		cancelled = true
