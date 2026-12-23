@@ -1,0 +1,219 @@
+=== CYCLE 13 WAVE 13B 30 LIVE VULKAN FORWARD+ SCREENSHOTS (start_epoch=1798003309.956) ===
+
+--- RUN p3-en-1080: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p3.gd -- --res=1080 --locale=en ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P3_QA_ICONS res=1080 locale=en active_lens=sect_realms placeholder_icons=0
+P3_QA_TAB [p3-01-en-1080p] idx=0 text='Sculpt' rect=(x=1344.0, y=210.0, w=75.0, h=32.0, end_x=1419.0, end_y=242.0) text_w=34.0 icon_w=18.0 avail_w=65.0 clipped=false
+P3_QA_TAB [p3-01-en-1080p] idx=1 text='Weave' rect=(x=1423.0, y=210.0, w=76.0, h=32.0, end_x=1499.0, end_y=242.0) text_w=35.0 icon_w=18.0 avail_w=66.0 clipped=false
+P3_QA_TAB [p3-01-en-1080p] idx=2 text='World' rect=(x=1503.0, y=210.0, w=74.0, h=32.0, end_x=1577.0, end_y=242.0) text_w=33.0 icon_w=18.0 avail_w=64.0 clipped=false
+P3_QA_TAB [p3-01-en-1080p] idx=3 text='Incarnate' rect=(x=1344.0, y=246.0, w=93.0, h=32.0, end_x=1437.0, end_y=278.0) text_w=52.0 icon_w=18.0 avail_w=83.0 clipped=false
+P3_QA_TAB [p3-01-en-1080p] idx=4 text='Ripples' rect=(x=1441.0, y=246.0, w=80.0, h=32.0, end_x=1521.0, end_y=278.0) text_w=39.0 icon_w=18.0 avail_w=70.0 clipped=false
+P3_QA_TAB [p3-01-en-1080p] idx=5 text='Rules & Forge' rect=(x=1525.0, y=246.0, w=113.0, h=32.0, end_x=1638.0, end_y=278.0) text_w=72.0 icon_w=18.0 avail_w=103.0 clipped=false
+P3_QA_CORRIDOR [p3-01-en-1080p] vp=(1920.0, 1080.0) drawer=(x=1336.0, y=90.0, w=340.0, h=974.0, end_x=1676.0, end_y=1064.0) z2=(x=1684.0, y=90.0, w=220.0, h=338.0, end_x=1904.0, end_y=428.0) z2_gap=8.0 map_corridor_px=1320.0 clipped_tabs=0
+P3_QA_LEGEND [p3-01-en-1080p] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=56.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=660.0, y=948.0, w=600.0, h=42.0, end_x=1260.0, end_y=990.0) drawer_overlap_x=0.0
+P3_QA_INFO [p3-01] vi_realm_lineage_leaks=0
+P3_QA_SECT_RGB [p3-01-seed23] s1_9={"s1":"#C41E2A","s2":"#223FA8","s3":"#E0D418","s4":"#7E26AD","s5":"#0A7A72","s6":"#DE6810","s7":"#88B016","s8":"#7C7A72","s9":"#12B0CC"} all_count=50
+P3_QA_SHOT p3-01-rules-forge-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-01-rules-forge-en-1080p.png (1920x1080, err=0)
+P3_QA_TAB [p3-05-en-1080p-world] idx=0 text='Sculpt' rect=(x=1344.0, y=210.0, w=75.0, h=32.0, end_x=1419.0, end_y=242.0) text_w=34.0 icon_w=18.0 avail_w=65.0 clipped=false
+P3_QA_TAB [p3-05-en-1080p-world] idx=1 text='Weave' rect=(x=1423.0, y=210.0, w=76.0, h=32.0, end_x=1499.0, end_y=242.0) text_w=35.0 icon_w=18.0 avail_w=66.0 clipped=false
+P3_QA_TAB [p3-05-en-1080p-world] idx=2 text='World' rect=(x=1503.0, y=210.0, w=74.0, h=32.0, end_x=1577.0, end_y=242.0) text_w=33.0 icon_w=18.0 avail_w=64.0 clipped=false
+P3_QA_TAB [p3-05-en-1080p-world] idx=3 text='Incarnate' rect=(x=1344.0, y=246.0, w=93.0, h=32.0, end_x=1437.0, end_y=278.0) text_w=52.0 icon_w=18.0 avail_w=83.0 clipped=false
+P3_QA_TAB [p3-05-en-1080p-world] idx=4 text='Ripples' rect=(x=1441.0, y=246.0, w=80.0, h=32.0, end_x=1521.0, end_y=278.0) text_w=39.0 icon_w=18.0 avail_w=70.0 clipped=false
+P3_QA_TAB [p3-05-en-1080p-world] idx=5 text='Rules & Forge' rect=(x=1525.0, y=246.0, w=113.0, h=32.0, end_x=1638.0, end_y=278.0) text_w=72.0 icon_w=18.0 avail_w=103.0 clipped=false
+P3_QA_CORRIDOR [p3-05-en-1080p-world] vp=(1920.0, 1080.0) drawer=(x=1336.0, y=90.0, w=340.0, h=974.0, end_x=1676.0, end_y=1064.0) z2=(x=1684.0, y=90.0, w=220.0, h=338.0, end_x=1904.0, end_y=428.0) z2_gap=8.0 map_corridor_px=1320.0 clipped_tabs=0
+P3_QA_LEGEND [p3-05-en-1080p-world] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=56.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=660.0, y=948.0, w=600.0, h=42.0, end_x=1260.0, end_y=990.0) drawer_overlap_x=0.0
+P3_QA_INFO [p3-05] vi_realm_lineage_leaks=0
+P3_QA_SHOT p3-05-god-world-tab-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-05-god-world-tab-en-1080p.png (1920x1080, err=0)
+P3_QA_INFO [p3-06] vi_realm_lineage_leaks=0
+P3_QA_INFO p3-06 incarnate_pid=p1994
+P3_QA_SHOT p3-06-god-incarnate-tab-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-06-god-incarnate-tab-en-1080p.png (1920x1080, err=0)
+P3_QA_INFO p3-08 create_cultivator ok=true
+P3_QA_INFO [p3-08] vi_realm_lineage_leaks=0
+P3_QA_SHOT p3-08-forge-create-cultivator-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-08-forge-create-cultivator-en-1080p.png (1920x1080, err=0)
+P3_QA_INFO p3-09 bless_bloodline ok=true
+P3_QA_INFO [p3-09] vi_realm_lineage_leaks=0
+P3_QA_SHOT p3-09-forge-bless-bloodline-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-09-forge-bless-bloodline-en-1080p.png (1920x1080, err=0)
+P3_QA_DONE res=1080 locale=en
+
+END p3-en-1080 rc=0 wall_s=34.98
+
+--- RUN p3-vi-720: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1280x720 --path . -s res://tools/qa/capture_grand_sim_v2_p3.gd -- --res=720 --locale=vi ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P3_QA_ICONS res=720 locale=vi active_lens=sect_realms placeholder_icons=0
+P3_QA_TAB [p3-02-vi-720p] idx=0 text='Tạo Hóa' rect=(x=872.0, y=208.0, w=85.0, h=32.0, end_x=957.0, end_y=240.0) text_w=44.0 icon_w=18.0 avail_w=75.0 clipped=false
+P3_QA_TAB [p3-02-vi-720p] idx=1 text='Dệt Mệnh' rect=(x=961.0, y=208.0, w=93.0, h=32.0, end_x=1054.0, end_y=240.0) text_w=52.0 icon_w=18.0 avail_w=83.0 clipped=false
+P3_QA_TAB [p3-02-vi-720p] idx=2 text='Thiên Hạ' rect=(x=1058.0, y=208.0, w=89.0, h=32.0, end_x=1147.0, end_y=240.0) text_w=48.0 icon_w=18.0 avail_w=79.0 clipped=false
+P3_QA_TAB [p3-02-vi-720p] idx=3 text='Nhập Thể' rect=(x=872.0, y=244.0, w=92.0, h=32.0, end_x=964.0, end_y=276.0) text_w=51.0 icon_w=18.0 avail_w=82.0 clipped=false
+P3_QA_TAB [p3-02-vi-720p] idx=4 text='Dư Chấn' rect=(x=968.0, y=244.0, w=88.0, h=32.0, end_x=1056.0, end_y=276.0) text_w=47.0 icon_w=18.0 avail_w=78.0 clipped=false
+P3_QA_TAB [p3-02-vi-720p] idx=5 text='Quy Tắc & Tạo Thế' rect=(x=872.0, y=280.0, w=138.0, h=32.0, end_x=1010.0, end_y=312.0) text_w=97.0 icon_w=18.0 avail_w=128.0 clipped=false
+P3_QA_CORRIDOR [p3-02-vi-720p] vp=(1280.0, 720.0) drawer=(x=864.0, y=88.0, w=340.0, h=616.0, end_x=1204.0, end_y=704.0) z2=(x=1212.0, y=88.0, w=52.0, h=366.0, end_x=1264.0, end_y=454.0) z2_gap=8.0 map_corridor_px=848.0 clipped_tabs=0
+P3_QA_LEGEND [p3-02-vi-720p] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=51.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=310.0, y=588.0, w=542.0, h=58.0, end_x=852.0, end_y=646.0) drawer_overlap_x=0.0
+P3_QA_SHOT p3-02-rules-forge-vi-720p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-02-rules-forge-vi-720p.png (1280x720, err=0)
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=0 text='Tạo Hóa' rect=(x=872.0, y=208.0, w=85.0, h=32.0, end_x=957.0, end_y=240.0) text_w=44.0 icon_w=18.0 avail_w=75.0 clipped=false
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=1 text='Dệt Mệnh' rect=(x=961.0, y=208.0, w=93.0, h=32.0, end_x=1054.0, end_y=240.0) text_w=52.0 icon_w=18.0 avail_w=83.0 clipped=false
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=2 text='Thiên Hạ' rect=(x=1058.0, y=208.0, w=89.0, h=32.0, end_x=1147.0, end_y=240.0) text_w=48.0 icon_w=18.0 avail_w=79.0 clipped=false
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=3 text='Nhập Thể' rect=(x=872.0, y=244.0, w=92.0, h=32.0, end_x=964.0, end_y=276.0) text_w=51.0 icon_w=18.0 avail_w=82.0 clipped=false
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=4 text='Dư Chấn' rect=(x=968.0, y=244.0, w=88.0, h=32.0, end_x=1056.0, end_y=276.0) text_w=47.0 icon_w=18.0 avail_w=78.0 clipped=false
+P3_QA_TAB [p3-07-vi-720p-ripples] idx=5 text='Quy Tắc & Tạo Thế' rect=(x=872.0, y=280.0, w=138.0, h=32.0, end_x=1010.0, end_y=312.0) text_w=97.0 icon_w=18.0 avail_w=128.0 clipped=false
+P3_QA_CORRIDOR [p3-07-vi-720p-ripples] vp=(1280.0, 720.0) drawer=(x=864.0, y=88.0, w=340.0, h=616.0, end_x=1204.0, end_y=704.0) z2=(x=1212.0, y=88.0, w=52.0, h=366.0, end_x=1264.0, end_y=454.0) z2_gap=8.0 map_corridor_px=848.0 clipped_tabs=0
+P3_QA_LEGEND [p3-07-vi-720p-ripples] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=51.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=310.0, y=588.0, w=542.0, h=58.0, end_x=852.0, end_y=646.0) drawer_overlap_x=0.0
+P3_QA_INFO p3-07 ripples_count=2
+P3_QA_SHOT p3-07-god-ripples-tab-vi-720p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-07-god-ripples-tab-vi-720p.png (1280x720, err=0)
+P3_QA_DONE res=720 locale=vi
+
+END p3-vi-720 rc=0 wall_s=32.15
+
+--- RUN p3-en-720: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1280x720 --path . -s res://tools/qa/capture_grand_sim_v2_p3.gd -- --res=720 --locale=en ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P3_QA_ICONS res=720 locale=en active_lens=sect_realms placeholder_icons=0
+P3_QA_TAB [p3-03-en-720p] idx=0 text='Sculpt' rect=(x=872.0, y=208.0, w=75.0, h=32.0, end_x=947.0, end_y=240.0) text_w=34.0 icon_w=18.0 avail_w=65.0 clipped=false
+P3_QA_TAB [p3-03-en-720p] idx=1 text='Weave' rect=(x=951.0, y=208.0, w=76.0, h=32.0, end_x=1027.0, end_y=240.0) text_w=35.0 icon_w=18.0 avail_w=66.0 clipped=false
+P3_QA_TAB [p3-03-en-720p] idx=2 text='World' rect=(x=1031.0, y=208.0, w=74.0, h=32.0, end_x=1105.0, end_y=240.0) text_w=33.0 icon_w=18.0 avail_w=64.0 clipped=false
+P3_QA_TAB [p3-03-en-720p] idx=3 text='Incarnate' rect=(x=872.0, y=244.0, w=93.0, h=32.0, end_x=965.0, end_y=276.0) text_w=52.0 icon_w=18.0 avail_w=83.0 clipped=false
+P3_QA_TAB [p3-03-en-720p] idx=4 text='Ripples' rect=(x=969.0, y=244.0, w=80.0, h=32.0, end_x=1049.0, end_y=276.0) text_w=39.0 icon_w=18.0 avail_w=70.0 clipped=false
+P3_QA_TAB [p3-03-en-720p] idx=5 text='Rules & Forge' rect=(x=1053.0, y=244.0, w=113.0, h=32.0, end_x=1166.0, end_y=276.0) text_w=72.0 icon_w=18.0 avail_w=103.0 clipped=false
+P3_QA_CORRIDOR [p3-03-en-720p] vp=(1280.0, 720.0) drawer=(x=864.0, y=88.0, w=340.0, h=616.0, end_x=1204.0, end_y=704.0) z2=(x=1212.0, y=88.0, w=52.0, h=366.0, end_x=1264.0, end_y=454.0) z2_gap=8.0 map_corridor_px=848.0 clipped_tabs=0
+P3_QA_LEGEND [p3-03-en-720p] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=51.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=316.0, y=606.0, w=536.0, h=40.0, end_x=852.0, end_y=646.0) drawer_overlap_x=0.0
+P3_QA_BANNER [p3-03-en-720p] rect=(x=156.0, y=78.0, w=560.0, h=36.0, end_x=716.0, end_y=114.0) height=36.0 vp=(1280.0, 720.0)
+P3_QA_BANNER_CHECK [p3-03-en-720p] banner vs Z1 ((x=16.0, y=16.0, w=1248.0, h=56.0, end_x=1264.0, end_y=72.0)) overlap=(0.0 x 0.0) hit=false
+P3_QA_BANNER_CHECK [p3-03-en-720p] banner vs Z2 ((x=1212.0, y=88.0, w=52.0, h=366.0, end_x=1264.0, end_y=454.0)) overlap=(0.0 x 0.0) hit=false
+P3_QA_BANNER_CHECK [p3-03-en-720p] banner vs Z4 ((x=445.0, y=652.0, w=390.0, h=52.0, end_x=835.0, end_y=704.0)) overlap=(0.0 x 0.0) hit=false
+P3_QA_BANNER_CHECK [p3-03-en-720p] banner vs GodModeDrawer ((x=864.0, y=88.0, w=340.0, h=616.0, end_x=1204.0, end_y=704.0)) overlap=(0.0 x 0.0) hit=false
+P3_QA_BANNER_CHECK [p3-03-en-720p] banner vs ObserverClockBar ((x=28.0, y=26.0, w=655.0, h=44.0, end_x=683.0, end_y=70.0)) overlap=(0.0 x 0.0) hit=false
+P3_QA_BANNER_SUMMARY [p3-03-en-720p] overlaps=0
+P3_QA_SHOT p3-03-map-click-banner-en-720p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-03-map-click-banner-en-720p.png (1280x720, err=0)
+P3_QA_DONE res=720 locale=en
+
+END p3-en-720 rc=0 wall_s=32.12
+
+--- RUN p3-vi-1080: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p3.gd -- --res=1080 --locale=vi ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P3_QA_ICONS res=1080 locale=vi active_lens=sect_realms placeholder_icons=0
+P3_QA_CINNABAR [p3-04-vi-1080p-seeds] story_seeds=10 cinnabar_buttons=1 ["BtnConfirmCommit(\'Triển Khai Thế Cục\', hex=#84191B)"]
+P3_QA_LEGEND [p3-04-vi-1080p-seeds] swatches_checked=9 mismatches=0 vis_labels=10 truncated=0 min_lbl_w=56.0 legend_labels_ok=true gp_colors_unique=true leg_rect=(x=651.0, y=948.0, w=618.0, h=42.0, end_x=1269.0, end_y=990.0) drawer_overlap_x=0.0
+P3_QA_SHOT p3-04-shatter-confirm-vi-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-04-shatter-confirm-vi-1080p.png (1920x1080, err=0)
+P3_QA_CINNABAR [p3-04b-vi-1080p-forge] story_seeds=10 cinnabar_buttons=1 ["BtnConfirmCommit(\'Phá Diệt Tông Môn\', hex=#84191B)"]
+P3_QA_SHOT p3-04b-forge-shatter-confirm-vi-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p3-04b-forge-shatter-confirm-vi-1080p.png (1920x1080, err=0)
+P3_QA_DONE res=1080 locale=vi
+
+END p3-vi-1080 rc=0 wall_s=33.08
+
+--- RUN p4-en-1080: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=en --late-save-dir=user://cycle13_saves --late-save-slot=gate2_s11_n720 ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P4_QA_INFO git_branch=t3/living-world-grand-sim-depth res=1080 locale=en seed=11
+P4_QA_INFO p4-17 year=1201 active_lens=live_dramas drama_pins=31 flashpoints=[{"escalated":true,"kind":"border_feud","place_id":"l874","season":0,"sect_ids":["s4","s7"],"year":1201},{"kind":"prodigy_challenge","person_ids":["p2321","p1590"],"place_id":"l427","season":0,"sect_ids":["s41","s23"],"year":1201}]
+P4_QA_INFO [p4-17] occluded_cluster_badges=0
+P4_QA_SHOT p4-17-y1201-opening-flashpoint-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-17-y1201-opening-flashpoint-en-1080p.png (1920x1080, err=0)
+P4_QA_SEED shattered sect=s44 hq=l423
+P4_QA_SEED shattered sect=s20 hq=l28
+P4_QA_INFO p4-01 active_lens=sect_realms pins=48 z4_w=536.0 legend_mismatches=0 label_overlaps=0 tracked_rgb={ "Thiên Xu Tông": "#C41E2A", "Tùng Đào Cung": "#223FA8", "Phượng Minh Cung": "#88B016", "Lạc Hà Tông": "#E0D418", "Thính Vũ Lâu": "#7E26AD", "Băng Tâm Các": "#0A7A72", "Thúy Vi Tông": "#DE6810" }
+P4_QA_SECT_RGB [p4-01-seed11] s1_9={"s1":"#C41E2A","s2":"#223FA8","s3":"#E0D418","s4":"#7E26AD","s5":"#0A7A72","s6":"#DE6810","s7":"#88B016","s8":"#7C7A72","s9":"#12B0CC"} all_count=48
+P4_QA_INFO [p4-01] occluded_sect_labels=0 pin_discs=0 travelers=0 buildings=0 routes=0 | occluded_pills=0 pill_trav=0 pill_bld=0 pill_rt=0 | counts(labels=7 pills=6 pins=48 trav=0 bld=21 rt_rects=0 rt_segs=0) map_api=0
+P4_QA_LEGEND [p4-01] vis_labels=10 truncated=0 min_lbl_w=56.0 legend_labels_ok=true gp_colors_unique=true gp_unique=9/9
+P4_QA_SHOT p4-01-observer-sect-realms-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-01-observer-sect-realms-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-03 active_lens=titans_relics pins=31 clusters=-1 all_4_ok=true kinds={ "ht_titan": 3, "na_titan": 11, "relic": 16, "relic_lure": 1 }
+P4_QA_INFO [p4-03] occluded_cluster_badges=0
+P4_QA_LEGEND [p4-03] vis_labels=5 truncated=0 min_lbl_w=53.0 legend_labels_ok=true gp_colors_unique=true gp_unique=0/0
+P4_QA_SHOT p4-03-titans-relics-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-03-titans-relics-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-15 colorblind=true active_lens=titans_relics pins=31 all_4_ok=true kinds={ "ht_titan": 3, "na_titan": 11, "relic": 16, "relic_lure": 1 } cb_legend=["ht_titan=#B8142A", "na_titan=#642CA9", "relic=#F2D600", "relic_lure=#56B4E9"]
+P4_QA_LEGEND [p4-15-cb] vis_labels=5 truncated=0 min_lbl_w=53.0 legend_labels_ok=true gp_colors_unique=true gp_unique=0/0
+P4_QA_SHOT p4-15-colorblind-titans-and-realms-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-15-colorblind-titans-and-realms-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-15b colorblind=true active_lens=sect_realms pins=48 cb_realms=["s1=#005EC2", "s2=#DC8600", "s7=#FFF760", "s3=#F8B8D0", "s4=#1CAEE8", "s5=#661400", "s6=#00926E", "s12=#1C1254", "s9=#5C1432", "minor_sects=#888888"]
+P4_QA_LEGEND [p4-15b-cb-realms] vis_labels=10 truncated=0 min_lbl_w=56.0 legend_labels_ok=true gp_colors_unique=true gp_unique=9/9
+P4_QA_SHOT p4-15b-colorblind-sect-realms-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-15b-colorblind-sect-realms-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-05 finder_rows=50 trait=ambitious drama=true sort=momentum compact=false win_w=1328.0
+P4_QA_SHOT p4-05-character-finder-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-05-character-finder-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-11 checkpoints=1 picker_vis=false picker_sel='' warn_lbl='Rollback will also undo the previous decree from Y1215 (Bless Bloodline) · 4 seasons left.' rollback_disabled=false rollback_icon_real=true warn_visible=true slot=divine_checkpoint_11_09882e50_1 rollback_text=Rollback (Y1215 · Bless Bloodline)
+P4_QA_SHOT p4-11-god-mode-rollback-and-cooldown-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-11-god-mode-rollback-and-cooldown-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-11b rollback_cb_ok=true rb_btn_exists=true warn_visible_after=false active_toasts_after=1 year=1215
+P4_QA_SHOT p4-11b-god-mode-after-rollback-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-11b-god-mode-after-rollback-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO loaded late-game save user://cycle13_saves/gate2_s11_n720 at Y1380
+P4_QA_INFO p4-09 year=1380 active_lens=sect_realms pins=65 label_overlaps=0 tracked_rgb={ "Tùng Đào Cung": "#223FA8", "Thính Vũ Lâu": "#7E26AD", "Lạc Hà Tông": "#E0D418", "Băng Tâm Các": "#0A7A72", "Thúy Vi Tông": "#DE6810", "Phượng Minh Cung": "#88B016" } immutable_rgb_ok=true
+P4_QA_INFO [p4-09] occluded_sect_labels=0 pin_discs=0 travelers=0 buildings=0 routes=0 | occluded_pills=0 pill_trav=0 pill_bld=0 pill_rt=0 | counts(labels=9 pills=6 pins=65 trav=0 bld=23 rt_rects=0 rt_segs=0) map_api=0
+P4_QA_LEGEND [p4-09] vis_labels=10 truncated=0 min_lbl_w=63.0 legend_labels_ok=true gp_colors_unique=true gp_unique=9/9
+P4_QA_SHOT p4-09-late-game-y1380-sect-realms-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-09-late-game-y1380-sect-realms-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-07 year=1380 wl_tab=ledger mode=pop_realms
+P4_QA_SHOT p4-07-world-ledger-charts-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-07-world-ledger-charts-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-10 year=1380 wl_tab=ledger mode=high_realms
+P4_QA_SHOT p4-10-late-game-high-realms-chart-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-10-late-game-high-realms-chart-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-12 year=1380 watched=3 watch_btn='' spotlight_cards=3 spotlight_vis=false opened_pid=p1115
+P4_QA_SHOT p4-12-watched-follow-loop-y1380-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-12-watched-follow-loop-y1380-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-12b year=1380 watched=4 z6_open=false spotlight_cards=4 spotlight_vis=true
+P4_QA_WARN [p4-12b] occluded_sect_labels=1 (pin_discs=0 travelers=0 buildings=1 routes=0) occluded_pills=0 (travelers=0 buildings=0 routes=0) map_api=0
+P4_QA_INFO [p4-12b] occluded_sect_labels=1 pin_discs=0 travelers=0 buildings=1 routes=0 | occluded_pills=0 pill_trav=0 pill_bld=0 pill_rt=0 | counts(labels=9 pills=6 pins=65 trav=1 bld=23 rt_rects=0 rt_segs=8) map_api=0
+P4_QA_SHOT p4-12b-observer-spotlight-strip-y1380-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-12b-observer-spotlight-strip-y1380-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-14 menu_vis=true preset_opt_vis=true selected_preset=turbulent_jianghu items=4
+P4_QA_SHOT p4-14-observer-new-game-preset-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-14-observer-new-game-preset-en-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-16 parent_master_pick={"children":0,"disciples":11,"masters":1,"parents":0,"pid":"p16"}
+P4_QA_SHOT p4-16-lineage-tree-parent-master-en-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-16-lineage-tree-parent-master-en-1080p.png (1920x1080, err=0)
+
+END p4-en-1080 rc=0 wall_s=127.64
+
+--- RUN p4-vi-1080: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=vi --late-save-dir=user://cycle13_saves --late-save-slot=gate2_s11_n720 ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P4_QA_INFO git_branch=t3/living-world-grand-sim-depth res=1080 locale=vi seed=11
+P4_QA_SEED shattered sect=s44 hq=l423
+P4_QA_SEED shattered sect=s20 hq=l28
+P4_QA_INFO p4-04 active_lens=legacy_ruins pins=22 ruins=2 scarred=0 lineages=20
+P4_QA_INFO [p4-04] occluded_cluster_badges=0
+P4_QA_LEGEND [p4-04] vis_labels=3 truncated=0 min_lbl_w=75.0 legend_labels_ok=true gp_colors_unique=true gp_unique=0/0
+P4_QA_SHOT p4-04-legacy-ruins-vi-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-04-legacy-ruins-vi-1080p.png (1920x1080, err=0)
+P4_QA_INFO p4-08 bio_pid=p673 mems=4 gens=3 relatives=15 has_ms=true
+P4_QA_SHOT p4-08-character-biography-v2-vi-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-08-character-biography-v2-vi-1080p.png (1920x1080, err=0)
+P4_QA_INFO loaded late-game VI save user://cycle13_saves/gate2_s11_n720 at Y1380
+P4_QA_INFO p4-13 year=1380 active_lens=legacy_ruins pins=40 ruins=23 scarred=0 lineages=17
+P4_QA_INFO [p4-13] occluded_cluster_badges=0
+P4_QA_INFO [p4-13] occluded_sect_labels=0 pin_discs=0 travelers=0 buildings=0 routes=0 | occluded_pills=0 pill_trav=0 pill_bld=0 pill_rt=0 | counts(labels=9 pills=23 pins=40 trav=0 bld=23 rt_rects=0 rt_segs=0) map_api=0
+P4_QA_LEGEND [p4-13] vis_labels=3 truncated=0 min_lbl_w=75.0 legend_labels_ok=true gp_colors_unique=true gp_unique=0/0
+P4_QA_SHOT p4-13-late-game-y1380-ruins-vi-1080p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-13-late-game-y1380-ruins-vi-1080p.png (1920x1080, err=0)
+
+END p4-vi-1080 rc=0 wall_s=55.93
+
+--- RUN p4-vi-720: C:\Godot\Godot_v4.7.1-stable_win64_console.exe --windowed --resolution 1280x720 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=720 --locale=vi ---
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.367 - Forward+ - Using Device #0: AMD - AMD Radeon RX 9070 XT
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+P4_QA_INFO git_branch=t3/living-world-grand-sim-depth res=720 locale=vi seed=11
+P4_QA_SEED shattered sect=s44 hq=l423
+P4_QA_SEED shattered sect=s20 hq=l28
+P4_QA_INFO p4-02 active_lens=live_dramas pins=48 z4_w=448.0 z1_clock_w=655.0 era_w=122.0 popover_vis=true
+P4_QA_SHOT p4-02-live-dramas-and-popover-vi-720p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-02-live-dramas-and-popover-vi-720p.png (1280x720, err=0)
+P4_QA_INFO p4-06 finder_w=540.0 compact=true drawer_x=864.0 corridor=308.0 viewport_rows=4 tip_opened=true
+P4_QA_SHOT p4-06-character-finder-compact-vi-720p.png -> C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/p4-06-character-finder-compact-vi-720p.png (1280x720, err=0)
+
+END p4-vi-720 rc=0 wall_s=39.99
+
+SUMMARY: PNG_COUNT=30 STALE_COUNT=0 BAD_RUNS=0 TOTAL_WALL_S=355.89 STALE=[]

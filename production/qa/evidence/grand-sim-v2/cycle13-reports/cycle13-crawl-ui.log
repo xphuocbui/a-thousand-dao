@@ -1,0 +1,84 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+UI_CRAWL_PHASE +1ms startup suite=all
+UI_CRAWL_PHASE +4458ms worldgen
+World ready in 4449 ms
+UI_CRAWL_PHASE +12063ms early_en hud 1920x1080
+UI_CRAWL_PHASE +17821ms early_en windows 1920x1080
+UI_CRAWL_PHASE +21952ms early_en full_screens 1920x1080
+UI_CRAWL_PHASE +23549ms early_en hud 1280x720
+UI_CRAWL_PHASE +26040ms mid_life enrich
+UI_CRAWL_PHASE +27258ms mid_en hud 1280x720
+UI_CRAWL_PHASE +30582ms mid_en windows 1280x720
+UI_CRAWL_PHASE +34703ms mid_en full_screens 1280x720
+UI_CRAWL_PHASE +36270ms mid_en fight 1280x720
+UI_CRAWL_PHASE +37037ms mid_en hud 1920x1080
+UI_CRAWL_PHASE +40285ms mid_en windows 1920x1080
+UI_CRAWL_PHASE +44328ms mid_en full_screens 1920x1080
+UI_CRAWL_PHASE +45817ms mid_en fight 1920x1080
+UI_CRAWL_PHASE +46588ms window_host history
+UI_CRAWL_PHASE +47398ms locale -> vi
+UI_CRAWL_PHASE +48514ms mid_vi hud 1920x1080
+UI_CRAWL_PHASE +51729ms mid_vi windows 1920x1080
+UI_CRAWL_PHASE +55855ms mid_vi full_screens 1920x1080
+UI_CRAWL_PHASE +57381ms mid_vi fight 1920x1080
+UI_CRAWL_PHASE +58119ms mid_vi hud 1280x720
+UI_CRAWL_PHASE +61367ms mid_vi windows 1280x720
+UI_CRAWL_PHASE +65432ms mid_vi full_screens 1280x720
+UI_CRAWL_PHASE +66984ms mid_vi fight 1280x720
+UI_CRAWL_PHASE +67726ms locale -> en
+UI_CRAWL_PHASE +68067ms save_and_load
+UI_CRAWL_PHASE +70743ms post_load_en hud 1280x720
+UI_CRAWL_PHASE +74186ms post_load_en full_screens 1280x720
+UI_CRAWL_PHASE +75808ms post_load_en windows 1920x1080
+UI_CRAWL_PHASE +80090ms observer_mode_pass
+UI_CRAWL_PHASE +87750ms observer_en 1920x1080
+UI_CRAWL_PHASE +91257ms observer_en 1280x720
+UI_CRAWL_PHASE +93037ms observer_vi 1280x720
+UI_CRAWL_PHASE +95090ms god_mode_pass
+UI_CRAWL_PHASE +104578ms god_en drawer 1920x1080
+UI_CRAWL_PHASE +107597ms god_en drawer 1280x720
+UI_CRAWL_PHASE +110724ms god_vi drawer 1280x720
+UI_CRAWL_PHASE +113016ms god_en_PSEUDO drawer 1280x720
+UI_CRAWL_PHASE +115215ms god_possessed_sandbox 1280x720
+UI_CRAWL_PHASE +119246ms npc_agency_ui_pass
+UI_CRAWL_PHASE +121836ms npc_agency_z4_filters 1280x720
+UI_CRAWL_PHASE +124714ms npc_agency_cluster_picker 1280x720
+UI_CRAWL_PHASE +127218ms npc_agency_province_incoming 1280x720
+UI_CRAWL_PHASE +131130ms npc_agency_char_observer 1280x720
+UI_CRAWL_PHASE +134603ms npc_agency_1080p 1920x1080
+UI_CRAWL_PHASE +147272ms npc_agency_char_mortal_veiled 1280x720
+UI_CRAWL_PHASE +151512ms emergent_arcs_ui_pass
+UI_CRAWL_PHASE +157205ms emergent_arcs_legends_tab5
+UI_CRAWL_PHASE +169534ms emergent_arcs_watchlist_popover
+UI_CRAWL_PHASE +178064ms emergent_arcs_god_drawer
+UI_CRAWL_PHASE +183067ms emergent_arcs_map_overlay
+UI_CRAWL_PHASE +184156ms emergent_arcs_mortal_fog
+UI_CRAWL_PHASE +191612ms god_mode_v2_rules_forge_pass
+UI_CRAWL_PHASE +208767ms grand_sim_v2_p4_pass
+UI_CRAWL_PHASE +234624ms teardown
+UI_CRAWL_REPORT_WRITTEN C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/ui-crawl-cycle13-grand-sim-2026-12-23.json
+UI_CRAWL_SUMMARY screens=1103 text_findings=0 (bare_vi_in_en=0 annotated_vi_in_en=511) truncated_labels=1425 layout_findings=0 runtime_findings=0 orphan_delta=0 wall_ms=235935
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_3(HBoxContainer)/@Label@4966(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Mid
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_2(HBoxContainer)/@Label@4958(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Early
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @PanelContainer@4915(PanelContainer)/@VBoxContainer@4916(VBoxContainer)/@PanelContainer@4936(PanelContainer)/@VBoxContainer@4937(VBoxContainer)/Rank_1(HBoxContainer)/@Label@4950(Label) | size=204.0x24.0 overrun=3 lines=1/1 | Foundation Establishment · Late
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_3(PanelContainer)/@HBoxContainer@4930(HBoxContainer)/@VBoxContainer@4931(VBoxContainer)/@Label@4932(Label) | size=253.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Mid · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_2(PanelContainer)/@HBoxContainer@4924(HBoxContainer)/@VBoxContainer@4925(VBoxContainer)/@Label@4926(Label) | size=253.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Early · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:rankings:populated | @MarginContainer@4917(MarginContainer)/Podium(HBoxContainer)/Podium_1(PanelContainer)/@HBoxContainer@4918(HBoxContainer)/@VBoxContainer@4919(VBoxContainer)/@Label@4920(Label) | size=252.0x19.0 overrun=3 lines=1/1 | Foundation Establishment · Late · Phất Y Cốc
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6325(MarginContainer)/@HBoxContainer@6326(HBoxContainer)/Entry_term_dev_unlocalized_tools(Button) | button size=203.0x32.0 overrun=3 clip=true | Debug Terminal (#36) & Balance Harness (#33)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6322(MarginContainer)/@HBoxContainer@6323(HBoxContainer)/Entry_term_dev_combat_effect_keys(Button) | button size=203.0x32.0 overrun=3 clip=true | combat_effects.json keys (immutable Tier 5)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6313(MarginContainer)/@HBoxContainer@6314(HBoxContainer)/Entry_term_chan_truyen_bi_tich(Button) | button size=203.0x32.0 overrun=3 clip=true | Legacy Manual (Chân Truyền Bí Tịch)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6310(MarginContainer)/@HBoxContainer@6311(HBoxContainer)/Entry_term_chan_truyen_de_tu(Button) | button size=203.0x32.0 overrun=3 clip=true | True Disciple (Chân Truyền Đệ Tử)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6307(MarginContainer)/@HBoxContainer@6308(HBoxContainer)/Entry_term_ky_ngo(Button) | button size=203.0x32.0 overrun=3 clip=true | Lucky Encounter (Kỳ Ngộ)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6304(MarginContainer)/@HBoxContainer@6305(HBoxContainer)/Entry_term_co_duyen(Button) | button size=203.0x32.0 overrun=3 clip=true | Fortuitous Encounter (Cơ Duyên)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6301(MarginContainer)/@HBoxContainer@6302(HBoxContainer)/Entry_term_tang_cong_phap(Button) | button size=203.0x32.0 overrun=3 clip=true | Technique Layer (Tầng Công Pháp)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6286(MarginContainer)/@HBoxContainer@6287(HBoxContainer)/Entry_term_khi_dao(Button) | button size=203.0x32.0 overrun=3 clip=true | Way of Artifacts (Khí Đạo)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6283(MarginContainer)/@HBoxContainer@6284(HBoxContainer)/Entry_term_luyen_bao(Button) | button size=203.0x32.0 overrun=3 clip=true | Artifact Refining (Luyện Bảo)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6265(MarginContainer)/@HBoxContainer@6266(HBoxContainer)/Entry_term_ngo_tinh(Button) | button size=203.0x32.0 overrun=3 clip=true | Comprehension (Ngộ Tính)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6253(MarginContainer)/@HBoxContainer@6254(HBoxContainer)/Entry_term_linh_luc(Button) | button size=203.0x32.0 overrun=3 clip=true | Spiritual Power (Linh Lực)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6247(MarginContainer)/@HBoxContainer@6248(HBoxContainer)/Entry_term_hon_don(Button) | button size=203.0x32.0 overrun=3 clip=true | Primordial Chaos (Hỗn Độn)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6199(MarginContainer)/@HBoxContainer@6200(HBoxContainer)/Entry_term_cong_phap(Button) | button size=203.0x32.0 overrun=3 clip=true | Cultivation Technique (Công Pháp)
+  [TRUNC] early_en/1920x1080/Window:wiki:linh_thach | @VBoxContainer@6058(VBoxContainer)/Contents(PanelContainer)/@VBoxContainer@6060(VBoxContainer)/@MarginContainer@6196(MarginContainer)/@HBoxContainer@6197(HBoxContainer)/Entry_term_phap_bao(Button) | button size=203.0x32.0 overrun=3 clip=true | Magic Treasure (Pháp Bảo)

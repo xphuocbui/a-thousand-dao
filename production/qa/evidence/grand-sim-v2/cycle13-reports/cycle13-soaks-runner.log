@@ -1,0 +1,23 @@
+=== CYCLE 13 WAVE 13B 20-SOAK SWEEP (8-wide, cpu_n=16, TTD_RATING_THREADS=2) ===
+EXPECTED_HEAD=c3e0d2f9576211e00ae60217282f9b1cad0df88b
+EXPECTED_TREE=591a8fdf327ab1d764194b9cc76fa944e5a7e446
+EXPECTED_BRANCH=t3/living-world-grand-sim-depth
+DONE cycle13-turbulent_jianghu-seed23-200y rc=0 wall=635.19s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-cataclysmic_chaos-seed37-200y rc=0 wall=648.87s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-turbulent_jianghu-seed37-200y rc=0 wall=651.66s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-cataclysmic_chaos-seed71-200y rc=0 wall=731.89s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-cataclysmic_chaos-seed23-200y rc=0 wall=736.19s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-cataclysmic_chaos-seed11-200y rc=0 wall=736.70s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed11-400y rc=0 wall=1021.31s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed11-200y rc=0 wall=580.60s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-turbulent_jianghu-seed71-200y rc=0 wall=631.64s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-turbulent_jianghu-seed11-200y rc=0 wall=644.06s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed71-200y rc=0 wall=569.00s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed37-200y rc=0 wall=574.27s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed41-200y rc=0 wall=576.15s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed53-200y rc=0 wall=541.50s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-standard-seed23-200y rc=0 wall=547.27s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-peaceful_dao-seed11-200y rc=0 wall=512.97s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-peaceful_dao-seed23-200y rc=0 wall=495.34s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-peaceful_dao-seed71-200y rc=0 wall=508.50s ok_meta=True err=none branch=t3/living-world-grand-sim-depth
+DONE cycle13-peaceful_dao-seed37-200y rc=0 wall=495.88s ok_meta=True err=none branch=t3/living-world-grand-sim-depth

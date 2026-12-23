@@ -1,0 +1,34 @@
+[god-rb-par] launching 4 sweeps (max_workers=4, TTD_RATING_THREADS=4, exe_mode=editor)
+[god-rb-par] finished early_s23 rc=0 all_ok=True wall=534.63s err=none
+[god-rb-par] finished early_s11 rc=0 all_ok=True wall=535.30s err=none
+[god-rb-par] finished early_s37 rc=0 all_ok=True wall=538.79s err=none
+[god-rb-par] finished late_y1380_s11 rc=1 all_ok=False wall=986.14s err=none
+
+=== God Rollback Parallel Summary (branch=t3/living-world-grand-sim-depth, sweeps=4, all_ok=False, max_gap=9.81e-08, wall=986.23s) ===
+  early_s11        seed=11 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=521.23s
+  early_s23        seed=23 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=520.55s
+  early_s37        seed=37 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=524.7s
+  late_y1380_s11   seed=11 warmup=720 all_ok=False decrees=25/25 seeds=10/10 wall=971.4200000000001s FAILED=['decree:bless_bloodline(dao_lineage_cap_exceeded)', 'story_seed:rise_of_new_dynasty(dao_lineage_cap_exceeded)']
+
+--- Error tail for late_y1380_s11 (rc=1) ---
+  [GodRollback seed=11 Y1380] decree create_cultivator (create_cultivator): ok=true app=true(ok) rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] decree drop_relic_lure (drop_relic_lure): ok=true app=true(ok) rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] decree found_sect (found_sect): ok=true app=true(ok) rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] decree shatter_sect (shatter_sect): ok=true app=true(ok) rb=true rep=true s8=true/true gap=6.583286449313164e-08 orphans=0
+  [GodRollback seed=11 Y1380] decree bless_bloodline (bless_bloodline): ok=false app=false(dao_lineage_cap_exceeded) rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed anoint_underdog (anoint_underdog): ok=true app=true() rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed spark_great_war (spark_great_war): ok=true app=true() rb=true rep=true s8=true/true gap=7.101334631443024e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed awaken_rival_prodigies (awaken_rival_prodigies): ok=true app=true() rb=true rep=true s8=true/true gap=5.832407623529434e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed ancient_relic_awakening (ancient_relic_awakening): ok=true app=true() rb=true rep=true s8=true/true gap=1.262524165213108e-07 orphans=0
+  [GodRollback seed=11 Y1380] story_seed heavenly_tribulation_storm (heavenly_tribulation_storm): ok=true app=true() rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed spark_coalition (spark_coalition): ok=true app=true() rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed rise_of_new_dynasty (rise_of_new_dynasty): ok=false app=false(dao_lineage_cap_exceeded) rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed shatter_the_hegemon (shatter_the_hegemon): ok=true app=true() rb=true rep=true s8=true/true gap=3.047171048820019e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed relic_bloodbath (relic_bloodbath): ok=true app=true() rb=true rep=true s8=true/true gap=8.256756700575352e-08 orphans=0
+  [GodRollback seed=11 Y1380] story_seed age_of_cataclysm (age_of_cataclysm): ok=true app=true() rb=true rep=true s8=true/true gap=6.2951585277915e-08 orphans=0
+  [GodRollback seed=11 Y1380] slot_eviction: ok=true remaining=3 ["evict_d4", "evict_d3", "evict_d2"] oldest_evicted=true explicit_rb_slot2=true gap=5.2677933126688e-09
+  [GodRollback] Report written to C:/Users/xphuo/AppData/Local/Temp/ttd_god_rb_par_f9x_2eae/late_y1380_s11/late_y1380_s11.json
+  Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+  Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+  Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+[god-rb-par] merged JSON written to C:\Users\xphuo\.t3\worktrees\my-game\t3-living-world-grand-s-1220254fcf2a9a97\production\qa\reports\cycle13-god-rollback-soak.json

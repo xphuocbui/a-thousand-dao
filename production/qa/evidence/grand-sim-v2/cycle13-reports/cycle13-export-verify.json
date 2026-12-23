@@ -1,0 +1,130 @@
+{
+  "ok": true,
+  "export_dir": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle13_export_dgcej0sp/stock",
+  "bin_dir": "C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/bin/windows",
+  "pck": {
+    "exists": true,
+    "path": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle13_export_dgcej0sp/stock/TenThousandDaos.pck",
+    "total_bytes": 2840913396,
+    "total_human": "2.65 GiB (2709.31 MiB, 2,840,913,396 B)",
+    "packed_payload_bytes": 2838996505,
+    "pack_version": 4,
+    "godot_version": "4.7.1",
+    "file_count": 18029,
+    "oggvorbisstr_count": 583,
+    "oggvorbisstr_bytes": 214161391,
+    "ctex_count": 7930,
+    "ctex_bytes": 2470151556,
+    "forbidden_summary": {},
+    "top_extensions_by_size": [
+      {
+        "ext": ".ctex",
+        "count": 7930,
+        "bytes": 2470151556
+      },
+      {
+        "ext": ".oggvorbisstr",
+        "count": 583,
+        "bytes": 214161391
+      },
+      {
+        "ext": ".json",
+        "count": 251,
+        "bytes": 82488911
+      },
+      {
+        "ext": ".ctexarray",
+        "count": 1,
+        "bytes": 26564772
+      },
+      {
+        "ext": ".bin",
+        "count": 10,
+        "bytes": 20262958
+      },
+      {
+        "ext": ".gdc",
+        "count": 346,
+        "bytes": 16582977
+      },
+      {
+        "ext": ".fontdata",
+        "count": 5,
+        "bytes": 4677159
+      },
+      {
+        "ext": ".po",
+        "count": 3,
+        "bytes": 1965859
+      },
+      {
+        "ext": ".import",
+        "count": 8519,
+        "bytes": 1728135
+      },
+      {
+        "ext": ".gdshader",
+        "count": 20,
+        "bytes": 190696
+      },
+      {
+        "ext": ".ico",
+        "count": 1,
+        "bytes": 116345
+      },
+      {
+        "ext": ".cfg",
+        "count": 2,
+        "bytes": 55632
+      }
+    ]
+  },
+  "dlls": [
+    {
+      "core": "fight_core",
+      "name": "fight_core.windows.template_release.x86_64.dll",
+      "export_bytes": 2217984,
+      "export_sha256": "bbcb5c89fc92033e0b5880f0e3e5b351d3c814c19026cf6b6a361e203746b681",
+      "bin_exists": true,
+      "bin_bytes": 2217984,
+      "bin_sha256": "bbcb5c89fc92033e0b5880f0e3e5b351d3c814c19026cf6b6a361e203746b681",
+      "size_match": true,
+      "sha256_match": true,
+      "match": true
+    },
+    {
+      "core": "world_core",
+      "name": "world_core.windows.template_release.x86_64.dll",
+      "export_bytes": 4024320,
+      "export_sha256": "036be85491abc1e12608dad40cf12003ef773c522d49b06ad6371cf707880e84",
+      "bin_exists": true,
+      "bin_bytes": 4024320,
+      "bin_sha256": "036be85491abc1e12608dad40cf12003ef773c522d49b06ad6371cf707880e84",
+      "size_match": true,
+      "sha256_match": true,
+      "match": true
+    }
+  ],
+  "exe": {
+    "exists": true,
+    "path": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle13_export_dgcej0sp/stock/TenThousandDaos.exe",
+    "size_bytes": 109186048,
+    "size_human": "104.13 MiB (109,186,048 B)",
+    "pe_machine": "0x8664",
+    "pe_sections": 12,
+    "has_rsrc": true,
+    "has_expected_product": true,
+    "has_expected_version": true,
+    "has_godot_default_branding": false
+  },
+  "failure_count": 0,
+  "failures": [],
+  "verified_code_head": "c3e0d2f9576211e00ae60217282f9b1cad0df88b",
+  "verified_code_tree": "591a8fdf327ab1d764194b9cc76fa944e5a7e446",
+  "git_branch": "t3/living-world-grand-sim-depth",
+  "export_wall_s": 90.28,
+  "stock_exit": 1,
+  "stock_profile_flag": "--world-ticker-profile",
+  "stock_stderr_tail": "AppBootstrap: profiler script res://tools/perf/world_ticker_profiler.gd is not packaged in this export",
+  "stock_stdout_tail": "Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org"
+}

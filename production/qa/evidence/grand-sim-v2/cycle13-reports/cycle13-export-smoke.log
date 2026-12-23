@@ -1,0 +1,29 @@
+=== CYCLE 13 WAVE 13B EXPORT & RELEASE SMOKE ===
+PRE_PROCS=0
+TEMP_ROOT=C:\Users\xphuo\AppData\Local\Temp\ttd_cycle13_export_dgcej0sp
+GIT_BRANCH=t3/living-world-grand-sim-depth
+GIT_HEAD=c3e0d2f9576211e00ae60217282f9b1cad0df88b
+GIT_WRITE_TREE=591a8fdf327ab1d764194b9cc76fa944e5a7e446
+--- [1/3] Exporting stock [preset.1] Windows Desktop ---
+EXPORT_PRESET1_RC=0 WALL_S=90.28
+--- [2/3] verify_export_pck.py + stock --world-ticker-profile ---
+VERIFY_PCK_RC=0
+PCK_OK=True FILES=18029 BYTES=2840913396 FAILURES=0 STOCK_EXIT=1
+STOCK_STDERR=AppBootstrap: profiler script res://tools/perf/world_ticker_profiler.gd is not packaged in this export
+--- [3/3] Temporary [preset.2] SmokeProbe export + release_template smoke ---
+SMOKE_EXPORT_RC=0 WALL_S=33.28 CFG_RESTORED=True
+SMOKE_EXIT=0 SMOKE_WALL_S=101.02 SMOKE_STDERR_BYTES=0
+[Gate5b] Start mode=all seed=11 build=release_template world_backend=native fight_native=true
+[Gate5b] Generated base world seed=11 in 7.13s (living=5103, ttdb_bytes=3294207) | mem_y1201={ "memory_static_mb": 0.0, "memory_static_peak_mb": 0.0, "memory_rss_mb": 1396.71, "system_physical_mb": 63033.36 }
+[Gate5b] Observer ratings=on (40s, warmup=4, bg=true): 5.68 seasons/s | S8.3=22.85ms | tick=140.6ms (p99=205.1ms)
+[Gate5b] Observer ratings=off (40s, warmup=4): 6.12 seasons/s | S8.3=22.16ms | tick=158.8ms (p99=284.5ms)
+[Gate5b] AC-OG-25: throughput=5.58 s/s (wall=7.16s) | overlap=47/50 | contender=p57 entered s=6 (2/2 strides)
+[Gate5b] Memory Y1400: { "memory_static_mb": 0.0, "memory_static_peak_mb": 0.0, "memory_rss_mb": 2632.42, "system_physical_mb": 63033.36 }
+[Gate5b] Load Y1400 trial 1: ok=true load_s=0.749s
+[Gate5b] Load Y1400 trial 2: ok=true load_s=0.739s
+[Gate5b] Load Y1400 trial 3: ok=true load_s=0.748s
+[Gate5b] Late-game Y1380->Y1391 ratings=on (40s, bg=true): 5.20 seasons/s | S8.3=26.66ms | tick=157.3ms (p99=280.0ms)
+[Gate5b] JSON written to C:\Users\xphuo\AppData\Local\Temp\ttd_cycle13_export_dgcej0sp\smoke_raw.json
+CFG_RESTORED=True CFG_DIFF_EMPTY=True
+TEMP_DIR_EXISTS=False
+POST_PROCS=0

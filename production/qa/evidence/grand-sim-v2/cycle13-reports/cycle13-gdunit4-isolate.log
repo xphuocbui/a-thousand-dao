@@ -1,0 +1,24 @@
+﻿=== CYCLE 13 WAVE 13B ISOLATED GDUNIT4 RE-RUN (2026-12-23T05:01:41.7389976+01:00) ===
+GIT_BRANCH=t3/living-world-grand-sim-depth
+GIT_HEAD=c3e0d2f9576211e00ae60217282f9b1cad0df88b
+GIT_WRITE_TREE=591a8fdf327ab1d764194b9cc76fa944e5a7e446
+SUITE=tests/unit/world/test_cycle4_cast_and_sim.gd
+JOBS=1
+
+== Running 1 units in 1 buckets (jobs=1, balanced(max=24), est 15.5s) ==
+FAILED  B01  (1 file, 4 cases,  13.5s est  15.5s, exit=100, 0 err | 2 fail)  [tests/unit/world/test_cycle4_cast_and_sim.gd]
+        Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+        Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+        Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+          res://tests/unit/world/test_cycle4_cast_and_sim.gd > test_c4b_4_deceased_cast_sect_preservation_and_per_opponent_memory_cap FAILED 25ms
+          per-opponent duel cap strictly holds <= 2 memories against p_riv1: expected <2> got <0>	at 'assert_eq' in res://tests/framework/dao_test_suite.gd:202
+        	at 'test_c4b_4_deceased_cast_sect_preservation_and_per_opponent_memory_cap' in res://tests/unit/world/test_cycle4_cast_and_sim.gd:446  evicted lower-weight older defeats, kept both duel_win entries (got []): expected true	at 'assert_true' in res://tests/framework/dao_test_suite.gd:234
+        	at 'test_c4b_4_deceased_cast_sect_preservation_and_per_opponent_memory_cap' in res://tests/unit/world/test_cycle4_cast_and_sim.gd:452
+        Statistics: 4 test cases | 0 errors | 2 failures | 0 flaky | 0 skipped | 0 orphans | FAILED 1s 292ms
+        Overall Summary: 4 test cases | 0 errors | 2 failures | 0 flaky | 0 skipped | 0 orphans |
+   saved 1 failing suite(s) to reports/.last-failures.txt (re-run with --failed-only)
+== FAIL: 4 cases across 1 units in 1 buckets (jobs=1) | wall 13.6s | serial-sum 13.5s | speedup 1.00x | slowest B01 13.5s (tests/unit/world/test_cycle4_cast_and_sim.gd) | 1/1 buckets failed (0 err, 2 fail) ==
+
+ISOLATE_BAD=1
+EXIT_ISOLATE=1
+WALL_S=13.8
