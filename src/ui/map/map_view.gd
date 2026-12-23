@@ -136,8 +136,8 @@ const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
 	Color("#1C1254"),  # 8. Deep Royal Indigo (s8)
 	Color("#5C1432"),  # 9. Deep Oxblood Wine (s9)
 ]
-## Neutral muted slate-parchment tint for minor non-GP sects beyond the 9 named realms so NO minor
-## territory ever mimics a Great Power's hue, paired 1:1 with the "Minor Sects" legend swatch.
+const _SECT_REALM_EXT_PALETTE: Array[Color] = [Color("#B5525C"), Color("#4A6FA5"), Color("#9C6B2D"), Color("#528B2E")]
+const _SECT_REALM_EXT_PALETTE_CB: Array[Color] = [Color("#1E1EF0"), Color("#E1F0A5"), Color("#5A5A87"), Color("#B44B1E")]
 const _SECT_REALM_MINOR_COLOR := Color("#7C7A72")
 const _SECT_REALM_MINOR_COLOR_CB := Color("#888888")
 ## Canonical unified 4-way Titans & Relics palette (shared 1:1 with QueryGrandSim, bottom key & popover).
@@ -283,6 +283,7 @@ var _r_press_pos := Vector2.ZERO
 var _layer := Control.new()
 var _blocked: Array = []  # global Rect2s where bubbles are not drawn or clickable (the HUD zones)
 var _safe_margins := Vector4.ZERO  # (left, top, right, bottom) HUD safe insets in layout px
+var _bottom_legend_rect := Rect2()  # MapView-local rect of the visible bottom mode legend bar
 ## The political map, baked from the region grid and the holders (hud.md: recoloured only when a holder changes).
 var _politics_sig: String = ""
 var _last_regions: Array = []  # retained for immediate rebake when colourblind mode toggles
@@ -626,6 +627,8 @@ func set_safe_margins(left: float, top: float, right: float, bottom: float) -> v
 ## Current HUD safe insets as Vector4(left, top, right, bottom).
 func safe_margins() -> Vector4:
 	return _safe_margins
+func set_bottom_legend_rect(r: Rect2) -> void:
+	if not r.is_equal_approx(_bottom_legend_rect): _bottom_legend_rect = r; queue_redraw()
 
 
 ## The unobstructed viewport rectangle inside the configured HUD safe margins.
@@ -3136,7 +3139,23 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			chosen_lines = best_fb.lines
 			placed_ok = true
 		if not placed_ok:
-			continue
+			var fb_fs: int = maxi(10, int(round(min_fs)))
+			var fb_bw: float = _cached_lines_max_width(use_font, chosen_lines, fb_fs)
+			var fb_bh: float = float(fb_fs) * 1.12 + round(float(fb_fs) * 1.18) * float(chosen_lines.size() - 1)
+			var fb_cx: float = clampf(anchor_w.x, cont_rect.position.x + fb_bw * 0.5, maxf(cont_rect.position.x + fb_bw * 0.5, cont_rect.end.x - fb_bw * 0.5))
+			var fb_cy: float = clampf(anchor_w.y, cont_rect.position.y + fb_bh * 0.5, maxf(cont_rect.position.y + fb_bh * 0.5, cont_rect.end.y - fb_bh * 0.5))
+			var fb_best_ov: float = INF
+			var fb_best_c := Vector2(fb_cx, fb_cy)
+			for dy_f in [0.0, -fb_bh * 0.9, fb_bh * 0.9, -fb_bh * 1.8, fb_bh * 1.8]:
+				var c_try := Vector2(fb_cx, clampf(fb_cy + dy_f, cont_rect.position.y + fb_bh * 0.5, maxf(cont_rect.position.y + fb_bh * 0.5, cont_rect.end.y - fb_bh * 0.5)))
+				var r_try := Rect2(c_try - Vector2(fb_bw * 0.5, fb_bh * 0.5), Vector2(fb_bw, fb_bh)).grow_individual(6.0, 4.0, 6.0, 4.0)
+				var ov_t: float = _overlap_area(taken, r_try) * 2.0 + _overlap_area(obstacle_rects, r_try)
+				if ov_t < fb_best_ov:
+					fb_best_ov = ov_t
+					fb_best_c = c_try
+			placed_center = fb_best_c
+			placed_box = Rect2(fb_best_c - Vector2(fb_bw * 0.5, fb_bh * 0.5), Vector2(fb_bw, fb_bh)).grow_individual(6.0, 4.0, 6.0, 4.0)
+			fs = float(fb_fs)
 		taken.append(placed_box)
 		var final_fs: int = maxi(int(round(min_fs)), int(round(fs)))
 		var line_widths := PackedFloat32Array()
@@ -5061,7 +5080,7 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	# Graph-colour sect realms with maximally separated cartographic hues, guaranteeing strictly
 	# unique colours across ALL up-to-9 Great Sects / named realms, and sync legend swatches 1:1.
 	if lens_id == MODE_SECT_REALMS and not sect_scores.is_empty():
-		var max_named_unique: int = _SECT_REALM_CARTO_PALETTE.size()
+		var max_named_unique: int = _SECT_REALM_CARTO_PALETTE.size() + _SECT_REALM_EXT_PALETTE.size()
 		var named_order: Array[String] = []
 		var named_seen: Dictionary = {}
 		var leg_pre_v: Variant = _gsl_dto.get("legend", null)
@@ -5099,12 +5118,15 @@ func _rebuild_grand_sim_lens_cache() -> void:
 					if not sect_scores.has(lpsid2):
 						sect_scores[lpsid2] = maxf(0.08, float(max_named_unique + 1 - named_order.size()) / float(max_named_unique))
 		for rp_seat in raw_pins:
-			if named_order.size() >= max_named_unique:
-				break
+			if named_order.size() >= max_named_unique: break
+			if str(rp_seat.get("pin_kind", "")) != "sect_seat": continue
 			var seat_sid: String = str(rp_seat.get("ref_id", "")).strip_edges()
-			if seat_sid != "" and not named_seen.has(seat_sid):
-				named_seen[seat_sid] = true
-				named_order.append(seat_sid)
+			if seat_sid != "" and not named_seen.has(seat_sid): named_seen[seat_sid] = true; named_order.append(seat_sid)
+		for rm_e in _realms:
+			if named_order.size() >= max_named_unique: break
+			var rm_sid: String = str(rm_e.get("key", "")).strip_edges()
+			if rm_sid != "" and not named_seen.has(rm_sid): named_seen[rm_sid] = true; named_order.append(rm_sid)
+			if rm_sid != "" and not sect_scores.has(rm_sid): sect_scores[rm_sid] = 0.05
 		_gsl_sect_colours = _assign_distinct_sect_realm_colours(
 			sect_scores, prov_sect, region_sect, sect_tiles, cb_on, named_order
 		)
@@ -5459,10 +5481,15 @@ func _assign_distinct_sect_realm_colours(
 	cb_on: bool,
 	gp_order: Array[String] = []
 ) -> Dictionary:
-	var pal_norm: Array[Color] = _SECT_REALM_CARTO_PALETTE
-	var pal_cb: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB
+	var pal_norm: Array[Color] = []
+	pal_norm.append_array(_SECT_REALM_CARTO_PALETTE)
+	pal_norm.append_array(_SECT_REALM_EXT_PALETTE)
+	var pal_cb: Array[Color] = []
+	pal_cb.append_array(_SECT_REALM_CARTO_PALETTE_CB)
+	pal_cb.append_array(_SECT_REALM_EXT_PALETTE_CB)
 	var palette: Array[Color] = pal_cb if cb_on else pal_norm
 	var minor_col: Color = _SECT_REALM_MINOR_COLOR_CB if cb_on else _SECT_REALM_MINOR_COLOR
+	var core_n: int = _SECT_REALM_CARTO_PALETTE.size()
 	var pal_n: int = palette.size()
 	var sect_ids: Array[String] = []
 	for raw_sid in sect_scores:
@@ -5478,7 +5505,7 @@ func _assign_distinct_sect_realm_colours(
 		var g_s: String = str(raw_g).strip_edges()
 		if g_s != "" and not unique_named_set.has(g_s) and unique_named_set.size() < pal_n:
 			unique_named_set[g_s] = true
-	if unique_named_set.size() < pal_n:
+	if unique_named_set.size() < core_n:
 		var fallback_order: Array[String] = sect_ids.duplicate()
 		fallback_order.sort_custom(
 			func(a: String, b: String) -> bool:
@@ -5489,7 +5516,7 @@ func _assign_distinct_sect_realm_colours(
 				return _sect_id_numeric_less(a, b)
 		)
 		for fsid in fallback_order:
-			if unique_named_set.size() >= pal_n:
+			if unique_named_set.size() >= core_n:
 				break
 			if not unique_named_set.has(fsid):
 				unique_named_set[fsid] = true
@@ -5526,7 +5553,7 @@ func _assign_distinct_sect_realm_colours(
 
 	unassigned_named.sort_custom(_sect_id_numeric_less)
 	for usid in unassigned_named:
-		var base_fixed: int = _canonical_base_sect_slot(usid, _gsl_sect_color_world_seed, pal_n)
+		var base_fixed: int = _canonical_base_sect_slot(usid, _gsl_sect_color_world_seed, core_n)
 		if base_fixed >= 0 and not used_slots.has(base_fixed):
 			used_slots[base_fixed] = true
 			active_slot_by_sid[usid] = base_fixed
@@ -7066,36 +7093,35 @@ func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2], pin_rad
 	return preload("res://src/ui/widgets/map_label_avoidance.gd").nudge_point_clear(base_pos, active_rects, maxf(6.0, pin_rad + 6.0), size)
 
 
+func _clamp_gsl_badge_rect(r: Rect2, pw: float, ph: float) -> Rect2:
+	if size.x <= 40.0 or size.y <= 40.0:
+		return r
+	var max_y: float = size.y - maxf(6.0, _safe_margins.w + 4.0) - ph
+	var rx: float = clampf(r.position.x, 6.0, maxf(6.0, size.x - pw - 6.0))
+	if _bottom_legend_rect.size.x > 1.0 and _bottom_legend_rect.size.y > 1.0:
+		var leg_pad: Rect2 = _bottom_legend_rect.grow(4.0)
+		if rx + pw > leg_pad.position.x and rx < leg_pad.end.x:
+			max_y = minf(max_y, leg_pad.position.y - ph)
+	return Rect2(rx, clampf(r.position.y, 6.0, maxf(6.0, max_y)), pw, ph)
+
+
 func _resolve_gsl_badge_rect(
-	pin_pos: Vector2,
-	pin_rad: float,
-	pw: float,
-	ph: float,
-	occluders: Array[Rect2],
-	placed: Array[Rect2]
+	pin_pos: Vector2, pin_rad: float, pw: float, ph: float, occluders: Array[Rect2], placed: Array[Rect2]
 ) -> Rect2:
-	var def_r := Rect2(pin_pos.x - pw * 0.5, pin_pos.y - pin_rad - ph - 2.0, pw, ph)
-	if size.x > 40.0 and size.y > 40.0:
-		def_r.position.x = clampf(def_r.position.x, 6.0, maxf(6.0, size.x - pw - 6.0))
-		def_r.position.y = clampf(def_r.position.y, 6.0, maxf(6.0, size.y - ph - 6.0))
-	if not _rect_overlaps_any(def_r, occluders) and not _rect_overlaps_any(def_r, placed):
+	var has_leg: bool = _bottom_legend_rect.size.x > 1.0 and _bottom_legend_rect.size.y > 1.0
+	var leg_pad: Rect2 = _bottom_legend_rect.grow(4.0) if has_leg else Rect2()
+	var def_r: Rect2 = _clamp_gsl_badge_rect(Rect2(pin_pos.x - pw * 0.5, pin_pos.y - pin_rad - ph - 2.0, pw, ph), pw, ph)
+	var def_hits_leg: bool = has_leg and def_r.intersects(leg_pad)
+	if not def_hits_leg and not _rect_overlaps_any(def_r, occluders) and not _rect_overlaps_any(def_r, placed):
 		return def_r
-	const ANGLES := [
-		-PI * 0.5, -PI * 0.25, 0.0, PI * 0.25,
-		PI * 0.5, PI * 0.75, PI, -PI * 0.75,
-	]
+	const ANGLES := [-PI * 0.5, -PI * 0.25, 0.0, PI * 0.25, PI * 0.5, PI * 0.75, PI, -PI * 0.75]
 	var best_r: Rect2 = def_r
-	var best_area: float = _overlap_area_sum(def_r, occluders) + _overlap_area_sum(def_r, placed) * 2.0
+	var best_area: float = _overlap_area_sum(def_r, occluders) + _overlap_area_sum(def_r, placed) * 2.0 + (_overlap_area_sum(def_r, [leg_pad]) * 4.0 if has_leg else 0.0)
 	for extra_px in [14.0, 22.0, 32.0, 44.0]:
 		var orbit: float = pin_rad + ph * 0.5 + extra_px
 		for ang in ANGLES:
-			var cx: float = pin_pos.x + cos(ang) * orbit
-			var cy: float = pin_pos.y + sin(ang) * (orbit * 0.85)
-			var cand := Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph)
-			if size.x > 40.0 and size.y > 40.0:
-				cand.position.x = clampf(cand.position.x, 6.0, maxf(6.0, size.x - pw - 6.0))
-				cand.position.y = clampf(cand.position.y, 6.0, maxf(6.0, size.y - ph - 6.0))
-			var area: float = _overlap_area_sum(cand, occluders) + _overlap_area_sum(cand, placed) * 2.0
+			var cand: Rect2 = _clamp_gsl_badge_rect(Rect2(pin_pos.x + cos(ang) * orbit - pw * 0.5, pin_pos.y + sin(ang) * (orbit * 0.85) - ph * 0.5, pw, ph), pw, ph)
+			var area: float = _overlap_area_sum(cand, occluders) + _overlap_area_sum(cand, placed) * 2.0 + (_overlap_area_sum(cand, [leg_pad]) * 4.0 if has_leg else 0.0)
 			if area <= 0.01:
 				return cand
 			if area < best_area:

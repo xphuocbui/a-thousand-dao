@@ -45,12 +45,16 @@ const _VI_REALM_NAMES: Array[String] = [
 const _EN_STAGE_NAMES: Array[String] = ["Early", "Mid", "Late", "Peak"]
 const _VI_STAGE_NAMES: Array[String] = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"]
 const MAX_COMPACT_PEEK: int = 2
-const CARD_WIDTH_WIDE: float = 252.0
+const CARD_WIDTH_WIDE: float = 278.0
 const CARD_HEIGHT_WIDE: float = 64.0
-const CARD_WIDTH_COMPACT_PEEK: float = 252.0
+const CARD_WIDTH_COMPACT_PEEK: float = 272.0
 const CARD_HEIGHT_COMPACT_PEEK: float = 50.0
 const CARD_WIDTH_COMPACT_GRID: float = 186.0
 const CARD_HEIGHT_COMPACT_GRID: float = 48.0
+const _VARIETY_DRESS_POOL: PackedStringArray = [
+	"loose", "minor_chinh", "minor_trung", "minor_ma",
+	"thien_xu", "tung_dao", "lac_ha", "thinh_vu", "bang_tam", "thuy_vi", "phuong_minh",
+]
 const STRIP_BG := Color("#2A1A12", 0.96)
 const CARD_BG := Color("#352117")
 const CARD_FOCUSED_BG := Color("#462C1E")
@@ -388,26 +392,86 @@ static func _normalize_sex(raw_sex: String) -> String:
 	return "m"
 
 
-static func _resolve_portrait_texture(entry: Dictionary) -> Texture2D:
+static func _pick_varied_portrait_info(query_dict: Dictionary, pid_str: String, used_keys: Dictionary) -> Dictionary:
+	var base_key: String = PortraitPicker.key_for(query_dict)
+	if base_key != "" and (str(query_dict.get("cast", "")) != "" or not used_keys.has(base_key)):
+		var base_tex: Texture2D = PortraitPicker.texture_for(query_dict)
+		if base_tex != null:
+			return {"texture": base_tex, "key": base_key}
+	var sex_s: String = str(query_dict.get("sex", "m"))
+	var tier_s: String = str(query_dict.get("tier", "low"))
+	var base_look: String = str(query_dict.get("look", "prime"))
+	var base_dress: String = str(query_dict.get("dress", "loose"))
+	var seed_h: int = absi(RngUtils.stable_hash("%s:%s:spotlight_var" % [pid_str, base_dress]))
+	var look_order: Array[String] = [base_look]
+	if base_look == "youth":
+		look_order.append("prime")
+		look_order.append("elder")
+	elif base_look == "elder":
+		look_order.append("prime")
+		look_order.append("youth")
+	else:
+		if (seed_h % 2) == 0:
+			look_order.append("youth")
+			look_order.append("elder")
+		else:
+			look_order.append("elder")
+			look_order.append("youth")
+	var pool_n: int = _VARIETY_DRESS_POOL.size()
+	var start_d: int = seed_h % pool_n
+	var dress_order: Array[String] = [base_dress]
+	for step in pool_n:
+		var cand_d: String = _VARIETY_DRESS_POOL[(start_d + step) % pool_n]
+		if not dress_order.has(cand_d):
+			dress_order.append(cand_d)
+	for cand_look in look_order:
+		for cand_dress in dress_order:
+			for variant_salt in 3:
+				var cand: Dictionary = query_dict.duplicate(false)
+				cand["cast"] = ""
+				cand["sex"] = sex_s
+				cand["tier"] = tier_s
+				cand["look"] = cand_look
+				cand["dress"] = cand_dress
+				cand["id"] = "%s#s%d" % [pid_str, (seed_h + variant_salt) % 7] if variant_salt > 0 else pid_str
+				var ckey: String = PortraitPicker.key_for(cand)
+				if ckey != "" and not used_keys.has(ckey):
+					var ctex: Texture2D = PortraitPicker.texture_for(cand)
+					if ctex != null:
+						return {"texture": ctex, "key": ckey}
+	return {"texture": PortraitPicker.texture_for(query_dict), "key": base_key}
+
+
+static func _resolve_portrait_info(entry: Dictionary, used_keys: Dictionary = {}) -> Dictionary:
 	var raw_p: Variant = entry.get("portrait", null)
 	if raw_p is Texture2D:
-		return raw_p as Texture2D
+		return {"texture": raw_p as Texture2D, "key": ""}
+	var pid_str: String = str(entry.get("id", entry.get("pid", ""))).strip_edges()
 	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
-		var tex_from_dict: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
-		if tex_from_dict != null:
-			return tex_from_dict
+		var pd: Dictionary = (raw_p as Dictionary).duplicate(false)
+		if str(pd.get("id", "")).strip_edges() == "" and pid_str != "":
+			pd["id"] = pid_str
+		var picked_d: Dictionary = _pick_varied_portrait_info(pd, pid_str, used_keys)
+		if picked_d.get("texture", null) != null:
+			var pk_d: String = str(picked_d.get("key", ""))
+			if pk_d != "":
+				used_keys[pk_d] = true
+			return picked_d
 	var portrait_path: String = str(entry.get("portrait_path", "")).strip_edges()
 	if portrait_path != "":
 		var tex_from_path: Texture2D = PortraitPicker.texture_for({"path": portrait_path})
 		if tex_from_path != null:
-			return tex_from_path
+			used_keys[portrait_path] = true
+			return {"texture": tex_from_path, "key": portrait_path}
 	var portrait_id: String = str(entry.get("portrait_id", "")).strip_edges()
 	if portrait_id != "":
 		var tex_from_pid: Texture2D = PortraitPicker.texture_for({"cast": portrait_id})
 		if tex_from_pid != null:
-			return tex_from_pid
+			var pk_c: String = "cast/" + portrait_id
+			used_keys[pk_c] = true
+			return {"texture": tex_from_pid, "key": pk_c}
 	var has_identity: bool = (
-		str(entry.get("id", entry.get("pid", ""))).strip_edges() != ""
+		pid_str != ""
 		or entry.has("gender")
 		or entry.has("sex")
 		or entry.has("realm_index")
@@ -421,7 +485,7 @@ static func _resolve_portrait_texture(entry: Dictionary) -> Texture2D:
 		if look_s == "":
 			look_s = "youth" if age_v < 24.0 else "prime"
 		var query_dict := {
-			"id": str(entry.get("id", entry.get("pid", ""))).strip_edges(),
+			"id": pid_str,
 			"cast": str(entry.get("cast", entry.get("cast_key", ""))).strip_edges(),
 			"sex": _normalize_sex(str(entry.get("sex", entry.get("gender", "m")))),
 			"look": look_s,
@@ -430,14 +494,24 @@ static func _resolve_portrait_texture(entry: Dictionary) -> Texture2D:
 			"realm": r_idx,
 			"age": int(age_v),
 		}
-		var tex_direct: Texture2D = PortraitPicker.texture_for(query_dict)
-		if tex_direct != null:
-			return tex_direct
+		var picked_q: Dictionary = _pick_varied_portrait_info(query_dict, pid_str, used_keys)
+		if picked_q.get("texture", null) != null:
+			var pk_q: String = str(picked_q.get("key", ""))
+			if pk_q != "":
+				used_keys[pk_q] = true
+			return picked_q
 		if str(query_dict["cast"]) == "":
-			var tex_raw: Texture2D = PortraitPicker.texture_for(entry)
-			if tex_raw != null:
-				return tex_raw
-	return _fallback_medallion_icon()
+			var picked_r: Dictionary = _pick_varied_portrait_info(entry, pid_str, used_keys)
+			if picked_r.get("texture", null) != null:
+				var pk_r: String = str(picked_r.get("key", ""))
+				if pk_r != "":
+					used_keys[pk_r] = true
+				return picked_r
+	return {"texture": _fallback_medallion_icon(), "key": ""}
+
+
+static func _resolve_portrait_texture(entry: Dictionary) -> Texture2D:
+	return _resolve_portrait_info(entry, {}).get("texture", null) as Texture2D
 
 
 static func _style_small_btn(btn: Button, active: bool = false, pad_x: float = 4.0) -> void:
@@ -537,7 +611,7 @@ func _sync_compact_bounds() -> void:
 	var ms: Vector2 = get_combined_minimum_size()
 	var showing_count: int = _entries.size() if not _entries.is_empty() else _suggested_entries.size()
 	var compact_two_col: bool = (not wide) and _compact_show_all and showing_count >= 2
-	var pref_max_w: float = 536.0 if wide else (400.0 if compact_two_col else 274.0)
+	var pref_max_w: float = 576.0 if wide else (400.0 if compact_two_col else 286.0)
 	var max_w: float = pref_max_w
 	if is_inside_tree():
 		var vw: float = get_viewport_rect().size.x
@@ -547,9 +621,9 @@ func _sync_compact_bounds() -> void:
 			var left_x: float = maxf(12.0, offset_left)
 			max_w = clampf(z4_left - 8.0 - left_x, 220.0, pref_max_w)
 	var min_w: float = (
-		(522.0 if showing_count >= 2 else 266.0)
+		(562.0 if showing_count >= 2 else 284.0)
 		if wide
-		else (388.0 if compact_two_col else 264.0)
+		else (388.0 if compact_two_col else 276.0)
 	)
 	var target_w: float = clampf(maxf(ms.x, min_w), 220.0, max_w)
 	var target_h: float = maxf(34.0, ms.y)
@@ -731,6 +805,7 @@ func _rebuild_cards() -> void:
 	var med_px: float = 44.0 if _wide_layout else (32.0 if compact_two_col else 36.0)
 	var btn_px: float = 26.0 if _wide_layout else 22.0
 
+	var used_portrait_keys: Dictionary = {}
 	for e in display_entries:
 		var pid: String = str(e.get("pid", ""))
 		var nm: String = str(e.get("name", pid))
@@ -777,10 +852,12 @@ func _rebuild_cards() -> void:
 
 		var hbox := _W.hbox(card, 6, "MedallionRow")
 
-		# 44x44 realm-framed portrait medallion
-		var p_tex: Texture2D = _resolve_portrait_texture(e)
+		# 44x44 realm-framed portrait medallion (unique across adjacent spotlight cards when generic)
+		var p_info: Dictionary = _resolve_portrait_info(e, used_portrait_keys)
+		var p_tex: Texture2D = p_info.get("texture", null) as Texture2D
 		var med: Control = Illustrated.medallion(p_tex, med_px, not alive, _loc(), realm_idx)
 		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med.set_meta(&"portrait_key", str(p_info.get("key", "")))
 		hbox.add_child(med)
 
 		var mid := VBoxContainer.new()

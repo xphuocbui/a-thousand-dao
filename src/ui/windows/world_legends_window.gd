@@ -303,10 +303,17 @@ func _init() -> void:
 
 ## Injects the localization service [param loc_svc] and refreshes chrome labels.
 func setup(loc_svc: Loc) -> void:
+	if _loc != null and _loc.locale_changed.is_connected(_on_locale_changed):
+		_loc.locale_changed.disconnect(_on_locale_changed)
 	_loc = loc_svc
+	if _loc != null and not _loc.locale_changed.is_connected(_on_locale_changed):
+		_loc.locale_changed.connect(_on_locale_changed)
 	_refresh_chrome_texts()
 	if _is_open and _session != null:
 		refresh_from_session(_session)
+func _exit_tree() -> void:
+	if _loc != null and _loc.locale_changed.is_connected(_on_locale_changed): _loc.locale_changed.disconnect(_on_locale_changed)
+func _on_locale_changed(_new_locale: String) -> void: refresh_locale()
 
 
 ## Updates the concurrency busy state so World Legends skips `WorldDB` queries while a background
@@ -1362,44 +1369,23 @@ func _refresh_chrome_texts() -> void:
 		_title_lbl.text = _t("ui.legends.title", "World Legends — Thiên Hạ Sử Ký")
 	if _back_btn != null:
 		_back_btn.text = _t("ui.common.back", "Back")
-		TooltipLayer.set_tip(
-			_back_btn,
-			_t("ui.legends.back_tip", "Return to previous chronicle tab, filter, scroll position, and focus.")
-		)
+		TooltipLayer.set_tip(_back_btn, _t("ui.legends.back_tip", "Return to previous chronicle tab, filter, scroll position, and focus."))
 	if _close_btn != null:
 		_close_btn.text = _t("ui.common.close", "Close")
 		TooltipLayer.set_tip(_close_btn, _t("ui.legends.close_tip", "Close World Legends"))
 	if _search_edit != null:
 		_search_edit.placeholder_text = _t("ui.legends.search_placeholder", "Search names, sects, places, relics...")
 		_search_edit.accessibility_name = _t("ui.legends.search_a11y", "Search World Legends")
-		TooltipLayer.set_tip(
-			_search_edit,
-			_t("ui.legends.search_tip", "Diacritic-insensitive search across chronicles.")
-		)
+		TooltipLayer.set_tip(_search_edit, _t("ui.legends.search_tip", "Diacritic-insensitive search across chronicles."))
 	if _era_jump_opt != null:
 		_era_jump_opt.accessibility_name = _t("ui.legends.era_jump_a11y", "Jump to Era")
 		TooltipLayer.set_tip(_era_jump_opt, _t("ui.legends.era_jump_tip", "Filter timeline to a specific historical era."))
 	if _sparkline != null:
-		TooltipLayer.set_tip(
-			_sparkline,
-			{
-				"title": _t("ui.legends.sparkline_title", "Century Density"),
-				"summary": _t("ui.legends.sparkline_tip", "Click any century bar to jump directly to that era's chronicles."),
-			}
-		)
+		TooltipLayer.set_tip(_sparkline, {"title": _t("ui.legends.sparkline_title", "Century Density"), "summary": _t("ui.legends.sparkline_tip", "Click any century bar to jump directly to that era's chronicles.")})
 	if _sparkline_hint != null:
 		_sparkline_hint.text = _t("ui.legends.sparkline_click_hint", "Click a century bar to filter")
 	if _scrubber_slider != null:
-		TooltipLayer.set_tip(
-			_scrubber_slider,
-			{
-				"title": _t("ui.legends.borders_scrubber_title", "Borders Over the Centuries"),
-				"summary": _t(
-					"ui.legends.borders_scrubber_tip",
-					"Read-only historical map border preview. Never alters world state."
-				),
-			}
-		)
+		TooltipLayer.set_tip(_scrubber_slider, {"title": _t("ui.legends.borders_scrubber_title", "Borders Over the Centuries"), "summary": _t("ui.legends.borders_scrubber_tip", "Read-only historical map border preview. Never alters world state.")})
 	if _scrubber_season_opt != null:
 		var keep_s: int = _scrubber_season
 		_scrubber_season_opt.clear()

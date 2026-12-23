@@ -25776,3 +25776,6 @@ msgstr "Y{year} S{season}: {title}"
 
 msgid "ui.bio.date_stamp"
 msgstr "Y{year} {season}"
+
+msgid "ui.char.unrated"
+msgstr "Unrated"

@@ -310,6 +310,23 @@ func _rebuild_layout() -> void:
 	var show_sumon: bool = _filter_mode != FILTER_BLOOD
 
 	var subj_id: String = str(subj.get("id", "")).strip_edges()
+	# Reserve the subject's exact portrait key first so earlier relative rows never steal or collide with it.
+	if subj_id != "":
+		var s_pf_v: Variant = subj.get("portrait_fields", subj.get("portrait", null))
+		var s_pf_d: Dictionary = (
+			(s_pf_v as Dictionary).duplicate(false)
+			if (s_pf_v is Dictionary and not (s_pf_v as Dictionary).is_empty())
+			else _synthesize_portrait_fields(subj, "subject", subj_id, str(subj.get("name", subj_id)), bool(subj.get("alive", true)), clampi(int(subj.get("realm_index", 0)), 0, REALM_RING_COLORS.size() - 1), str(subj.get("sect_name", "")))
+		)
+		if str(s_pf_d.get("id", "")).strip_edges() == "":
+			s_pf_d["id"] = subj_id
+		var s_pkey: String = PortraitPicker.key_for(s_pf_d)
+		if s_pkey == "" and str(s_pf_d.get("cast", "")).strip_edges() != "":
+			var s_pf_fb: Dictionary = s_pf_d.duplicate(false)
+			s_pf_fb["cast"] = ""
+			s_pkey = PortraitPicker.key_for(s_pf_fb)
+		if s_pkey != "":
+			_used_portrait_keys[s_pkey] = true
 
 	# Collect blood & su_mon branches separately first so 6+ children NEVER starve disciples (and vice versa),
 	# while accurately counting hidden overflow for crisp `+N` row badges.
@@ -805,11 +822,24 @@ func _resolve_node_portrait_info(
 		)
 		if has_real_pf:
 			pkey = PortraitPicker.key_for(pf_d)
-			if pkey != "":
+			if pkey != "" and (role_key == "subject" or not _used_portrait_keys.has(pkey)):
 				ptex = PortraitPicker.texture_for(pf_d)
 				if ptex != null:
 					_used_portrait_keys[pkey] = true
 					return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+			if role_key != "subject" and pkey != "":
+				var pf_base: Dictionary = pf_d.duplicate(false)
+				pf_base["sex"] = _normalize_sex_token(str(pf_d.get("sex", "")), resolved_sex)
+				pf_base["tier"] = str(pf_d.get("tier", synth_pf.get("tier", "low"))).strip_edges().to_lower()
+				pf_base["look"] = str(pf_d.get("look", synth_pf.get("look", "prime"))).strip_edges().to_lower()
+				pf_base["dress"] = str(pf_d.get("dress", synth_pf.get("dress", "loose"))).strip_edges().to_lower()
+				var varied_pf: Dictionary = _pick_varied_portrait_fields(pf_base, role_key, nid)
+				var vkey: String = PortraitPicker.key_for(varied_pf)
+				var vtex: Texture2D = PortraitPicker.texture_for(varied_pf)
+				if vtex != null:
+					if vkey != "":
+						_used_portrait_keys[vkey] = true
+					return {"texture": Illustrated._square(vtex), "key": vkey, "sex": str(pf_base["sex"])}
 		# For partial generic dicts, preserve stored sex/tier/look while synthesizing missing fields.
 		if str(pf_d.get("sex", "")).strip_edges() != "":
 			synth_pf["sex"] = _normalize_sex_token(str(pf_d.get("sex", "")), resolved_sex)

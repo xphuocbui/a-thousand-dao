@@ -2996,12 +2996,12 @@ func _build_header(v: Dictionary) -> void:
 	var power := Label.new()
 	var p: int = int(v.get("power", -1))
 	power.text = (
-		_t("ui.hud.box.power")
-		+ " "
-		+ (
-			"—"
-			if p < 0
-			else (("~" if bool(v.get("provisional", false)) else "") + HudReadouts.stones_text(float(p), _loc()))
+		_t("ui.char.unrated")
+		if p <= 0
+		else (
+			_t("ui.hud.box.power")
+			+ " "
+			+ (("~" if bool(v.get("provisional", false)) else "") + HudReadouts.stones_text(float(p), _loc()))
 		)
 	)
 	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER

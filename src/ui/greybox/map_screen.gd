@@ -2782,11 +2782,13 @@ func _build_layout() -> void:
 	_menu_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_menu_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_menu_dim.visible = false
+	_menu_dim.z_index = 70
 	add_child(_menu_dim)
 	_menu.menu_dim = _menu_dim
 	var menu_box := CenterContainer.new()
 	menu_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.z_index = 71
 	add_child(menu_box)
 	menu_box.add_child(_menu)
 	_menu.visibility_changed.connect(_on_menu_visibility)
@@ -10698,6 +10700,7 @@ func _layout_bottom_toolbar() -> void:
 	var clamp_x := func(w: float) -> float:
 		return clampf(left_x + (z4_w - w) * 0.5, maxf(16.0, min_x), maxf(16.0, minf(vw - w - 16.0, max_x - w)))
 	var stack_top: float = _z4.offset_top
+	if _map != null and _map.has_method(&"set_bottom_legend_rect"): _map.set_bottom_legend_rect(Rect2())
 	if _mode_legend != null and _mode_legend.visible:
 		if _is_compact() and _is_z6_open():
 			_mode_legend.visible = false
@@ -10809,6 +10812,7 @@ func _layout_bottom_toolbar() -> void:
 			_mode_legend.offset_bottom = stack_top - 6.0
 			_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
 			stack_top = _mode_legend.offset_top
+			if _map != null and _map.has_method(&"set_bottom_legend_rect"): _map.set_bottom_legend_rect(Rect2(leg_x, get_viewport_rect().size.y + _mode_legend.offset_top, leg_w, leg_h))
 	if _hint_banner != null and _hint_banner.visible:
 		_hint_banner.anchor_top = 1.0
 		_hint_banner.anchor_bottom = 1.0
@@ -11446,42 +11450,41 @@ func _sync_hud_chrome_locale() -> void:
 	var econ_btn: Button = _win_buttons.get("economy", null) as Button
 	if econ_btn != null and is_instance_valid(econ_btn):
 		var econ_lbl: String = _t("ui.map.economy")
-		if _win_btn_meta.has("economy"):
-			(_win_btn_meta["economy"] as Dictionary)["label"] = econ_lbl
-		if _rail_compact:
-			econ_btn.text = ""
-			econ_btn.accessibility_name = econ_lbl + " (E)"
-		else:
-			econ_btn.text = econ_lbl + " (E)"
+		if _win_btn_meta.has("economy"): (_win_btn_meta["economy"] as Dictionary)["label"] = econ_lbl
+		if _rail_compact: econ_btn.text = ""; econ_btn.accessibility_name = econ_lbl + " (E)"
+		else: econ_btn.text = econ_lbl + " (E)"
 	var cf_btn_loc: Button = _win_buttons.get("character_finder", null) as Button
 	if cf_btn_loc != null and is_instance_valid(cf_btn_loc):
 		var cf_lbl_loc: String = _character_finder_button_label()
-		if _win_btn_meta.has("character_finder"):
-			(_win_btn_meta["character_finder"] as Dictionary)["label"] = cf_lbl_loc
-		if _rail_compact:
-			cf_btn_loc.text = ""
-			cf_btn_loc.accessibility_name = cf_lbl_loc + " (F)"
-		else:
-			cf_btn_loc.text = cf_lbl_loc + " (F)"
+		if _win_btn_meta.has("character_finder"): (_win_btn_meta["character_finder"] as Dictionary)["label"] = cf_lbl_loc
+		if _rail_compact: cf_btn_loc.text = ""; cf_btn_loc.accessibility_name = cf_lbl_loc + " (F)"; TooltipLayer.set_tip(cf_btn_loc, cf_lbl_loc + " (F)")
+		else: cf_btn_loc.text = cf_lbl_loc + " (F)"; TooltipLayer.set_tip(cf_btn_loc, "")
+	var wl_btn_loc: Button = _win_buttons.get("world_legends", null) as Button
+	if wl_btn_loc != null and is_instance_valid(wl_btn_loc):
+		var wl_lbl_loc: String = _tf("ui.window.world_legends", "World Legends")
+		if _win_btn_meta.has("world_legends"): (_win_btn_meta["world_legends"] as Dictionary)["label"] = wl_lbl_loc
+		if _rail_compact: wl_btn_loc.text = ""; wl_btn_loc.accessibility_name = wl_lbl_loc + " (L)"; TooltipLayer.set_tip(wl_btn_loc, wl_lbl_loc + " (L)")
+		else: wl_btn_loc.text = wl_lbl_loc + " (L)"; TooltipLayer.set_tip(wl_btn_loc, "")
+	if _z1_sandbox_menu_btn != null and is_instance_valid(_z1_sandbox_menu_btn):
+		var td_lbl: String = _tf("ui.observer.thien_dao", "Thiên Đạo")
+		var folded_sb: bool = get_viewport_rect().size.x > 0.0 and get_viewport_rect().size.x < 1360.0
+		_z1_sandbox_menu_btn.text = "" if folded_sb else td_lbl
+		_z1_sandbox_menu_btn.accessibility_name = td_lbl
+		TooltipLayer.set_tip(_z1_sandbox_menu_btn, {"title": _tf("ui.observer.sandbox_menu_title", "Thiên Đạo · Sandbox"), "summary": _tf("ui.observer.sandbox_menu_tip", "Open Thiên Đạo Drawer (G), World Legends (L), or Detach to Observer View.")})
+	if _z1_sandbox_seal_btn != null and is_instance_valid(_z1_sandbox_seal_btn):
+		_z1_sandbox_seal_btn.text = _tf("ui.observer.sandbox", "Sandbox")
+		var iv_sb: int = int(session.observer_state().get("intervention_count", 0)) if (session != null and not _busy()) else 0
+		TooltipLayer.set_tip(_z1_sandbox_seal_btn, {"id": "possessed_sandbox_seal", "title": _tf("ui.observer.sandbox_seal_title", "Thiên Đạo · Sandbox"), "summary": _tf("ui.observer.sandbox_seal_tip", "Sandbox Mode is active for this save ({n} divine decrees recorded). Fated achievements and profile Codex writes are paused.", {"n": iv_sb})})
 	if _z2_outliner_btn != null and is_instance_valid(_z2_outliner_btn):
 		var out_lbl: String = _t("ui.outliner.outliner")
 		_z2_outliner_btn.accessibility_name = out_lbl
 		TooltipLayer.set_tip(_z2_outliner_btn, out_lbl)
 	if _multi_intervention_view_btn != null and is_instance_valid(_multi_intervention_view_btn):
 		_multi_intervention_view_btn.text = _tf("ui.seclusion.action_view", "View")
-		TooltipLayer.set_tip(
-			_multi_intervention_view_btn,
-			_tf("ui.seclusion.action_view_tip", "Inspect the event or condition that paused seclusion.")
-		)
+		TooltipLayer.set_tip(_multi_intervention_view_btn, _tf("ui.seclusion.action_view_tip", "Inspect the event or condition that paused seclusion."))
 	if _multi_intervention_meditate_btn != null and is_instance_valid(_multi_intervention_meditate_btn):
 		_multi_intervention_meditate_btn.text = _tf("ui.seclusion.action_meditate_now", "Meditate Now (Tĩnh Tâm)")
-		TooltipLayer.set_tip(
-			_multi_intervention_meditate_btn,
-			_tf(
-				"ui.seclusion.action_meditate_now_tip",
-				"Spend 1 season in Tĩnh Tâm Điều Tức to quiet your Heart Demon (+0 Tu Vi)."
-			)
-		)
+		TooltipLayer.set_tip(_multi_intervention_meditate_btn, _tf("ui.seclusion.action_meditate_now_tip", "Spend 1 season in Tĩnh Tâm Điều Tức to quiet your Heart Demon (+0 Tu Vi)."))
 	if _multi_intervention_end_btn != null and is_instance_valid(_multi_intervention_end_btn):
 		_multi_intervention_end_btn.text = _tf("ui.seclusion.action_end_retreat", "End Retreat")
 		TooltipLayer.set_tip(_multi_intervention_end_btn, _t("ui.map.end_this_multi_season_run_now_and_view_the_s"))
@@ -11561,11 +11564,10 @@ func _on_locale_changed(new_locale: String) -> void:
 		_in_locale_refresh = false
 	else:
 		_refresh_locale_if_hidden.call_deferred(_win)
-	for lc in [_places, _panel, _comparison, _full, _fight, _centre, _music_player]:
-		if lc.visible:
-			lc.refresh_locale()
-		else:
-			_refresh_locale_if_hidden.call_deferred(lc)
+	for lc in [_places, _panel, _comparison, _full, _fight, _centre, _music_player, _world_legends_win]:
+		if lc != null and is_instance_valid(lc):
+			if lc.visible: lc.refresh_locale()
+			else: _refresh_locale_if_hidden.call_deferred(lc)
 	if live_s and _comparison != null and _comparison.visible:
 		_attach_closed_door_duration_picker()
 	if _tips.is_open():
@@ -11603,12 +11605,7 @@ func _on_locale_changed(new_locale: String) -> void:
 			_refresh_locale_if_hidden.call_deferred(_menu)
 	if new_locale != _last_announced_locale:
 		_last_announced_locale = new_locale
-		_announce_polite(
-			_t(
-				"a11y.locale_switched",
-				{"locale_name": str(_loc().fmt.current_profile(new_locale).get("native_name", new_locale))}
-			)
-		)
+		_announce_polite(_t("a11y.locale_switched", {"locale_name": str(_loc().fmt.current_profile(new_locale).get("native_name", new_locale))}))
 	_last_locale_switch_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
 	_close_context_menu()
 

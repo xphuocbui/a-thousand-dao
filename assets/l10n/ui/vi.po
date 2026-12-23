@@ -25736,31 +25736,31 @@ msgid "ui.spotlight.reason.holds_relic_sect"
 msgstr "Giữ {artifact} · {sect}"
 
 msgid "ui.spotlight.reason.aging_sect_master"
-msgstr "Tông chủ cao niên · {age} tuổi"
+msgstr "Lão tông chủ · {age} tuổi"
 
 msgid "ui.spotlight.reason.sect_master"
 msgstr "Tông chủ · {age} tuổi"
 
 msgid "ui.spotlight.reason.rising_prodigy"
-msgstr "Thiên kiêu quật khởi · {age} tuổi"
+msgstr "Thiên kiêu · {age} tuổi"
 
 msgid "ui.spotlight.reason.sect_elder"
-msgstr "Trưởng bối & người thừa kế · {age} tuổi"
+msgstr "Trưởng bối · {age} tuổi"
 
 msgid "ui.spotlight.reason.sect_senior"
-msgstr "Tiền bối tông môn · {age} tuổi"
+msgstr "Tiền bối · {age} tuổi"
 
 msgid "ui.spotlight.reason.rogue_cultivator"
 msgstr "Tán tu · {age} tuổi"
 
 msgid "ui.spotlight.reason.unattached_master"
-msgstr "Tán tu đại năng · {age} tuổi"
+msgstr "Đại năng · {age} tuổi"
 
 msgid "ui.spotlight.reason.active_drama"
 msgstr "Biến cục: {family} · {stage}"
 
 msgid "ui.spotlight.reason.secluded_status"
-msgstr "Bế quan tu luyện · {age} tuổi"
+msgstr "Bế quan · {age} tuổi"
 
 msgid "ui.pulse.feed_ripples_badge"
 msgstr "+{n} dư chấn"
@@ -25776,3 +25776,6 @@ msgstr "N{year} M{season}: {title}"
 
 msgid "ui.bio.date_stamp"
 msgstr "N{year} {season}"
+
+msgid "ui.char.unrated"
+msgstr "Chưa xếp hạng"
