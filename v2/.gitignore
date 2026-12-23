@@ -1,0 +1,26 @@
+# Rust build targets & pools
+.targets/
+target/
+
+# JS dependencies & build outputs
+node_modules/
+**/dist/
+
+# Staged native N-API addons
+apps/desktop/native/
+
+# WASM build output
+edge/sim-wasm/pkg/
+
+# Python caches
+tools/__pycache__/
+**/__pycache__/
+
+# Stray ts-rs fallback output if cargo test runs outside v2/
+bindings/
+
+# Test & Playwright outputs
+playwright-report/
+**/playwright-report/
+test-results/
+**/test-results/

@@ -1,0 +1,591 @@
+{
+  "schema_version": 1,
+  "map_screen_file": "src/ui/greybox/map_screen.gd",
+  "counts": {
+    "window_host_registered": 16,
+    "full_screen_host_registered": 7,
+    "total_routed_kinds": 23,
+    "window_gd_files_total": 42,
+    "window_gd_by_class": {
+      "component": 6,
+      "full_screen_host": 6,
+      "host_helper": 6,
+      "overlay": 8,
+      "window_host_side_panel": 16
+    },
+    "esc_router_truth_rows": 40960
+  },
+  "window_host": [
+    {
+      "kind": "character",
+      "expr": "CharacterWindow.new()",
+      "source_file": "src/ui/windows/character_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "inventory",
+      "expr": "InventoryWindow.new()",
+      "source_file": "src/ui/windows/inventory_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "relationships",
+      "expr": "RelationshipsWindow.new()",
+      "source_file": "src/ui/windows/relationships_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "rankings",
+      "expr": "RankingsWindow.new()",
+      "source_file": "src/ui/windows/rankings_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "sect",
+      "expr": "SectWindow.new()",
+      "source_file": "src/ui/windows/sect_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "provinces",
+      "expr": "_province",
+      "source_file": "src/ui/windows/province_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "wiki",
+      "expr": "WikiWindow.new()",
+      "source_file": "src/ui/windows/wiki_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "codex",
+      "expr": "CodexWindow.new()",
+      "source_file": "src/ui/windows/codex_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "quests",
+      "expr": "_QuestsWindow.new()",
+      "source_file": "src/ui/windows/quests_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "news",
+      "expr": "_NewsWindow.new()",
+      "source_file": "src/ui/windows/news_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "beasts",
+      "expr": "_beasts_win",
+      "source_file": "src/ui/windows/beasts_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "market",
+      "expr": "_market_win",
+      "source_file": "src/ui/windows/market_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "barter",
+      "expr": "_barter_win",
+      "source_file": "src/ui/windows/barter_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "economy",
+      "expr": "_economy_win",
+      "source_file": "src/ui/windows/economy_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "character_finder",
+      "expr": "_character_finder_win",
+      "source_file": "src/ui/windows/character_finder_window.gd",
+      "registration_line": 2275,
+      "via": "map_screen.gd:_win.register"
+    },
+    {
+      "kind": "world_legends",
+      "expr": "WorldLegendsWindow",
+      "source_file": "src/ui/windows/world_legends_window.gd",
+      "registration_line": 20396,
+      "via": "map_window_router.gd:register_observer_windows"
+    }
+  ],
+  "full_screen_host": [
+    {
+      "kind": "abode",
+      "expr": "_abode_screen",
+      "source_file": "src/ui/windows/abode_screen.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "dao_do",
+      "expr": "_dao_do_screen",
+      "source_file": "src/ui/dao_do/dao_do_screen.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "tribulation",
+      "expr": "_tribulation_screen",
+      "source_file": "src/ui/windows/tribulation_screen.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "succession",
+      "expr": "_succession_screen",
+      "source_file": "src/ui/windows/succession_screen.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "refining",
+      "expr": "_refining_screen",
+      "source_file": "src/ui/windows/refining_window.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "talismans",
+      "expr": "_talisman_screen",
+      "source_file": "src/ui/windows/talisman_screen.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    },
+    {
+      "kind": "auction",
+      "expr": "_auction_screen",
+      "source_file": "src/ui/windows/auction_house.gd",
+      "registration_line": 2543,
+      "via": "map_screen.gd:_full.register"
+    }
+  ],
+  "windows_files": [
+    {
+      "file": "src/ui/windows/abode_screen.gd",
+      "class_name": "AbodeScreen",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "abode",
+      "line_count": 4472
+    },
+    {
+      "file": "src/ui/windows/auction_house.gd",
+      "class_name": "AuctionHouse",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "auction",
+      "line_count": 3084
+    },
+    {
+      "file": "src/ui/windows/barter_window.gd",
+      "class_name": "BarterWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "barter",
+      "line_count": 3189
+    },
+    {
+      "file": "src/ui/windows/beasts_window.gd",
+      "class_name": "BeastsWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "beasts",
+      "line_count": 4698
+    },
+    {
+      "file": "src/ui/windows/build_preflight_strip.gd",
+      "class_name": "BuildPreflightStrip",
+      "extends": "RefCounted",
+      "classification": "component",
+      "kind": null,
+      "line_count": 804
+    },
+    {
+      "file": "src/ui/windows/centre_window.gd",
+      "class_name": "CentreWindow",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 2401
+    },
+    {
+      "file": "src/ui/windows/character_finder_window.gd",
+      "class_name": "CharacterFinderWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "character_finder",
+      "line_count": 1732
+    },
+    {
+      "file": "src/ui/windows/character_window.gd",
+      "class_name": "CharacterWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "character",
+      "line_count": 10288
+    },
+    {
+      "file": "src/ui/windows/codex_window.gd",
+      "class_name": "CodexWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "codex",
+      "line_count": 2121
+    },
+    {
+      "file": "src/ui/windows/companion_material_picker.gd",
+      "class_name": "CompanionMaterialPicker",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 989
+    },
+    {
+      "file": "src/ui/windows/economy_window.gd",
+      "class_name": "EconomyWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "economy",
+      "line_count": 4256
+    },
+    {
+      "file": "src/ui/windows/focus_comparison.gd",
+      "class_name": "FocusComparison",
+      "extends": "PanelContainer",
+      "classification": "component",
+      "kind": null,
+      "line_count": 1922
+    },
+    {
+      "file": "src/ui/windows/full_screen_host.gd",
+      "class_name": "FullScreenHost",
+      "extends": "PanelContainer",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 857
+    },
+    {
+      "file": "src/ui/windows/game_menu.gd",
+      "class_name": "GameMenu",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 3278
+    },
+    {
+      "file": "src/ui/windows/game_window.gd",
+      "class_name": "GameWindow",
+      "extends": "VBoxContainer",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 683
+    },
+    {
+      "file": "src/ui/windows/god_mode_drawer.gd",
+      "class_name": "GodModeDrawer",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 8784
+    },
+    {
+      "file": "src/ui/windows/illustrated.gd",
+      "class_name": "Illustrated",
+      "extends": "RefCounted",
+      "classification": "component",
+      "kind": null,
+      "line_count": 1319
+    },
+    {
+      "file": "src/ui/windows/inventory_window.gd",
+      "class_name": "InventoryWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "inventory",
+      "line_count": 2304
+    },
+    {
+      "file": "src/ui/windows/item_card_view.gd",
+      "class_name": "ItemCardView",
+      "extends": "RefCounted",
+      "classification": "component",
+      "kind": null,
+      "line_count": 1682
+    },
+    {
+      "file": "src/ui/windows/map_context_menu.gd",
+      "class_name": "MapContextMenu",
+      "extends": "Control",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 613
+    },
+    {
+      "file": "src/ui/windows/market_window.gd",
+      "class_name": "MarketWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "market",
+      "line_count": 4792
+    },
+    {
+      "file": "src/ui/windows/news_window.gd",
+      "class_name": "NewsWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "news",
+      "line_count": 1727
+    },
+    {
+      "file": "src/ui/windows/non_combat_vfx_fx.gd",
+      "class_name": "NonCombatVfxFx",
+      "extends": "RefCounted",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 1116
+    },
+    {
+      "file": "src/ui/windows/observer_journal_window.gd",
+      "class_name": "ObserverJournalWindow",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 857
+    },
+    {
+      "file": "src/ui/windows/perk_picker_overlay.gd",
+      "class_name": "PerkPickerOverlay",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 1479
+    },
+    {
+      "file": "src/ui/windows/place_land_plate.gd",
+      "class_name": null,
+      "extends": "RefCounted",
+      "classification": "component",
+      "kind": null,
+      "line_count": 1947
+    },
+    {
+      "file": "src/ui/windows/places_panel.gd",
+      "class_name": "PlacesPanel",
+      "extends": "PanelContainer",
+      "classification": "overlay",
+      "kind": null,
+      "line_count": 3284
+    },
+    {
+      "file": "src/ui/windows/province_window.gd",
+      "class_name": "ProvinceWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "provinces",
+      "line_count": 5027
+    },
+    {
+      "file": "src/ui/windows/quests_window.gd",
+      "class_name": "QuestsWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "quests",
+      "line_count": 2252
+    },
+    {
+      "file": "src/ui/windows/rankings_window.gd",
+      "class_name": "RankingsWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "rankings",
+      "line_count": 1989
+    },
+    {
+      "file": "src/ui/windows/refining_window.gd",
+      "class_name": "RefiningWindow",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "refining",
+      "line_count": 5486
+    },
+    {
+      "file": "src/ui/windows/relationships_window.gd",
+      "class_name": "RelationshipsWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "relationships",
+      "line_count": 1695
+    },
+    {
+      "file": "src/ui/windows/sect_window.gd",
+      "class_name": "SectWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "sect",
+      "line_count": 4438
+    },
+    {
+      "file": "src/ui/windows/succession_screen.gd",
+      "class_name": "SuccessionScreen",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "succession",
+      "line_count": 3115
+    },
+    {
+      "file": "src/ui/windows/talisman_screen.gd",
+      "class_name": "TalismanScreen",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "talismans",
+      "line_count": 3926
+    },
+    {
+      "file": "src/ui/windows/text_panel.gd",
+      "class_name": "TextPanel",
+      "extends": "PanelContainer",
+      "classification": "component",
+      "kind": null,
+      "line_count": 2105
+    },
+    {
+      "file": "src/ui/windows/tribulation_screen.gd",
+      "class_name": "TribulationScreen",
+      "extends": "GameWindow",
+      "classification": "full_screen_host",
+      "kind": "tribulation",
+      "line_count": 3495
+    },
+    {
+      "file": "src/ui/windows/wiki_data.gd",
+      "class_name": "WikiData",
+      "extends": "RefCounted",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 1001
+    },
+    {
+      "file": "src/ui/windows/wiki_window.gd",
+      "class_name": "WikiWindow",
+      "extends": "GameWindow",
+      "classification": "window_host_side_panel",
+      "kind": "wiki",
+      "line_count": 1310
+    },
+    {
+      "file": "src/ui/windows/window_host.gd",
+      "class_name": "WindowHost",
+      "extends": "PanelContainer",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 768
+    },
+    {
+      "file": "src/ui/windows/window_ui_helpers.gd",
+      "class_name": "WindowUiHelpers",
+      "extends": "RefCounted",
+      "classification": "host_helper",
+      "kind": null,
+      "line_count": 1656
+    },
+    {
+      "file": "src/ui/windows/world_legends_window.gd",
+      "class_name": "WorldLegendsWindow",
+      "extends": "Control",
+      "classification": "window_host_side_panel",
+      "kind": "world_legends",
+      "line_count": 3694
+    }
+  ],
+  "ui_windows_config": {
+    "history_max": 20,
+    "outliner_pins_max": 12,
+    "refusal_seconds": 2.0,
+    "compact_width": 1500,
+    "panel_share": 0.33,
+    "width_override_kinds": [
+      "barter",
+      "beasts",
+      "character",
+      "codex",
+      "inventory",
+      "market",
+      "news",
+      "quests",
+      "rankings",
+      "relationships",
+      "sect",
+      "wiki"
+    ]
+  },
+  "l10n": {
+    "en": {
+      "file": "en.po",
+      "sha256": "8CDE7D170462748AD6F1A9A50FE7144782F48463B52ACF13021125F3BC7A7605",
+      "total_entries": 8574,
+      "unique_msgids": 8565,
+      "unique_ctx_msgids": 8574,
+      "msgctxt_entries": 19,
+      "plural_entries": 6,
+      "missing_translations": 0,
+      "empty_translation_keys": [],
+      "duplicate_ctx_msgids": [],
+      "strict_zero_missing": true,
+      "missing_vs_en": 0,
+      "extra_vs_en": 0
+    },
+    "vi": {
+      "file": "vi.po",
+      "sha256": "6CE48ECD2D2D5FF02C50E6B6D62364117714A844434C1480343FF8987288BCED",
+      "total_entries": 8574,
+      "unique_msgids": 8565,
+      "unique_ctx_msgids": 8574,
+      "msgctxt_entries": 19,
+      "plural_entries": 6,
+      "missing_translations": 0,
+      "empty_translation_keys": [],
+      "duplicate_ctx_msgids": [],
+      "strict_zero_missing": true,
+      "missing_vs_en": 0,
+      "extra_vs_en": 0
+    },
+    "zh_CN": {
+      "file": "zh_CN.po",
+      "sha256": "855B63674D5BEAB663AB2C8345C24B895F44B94AA3FB1FD0828376E8FA7D63FF",
+      "total_entries": 5012,
+      "unique_msgids": 5003,
+      "unique_ctx_msgids": 5012,
+      "msgctxt_entries": 19,
+      "plural_entries": 6,
+      "missing_translations": 0,
+      "empty_translation_keys": [],
+      "duplicate_ctx_msgids": [],
+      "strict_zero_missing": false,
+      "beta_allowlist": true,
+      "missing_vs_en": 3562,
+      "extra_vs_en": 0
+    }
+  },
+  "esc_router_truth_fixture": "v2/tests/sim-oracle-tests/fixtures/esc_router_truth.json"
+}

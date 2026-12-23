@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "oracle_root": "my-game-oracle",
+  "vfx_recipes_summary": {
+    "path": "assets/data/vfx_recipes.json",
+    "bytes": 1552826,
+    "schema_version": 1,
+    "archetypes_count": 28,
+    "arts_count": 668,
+    "wards_count": 57,
+    "talismans_count": 27,
+    "tribulation_bosses_count": 23,
+    "special_count": 4,
+    "referenced_vfx_asset_paths": 192
+  },
+  "fight_vfx_layer_summary": {
+    "path": "src/ui/fight/fight_vfx_layer.gd",
+    "bytes": 750515,
+    "total_lines": 17112,
+    "code_lines": 15324,
+    "comment_lines": 583,
+    "blank_lines": 1205,
+    "preamble_loc": 1076,
+    "func_count": 354,
+    "total_func_loc": 16036,
+    "const_count": 104,
+    "shader_const_count": 15,
+    "prop_tex_const_count": 15,
+    "recipe_interpreter_loc": 2273,
+    "recipe_interpreter_pct_of_func_loc": 14.17,
+    "outside_recipe_func_loc": 13763,
+    "outside_recipe_pct_of_func_loc": 85.83,
+    "color_ctors_total": 239,
+    "color_ctors_outside_recipe_funcs": 229
+  },
+  "categories": {
+    "shader_primitive_spawners": {
+      "func_count": 59,
+      "loc": 3595,
+      "pct_of_func_loc": 22.42
+    },
+    "companion_ward_status_stance": {
+      "func_count": 84,
+      "loc": 3116,
+      "pct_of_func_loc": 19.43
+    },
+    "recipe_driven_interpreter": {
+      "func_count": 11,
+      "loc": 2264,
+      "pct_of_func_loc": 14.12
+    },
+    "helpers_and_other": {
+      "func_count": 112,
+      "loc": 1814,
+      "pct_of_func_loc": 11.31
+    },
+    "combat_juice_and_lifecycle": {
+      "func_count": 45,
+      "loc": 1664,
+      "pct_of_func_loc": 10.38
+    },
+    "archetype_choreography": {
+      "func_count": 3,
+      "loc": 1483,
+      "pct_of_func_loc": 9.25
+    },
+    "bespoke_rig_assembly": {
+      "func_count": 29,
+      "loc": 1410,
+      "pct_of_func_loc": 8.79
+    },
+    "bespoke_signature_art": {
+      "func_count": 1,
+      "loc": 336,
+      "pct_of_func_loc": 2.1
+    },
+    "tribulation_boss_special": {
+      "func_count": 6,
+      "loc": 318,
+      "pct_of_func_loc": 1.98
+    },
+    "color_and_accessibility_helpers": {
+      "func_count": 3,
+      "loc": 27,
+      "pct_of_func_loc": 0.17
+    },
+    "recipe_helpers": {
+      "func_count": 1,
+      "loc": 9,
+      "pct_of_func_loc": 0.06
+    }
+  },
+  "shaders": {
+    "referenced_in_fight_vfx_layer": [
+      "res://src/ui/fight/shaders/vfx_aura_column.gdshader",
+      "res://src/ui/fight/shaders/vfx_blade_arc.gdshader",
+      "res://src/ui/fight/shaders/vfx_dao_array.gdshader",
+      "res://src/ui/fight/shaders/vfx_domain_wash.gdshader",
+      "res://src/ui/fight/shaders/vfx_earth_fissure.gdshader",
+      "res://src/ui/fight/shaders/vfx_energy_bolt.gdshader",
+      "res://src/ui/fight/shaders/vfx_flipbook.gdshader",
+      "res://src/ui/fight/shaders/vfx_flipbook_add.gdshader",
+      "res://src/ui/fight/shaders/vfx_impact_bloom.gdshader",
+      "res://src/ui/fight/shaders/vfx_ink_ribbon.gdshader",
+      "res://src/ui/fight/shaders/vfx_ink_ring.gdshader",
+      "res://src/ui/fight/shaders/vfx_portrait_juice.gdshader",
+      "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader",
+      "res://src/ui/fight/shaders/vfx_prop_burn.gdshader",
+      "res://src/ui/fight/shaders/vfx_qi_beam.gdshader",
+      "res://src/ui/fight/shaders/vfx_ward_mandala.gdshader"
+    ],
+    "referenced_count": 16,
+    "disk_fight_shaders_count": 17,
+    "disk_shaders_not_in_fight_vfx_layer": [
+      "res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader"
+    ]
+  },
+  "vfx_asset_paths_gap": {
+    "in_fight_vfx_layer_only_count": 56,
+    "in_vfx_recipes_only_count": 143,
+    "in_both_count": 49,
+    "in_fight_vfx_layer_only_sample": [
+      "res://assets/vfx/companions/comp_*.webp`",
+      "res://assets/vfx/companions/comp_crane_gale.webp",
+      "res://assets/vfx/companions/comp_dragon_claw.webp",
+      "res://assets/vfx/companions/comp_insect_swarm.webp",
+      "res://assets/vfx/companions/comp_phoenix_dive.webp",
+      "res://assets/vfx/companions/comp_spirit_fox_wisp.webp",
+      "res://assets/vfx/companions/comp_tiger_fang.webp",
+      "res://assets/vfx/companions/comp_tortoise_stomp.webp",
+      "res://assets/vfx/companions/comp_wolf_frost_lunge.webp",
+      "res://assets/vfx/flipbooks/",
+      "res://assets/vfx/flipbooks/imp_clash_shockwave.webp",
+      "res://assets/vfx/flipbooks/imp_ko_heaven_shatter.webp",
+      "res://assets/vfx/flipbooks/imp_ward_shatter_shards.webp",
+      "res://assets/vfx/flipbooks/trib_%s.webp",
+      "res://assets/vfx/masks/domains/",
+      "res://assets/vfx/masks/domains/*.webp`).",
+      "res://assets/vfx/projectiles/",
+      "res://assets/vfx/projectiles/%s.webp",
+      "res://assets/vfx/props/",
+      "res://assets/vfx/props/acupuncture_needle.webp",
+      "res://assets/vfx/props/bamboo_leaf.webp",
+      "res://assets/vfx/props/crimson_thorn.webp",
+      "res://assets/vfx/props/ember_spark.webp",
+      "res://assets/vfx/props/gold_coin.webp",
+      "res://assets/vfx/props/ice_shard.webp",
+      "res://assets/vfx/props/lotus_petal.webp",
+      "res://assets/vfx/props/phoenix_feather.webp",
+      "res://assets/vfx/props/prop_phubao_channel_seal.webp",
+      "res://assets/vfx/props/rune_mote.webp",
+      "res://assets/vfx/props/soft_mist_puff.webp",
+      "res://assets/vfx/props/soul_wisp.webp",
+      "res://assets/vfx/props/star_spark.webp",
+      "res://assets/vfx/props/talisman_slip.webp",
+      "res://assets/vfx/props/water_splash.webp",
+      "res://assets/vfx/status_auras/aura_bleed.webp",
+      "res://assets/vfx/status_auras/aura_burn.webp",
+      "res://assets/vfx/status_auras/aura_empowered.webp",
+      "res://assets/vfx/status_auras/aura_frost.webp",
+      "res://assets/vfx/status_auras/aura_poison.webp",
+      "res://assets/vfx/status_auras/aura_regen_vitality.webp"
+    ]
+  },
+  "hardcoded_outside_recipes": {
+    "art_id_comparisons": [
+      "basic_attack",
+      "phu_bao",
+      "tribulation_strike"
+    ],
+    "boss_id_comparisons": [],
+    "ward_id_comparisons": [],
+    "signature_choreography_art_id_matches": [],
+    "signature_choreography_art_id_match_count": 0,
+    "signature_choreography_param_keys": [
+      "head_style",
+      "path_style",
+      "projectile_count",
+      "prop_id",
+      "volley_pattern"
+    ],
+    "archetype_choreography_archetype_matches": [
+      "bagua_array_lock",
+      "bell_shockwave_toll",
+      "blood_lotus_burst",
+      "calligraphy_talisman_stamp",
+      "chain_bind_pull",
+      "chain_lightning_fork",
+      "crescent_wave",
+      "cross_x_cleave",
+      "eclipse_shadow_tear",
+      "gale_vortex",
+      "giant_descending_blade",
+      "guqin_acoustic_ripples",
+      "ice_lance_shatter",
+      "insect_swarm_cloud",
+      "lightning_pillar",
+      "meteor_stone_drop",
+      "mirror_reflect_prism",
+      "palm_imprint_slam",
+      "phoenix_sweep",
+      "single_slash",
+      "soul_lantern_drain",
+      "spear_pierce",
+      "spirit_beast_swoop",
+      "starlight_constellation_drop",
+      "sword_rain_barrage",
+      "tidal_surge",
+      "triple_flurry",
+      "vine_snare_bloom"
+    ],
+    "archetype_choreography_archetype_match_count": 28,
+    "match_arm_counts_by_func": {
+      "_spawn_archetype_choreography": 186,
+      "_spawn_signature_attack_choreography": 26,
+      "_spawn_support_rig_assembly": 177,
+      "_spawn_curse_rig_by_key": 55,
+      "_spawn_cleanse_rig_by_key": 22,
+      "_execute_non_attack_recipe": 134,
+      "_execute_recipe": 59,
+      "_apply_prop_visual": 16,
+      "_apply_beat_visual": 0
+    }
+  },
+  "top_25_non_recipe_functions": [
+    {
+      "name": "_spawn_archetype_choreography",
+      "start_line": 7414,
+      "end_line": 8874,
+      "loc": 1461,
+      "category": "archetype_choreography"
+    },
+    {
+      "name": "_spawn_signature_attack_choreography",
+      "start_line": 6999,
+      "end_line": 7334,
+      "loc": 336,
+      "category": "bespoke_signature_art"
+    },
+    {
+      "name": "_spawn_support_rig_assembly",
+      "start_line": 12655,
+      "end_line": 12951,
+      "loc": 297,
+      "category": "bespoke_rig_assembly"
+    },
+    {
+      "name": "play_status_pulse",
+      "start_line": 3989,
+      "end_line": 4232,
+      "loc": 244,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "_spawn_cutin_banner",
+      "start_line": 10568,
+      "end_line": 10763,
+      "loc": 196,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "_spawn_dao_casting_array",
+      "start_line": 6212,
+      "end_line": 6405,
+      "loc": 194,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "_spawn_qi_beam",
+      "start_line": 9626,
+      "end_line": 9809,
+      "loc": 184,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "_spawn_persistent_mote",
+      "start_line": 14102,
+      "end_line": 14269,
+      "loc": 168,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "_spawn_energy_bolt_with_path",
+      "start_line": 9810,
+      "end_line": 9957,
+      "loc": 148,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "preload_fight_assets",
+      "start_line": 1348,
+      "end_line": 1489,
+      "loc": 142,
+      "category": "combat_juice_and_lifecycle"
+    },
+    {
+      "name": "play_companion_strike",
+      "start_line": 2456,
+      "end_line": 2587,
+      "loc": 132,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "sync_stance_state",
+      "start_line": 3720,
+      "end_line": 3849,
+      "loc": 130,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "_spawn_curse_rig_by_key",
+      "start_line": 13033,
+      "end_line": 13149,
+      "loc": 117,
+      "category": "bespoke_rig_assembly"
+    },
+    {
+      "name": "_step_portrait_motions",
+      "start_line": 15988,
+      "end_line": 16104,
+      "loc": 117,
+      "category": "combat_juice_and_lifecycle"
+    },
+    {
+      "name": "trigger_ward_shatter",
+      "start_line": 2158,
+      "end_line": 2272,
+      "loc": 115,
+      "category": "bespoke_rig_assembly"
+    },
+    {
+      "name": "_spawn_cleanse_temple_bell_rig",
+      "start_line": 12485,
+      "end_line": 12591,
+      "loc": 107,
+      "category": "bespoke_rig_assembly"
+    },
+    {
+      "name": "_spawn_calligraphy_ribbon",
+      "start_line": 10464,
+      "end_line": 10567,
+      "loc": 104,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "_spawn_mist_particles",
+      "start_line": 10270,
+      "end_line": 10372,
+      "loc": 103,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "_refresh_ward_visual",
+      "start_line": 14556,
+      "end_line": 14658,
+      "loc": 103,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "sync_persistent_effects",
+      "start_line": 3869,
+      "end_line": 3968,
+      "loc": 100,
+      "category": "companion_ward_status_stance"
+    },
+    {
+      "name": "play_ko_climax",
+      "start_line": 3073,
+      "end_line": 3171,
+      "loc": 99,
+      "category": "combat_juice_and_lifecycle"
+    },
+    {
+      "name": "_spawn_flipbook_beat",
+      "start_line": 5773,
+      "end_line": 5871,
+      "loc": 99,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "resolve_heal_flipbook_path",
+      "start_line": 3623,
+      "end_line": 3719,
+      "loc": 97,
+      "category": "shader_primitive_spawners"
+    },
+    {
+      "name": "play_tribulation_strike",
+      "start_line": 1803,
+      "end_line": 1896,
+      "loc": 94,
+      "category": "tribulation_boss_special"
+    },
+    {
+      "name": "_sync_persistent_chains",
+      "start_line": 13523,
+      "end_line": 13613,
+      "loc": 91,
+      "category": "companion_ward_status_stance"
+    }
+  ],
+  "migration_takeaway": "vfx_recipes.json holds the 28-archetype metadata table (668 arts, 57 wards, 27 talismans, 23 tribulation bosses), while 85.8% of fight_vfx_layer.gd function LOC sits outside the thin recipe interpreter: parametric archetype choreography (1,461 LOC), parametric signature attack choreography (336 LOC driven by path_style/volley_pattern/head_style/prop_id), bespoke rig assemblies (support/curse/cleanse/temple bell), shader primitive builders, status/ward/companion visuals, 229 Color() literals, and 56 layer-only assets/vfx paths. Wave 3 P4a must port these choreography/rig builders into the 28-archetype + 1 beat-interpreter TS/WebGL layer."
+}

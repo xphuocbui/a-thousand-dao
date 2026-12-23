@@ -1,0 +1,58 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "Use sim_core::OrdMap for deterministic iteration, or FxHashMap for lookup-only maps" },
+    { path = "std::collections::HashSet", reason = "Use sim_core::OrdMap/IndexSet for deterministic iteration, or FxHashSet for lookup-only sets" },
+    { path = "std::time::Instant", reason = "Wall-clock timers break simulation determinism" },
+    { path = "std::time::SystemTime", reason = "Wall-clock time breaks simulation determinism" },
+    { path = "std::cell::RefCell", reason = "Use explicit mutable borrows or Parts structs instead of interior mutability" },
+]
+
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "Wall-clock time breaks simulation determinism" },
+    { path = "std::time::Instant::now", reason = "Wall-clock time breaks simulation determinism" },
+    { path = "f64::powf", reason = "Use sim_core::gmath::pow for native/wasm parity" },
+    { path = "f64::powi", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f64::exp", reason = "Use sim_core::gmath::exp for native/wasm parity" },
+    { path = "f64::exp2", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f64::ln", reason = "Use sim_core::gmath::ln for native/wasm parity" },
+    { path = "f64::log2", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f64::log10", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f64::sin", reason = "Use sim_core::gmath::sin for native/wasm parity" },
+    { path = "f64::cos", reason = "Use sim_core::gmath::cos for native/wasm parity" },
+    { path = "f64::tan", reason = "Use sim_core::gmath::tan for native/wasm parity" },
+    { path = "f64::atan2", reason = "Use sim_core::gmath::atan2 for native/wasm parity" },
+    { path = "f64::tanh", reason = "Use sim_core::gmath::tanh for native/wasm parity" },
+    { path = "f64::mul_add", reason = "Avoid platform FMA differences; use explicit multiply/add" },
+    { path = "f32::powf", reason = "Use sim_core::gmath::pow for native/wasm parity" },
+    { path = "f32::powi", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f32::exp", reason = "Use sim_core::gmath::exp for native/wasm parity" },
+    { path = "f32::exp2", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f32::ln", reason = "Use sim_core::gmath::ln for native/wasm parity" },
+    { path = "f32::log2", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f32::log10", reason = "Use sim_core::gmath for native/wasm parity" },
+    { path = "f32::sin", reason = "Use sim_core::gmath::sin for native/wasm parity" },
+    { path = "f32::cos", reason = "Use sim_core::gmath::cos for native/wasm parity" },
+    { path = "f32::tan", reason = "Use sim_core::gmath::tan for native/wasm parity" },
+    { path = "f32::atan2", reason = "Use sim_core::gmath::atan2 for native/wasm parity" },
+    { path = "f32::tanh", reason = "Use sim_core::gmath::tanh for native/wasm parity" },
+    { path = "f32::mul_add", reason = "Avoid platform FMA differences; use explicit multiply/add" },
+    { path = "slice::sort_unstable", reason = "Use sim_core::gsort helpers for deterministic tie handling" },
+    { path = "slice::sort_unstable_by", reason = "Use sim_core::gsort helpers for deterministic tie handling" },
+    { path = "slice::sort_unstable_by_key", reason = "Use sim_core::gsort helpers for deterministic tie handling" },
+    { path = "indexmap::IndexMap::swap_remove", reason = "Use shift_remove to preserve insertion order" },
+    { path = "indexmap::IndexMap::remove", reason = "Use shift_remove to preserve insertion order" },
+    { path = "std::fs::read", reason = "Simulation crates must not touch the filesystem directly" },
+    { path = "std::fs::read_to_string", reason = "Simulation crates must not touch the filesystem directly" },
+    { path = "std::fs::write", reason = "Simulation crates must not touch the filesystem directly" },
+    { path = "std::env::var", reason = "Simulation crates must not depend on process environment" },
+    { path = "std::env::var_os", reason = "Simulation crates must not depend on process environment" },
+    { path = "std::thread::spawn", reason = "No inner Rust threads inside simulation or utilityProcess addon" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "No stdout spam in simulation crates; return structured replies" },
+    { path = "std::dbg", reason = "Remove dbg! calls before committing" },
+]

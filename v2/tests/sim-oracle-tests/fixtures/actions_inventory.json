@@ -1,0 +1,1803 @@
+{
+  "schema_version": 1,
+  "router_file": "src/ui/greybox/map_window_router.gd",
+  "router_file_sha256": "D4C871EDF80403E1DE185A40D134A921572DAB6B17C919E198C65714AD323FE1",
+  "turn_controller_file": "src/ui/turn/turn_controller.gd",
+  "god_mode_files": [
+    "src/gameplay/session/god_mode_lineage_cap.gd",
+    "src/gameplay/session/god_mode_ops.gd"
+  ],
+  "counts": {
+    "router_total": 164,
+    "router_table_actions": 107,
+    "router_match_arms": 57,
+    "router_unique": 164,
+    "turn_verbs": 7,
+    "god_mode_ops": 25,
+    "god_mode_story_seeds": 10,
+    "direct_session_run_methods": 16,
+    "direct_session_run_sites": 23,
+    "direct_session_call_methods": 32
+  },
+  "router_table_counts": {
+    "_ACT_0": 14,
+    "_ACT_S1": 33,
+    "_ACT_S1_OPT": 8,
+    "_ACT_B1": 3,
+    "_ACT_D1": 11,
+    "_ACT_SS": 3,
+    "_ACT_SS_OPT": 8,
+    "_ACT_SI": 7,
+    "_ACT_SB": 4,
+    "_ACT_SA": 4,
+    "_ACT_SD": 10,
+    "_ACT_SID": 2
+  },
+  "router_actions": [
+    {
+      "action": "end_playthrough",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "promote",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "raise_abode",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "claim_abode",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "multi_step",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "multi_continue",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "search",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "retire_peacefully",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "claim_sect_head_succession",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "challenge_for_sect_head",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "enter_evergreen_tournament",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "meditate_heart_demon",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "enable_sandbox_mode",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "finalize_sandbox_death",
+      "source": "table",
+      "table": "_ACT_0",
+      "signature_class": "0",
+      "line": 10
+    },
+    {
+      "action": "set_diagram",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "raise_diagram",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "learn_sect_diagram",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "learn_sect_cong_phap",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "atone_sect_expulsion",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "discard_discovery_clue",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "unequip",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "nurture",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "attune_natal",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "learn_blueprint",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "discard_bound_artifact",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "learn",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "tree_choose_start",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "formation_build",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_accept",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_decline",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_abandon",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_drop",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_mission",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_start_stage",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "quest_ask_work",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "disband_colony",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "hatch_beast",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "bind_natal_beast",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "unbind_natal_beast",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "tend_beast",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "hatch_insect",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "auction_enter",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "auction_pass",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "auction_leave",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "plant",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "teleport",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "blink",
+      "source": "table",
+      "table": "_ACT_S1",
+      "signature_class": "S1",
+      "line": 26
+    },
+    {
+      "action": "join_sect",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "apply_plant_plan",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "commission_own_great_project",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "co_reside_dao_lu",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "scavenge_ruin",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "way_reroll_glimpse",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "reroll_dao_way",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "detach_to_observer",
+      "source": "table",
+      "table": "_ACT_S1_OPT",
+      "signature_class": "S1_OPT",
+      "line": 61
+    },
+    {
+      "action": "set_diagram_lay",
+      "source": "table",
+      "table": "_ACT_B1",
+      "signature_class": "B1",
+      "line": 71
+    },
+    {
+      "action": "leave_sect",
+      "source": "table",
+      "table": "_ACT_B1",
+      "signature_class": "B1",
+      "line": 71
+    },
+    {
+      "action": "choose_mercy",
+      "source": "table",
+      "table": "_ACT_B1",
+      "signature_class": "B1",
+      "line": 71
+    },
+    {
+      "action": "succeed_rebirth",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "multi_end",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "cancel_sealing_job",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "slot_talisman",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "set_talisman_guard",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "set_fight_prep_talisman",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "set_combat_belt_pill",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "toggle_utility_talisman",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "sect_diplomacy_action",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "attempt_ascension",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "set_retreat_wake_prefs",
+      "source": "table",
+      "table": "_ACT_D1",
+      "signature_class": "D1",
+      "line": 72
+    },
+    {
+      "action": "fund_building",
+      "source": "table",
+      "table": "_ACT_SS",
+      "signature_class": "SS",
+      "line": 85
+    },
+    {
+      "action": "rename_beast",
+      "source": "table",
+      "table": "_ACT_SS",
+      "signature_class": "SS",
+      "line": 85
+    },
+    {
+      "action": "cancel_auction_consignment",
+      "source": "table",
+      "table": "_ACT_SS",
+      "signature_class": "SS",
+      "line": 85
+    },
+    {
+      "action": "equip",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "use_item",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "build_work",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "abode_sleep",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "quest_deliver",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "craft",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "corroborate_discovery_clue",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "dispatch_disciple_errand",
+      "source": "table",
+      "table": "_ACT_SS_OPT",
+      "signature_class": "SS_OPT",
+      "line": 86
+    },
+    {
+      "action": "reorder_colony",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "set_colony_deploy",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "set_colony_breed_target",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "cull_colony",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "auction_bid",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "auction_proxy_bid",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "reorder_plain_art",
+      "source": "table",
+      "table": "_ACT_SI",
+      "signature_class": "SI",
+      "line": 96
+    },
+    {
+      "action": "toggle_beast_active",
+      "source": "table",
+      "table": "_ACT_SB",
+      "signature_class": "SB",
+      "line": 105
+    },
+    {
+      "action": "set_beast_active",
+      "source": "table",
+      "table": "_ACT_SB",
+      "signature_class": "SB",
+      "line": 105
+    },
+    {
+      "action": "set_colony_stone_substitute",
+      "source": "table",
+      "table": "_ACT_SB",
+      "signature_class": "SB",
+      "line": 105
+    },
+    {
+      "action": "observer_pin_replay",
+      "source": "table",
+      "table": "_ACT_SB",
+      "signature_class": "SB",
+      "line": 105
+    },
+    {
+      "action": "advance_beast",
+      "source": "table",
+      "table": "_ACT_SA",
+      "signature_class": "SA",
+      "line": 106
+    },
+    {
+      "action": "evolve_swarm",
+      "source": "table",
+      "table": "_ACT_SA",
+      "signature_class": "SA",
+      "line": 106
+    },
+    {
+      "action": "side_tree_apply",
+      "source": "table",
+      "table": "_ACT_SA",
+      "signature_class": "SA",
+      "line": 106
+    },
+    {
+      "action": "way_apply",
+      "source": "table",
+      "table": "_ACT_SA",
+      "signature_class": "SA",
+      "line": 106
+    },
+    {
+      "action": "succeed_heir",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "tier_raise",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "commission_tier_raise",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "temper_affixes",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "elevate_grade",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "reattune_masterwork_art",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "call_sworn_sibling_help",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "fence_shadow_item",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "buy_shadow_lot",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "track_set_rumor",
+      "source": "table",
+      "table": "_ACT_SD",
+      "signature_class": "SD",
+      "line": 107
+    },
+    {
+      "action": "custom_forge",
+      "source": "table",
+      "table": "_ACT_SID",
+      "signature_class": "SID",
+      "line": 119
+    },
+    {
+      "action": "named_forge",
+      "source": "table",
+      "table": "_ACT_SID",
+      "signature_class": "SID",
+      "line": 119
+    },
+    {
+      "action": "set_slot",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 709
+    },
+    {
+      "action": "place_diagram_art",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 711
+    },
+    {
+      "action": "set_diagram_preset",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 713
+    },
+    {
+      "action": "place_diagram_preset_art",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 715
+    },
+    {
+      "action": "set_diagram_preset_lay",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 717
+    },
+    {
+      "action": "breakthrough",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 719
+    },
+    {
+      "action": "attempt_breakthrough",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 719
+    },
+    {
+      "action": "choose_tribulation_reward",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 727
+    },
+    {
+      "action": "take_residence",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 729
+    },
+    {
+      "action": "release_beast",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 731
+    },
+    {
+      "action": "set_colony_mode",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 733
+    },
+    {
+      "action": "buy_sect_starter_companion",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 735
+    },
+    {
+      "action": "tree_step",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 737
+    },
+    {
+      "action": "tree_mastery_apply",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 739
+    },
+    {
+      "action": "learn_talisman_pattern",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 741
+    },
+    {
+      "action": "multi_begin",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 746
+    },
+    {
+      "action": "set_phu_bao_blind_auto_arm",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 748
+    },
+    {
+      "action": "set_phu_bao_safety_latch",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 748
+    },
+    {
+      "action": "set_fight_prep_choice",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 750
+    },
+    {
+      "action": "set_prep_choice_preset",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 752
+    },
+    {
+      "action": "apply_advisor_prep_preset",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 754
+    },
+    {
+      "action": "set_si_chosen_tag",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 756
+    },
+    {
+      "action": "buy_bulk",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 758
+    },
+    {
+      "action": "sell_bulk",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 760
+    },
+    {
+      "action": "sell_phu_bao_collector",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 766
+    },
+    {
+      "action": "pawn_item",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 766
+    },
+    {
+      "action": "buy_showcase",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 768
+    },
+    {
+      "action": "consign_auction_item",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 770
+    },
+    {
+      "action": "collect_claim_box",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 772
+    },
+    {
+      "action": "barter_tier1",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 774
+    },
+    {
+      "action": "commit_barter",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 782
+    },
+    {
+      "action": "pledge_great_project",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 791
+    },
+    {
+      "action": "start_great_project_work",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 793
+    },
+    {
+      "action": "toggle_great_project_access",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 795
+    },
+    {
+      "action": "harvest",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 797
+    },
+    {
+      "action": "open_abode",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 799
+    },
+    {
+      "action": "tree_unallocate",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 801
+    },
+    {
+      "action": "side_tree_unallocate",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 803
+    },
+    {
+      "action": "unallocate_way_node",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 805
+    },
+    {
+      "action": "unallocate_mastery",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 807
+    },
+    {
+      "action": "respec_subtree",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 809
+    },
+    {
+      "action": "set_art_guard",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 811
+    },
+    {
+      "action": "buy_sect_treasury_item",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 813
+    },
+    {
+      "action": "watch_auction",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 815
+    },
+    {
+      "action": "adopt_disciple_as_child",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 817
+    },
+    {
+      "action": "allocate_dao_do_plan",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 819
+    },
+    {
+      "action": "glimpse_dao_way",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 824
+    },
+    {
+      "action": "pin_sovereign_priority",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 826
+    },
+    {
+      "action": "use_sect_lever_vassal",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 828
+    },
+    {
+      "action": "use_sect_lever_dial",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 830
+    },
+    {
+      "action": "use_sect_lever_petition_thien_xu",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 832
+    },
+    {
+      "action": "use_sovereign_treasury_copay",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 834
+    },
+    {
+      "action": "feed_beast_core",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 836
+    },
+    {
+      "action": "auction_jump_bid",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 838
+    },
+    {
+      "action": "harvest_and_replant",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 840
+    },
+    {
+      "action": "enter_observer_mode",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 842
+    },
+    {
+      "action": "observer_set_watch",
+      "source": "match_arm",
+      "table": null,
+      "signature_class": "CUSTOM",
+      "line": 844
+    }
+  ],
+  "turn_verbs": [
+    {
+      "const": "FOCUS_CULTIVATE",
+      "verb": "cultivate",
+      "line": 19
+    },
+    {
+      "const": "FOCUS_TRAVEL",
+      "verb": "travel",
+      "line": 20
+    },
+    {
+      "const": "FOCUS_EXPLORE",
+      "verb": "explore",
+      "line": 21
+    },
+    {
+      "const": "FOCUS_MISSION",
+      "verb": "mission",
+      "line": 22
+    },
+    {
+      "const": "FOCUS_DRAW_TALISMAN",
+      "verb": "draw_talisman",
+      "line": 23
+    },
+    {
+      "const": "FOCUS_CLOSED_DOOR",
+      "verb": "closed_door",
+      "line": 24
+    },
+    {
+      "const": "FOCUS_RETREAT_UNTIL_RIPE",
+      "verb": "retreat_until_ripe",
+      "line": 25
+    }
+  ],
+  "god_mode_ops": [
+    {
+      "name": "grant_stones",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "drain_stones",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "spawn_item",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "transfer_artifact",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "advance_realm",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "grant_technique",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "restore_vitality",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "adjust_lifespan",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "edit_trait",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "trigger_tribulation",
+      "category": "Sculpt NPC (10)"
+    },
+    {
+      "name": "trigger_event",
+      "category": "Weave Fate (5)"
+    },
+    {
+      "name": "trigger_arc",
+      "category": "Weave Fate (5)"
+    },
+    {
+      "name": "edit_tie",
+      "category": "Weave Fate (5)"
+    },
+    {
+      "name": "relocate_npc",
+      "category": "Weave Fate (5)"
+    },
+    {
+      "name": "force_duel",
+      "category": "Weave Fate (5)"
+    },
+    {
+      "name": "trigger_world_cycle",
+      "category": "World & Sects (4)"
+    },
+    {
+      "name": "shift_land_qi",
+      "category": "World & Sects (4)"
+    },
+    {
+      "name": "edit_sect_politics",
+      "category": "World & Sects (4)"
+    },
+    {
+      "name": "edit_sect_treasury",
+      "category": "World & Sects (4)"
+    },
+    {
+      "name": "set_storyteller_rules",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    },
+    {
+      "name": "create_cultivator",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    },
+    {
+      "name": "drop_relic_lure",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    },
+    {
+      "name": "found_sect",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    },
+    {
+      "name": "shatter_sect",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    },
+    {
+      "name": "bless_bloodline",
+      "category": "Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)"
+    }
+  ],
+  "god_mode_story_seeds": [
+    "anoint_underdog",
+    "spark_great_war",
+    "awaken_rival_prodigies",
+    "ancient_relic_awakening",
+    "heavenly_tribulation_storm",
+    "spark_coalition",
+    "rise_of_new_dynasty",
+    "shatter_the_hegemon",
+    "relic_bloodbath",
+    "age_of_cataclysm"
+  ],
+  "direct_session_run_methods": {
+    "closed_door": 1,
+    "cultivate": 1,
+    "detach_to_observer": 1,
+    "draw_talisman": 1,
+    "enable_sandbox_mode": 1,
+    "enter_observer_mode": 2,
+    "explore": 1,
+    "finalize_sandbox_death": 1,
+    "god_mode_op": 1,
+    "mission": 1,
+    "observer_set_watch": 5,
+    "possess_npc": 1,
+    "replay_spectator_fight": 1,
+    "retreat_until_ripe": 1,
+    "run_story_seed": 1,
+    "travel": 2
+  },
+  "direct_session_run_sites": [
+    {
+      "method": "<indirect:act>",
+      "site": "src/ui/greybox/map_screen.gd:13214",
+      "code": "_job.start(func() -> Dictionary: return session.run(act))"
+    },
+    {
+      "method": "enable_sandbox_mode",
+      "site": "src/ui/greybox/map_screen.gd:23039",
+      "code": "var en_res: Dictionary = session.run(session.enable_sandbox_mode)"
+    },
+    {
+      "method": "god_mode_op",
+      "site": "src/ui/greybox/map_screen.gd:23801",
+      "code": "var op_res: Dictionary = session.run(session.god_mode_op.bind(op, req_params))"
+    },
+    {
+      "method": "observer_set_watch",
+      "site": "src/ui/greybox/map_screen.gd:23811",
+      "code": "session.run(session.observer_set_watch.bind(\"npc\", wa, true, 2))"
+    },
+    {
+      "method": "observer_set_watch",
+      "site": "src/ui/greybox/map_screen.gd:23813",
+      "code": "session.run(session.observer_set_watch.bind(\"npc\", wb, true, 2))"
+    },
+    {
+      "method": "run_story_seed",
+      "site": "src/ui/greybox/map_screen.gd:23990",
+      "code": "return session.run(session.run_story_seed.bind(seed_id, run_params)),"
+    },
+    {
+      "method": "possess_npc",
+      "site": "src/ui/greybox/map_screen.gd:24103",
+      "code": "return session.run(session.possess_npc.bind(clean_pid, true)),"
+    },
+    {
+      "method": "detach_to_observer",
+      "site": "src/ui/greybox/map_screen.gd:24192",
+      "code": "return session.run(session.detach_to_observer.bind(\"\")),"
+    },
+    {
+      "method": "observer_set_watch",
+      "site": "src/ui/greybox/map_screen.gd:24220",
+      "code": "return session.run(session.observer_set_watch.bind(kind, entity_id, watched, star_level)),"
+    },
+    {
+      "method": "observer_set_watch",
+      "site": "src/ui/greybox/map_screen.gd:24327",
+      "code": "var r: Dictionary = session.run(session.observer_set_watch.bind(\"npc\", pid, true, 2))"
+    },
+    {
+      "method": "replay_spectator_fight",
+      "site": "src/ui/greybox/map_screen.gd:24715",
+      "code": "return session.run(session.replay_spectator_fight.bind(rid)),"
+    },
+    {
+      "method": "enter_observer_mode",
+      "site": "src/ui/greybox/map_screen.gd:24783",
+      "code": "var enter_res: Dictionary = session.run(session.enter_observer_mode.bind(\"post_death\", \"\"))"
+    },
+    {
+      "method": "observer_set_watch",
+      "site": "src/ui/greybox/map_screen.gd:24787",
+      "code": "session.run(session.observer_set_watch.bind(\"npc\", pid, true, 2))"
+    },
+    {
+      "method": "finalize_sandbox_death",
+      "site": "src/ui/greybox/map_screen.gd:24853",
+      "code": "return session.run(session.finalize_sandbox_death),"
+    },
+    {
+      "method": "enter_observer_mode",
+      "site": "src/ui/greybox/map_screen.gd:24953",
+      "code": "return session.run(session.enter_observer_mode.bind(\"detach\", replace_pid)),"
+    },
+    {
+      "method": "travel",
+      "site": "src/ui/turn/turn_controller.gd:623",
+      "code": "return _session.run(_session.travel.bind(destination_id, \"ground\", null, true))"
+    },
+    {
+      "method": "travel",
+      "site": "src/ui/turn/turn_controller.gd:624",
+      "code": "return _session.run(_session.travel.bind(destination_id))"
+    },
+    {
+      "method": "explore",
+      "site": "src/ui/turn/turn_controller.gd:626",
+      "code": "return _session.run(_session.explore)"
+    },
+    {
+      "method": "mission",
+      "site": "src/ui/turn/turn_controller.gd:628",
+      "code": "return _session.run(_session.mission)"
+    },
+    {
+      "method": "draw_talisman",
+      "site": "src/ui/turn/turn_controller.gd:630",
+      "code": "return _session.run(_session.draw_talisman.bind(draw_talisman_params.duplicate(true)))"
+    },
+    {
+      "method": "closed_door",
+      "site": "src/ui/turn/turn_controller.gd:632",
+      "code": "return _session.run(_session.closed_door.bind(closed_door_years))"
+    },
+    {
+      "method": "retreat_until_ripe",
+      "site": "src/ui/turn/turn_controller.gd:634",
+      "code": "return _session.run(_session.retreat_until_ripe.bind(retreat_recipe_id, {}))"
+    },
+    {
+      "method": "cultivate",
+      "site": "src/ui/turn/turn_controller.gd:635",
+      "code": "return _session.run(_session.cultivate.bind(1))"
+    }
+  ],
+  "direct_session_calls": {
+    "adoptable_child_candidates": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_window_router.gd:521"
+      ]
+    },
+    "cancel_ratings": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:14175"
+      ]
+    },
+    "clue_lines": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:4134"
+      ]
+    },
+    "divine_checkpoint_world_scope": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:23410"
+      ]
+    },
+    "get_latest_divine_checkpoint_meta": {
+      "count": 3,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:23132",
+        "src/ui/greybox/map_screen.gd:23369",
+        "src/ui/windows/god_mode_drawer.gd:1052"
+      ]
+    },
+    "get_state_revision": {
+      "count": 19,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:2958",
+        "src/ui/greybox/map_screen.gd:3355",
+        "src/ui/greybox/map_screen.gd:13990",
+        "src/ui/greybox/map_screen.gd:20666",
+        "src/ui/greybox/map_screen.gd:22582",
+        "src/ui/greybox/map_screen.gd:23036",
+        "src/ui/greybox/map_screen.gd:23041",
+        "src/ui/greybox/map_screen.gd:23760",
+        "src/ui/greybox/map_screen.gd:23766",
+        "src/ui/greybox/map_screen.gd:23792",
+        "src/ui/greybox/map_screen.gd:23800",
+        "src/ui/greybox/map_screen.gd:23989",
+        "src/ui/windows/god_mode_drawer.gd:637",
+        "src/ui/windows/god_mode_drawer.gd:1734",
+        "src/ui/windows/god_mode_drawer.gd:3611",
+        "src/ui/windows/god_mode_drawer.gd:3649",
+        "src/ui/windows/god_mode_drawer.gd:3695",
+        "src/ui/windows/world_legends_window.gd:1725",
+        "src/ui/windows/world_legends_window.gd:1824"
+      ]
+    },
+    "has_pending_event": {
+      "count": 31,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:3261",
+        "src/ui/greybox/map_screen.gd:4009",
+        "src/ui/greybox/map_screen.gd:4132",
+        "src/ui/greybox/map_screen.gd:6919",
+        "src/ui/greybox/map_screen.gd:7316",
+        "src/ui/greybox/map_screen.gd:7329",
+        "src/ui/greybox/map_screen.gd:7604",
+        "src/ui/greybox/map_screen.gd:7688",
+        "src/ui/greybox/map_screen.gd:7717",
+        "src/ui/greybox/map_screen.gd:7727",
+        "src/ui/greybox/map_screen.gd:7732",
+        "src/ui/greybox/map_screen.gd:7752",
+        "src/ui/greybox/map_screen.gd:7759",
+        "src/ui/greybox/map_screen.gd:7771",
+        "src/ui/greybox/map_screen.gd:7779",
+        "src/ui/greybox/map_screen.gd:8126",
+        "src/ui/greybox/map_screen.gd:8139",
+        "src/ui/greybox/map_screen.gd:8222",
+        "src/ui/greybox/map_screen.gd:9896",
+        "src/ui/greybox/map_screen.gd:10131",
+        "src/ui/greybox/map_screen.gd:11579",
+        "src/ui/greybox/map_screen.gd:14414",
+        "src/ui/greybox/map_screen.gd:14949",
+        "src/ui/greybox/map_screen.gd:15018",
+        "src/ui/greybox/map_screen.gd:15047",
+        "src/ui/greybox/map_screen.gd:17155",
+        "src/ui/greybox/map_screen.gd:17731",
+        "src/ui/greybox/map_screen.gd:17738",
+        "src/ui/greybox/map_screen.gd:17775",
+        "src/ui/greybox/map_screen.gd:18452",
+        "src/ui/turn/turn_controller.gd:601"
+      ]
+    },
+    "has_pending_mercy": {
+      "count": 17,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:3261",
+        "src/ui/greybox/map_screen.gd:4009",
+        "src/ui/greybox/map_screen.gd:4132",
+        "src/ui/greybox/map_screen.gd:7316",
+        "src/ui/greybox/map_screen.gd:7329",
+        "src/ui/greybox/map_screen.gd:7595",
+        "src/ui/greybox/map_screen.gd:7689",
+        "src/ui/greybox/map_screen.gd:7717",
+        "src/ui/greybox/map_screen.gd:7732",
+        "src/ui/greybox/map_screen.gd:7752",
+        "src/ui/greybox/map_screen.gd:8132",
+        "src/ui/greybox/map_screen.gd:8139",
+        "src/ui/greybox/map_screen.gd:8796",
+        "src/ui/greybox/map_screen.gd:9897",
+        "src/ui/greybox/map_screen.gd:10131",
+        "src/ui/greybox/map_screen.gd:17155",
+        "src/ui/greybox/map_screen.gd:18452"
+      ]
+    },
+    "interact": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_window_router.gd:865"
+      ]
+    },
+    "is_life_over": {
+      "count": 2,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:23866",
+        "src/ui/greybox/map_screen.gd:24848"
+      ]
+    },
+    "is_observer_mode": {
+      "count": 6,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:19918",
+        "src/ui/greybox/map_screen.gd:19929",
+        "src/ui/greybox/map_screen.gd:19948",
+        "src/ui/greybox/map_window_router.gd:360",
+        "src/ui/windows/character_finder_window.gd:193",
+        "src/ui/windows/character_finder_window.gd:219"
+      ]
+    },
+    "is_sandbox_mode": {
+      "count": 15,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:19919",
+        "src/ui/greybox/map_screen.gd:19938",
+        "src/ui/greybox/map_screen.gd:19947",
+        "src/ui/greybox/map_window_router.gd:307",
+        "src/ui/greybox/map_window_router.gd:371",
+        "src/ui/greybox/map_window_router.gd:386",
+        "src/ui/greybox/map_window_router.gd:549",
+        "src/ui/greybox/map_window_router.gd:550",
+        "src/ui/greybox/map_window_router.gd:594",
+        "src/ui/greybox/map_window_router.gd:611",
+        "src/ui/greybox/map_window_router.gd:623",
+        "src/ui/greybox/map_window_router.gd:651",
+        "src/ui/windows/character_finder_window.gd:194",
+        "src/ui/windows/character_finder_window.gd:220",
+        "src/ui/windows/god_mode_drawer.gd:3032"
+      ]
+    },
+    "learn_diagram": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_shot_harness.gd:388"
+      ]
+    },
+    "list_divine_checkpoints": {
+      "count": 6,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:23144",
+        "src/ui/greybox/map_screen.gd:23169",
+        "src/ui/greybox/map_screen.gd:23377",
+        "src/ui/windows/god_mode_drawer.gd:1048",
+        "src/ui/windows/god_mode_drawer.gd:1071",
+        "src/ui/windows/god_mode_drawer.gd:1221"
+      ]
+    },
+    "multi_latch_stop": {
+      "count": 2,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:2123",
+        "src/ui/greybox/map_screen.gd:18354"
+      ]
+    },
+    "observer_refresh_ratings": {
+      "count": 3,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:14022",
+        "src/ui/greybox/map_screen.gd:21261",
+        "src/ui/greybox/map_screen.gd:22009"
+      ]
+    },
+    "observer_state": {
+      "count": 22,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:11476",
+        "src/ui/greybox/map_screen.gd:11552",
+        "src/ui/greybox/map_screen.gd:20611",
+        "src/ui/greybox/map_screen.gd:20938",
+        "src/ui/greybox/map_screen.gd:21174",
+        "src/ui/greybox/map_screen.gd:21225",
+        "src/ui/greybox/map_screen.gd:21257",
+        "src/ui/greybox/map_screen.gd:22025",
+        "src/ui/greybox/map_screen.gd:22296",
+        "src/ui/greybox/map_screen.gd:23404",
+        "src/ui/greybox/map_screen.gd:23779",
+        "src/ui/greybox/map_screen.gd:23971",
+        "src/ui/greybox/map_screen.gd:24086",
+        "src/ui/greybox/map_screen.gd:24170",
+        "src/ui/greybox/map_screen.gd:24283",
+        "src/ui/greybox/map_screen.gd:24549",
+        "src/ui/greybox/map_screen.gd:24566",
+        "src/ui/greybox/map_screen.gd:24579",
+        "src/ui/greybox/map_screen.gd:24661",
+        "src/ui/greybox/map_screen.gd:24909",
+        "src/ui/greybox/map_window_router.gd:373",
+        "src/ui/greybox/map_window_router.gd:553"
+      ]
+    },
+    "observer_state_summary": {
+      "count": 2,
+      "sites": [
+        "src/ui/windows/god_mode_drawer.gd:3033",
+        "src/ui/windows/god_mode_drawer.gd:3877"
+      ]
+    },
+    "pending_blocker": {
+      "count": 13,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:2883",
+        "src/ui/greybox/map_screen.gd:7588",
+        "src/ui/greybox/map_screen.gd:7690",
+        "src/ui/greybox/map_screen.gd:7730",
+        "src/ui/greybox/map_screen.gd:8830",
+        "src/ui/greybox/map_screen.gd:9898",
+        "src/ui/greybox/map_screen.gd:13115",
+        "src/ui/greybox/map_screen.gd:13158",
+        "src/ui/greybox/map_screen.gd:13277",
+        "src/ui/greybox/map_screen.gd:17805",
+        "src/ui/greybox/map_screen.gd:18057",
+        "src/ui/greybox/map_screen.gd:18472",
+        "src/ui/greybox/map_screen.gd:24902"
+      ]
+    },
+    "player_art_guards": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_window_router.gd:398"
+      ]
+    },
+    "player_plain_art_order": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_window_router.gd:399"
+      ]
+    },
+    "precompute_pending_event_previews_job": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:8128"
+      ]
+    },
+    "preview_event_choice_job": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:17749"
+      ]
+    },
+    "record_divine_checkpoint_meta": {
+      "count": 4,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:23038",
+        "src/ui/greybox/map_screen.gd:23798",
+        "src/ui/greybox/map_screen.gd:23987",
+        "src/ui/greybox/map_screen.gd:24102"
+      ]
+    },
+    "season_index": {
+      "count": 5,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:4036",
+        "src/ui/greybox/map_screen.gd:23412",
+        "src/ui/windows/world_legends_window.gd:1663",
+        "src/ui/windows/world_legends_window.gd:1671",
+        "src/ui/windows/world_legends_window.gd:1817"
+      ]
+    },
+    "session_mode": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:19920"
+      ]
+    },
+    "set_diagram": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_shot_harness.gd:389"
+      ]
+    },
+    "shutdown": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:14185"
+      ]
+    },
+    "story_seed_preview": {
+      "count": 1,
+      "sites": [
+        "src/ui/windows/god_mode_drawer.gd:6544"
+      ]
+    },
+    "storyteller_rules": {
+      "count": 1,
+      "sites": [
+        "src/ui/windows/god_mode_drawer.gd:3873"
+      ]
+    },
+    "teleport_fee": {
+      "count": 3,
+      "sites": [
+        "src/ui/greybox/map_screen.gd:4085",
+        "src/ui/greybox/map_screen.gd:4426",
+        "src/ui/greybox/map_screen.gd:4856"
+      ]
+    },
+    "to_dict": {
+      "count": 1,
+      "sites": [
+        "src/ui/greybox/map_save_coordinator.gd:649"
+      ]
+    }
+  }
+}

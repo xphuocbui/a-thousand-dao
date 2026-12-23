@@ -1,0 +1,26 @@
+[package]
+name = "sim-wasm"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sim-session = { path = "../../crates/sim-session" }
+wasm-bindgen.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+disallowed_macros = "deny"
+iter_over_hash_type = "deny"

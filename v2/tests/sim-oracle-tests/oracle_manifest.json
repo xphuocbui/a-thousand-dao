@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "tag": "oracle-ref-v1",
+  "commit": "ec1fde9a9fcd358b0eb50dce418c4b3ee3c01f03",
+  "fight_core_py_dll_path": "bin/windows/fight_core_py.dll",
+  "fight_core_py_dll_sha256": "E0993F65E718B0CAEEDD20B2FE4F4C47E9CD1A200F01E31D7B6C62D0B4388C22",
+  "assets_data_file_count": 236,
+  "assets_data_sha256": "C844825EFF86970E4AE1A1B529C04315BF22EA61CC4F678FBF10B6CA98252CAA",
+  "assets_data_sha256_algorithm": "sha256 over sorted '<rel_posix> <UPPER_FILE_SHA256>\\n' UTF-8 lines",
+  "w_meta": {
+    "provinces.json": {
+      "provinces_version": 2,
+      "schema_version": 1
+    },
+    "world_continent.json": {
+      "map_version": "c0deaf04bb7f894f",
+      "schema_version": 1
+    },
+    "world_history.json": {
+      "world_data_version": 1,
+      "data_version": "8584e066640e215c",
+      "schema_version": 1
+    }
+  },
+  "env": {
+    "TTD_DISABLE_DATA_CACHE": "1"
+  },
+  "deviations_file": "v2/tests/sim-oracle-tests/oracle_deviations.json",
+  "fixtures": {
+    "v2/parity/coverage_summary.json": {
+      "sha256": "58FDC0F5E2514EA14D88C84665200C097FF41A07ABBCEE1B9192BB5326ABE9F2",
+      "size_bytes": 149820
+    },
+    "v2/tests/sim-oracle-tests/fixtures/action_vectors.json": {
+      "sha256": "9695C16B4ED06B84960AF495AD3F9EFE76999E438D3754CDFC7F2533E48DA2E2",
+      "size_bytes": 148907
+    },
+    "v2/tests/sim-oracle-tests/fixtures/actions_inventory.json": {
+      "sha256": "E419D54FCBAC2E6B8E48908C956FB6219D509296546972089D89A53FF41F9BFC",
+      "size_bytes": 44048
+    },
+    "v2/tests/sim-oracle-tests/fixtures/combat_dll_fuzz_200.jsonl": {
+      "sha256": "E059649AE15FFF0DDE598B345985022BBCB4142789D17F7D51625B5D914DBBA4",
+      "size_bytes": 1919589
+    },
+    "v2/tests/sim-oracle-tests/fixtures/combat_vectors.json": {
+      "sha256": "34AB5662E193634BFE66D16F07A64683BE5E1762EB2E2F873D6A456F8F51E91D",
+      "size_bytes": 3521014
+    },
+    "v2/tests/sim-oracle-tests/fixtures/data_summary.json": {
+      "sha256": "4ADCA11FC4F2FE421E19189EE5E7E3ECAA49A1962555DBA268461896EDC16568",
+      "size_bytes": 620203
+    },
+    "v2/tests/sim-oracle-tests/fixtures/esc_router_truth.json": {
+      "sha256": "FE03CF15D15C1AB682BE3FB4DB2E065C230255C129601BE783AE2912A53F4F02",
+      "size_bytes": 90626
+    },
+    "v2/tests/sim-oracle-tests/fixtures/primitives_vectors.json": {
+      "sha256": "EC35E3ADED0C006CB520FAD85E4C8988F37C1DC1C6771C01628699ECEE341A00",
+      "size_bytes": 152430
+    },
+    "v2/tests/sim-oracle-tests/fixtures/query_map.json": {
+      "sha256": "DD63B6F2AD3FD9AC38F2D09E699CD6DF2A3B57E26833F54F91DEBCF6526550E5",
+      "size_bytes": 128614
+    },
+    "v2/tests/sim-oracle-tests/fixtures/soak_envelope.json": {
+      "sha256": "CB79471AE25E6039DF0C7F9BE2C6880C1E1ECA82E38E031F53BC029A4546B1C1",
+      "size_bytes": 91968
+    },
+    "v2/tests/sim-oracle-tests/fixtures/state_census.json": {
+      "sha256": "1752F176099DF634A8A4952FA8E7988D9BFB02FF39541E64B54895572023AFAD",
+      "size_bytes": 248981
+    },
+    "v2/tests/sim-oracle-tests/fixtures/step_replay_deltas.json": {
+      "sha256": "8AF51FE21331679208E300E7F97707E22138F16A14FD8D67B92DD9082C156644",
+      "size_bytes": 243518
+    },
+    "v2/tests/sim-oracle-tests/fixtures/ui_contract.json": {
+      "sha256": "00461CF3BD7F4179B7C83EE9504887D383B5AA4782804CAB945F107A58A8F56C",
+      "size_bytes": 16629
+    },
+    "v2/tests/sim-oracle-tests/fixtures/vfx_census.json": {
+      "sha256": "744C26B479124BA1C309D91530D895EDCB3C937FE31FAD2C917ED5A4A5846CD2",
+      "size_bytes": 12798
+    },
+    "v2/tests/sim-oracle-tests/fixtures/y200_prestate.json": {
+      "sha256": "B440F90BAC1E4E2B42F75B36A3D21A8C71B475990C472EC1A1C2815E4DECDCCF",
+      "size_bytes": 22075662
+    }
+  }
+}

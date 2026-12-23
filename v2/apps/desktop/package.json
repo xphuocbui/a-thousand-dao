@@ -1,0 +1,22 @@
+{
+  "name": "desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); fs.mkdirSync('dist/main',{recursive:true}); fs.copyFileSync('src/main/sim-process.js','dist/main/sim-process.js');\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "stage:native": "node scripts/stage-native.mjs",
+    "test:spikes": "node scripts/stage-native.mjs && pnpm build && node scripts/spike_s1_s2.mjs",
+    "start": "pnpm build && electron ."
+  },
+  "dependencies": {
+    "@ttd/bridge-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "typescript": "catalog:"
+  }
+}

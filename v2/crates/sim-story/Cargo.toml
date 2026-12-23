@@ -1,0 +1,13 @@
+[package]
+name = "sim-story"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+sim-core = { path = "../sim-core" }
+sim-world = { path = "../sim-world" }
+
+[lints]
+workspace = true

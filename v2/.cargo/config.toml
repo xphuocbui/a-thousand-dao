@@ -1,0 +1,14 @@
+# Keep rustc-wrapper and build.jobs out of config so clean machines never break.
+# Set RUSTC_WRAPPER=sccache, CARGO_INCREMENTAL=0, CARGO_BUILD_JOBS=2, and
+# CARGO_TARGET_DIR=v2/.targets/slot-{0..5} in pooled CI/worktree environments.
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-Wl,-rpath,$ORIGIN"]
+
+[env]
+TS_RS_EXPORT_DIR = { value = "packages/bridge-types/src/generated", relative = true }
+TS_RS_LARGE_INT = "number"

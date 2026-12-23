@@ -1,0 +1,2744 @@
+{
+  "schema_version": 1,
+  "source_rebench": "reports/rebench_w10_clean_800s.json",
+  "source_cycle15_dir": "production/qa/evidence/grand-sim-v2/cycle15-reports",
+  "cycle15_soak_reports_scanned": 21,
+  "distinct_pass_check_count": 35,
+  "distinct_pass_checks": [
+    "pass_all_cast_pacing",
+    "pass_all_checkpoints_utf8_le_45mib",
+    "pass_all_phase2_gates",
+    "pass_annual_series_gz_lt_25600",
+    "pass_arc_timeout_lt_10pct",
+    "pass_band",
+    "pass_distinct_kinds_ge_6",
+    "pass_dynamic_eras_cadence",
+    "pass_dynamic_eras_distinct_ge_3",
+    "pass_dynamic_eras_ge_3",
+    "pass_dynamic_eras_post_1350_ge_1",
+    "pass_entropy_ge_0_85",
+    "pass_exact_dup_le_0_015",
+    "pass_great_power_shifts_ge_2",
+    "pass_great_sect_cap_le_9",
+    "pass_gzip_le_12mib",
+    "pass_ht_turnover_ge_2",
+    "pass_load_le_2s",
+    "pass_macro_floor",
+    "pass_memories_ge_6",
+    "pass_per_50y_band_12_28",
+    "pass_permanent_ruins_ge_2",
+    "pass_pool_cover_ge_2s",
+    "pass_prose_en",
+    "pass_prose_vi",
+    "pass_target_band",
+    "pass_top10_stem_le_0_08",
+    "pass_ttdb_stored_le_25mib",
+    "pass_utf8_le_25mib",
+    "pass_utf8_le_45mib",
+    "pass_war_decl_repeat_le_1",
+    "pass_war_ended_in_top50",
+    "pass_watched_cast_pacing",
+    "pass_zero_relationship_violations",
+    "pass_zero_violations"
+  ],
+  "pass_checks": {
+    "pass_all_cast_pacing": {
+      "key": "pass_all_cast_pacing",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_all_cast_pacing"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_all_cast_pacing": true
+      },
+      "spec": {
+        "metric": "cast_pacing",
+        "rule": "all cast beats meet pacing bounds"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_all_checkpoints_utf8_le_45mib": {
+      "key": "pass_all_checkpoints_utf8_le_45mib",
+      "paths": [
+        "grand_sim_v2_gates.save_sizes_summary.pass_all_checkpoints_utf8_le_45mib"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.save_sizes_summary.pass_all_checkpoints_utf8_le_45mib": true
+      },
+      "spec": {
+        "metric": "save_utf8_mib",
+        "op": "<=",
+        "bound": 45.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_all_phase2_gates": {
+      "key": "pass_all_phase2_gates",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_all_phase2_gates"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_all_phase2_gates": true
+      },
+      "spec": {
+        "metric": "phase2_aggregate",
+        "rule": "all phase2 sub-gates pass"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_annual_series_gz_lt_25600": {
+      "key": "pass_annual_series_gz_lt_25600",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_annual_series_gz_lt_25600"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_annual_series_gz_lt_25600": true
+      },
+      "spec": {
+        "metric": "annual_series_gz_bytes",
+        "op": "<",
+        "bound": 25600
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_arc_timeout_lt_10pct": {
+      "key": "pass_arc_timeout_lt_10pct",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_arc_timeout_lt_10pct"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_arc_timeout_lt_10pct": true
+      },
+      "spec": {
+        "metric": "arc_timeout_pct",
+        "op": "<",
+        "bound": 10.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_band": {
+      "key": "pass_band",
+      "paths": [
+        "ac_og_30_bands.0.pass_band",
+        "ac_og_30_bands.16.pass_band",
+        "ac_og_30_bands.4.pass_band"
+      ],
+      "rebench_values": {
+        "ac_og_30_bands.0.pass_band": true,
+        "ac_og_30_bands.16.pass_band": true,
+        "ac_og_30_bands.4.pass_band": true
+      },
+      "spec": {
+        "metric": "census_realm_band",
+        "rule": "realm population within configured target band"
+      },
+      "cycle15_true_count": 19,
+      "cycle15_false_count": 2,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-peaceful_dao-seed71-200y.json",
+        "cycle15-standard-seed37-200y.json"
+      ]
+    },
+    "pass_distinct_kinds_ge_6": {
+      "key": "pass_distinct_kinds_ge_6",
+      "paths": [
+        "ac_na_19.pass_distinct_kinds_ge_6",
+        "cycle2_kpis.pass_distinct_kinds_ge_6",
+        "grand_sim_v2_gates.ac_na_19.pass_distinct_kinds_ge_6",
+        "grand_sim_v2_gates.phase1_gates.pass_distinct_kinds_ge_6"
+      ],
+      "rebench_values": {
+        "ac_na_19.pass_distinct_kinds_ge_6": false,
+        "cycle2_kpis.pass_distinct_kinds_ge_6": false,
+        "grand_sim_v2_gates.ac_na_19.pass_distinct_kinds_ge_6": false,
+        "grand_sim_v2_gates.phase1_gates.pass_distinct_kinds_ge_6": false
+      },
+      "spec": {
+        "metric": "cast_100y_distinct_kinds_mean",
+        "op": ">=",
+        "bound": 6.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_dynamic_eras_cadence": {
+      "key": "pass_dynamic_eras_cadence",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_cadence"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_cadence": true
+      },
+      "spec": {
+        "metric": "dynamic_eras_cadence",
+        "rule": "era transitions meet cadence target"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_dynamic_eras_distinct_ge_3": {
+      "key": "pass_dynamic_eras_distinct_ge_3",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_distinct_ge_3"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_distinct_ge_3": true
+      },
+      "spec": {
+        "metric": "dynamic_eras_distinct",
+        "op": ">=",
+        "bound": 3
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_dynamic_eras_ge_3": {
+      "key": "pass_dynamic_eras_ge_3",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_ge_3"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_ge_3": true
+      },
+      "spec": {
+        "metric": "dynamic_eras_total",
+        "op": ">=",
+        "bound": 3
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_dynamic_eras_post_1350_ge_1": {
+      "key": "pass_dynamic_eras_post_1350_ge_1",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_post_1350_ge_1"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_dynamic_eras_post_1350_ge_1": true
+      },
+      "spec": {
+        "metric": "dynamic_eras_post_1350",
+        "op": ">=",
+        "bound": 1
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_entropy_ge_0_85": {
+      "key": "pass_entropy_ge_0_85",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_entropy_ge_0_85",
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_entropy_ge_0_85"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_entropy_ge_0_85": true,
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_entropy_ge_0_85": true
+      },
+      "spec": {
+        "metric": "narrative_entropy",
+        "op": ">=",
+        "bound": 0.85
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_exact_dup_le_0_015": {
+      "key": "pass_exact_dup_le_0_015",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_exact_dup_le_0_015",
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_exact_dup_le_0_015"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_exact_dup_le_0_015": true,
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_exact_dup_le_0_015": true
+      },
+      "spec": {
+        "metric": "exact_dup_ratio",
+        "op": "<=",
+        "bound": 0.015
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_great_power_shifts_ge_2": {
+      "key": "pass_great_power_shifts_ge_2",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_great_power_shifts_ge_2"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_great_power_shifts_ge_2": true
+      },
+      "spec": {
+        "metric": "great_power_shifts",
+        "op": ">=",
+        "bound": 2
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_great_sect_cap_le_9": {
+      "key": "pass_great_sect_cap_le_9",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_great_sect_cap_le_9"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_great_sect_cap_le_9": true
+      },
+      "spec": {
+        "metric": "great_sect_count",
+        "op": "<=",
+        "bound": 9
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_gzip_le_12mib": {
+      "key": "pass_gzip_le_12mib",
+      "paths": [
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y180_s720.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y300_s1200.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y400_s1600.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_gzip_le_12mib",
+        "grand_sim_v2_gates.y1400_save.pass_gzip_le_12mib",
+        "save_checkpoints.Y0_s0.pass_gzip_le_12mib",
+        "save_checkpoints.Y100_s400.pass_gzip_le_12mib",
+        "save_checkpoints.Y180_s720.pass_gzip_le_12mib",
+        "save_checkpoints.Y200_s800.pass_gzip_le_12mib",
+        "save_checkpoints.Y300_s1200.pass_gzip_le_12mib",
+        "save_checkpoints.Y400_s1600.pass_gzip_le_12mib",
+        "save_checkpoints.Y60_s240.pass_gzip_le_12mib"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_gzip_le_12mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_gzip_le_12mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_gzip_le_12mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_gzip_le_12mib": true,
+        "grand_sim_v2_gates.y1400_save.pass_gzip_le_12mib": true,
+        "save_checkpoints.Y0_s0.pass_gzip_le_12mib": true,
+        "save_checkpoints.Y100_s400.pass_gzip_le_12mib": true,
+        "save_checkpoints.Y200_s800.pass_gzip_le_12mib": true,
+        "save_checkpoints.Y60_s240.pass_gzip_le_12mib": true
+      },
+      "spec": {
+        "metric": "save_gzip_mib",
+        "op": "<=",
+        "bound": 12.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_ht_turnover_ge_2": {
+      "key": "pass_ht_turnover_ge_2",
+      "paths": [
+        "cycle2_kpis.pass_ht_turnover_ge_2",
+        "grand_sim_v2_gates.living_ht.pass_ht_turnover_ge_2"
+      ],
+      "rebench_values": {
+        "cycle2_kpis.pass_ht_turnover_ge_2": false,
+        "grand_sim_v2_gates.living_ht.pass_ht_turnover_ge_2": false
+      },
+      "spec": {
+        "metric": "hoa_than_turnover",
+        "op": ">=",
+        "bound": 2
+      },
+      "cycle15_true_count": 20,
+      "cycle15_false_count": 1,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-cataclysmic_chaos-seed11-200y.json"
+      ]
+    },
+    "pass_load_le_2s": {
+      "key": "pass_load_le_2s",
+      "paths": [
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y180_s720.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y300_s1200.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y400_s1600.pass_load_le_2s",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_load_le_2s",
+        "grand_sim_v2_gates.y1400_save.pass_load_le_2s",
+        "save_checkpoints.Y0_s0.pass_load_le_2s",
+        "save_checkpoints.Y100_s400.pass_load_le_2s",
+        "save_checkpoints.Y180_s720.pass_load_le_2s",
+        "save_checkpoints.Y200_s800.pass_load_le_2s",
+        "save_checkpoints.Y300_s1200.pass_load_le_2s",
+        "save_checkpoints.Y400_s1600.pass_load_le_2s",
+        "save_checkpoints.Y60_s240.pass_load_le_2s"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_load_le_2s": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_load_le_2s": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_load_le_2s": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_load_le_2s": true,
+        "grand_sim_v2_gates.y1400_save.pass_load_le_2s": true,
+        "save_checkpoints.Y0_s0.pass_load_le_2s": true,
+        "save_checkpoints.Y100_s400.pass_load_le_2s": true,
+        "save_checkpoints.Y200_s800.pass_load_le_2s": true,
+        "save_checkpoints.Y60_s240.pass_load_le_2s": true
+      },
+      "spec": {
+        "metric": "save_load_s",
+        "op": "<=",
+        "bound": 2.0
+      },
+      "cycle15_true_count": 19,
+      "cycle15_false_count": 2,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-mortal-seed23-200y.json",
+        "cycle15-standard-seed23-400y.json"
+      ]
+    },
+    "pass_macro_floor": {
+      "key": "pass_macro_floor",
+      "paths": [
+        "cycle2_kpis.pass_macro_floor",
+        "headlines_audit.pass_macro_floor"
+      ],
+      "rebench_values": {
+        "cycle2_kpis.pass_macro_floor": true,
+        "headlines_audit.pass_macro_floor": true
+      },
+      "spec": {
+        "metric": "macro_headline_floor",
+        "rule": "macro headlines meet minimum floor"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_memories_ge_6": {
+      "key": "pass_memories_ge_6",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_memories_ge_6"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_memories_ge_6": true
+      },
+      "spec": {
+        "metric": "memories_count",
+        "op": ">=",
+        "bound": 6
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_per_50y_band_12_28": {
+      "key": "pass_per_50y_band_12_28",
+      "paths": [
+        "auto_pause_audit.pass_per_50y_band_12_28",
+        "auto_pause_audit_by_watch_count.0.pass_per_50y_band_12_28",
+        "auto_pause_audit_by_watch_count.16.pass_per_50y_band_12_28",
+        "auto_pause_audit_by_watch_count.4.pass_per_50y_band_12_28"
+      ],
+      "rebench_values": {
+        "auto_pause_audit.pass_per_50y_band_12_28": true,
+        "auto_pause_audit_by_watch_count.0.pass_per_50y_band_12_28": false,
+        "auto_pause_audit_by_watch_count.16.pass_per_50y_band_12_28": true,
+        "auto_pause_audit_by_watch_count.4.pass_per_50y_band_12_28": false
+      },
+      "spec": {
+        "metric": "auto_pause_per_50y",
+        "op": "in",
+        "bound": [
+          12,
+          28
+        ]
+      },
+      "cycle15_true_count": 0,
+      "cycle15_false_count": 21,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-cataclysmic_chaos-seed11-200y.json",
+        "cycle15-cataclysmic_chaos-seed23-200y.json",
+        "cycle15-cataclysmic_chaos-seed37-200y.json",
+        "cycle15-cataclysmic_chaos-seed71-200y.json",
+        "cycle15-mortal-seed23-200y.json",
+        "cycle15-peaceful_dao-seed11-200y.json",
+        "cycle15-peaceful_dao-seed23-200y.json",
+        "cycle15-peaceful_dao-seed37-200y.json",
+        "cycle15-peaceful_dao-seed71-200y.json",
+        "cycle15-standard-seed11-200y.json",
+        "cycle15-standard-seed11-400y.json",
+        "cycle15-standard-seed23-200y.json",
+        "cycle15-standard-seed23-400y.json",
+        "cycle15-standard-seed37-200y.json",
+        "cycle15-standard-seed41-200y.json",
+        "cycle15-standard-seed53-200y.json",
+        "cycle15-standard-seed71-200y.json",
+        "cycle15-turbulent_jianghu-seed11-200y.json",
+        "cycle15-turbulent_jianghu-seed23-200y.json",
+        "cycle15-turbulent_jianghu-seed37-200y.json",
+        "cycle15-turbulent_jianghu-seed71-200y.json"
+      ]
+    },
+    "pass_permanent_ruins_ge_2": {
+      "key": "pass_permanent_ruins_ge_2",
+      "paths": [
+        "grand_sim_v2_gates.phase2_gates.pass_permanent_ruins_ge_2"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase2_gates.pass_permanent_ruins_ge_2": true
+      },
+      "spec": {
+        "metric": "permanent_ruins",
+        "op": ">=",
+        "bound": 2
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_pool_cover_ge_2s": {
+      "key": "pass_pool_cover_ge_2s",
+      "paths": [
+        "grand_sim_v2_gates.pass_pool_cover_ge_2s"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.pass_pool_cover_ge_2s": true
+      },
+      "spec": {
+        "metric": "pool_min_seasons_cover",
+        "op": ">=",
+        "bound": 2.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_prose_en": {
+      "key": "pass_prose_en",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_prose_en"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_prose_en": true
+      },
+      "spec": {
+        "metric": "prose_qa_en",
+        "rule": "English prose passes hygiene checks"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_prose_vi": {
+      "key": "pass_prose_vi",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_prose_vi"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_prose_vi": true
+      },
+      "spec": {
+        "metric": "prose_qa_vi",
+        "rule": "Vietnamese prose passes hygiene checks"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_target_band": {
+      "key": "pass_target_band",
+      "paths": [
+        "auto_pause_audit.pass_target_band",
+        "auto_pause_audit_by_watch_count.0.pass_target_band",
+        "auto_pause_audit_by_watch_count.16.pass_target_band",
+        "auto_pause_audit_by_watch_count.4.pass_target_band"
+      ],
+      "rebench_values": {
+        "auto_pause_audit.pass_target_band": true,
+        "auto_pause_audit_by_watch_count.0.pass_target_band": true,
+        "auto_pause_audit_by_watch_count.16.pass_target_band": true,
+        "auto_pause_audit_by_watch_count.4.pass_target_band": true
+      },
+      "spec": {
+        "metric": "auto_pause_target_band",
+        "rule": "auto-pause cadence in preset target band"
+      },
+      "cycle15_true_count": 19,
+      "cycle15_false_count": 2,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-peaceful_dao-seed71-200y.json",
+        "cycle15-standard-seed37-200y.json"
+      ]
+    },
+    "pass_top10_stem_le_0_08": {
+      "key": "pass_top10_stem_le_0_08",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_top10_stem_le_0_08",
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_top10_stem_le_0_08"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.prose_en.pass_top10_stem_le_0_08": true,
+        "grand_sim_v2_gates.phase1_gates.prose_vi.pass_top10_stem_le_0_08": true
+      },
+      "spec": {
+        "metric": "top10_stem_ratio",
+        "op": "<=",
+        "bound": 0.08
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_ttdb_stored_le_25mib": {
+      "key": "pass_ttdb_stored_le_25mib",
+      "paths": [
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y180_s720.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y300_s1200.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y400_s1600.pass_ttdb_stored_le_25mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y0_s0.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y100_s400.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y180_s720.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y200_s800.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y300_s1200.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y400_s1600.pass_ttdb_stored_le_25mib",
+        "save_checkpoints.Y60_s240.pass_ttdb_stored_le_25mib"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_ttdb_stored_le_25mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_ttdb_stored_le_25mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_ttdb_stored_le_25mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_ttdb_stored_le_25mib": true,
+        "save_checkpoints.Y0_s0.pass_ttdb_stored_le_25mib": true,
+        "save_checkpoints.Y100_s400.pass_ttdb_stored_le_25mib": true,
+        "save_checkpoints.Y200_s800.pass_ttdb_stored_le_25mib": true,
+        "save_checkpoints.Y60_s240.pass_ttdb_stored_le_25mib": true
+      },
+      "spec": {
+        "metric": "save_ttdb_stored_mib",
+        "op": "<=",
+        "bound": 25.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_utf8_le_25mib": {
+      "key": "pass_utf8_le_25mib",
+      "paths": [
+        "save_checkpoints.Y0_s0.pass_utf8_le_25mib",
+        "save_checkpoints.Y100_s400.pass_utf8_le_25mib",
+        "save_checkpoints.Y180_s720.pass_utf8_le_25mib",
+        "save_checkpoints.Y200_s800.pass_utf8_le_25mib",
+        "save_checkpoints.Y300_s1200.pass_utf8_le_25mib",
+        "save_checkpoints.Y400_s1600.pass_utf8_le_25mib",
+        "save_checkpoints.Y60_s240.pass_utf8_le_25mib"
+      ],
+      "rebench_values": {
+        "save_checkpoints.Y0_s0.pass_utf8_le_25mib": null,
+        "save_checkpoints.Y100_s400.pass_utf8_le_25mib": null,
+        "save_checkpoints.Y200_s800.pass_utf8_le_25mib": false,
+        "save_checkpoints.Y60_s240.pass_utf8_le_25mib": null
+      },
+      "spec": {
+        "metric": "save_utf8_mib",
+        "op": "<=",
+        "bound": 25.0
+      },
+      "cycle15_true_count": 0,
+      "cycle15_false_count": 21,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-cataclysmic_chaos-seed11-200y.json",
+        "cycle15-cataclysmic_chaos-seed23-200y.json",
+        "cycle15-cataclysmic_chaos-seed37-200y.json",
+        "cycle15-cataclysmic_chaos-seed71-200y.json",
+        "cycle15-mortal-seed23-200y.json",
+        "cycle15-peaceful_dao-seed11-200y.json",
+        "cycle15-peaceful_dao-seed23-200y.json",
+        "cycle15-peaceful_dao-seed37-200y.json",
+        "cycle15-peaceful_dao-seed71-200y.json",
+        "cycle15-standard-seed11-200y.json",
+        "cycle15-standard-seed11-400y.json",
+        "cycle15-standard-seed23-200y.json",
+        "cycle15-standard-seed23-400y.json",
+        "cycle15-standard-seed37-200y.json",
+        "cycle15-standard-seed41-200y.json",
+        "cycle15-standard-seed53-200y.json",
+        "cycle15-standard-seed71-200y.json",
+        "cycle15-turbulent_jianghu-seed11-200y.json",
+        "cycle15-turbulent_jianghu-seed23-200y.json",
+        "cycle15-turbulent_jianghu-seed37-200y.json",
+        "cycle15-turbulent_jianghu-seed71-200y.json"
+      ]
+    },
+    "pass_utf8_le_45mib": {
+      "key": "pass_utf8_le_45mib",
+      "paths": [
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y180_s720.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y300_s1200.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y400_s1600.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_utf8_le_45mib",
+        "grand_sim_v2_gates.y1400_save.pass_utf8_le_45mib",
+        "save_checkpoints.Y0_s0.pass_utf8_le_45mib",
+        "save_checkpoints.Y100_s400.pass_utf8_le_45mib",
+        "save_checkpoints.Y180_s720.pass_utf8_le_45mib",
+        "save_checkpoints.Y200_s800.pass_utf8_le_45mib",
+        "save_checkpoints.Y300_s1200.pass_utf8_le_45mib",
+        "save_checkpoints.Y400_s1600.pass_utf8_le_45mib",
+        "save_checkpoints.Y60_s240.pass_utf8_le_45mib"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y0_s0.pass_utf8_le_45mib": null,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y100_s400.pass_utf8_le_45mib": null,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y200_s800.pass_utf8_le_45mib": true,
+        "grand_sim_v2_gates.save_sizes_by_checkpoint.Y60_s240.pass_utf8_le_45mib": null,
+        "grand_sim_v2_gates.y1400_save.pass_utf8_le_45mib": true,
+        "save_checkpoints.Y0_s0.pass_utf8_le_45mib": null,
+        "save_checkpoints.Y100_s400.pass_utf8_le_45mib": null,
+        "save_checkpoints.Y200_s800.pass_utf8_le_45mib": true,
+        "save_checkpoints.Y60_s240.pass_utf8_le_45mib": null
+      },
+      "spec": {
+        "metric": "save_utf8_mib",
+        "op": "<=",
+        "bound": 45.0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_war_decl_repeat_le_1": {
+      "key": "pass_war_decl_repeat_le_1",
+      "paths": [
+        "cycle2_kpis.pass_war_decl_repeat_le_1",
+        "headlines_audit.pass_war_decl_repeat_le_1"
+      ],
+      "rebench_values": {
+        "cycle2_kpis.pass_war_decl_repeat_le_1": true,
+        "headlines_audit.pass_war_decl_repeat_le_1": true
+      },
+      "spec": {
+        "metric": "war_decl_repeat",
+        "op": "<=",
+        "bound": 1
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_war_ended_in_top50": {
+      "key": "pass_war_ended_in_top50",
+      "paths": [
+        "cycle2_kpis.pass_war_ended_in_top50"
+      ],
+      "rebench_values": {
+        "cycle2_kpis.pass_war_ended_in_top50": true
+      },
+      "spec": {
+        "metric": "war_ended_in_top50",
+        "rule": "at least one ended war in top-50 headlines"
+      },
+      "cycle15_true_count": 16,
+      "cycle15_false_count": 5,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-peaceful_dao-seed11-200y.json",
+        "cycle15-peaceful_dao-seed23-200y.json",
+        "cycle15-peaceful_dao-seed71-200y.json",
+        "cycle15-standard-seed11-400y.json",
+        "cycle15-standard-seed23-400y.json"
+      ]
+    },
+    "pass_watched_cast_pacing": {
+      "key": "pass_watched_cast_pacing",
+      "paths": [
+        "grand_sim_v2_gates.phase1_gates.pass_watched_cast_pacing"
+      ],
+      "rebench_values": {
+        "grand_sim_v2_gates.phase1_gates.pass_watched_cast_pacing": true
+      },
+      "spec": {
+        "metric": "watched_cast_pacing",
+        "rule": "watched cast beats meet pacing bounds"
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    },
+    "pass_zero_relationship_violations": {
+      "key": "pass_zero_relationship_violations",
+      "paths": [
+        "biography_relationship_integrity.pass_zero_relationship_violations"
+      ],
+      "rebench_values": {
+        "biography_relationship_integrity.pass_zero_relationship_violations": true
+      },
+      "spec": {
+        "metric": "relationship_violations",
+        "op": "==",
+        "bound": 0
+      },
+      "cycle15_true_count": 19,
+      "cycle15_false_count": 2,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": [
+        "cycle15-standard-seed23-400y.json",
+        "cycle15-turbulent_jianghu-seed37-200y.json"
+      ]
+    },
+    "pass_zero_violations": {
+      "key": "pass_zero_violations",
+      "paths": [
+        "random_cast_bios_audit.semantic_ledger_audit.pass_zero_violations",
+        "semantic_ledger_audit.pass_zero_violations"
+      ],
+      "rebench_values": {
+        "random_cast_bios_audit.semantic_ledger_audit.pass_zero_violations": true,
+        "semantic_ledger_audit.pass_zero_violations": true
+      },
+      "spec": {
+        "metric": "semantic_ledger_violations",
+        "op": "==",
+        "bound": 0
+      },
+      "cycle15_true_count": 21,
+      "cycle15_false_count": 0,
+      "cycle15_null_count": 0,
+      "cycle15_failing_reports": []
+    }
+  },
+  "invariants": {
+    "ratings_mode_required": "on",
+    "money_gap_max_abs": 1e-05,
+    "money_gap_observed_max_abs": 1.2768723536282778e-06,
+    "save_reload_continue_bit_identical": true,
+    "reloaded_vs_reloaded_bit_identical": true,
+    "relationship_violations_max": 0,
+    "semantic_ledger_violations_max": 0
+  },
+  "v2_split_budgets": {
+    "soak_800s_ratings_off_s_max": 2.0,
+    "soak_800s_compact_s_max": 5.0,
+    "soak_800s_full_scale_s_target_range": [
+      12.0,
+      15.0
+    ],
+    "soak_800s_full_scale_ratings_stress_budget": 6000,
+    "live_ratings_budget_reported_separately": 2400,
+    "world_ticker_mean_ms_max": 10.0,
+    "world_ticker_p99_ms_max": 20.0,
+    "y200_save_ms_max": 100.0,
+    "y200_load_ms_max": 100.0,
+    "headless_rss_mib_max": 300.0,
+    "desktop_tree_rss_mib_max": 1400.0,
+    "fast_suite_nextest_s_max": 15.0
+  },
+  "godot_baseline_rebench_w10_clean": {
+    "git_head": "9b8ab2890f5aba8b52a39b0ae831bff381407349",
+    "git_short_commit": "9b8ab2890",
+    "godot_version": "4.7.1-stable (official)",
+    "backend": "native",
+    "build_kind": "release_template",
+    "mode": "observer",
+    "preset": "standard",
+    "seed": 11,
+    "start_year": 1200,
+    "end_year": 1400,
+    "seasons": 800,
+    "ratings_on": true,
+    "ratings_bg": true,
+    "sim_projection_hash": "022fbee41583d5f98bf9b70ad27d0a8d403d845264049c06e606fcedff9ecf80",
+    "w_npc_arcs_hash": "2147258513",
+    "money_gap_max_abs": 3.258755896240473e-07,
+    "wall_s": 322.08,
+    "wall_breakdown_s": {
+      "harness_s": 128.72,
+      "ratings_other_s": 26.5,
+      "save_ckpt_s": 14.41,
+      "ticker_s": 145.20000000000002,
+      "wall_s": 322.08,
+      "worldgen_s": 7.25
+    },
+    "world_ticker_total_ms": {
+      "max": 473.556,
+      "mean": 181.494,
+      "min": 93.168,
+      "n": 800,
+      "p5": 120.539,
+      "p50": 172.199,
+      "p95": 277.634,
+      "p99": 333.68
+    },
+    "observer_step_wall_ms": {
+      "max": 574.006,
+      "mean": 214.608,
+      "min": 114.277,
+      "n": 800,
+      "p5": 138.85,
+      "p50": 195.696,
+      "p95": 361.711,
+      "p99": 415.53000000000003
+    },
+    "census_bounds": {
+      "living_min": 4991,
+      "living_max": 5000,
+      "nguyen_anh_min": 46,
+      "nguyen_anh_max": 60,
+      "hoa_than_min": 4,
+      "hoa_than_max": 5,
+      "money_gap_gt_1e5_seasons": 0,
+      "pool_below_2s_count": 0,
+      "pool_min_seasons_cover": 2.102
+    },
+    "arcs_summary": {
+      "bootstrap_active": 60,
+      "active_at_end": 69,
+      "arc_climax_total": 3080,
+      "arc_duels_total": 5193,
+      "agency_deaths_total": 2937,
+      "below_60_seasons": 0
+    },
+    "auto_pause_summary": {
+      "preset": "story",
+      "pauses_total": 86,
+      "pauses_per_50y": 21.5,
+      "min_pauses_per_50y_window": 20,
+      "max_pauses_per_50y_window": 23,
+      "pass_per_50y_band_12_28": true,
+      "pass_target_band": true
+    },
+    "biography_relationship_integrity": {
+      "audited_all_special_cast": true,
+      "duplicate_same_spouse_marriages": 0,
+      "overlapping_marriage_violations": 0,
+      "pass_zero_relationship_violations": true,
+      "sampled_bios_count": 1653,
+      "spouse_as_disciple_violations": 0,
+      "sworn_and_disciple_violations": 0,
+      "sworn_and_spouse_violations": 0,
+      "unexplained_remarriage_violations": 0
+    },
+    "semantic_ledger_audit": {
+      "audited_bios": 20,
+      "barrier_vs_realm_consistency_violations": 0,
+      "character_bio_coda_direction_mismatch": 0,
+      "first_meeting_with_known_other": 0,
+      "motive_match_same_season_violations": 0,
+      "pass_zero_violations": true,
+      "sect_change_missing_ledger": 0,
+      "subject_present_violations": 0,
+      "technique_not_forged_violations": 0,
+      "tie_introduced_before_end_violations": 0,
+      "total_violations": 0
+    },
+    "grand_sim_v2_gates_summary": {
+      "ac_na_19": {
+        "cast_100y_count": 1623,
+        "cast_100y_distinct_kinds_mean": 4.907,
+        "cast_100y_distinct_kinds_p50": 5.0,
+        "pass_distinct_kinds_ge_6": false
+      },
+      "arc_climax_total": 3080,
+      "kd_checkpoints_in_band": 7,
+      "kd_checkpoints_total": 7,
+      "kd_seasonal_min": 212,
+      "kd_seasonal_max": 244,
+      "na_seasonal_min": 46,
+      "na_seasonal_max": 60,
+      "money_gap_gt_1e5_seasons": 0,
+      "money_gap_max_abs": 3.258755896240473e-07,
+      "pass_pool_cover_ge_2s": true,
+      "phase1_gates": {
+        "all_cast_p50_yr": 5.0,
+        "all_cast_p95_yr": 10.75,
+        "arc_closed_total": 3660,
+        "arc_soft_pivot_count": 431,
+        "arc_timeout_count": 0,
+        "arc_timeout_rate_pct": 0.0,
+        "cast_100y_count": 1623,
+        "cast_100y_distinct_kinds_mean": 4.907,
+        "cast_100y_distinct_kinds_p50": 5.0,
+        "cast_100y_memories_mean": 7.79,
+        "cast_100y_memories_p50": 8.0,
+        "dao_lineages_end": 128,
+        "dynamic_techniques_end": 128,
+        "milestones_resolved_total": 17638,
+        "milestones_started_total": 17914,
+        "pass_all_cast_pacing": true,
+        "pass_arc_timeout_lt_10pct": true,
+        "pass_distinct_kinds_ge_6": false,
+        "pass_memories_ge_6": true,
+        "pass_prose_en": true,
+        "pass_prose_vi": true,
+        "pass_watched_cast_pacing": true,
+        "prose_bare_particle_violations": 0,
+        "prose_by_comp_id": {
+          "arc_fallback": 580,
+          "arc_stage": 12001,
+          "coloc_betrayal": 2468,
+          "coloc_bond": 27512,
+          "coloc_duel": 34605,
+          "dynamic_era_shift": 4,
+          "great_power_shift": 42,
+          "lineage_founded": 1562,
+          "milestone_outcome": 12191,
+          "ruin_formed": 43,
+          "trait_shift": 3006
+        },
+        "prose_double_location_violations": 0,
+        "prose_en": {
+          "exact_dup_pct": 0.0,
+          "exact_dup_share": 0.0,
+          "h_headline": 1.0,
+          "h_stem": 0.9041,
+          "h_stem_2500": 0.9041,
+          "h_stem_bits": 11.272,
+          "h_stem_evenness": 0.9082,
+          "n": 94014,
+          "name_masked": true,
+          "pass_entropy_ge_0_85": true,
+          "pass_exact_dup_le_0_015": true,
+          "pass_top10_stem_le_0_08": true,
+          "top10_stem_pct": 5.01,
+          "top10_stem_share": 0.050100000000000006,
+          "top10_stems": [
+            {
+              "count": 642,
+              "share_pct": 0.68,
+              "stem": "at the moment"
+            },
+            {
+              "count": 632,
+              "share_pct": 0.67,
+              "stem": "<name> and <name>"
+            },
+            {
+              "count": 596,
+              "share_pct": 0.63,
+              "stem": "at the turn"
+            },
+            {
+              "count": 532,
+              "share_pct": 0.5700000000000001,
+              "stem": "in the hour"
+            },
+            {
+              "count": 397,
+              "share_pct": 0.42,
+              "stem": "deep within <place>"
+            },
+            {
+              "count": 387,
+              "share_pct": 0.41000000000000003,
+              "stem": "along the rim"
+            },
+            {
+              "count": 383,
+              "share_pct": 0.41000000000000003,
+              "stem": "around <place> <name>"
+            },
+            {
+              "count": 382,
+              "share_pct": 0.41000000000000003,
+              "stem": "near <place> <name>"
+            },
+            {
+              "count": 379,
+              "share_pct": 0.4,
+              "stem": "within <place> <name>"
+            },
+            {
+              "count": 376,
+              "share_pct": 0.4,
+              "stem": "on the grounds"
+            }
+          ],
+          "unique_headlines": 94014,
+          "unique_stems": 5445
+        },
+        "prose_en_vi_switch_failures": 0,
+        "prose_grammar_lint_samples": [],
+        "prose_grammar_lint_violations": 0,
+        "prose_hygiene_samples": [],
+        "prose_hygiene_violations": 0,
+        "prose_total_events": 94014,
+        "prose_vi": {
+          "exact_dup_pct": 0.0,
+          "exact_dup_share": 0.0,
+          "h_headline": 1.0,
+          "h_stem": 0.9023,
+          "h_stem_2500": 0.9023,
+          "h_stem_bits": 11.039,
+          "h_stem_evenness": 0.9442,
+          "n": 94014,
+          "name_masked": true,
+          "pass_entropy_ge_0_85": true,
+          "pass_exact_dup_le_0_015": true,
+          "pass_top10_stem_le_0_08": true,
+          "top10_stem_pct": 4.26,
+          "top10_stem_share": 0.0426,
+          "top10_stems": [
+            {
+              "count": 547,
+              "share_pct": 0.58,
+              "stem": "ngay sau khi"
+            },
+            {
+              "count": 432,
+              "share_pct": 0.46,
+              "stem": "<name> và <name>"
+            },
+            {
+              "count": 397,
+              "share_pct": 0.42,
+              "stem": "sâu trong <place>"
+            },
+            {
+              "count": 384,
+              "share_pct": 0.41000000000000003,
+              "stem": "ven rìa <place>"
+            },
+            {
+              "count": 383,
+              "share_pct": 0.41000000000000003,
+              "stem": "quanh <place> <name>"
+            },
+            {
+              "count": 382,
+              "share_pct": 0.41000000000000003,
+              "stem": "gần <place> <name>"
+            },
+            {
+              "count": 380,
+              "share_pct": 0.4,
+              "stem": "trong <place> <name>"
+            },
+            {
+              "count": 376,
+              "share_pct": 0.4,
+              "stem": "trên địa bàn"
+            },
+            {
+              "count": 366,
+              "share_pct": 0.39,
+              "stem": "gần kề <place>"
+            },
+            {
+              "count": 362,
+              "share_pct": 0.39,
+              "stem": "bên <place> <name>"
+            }
+          ],
+          "unique_headlines": 94014,
+          "unique_stems": 3307
+        },
+        "trait_shifts_total": 3006,
+        "watched_cast_16_beat_types": {
+          "arc_climax": 12,
+          "arc_duel": 12,
+          "arc_stage_advance": 24,
+          "artifact_looted": 6,
+          "cast_life": 41,
+          "coloc_duel": 36,
+          "lineage_founded": 8,
+          "milestone_outcome": 66,
+          "sect_succession": 1,
+          "tick_breakthrough": 1,
+          "tick_duel_kill": 27
+        },
+        "watched_cast_16_p50_yr": 3.75,
+        "watched_cast_16_p95_yr": 10.25
+      },
+      "phase2_gates": {
+        "active_era_id": "immortal_ascendance",
+        "active_great_sects_end": 6,
+        "annual_series_commons_min_cover": 2.06,
+        "annual_series_gz_bytes": 17989,
+        "annual_series_points": 201,
+        "annual_series_raw_bytes": 59850,
+        "dynamic_eras": [
+          {
+            "archetype_id": "great_compact",
+            "duration_years": 48,
+            "end_year": 1248,
+            "id": "dyn_era_1200_great_compact",
+            "ordinal": 1,
+            "start_year": 1200,
+            "trigger_reason": "initial_y1200"
+          },
+          {
+            "archetype_id": "waning_qi",
+            "duration_years": 46,
+            "end_year": 1294,
+            "id": "dyn_era_1248_waning_qi",
+            "ordinal": 1,
+            "start_year": 1248,
+            "trigger_reason": "telemetry_shift"
+          },
+          {
+            "archetype_id": "warring_sects",
+            "duration_years": 36,
+            "end_year": 1330,
+            "id": "dyn_era_1294_warring_sects",
+            "ordinal": 1,
+            "start_year": 1294,
+            "trigger_reason": "telemetry_shift"
+          },
+          {
+            "archetype_id": "golden_trade",
+            "duration_years": 49,
+            "end_year": 1379,
+            "id": "dyn_era_1330_golden_trade",
+            "ordinal": 1,
+            "start_year": 1330,
+            "trigger_reason": "telemetry_shift"
+          },
+          {
+            "archetype_id": "immortal_ascendance",
+            "duration_years": 21,
+            "end_year": -1,
+            "id": "dyn_era_1379_immortal_ascendance",
+            "ordinal": 1,
+            "start_year": 1379,
+            "trigger_reason": "telemetry_shift"
+          }
+        ],
+        "dynamic_eras_archetypes": [
+          "golden_trade",
+          "great_compact",
+          "immortal_ascendance",
+          "waning_qi",
+          "warring_sects"
+        ],
+        "dynamic_eras_distinct": 5,
+        "dynamic_eras_over_75y": 0,
+        "dynamic_eras_post_1350": 1,
+        "dynamic_eras_short_lt_30y": 0,
+        "dynamic_eras_total": 5,
+        "era_transitions_forced": 0,
+        "era_transitions_forced_pct": 0.0,
+        "era_transitions_total": 4,
+        "great_power_shifts": [
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s62",
+            "prev_sect_name": "Bắc Tiêu Điện",
+            "rank": 1,
+            "sect_id": "s1",
+            "sect_name": "Thiên Xu Tông",
+            "year": 1236
+          },
+          {
+            "kind": "hegemon_change",
+            "prev_sect_id": "s1",
+            "prev_sect_name": "Thiên Xu Tông",
+            "rank": 1,
+            "sect_id": "s2",
+            "sect_name": "Tùng Đào Cung",
+            "year": 1236
+          },
+          {
+            "kind": "sect_promoted",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 0,
+            "sect_id": "s18",
+            "sect_name": "Thiên Bảo Trai",
+            "year": 1237
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s1",
+            "prev_sect_name": "Thiên Xu Tông",
+            "rank": 0,
+            "sect_id": "s62",
+            "sect_name": "Bắc Tiêu Điện",
+            "year": 1245
+          },
+          {
+            "kind": "hegemon_change",
+            "prev_sect_id": "s2",
+            "prev_sect_name": "Tùng Đào Cung",
+            "rank": 1,
+            "sect_id": "s1",
+            "sect_name": "Thiên Xu Tông",
+            "year": 1246
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s6",
+            "sect_name": "Thúy Vi Tông",
+            "year": 1253
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s5",
+            "sect_name": "Băng Tâm Các",
+            "year": 1253
+          },
+          {
+            "kind": "sect_promoted",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 0,
+            "sect_id": "s26",
+            "sect_name": "Vân Khởi Quán",
+            "year": 1261
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s66",
+            "prev_sect_name": "Tinh Hỏa Phái",
+            "rank": 2,
+            "sect_id": "s3",
+            "sect_name": "Lạc Hà Tông",
+            "year": 1264
+          },
+          {
+            "kind": "sect_demoted",
+            "prev_sect_id": "s2",
+            "prev_sect_name": "Tùng Đào Cung",
+            "rank": 0,
+            "sect_id": "s26",
+            "sect_name": "Vân Khởi Quán",
+            "year": 1275
+          },
+          {
+            "kind": "sect_promoted",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 0,
+            "sect_id": "s66",
+            "sect_name": "Tinh Hỏa Phái",
+            "year": 1276
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s3",
+            "prev_sect_name": "Lạc Hà Tông",
+            "rank": 0,
+            "sect_id": "s18",
+            "sect_name": "Thiên Bảo Trai",
+            "year": 1280
+          },
+          {
+            "kind": "sect_promoted",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 0,
+            "sect_id": "s19",
+            "sect_name": "Nam Phố Đường",
+            "year": 1282
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s72",
+            "prev_sect_name": "Huyền Tiêu Phái",
+            "rank": 1,
+            "sect_id": "s1",
+            "sect_name": "Thiên Xu Tông",
+            "year": 1293
+          },
+          {
+            "kind": "hegemon_change",
+            "prev_sect_id": "s1",
+            "prev_sect_name": "Thiên Xu Tông",
+            "rank": 1,
+            "sect_id": "s2",
+            "sect_name": "Tùng Đào Cung",
+            "year": 1293
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s3",
+            "prev_sect_name": "Lạc Hà Tông",
+            "rank": 0,
+            "sect_id": "s66",
+            "sect_name": "Tinh Hỏa Phái",
+            "year": 1299
+          },
+          {
+            "kind": "sect_promoted",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 0,
+            "sect_id": "s72",
+            "sect_name": "Huyền Tiêu Phái",
+            "year": 1299
+          },
+          {
+            "kind": "sect_demoted",
+            "prev_sect_id": "s6",
+            "prev_sect_name": "Thúy Vi Tông",
+            "rank": 0,
+            "sect_id": "s19",
+            "sect_name": "Nam Phố Đường",
+            "year": 1304
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s76",
+            "prev_sect_name": "Chân Hạc Tông",
+            "rank": 1,
+            "sect_id": "s2",
+            "sect_name": "Tùng Đào Cung",
+            "year": 1310
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 2,
+            "sect_id": "s76",
+            "sect_name": "Chân Hạc Tông",
+            "year": 1310
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s6",
+            "sect_name": "Thúy Vi Tông",
+            "year": 1310
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s2",
+            "prev_sect_name": "Tùng Đào Cung",
+            "rank": 0,
+            "sect_id": "s72",
+            "sect_name": "Huyền Tiêu Phái",
+            "year": 1314
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s2",
+            "prev_sect_name": "Tùng Đào Cung",
+            "rank": 0,
+            "sect_id": "s1",
+            "sect_name": "Thiên Xu Tông",
+            "year": 1324
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s6",
+            "sect_name": "Thúy Vi Tông",
+            "year": 1325
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s1",
+            "sect_name": "Thiên Xu Tông",
+            "year": 1325
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s4",
+            "prev_sect_name": "Thính Vũ Lâu",
+            "rank": 0,
+            "sect_id": "s2",
+            "sect_name": "Tùng Đào Cung",
+            "year": 1331
+          },
+          {
+            "kind": "hegemon_change",
+            "prev_sect_id": "s2",
+            "prev_sect_name": "Tùng Đào Cung",
+            "rank": 1,
+            "sect_id": "s4",
+            "sect_name": "Thính Vũ Lâu",
+            "year": 1331
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s5",
+            "sect_name": "Băng Tâm Các",
+            "year": 1331
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 1,
+            "sect_id": "s2",
+            "sect_name": "Tùng Đào Cung",
+            "year": 1331
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s81",
+            "prev_sect_name": "Đông Tiêu Điện",
+            "rank": 2,
+            "sect_id": "s3",
+            "sect_name": "Lạc Hà Tông",
+            "year": 1333
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s82",
+            "prev_sect_name": "Huyền Hàn Sơn Trang",
+            "rank": 1,
+            "sect_id": "s4",
+            "sect_name": "Thính Vũ Lâu",
+            "year": 1350
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 5,
+            "sect_id": "s82",
+            "sect_name": "Huyền Hàn Sơn Trang",
+            "year": 1350
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s3",
+            "sect_name": "Lạc Hà Tông",
+            "year": 1350
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s6",
+            "prev_sect_name": "Thúy Vi Tông",
+            "rank": 0,
+            "sect_id": "s82",
+            "sect_name": "Huyền Hàn Sơn Trang",
+            "year": 1354
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s81",
+            "sect_name": "Đông Tiêu Điện",
+            "year": 1354
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s82",
+            "sect_name": "Huyền Hàn Sơn Trang",
+            "year": 1354
+          },
+          {
+            "kind": "sect_demoted",
+            "prev_sect_id": "s6",
+            "prev_sect_name": "Thúy Vi Tông",
+            "rank": 0,
+            "sect_id": "s81",
+            "sect_name": "Đông Tiêu Điện",
+            "year": 1359
+          },
+          {
+            "kind": "top6_exit",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s81",
+            "sect_name": "Đông Tiêu Điện",
+            "year": 1359
+          },
+          {
+            "kind": "hegemon_change",
+            "prev_sect_id": "s4",
+            "prev_sect_name": "Thính Vũ Lâu",
+            "rank": 1,
+            "sect_id": "s6",
+            "sect_name": "Thúy Vi Tông",
+            "year": 1360
+          },
+          {
+            "kind": "top6_enter",
+            "prev_sect_id": "",
+            "prev_sect_name": "",
+            "rank": 6,
+            "sect_id": "s3",
+            "sect_name": "Lạc Hà Tông",
+            "year": 1360
+          },
+          {
+            "kind": "sect_schism",
+            "prev_sect_id": "s85",
+            "prev_sect_name": "Tử Nguyệt Các",
+            "rank": 2,
+            "sect_id": "s5",
+            "sect_name": "Băng Tâm Các",
+            "year": 1378
+          },
+          {
+            "kind": "sect_shattered",
+            "prev_sect_id": "s5",
+            "prev_sect_name": "Băng Tâm Các",
+            "rank": 0,
+            "sect_id": "s85",
+            "sect_name": "Tử Nguyệt Các",
+            "year": 1383
+          }
+        ],
+        "great_power_shifts_by_kind": {
+          "hegemon_change": 5,
+          "sect_demoted": 3,
+          "sect_promoted": 5,
+          "sect_schism": 7,
+          "sect_shattered": 8,
+          "top6_enter": 7,
+          "top6_exit": 7
+        },
+        "great_power_shifts_total": 42,
+        "great_powers_top6": [
+          {
+            "members": 436,
+            "power_score": 14611.300000000001,
+            "rank": 1,
+            "regions": 5,
+            "sect_id": "s6",
+            "sect_name": "Thúy Vi Tông",
+            "treasury": 120935.14
+          },
+          {
+            "members": 493,
+            "power_score": 13735.33,
+            "rank": 2,
+            "regions": 3,
+            "sect_id": "s4",
+            "sect_name": "Thính Vũ Lâu",
+            "treasury": 234347.22
+          },
+          {
+            "members": 489,
+            "power_score": 13705.94,
+            "rank": 3,
+            "regions": 4,
+            "sect_id": "s7",
+            "sect_name": "Phượng Minh Cung",
+            "treasury": 165328.47
+          },
+          {
+            "members": 531,
+            "power_score": 12033.47,
+            "rank": 4,
+            "regions": 3,
+            "sect_id": "s76",
+            "sect_name": "Chân Hạc Tông",
+            "treasury": 136373.83000000002
+          },
+          {
+            "members": 427,
+            "power_score": 8427.43,
+            "rank": 5,
+            "regions": 3,
+            "sect_id": "s5",
+            "sect_name": "Băng Tâm Các",
+            "treasury": 109147.53
+          },
+          {
+            "members": 561,
+            "power_score": 8261.59,
+            "rank": 6,
+            "regions": 2,
+            "sect_id": "s3",
+            "sect_name": "Lạc Hà Tông",
+            "treasury": 152373.83000000002
+          }
+        ],
+        "hegemon_changes": 5,
+        "hegemon_id": "",
+        "hegemon_name": "",
+        "hegemony_ratio": 1.0638,
+        "max_active_great_sects": 9,
+        "max_ruins_per_place": 1,
+        "organic_sect_schisms": 7,
+        "organic_sect_shatters": 8,
+        "pass_all_phase2_gates": true,
+        "pass_annual_series_gz_lt_25600": true,
+        "pass_dynamic_eras_cadence": true,
+        "pass_dynamic_eras_distinct_ge_3": true,
+        "pass_dynamic_eras_ge_3": true,
+        "pass_dynamic_eras_post_1350_ge_1": true,
+        "pass_great_power_shifts_ge_2": true,
+        "pass_great_sect_cap_le_9": true,
+        "pass_permanent_ruins_ge_2": true,
+        "permanent_ruins": [
+          {
+            "delve_count": 669,
+            "id": "ruin_1216_mega_battle_1568",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l440",
+            "place_name": "Lôi Trúc Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1216
+          },
+          {
+            "delve_count": 267,
+            "id": "ruin_1231_mega_battle_1820",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l920",
+            "place_name": "Vọng Xu Bảo",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1231
+          },
+          {
+            "delve_count": 211,
+            "id": "ruin_1237_mega_battle_1927",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1334",
+            "place_name": "Thanh Đằng Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1237
+          },
+          {
+            "delve_count": 158,
+            "id": "ruin_1245_sect_fall_2076",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l40",
+            "place_name": "Tinh Hán Thành",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s62",
+            "source_sect_name": "Bắc Tiêu Điện",
+            "status": "ruined",
+            "year": 1245
+          },
+          {
+            "delve_count": 127,
+            "id": "ruin_1249_mega_battle_2135",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1332",
+            "place_name": "Long Cốt Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1249
+          },
+          {
+            "delve_count": 125,
+            "id": "ruin_1249_mega_battle_2152",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l178",
+            "place_name": "Tử Kim Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1249
+          },
+          {
+            "delve_count": 85,
+            "id": "ruin_1255_mega_battle_2266",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l422",
+            "place_name": "Phong Kiêu Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s3",
+            "source_sect_name": "Lạc Hà Tông",
+            "status": "ruined",
+            "year": 1255
+          },
+          {
+            "delve_count": 72,
+            "id": "ruin_1259_mega_battle_2336",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1339",
+            "place_name": "Hải Vụ Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1259
+          },
+          {
+            "delve_count": 50,
+            "id": "ruin_1273_mega_battle_2612",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l320",
+            "place_name": "Cam Lộ Tuyền",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s3",
+            "source_sect_name": "Lạc Hà Tông",
+            "status": "ruined",
+            "year": 1273
+          },
+          {
+            "delve_count": 32,
+            "id": "ruin_1279_mega_battle_2714",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l916",
+            "place_name": "Thiên Thanh Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1279
+          },
+          {
+            "delve_count": 44,
+            "id": "ruin_1280_sect_fall_2752",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l20",
+            "place_name": "Thiên Bảo Trai",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s18",
+            "source_sect_name": "Thiên Bảo Trai",
+            "status": "ruined",
+            "year": 1280
+          },
+          {
+            "delve_count": 14,
+            "id": "ruin_1294_mega_battle_3002",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l619",
+            "place_name": "Sương Đầu Phong",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1294
+          },
+          {
+            "delve_count": 17,
+            "id": "ruin_1294_mega_battle_3003",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l426",
+            "place_name": "Xuân Thủy Thang",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1294
+          },
+          {
+            "delve_count": 13,
+            "id": "ruin_1296_mega_battle_3047",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l826",
+            "place_name": "Lôi Cốt Phong",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1296
+          },
+          {
+            "delve_count": 11,
+            "id": "ruin_1297_mega_battle_3076",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l177",
+            "place_name": "Kinh Điện Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1297
+          },
+          {
+            "delve_count": 21,
+            "id": "ruin_1299_sect_fall_3101",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l18",
+            "place_name": "Khách Tương Đường",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s66",
+            "source_sect_name": "Tinh Hỏa Phái",
+            "status": "ruined",
+            "year": 1299
+          },
+          {
+            "delve_count": 11,
+            "id": "ruin_1302_mega_battle_3186",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l643",
+            "place_name": "Đồng Trụ Phong",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1302
+          },
+          {
+            "delve_count": 13,
+            "id": "ruin_1305_mega_battle_3214",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l821",
+            "place_name": "Độc Thiềm Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1305
+          },
+          {
+            "delve_count": 21,
+            "id": "ruin_1306_mega_battle_3246",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1494",
+            "place_name": "Thiết Trượng Phong",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1306
+          },
+          {
+            "delve_count": 11,
+            "id": "ruin_1309_mega_battle_3301",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l312",
+            "place_name": "Hoa Ổ Viện",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s3",
+            "source_sect_name": "Lạc Hà Tông",
+            "status": "ruined",
+            "year": 1309
+          },
+          {
+            "delve_count": 8,
+            "id": "ruin_1309_mega_battle_3306",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l641",
+            "place_name": "Phi Hoàng Cương",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1309
+          },
+          {
+            "delve_count": 8,
+            "id": "ruin_1312_mega_battle_3369",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1217",
+            "place_name": "Hải Phong Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1312
+          },
+          {
+            "delve_count": 11,
+            "id": "ruin_1313_mega_battle_3398",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l638",
+            "place_name": "Tẩy Tâm Tuyền",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1313
+          },
+          {
+            "delve_count": 12,
+            "id": "ruin_1314_sect_fall_3405",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l34",
+            "place_name": "Khai Dương Thành",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s72",
+            "source_sect_name": "Huyền Tiêu Phái",
+            "status": "ruined",
+            "year": 1314
+          },
+          {
+            "delve_count": 9,
+            "id": "ruin_1317_mega_battle_3471",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l711",
+            "place_name": "Hắc Ngưu Cương",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1317
+          },
+          {
+            "delve_count": 5,
+            "id": "ruin_1319_mega_battle_3507",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l606",
+            "place_name": "Tảo Xuân Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1319
+          },
+          {
+            "delve_count": 4,
+            "id": "ruin_1319_mega_battle_3508",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1504",
+            "place_name": "Châu Liêm Đình",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s3",
+            "source_sect_name": "Lạc Hà Tông",
+            "status": "ruined",
+            "year": 1319
+          },
+          {
+            "delve_count": 6,
+            "id": "ruin_1321_mega_battle_3545",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l608",
+            "place_name": "Lục Ngọc Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1321
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1321_mega_battle_3558",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l327",
+            "place_name": "Quy Bối Sơn",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1321
+          },
+          {
+            "delve_count": 8,
+            "id": "ruin_1323_mega_battle_3602",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l681",
+            "place_name": "Thạch Căn Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1323
+          },
+          {
+            "delve_count": 5,
+            "id": "ruin_1324_sect_fall_3627",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": true,
+            "place_id": "l5",
+            "place_name": "Thiên Xu Tông",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s1",
+            "source_sect_name": "Thiên Xu Tông",
+            "status": "ruined",
+            "year": 1324
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1326_mega_battle_3660",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l417",
+            "place_name": "Dã Độ Trấn",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s3",
+            "source_sect_name": "Lạc Hà Tông",
+            "status": "ruined",
+            "year": 1326
+          },
+          {
+            "delve_count": 2,
+            "id": "ruin_1327_mega_battle_3685",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l582",
+            "place_name": "Lang Yên Trại",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1327
+          },
+          {
+            "delve_count": 2,
+            "id": "ruin_1331_sect_fall_3756",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": true,
+            "place_id": "l2",
+            "place_name": "Tùng Đào Cung",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s2",
+            "source_sect_name": "Tùng Đào Cung",
+            "status": "ruined",
+            "year": 1331
+          },
+          {
+            "delve_count": 4,
+            "id": "ruin_1351_mega_battle_4151",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l167",
+            "place_name": "Thạch Lục Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1351
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1353_mega_battle_4197",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l176",
+            "place_name": "Bạch Ngân Khoáng",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s82",
+            "source_sect_name": "Huyền Hàn Sơn Trang",
+            "status": "ruined",
+            "year": 1353
+          },
+          {
+            "delve_count": 4,
+            "id": "ruin_1354_sect_fall_4203",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l27",
+            "place_name": "Nhã Môn",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s82",
+            "source_sect_name": "Huyền Hàn Sơn Trang",
+            "status": "ruined",
+            "year": 1354
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1365_mega_battle_4388",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1209",
+            "place_name": "Thúy Ba Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1365
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1367_mega_battle_4428",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1489",
+            "place_name": "Thính Đào Nhãn",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1367
+          },
+          {
+            "delve_count": 0,
+            "id": "ruin_1380_mega_battle_4701",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1215",
+            "place_name": "Tạp Mộc Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1380
+          },
+          {
+            "delve_count": 0,
+            "id": "ruin_1381_mega_battle_4715",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1330",
+            "place_name": "Phục Tùng Lâm",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1381
+          },
+          {
+            "delve_count": 1,
+            "id": "ruin_1383_sect_fall_4761",
+            "kind": "sect_fall",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l36",
+            "place_name": "Liên Giang Thành",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s85",
+            "source_sect_name": "Tử Nguyệt Các",
+            "status": "ruined",
+            "year": 1383
+          },
+          {
+            "delve_count": 0,
+            "id": "ruin_1389_mega_battle_4875",
+            "kind": "mega_battle",
+            "map_active": true,
+            "market_detached": false,
+            "place_id": "l1301",
+            "place_name": "Noãn Thổ Mạch",
+            "source_person_id": "",
+            "source_person_name": "",
+            "source_sect_id": "s4",
+            "source_sect_name": "Thính Vũ Lâu",
+            "status": "ruined",
+            "year": 1389
+          }
+        ],
+        "permanent_ruins_by_kind": {
+          "god_shatter": 0,
+          "ht_fall": 0,
+          "mega_battle": 35,
+          "sect_fall": 8
+        },
+        "permanent_ruins_by_status": {
+          "ruined": 43,
+          "scarred_landmark": 0
+        },
+        "permanent_ruins_map_active": 43,
+        "permanent_ruins_total": 43,
+        "rank6_reentries_lt_10y": 0
+      }
+    },
+    "save_checkpoints": {
+      "Y0_s0": {
+        "save_version": 3,
+        "gzip_bytes": 2379356,
+        "gzip_mib": 2.269,
+        "utf8_bytes": -1,
+        "utf8_mib": -1.0,
+        "ttdb_stored_bytes": 2379356,
+        "ttdb_stored_mib": 2.269,
+        "compression_ratio": 3.52,
+        "save_s": 1.5,
+        "load_s": 0.34700000000000003,
+        "load_ms": 346.8,
+        "load_ok": true,
+        "active_arcs_live": 60,
+        "active_arcs_loaded": 60
+      },
+      "Y100_s400": {
+        "save_version": 3,
+        "gzip_bytes": 4621110,
+        "gzip_mib": 4.407,
+        "utf8_bytes": -1,
+        "utf8_mib": -1.0,
+        "ttdb_stored_bytes": 4621110,
+        "ttdb_stored_mib": 4.407,
+        "compression_ratio": 3.4,
+        "save_s": 2.672,
+        "load_s": 0.992,
+        "load_ms": 991.7,
+        "load_ok": true,
+        "active_arcs_live": 70,
+        "active_arcs_loaded": 70
+      },
+      "Y200_s800": {
+        "save_version": 3,
+        "gzip_bytes": 4873987,
+        "gzip_mib": 4.648,
+        "utf8_bytes": 40672737,
+        "utf8_mib": 38.789,
+        "ttdb_stored_bytes": 4873987,
+        "ttdb_stored_mib": 4.648,
+        "compression_ratio": 8.34,
+        "save_s": 2.334,
+        "load_s": 1.217,
+        "load_ms": 1216.9,
+        "load_ok": true,
+        "active_arcs_live": 69,
+        "active_arcs_loaded": 69
+      },
+      "Y60_s240": {
+        "save_version": 3,
+        "gzip_bytes": 4214327,
+        "gzip_mib": 4.019,
+        "utf8_bytes": -1,
+        "utf8_mib": -1.0,
+        "ttdb_stored_bytes": 4214327,
+        "ttdb_stored_mib": 4.019,
+        "compression_ratio": 3.43,
+        "save_s": 2.432,
+        "load_s": 0.715,
+        "load_ms": 715.0,
+        "load_ok": true,
+        "active_arcs_live": 70,
+        "active_arcs_loaded": 70
+      }
+    },
+    "save_reload_continue_bit_identical": true,
+    "reloaded_vs_reloaded_bit_identical": true
+  },
+  "cycle15_reports": [
+    {
+      "file": "cycle15-cataclysmic_chaos-seed11-200y.json",
+      "preset": "cataclysmic_chaos",
+      "mode": "observer",
+      "seed": 11,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.3879769034683704e-07,
+      "world_ticker_mean_ms": 361.141,
+      "world_ticker_p99_ms": 604.804,
+      "wall_s": 789.04,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-cataclysmic_chaos-seed23-200y.json",
+      "preset": "cataclysmic_chaos",
+      "mode": "observer",
+      "seed": 23,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.532622940838337e-07,
+      "world_ticker_mean_ms": 356.109,
+      "world_ticker_p99_ms": 590.974,
+      "wall_s": 805.89,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-cataclysmic_chaos-seed37-200y.json",
+      "preset": "cataclysmic_chaos",
+      "mode": "observer",
+      "seed": 37,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 1.2768723536282778e-06,
+      "world_ticker_mean_ms": 340.605,
+      "world_ticker_p99_ms": 582.868,
+      "wall_s": 739.66,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-cataclysmic_chaos-seed71-200y.json",
+      "preset": "cataclysmic_chaos",
+      "mode": "observer",
+      "seed": 71,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.4339609555900097e-07,
+      "world_ticker_mean_ms": 332.046,
+      "world_ticker_p99_ms": 600.537,
+      "wall_s": 713.99,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-mortal-seed23-200y.json",
+      "preset": "standard",
+      "mode": "mortal",
+      "seed": 23,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 1.891166903078556e-07,
+      "world_ticker_mean_ms": 241.35500000000002,
+      "world_ticker_p99_ms": 449.559,
+      "wall_s": 3515.09,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-peaceful_dao-seed11-200y.json",
+      "preset": "peaceful_dao",
+      "mode": "observer",
+      "seed": 11,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.7992064133286476e-07,
+      "world_ticker_mean_ms": 244.476,
+      "world_ticker_p99_ms": 424.516,
+      "wall_s": 573.22,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-peaceful_dao-seed23-200y.json",
+      "preset": "peaceful_dao",
+      "mode": "observer",
+      "seed": 23,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.718588802963495e-07,
+      "world_ticker_mean_ms": 237.804,
+      "world_ticker_p99_ms": 397.576,
+      "wall_s": 564.97,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-peaceful_dao-seed37-200y.json",
+      "preset": "peaceful_dao",
+      "mode": "observer",
+      "seed": 37,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.3550895750522614e-07,
+      "world_ticker_mean_ms": 232.275,
+      "world_ticker_p99_ms": 415.821,
+      "wall_s": 548.39,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-peaceful_dao-seed71-200y.json",
+      "preset": "peaceful_dao",
+      "mode": "observer",
+      "seed": 71,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.7282006815075874e-07,
+      "world_ticker_mean_ms": 233.192,
+      "world_ticker_p99_ms": 404.798,
+      "wall_s": 547.14,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed11-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 11,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.8248253986239433e-07,
+      "world_ticker_mean_ms": 289.991,
+      "world_ticker_p99_ms": 498.288,
+      "wall_s": 672.75,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed11-400y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 11,
+      "seasons": 1600,
+      "ratings_on": true,
+      "money_gap_max_abs": 4.601606633514166e-07,
+      "world_ticker_mean_ms": 279.615,
+      "world_ticker_p99_ms": 486.973,
+      "wall_s": 1088.66,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed23-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 23,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.224405761808157e-07,
+      "world_ticker_mean_ms": 268.098,
+      "world_ticker_p99_ms": 488.69100000000003,
+      "wall_s": 612.63,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed23-400y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 23,
+      "seasons": 1600,
+      "ratings_on": true,
+      "money_gap_max_abs": 4.340254236012697e-07,
+      "world_ticker_mean_ms": 287.196,
+      "world_ticker_p99_ms": 507.45,
+      "wall_s": 1110.45,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed37-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 37,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.6702764444053173e-07,
+      "world_ticker_mean_ms": 261.64,
+      "world_ticker_p99_ms": 503.13800000000003,
+      "wall_s": 610.33,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed41-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 41,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.657761797308922e-07,
+      "world_ticker_mean_ms": 271.346,
+      "world_ticker_p99_ms": 525.98,
+      "wall_s": 620.96,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed53-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 53,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.6548514142632484e-07,
+      "world_ticker_mean_ms": 262.18,
+      "world_ticker_p99_ms": 521.926,
+      "wall_s": 604.66,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-standard-seed71-200y.json",
+      "preset": "standard",
+      "mode": "observer",
+      "seed": 71,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.518944140523672e-07,
+      "world_ticker_mean_ms": 274.928,
+      "world_ticker_p99_ms": 561.7090000000001,
+      "wall_s": 625.96,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-turbulent_jianghu-seed11-200y.json",
+      "preset": "turbulent_jianghu",
+      "mode": "observer",
+      "seed": 11,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 2.4604378268122673e-07,
+      "world_ticker_mean_ms": 302.79200000000003,
+      "world_ticker_p99_ms": 529.342,
+      "wall_s": 663.94,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-turbulent_jianghu-seed23-200y.json",
+      "preset": "turbulent_jianghu",
+      "mode": "observer",
+      "seed": 23,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 3.7782592698931694e-07,
+      "world_ticker_mean_ms": 301.565,
+      "world_ticker_p99_ms": 539.518,
+      "wall_s": 659.29,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-turbulent_jianghu-seed37-200y.json",
+      "preset": "turbulent_jianghu",
+      "mode": "observer",
+      "seed": 37,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 4.4182525016367435e-07,
+      "world_ticker_mean_ms": 301.673,
+      "world_ticker_p99_ms": 507.975,
+      "wall_s": 666.86,
+      "pass_key_count": 35
+    },
+    {
+      "file": "cycle15-turbulent_jianghu-seed71-200y.json",
+      "preset": "turbulent_jianghu",
+      "mode": "observer",
+      "seed": 71,
+      "seasons": 800,
+      "ratings_on": true,
+      "money_gap_max_abs": 8.792558219283819e-07,
+      "world_ticker_mean_ms": 285.947,
+      "world_ticker_p99_ms": 500.59000000000003,
+      "wall_s": 622.09,
+      "pass_key_count": 35
+    }
+  ]
+}

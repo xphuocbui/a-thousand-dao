@@ -1,0 +1,5704 @@
+{
+  "schema_version": 1,
+  "code_map_source": "docs/code-map.json",
+  "counts": {
+    "total_files": 471,
+    "total_test_funcs": 4109,
+    "mapped_in_code_map": 454,
+    "unmapped_in_code_map": 17,
+    "by_suite_kind": {
+      "integration": 79,
+      "parity": 3,
+      "unit": 389
+    }
+  },
+  "by_system_bucket": {
+    "app_bootstrap": 7,
+    "character": 23,
+    "combat": 26,
+    "core_foundation": 10,
+    "crafting": 21,
+    "cultivation": 10,
+    "dao": 7,
+    "dao_do": 7,
+    "debug_terminal": 3,
+    "economy": 21,
+    "events": 11,
+    "interaction": 6,
+    "items": 12,
+    "meta": 18,
+    "narrative_llm": 2,
+    "npc_builds": 4,
+    "quests": 6,
+    "relationships": 4,
+    "sects": 11,
+    "session": 44,
+    "tribulation": 11,
+    "ui_audio": 5,
+    "ui_dao_do": 6,
+    "ui_fight": 7,
+    "ui_l10n": 14,
+    "ui_map_shell": 25,
+    "ui_theme_assets": 11,
+    "ui_windows": 36,
+    "unmapped:unit/balance": 2,
+    "unmapped:unit/ui": 15,
+    "world": 86
+  },
+  "unmapped_files": [
+    "tests/unit/balance/autoplay_memory_teardown_test.gd",
+    "tests/unit/balance/balance_harness_test.gd",
+    "tests/unit/ui/economy_query_test.gd",
+    "tests/unit/ui/emergent_arcs_ui_contract_test.gd",
+    "tests/unit/ui/god_mode_v2_ui_contract_test.gd",
+    "tests/unit/ui/grand_sim_v2_end_to_end_ui_test.gd",
+    "tests/unit/ui/great_projects_query_and_l10n_test.gd",
+    "tests/unit/ui/ledger_charts_and_biography_v2_test.gd",
+    "tests/unit/ui/map_lenses_v2_test.gd",
+    "tests/unit/ui/market_surplus_safety_test.gd",
+    "tests/unit/ui/npc_agency_ui_contract_test.gd",
+    "tests/unit/ui/public_doc_comments_and_ui_boundaries_test.gd",
+    "tests/unit/ui/save_ui_hardening_test.gd",
+    "tests/unit/ui/spirit_stone_format_test.gd",
+    "tests/unit/ui/ui_debug_console_test.gd",
+    "tests/unit/ui/ui_frontend_rule_test.gd",
+    "tests/unit/ui/zh_cn_locale_switch_test.gd"
+  ],
+  "suites": [
+    {
+      "path": "tests/integration/beasts/beasts_window_ui_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/beasts/companion_combat_parity_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/beasts/session_actions_and_game_query_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/beasts/step13b_and_world_ticker_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/beasts/succession_and_save_roundtrip_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/beasts/supply_market_and_beast_pen_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/build/npc_breakthrough_growth_regression_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/build",
+      "system_bucket": "npc_builds",
+      "matched_systems": [
+        "npc_builds"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/codex/one_life_reload_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/codex/playthrough_modes_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/codex/rebirth_recognition_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/codex/succession_flow_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/combat/spectator_fight_replay_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/crafting/phu_bao_sealing_and_save_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/crafting/refining_session_economy_save_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/crafting/talisman_tribulation_and_economy_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/crafting/talisman_utilities_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/cultivation/progression_edges_perk_pick_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/dao/dao_way_combat_and_npc_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/dao/dao_way_session_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/dao/dao_world_trials_and_slips_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/dao_do/dao_do_side_trees_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/economy/market_auctions_lifecycle_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/economy/market_auctions_save_foundation_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/economy/market_barter_and_appraisal_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/economy/money_conservation_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/events/event_chains_npc_chronicle_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/events/event_fight_engine_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/interaction/npc_interaction_e2e_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/l10n/ime_and_accesskit_guards_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/l10n/live_locale_switch_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/l10n/ui_l10n_ime_refresh_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/l10n/zero_refactor_cjk_smoke_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/meta/achievements_milestones_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/meta/achievements_session_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/meta/achievements_terminal_parity_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/quests/quest_balance_probe_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/quests/quest_session_dialogue_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/sects/sect_lifecycle_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/combat_odds_and_diagram_presets_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/god_mode_duel_and_sects_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/god_mode_v2_conservation_fuzz_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/observer_legacy_v3_load_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/observer_lifecycle_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/observer_speed_invariance_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/possess_detach_roundtrip_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/post_death_escrow_and_modes_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/save_load_hardening_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/session_fuzz_invariant_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/session_predelete_teardown_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/session_query_and_llm_guards_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/session/session_systems_integration_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 20,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/tribulation/tribulation_combat_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/tribulation/tribulation_run_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/guidance_ui_and_determinism_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_all_screens_crawl_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_audio_dropin_and_settings_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_audio",
+      "matched_systems": [
+        "ui_audio"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_barter_and_auction_house_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_beast_portraits_and_material_icons_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_great_projects_map_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_great_projects_windows_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_map_streaming_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_market_window_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_multiturn_soak_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/ui/ui_the_way_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/cast_ratings_digest_and_census_gate_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/cave_abode_session_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_arc_guardrails_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_arcs_soak_and_compaction_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_colocation_encounters_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_diagrams_talismans_and_companions_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_dynamic_progression_and_duels_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_lazy_natal_and_skills_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/npc_travel_and_arrival_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/progression_edges_npc_fate_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/world_core_s2_parity_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/world_ledgers_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/integration/world/worldgen_scripture_pavilion_and_lineage_test.gd",
+      "suite_kind": "integration",
+      "dir_bucket": "integration/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/parity/combat_parity_test.gd",
+      "suite_kind": "parity",
+      "dir_bucket": "parity",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/parity/compile_parity_test.gd",
+      "suite_kind": "parity",
+      "dir_bucket": "parity",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/parity/native_compile_parity_test.gd",
+      "suite_kind": "parity",
+      "dir_bucket": "parity",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/balance/autoplay_memory_teardown_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/balance",
+      "system_bucket": "unmapped:unit/balance",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/balance/balance_harness_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/balance",
+      "system_bucket": "unmapped:unit/balance",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/beasts/beast_power_mult_by_realm_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/beasts/companion_data_lint_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/beasts/spirit_beast_lifecycle_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/beasts/spirit_insect_colonies_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/beasts",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/build/build_generator_allocator_and_config_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/build",
+      "system_bucket": "npc_builds",
+      "matched_systems": [
+        "npc_builds"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/build/build_generator_equip_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/build",
+      "system_bucket": "npc_builds",
+      "matched_systems": [
+        "npc_builds"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/build/dao_do_allocator_native_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/build",
+      "system_bucket": "npc_builds",
+      "matched_systems": [
+        "npc_builds"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/character_stats_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 24,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/character_to_dict_compact_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/equip_control_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/linh_can_change_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/linh_can_land_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/linh_can_purity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/linh_can_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 32,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/linh_thu_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/npc_traits_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 19,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/npc_traits_v2_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/stat_keys_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/stat_power_numeric_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/character/stat_sheet_unification_and_companion_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/character",
+      "system_bucket": "character",
+      "matched_systems": [
+        "character"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/codex/codex_knowledge_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/codex/codex_store_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/codex/codex_ui_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/codex/karmic_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/codex/one_life_achievements_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/codex",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/art_tag_grant_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/belt_pill_compile_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/build_preflight_analyzer_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/buildcraft_masterworks_and_capstones_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/combat_feel_and_autopsy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/combat_power_duel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/combat_service_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_compiler_and_dao_regressions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 26,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_core_reentrancy_and_guards_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 20,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_depth_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 68,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_dot_ticks_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_effects_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 23,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_hooks_and_prep_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_mechanisms_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 32,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_meter_writeback_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_native_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_sensory_vfx_sfx_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_statuses_and_ops_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_telemetry_and_flow_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fight_vfx_sfx_recipe_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 20,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fighter_compiler_character_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 19,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/combat/fighter_compiler_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/combat",
+      "system_bucket": "combat",
+      "matched_systems": [
+        "combat"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/breakdown_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/core_native_and_persistence_regressions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/data_registry_cache_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/data_registry_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/game_data_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/profile_store_hardening_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/rng_utils_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/save_store_binary_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/save_store_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 14,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/core/text_norm_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/core",
+      "system_bucket": "core_foundation",
+      "matched_systems": [
+        "core_foundation",
+        "game_data"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/diagram_catalogue_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/diagrams_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/formations_burn_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/herb_field_harvest_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/herb_rework_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refinery_formations_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_data_lint_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_economy_invariants_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_grade_affix_blueprints_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_natal_bond_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_success_fuel_knapsack_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/refining_upgrade_commission_temper_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/talisman_combat_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/talisman_crafting_engine_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/talisman_data_catalogue_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/talisman_query_and_actions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/crafting/talismans_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/crafting",
+      "system_bucket": "crafting",
+      "matched_systems": [
+        "crafting"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/cong_phap_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 27,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/cultivation_overflow_mitigation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/cultivation_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 35,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/ladder_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/progression_edges_co_duyen_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/progression_edges_config_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/progression_edges_stat_sheet_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/progression_edges_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/cultivation/realms_dynamic_geometry_and_config_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/cultivation",
+      "system_bucket": "cultivation",
+      "matched_systems": [
+        "cultivation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao/cast_scripted_dao_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao/dao_avatar_and_prep_choices_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao/dao_way_loader_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao/dao_way_respec_and_glimpse_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao",
+      "system_bucket": "dao",
+      "matched_systems": [
+        "dao"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/dao_do_effects_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/dao_do_mastery_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/dao_do_side_tree_and_respec_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/dao_do_tree_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 28,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/dao_do/side_tree_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/dao_do",
+      "system_bucket": "dao_do",
+      "matched_systems": [
+        "dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/debug_terminal/debug_terminal_protocol_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/debug_terminal",
+      "system_bucket": "debug_terminal",
+      "matched_systems": [
+        "debug_terminal"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/debug_terminal/terminal_hardening_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/debug_terminal",
+      "system_bucket": "debug_terminal",
+      "matched_systems": [
+        "debug_terminal"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/debug_terminal/terminal_io_stdin_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/debug_terminal",
+      "system_bucket": "debug_terminal",
+      "matched_systems": [
+        "debug_terminal"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/craft_economy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/economy_macro_and_auctions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/economy_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_auctions_live_lot_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_eval_delta_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_pavilion_desk_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_shop_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_stock_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_tier1_pricing_and_guards_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/market_tier1_stock_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/money_and_auction_conservation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/money_ledger_divine_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/money_ledger_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/pool_floor_conservation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/trade_goods_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/world_economy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/economy/world_money_workshop_fuel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/economy",
+      "system_bucket": "economy",
+      "matched_systems": [
+        "economy"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/cast_dao_awakening_stories_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_card_ui_and_l10n_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_content_volume_and_validation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_data_conditions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_engine_runtime_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_hooks_wiring_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/event_story_stages_and_capstones_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/player_dao_world_content_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/events/special_branch_choices_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/events",
+      "system_bucket": "events",
+      "matched_systems": [
+        "events"
+      ],
+      "in_code_map": true,
+      "test_func_count": 36,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/interaction/dialogue_voice_registers_and_spouses_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/interaction/interaction_data_voice_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/interaction/interaction_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/interaction/interaction_session_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/interaction/romance_eligibility_and_social_status_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/interaction",
+      "system_bucket": "interaction",
+      "matched_systems": [
+        "interaction"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/consumable_effects_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/craft_treasures_and_pills_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/equip_slots_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/herb_equivalent_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/item_card_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/item_provenance_and_diagrams_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/item_sets_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/lost_decay_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/material_bag_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/named_items_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/named_placement_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/items/session_equip_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/items",
+      "system_bucket": "items",
+      "matched_systems": [
+        "items"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/dialogue_voice_multi_locale_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/en_pseudo_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/font_stack_and_symbols_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/glossary_lint_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/l10n_config_and_data_bin_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/loc_runtime_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/locale_format_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/provenance_lore_l10n_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/runtime_overlay_and_chrome_l10n_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/l10n/tier2_overlays_and_data_bin_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/l10n",
+      "system_bucket": "ui_l10n",
+      "matched_systems": [
+        "ui_l10n"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/achievements_catalogue_and_store_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/achievements_query_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/achievements_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/achievements_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/observer_readonly_isolation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/meta/sandbox_isolation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/meta",
+      "system_bucket": "meta",
+      "matched_systems": [
+        "meta"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/narrative/narrative_chronicle_and_wiki_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/narrative",
+      "system_bucket": "narrative_llm",
+      "matched_systems": [
+        "narrative_llm"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/narrative/narrator_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/narrative",
+      "system_bucket": "narrative_llm",
+      "matched_systems": [
+        "narrative_llm"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/quests/quest_generator_event_index_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/quests/quest_lifecycle_endings_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/quests/quest_reactions_outcomes_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/quests/quest_rules_validator_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/quests",
+      "system_bucket": "quests",
+      "matched_systems": [
+        "quests"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_ladder_clone_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_ladder_search_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_native_batch_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_season_batch_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_service_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_session_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ranking/rating_workers_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ranking",
+      "system_bucket": "app_bootstrap",
+      "matched_systems": [
+        "app_bootstrap",
+        "power_rankings"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/relationships/relationships_family_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/relationships",
+      "system_bucket": "relationships",
+      "matched_systems": [
+        "relationships"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/relationships/relationships_property_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/relationships",
+      "system_bucket": "relationships",
+      "matched_systems": [
+        "relationships"
+      ],
+      "in_code_map": true,
+      "test_func_count": 1,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/relationships/relationships_season_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/relationships",
+      "system_bucket": "relationships",
+      "matched_systems": [
+        "relationships"
+      ],
+      "in_code_map": true,
+      "test_func_count": 24,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/relationships/relationships_store_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/relationships",
+      "system_bucket": "relationships",
+      "matched_systems": [
+        "relationships"
+      ],
+      "in_code_map": true,
+      "test_func_count": 19,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/compact_keeper_and_bankruptcy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_admission_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_archetypes_and_wonders_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_economy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_members_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_politics_god_mutators_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_politics_rule28_pavilion_enforcement_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_politics_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/sect_works_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/sects/thien_xu_quang_am_admission_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/sects",
+      "system_bucket": "sects",
+      "matched_systems": [
+        "sects"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/advisor_forecast_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/advisor_goals_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/biography_and_ledgers_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/breakthrough_flow_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 22,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/edge_bonus_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/event_stealth_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/fund_building_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/game_query_compliance_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/game_query_telemetry_and_delta_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/game_session_flow_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/god_mode_ops_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/grand_sim_query_and_autopause_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 16,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/guidance_alerts_and_snapshot_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/guidance_focus_and_onboarding_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/guidance_previews_and_planning_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/observer_autopause_and_rollback_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/observer_clock_watchlist_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/observer_null_player_audit_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/observer_session_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/possess_validation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/query_breakthrough_and_spar_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/query_market_ledgers_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/query_market_shadow_and_eta_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/session_and_world_regressions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 24,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/session_breakthrough_and_seclusion_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/session_loop_and_event_preview_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/session_reads_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 37,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/succession_escrow_and_legacy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/time_and_turn_hardening_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/session/world_db_cache_eviction_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/session",
+      "system_bucket": "session",
+      "matched_systems": [
+        "session"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_carryover_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_draw_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_endings_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_formulas_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_handoff_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_lint_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_preflight_and_ascension_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_runner_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/tribulation/tribulation_ui_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/tribulation",
+      "system_bucket": "tribulation",
+      "matched_systems": [
+        "tribulation"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/audio_toast_and_turn_feel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_audio",
+      "matched_systems": [
+        "ui_audio"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/character_finder_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/combat_status_icons_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/companion_material_picker_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/economy_query_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/economy_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/emergent_arcs_ui_contract_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/god_mode_v2_ui_contract_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/grand_sim_v2_end_to_end_ui_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/great_projects_query_and_l10n_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/item_lore_tooltip_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ledger_charts_and_biography_v2_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/map_lenses_v2_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/market_surplus_safety_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/music_player_widget_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_audio",
+      "matched_systems": [
+        "ui_audio"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/npc_agency_ui_contract_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/observer_shortcuts_and_layout_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 22,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/observer_world_pulse_and_lenses_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/public_doc_comments_and_ui_boundaries_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/save_ui_hardening_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 19,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/side_tree_view_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/spirit_stone_format_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/terrain_view_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_abode_screen_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_achievements_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_action_router_wiring_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_auction_house_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_audio_controller_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_audio",
+      "matched_systems": [
+        "ui_audio"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_audio_music_and_foley_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_audio",
+      "matched_systems": [
+        "ui_audio"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_bubble_model_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_build_preflight_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_buildcraft_breakthrough_and_beasts_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_buildcraft_views_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_button_press_feedback_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_character_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 42,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_craft_abode_and_refining_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_dao_do_mastery_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_dao_do_poe_vfx_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_dao_do_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 30,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_debug_console_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 14,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_domain_windows_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 16,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_economy_auctions_and_barter_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_esc_router_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 19,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_fight_autopsy_and_war_room_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_fight_duel_scroll_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_fight_hud_telegraphs_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_fight_log_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 36,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_fight_playback_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_fight",
+      "matched_systems": [
+        "ui_fight"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_focus_comparison_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_frontend_rule_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_game_menu_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 20,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_hud_readouts_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_interact_tab_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_inventory_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 27,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_item_card_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_item_icons_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_layout_and_reset_regressions_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_link_style_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_alive_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_atmosphere_vfx_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_context_menu_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_lenses_and_seclusion_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_lenses_and_turn_wiring_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_map_zoom_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 47,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_motion_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_no_builtin_tooltips_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_non_combat_vfx_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_outliner_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_perk_picker_and_fate_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_placeholder_art_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_places_panel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_portraits_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_province_panel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 25,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_quests_news_event_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_rankings_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_refining_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_relationships_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_rosewood_theme_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_scale_rule_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_sect_window_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 15,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_symbols_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_theme_assets",
+      "matched_systems": [
+        "ui_theme_assets"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_talisman_screen_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_talisman_touchpoints_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_text_panel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 17,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_title_screen_and_settings_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_tooltip_chain_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_tooltip_layer_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 21,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_trade_goods_views_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_turn_controller_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_map_shell",
+      "matched_systems": [
+        "ui_map_shell"
+      ],
+      "in_code_map": true,
+      "test_func_count": 16,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_way_icons_and_primitives_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_dao_do",
+      "matched_systems": [
+        "ui_dao_do"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_wiki_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_window_host_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 18,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/ui_world_sect_and_social_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "ui_windows",
+      "matched_systems": [
+        "ui_windows"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/ui/zh_cn_locale_switch_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/ui",
+      "system_bucket": "unmapped:unit/ui",
+      "matched_systems": [],
+      "in_code_map": false,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/access_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cast_builds_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cast_life_engine_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 17,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cave_abode_formulas_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cave_abode_home_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cave_abode_leave_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cave_abode_npc_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/cave_abode_purse_conservation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/continent_data_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/discovery_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/dynamic_ages_great_powers_ruins_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 27,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 13,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/gp_patronage_cumulative_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 2,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/great_projects_perks_and_bounds_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 12,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/great_projects_schema_and_save_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/great_projects_sim_and_economy_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/herb_fit_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/inheritance_and_social_ripple_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/inheritance_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/land_qi_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/living_world_news_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/living_world_traits_and_wars_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/map_change_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/map_production_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/map_works_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/native_dao_do_tree_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_agency_cadence_and_scoring_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_agency_native_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_arc_engine_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 16,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_memories_milestones_lineages_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 20,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_s11_pruning_hygiene_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_travel_cost_matrix_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/npc_travel_resolver_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/observer_throughput_cache_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/population_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/prose_composer_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 16,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/province_events_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/provinces_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/s8_fast_cache_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/scripted_geopolitics_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/scripted_world_eras_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/scripted_world_events_and_life_portraits_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/scripted_world_events_fallback_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/seat_moves_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/sect_halls_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/site_growth_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/storyteller_rules_and_arc_pacing_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/talent_place_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/travel_grid_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/travel_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 9,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/works_uncapped_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_builder_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 17,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_chronicle_and_ascension_checks_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_connectedness_and_ripples_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_core_bounds_and_safety_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_core_native_parity_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_db_encapsulation_and_peek_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_db_hardening_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 11,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_db_index_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_db_soa_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_depth_export_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 6,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_economy_and_sect_upkeep_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 5,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_gen_admission_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_generator_history_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_named_routes_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 3,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_population_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_sect_archetypes_and_social_rules_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_sim_dao_way_and_cache_invalidation_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 7,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_ticker_pruning_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 4,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_ticker_s11_and_order_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/world_tile_secrets_and_evergreen_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 10,
+      "status": "pending"
+    },
+    {
+      "path": "tests/unit/world/y1400_compaction_and_v3_test.gd",
+      "suite_kind": "unit",
+      "dir_bucket": "unit/world",
+      "system_bucket": "world",
+      "matched_systems": [
+        "world"
+      ],
+      "in_code_map": true,
+      "test_func_count": 8,
+      "status": "pending"
+    }
+  ]
+}

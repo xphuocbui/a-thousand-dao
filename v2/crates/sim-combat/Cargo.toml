@@ -1,0 +1,18 @@
+[package]
+name = "sim-combat"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+parallel = ["dep:rayon"]
+
+[dependencies]
+rayon = { workspace = true, optional = true }
+sim-core = { path = "../sim-core" }
+sim-rules = { path = "../sim-rules" }
+
+[lints]
+workspace = true

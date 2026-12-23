@@ -1,0 +1,535 @@
+{
+  "schema_version": 1,
+  "description": "Pre-registered v2 crate/package layout mapped to the 30 active Godot system IDs (docs/code-map.json). Single source of truth for v2/code-map.md.",
+  "crates": [
+    {
+      "name": "sim-core",
+      "kind": "lib",
+      "layer": "L0",
+      "path": "v2/crates/sim-core",
+      "pure": true,
+      "direct_deps": [],
+      "owns": [
+        "ids",
+        "table",
+        "ord_map",
+        "rng",
+        "gmath",
+        "gsort",
+        "breakdown",
+        "text_norm",
+        "error"
+      ],
+      "godot_systems": [
+        "core_foundation"
+      ],
+      "notes": "Determinism primitives; #![forbid(unsafe_code)]; IDs never derive Ord."
+    },
+    {
+      "name": "sim-data",
+      "kind": "lib",
+      "layer": "L1",
+      "path": "v2/crates/sim-data",
+      "pure": true,
+      "direct_deps": [
+        "sim-core"
+      ],
+      "owns": [
+        "loader",
+        "def_id",
+        "records",
+        "schemars"
+      ],
+      "godot_systems": [
+        "character",
+        "core_foundation",
+        "game_data",
+        "items"
+      ],
+      "notes": "88 active JSONs + _shard_manifest.json + Tier-2 l10n loader + census record structs; drops raw Value after typing."
+    },
+    {
+      "name": "sim-api",
+      "kind": "lib",
+      "layer": "L1-edge",
+      "path": "v2/crates/sim-api",
+      "pure": true,
+      "direct_deps": [
+        "sim-core"
+      ],
+      "owns": [
+        "command",
+        "views",
+        "previews",
+        "frontend_block",
+        "audio_cue"
+      ],
+      "godot_systems": [
+        "meta",
+        "session",
+        "ui_audio",
+        "ui_windows"
+      ],
+      "notes": "Unconditional ts-rs v12 DTOs (~23 ViewReq, ~25 Preview, Command, FrontendBlock 9+19 keys); zero Value escape hatches."
+    },
+    {
+      "name": "sim-rules",
+      "kind": "lib",
+      "layer": "L2",
+      "path": "v2/crates/sim-rules",
+      "pure": true,
+      "direct_deps": [
+        "sim-data"
+      ],
+      "owns": [
+        "character",
+        "items",
+        "crafting",
+        "dao",
+        "interaction_rules",
+        "text"
+      ],
+      "godot_systems": [
+        "character",
+        "crafting",
+        "cultivation",
+        "dao",
+        "dao_do",
+        "interaction",
+        "items",
+        "ui_l10n"
+      ],
+      "notes": "PURE domain rules; never depends on sim-state. text/ owns headless ProseComposer and Tier-2 chronicle rendering."
+    },
+    {
+      "name": "sim-combat",
+      "kind": "lib",
+      "layer": "L3",
+      "path": "v2/crates/sim-combat",
+      "pure": true,
+      "direct_deps": [
+        "sim-rules"
+      ],
+      "owns": [
+        "compile",
+        "fight",
+        "tribulation",
+        "ranking"
+      ],
+      "godot_systems": [
+        "combat",
+        "power_rankings",
+        "tribulation"
+      ],
+      "notes": "PURE solver ported from native/fight_core/src/*.hpp; optional parallel feature (rayon, off by default)."
+    },
+    {
+      "name": "sim-state",
+      "kind": "lib",
+      "layer": "L3",
+      "path": "v2/crates/sim-state",
+      "pure": false,
+      "direct_deps": [
+        "sim-data"
+      ],
+      "owns": [
+        "world_db",
+        "ledger",
+        "events",
+        "session_state"
+      ],
+      "godot_systems": [
+        "character",
+        "economy",
+        "events",
+        "session",
+        "world"
+      ],
+      "notes": "Dense monotonic Table<Id, T> + 6 private eager indices + audit(); MoneyLedger is sole balance owner."
+    },
+    {
+      "name": "sim-world",
+      "kind": "lib",
+      "layer": "L4",
+      "path": "v2/crates/sim-world",
+      "pure": false,
+      "direct_deps": [
+        "sim-state",
+        "sim-combat"
+      ],
+      "owns": [
+        "provinces",
+        "economy",
+        "auctions",
+        "sects",
+        "ties",
+        "memories",
+        "build_gen",
+        "rating_bg_compile",
+        "builder",
+        "demographics",
+        "pruning"
+      ],
+      "godot_systems": [
+        "economy",
+        "npc_builds",
+        "power_rankings",
+        "relationships",
+        "sects",
+        "world"
+      ],
+      "notes": "npc_memories lives here (unties legacy cycle with agency). Optional sim-economy split only if warm check > 10-15 s."
+    },
+    {
+      "name": "sim-story",
+      "kind": "lib",
+      "layer": "L5",
+      "path": "v2/crates/sim-story",
+      "pure": false,
+      "direct_deps": [
+        "sim-world"
+      ],
+      "owns": [
+        "events",
+        "quests",
+        "interaction",
+        "cast_life",
+        "scripted",
+        "evergreen",
+        "agency"
+      ],
+      "godot_systems": [
+        "events",
+        "interaction",
+        "quests",
+        "world"
+      ],
+      "notes": "S8.3 agency takes no session.rng (ADR-0017); scripted/cast_life/event_engine consume session.rng in exact order."
+    },
+    {
+      "name": "sim-session",
+      "kind": "lib",
+      "layer": "L6",
+      "path": "v2/crates/sim-session",
+      "pure": false,
+      "direct_deps": [
+        "sim-story",
+        "sim-api"
+      ],
+      "owns": [
+        "session",
+        "ticker",
+        "worldgen",
+        "query",
+        "god_mode",
+        "meta",
+        "save",
+        "host"
+      ],
+      "godot_systems": [
+        "core_foundation",
+        "meta",
+        "session",
+        "world"
+      ],
+      "notes": "pass_season wraps WorldTicker (T-1 ratings lag preserved); lz4_flex TTD2 saves (no binary TTDB/TKV2 decoder)."
+    },
+    {
+      "name": "sim-wasm",
+      "kind": "leaf",
+      "layer": "leaf",
+      "path": "v2/edge/sim-wasm",
+      "pure": false,
+      "default_member": true,
+      "direct_deps": [
+        "sim-session"
+      ],
+      "owns": [
+        "wasm-bindgen"
+      ],
+      "godot_systems": [
+        "app_bootstrap"
+      ],
+      "notes": "cdylib; wasm-bindgen = 0.2.130 ONLY here; standalone [lints]."
+    },
+    {
+      "name": "napi-sim",
+      "kind": "leaf",
+      "layer": "leaf",
+      "path": "v2/edge/napi-sim",
+      "pure": false,
+      "default_member": false,
+      "direct_deps": [
+        "sim-session"
+      ],
+      "owns": [
+        "napi-v3-addon"
+      ],
+      "godot_systems": [
+        "app_bootstrap"
+      ],
+      "notes": "Excluded from default-members; synchronous JS-loop SimHost; standalone [lints]."
+    },
+    {
+      "name": "napi-steam",
+      "kind": "leaf",
+      "layer": "leaf",
+      "path": "v2/edge/napi-steam",
+      "pure": false,
+      "default_member": false,
+      "direct_deps": [],
+      "owns": [
+        "steamworks"
+      ],
+      "godot_systems": [
+        "app_bootstrap"
+      ],
+      "notes": "ZERO sim-* deps; steamworks = 0.13.1; excluded from default-members; standalone [lints]."
+    },
+    {
+      "name": "sim-cli",
+      "kind": "leaf",
+      "layer": "leaf",
+      "path": "v2/edge/sim-cli",
+      "pure": false,
+      "default_member": true,
+      "direct_deps": [
+        "sim-session"
+      ],
+      "owns": [
+        "headless-runner",
+        "oracle-driver",
+        "export-bindings",
+        "export-schemas",
+        "l10n-pack",
+        "balance-tools"
+      ],
+      "godot_systems": [
+        "debug_terminal"
+      ],
+      "notes": "Replaces Godot debug_terminal and Python/C++ balance drivers."
+    },
+    {
+      "name": "sim-oracle-tests",
+      "kind": "leaf",
+      "layer": "leaf",
+      "path": "v2/tests/sim-oracle-tests",
+      "pure": false,
+      "default_member": true,
+      "locked": true,
+      "direct_deps": [
+        "sim-session"
+      ],
+      "owns": [
+        "oracle",
+        "mutation",
+        "fuzz",
+        "soak"
+      ],
+      "godot_systems": [
+        "core_foundation",
+        "combat",
+        "economy",
+        "session",
+        "world"
+      ],
+      "notes": "WRITE-LOCKED harness crate; requires ALLOW_LOCK_EDIT=1 to modify."
+    }
+  ],
+  "js_packages": [
+    {
+      "name": "apps/desktop",
+      "kind": "app",
+      "path": "v2/apps/desktop",
+      "owns": [
+        "electron-main",
+        "sim-process",
+        "steam-actor",
+        "app-protocol",
+        "packaging"
+      ],
+      "godot_systems": [
+        "app_bootstrap"
+      ],
+      "notes": "Electron 45 main + utilityProcess (sim-process.js ~40 LOC) + napi-steam + HTTP Range app:// protocol."
+    },
+    {
+      "name": "apps/web",
+      "kind": "app",
+      "path": "v2/apps/web",
+      "owns": [
+        "routes",
+        "shell",
+        "render",
+        "audio",
+        "l10n",
+        "ime",
+        "theme"
+      ],
+      "godot_systems": [
+        "app_bootstrap",
+        "ui_audio",
+        "ui_dao_do",
+        "ui_fight",
+        "ui_l10n",
+        "ui_map_shell",
+        "ui_theme_assets",
+        "ui_windows"
+      ],
+      "notes": "React 19 + WebGLRenderer/GLSL + ResourceScope + streaming Web Audio + auto-routes + Unikey/EVKey IME guards."
+    },
+    {
+      "name": "packages/bridge-types",
+      "kind": "package",
+      "path": "v2/packages/bridge-types",
+      "owns": [
+        "src/generated"
+      ],
+      "godot_systems": [
+        "session"
+      ],
+      "notes": "Sole TS DTO output generated by ts-rs v12 from sim-api (CI checks git diff --exit-code)."
+    },
+    {
+      "name": "packages/game-client",
+      "kind": "package",
+      "path": "v2/packages/game-client",
+      "owns": [
+        "GameClient",
+        "useView",
+        "worker-transport",
+        "message-port-transport"
+      ],
+      "godot_systems": [
+        "session",
+        "ui_map_shell"
+      ],
+      "notes": "Shared transport wrapper over Desktop MessagePort and Web WASM Worker (UTF-8 JSON bytes)."
+    }
+  ],
+  "godot_systems": {
+    "app_bootstrap": [
+      "apps/desktop",
+      "apps/web",
+      "napi-sim",
+      "napi-steam",
+      "sim-wasm"
+    ],
+    "character": [
+      "sim-data",
+      "sim-rules",
+      "sim-state"
+    ],
+    "combat": [
+      "sim-combat",
+      "sim-oracle-tests"
+    ],
+    "core_foundation": [
+      "sim-core",
+      "sim-data",
+      "sim-oracle-tests",
+      "sim-session"
+    ],
+    "crafting": [
+      "sim-rules"
+    ],
+    "cultivation": [
+      "sim-rules"
+    ],
+    "dao": [
+      "sim-rules"
+    ],
+    "dao_do": [
+      "sim-rules"
+    ],
+    "debug_terminal": [
+      "sim-cli"
+    ],
+    "economy": [
+      "sim-oracle-tests",
+      "sim-state",
+      "sim-world"
+    ],
+    "events": [
+      "sim-state",
+      "sim-story"
+    ],
+    "game_data": [
+      "sim-data"
+    ],
+    "interaction": [
+      "sim-rules",
+      "sim-story"
+    ],
+    "items": [
+      "sim-data",
+      "sim-rules"
+    ],
+    "meta": [
+      "sim-api",
+      "sim-session"
+    ],
+    "npc_builds": [
+      "sim-world"
+    ],
+    "power_rankings": [
+      "sim-combat",
+      "sim-world"
+    ],
+    "quests": [
+      "sim-story"
+    ],
+    "relationships": [
+      "sim-world"
+    ],
+    "sects": [
+      "sim-world"
+    ],
+    "session": [
+      "packages/bridge-types",
+      "packages/game-client",
+      "sim-api",
+      "sim-oracle-tests",
+      "sim-session",
+      "sim-state"
+    ],
+    "tribulation": [
+      "sim-combat"
+    ],
+    "ui_audio": [
+      "apps/web",
+      "sim-api"
+    ],
+    "ui_dao_do": [
+      "apps/web"
+    ],
+    "ui_fight": [
+      "apps/web"
+    ],
+    "ui_l10n": [
+      "apps/web",
+      "sim-rules"
+    ],
+    "ui_map_shell": [
+      "apps/web",
+      "packages/game-client"
+    ],
+    "ui_theme_assets": [
+      "apps/web"
+    ],
+    "ui_windows": [
+      "apps/web",
+      "sim-api"
+    ],
+    "world": [
+      "sim-oracle-tests",
+      "sim-session",
+      "sim-state",
+      "sim-story",
+      "sim-world"
+    ]
+  },
+  "cut_systems": {
+    "narrative_llm": "Parked Godot System #29 (2026-11-15); excluded from v2 per ARCHITECTURE-BLUEPRINT.md §7."
+  }
+}

@@ -1,0 +1,138 @@
+import fs from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ASSETS_ROOT = path.resolve(__dirname, "../../../assets");
+
+const ASSET_MIME_TYPES: Readonly<Record<string, string>> = {
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ogg": "audio/ogg",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".woff2": "font/woff2",
+};
+
+/**
+ * Serves the repository's top-level `assets/` folder at `/assets/*` in dev/preview
+ * without duplicating assets, supporting HTTP Range for streamed audio.
+ */
+function serveRepoAssetsPlugin(): Plugin {
+  const middleware = (
+    req: IncomingMessage,
+    res: ServerResponse,
+    next: () => void,
+  ): void => {
+    const rawUrl = req.url ?? "";
+    const pathname = rawUrl.split("?")[0] ?? "";
+    if (!pathname.startsWith("/assets/")) {
+      next();
+      return;
+    }
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(pathname.slice("/assets/".length));
+    } catch {
+      res.statusCode = 400;
+      res.end("Bad Request");
+      return;
+    }
+
+    const filePath = path.resolve(REPO_ASSETS_ROOT, decoded);
+    if (filePath !== REPO_ASSETS_ROOT && !filePath.startsWith(REPO_ASSETS_ROOT + path.sep)) {
+      res.statusCode = 403;
+      res.end("Forbidden");
+      return;
+    }
+
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(filePath);
+    } catch {
+      res.statusCode = 404;
+      res.end("Not Found");
+      return;
+    }
+    if (!stat.isFile()) {
+      res.statusCode = 404;
+      res.end("Not Found");
+      return;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.setHeader("Content-Type", ASSET_MIME_TYPES[ext] ?? "application/octet-stream");
+    res.setHeader("Accept-Ranges", "bytes");
+
+    const rangeHeader = req.headers["range"];
+    const rangeValue = Array.isArray(rangeHeader) ? rangeHeader[0] : rangeHeader;
+    if (typeof rangeValue === "string") {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeValue.trim());
+      if (match === null) {
+        res.statusCode = 416;
+        res.setHeader("Content-Range", `bytes */${stat.size}`);
+        res.end("Range Not Satisfiable");
+        return;
+      }
+      const startRaw = match[1] ?? "";
+      const endRaw = match[2] ?? "";
+      const start = startRaw === "" ? 0 : Number.parseInt(startRaw, 10);
+      const end = endRaw === "" ? stat.size - 1 : Math.min(Number.parseInt(endRaw, 10), stat.size - 1);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= stat.size) {
+        res.statusCode = 416;
+        res.setHeader("Content-Range", `bytes */${stat.size}`);
+        res.end("Range Not Satisfiable");
+        return;
+      }
+      res.statusCode = 206;
+      res.setHeader("Content-Range", `bytes ${start}-${end}/${stat.size}`);
+      res.setHeader("Content-Length", end - start + 1);
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+
+    res.statusCode = 200;
+    res.setHeader("Content-Length", stat.size);
+    fs.createReadStream(filePath).pipe(res);
+  };
+
+  return {
+    name: "ttd-serve-repo-assets",
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), serveRepoAssetsPlugin()],
+  server: {
+    host: "127.0.0.1",
+    port: 4173,
+    strictPort: true,
+    fs: {
+      allow: [path.resolve(__dirname, "../.."), REPO_ASSETS_ROOT],
+    },
+  },
+  preview: {
+    host: "127.0.0.1",
+    port: 4173,
+    strictPort: true,
+  },
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+  },
+});

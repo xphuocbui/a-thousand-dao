@@ -1,0 +1,3714 @@
+{
+  "schema_version": 1,
+  "files_scanned": 11,
+  "file_counts": {
+    "src/gameplay/session/game_query.gd": 187,
+    "src/gameplay/session/query_chronicle.gd": 12,
+    "src/gameplay/session/query_chronicle_l10n.gd": 9,
+    "src/gameplay/session/query_common.gd": 19,
+    "src/gameplay/session/query_companions.gd": 4,
+    "src/gameplay/session/query_economy.gd": 6,
+    "src/gameplay/session/query_grand_sim.gd": 5,
+    "src/gameplay/session/query_great_projects.gd": 7,
+    "src/gameplay/session/query_market.gd": 18,
+    "src/gameplay/session/query_refining.gd": 3,
+    "src/gameplay/session/query_talismans.gd": 6
+  },
+  "counts": {
+    "total_public_methods": 276,
+    "nested_public_methods": 1,
+    "methods_called_from_ui": 143,
+    "methods_unreferenced_by_ui": 133,
+    "total_ui_call_sites": 497,
+    "unmatched_ui_calls": 0
+  },
+  "methods": [
+    {
+      "name": "clock",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 124,
+      "signature": "static func clock(s: GameSession) -> Dictionary:",
+      "ui_call_count": 39,
+      "ui_call_sites": [
+        "src/ui/greybox/map_save_coordinator.gd:589",
+        "src/ui/greybox/map_screen.gd:2901",
+        "src/ui/greybox/map_screen.gd:2970",
+        "src/ui/greybox/map_screen.gd:3233",
+        "src/ui/greybox/map_screen.gd:3336",
+        "src/ui/greybox/map_screen.gd:3387",
+        "src/ui/greybox/map_screen.gd:3526",
+        "src/ui/greybox/map_screen.gd:9790",
+        "src/ui/greybox/map_screen.gd:11497",
+        "src/ui/greybox/map_screen.gd:11528",
+        "src/ui/greybox/map_screen.gd:11614",
+        "src/ui/greybox/map_screen.gd:12121",
+        "src/ui/greybox/map_screen.gd:12222",
+        "src/ui/greybox/map_screen.gd:12734",
+        "src/ui/greybox/map_screen.gd:14019",
+        "src/ui/greybox/map_screen.gd:14406",
+        "src/ui/greybox/map_screen.gd:14410",
+        "src/ui/greybox/map_screen.gd:14419",
+        "src/ui/greybox/map_screen.gd:14423",
+        "src/ui/greybox/map_screen.gd:16719",
+        "src/ui/greybox/map_screen.gd:16749",
+        "src/ui/greybox/map_screen.gd:17566",
+        "src/ui/greybox/map_screen.gd:18908",
+        "src/ui/greybox/map_screen.gd:21272",
+        "src/ui/greybox/map_screen.gd:23002",
+        "src/ui/greybox/map_screen.gd:23380",
+        "src/ui/greybox/map_screen.gd:23429",
+        "src/ui/greybox/map_screen.gd:23430",
+        "src/ui/greybox/map_screen.gd:23474",
+        "src/ui/greybox/map_screen.gd:23852",
+        "src/ui/greybox/map_screen.gd:24046",
+        "src/ui/greybox/map_screen.gd:24132",
+        "src/ui/greybox/map_screen.gd:24200",
+        "src/ui/greybox/map_screen.gd:24730",
+        "src/ui/greybox/map_shot_harness.gd:214",
+        "src/ui/greybox/map_window_router.gd:612",
+        "src/ui/greybox/map_window_router.gd:898",
+        "src/ui/windows/god_mode_drawer.gd:1995",
+        "src/ui/windows/world_legends_window.gd:1656"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_seed",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 161,
+      "signature": "static func world_seed(s: GameSession) -> int:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/greybox/map_save_coordinator.gd:616",
+        "src/ui/greybox/map_screen.gd:11616",
+        "src/ui/greybox/map_screen.gd:16573",
+        "src/ui/greybox/map_screen.gd:16574"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "player",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 185,
+      "signature": "static func player(s: GameSession) -> Dictionary:",
+      "ui_call_count": 37,
+      "ui_call_sites": [
+        "src/ui/debug/debug_console.gd:1429",
+        "src/ui/debug/debug_console.gd:1553",
+        "src/ui/debug/debug_console.gd:1749",
+        "src/ui/debug/debug_console.gd:1952",
+        "src/ui/debug/debug_console.gd:2066",
+        "src/ui/debug/debug_console.gd:2208",
+        "src/ui/debug/debug_console.gd:2657",
+        "src/ui/greybox/map_save_coordinator.gd:604",
+        "src/ui/greybox/map_screen.gd:2899",
+        "src/ui/greybox/map_screen.gd:2922",
+        "src/ui/greybox/map_screen.gd:2971",
+        "src/ui/greybox/map_screen.gd:3525",
+        "src/ui/greybox/map_screen.gd:3952",
+        "src/ui/greybox/map_screen.gd:4429",
+        "src/ui/greybox/map_screen.gd:5525",
+        "src/ui/greybox/map_screen.gd:9646",
+        "src/ui/greybox/map_screen.gd:9956",
+        "src/ui/greybox/map_screen.gd:11496",
+        "src/ui/greybox/map_screen.gd:11522",
+        "src/ui/greybox/map_screen.gd:11544",
+        "src/ui/greybox/map_screen.gd:11621",
+        "src/ui/greybox/map_screen.gd:11664",
+        "src/ui/greybox/map_screen.gd:12122",
+        "src/ui/greybox/map_screen.gd:12223",
+        "src/ui/greybox/map_screen.gd:12671",
+        "src/ui/greybox/map_screen.gd:13987",
+        "src/ui/greybox/map_screen.gd:14017",
+        "src/ui/greybox/map_screen.gd:14151",
+        "src/ui/greybox/map_screen.gd:15304",
+        "src/ui/greybox/map_screen.gd:16574",
+        "src/ui/greybox/map_screen.gd:17376",
+        "src/ui/greybox/map_screen.gd:18961",
+        "src/ui/greybox/map_screen.gd:24175",
+        "src/ui/greybox/map_screen.gd:24896",
+        "src/ui/greybox/map_screen.gd:24907",
+        "src/ui/greybox/map_window_router.gd:470",
+        "src/ui/windows/god_mode_drawer.gd:3745"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "place",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 204,
+      "signature": "static func place(s: GameSession, place_id: String) -> Dictionary:",
+      "ui_call_count": 18,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3976",
+        "src/ui/greybox/map_screen.gd:4203",
+        "src/ui/greybox/map_screen.gd:4289",
+        "src/ui/greybox/map_screen.gd:4746",
+        "src/ui/greybox/map_screen.gd:6918",
+        "src/ui/greybox/map_screen.gd:7400",
+        "src/ui/greybox/map_screen.gd:7555",
+        "src/ui/greybox/map_screen.gd:14380",
+        "src/ui/greybox/map_screen.gd:16795",
+        "src/ui/greybox/map_screen.gd:16944",
+        "src/ui/greybox/map_screen.gd:17847",
+        "src/ui/greybox/map_screen.gd:19133",
+        "src/ui/greybox/map_screen.gd:22685",
+        "src/ui/greybox/map_screen.gd:23541",
+        "src/ui/greybox/map_screen.gd:23700",
+        "src/ui/greybox/map_screen.gd:24700",
+        "src/ui/windows/god_mode_drawer.gd:3981",
+        "src/ui/windows/world_legends_window.gd:2816"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "here",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 212,
+      "signature": "static func here(s: GameSession) -> Dictionary:",
+      "ui_call_count": 23,
+      "ui_call_sites": [
+        "src/ui/debug/debug_console.gd:1426",
+        "src/ui/debug/debug_console.gd:1545",
+        "src/ui/debug/debug_console.gd:1741",
+        "src/ui/debug/debug_console.gd:1944",
+        "src/ui/debug/debug_console.gd:2058",
+        "src/ui/debug/debug_console.gd:2200",
+        "src/ui/debug/debug_console.gd:2649",
+        "src/ui/greybox/map_screen.gd:3327",
+        "src/ui/greybox/map_screen.gd:3555",
+        "src/ui/greybox/map_screen.gd:3970",
+        "src/ui/greybox/map_screen.gd:4061",
+        "src/ui/greybox/map_screen.gd:4202",
+        "src/ui/greybox/map_screen.gd:6821",
+        "src/ui/greybox/map_screen.gd:12735",
+        "src/ui/greybox/map_screen.gd:14806",
+        "src/ui/greybox/map_screen.gd:15056",
+        "src/ui/greybox/map_screen.gd:15082",
+        "src/ui/greybox/map_screen.gd:15258",
+        "src/ui/greybox/map_screen.gd:15339",
+        "src/ui/greybox/map_shot_harness.gd:429",
+        "src/ui/greybox/map_shot_harness.gd:471",
+        "src/ui/greybox/map_shot_harness.gd:490",
+        "src/ui/greybox/map_shot_harness.gd:591"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "known_places",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 222,
+      "signature": "static func known_places(s: GameSession) -> Array:",
+      "ui_call_count": 15,
+      "ui_call_sites": [
+        "src/ui/debug/debug_console.gd:3380",
+        "src/ui/greybox/map_screen.gd:3316",
+        "src/ui/greybox/map_screen.gd:3659",
+        "src/ui/greybox/map_screen.gd:4070",
+        "src/ui/greybox/map_screen.gd:5731",
+        "src/ui/greybox/map_screen.gd:6151",
+        "src/ui/greybox/map_screen.gd:6343",
+        "src/ui/greybox/map_screen.gd:14552",
+        "src/ui/greybox/map_screen.gd:15059",
+        "src/ui/greybox/map_screen.gd:15087",
+        "src/ui/greybox/map_screen.gd:15872",
+        "src/ui/greybox/map_screen.gd:19562",
+        "src/ui/greybox/map_screen.gd:21514",
+        "src/ui/greybox/map_screen.gd:21644",
+        "src/ui/windows/god_mode_drawer.gd:3782"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "people_met_at",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 302,
+      "signature": "static func people_met_at(s: GameSession, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "people_at",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 353,
+      "signature": "static func people_at(s: GameSession, place_id: String) -> Array:",
+      "ui_call_count": 16,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3660",
+        "src/ui/greybox/map_screen.gd:3996",
+        "src/ui/greybox/map_screen.gd:4063",
+        "src/ui/greybox/map_screen.gd:4899",
+        "src/ui/greybox/map_screen.gd:6879",
+        "src/ui/greybox/map_screen.gd:14549",
+        "src/ui/greybox/map_screen.gd:14553",
+        "src/ui/greybox/map_screen.gd:15873",
+        "src/ui/greybox/map_screen.gd:16801",
+        "src/ui/greybox/map_screen.gd:21520",
+        "src/ui/greybox/map_screen.gd:22713",
+        "src/ui/greybox/map_shot_harness.gd:224",
+        "src/ui/greybox/map_shot_harness.gd:231",
+        "src/ui/greybox/map_shot_harness.gd:409",
+        "src/ui/greybox/map_shot_harness.gd:825",
+        "src/ui/greybox/map_shot_harness.gd:1572"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "route_seasons",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 380,
+      "signature": "static func route_seasons(s: GameSession, dest_id: String) -> float:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4044",
+        "src/ui/greybox/map_screen.gd:4279",
+        "src/ui/greybox/map_screen.gd:4411",
+        "src/ui/greybox/map_screen.gd:4853"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "has_clues",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 403,
+      "signature": "static func has_clues(s: GameSession) -> bool:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4134"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "pending_event",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 410,
+      "signature": "static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7760",
+        "src/ui/greybox/map_screen.gd:7765",
+        "src/ui/greybox/map_screen.gd:7769",
+        "src/ui/greybox/map_screen.gd:8797",
+        "src/ui/greybox/map_screen.gd:15023"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "choice_vitality_loss_pct",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 562,
+      "signature": "static func choice_vitality_loss_pct(ch: Dictionary) -> float:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_effect_tag",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 575,
+      "signature": "static func format_effect_tag(d: Dictionary, provider: Object = null) -> String:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/centre_window.gd:1607"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "summarize_choice_outcomes",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 648,
+      "signature": "static func summarize_choice_outcomes(ch: Dictionary, provider: Object = null) -> String:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/centre_window.gd:1096"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 681,
+      "signature": "static func market_lines(s: GameSession, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_items",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 689,
+      "signature": "static func market_items(s: GameSession, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 697,
+      "signature": "static func market_view(s: GameSession, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:427"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "auction_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 703,
+      "signature": "static func auction_view(s: GameSession, auction_id: String) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:434",
+        "src/ui/greybox/map_window_router.gd:467"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "continental_auctions_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 708,
+      "signature": "static func continental_auctions_view(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:6138",
+        "src/ui/greybox/map_window_router.gd:437",
+        "src/ui/greybox/map_window_router.gd:497",
+        "src/ui/greybox/map_window_router.gd:662"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "net_arbitrage_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 713,
+      "signature": "static func net_arbitrage_view(s: GameSession, max_routes: int = 25) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:438",
+        "src/ui/greybox/map_window_router.gd:661"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "claim_box",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 719,
+      "signature": "static func claim_box(s: GameSession, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "barter_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 727,
+      "signature": "static func barter_view(s: GameSession, npc_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:442"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "appraise_barter",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 760,
+      "signature": "static func appraise_barter(s: GameSession, npc_id: String, player_ids: Array, npc_ids: Array) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9699"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "shadow_desk_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 766,
+      "signature": "static func shadow_desk_view(s: GameSession, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9355"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "evergreen_tournament_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 772,
+      "signature": "static func evergreen_tournament_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9576",
+        "src/ui/greybox/map_screen.gd:9641"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "breakdown",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 783,
+      "signature": "static func breakdown(s: GameSession, what: String) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:13997",
+        "src/ui/greybox/map_screen.gd:13998"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "resources",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 844,
+      "signature": "static func resources(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2960",
+        "src/ui/greybox/map_screen.gd:13995",
+        "src/ui/greybox/map_screen.gd:17163"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "level_requirement",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 866,
+      "signature": "static func level_requirement(s: GameSession) -> float:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2961",
+        "src/ui/greybox/map_screen.gd:13996"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "travel_factor",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 873,
+      "signature": "static func travel_factor(s: GameSession) -> float:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4217"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "place_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 882,
+      "signature": "static func place_lines(s: GameSession, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "place_land_details",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 985,
+      "signature": "static func place_land_details(s: GameSession, place_id: String) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4797",
+        "src/ui/windows/god_mode_drawer.gd:6664"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tile_land_details",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1154,
+      "signature": "static func tile_land_details( s: GameSession, tx: int, ty: int, grid_override: ContinentGrid = null, province_id: int = 0 ) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4390",
+        "src/ui/greybox/map_screen.gd:4620",
+        "src/ui/greybox/map_screen.gd:12742"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "regions",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1376,
+      "signature": "static func regions(s: GameSession) -> Array:",
+      "ui_call_count": 9,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3313",
+        "src/ui/greybox/map_screen.gd:3378",
+        "src/ui/greybox/map_screen.gd:4356",
+        "src/ui/greybox/map_screen.gd:5258",
+        "src/ui/greybox/map_screen.gd:6158",
+        "src/ui/greybox/map_screen.gd:6254",
+        "src/ui/greybox/map_screen.gd:21819",
+        "src/ui/greybox/map_screen.gd:22645",
+        "src/ui/windows/god_mode_drawer.gd:3805"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "provinces",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1383,
+      "signature": "static func provinces(s: GameSession) -> Array:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4773",
+        "src/ui/greybox/map_screen.gd:5244",
+        "src/ui/greybox/map_shot_harness.gd:141"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1393,
+      "signature": "static func province(s: GameSession, province_id: int) -> Dictionary:",
+      "ui_call_count": 6,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4396",
+        "src/ui/greybox/map_screen.gd:4641",
+        "src/ui/greybox/map_screen.gd:4771",
+        "src/ui/greybox/map_screen.gd:4780",
+        "src/ui/greybox/map_screen.gd:19568",
+        "src/ui/greybox/map_window_router.gd:582"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "economy_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1402,
+      "signature": "static func economy_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:6207",
+        "src/ui/greybox/map_screen.gd:9353",
+        "src/ui/greybox/map_window_router.gd:656"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "economy_trade_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1408,
+      "signature": "static func economy_trade_lens(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:5371"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province_orders",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1414,
+      "signature": "static func province_orders(s: GameSession, province_id: int) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "register_l10n_provider",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1432,
+      "signature": "static func register_l10n_provider(loc: Object) -> void:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/hud/hud_readouts.gd:14",
+        "src/ui/l10n/loc.gd:122",
+        "src/ui/l10n/loc.gd:210"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "place_lore",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1815,
+      "signature": "static func place_lore(s: GameSession, place_id: String, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4760"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "black_market_for_place",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1868,
+      "signature": "static func black_market_for_place(s: GameSession, place_id: String, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "continent_features",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 1880,
+      "signature": "static func continent_features(s: GameSession, region_continent_id: int = -1, loc: Variant = null) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "named_routes",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2039,
+      "signature": "static func named_routes(s: GameSession, loc: Variant = null) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "named_route_between",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2048,
+      "signature": "static func named_route_between(s: GameSession, cid_a: int, cid_b: int, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sheet_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2059,
+      "signature": "static func sheet_lines(s: GameSession) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "person",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2199,
+      "signature": "static func person(s: GameSession, person_id: String) -> Dictionary:",
+      "ui_call_count": 18,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3667",
+        "src/ui/greybox/map_screen.gd:6886",
+        "src/ui/greybox/map_screen.gd:6942",
+        "src/ui/greybox/map_screen.gd:15874",
+        "src/ui/greybox/map_screen.gd:16655",
+        "src/ui/greybox/map_screen.gd:21291",
+        "src/ui/greybox/map_screen.gd:21357",
+        "src/ui/greybox/map_screen.gd:21618",
+        "src/ui/greybox/map_screen.gd:23560",
+        "src/ui/greybox/map_screen.gd:23690",
+        "src/ui/greybox/map_screen.gd:23695",
+        "src/ui/greybox/map_screen.gd:23919",
+        "src/ui/greybox/map_screen.gd:24308",
+        "src/ui/greybox/map_screen.gd:24679",
+        "src/ui/greybox/map_screen.gd:24919",
+        "src/ui/windows/god_mode_drawer.gd:1700",
+        "src/ui/windows/god_mode_drawer.gd:3968",
+        "src/ui/windows/world_legends_window.gd:2465"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "season_focus_yield",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2334,
+      "signature": "static func season_focus_yield(s: GameSession) -> Dictionary:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2935",
+        "src/ui/greybox/map_screen.gd:7335",
+        "src/ui/greybox/map_screen.gd:18264",
+        "src/ui/turn/turn_controller.gd:447"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "person_verbs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2341,
+      "signature": "static func person_verbs(s: GameSession, person_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "known_people",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2540,
+      "signature": "static func known_people(s: GameSession) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "character",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 2645,
+      "signature": "static func character(s: GameSession, person_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 16,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:13165",
+        "src/ui/greybox/map_screen.gd:13282",
+        "src/ui/greybox/map_screen.gd:13334",
+        "src/ui/greybox/map_screen.gd:18104",
+        "src/ui/greybox/map_shot_harness.gd:751",
+        "src/ui/greybox/map_shot_harness.gd:822",
+        "src/ui/greybox/map_shot_harness.gd:831",
+        "src/ui/greybox/map_shot_harness.gd:1131",
+        "src/ui/greybox/map_shot_harness.gd:1288",
+        "src/ui/greybox/map_shot_harness.gd:1476",
+        "src/ui/greybox/map_shot_harness.gd:1619",
+        "src/ui/greybox/map_window_router.gd:365",
+        "src/ui/greybox/map_window_router.gd:445",
+        "src/ui/greybox/map_window_router.gd:488",
+        "src/ui/greybox/map_window_router.gd:950",
+        "src/ui/windows/god_mode_drawer.gd:4507"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "inventory",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 3136,
+      "signature": "static func inventory(s: GameSession) -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_shot_harness.gd:162",
+        "src/ui/greybox/map_shot_harness.gd:169",
+        "src/ui/greybox/map_window_router.gd:393",
+        "src/ui/greybox/map_window_router.gd:417",
+        "src/ui/greybox/map_window_router.gd:915"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "relationships",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 3401,
+      "signature": "static func relationships(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:518"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "rankings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 3621,
+      "signature": "static func rankings(s: GameSession, which: Variant) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:21481",
+        "src/ui/greybox/map_window_router.gd:598"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "in_calamity",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4010,
+      "signature": "static func in_calamity(s: GameSession) -> bool:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:12694"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4069,
+      "signature": "static func sect(s: GameSession, sect_id: String = \"\", notables_limit: int = 4, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 14,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3416",
+        "src/ui/greybox/map_screen.gd:3720",
+        "src/ui/greybox/map_screen.gd:3728",
+        "src/ui/greybox/map_screen.gd:3735",
+        "src/ui/greybox/map_screen.gd:5536",
+        "src/ui/greybox/map_screen.gd:9653",
+        "src/ui/greybox/map_screen.gd:12688",
+        "src/ui/greybox/map_screen.gd:21423",
+        "src/ui/greybox/map_screen.gd:22665",
+        "src/ui/greybox/map_screen.gd:23550",
+        "src/ui/greybox/map_window_router.gd:526",
+        "src/ui/greybox/map_window_router.gd:534",
+        "src/ui/windows/god_mode_drawer.gd:3994",
+        "src/ui/windows/god_mode_drawer.gd:4262"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "abode",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4314,
+      "signature": "static func abode(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:17382",
+        "src/ui/greybox/map_window_router.gd:566"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "field_plots",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4569,
+      "signature": "static func field_plots(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:570"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "alchemy_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4742,
+      "signature": "static func alchemy_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:571"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "blink_status",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4854,
+      "signature": "static func blink_status(s: GameSession, dest_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4086",
+        "src/ui/greybox/map_screen.gd:4439",
+        "src/ui/greybox/map_screen.gd:4859"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "open_abode_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4878,
+      "signature": "static func open_abode_preview(s: GameSession, x: int, y: int) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4499",
+        "src/ui/greybox/map_screen.gd:4692"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "has_clues_in_current_region",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4914,
+      "signature": "static func has_clues_in_current_region(s: GameSession) -> bool:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4919"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "outliner",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4927,
+      "signature": "static func outliner(s: GameSession, pins: Array) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:16585"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "dao_do",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 4987,
+      "signature": "static func dao_do(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 6,
+      "ui_call_sites": [
+        "src/ui/greybox/map_shot_harness.gd:167",
+        "src/ui/greybox/map_shot_harness.gd:240",
+        "src/ui/greybox/map_shot_harness.gd:255",
+        "src/ui/greybox/map_shot_harness.gd:279",
+        "src/ui/greybox/map_shot_harness.gd:1081",
+        "src/ui/greybox/map_window_router.gd:574"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "dao_do_cluster_mastery",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5167,
+      "signature": "static func dao_do_cluster_mastery( s: GameSession, cluster_id: int, pending_nodes: Array = [], pending_masteries: Dictionary = {}, loc: Variant = null ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2605"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "dao_do_plan_summary",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5286,
+      "signature": "static func dao_do_plan_summary(s: GameSession, pending: Array) -> Array:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2593"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "side_trees",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5369,
+      "signature": "static func side_trees(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2595"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "side_tree",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5397,
+      "signature": "static func side_tree(s: GameSession, tree_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "dao_ways",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5411,
+      "signature": "static func dao_ways(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2600",
+        "src/ui/greybox/map_screen.gd:13279",
+        "src/ui/greybox/map_screen.gd:13333"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "prep_choices",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5640,
+      "signature": "static func prep_choices(s: GameSession, situation: String = \"foreseen\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "next_points_line",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5684,
+      "signature": "static func next_points_line(gd: GameData, c: Character) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "dao_do_node",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5691,
+      "signature": "static func dao_do_node(s: GameSession, node_id: int, pending: Array = []) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2591",
+        "src/ui/greybox/map_screen.gd:9808",
+        "src/ui/greybox/map_screen.gd:9843"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "attitude_band",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5802,
+      "signature": "static func attitude_band(gd: GameData, attitude: int) -> String:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3669"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "combat_engine_rules",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5812,
+      "signature": "static func combat_engine_rules(gd: GameData) -> Dictionary:",
+      "ui_call_count": 8,
+      "ui_call_sites": [
+        "src/ui/debug/debug_console.gd:1432",
+        "src/ui/debug/debug_console.gd:1556",
+        "src/ui/debug/debug_console.gd:1752",
+        "src/ui/debug/debug_console.gd:1956",
+        "src/ui/debug/debug_console.gd:2070",
+        "src/ui/debug/debug_console.gd:2211",
+        "src/ui/debug/debug_console.gd:2660",
+        "src/ui/greybox/map_screen.gd:813"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "default_combat_engine_rules",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5820,
+      "signature": "static func default_combat_engine_rules() -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/fight/fight_screen.gd:6756"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "practice_fight",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 5837,
+      "signature": "static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/debug/debug_console.gd:926",
+        "src/ui/debug/debug_console.gd:937",
+        "src/ui/greybox/map_screen.gd:6980",
+        "src/ui/greybox/map_screen.gd:14560"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "serialize_fight_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 6187,
+      "signature": "static func serialize_fight_view( s: GameSession, a_char: Character, b_char: Character, a: FighterProfile, b: FighterProfile, player_sheet: StatSheet, foe_sheet: StatSheet, r: FightResult, fight_prep: Dictionary = {}, extra: Dictionary = {} ) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "fight_view_from_snapshot",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 6533,
+      "signature": "static func fight_view_from_snapshot(s: GameSession, snap: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "inspect_event_combat_choice",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 6573,
+      "signature": "static func inspect_event_combat_choice(s: GameSession, index: int) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8263",
+        "src/ui/greybox/map_screen.gd:8610"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "fight_prep_context",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7307,
+      "signature": "static func fight_prep_context( s: GameSession, choice_index: int = -1, situation_override: String = \"\", odds_preview: Dictionary = {}, enemy_id_override: String = \"\", encounter_kind: String = \"combat\" ) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7083",
+        "src/ui/greybox/map_screen.gd:8617"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "diagram_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7395,
+      "signature": "static func diagram_view( gd: GameData, c: Character, rec: Dictionary, level: int, placement: Array, names: Dictionary, at_level: int = 0, sheet: StatSheet = null ) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "formation_catalogue",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7667,
+      "signature": "static func formation_catalogue(s: GameSession) -> Array:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_shot_harness.gd:400"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "formations",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7682,
+      "signature": "static func formations(s: GameSession) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "art_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7910,
+      "signature": "static func art_icon(art_id: String, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "effect_of",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 7918,
+      "signature": "static func effect_of(gd: GameData, record_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tech_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8164,
+      "signature": "static func tech_icon(d: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "item_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8171,
+      "signature": "static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beast_portrait_path",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8180,
+      "signature": "static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_talent_grade",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8187,
+      "signature": "static func format_talent_grade(eff_grade: String, base_grade: String, talent_tiers: Array) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "traits_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8201,
+      "signature": "static func traits_view(gd: GameData, nt: Dictionary, icon_cache: Dictionary = {}) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "traits_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8297,
+      "signature": "static func traits_data(s: GameSession) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talent_tier_map",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8303,
+      "signature": "static func talent_tier_map(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:1413",
+        "src/ui/greybox/map_screen.gd:12971"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talent_tier_map_from_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8308,
+      "signature": "static func talent_tier_map_from_data(gd: GameData) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8913"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "portrait_of",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8331,
+      "signature": "static func portrait_of(s: GameSession, p: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "portrait_fields",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8336,
+      "signature": "static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tribulation_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8410,
+      "signature": "static func tribulation_preview(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:180",
+        "src/ui/greybox/map_screen.gd:3393",
+        "src/ui/greybox/map_screen.gd:9597",
+        "src/ui/greybox/map_window_router.gd:952",
+        "src/ui/greybox/map_window_router.gd:977"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "ascension_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8453,
+      "signature": "static func ascension_preview(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:181",
+        "src/ui/greybox/map_screen.gd:9601",
+        "src/ui/greybox/map_window_router.gd:944",
+        "src/ui/greybox/map_window_router.gd:955",
+        "src/ui/greybox/map_window_router.gd:979"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tribulation_loadout_warnings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8477,
+      "signature": "static func tribulation_loadout_warnings(s: GameSession, step_key: String = \"\") -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:945",
+        "src/ui/greybox/map_window_router.gd:954"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tribulation_result",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8491,
+      "signature": "static func tribulation_result(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:182",
+        "src/ui/greybox/map_window_router.gd:972"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "playthrough_meta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8543,
+      "signature": "static func playthrough_meta(s: GameSession) -> Dictionary:",
+      "ui_call_count": 8,
+      "ui_call_sites": [
+        "src/ui/greybox/map_save_coordinator.gd:590",
+        "src/ui/greybox/map_screen.gd:11850",
+        "src/ui/greybox/map_screen.gd:12239",
+        "src/ui/greybox/map_screen.gd:15216",
+        "src/ui/greybox/map_screen.gd:15225",
+        "src/ui/greybox/map_screen.gd:15234",
+        "src/ui/greybox/map_screen.gd:16714",
+        "src/ui/greybox/map_screen.gd:17543"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "codex_overview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8571,
+      "signature": "static func codex_overview(s: GameSession) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "codex_book",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8603,
+      "signature": "static func codex_book(s: GameSession, book_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "achievements_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8626,
+      "signature": "static func achievements_view(s: GameSession, book: _Achievements = null) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:15797"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "codex_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8881,
+      "signature": "static func codex_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9333",
+        "src/ui/greybox/map_window_router.gd:627"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "succession_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 8928,
+      "signature": "static func succession_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:13161",
+        "src/ui/greybox/map_window_router.gd:673"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "recipes_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9098,
+      "signature": "static func recipes_view(s: GameSession) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "event_stories",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9136,
+      "signature": "static func event_stories(s: GameSession) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "event_news",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9382,
+      "signature": "static func event_news( s: GameSession, limit: int = 250, page: int = 0, category: String = \"all\", sort_mode: String = \"newest\" ) -> Dictionary:",
+      "ui_call_count": 6,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3472",
+        "src/ui/greybox/map_screen.gd:18878",
+        "src/ui/greybox/map_screen.gd:19299",
+        "src/ui/greybox/map_screen.gd:19328",
+        "src/ui/greybox/map_screen.gd:19359",
+        "src/ui/greybox/map_window_router.gd:648"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "quests_journal",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9504,
+      "signature": "static func quests_journal(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8707",
+        "src/ui/greybox/map_screen.gd:17825",
+        "src/ui/greybox/map_window_router.gd:632"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "board_rumor_leads",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9548,
+      "signature": "static func board_rumor_leads(s: GameSession, region_id: String = \"\") -> Array:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:643"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "quest_offer_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9638,
+      "signature": "static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:637"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9846,
+      "signature": "static func refining_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:387",
+        "src/ui/greybox/map_window_router.gd:417",
+        "src/ui/greybox/map_window_router.gd:508"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9853,
+      "signature": "static func refining_preview(s: GameSession, cfg: Dictionary) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2554",
+        "src/ui/greybox/map_screen.gd:2565"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_autofill",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9897,
+      "signature": "static func refining_autofill(s: GameSession, cfg: Dictionary) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2556"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beasts",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9910,
+      "signature": "static func beasts(s: GameSession, subject_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:6957",
+        "src/ui/greybox/map_screen.gd:16586",
+        "src/ui/greybox/map_window_router.gd:409",
+        "src/ui/greybox/map_window_router.gd:419",
+        "src/ui/greybox/map_window_router.gd:500"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beast_subject",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9916,
+      "signature": "static func beast_subject(s: GameSession, beast_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "companion_materials",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9926,
+      "signature": "static func companion_materials(s: GameSession, target_kind: String, target_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:16834"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talismans",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9940,
+      "signature": "static func talismans(s: GameSession) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:391",
+        "src/ui/greybox/map_window_router.gd:421",
+        "src/ui/greybox/map_window_router.gd:513"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9947,
+      "signature": "static func talisman_preview(s: GameSession, req: Dictionary) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2570"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "phu_bao_seal_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9954,
+      "signature": "static func phu_bao_seal_preview(s: GameSession, req: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2572"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sealing_job",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9960,
+      "signature": "static func sealing_job(s: GameSession) -> Variant:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2136",
+        "src/ui/greybox/map_screen.gd:3287",
+        "src/ui/greybox/map_screen.gd:18081"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_material_hints",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9966,
+      "signature": "static func talisman_material_hints(s: GameSession) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_pouch",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9972,
+      "signature": "static func talisman_pouch(s: GameSession) -> Dictionary:",
+      "ui_call_count": 6,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7411",
+        "src/ui/greybox/map_screen.gd:7781",
+        "src/ui/greybox/map_screen.gd:8046",
+        "src/ui/greybox/map_screen.gd:11581",
+        "src/ui/greybox/map_window_router.gd:392",
+        "src/ui/greybox/map_window_router.gd:421"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "plant_plan",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9978,
+      "signature": "static func plant_plan(s: GameSession, recipe_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:568"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "retreat_until_ripe_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 9992,
+      "signature": "static func retreat_until_ripe_preview(s: GameSession, recipe_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7480"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "can_do",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10007,
+      "signature": "static func can_do(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10029,
+      "signature": "static func preview(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "focus_previews",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10044,
+      "signature": "static func focus_previews(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7344",
+        "src/ui/greybox/map_screen.gd:17191",
+        "src/ui/greybox/map_screen.gd:17247",
+        "src/ui/greybox/map_screen.gd:18259",
+        "src/ui/greybox/map_screen.gd:18323"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province_great_projects",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10086,
+      "signature": "static func province_great_projects(s: GameSession, province_id: Variant) -> Array[Dictionary]:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:584"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "great_project_access",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10094,
+      "signature": "static func great_project_access(s: GameSession, place_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:591"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "abode_great_project",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10102,
+      "signature": "static func abode_great_project(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:569"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "map_great_projects",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10109,
+      "signature": "static func map_great_projects(s: GameSession) -> Array[Dictionary]:",
+      "ui_call_count": 5,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3330",
+        "src/ui/greybox/map_screen.gd:4067",
+        "src/ui/greybox/map_screen.gd:18887",
+        "src/ui/greybox/map_screen.gd:19407",
+        "src/ui/greybox/map_screen.gd:19502"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "great_wonders_ledger",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10114,
+      "signature": "static func great_wonders_ledger(s: GameSession, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:663"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "resolve_wonder_identity",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10119,
+      "signature": "static func resolve_wonder_identity(gd: GameData, rec: Dictionary, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "flush_pending_cache_evictions",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10129,
+      "signature": "static func flush_pending_cache_evictions() -> void:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:12441"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "last_event_resolve_meta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10134,
+      "signature": "static func last_event_resolve_meta(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8845"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "realm_count",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10141,
+      "signature": "static func realm_count(s: GameSession) -> int:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7213"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "person_last_event",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10148,
+      "signature": "static func person_last_event(s: GameSession, person_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7223"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "combat_sustain_telemetry",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10417,
+      "signature": "static func combat_sustain_telemetry( s: GameSession, char_override: Character = null, sheet_override: StatSheet = null, prof_override: FighterProfile = null ) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2297",
+        "src/ui/greybox/map_shot_harness.gd:1626",
+        "src/ui/greybox/map_window_router.gd:395"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "build_delta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 10997,
+      "signature": "static func build_delta(s: GameSession, change: Dictionary) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2558",
+        "src/ui/greybox/map_screen.gd:2611",
+        "src/ui/greybox/map_screen.gd:2616"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "benchmark_vs_reference",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11344,
+      "signature": "static func benchmark_vs_reference(s: GameSession, samples: int = 24) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8155"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect_pavilion_and_treasury",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11445,
+      "signature": "static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:544"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect_politics_detail",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11559,
+      "signature": "static func sect_politics_detail(s: GameSession, sect_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9647",
+        "src/ui/greybox/map_window_router.gd:545"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "active_evergreen_cycles",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11944,
+      "signature": "static func active_evergreen_cycles(s: GameSession, cycle_filter: String = \"\") -> Array:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3429",
+        "src/ui/greybox/map_window_router.gd:664"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "preview_heir_estate",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11976,
+      "signature": "static func preview_heir_estate( s: GameSession, heir_id: String, priority_item_ids: Array = [], opts: Dictionary = {} ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2630"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "modal_action_preflight",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 11989,
+      "signature": "static func modal_action_preflight(s: GameSession, action_id: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:8325"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "diplo_war_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 12642,
+      "signature": "static func diplo_war_lens(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:3403",
+        "src/ui/greybox/map_screen.gd:5507"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_happenings_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 13053,
+      "signature": "static func world_happenings_lens(s: GameSession, lookback_seasons: int = 4) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:5764",
+        "src/ui/greybox/map_screen.gd:20672"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect_influence_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 13585,
+      "signature": "static func sect_influence_lens(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:5883"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "realm_power_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 13813,
+      "signature": "static func realm_power_lens(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:6026"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "observer_world_pulse",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14002,
+      "signature": "static func observer_world_pulse(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:20671"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "qi_danger_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14257,
+      "signature": "static func qi_danger_lens(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:6320"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "discovery_clues_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14359,
+      "signature": "static func discovery_clues_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4147"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "places_travel_comparison",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14599,
+      "signature": "static func places_travel_comparison(s: GameSession, dest_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4234"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "retreat_wake_prefs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14696,
+      "signature": "static func retreat_wake_prefs(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7504",
+        "src/ui/greybox/map_screen.gd:18236"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect_enforcement_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14708,
+      "signature": "static func sect_enforcement_view(s: GameSession, sect_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_window_router.gd:929"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "way_effect_not_run_map",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14741,
+      "signature": "static func way_effect_not_run_map(s: GameSession) -> Dictionary:",
+      "ui_call_count": 6,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:1418",
+        "src/ui/greybox/map_screen.gd:2599",
+        "src/ui/greybox/map_screen.gd:9143",
+        "src/ui/greybox/map_screen.gd:12972",
+        "src/ui/greybox/map_screen.gd:13283",
+        "src/ui/greybox/map_screen.gd:13335"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "preview_respec_subtree",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14779,
+      "signature": "static func preview_respec_subtree(s: GameSession, node_id: int) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2623"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "is_pinnacle_ascension_ready",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14788,
+      "signature": "static func is_pinnacle_ascension_ready(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:16999"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "breakthrough_attempt_quote",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14813,
+      "signature": "static func breakthrough_attempt_quote(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2304",
+        "src/ui/greybox/map_screen.gd:2583"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "watch_sample_spar",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 14832,
+      "signature": "static func watch_sample_spar(s: GameSession, bucket: String = \"typical\", opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:7898"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "quote_dual_furnace_alchemy",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15069,
+      "signature": "static func quote_dual_furnace_alchemy( s: GameSession, recipe_id_1: String, recipe_id_2: String = \"\", batch_count: int = 1 ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2539"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sect_hegemony_rankings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15313,
+      "signature": "static func sect_hegemony_rankings(s: GameSession) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2341",
+        "src/ui/windows/god_mode_drawer.gd:3817"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tong_chu_steering_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15488,
+      "signature": "static func tong_chu_steering_view( s: GameSession, copay_sample_cost: int = 400, target_sect_id: String = \"\" ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2332"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "giang_ho_social_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15575,
+      "signature": "static func giang_ho_social_view(s: GameSession, npc_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2345"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "player_held_sets_for_rumor",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15814,
+      "signature": "static func player_held_sets_for_rumor(s: GameSession) -> Array:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:4148"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beast_synergy_and_feed_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 15848,
+      "signature": "static func beast_synergy_and_feed_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2379"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "cave_abode_extras_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16182,
+      "signature": "static func cave_abode_extras_view(s: GameSession) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2541"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "biography",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16347,
+      "signature": "static func biography(s: GameSession, pid: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2306",
+        "src/ui/greybox/map_window_router.gd:372",
+        "src/ui/windows/character_window.gd:9131"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_ledgers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16375,
+      "signature": "static func world_ledgers(s: GameSession, tab_or_opts: Variant = \"eras\", opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 13,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:20821",
+        "src/ui/greybox/map_screen.gd:21190",
+        "src/ui/greybox/map_window_router.gd:528",
+        "src/ui/greybox/map_window_router.gd:613",
+        "src/ui/greybox/map_window_router.gd:614",
+        "src/ui/greybox/map_window_router.gd:615",
+        "src/ui/greybox/map_window_router.gd:616",
+        "src/ui/windows/world_legends_window.gd:542",
+        "src/ui/windows/world_legends_window.gd:580",
+        "src/ui/windows/world_legends_window.gd:593",
+        "src/ui/windows/world_legends_window.gd:609",
+        "src/ui/windows/world_legends_window.gd:1747",
+        "src/ui/windows/world_legends_window.gd:1837"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_headlines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16397,
+      "signature": "static func world_headlines(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localized_item_name",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16403,
+      "signature": "static func localized_item_name( item_or_name: Variant, loc: Variant = null, locale_override: String = \"\", named_key: String = \"\", db: WorldDB = null ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "find_characters",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16418,
+      "signature": "static func find_characters( s: GameSession, filters: Dictionary = {}, sort: Dictionary = {}, page: int = 0 ) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/windows/character_finder_window.gd:1057",
+        "src/ui/windows/character_finder_window.gd:1061"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "map_lens_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16427,
+      "signature": "static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 3,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:5218",
+        "src/ui/greybox/map_screen.gd:22654",
+        "src/ui/windows/god_mode_drawer.gd:3849"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "character_biography_v2",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16435,
+      "signature": "static func character_biography_v2( s: GameSession, pid: String, opts: Dictionary = {} ) -> Dictionary:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:2313",
+        "src/ui/windows/character_window.gd:9079"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "historical_borders",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16492,
+      "signature": "static func historical_borders(s: GameSession, target_year: int, target_season: int = 0) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:24622"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "ones_to_watch",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 16817,
+      "signature": "static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:21462"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "possession_compare",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 17250,
+      "signature": "static func possession_compare(s: GameSession, pid: String) -> Dictionary:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/windows/god_mode_drawer.gd:4217",
+        "src/ui/windows/god_mode_drawer.gd:4230",
+        "src/ui/windows/god_mode_drawer.gd:4512",
+        "src/ui/windows/god_mode_drawer.gd:7303"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "preview_duel_odds",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 17413,
+      "signature": "static func preview_duel_odds(s: GameSession, a_id: String, b_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/god_mode_drawer.gd:5511"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "preview_tribulation_odds",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 17606,
+      "signature": "static func preview_tribulation_odds( s: GameSession, pid: String, step_id: String = \"\" ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/god_mode_drawer.gd:5330"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "god_mode_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 17646,
+      "signature": "static func god_mode_preview( s: GameSession, op: String, params: Dictionary = {} ) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/god_mode_drawer.gd:4005"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "god_mode_picker_candidates",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 17674,
+      "signature": "static func god_mode_picker_candidates( s: GameSession, kind: String, query: String = \"\", limit: int = 300 ) -> Array:",
+      "ui_call_count": 2,
+      "ui_call_sites": [
+        "src/ui/windows/character_finder_window.gd:994",
+        "src/ui/windows/god_mode_drawer.gd:3424"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "intervention_log",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 18307,
+      "signature": "static func intervention_log(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/windows/god_mode_drawer.gd:7685"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "can_see_npc_agency",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 18572,
+      "signature": "static func can_see_npc_agency(s: GameSession, rec: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "active_travelers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 19020,
+      "signature": "static func active_travelers(s: GameSession, filter: String = \"watched\", outliner_pins: Array = []) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:24446"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "incoming_travelers_by_places",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 19191,
+      "signature": "static func incoming_travelers_by_places(s: GameSession, place_ids: Array) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "incoming_travelers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 19304,
+      "signature": "static func incoming_travelers(s: GameSession, place_id: String) -> Dictionary:",
+      "ui_call_count": 1,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:9426"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "active_arcs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": true,
+      "line": 19700,
+      "signature": "static func active_arcs(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 4,
+      "ui_call_sites": [
+        "src/ui/greybox/map_screen.gd:20809",
+        "src/ui/greybox/map_screen.gd:21632",
+        "src/ui/greybox/map_screen.gd:21704",
+        "src/ui/windows/world_legends_window.gd:567"
+      ],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "event_importance_tier",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 476,
+      "signature": "static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "rank_chronicle_events",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 581,
+      "signature": "static func rank_chronicle_events( events: Array, limit: int = 50, opts: Dictionary = {} ) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_headlines",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 1018,
+      "signature": "static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "biography",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 1412,
+      "signature": "static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_ledgers",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 1750,
+      "signature": "static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "compose_life_ledger_entry",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 3639,
+      "signature": "static func compose_life_ledger_entry( db: WorldDB, p: Dictionary, pid: String, entry: Dictionary, opts: Dictionary, locale: String ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "resolve_dao_congress_venue_ro",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 4342,
+      "signature": "static func resolve_dao_congress_venue_ro( db: WorldDB, ev: Dictionary, ev_data: Dictionary, tp: Dictionary ) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "resolve_signature_forged_item_name",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 5035,
+      "signature": "static func resolve_signature_forged_item_name( db: WorldDB, p: Dictionary, pid: String, opts: Dictionary = {}, locale: String = \"\" ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "has_founded_branch_clan",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 5082,
+      "signature": "static func has_founded_branch_clan(db: WorldDB, p: Dictionary, pid: String) -> bool:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localize_realm_string",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 6779,
+      "signature": "static func localize_realm_string(raw: String, is_en: bool) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localize_inline_vi_realms_en",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 6806,
+      "signature": "static func localize_inline_vi_realms_en(text: String) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_realm_label",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "is_static": true,
+      "line": 6832,
+      "signature": "static func format_realm_label(gd: GameData, realm_idx: int, stage: int, is_en: bool) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "strip_vi_item_paren_if_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 263,
+      "signature": "static func strip_vi_item_paren_if_en(text: String, is_en: bool) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localize_item_name_clean",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 271,
+      "signature": "static func localize_item_name_clean( item_val: Variant, provider: Object, locale: String, named_key: String = \"\", db: WorldDB = null ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "align_sect_named_artifacts_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 286,
+      "signature": "static func align_sect_named_artifacts_en( text: String, ev: Dictionary, db: WorldDB, is_en: bool ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localize_dao_way_name_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 430,
+      "signature": "static func localize_dao_way_name_en(raw_way: String, way_id: String = \"\") -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "localize_great_project_name_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 457,
+      "signature": "static func localize_great_project_name_en(kind: String, raw_name: String, custom_en: String = \"\") -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_great_project_event_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 477,
+      "signature": "static func format_great_project_event_text( ev_type: String, ev: Dictionary, ev_data: Dictionary, tp: Dictionary, is_en: bool ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_great_project_completed_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 536,
+      "signature": "static func format_great_project_completed_text( ev: Dictionary, ev_data: Dictionary, tp: Dictionary, is_en: bool ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_tick_npc_marriage_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 566,
+      "signature": "static func format_tick_npc_marriage_text( ev: Dictionary, ma_nm: String, mb_nm: String, mpl_nm: String, is_en: bool ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_tick_death_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "is_static": true,
+      "line": 579,
+      "signature": "static func format_tick_death_text( db: WorldDB, ev: Dictionary, ev_data: Dictionary, is_en: bool ) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "icon_cache",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 10,
+      "signature": "static func icon_cache(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "res_exists",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 22,
+      "signature": "static func res_exists(path: String, cache_dict: Dictionary, check_file: bool = false) -> bool:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "as_dict",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 32,
+      "signature": "static func as_dict(v: Variant) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "shown",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 37,
+      "signature": "static func shown(s: Object, p: Dictionary) -> bool:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "equipped_named_ids",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 44,
+      "signature": "static func equipped_named_ids(db: WorldDB, placed: Dictionary) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "abode_price",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 59,
+      "signature": "static func abode_price(gd: GameData, id: String, level: int, g: int) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "season_focus_yield",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 69,
+      "signature": "static func season_focus_yield(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "art_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 82,
+      "signature": "static func art_icon(art_id: String, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "effect_of",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 114,
+      "signature": "static func effect_of(gd: GameData, record_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "tech_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 136,
+      "signature": "static func tech_icon(d: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "item_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 155,
+      "signature": "static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beast_portrait_path",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 200,
+      "signature": "static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "is_elderly_visage",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 366,
+      "signature": "static func is_elderly_visage(gd: GameData, p: Dictionary) -> bool:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "portrait_fields",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 390,
+      "signature": "static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "effective_marital_status",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 504,
+      "signature": "static func effective_marital_status(world: Variant, person_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "format_social_status",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 546,
+      "signature": "static func format_social_status(info: Dictionary, loc: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "social_status_info",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 597,
+      "signature": "static func social_status_info(world: Variant, person_id: String, loc: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "social_status_label",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 604,
+      "signature": "static func social_status_label(world: Variant, person_id: String, loc: Object = null) -> String:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "portrait_of",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "is_static": true,
+      "line": 609,
+      "signature": "static func portrait_of(s: Object, p: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beasts",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "is_static": true,
+      "line": 93,
+      "signature": "static func beasts(s: Object, subject_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beast_subject",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "is_static": true,
+      "line": 133,
+      "signature": "static func beast_subject(s: Object, beast_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "beasts_mount_view",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "is_static": true,
+      "line": 836,
+      "signature": "static func beasts_mount_view(gd: GameData, db: WorldDB, c: Character) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "companion_materials",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "is_static": true,
+      "line": 985,
+      "signature": "static func companion_materials(s: Object, target_kind: String, target_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "regions",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 16,
+      "signature": "static func regions(s: Object) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "provinces",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 52,
+      "signature": "static func provinces(s: Object) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 299,
+      "signature": "static func province(s: Object, province_id: int) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "economy_view",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 971,
+      "signature": "static func economy_view(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "economy_trade_lens",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 1830,
+      "signature": "static func economy_trade_lens(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province_orders",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "is_static": true,
+      "line": 2206,
+      "signature": "static func province_orders(s: Object, province_id: int) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "clear_caches",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "is_static": true,
+      "line": 167,
+      "signature": "static func clear_caches(s: Object = null) -> void:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "find_characters",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "is_static": true,
+      "line": 183,
+      "signature": "static func find_characters( s: GameSession, filters: Dictionary = {}, sort: Dictionary = {}, page: int = 0 ) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "world_ledgers_ledger_tab",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "is_static": true,
+      "line": 750,
+      "signature": "static func world_ledgers_ledger_tab(s: GameSession, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "map_lens_data",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "is_static": true,
+      "line": 1037,
+      "signature": "static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "character_biography_v2",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "is_static": true,
+      "line": 1698,
+      "signature": "static func character_biography_v2( s: GameSession, pid: String, opts: Dictionary = {} ) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "resolve_wonder_identity",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 23,
+      "signature": "static func resolve_wonder_identity(gd: GameData, rec: Dictionary, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "province_great_projects",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 141,
+      "signature": "static func province_great_projects(s: Object, province_id: Variant) -> Array[Dictionary]:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "great_project_access",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 193,
+      "signature": "static func great_project_access(s: Object, place_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "abode_great_project",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 381,
+      "signature": "static func abode_great_project(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "map_great_projects",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 509,
+      "signature": "static func map_great_projects(s: Object) -> Array[Dictionary]:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "gp_tu_linh_upkeep_cut",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 987,
+      "signature": "static func gp_tu_linh_upkeep_cut(s: Object, home_id: String) -> Variant:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "great_wonders_ledger",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "is_static": true,
+      "line": 1083,
+      "signature": "static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_lines",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 498,
+      "signature": "static func market_lines(s: Object, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_items",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 507,
+      "signature": "static func market_items(s: Object, place_id: String) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "market_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 523,
+      "signature": "static func market_view(s: Object, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "shadow_desk_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 783,
+      "signature": "static func shadow_desk_view(s: Object, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "active_l10n_provider",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1051,
+      "signature": "static func active_l10n_provider(loc: Variant = null) -> Object:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "black_markets_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1072,
+      "signature": "static func black_markets_index(gd: GameData, provider: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "black_market_by_continent_id",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1128,
+      "signature": "static func black_market_by_continent_id(gd: GameData, continent_id: int, provider: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "grand_auction_venue_info",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1137,
+      "signature": "static func grand_auction_venue_info(venue: Dictionary, provider: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "continent_features_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1164,
+      "signature": "static func continent_features_index(gd: GameData, provider: Object = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "features_for_place_from_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1219,
+      "signature": "static func features_for_place_from_index(idx: Dictionary, place_cid: int, region_cid: int) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "continent_features_for_place",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1236,
+      "signature": "static func continent_features_for_place(gd: GameData, db: WorldDB, p: Dictionary, provider: Object = null) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "auction_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1260,
+      "signature": "static func auction_view(s: Object, auction_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "claim_box",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1532,
+      "signature": "static func claim_box(s: Object, place_id: String = \"\") -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "barter_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1583,
+      "signature": "static func barter_view(s: Object, npc_id: String) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "appraise_barter",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 1780,
+      "signature": "static func appraise_barter(s: Object, npc_id: String, player_ids: Array, npc_ids: Array) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "continental_auctions_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 2066,
+      "signature": "static func continental_auctions_view(s: Object, loc: Variant = null) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "evergreen_tournament_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 2316,
+      "signature": "static func evergreen_tournament_view(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "net_arbitrage_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "is_static": true,
+      "line": 2590,
+      "signature": "static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_view",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "is_static": true,
+      "line": 49,
+      "signature": "static func refining_view(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_preview",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "is_static": true,
+      "line": 515,
+      "signature": "static func refining_preview(s: Object, cfg: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "refining_autofill",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "is_static": true,
+      "line": 860,
+      "signature": "static func refining_autofill(s: Object, cfg: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talismans",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 744,
+      "signature": "static func talismans(s: Object) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_preview",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 1021,
+      "signature": "static func talisman_preview(s: Object, req: Dictionary) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "phu_bao_seal_preview",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 1151,
+      "signature": "static func phu_bao_seal_preview(s: Object, req: Dictionary = {}) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "sealing_job",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 1346,
+      "signature": "static func sealing_job(s: Object) -> Variant:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_material_hints",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 1432,
+      "signature": "static func talisman_material_hints(s: Object) -> Array:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    },
+    {
+      "name": "talisman_pouch",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "is_static": true,
+      "line": 1491,
+      "signature": "static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) -> Dictionary:",
+      "ui_call_count": 0,
+      "ui_call_sites": [],
+      "v2_mapping_status": "pending"
+    }
+  ],
+  "nested_methods": [
+    {
+      "name": "t",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "is_static": false,
+      "line": 1474,
+      "signature": "func t(key: String, params: Dictionary = {}, ctx: String = \"\") -> String:"
+    }
+  ],
+  "unmatched_ui_calls": {}
+}

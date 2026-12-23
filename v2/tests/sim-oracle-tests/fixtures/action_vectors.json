@@ -1,0 +1,5176 @@
+{
+  "schema_version": 1,
+  "oracle_worktree": "my-game-oracle",
+  "oracle_commit": "ec1fde9a9",
+  "pre_states": [
+    "mortal_base",
+    "mortal_hq",
+    "mortal_rich",
+    "observer_sandbox",
+    "observer_plain"
+  ],
+  "discovered_ids": {
+    "sect_id": "s1",
+    "sect_id_2": "s10",
+    "npc_1": "p1",
+    "npc_2": "p1000",
+    "player_loc": "l51",
+    "other_place": "l1",
+    "market_id": "mk:s1",
+    "auction_id": "c1",
+    "gp_place_id": "l1110",
+    "start_key": "tho",
+    "eq_item_id": ""
+  },
+  "coverage": {
+    "router_covered": 164,
+    "router_total": 164,
+    "router_uncovered": [],
+    "turn_covered": 7,
+    "turn_total": 7,
+    "turn_uncovered": [],
+    "god_covered": 25,
+    "god_total": 25,
+    "god_uncovered": [],
+    "universe_covered": 196,
+    "universe_total": 196
+  },
+  "summary": {
+    "total_vectors": 234,
+    "ok_true_count": 39,
+    "ok_false_count": 195,
+    "matched_expectation_count": 215,
+    "max_abs_money_ledger_gap": 5.782931111752987e-08,
+    "gap_failure_count": 0,
+    "gap_failures": [],
+    "by_family": {
+      "turn_verbs": {
+        "total": 11,
+        "ok_true": 4,
+        "ok_false": 7,
+        "matched_expectation": 10
+      },
+      "cultivation_breakthrough": {
+        "total": 7,
+        "ok_true": 2,
+        "ok_false": 5,
+        "matched_expectation": 5
+      },
+      "crafting_refining_talismans": {
+        "total": 22,
+        "ok_true": 1,
+        "ok_false": 21,
+        "matched_expectation": 20
+      },
+      "economy_market_auction": {
+        "total": 20,
+        "ok_true": 1,
+        "ok_false": 19,
+        "matched_expectation": 20
+      },
+      "sect_politics": {
+        "total": 20,
+        "ok_true": 1,
+        "ok_false": 19,
+        "matched_expectation": 19
+      },
+      "dao_do_way": {
+        "total": 15,
+        "ok_true": 1,
+        "ok_false": 14,
+        "matched_expectation": 15
+      },
+      "loadout_items": {
+        "total": 22,
+        "ok_true": 5,
+        "ok_false": 17,
+        "matched_expectation": 19
+      },
+      "quests_events_interactions": {
+        "total": 27,
+        "ok_true": 1,
+        "ok_false": 26,
+        "matched_expectation": 26
+      },
+      "abode_herbs_beasts": {
+        "total": 31,
+        "ok_true": 1,
+        "ok_false": 30,
+        "matched_expectation": 29
+      },
+      "observer_god_mode": {
+        "total": 59,
+        "ok_true": 22,
+        "ok_false": 37,
+        "matched_expectation": 52
+      }
+    }
+  },
+  "vectors": [
+    {
+      "vector_id": "v001_cultivate_ok",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "cultivate",
+      "args": [],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 65467.8444,
+      "money_ledger_gap": 3.133027348667383e-08,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-1277421334275540006",
+      "key_state_delta": {
+        "season": {
+          "from": 2,
+          "to": 3,
+          "delta": 1.0
+        },
+        "tu_vi": {
+          "from": 12.775400000000001,
+          "to": 19.1631,
+          "delta": 6.387700000000001
+        },
+        "age": {
+          "from": 16.5,
+          "to": 16.75,
+          "delta": 0.25
+        },
+        "people_n": {
+          "from": 5282,
+          "to": 5290,
+          "delta": 8.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 14350,
+          "delta": 55.0
+        },
+        "ties_n": {
+          "from": 5542,
+          "to": 5575,
+          "delta": 33.0
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 1716,
+          "delta": 191.0
+        },
+        "auctions_n": {
+          "from": 6,
+          "to": 10,
+          "delta": 4.0
+        }
+      }
+    },
+    {
+      "vector_id": "v002_cultivate_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "cultivate",
+      "args": [
+        "gate_blocked_menu"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Close the game menu first.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v003_explore_ok",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "explore",
+      "args": [],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 65464.7827,
+      "money_ledger_gap": 5.782931111752987e-08,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-5748271485506186588",
+      "key_state_delta": {
+        "season": {
+          "from": 2,
+          "to": 3,
+          "delta": 1.0
+        },
+        "lt": {
+          "from": 30,
+          "to": 39,
+          "delta": 9.0
+        },
+        "age": {
+          "from": 16.5,
+          "to": 16.75,
+          "delta": 0.25
+        },
+        "people_n": {
+          "from": 5282,
+          "to": 5290,
+          "delta": 8.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 14355,
+          "delta": 60.0
+        },
+        "ties_n": {
+          "from": 5542,
+          "to": 5578,
+          "delta": 36.0
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 1716,
+          "delta": 191.0
+        },
+        "auctions_n": {
+          "from": 6,
+          "to": 10,
+          "delta": 4.0
+        },
+        "inv_n": {
+          "from": 4,
+          "to": 5,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v004_explore_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "explore",
+      "args": [
+        "gate_blocked_window"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Close the open window first.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v005_mission_ok",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_rich",
+      "action": "mission",
+      "args": [],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "event_waiting",
+      "money_ledger_delta": 80497.36720000001,
+      "money_ledger_gap": -2.9103830456733704e-11,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v006_mission_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "mission",
+      "args": [
+        "no_sect"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No work here: go to your sect's headquarters or a town/city with bounties.",
+      "money_ledger_delta": 80497.36720000001,
+      "money_ledger_gap": -2.9103830456733704e-11,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v007_travel_ok",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "travel",
+      "args": [
+        "l1"
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 36841.594300000004,
+      "money_ledger_gap": 7.654307410120964e-09,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "6366556658121405172",
+      "key_state_delta": {
+        "year": {
+          "from": 1200,
+          "to": 1201,
+          "delta": 1.0
+        },
+        "season": {
+          "from": 2,
+          "to": 3,
+          "delta": 1.0
+        },
+        "tu_vi": {
+          "from": 12.775400000000001,
+          "to": 15.1949,
+          "delta": 2.4195
+        },
+        "loc": {
+          "from": "l51",
+          "to": "l1"
+        },
+        "age": {
+          "from": 16.5,
+          "to": 17.75,
+          "delta": 1.25
+        },
+        "people_n": {
+          "from": 5282,
+          "to": 5336,
+          "delta": 54.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 12924,
+          "delta": -1371.0
+        },
+        "ties_n": {
+          "from": 5542,
+          "to": 5740,
+          "delta": 198.0
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 2548,
+          "delta": 1023.0
+        },
+        "auctions_n": {
+          "from": 6,
+          "to": 20,
+          "delta": 14.0
+        }
+      }
+    },
+    {
+      "vector_id": "v008_travel_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "travel",
+      "args": [
+        "l_nonexistent"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No place 'l_nonexistent'. Use 'map' to see roads.",
+      "money_ledger_delta": 80497.36720000001,
+      "money_ledger_gap": -2.9103830456733704e-11,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v009_closed_door_ok",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "closed_door",
+      "args": [
+        1
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 34712.405,
+      "money_ledger_gap": -3.803870640695095e-08,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "15970334116222879",
+      "key_state_delta": {
+        "year": {
+          "from": 1200,
+          "to": 1201,
+          "delta": 1.0
+        },
+        "tu_vi": {
+          "from": 12.775400000000001,
+          "to": 2.6104000000000003,
+          "delta": -10.165000000000001
+        },
+        "age": {
+          "from": 16.5,
+          "to": 17.5,
+          "delta": 1.0
+        },
+        "people_n": {
+          "from": 5282,
+          "to": 5322,
+          "delta": 40.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 12832,
+          "delta": -1463.0
+        },
+        "ties_n": {
+          "from": 5542,
+          "to": 5699,
+          "delta": 157.0
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 2320,
+          "delta": 795.0
+        },
+        "auctions_n": {
+          "from": 6,
+          "to": 16,
+          "delta": 10.0
+        },
+        "tree_pts": {
+          "from": 2,
+          "to": 3,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v010_draw_talisman_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "draw_talisman",
+      "args": [
+        {
+          "template_id": "invalid_tpl"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown talisman 'invalid_tpl'",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v011_retreat_until_ripe_ref",
+      "family": "turn_verbs",
+      "entry_point": "TurnController",
+      "pre_state_id": "mortal_base",
+      "action": "retreat_until_ripe",
+      "args": [
+        "invalid_recipe"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_recipe",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v012_meditate_heart_demon_ok",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_rich",
+      "action": "meditate_heart_demon",
+      "args": [],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "event_waiting",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v013_meditate_heart_demon_ref",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "meditate_heart_demon",
+      "args": [],
+      "expect_ok": false,
+      "ok": true,
+      "matched_expectation": false,
+      "error_or_reason": "",
+      "money_ledger_delta": 65467.8444,
+      "money_ledger_gap": 3.133027348667383e-08,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-6815697847290814094",
+      "key_state_delta": {
+        "season": {
+          "from": 2,
+          "to": 3,
+          "delta": 1.0
+        },
+        "age": {
+          "from": 16.5,
+          "to": 16.75,
+          "delta": 0.25
+        },
+        "people_n": {
+          "from": 5282,
+          "to": 5290,
+          "delta": 8.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 14350,
+          "delta": 55.0
+        },
+        "ties_n": {
+          "from": 5542,
+          "to": 5575,
+          "delta": 33.0
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 1716,
+          "delta": 191.0
+        },
+        "auctions_n": {
+          "from": 6,
+          "to": 10,
+          "delta": 4.0
+        }
+      }
+    },
+    {
+      "vector_id": "v014_breakthrough_ref",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "breakthrough",
+      "args": [
+        false,
+        null,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You are not at a bottleneck (Luyện Khí Sơ kỳ, 13 / 40 tu vi).",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v015_attempt_breakthrough_ref",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "attempt_breakthrough",
+      "args": [
+        false,
+        null,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You are not at a bottleneck (Luyện Khí Sơ kỳ, 13 / 40 tu vi).",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v016_attempt_ascension_ref",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "attempt_ascension",
+      "args": [
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_at_pinnacle",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v017_choose_tribulation_reward_ref",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "choose_tribulation_reward",
+      "args": [
+        0
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No tribulation reward is waiting.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v018_set_retreat_wake_prefs_ok",
+      "family": "cultivation_breakthrough",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_retreat_wake_prefs",
+      "args": [
+        {
+          "low_vitality": true
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v019_craft_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "craft",
+      "args": [
+        "__no_such_recipe__",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Unknown recipe '__no_such_recipe__'.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v020_custom_forge_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "custom_forge",
+      "args": [
+        "__bad_base__",
+        1,
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown pháp bảo design '__bad_base__' (phi_kiem, an, chuong, ho_lo, thuan, giap, phien, cham, ky, phu, tien_tieu, cam, mao, co, kinh, huong_lo, dang, lac_thiet, loi_truong, nhan, ngoc_boi, dao_bao, cung, thuong, con, ban_tinh, but_long, quat_so, chuong_rong, bua_ren, keo_cat, sao_do)",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v021_named_forge_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "named_forge",
+      "args": [
+        "__bad_named__",
+        1,
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown named template '__bad_named__'",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v022_tier_raise_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tier_raise",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned artifact",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v023_commission_tier_raise_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "commission_tier_raise",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned artifact",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v024_temper_affixes_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "temper_affixes",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned artifact",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v025_elevate_grade_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "elevate_grade",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned artifact",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v026_reattune_masterwork_art_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "reattune_masterwork_art",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "artifact 'i_missing' is not owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v027_attune_natal_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "attune_natal",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v028_nurture_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "nurture",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v029_learn_blueprint_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "learn_blueprint",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned artifact blueprint",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v030_learn_talisman_pattern_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "learn_talisman_pattern",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item 'i_missing' is not an owned talisman pattern",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v031_slot_talisman_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "slot_talisman",
+      "args": [
+        {
+          "slot": 0,
+          "item_id": "i_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown talisman template ''",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v032_set_talisman_guard_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_talisman_guard",
+      "args": [
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "missing guard_spec or guard_text",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v033_toggle_utility_talisman_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "toggle_utility_talisman",
+      "args": [
+        {
+          "item_id": "i_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Unknown utility talisman context ''.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v034_set_phu_bao_safety_latch_ok",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_phu_bao_safety_latch",
+      "args": [
+        true
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "no Phù Bảo slotted",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v035_set_phu_bao_blind_auto_arm_ok",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_phu_bao_blind_auto_arm",
+      "args": [
+        false
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "no Phù Bảo slotted",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v036_cancel_sealing_job_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "cancel_sealing_job",
+      "args": [
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no active sealing job",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v037_multi_begin_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "multi_begin",
+      "args": [
+        "seal_phu_bao",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Phù Bảo sealing requires Core Formation (realm 2+)",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v038_multi_step_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "multi_step",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no active stepped multi-season run",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v039_multi_continue_ref",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "multi_continue",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no paused multi-season job to continue",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v040_multi_end_ok",
+      "family": "crafting_refining_talismans",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "multi_end",
+      "args": [
+        {}
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v041_buy_bulk_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "buy_bulk",
+      "args": [
+        "mk:s1",
+        "__bad_item__",
+        1
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_for_sale",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v042_sell_bulk_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "sell_bulk",
+      "args": [
+        "mk:s1",
+        "i_missing",
+        1,
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v043_pawn_item_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "pawn_item",
+      "args": [
+        "mk:s1",
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v044_sell_phu_bao_collector_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "sell_phu_bao_collector",
+      "args": [
+        "mk:s1",
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v045_buy_showcase_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "buy_showcase",
+      "args": [
+        "mk:s1",
+        "i_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_showcase",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v046_consign_auction_item_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "consign_auction_item",
+      "args": [
+        "c_missing",
+        "i_missing",
+        100,
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_auction",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v047_cancel_auction_consignment_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "cancel_auction_consignment",
+      "args": [
+        "c_missing",
+        "lot_0"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_auction",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v048_watch_auction_ok",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "watch_auction",
+      "args": [
+        "c1",
+        true
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v049_auction_enter_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_enter",
+      "args": [
+        "c1"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "auction_not_open",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v050_watch_auction_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "watch_auction",
+      "args": [
+        "c_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_auction",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v051_auction_bid_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_bid",
+      "args": [
+        "c_missing",
+        100
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "auction_not_open",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v052_auction_proxy_bid_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_proxy_bid",
+      "args": [
+        "c_missing",
+        100
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "auction_not_open",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v053_auction_jump_bid_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_jump_bid",
+      "args": [
+        "c_missing",
+        0.15
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "auction_not_open",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v054_auction_pass_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_pass",
+      "args": [
+        "c_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "auction_not_open",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v055_auction_leave_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "auction_leave",
+      "args": [
+        "c_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_auction",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v056_collect_claim_box_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "collect_claim_box",
+      "args": [
+        "mk:s1",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "wrong_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v057_barter_tier1_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "barter_tier1",
+      "args": [
+        "p1",
+        "buy",
+        "i_missing",
+        1,
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Doãn Ngọc Hành is not here.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v058_commit_barter_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "commit_barter",
+      "args": [
+        "p1",
+        [],
+        [],
+        "",
+        0,
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_colocated",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v059_fence_shadow_item_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "fence_shadow_item",
+      "args": [
+        "i_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_black_market",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v060_buy_shadow_lot_ref",
+      "family": "economy_market_auction",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "buy_shadow_lot",
+      "args": [
+        "lot_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_black_market",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v061_join_sect_ok",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_hq",
+      "action": "join_sect",
+      "args": [
+        "s1"
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {
+        "sect": {
+          "from": "",
+          "to": "s1"
+        },
+        "events_n": {
+          "from": 1525,
+          "to": 1526,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v062_join_sect_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "join_sect",
+      "args": [
+        "s_nonexistent"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You cannot join: there is no such sect.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v063_leave_sect_ok",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_rich",
+      "action": "leave_sect",
+      "args": [
+        false
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "event_waiting",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v064_leave_sect_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "leave_sect",
+      "args": [
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You belong to no sect.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v065_promote_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "promote",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No promotion yet: you belong to no sect.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v066_atone_sect_expulsion_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "atone_sect_expulsion",
+      "args": [
+        "s_nonexistent"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_expelled",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v067_learn_sect_diagram_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "learn_sect_diagram",
+      "args": [
+        "d_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Join a sect to learn its formations.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v068_learn_sect_cong_phap_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "learn_sect_cong_phap",
+      "args": [
+        "t_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v069_buy_sect_treasury_item_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "buy_sect_treasury_item",
+      "args": [
+        0
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v070_buy_sect_starter_companion_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "buy_sect_starter_companion",
+      "args": [
+        "s_nonexistent",
+        "beast_egg",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "sect_inactive",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v071_sect_diplomacy_action_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "sect_diplomacy_action",
+      "args": [
+        {
+          "action": "invalid"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_diplomacy_action",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v072_claim_sect_head_succession_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "claim_sect_head_succession",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v073_challenge_for_sect_head_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "challenge_for_sect_head",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v074_dispatch_disciple_errand_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "dispatch_disciple_errand",
+      "args": [
+        "p1",
+        "scout"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_disciple",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v075_adopt_disciple_as_child_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "adopt_disciple_as_child",
+      "args": [
+        "p1",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "child_too_old",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v076_pin_sovereign_priority_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "pin_sovereign_priority",
+      "args": [
+        "s_nonexistent",
+        "defense"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v077_use_sect_lever_vassal_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "use_sect_lever_vassal",
+      "args": [
+        "s_nonexistent",
+        "demand_tribute",
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v078_use_sect_lever_dial_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "use_sect_lever_dial",
+      "args": [
+        "s_nonexistent",
+        1,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v079_use_sect_lever_petition_thien_xu_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "use_sect_lever_petition_thien_xu",
+      "args": [
+        "s_nonexistent",
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_in_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v080_use_sovereign_treasury_copay_ref",
+      "family": "sect_politics",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "use_sovereign_treasury_copay",
+      "args": [
+        "s_nonexistent",
+        100,
+        "war"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "deprecated_standalone_copay",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v081_tree_choose_start_ok",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_rich",
+      "action": "tree_choose_start",
+      "args": [
+        "tho"
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v082_tree_choose_start_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tree_choose_start",
+      "args": [
+        "__bad_start__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Your root may start at: tho, kim.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v083_tree_step_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tree_step",
+      "args": [
+        -999
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_node",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v084_tree_unallocate_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tree_unallocate",
+      "args": [
+        -999,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No such đạo văn #-999.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v085_allocate_dao_do_plan_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "allocate_dao_do_plan",
+      "args": [
+        [
+          -999
+        ],
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_node",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v086_respec_subtree_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "respec_subtree",
+      "args": [
+        -999,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No such đạo văn #-999.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v087_tree_mastery_apply_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tree_mastery_apply",
+      "args": [
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No Cluster Mastery picks specified.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v088_unallocate_mastery_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "unallocate_mastery",
+      "args": [
+        -999,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No allocated Cluster Mastery found for '-999'.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v089_side_tree_apply_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "side_tree_apply",
+      "args": [
+        "__bad_tree__",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No side-tree allocations specified.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v090_side_tree_unallocate_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "side_tree_unallocate",
+      "args": [
+        "__bad_tree__",
+        "__bad_node__",
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Side tree '__bad_tree__' is not available.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v091_glimpse_dao_way_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "glimpse_dao_way",
+      "args": [
+        "",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "glimpse_unavailable",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v092_way_apply_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "way_apply",
+      "args": [
+        "__bad_way__",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No Way nodes specified.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v093_unallocate_way_node_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "unallocate_way_node",
+      "args": [
+        "__bad_way__",
+        -1,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Way '__bad_way__' has not been glimpsed.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v094_way_reroll_glimpse_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "way_reroll_glimpse",
+      "args": [
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no_pending_way_glimpse",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v095_reroll_dao_way_ref",
+      "family": "dao_do_way",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "reroll_dao_way",
+      "args": [
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no_pending_way_glimpse",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v096_equip_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_rich",
+      "action": "equip",
+      "args": [
+        "i15804",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You own no pháp bảo i15804.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v097_equip_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "equip",
+      "args": [
+        "i_missing",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You own no pháp bảo i_missing.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v098_unequip_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "unequip",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "i_missing is not equipped.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v099_use_item_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "use_item",
+      "args": [
+        "i_missing",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You have no pill i_missing.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v100_learn_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "learn",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You own no manual i_missing.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v101_discard_bound_artifact_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "discard_bound_artifact",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "item is not owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v102_set_slot_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_slot",
+      "args": [
+        "attack",
+        0,
+        "__bad_art__",
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You do not know that technique.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v103_set_diagram_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_diagram",
+      "args": [
+        "__bad_diag__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You do not know that formation.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v104_raise_diagram_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "raise_diagram",
+      "args": [
+        "__bad_diag__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You do not know that formation.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v105_place_diagram_art_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "place_diagram_art",
+      "args": [
+        1,
+        "__bad_art__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You have no such art in your slots.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v106_set_diagram_lay_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_diagram_lay",
+      "args": [
+        false
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v107_set_diagram_preset_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_diagram_preset",
+      "args": [
+        "foreseen",
+        "__bad_diag__",
+        null
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You do not know that formation.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v108_place_diagram_preset_art_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "place_diagram_preset_art",
+      "args": [
+        "foreseen",
+        1,
+        "__bad_art__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You have no such art in your slots.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v109_set_diagram_preset_lay_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_diagram_preset_lay",
+      "args": [
+        "foreseen",
+        false
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v110_set_art_guard_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_art_guard",
+      "args": [
+        "__bad_art__",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "art_not_in_pool",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v111_reorder_plain_art_ref",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "reorder_plain_art",
+      "args": [
+        "__bad_art__",
+        0
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "art_not_in_pool",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v112_set_fight_prep_choice_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_fight_prep_choice",
+      "args": [
+        {}
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "source_id is required",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v113_set_fight_prep_talisman_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_fight_prep_talisman",
+      "args": [
+        {}
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "kind must be offense_prep or defense_prep",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v114_set_combat_belt_pill_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_combat_belt_pill",
+      "args": [
+        {}
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v115_set_prep_choice_preset_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_prep_choice_preset",
+      "args": [
+        "foreseen",
+        null
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "Preparation choice 'foreseen' is not unlocked.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v116_apply_advisor_prep_preset_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "apply_advisor_prep_preset",
+      "args": [
+        "foreseen"
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v117_set_si_chosen_tag_ok",
+      "family": "loadout_items",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_si_chosen_tag",
+      "args": [
+        ""
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v118_quest_accept_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_accept",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v119_quest_decline_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_decline",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v120_quest_abandon_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_abandon",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v121_quest_drop_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_drop",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v122_quest_mission_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_mission",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_active",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v123_quest_start_stage_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_start_stage",
+      "args": [
+        "q_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_active",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v124_quest_deliver_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_deliver",
+      "args": [
+        "q_missing",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "quest_not_active",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v125_quest_ask_work_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "quest_ask_work",
+      "args": [
+        "p1"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Doãn Ngọc Hành is not here.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v126_call_sworn_sibling_help_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "call_sworn_sibling_help",
+      "args": [
+        "p1",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_ket_nghia",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v127_co_reside_dao_lu_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "co_reside_dao_lu",
+      "args": [
+        "p1"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_dao_lu",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v128_scavenge_ruin_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "scavenge_ruin",
+      "args": [
+        "l_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_at_ruin",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v129_track_set_rumor_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "track_set_rumor",
+      "args": [
+        "r_missing",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_set",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v130_corroborate_discovery_clue_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "corroborate_discovery_clue",
+      "args": [
+        "c_missing",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "missing_context",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v131_discard_discovery_clue_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "discard_discovery_clue",
+      "args": [
+        "c_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "clue_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v132_pledge_great_project_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "pledge_great_project",
+      "args": [
+        "l_missing",
+        100
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "missing_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v133_toggle_great_project_access_ok",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "toggle_great_project_access",
+      "args": [
+        "l1110",
+        false
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v134_start_great_project_work_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "start_great_project_work",
+      "args": [
+        "l_missing",
+        "labor",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_work_mode",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v135_commission_own_great_project_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "commission_own_great_project",
+      "args": [
+        "l_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "abode_requirements_not_met",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v136_choose_mercy_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "choose_mercy",
+      "args": [
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No mercy decision is waiting.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v137_enter_evergreen_tournament_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "enter_evergreen_tournament",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no_open_tournament",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v138_search_ok",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "search",
+      "args": [],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "no_searchable_clues",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v139_retire_peacefully_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "retire_peacefully",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_at_pinnacle",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v140_end_playthrough_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "end_playthrough",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No succession is waiting to end.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v141_succeed_heir_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "succeed_heir",
+      "args": [
+        "p1",
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Succession is only available after death in Continue mode.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v142_succeed_rebirth_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "succeed_rebirth",
+      "args": [
+        {}
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Rebirth is only available after death in Continue mode.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v143_teleport_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "teleport",
+      "args": [
+        "l_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "A jump needs a teleport array here and at the destination (the great cities that hold one: 'arrays').",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v144_blink_ref",
+      "family": "quests_events_interactions",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "blink",
+      "args": [
+        "l_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "You hold no Blink Mark.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v145_claim_abode_ok",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_rich",
+      "action": "claim_abode",
+      "args": [],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "event_waiting",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "1572179914029441284",
+      "rng_state_after": "1572179914029441284",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v146_raise_abode_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "raise_abode",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "The residence's grade is fixed: rent or buy a better one, or open a cave abode.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v147_open_abode_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "open_abode",
+      "args": [
+        0,
+        0,
+        -1
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Tile 0,0 is not open wilderness (water, or a place stands there).",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v148_build_work_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "build_work",
+      "args": [
+        "__bad_work__",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No work '__bad_work__'. Works: spirit_grove, qi_channel, vein_dressing, sect_array, worked_mine, tended_abode, private_spring, focus_array, earth_fire_furnace, talisman_altar, beas",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v149_fund_building_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "fund_building",
+      "args": [
+        "__bad_b__",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Province buildings are funded through a sect, and you belong to none.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v150_formation_build_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "formation_build",
+      "args": [
+        "__bad_form__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Cannot build: unknown formation '__bad_form__' (tu_linh, thanh_moc, ho_son, dia_hoa_dan, linh_cham_bao, thanh_mac_phu, tinh_tam_tran, thanh_tuyen_tran, an_vu_tran, ngu_thu_vien, da",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v151_take_residence_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "take_residence",
+      "args": [
+        0,
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Hạc Đinh Thị has residences of grade 1 to 4.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v152_abode_sleep_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "abode_sleep",
+      "args": [
+        "",
+        ""
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "No work is dormant: a work sleeps only when a lost slot forces it (rule 9).",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v153_plant_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "plant",
+      "args": [
+        "__bad_herb__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Unknown herb '__bad_herb__'.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v154_apply_plant_plan_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "apply_plant_plan",
+      "args": [
+        "__bad_plan__"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "no_recipe",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v155_harvest_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "harvest",
+      "args": [
+        -1
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "Plot 0: Ngưng Khí Thảo is not mature yet (0.3 / 1 năm); left in the ground. Use 'harvest 0' to force.",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v156_harvest_and_replant_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "harvest_and_replant",
+      "args": [
+        0
+      ],
+      "expect_ok": false,
+      "ok": true,
+      "matched_expectation": false,
+      "error_or_reason": "",
+      "money_ledger_delta": 2.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {
+        "lt": {
+          "from": 30,
+          "to": 28,
+          "delta": -2.0
+        },
+        "items_n": {
+          "from": 14295,
+          "to": 14296,
+          "delta": 1.0
+        },
+        "inv_n": {
+          "from": 4,
+          "to": 5,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v157_hatch_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "hatch_beast",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_egg",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v158_bind_natal_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "bind_natal_beast",
+      "args": [
+        "b_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v159_unbind_natal_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "unbind_natal_beast",
+      "args": [
+        "b_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v160_tend_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "tend_beast",
+      "args": [
+        "b_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v161_rename_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "rename_beast",
+      "args": [
+        "b_missing",
+        "New"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v162_toggle_beast_active_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "toggle_beast_active",
+      "args": [
+        "b_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v163_set_beast_active_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_beast_active",
+      "args": [
+        "b_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v164_advance_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "advance_beast",
+      "args": [
+        "b_missing",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v165_feed_beast_core_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "feed_beast_core",
+      "args": [
+        "b_missing",
+        "i_missing",
+        1
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_beast",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v166_release_beast_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "release_beast",
+      "args": [
+        "b_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_owned",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v167_hatch_insect_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "hatch_insect",
+      "args": [
+        "i_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_brood",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v168_reorder_colony_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "reorder_colony",
+      "args": [
+        "col_missing",
+        0
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v169_set_colony_deploy_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_colony_deploy",
+      "args": [
+        "col_missing",
+        0
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v170_set_colony_breed_target_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_colony_breed_target",
+      "args": [
+        "col_missing",
+        10
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v171_set_colony_mode_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_colony_mode",
+      "args": [
+        "col_missing",
+        "idle",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_mode",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v172_set_colony_stone_substitute_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "set_colony_stone_substitute",
+      "args": [
+        "col_missing",
+        false
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v173_evolve_swarm_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "evolve_swarm",
+      "args": [
+        "col_missing",
+        []
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v174_cull_colony_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "cull_colony",
+      "args": [
+        "col_missing",
+        1
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v175_disband_colony_ref",
+      "family": "abode_herbs_beasts",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "disband_colony",
+      "args": [
+        "col_missing"
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v176_enable_sandbox_mode_ok",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "enable_sandbox_mode",
+      "args": [],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {
+        "sandbox": {
+          "from": false,
+          "to": true
+        }
+      }
+    },
+    {
+      "vector_id": "v177_finalize_sandbox_death_ref",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "finalize_sandbox_death",
+      "args": [],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_sandbox",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v178_detach_to_observer_ok",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "detach_to_observer",
+      "args": [
+        ""
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 30.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {
+        "obs": {
+          "from": false,
+          "to": true
+        }
+      }
+    },
+    {
+      "vector_id": "v179_enter_observer_mode_ok",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "mortal_base",
+      "action": "enter_observer_mode",
+      "args": [
+        "detach",
+        ""
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 30.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-3474450489394876614",
+      "rng_state_after": "-3474450489394876614",
+      "key_state_delta": {
+        "obs": {
+          "from": false,
+          "to": true
+        }
+      }
+    },
+    {
+      "vector_id": "v180_observer_set_watch_ok",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "observer_sandbox",
+      "action": "observer_set_watch",
+      "args": [
+        "npc",
+        "p1",
+        true,
+        2
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v181_observer_set_watch_ref",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "observer_sandbox",
+      "action": "observer_set_watch",
+      "args": [
+        "npc",
+        "p_nonexistent",
+        true,
+        2
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v182_observer_pin_replay_ref",
+      "family": "observer_god_mode",
+      "entry_point": "MapWindowRouter",
+      "pre_state_id": "observer_sandbox",
+      "action": "observer_pin_replay",
+      "args": [
+        "replay_missing",
+        true
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "replay_not_found",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v183_grant_stones_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_plain",
+      "action": "grant_stones",
+      "args": [
+        {
+          "target_id": "p1",
+          "amount": 500
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "needs_sandbox_consent",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-7166407764545148074",
+      "rng_state_after": "-7166407764545148074",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v184_grant_stones_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "grant_stones",
+      "args": [
+        {
+          "target_id": "p1",
+          "amount": 500,
+          "expected_state_revision": -1
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "stale_target",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v185_grant_stones_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "grant_stones",
+      "args": [
+        {
+          "target_id": "p1",
+          "amount": 500
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 500.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v186_grant_stones_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "grant_stones",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "amount": 500
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v187_drain_stones_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "drain_stones",
+      "args": [
+        {
+          "target_id": "p1",
+          "amount": 10
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": -10.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v188_drain_stones_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "drain_stones",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "amount": 10
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v189_spawn_item_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "spawn_item",
+      "args": [
+        {
+          "target_id": "p1",
+          "qty": 1
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "missing_template",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v190_spawn_item_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "spawn_item",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "qty": 1
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v191_transfer_artifact_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "transfer_artifact",
+      "args": [
+        {
+          "item_id": "i1",
+          "target_id": "p1000"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1369,
+          "delta": 2.0
+        }
+      }
+    },
+    {
+      "vector_id": "v192_transfer_artifact_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "transfer_artifact",
+      "args": [
+        {
+          "item_id": "i_missing",
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v193_advance_realm_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "advance_realm",
+      "args": [
+        {
+          "target_id": "p1",
+          "realm_index": 3
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v194_advance_realm_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "advance_realm",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "realm_index": 3
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v195_grant_technique_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "grant_technique",
+      "args": [
+        {
+          "target_id": "p1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "missing_technique_id",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v196_grant_technique_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "grant_technique",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v197_restore_vitality_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "restore_vitality",
+      "args": [
+        {
+          "target_id": "p1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v198_restore_vitality_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "restore_vitality",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v199_adjust_lifespan_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "adjust_lifespan",
+      "args": [
+        {
+          "target_id": "p1",
+          "delta_years": 20
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v200_adjust_lifespan_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "adjust_lifespan",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "delta_years": 20
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v201_edit_trait_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_trait",
+      "args": [
+        {
+          "target_id": "p1",
+          "add_trait": "__bad__"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "unknown_trait",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v202_edit_trait_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_trait",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "add_trait": "x"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v203_trigger_tribulation_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_tribulation",
+      "args": [
+        {
+          "target_id": "p1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "ties_n": {
+          "from": 5531,
+          "to": 5513,
+          "delta": -18.0
+        },
+        "events_n": {
+          "from": 1367,
+          "to": 1391,
+          "delta": 24.0
+        }
+      }
+    },
+    {
+      "vector_id": "v204_trigger_tribulation_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_tribulation",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v205_trigger_event_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_event",
+      "args": [
+        {
+          "target_id": "p1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "missing_event_id",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v206_trigger_event_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_event",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v207_trigger_arc_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_arc",
+      "args": [
+        {
+          "target_id": "p1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "missing_arc_family",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v208_trigger_arc_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_arc",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v209_edit_tie_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_tie",
+      "args": [
+        {
+          "a_id": "p1",
+          "b_id": "p1000",
+          "tie_kind": "friend"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "no room",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v210_edit_tie_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_tie",
+      "args": [
+        {
+          "a_id": "p_missing",
+          "b_id": "p1000",
+          "tie_kind": "invalid"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v211_relocate_npc_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "relocate_npc",
+      "args": [
+        {
+          "target_id": "p1",
+          "place_id": "l1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v212_relocate_npc_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "relocate_npc",
+      "args": [
+        {
+          "target_id": "p_missing",
+          "place_id": "l_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v213_force_duel_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "force_duel",
+      "args": [
+        {
+          "a_id": "p1",
+          "b_id": "p1000"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1369,
+          "delta": 2.0
+        }
+      }
+    },
+    {
+      "vector_id": "v214_force_duel_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "force_duel",
+      "args": [
+        {
+          "a_id": "p_missing",
+          "b_id": "p1000"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v215_trigger_world_cycle_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_world_cycle",
+      "args": [
+        {
+          "cycle_id": "secret_realm"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1369,
+          "delta": 2.0
+        }
+      }
+    },
+    {
+      "vector_id": "v216_trigger_world_cycle_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "trigger_world_cycle",
+      "args": [
+        {
+          "cycle_id": "invalid_cycle"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_cycle_id",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v217_shift_land_qi_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "shift_land_qi",
+      "args": [
+        {
+          "place_id": "l1",
+          "qi_mult": 1.5
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v218_shift_land_qi_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "shift_land_qi",
+      "args": [
+        {
+          "place_id": "l_missing",
+          "qi_mult": 1.5
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v219_edit_sect_politics_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_sect_politics",
+      "args": [
+        {
+          "sect_id": "s1",
+          "other_sect_id": "s10",
+          "action": "set_relation",
+          "relation": "pact"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1369,
+          "delta": 2.0
+        }
+      }
+    },
+    {
+      "vector_id": "v220_edit_sect_politics_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_sect_politics",
+      "args": [
+        {
+          "sect_id": "s_missing",
+          "action": "bad"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_action",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v221_edit_sect_treasury_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_sect_treasury",
+      "args": [
+        {
+          "sect_id": "s1",
+          "delta_stones": 1000
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 1000.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v222_edit_sect_treasury_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "edit_sect_treasury",
+      "args": [
+        {
+          "sect_id": "s_missing",
+          "delta_stones": 1000
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v223_set_storyteller_rules_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "set_storyteller_rules",
+      "args": [
+        {
+          "preset": "turbulent_jianghu"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v224_set_storyteller_rules_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "set_storyteller_rules",
+      "args": [
+        {
+          "preset": "not_a_preset"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "invalid_preset",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v225_create_cultivator_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "create_cultivator",
+      "args": [
+        {
+          "name": "GodBorn_Test",
+          "place_id": "l1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "people_n": {
+          "from": 5275,
+          "to": 5276,
+          "delta": 1.0
+        },
+        "items_n": {
+          "from": 15848,
+          "to": 15851,
+          "delta": 3.0
+        },
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v226_create_cultivator_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "create_cultivator",
+      "args": [
+        {
+          "place_id": "l_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v227_drop_relic_lure_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "drop_relic_lure",
+      "args": [
+        {
+          "place_id": "l1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "items_n": {
+          "from": 15848,
+          "to": 15849,
+          "delta": 1.0
+        },
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v228_drop_relic_lure_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "drop_relic_lure",
+      "args": [
+        {
+          "place_id": "l_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v229_found_sect_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "found_sect",
+      "args": [
+        {
+          "founder_id": "p1",
+          "place_id": "l1",
+          "name": "OracleTestSect"
+        }
+      ],
+      "expect_ok": true,
+      "ok": false,
+      "matched_expectation": false,
+      "error_or_reason": "founder_already_sect_leader",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v230_found_sect_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "found_sect",
+      "args": [
+        {
+          "founder_id": "p_missing",
+          "place_id": "l_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_place",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v231_shatter_sect_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "shatter_sect",
+      "args": [
+        {
+          "sect_id": "s1"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 4.656612873077393e-10,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1375,
+          "delta": 8.0
+        }
+      }
+    },
+    {
+      "vector_id": "v232_shatter_sect_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "shatter_sect",
+      "args": [
+        {
+          "sect_id": "s_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_sect",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    },
+    {
+      "vector_id": "v233_bless_bloodline_ok",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "bless_bloodline",
+      "args": [
+        {
+          "target_id": "p1",
+          "lineage_name": "OracleLine"
+        }
+      ],
+      "expect_ok": true,
+      "ok": true,
+      "matched_expectation": true,
+      "error_or_reason": "",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {
+        "events_n": {
+          "from": 1367,
+          "to": 1368,
+          "delta": 1.0
+        }
+      }
+    },
+    {
+      "vector_id": "v234_bless_bloodline_ref",
+      "family": "observer_god_mode",
+      "entry_point": "GodModeOps",
+      "pre_state_id": "observer_sandbox",
+      "action": "bless_bloodline",
+      "args": [
+        {
+          "target_id": "p_missing"
+        }
+      ],
+      "expect_ok": false,
+      "ok": false,
+      "matched_expectation": true,
+      "error_or_reason": "unknown_person",
+      "money_ledger_delta": 0.0,
+      "money_ledger_gap": 0.0,
+      "rng_state_before": "-6596499222013874512",
+      "rng_state_after": "-6596499222013874512",
+      "key_state_delta": {}
+    }
+  ],
+  "elapsed_ms": 281743
+}
