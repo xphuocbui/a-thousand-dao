@@ -1,0 +1,64 @@
+=== CYCLE 15 WAVE 15B CHECK.PY + CI GATE TRIO (2026-12-23T16:34:02.2596965+01:00) ===
+GIT_BRANCH=t3/living-world-grand-sim-depth
+GIT_HEAD=c3797e2554bbbfcdd88a043dd01fd32abe53135a
+GIT_WRITE_TREE=9142a2c5f53cfd69932a9dad86cf2b5784da37fc
+GIT_STATUS_SHORT=
+world_core.windows.template_debug.x86_64.dll=1DA08CBC0B9D373A3442D1EC36B1E456149AFCC1DC5F98199235F26AEDEA0652
+world_core.windows.template_release.x86_64.dll=214D5FB56EE2840C4D79E3FAD13E2D7293ECC8117399EAE3D562A65F8F56F150
+fight_core.windows.template_debug.x86_64.dll=3C7B5AA09DB80467C540237D68224E5187C0483B36E6D5EEC42BD672F7A6CE72
+fight_core.windows.template_release.x86_64.dll=BBCB5C89FC92033E0B5880F0E3E5B351D3C814C19026CF6B6A361E203746B681
+
+--- [1/6] python -I tools/check.py ---
+PASS  test_runner      0.2 s
+PASS  native_smoke     0.4 s
+PASS  site_js          0.3 s
+PASS  registry         0.9 s
+PASS  event_hooks      0.6 s
+PASS  wasm_parity      1.4 s
+PASS  layers           1.5 s
+PASS  code_map         0.2 s
+PASS  file_sizes       0.3 s
+PASS  world_flags      1.9 s
+PASS  data_refs        0.5 s
+PASS  builds_lint      2.1 s
+PASS  combat_parity    3.3 s
+PASS  cli_flags        1.9 s
+PASS  exported_data    2.0 s
+PASS  combat_engine    4.6 s
+PASS  l10n            12.3 s
+PASS  python_tools    36.7 s
+
+check: 18 passed, 0 failed, 0 skipped in 36.7 s
+EXIT_CHECK=0
+
+--- [2/6] python -I tools/l10n/run_l10n_ci.py ---
+L10N LAUNCH CI GATE PASS: C_ui(vi/en)=1.0000/1.0000 (5039 keys) | C_data_P0(vi/en)=1.0000/1.0000 (13603 recs) | C_data_P1(vi/en)=1.0000/1.0000 (7091 recs) | K_collision=0 | world_history_bare_hv=0/1011 | data_bin_l10n_bytes=0 | preset1_ok=True | G_tofu=0 H_ratio=[1.4375,1.5000] bbox_clips=0 | violations=0
+EXIT_L10N=0
+
+--- [3/6] python -I tools/qa/check_file_sizes.py ---
+HINT: src/gameplay/session/query_chronicle.gd shrunk from 7029 to 6943 lines (-86) — run --tighten to tighten the baseline
+HINT: src/ui/l10n/loc.gd shrunk from 1695 to 1575 lines (-120) — run --tighten to tighten the baseline
+check_file_sizes: PASS (347 files, 233 <= 1500, 114 grandfathered, 0 violation(s))
+EXIT_FILE_SIZES=0
+
+--- [4/6] python -I tools/qa/check_data_refs.py ---
+check_data_refs: 26/26 passed (126,669 IDs/refs checked), 0 failed in 0.22s
+EXIT_DATA_REFS=0
+
+--- [5/6] python -I tools/qa/check_player_prose_tokens.py ---
+PASS: 0 violations across 4 JSON file(s) (108 prose fields), 36 locale sidecar desc checks, and 1179 GDScript string literals in src/gameplay/session/query_talismans.gd.
+EXIT_PROSE=0
+
+--- [6/6] bash .agents/scripts/registry.sh validate ---
+registry	entities	design/registry/entities.yaml	786
+registry	tr	docs/architecture/tr-registry.yaml	34
+registry	architecture	docs/registry/architecture.yaml	62
+checked	production/epics	108
+duplicate	0
+tr_unknown	0
+path_missing	0
+status	0
+layout	0
+EXIT_REGISTRY=0
+
+SUMMARY: CHECK=0 L10N=0 FILE_SIZES=0 DATA_REFS=0 PROSE=0 REGISTRY=0 WALL_S=60.69

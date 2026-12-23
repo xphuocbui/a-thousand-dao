@@ -1,0 +1,14 @@
+[god-rb-par] launching 4 sweeps (max_workers=4, TTD_RATING_THREADS=2, exe_mode=editor)
+[god-rb-par] finished early_s23 rc=0 all_ok=True wall=649.88s err=none
+[god-rb-par] finished early_s11 rc=0 all_ok=True wall=649.96s err=none
+[god-rb-par] finished early_s37 rc=0 all_ok=True wall=652.85s err=none
+[god-rb-par] finished late_y1380_s11 rc=0 all_ok=True wall=1164.00s err=none
+
+=== God Rollback Parallel Summary (branch=t3/living-world-grand-sim-depth, sweeps=4, all_ok=True, max_gap=1.38e-07, wall=1164.09s) ===
+  early_s11        seed=11 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=631.1800000000001s
+  early_s23        seed=23 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=631.09s
+  early_s37        seed=37 warmup=8 all_ok=True decrees=25/25 seeds=10/10 wall=634.17s
+  late_y1380_s11   seed=11 warmup=720 all_ok=True decrees=25/25 seeds=10/10 wall=1144.55s
+[god-rb-par] merged JSON written to C:\Users\xphuo\.t3\worktrees\my-game\t3-living-world-grand-s-1220254fcf2a9a97\production\qa\reports\cycle15-god-rollback-soak.json
+
+EXIT_GOD_RB=0 WALL_S=1164.27

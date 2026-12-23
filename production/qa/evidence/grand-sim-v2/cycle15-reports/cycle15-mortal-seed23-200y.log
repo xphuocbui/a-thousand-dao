@@ -1,0 +1,31 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+[Gate2] Starting mode=mortal seed=23 seasons=800 ratings=true ratings_bg=false backend=native build=editor_debug (worldgen=17.94s, bootstrap_arcs=60)
+[Gate2 seed=23] s=40/800 (Y1210) | tick_mean=221.5ms | S8.3=42.23ms (arcs=9.62ms) | active_arcs=70 | gap_max=1.0133953765034676e-07 | wall=204.2s
+[Gate2 seed=23] s=80/800 (Y1223) | tick_mean=243.0ms | S8.3=49.90ms (arcs=9.87ms) | active_arcs=70 | gap_max=1.0133953765034676e-07 | wall=383.5s
+[Gate2 seed=23] s=120/800 (Y1233) | tick_mean=252.9ms | S8.3=54.22ms (arcs=10.11ms) | active_arcs=70 | gap_max=1.0133953765034676e-07 | wall=530.4s
+[Gate2 seed=23] s=160/800 (Y1243) | tick_mean=261.8ms | S8.3=56.31ms (arcs=10.00ms) | active_arcs=70 | gap_max=1.4941906556487083e-07 | wall=676.5s
+[Gate2 seed=23] s=200/800 (Y1253) | tick_mean=262.7ms | S8.3=56.54ms (arcs=9.98ms) | active_arcs=70 | gap_max=1.549196895211935e-07 | wall=823.8s
+[Gate2 seed=23] s=240/800 (Y1263) | tick_mean=264.6ms | S8.3=57.31ms (arcs=9.93ms) | active_arcs=70 | gap_max=1.549196895211935e-07 | wall=1103.1s
+[Gate2 seed=23] s=280/800 (Y1273) | tick_mean=265.3ms | S8.3=57.36ms (arcs=9.84ms) | active_arcs=70 | gap_max=1.549196895211935e-07 | wall=1238.9s
+[Gate2 seed=23] s=320/800 (Y1283) | tick_mean=265.0ms | S8.3=57.53ms (arcs=9.93ms) | active_arcs=70 | gap_max=1.5675323083996773e-07 | wall=1367.1s
+[Gate2 seed=23] s=360/800 (Y1299) | tick_mean=263.9ms | S8.3=57.00ms (arcs=9.78ms) | active_arcs=70 | gap_max=1.5675323083996773e-07 | wall=1545.2s
+[Gate2 seed=23] s=400/800 (Y1312) | tick_mean=262.1ms | S8.3=55.92ms (arcs=9.69ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=1718.1s
+[Gate2 seed=23] s=440/800 (Y1322) | tick_mean=261.7ms | S8.3=55.41ms (arcs=9.68ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=2076.9s
+[Gate2 seed=23] s=480/800 (Y1336) | tick_mean=258.3ms | S8.3=54.13ms (arcs=9.57ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=2239.8s
+[Gate2 seed=23] s=520/800 (Y1349) | tick_mean=257.6ms | S8.3=53.11ms (arcs=9.49ms) | active_arcs=66 | gap_max=1.891166903078556e-07 | wall=2516.2s
+[Gate2 seed=23] s=560/800 (Y1359) | tick_mean=256.1ms | S8.3=51.89ms (arcs=9.40ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=2633.6s
+[Gate2 seed=23] s=600/800 (Y1371) | tick_mean=251.9ms | S8.3=50.61ms (arcs=9.26ms) | active_arcs=66 | gap_max=1.891166903078556e-07 | wall=2741.0s
+[Gate2 seed=23] s=640/800 (Y1381) | tick_mean=249.2ms | S8.3=49.54ms (arcs=9.15ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=2857.8s
+[Gate2 seed=23] s=680/800 (Y1392) | tick_mean=247.5ms | S8.3=48.66ms (arcs=9.09ms) | active_arcs=69 | gap_max=1.891166903078556e-07 | wall=2977.6s
+[Gate2 seed=23] s=720/800 (Y1403) | tick_mean=246.8ms | S8.3=48.06ms (arcs=9.04ms) | active_arcs=69 | gap_max=1.891166903078556e-07 | wall=3115.1s
+[Gate2 seed=23] s=760/800 (Y1413) | tick_mean=244.6ms | S8.3=47.33ms (arcs=8.97ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=3237.9s
+[Gate2 seed=23] s=800/800 (Y1423) | tick_mean=241.4ms | S8.3=46.41ms (arcs=8.84ms) | active_arcs=70 | gap_max=1.891166903078556e-07 | wall=3502.0s
+[Gate2 Phase1] seed=23 | cast16 p50=4.25y p95=10.75y | all_cast p50=4.75y p95=11.25y | timeout=0.00% (0/3686, soft_pivot=442) | mem100y(n=1662) tot=8.0/7.92 kinds=8.0/7.37 | prose(n=94196, hyg=0, lint=0, sw=0) EN(H=1.000/0.906 top10=4.54% dup=0.00%) VI(H=1.000/0.897 top10=4.82% dup=0.00%) | ms=19637/19351 lin=128
+[Gate2 Phase2] seed=23 | eras=5 (distinct=4, post1350=1, lt30=0, gt75=0) [great_compact(1200-1233), warring_sects(1233-1275), waning_qi(1275-1330), golden_trade(1330-1378), waning_qi(1378-open)] | gp_shifts=32 (max_greats=9, heg=none ratio=1.212) [#1:s2(15385), #2:s1(12696), #3:s5(12357), #4:s64(10221), #5:s6(8054), #6:s4(7717)] | ruins=27 (formed=27 map=27 | sect_fall=4 mega=23 ht=0 | ruined=27 scarred=0) | series=208 pts (18355 B gz / 61751 B raw) | pass_all=true
+[Gate2 Grand-Sim v2] seed=23 | pool_min=2.069s (dips=0) | HT=3/3/5/final=3 | cast_beat_yr p50=4.25 p95=10.75 p99=14.25 | arc_climax=3096 | sav=5.43MiB gz / 37.30MiB utf8 / 1964ms | tick=241.4ms (p99=449.6ms)
+[Gate2 Cycle2] seed=23 preset=standard | heg=3 shatters=4 schisms=7 r6_lt10y=0 | eras_forced=0.0% distinct=4 | max_ruins_pl=1 lin=128 | KD=220->218 (-0.9%) | ms_pct=32.2% non_climax=16.0% max_gap=17.0y | items=13687 sav=37.30MiB | sr_identical=false r2r_identical=true | hl(macro=24 rout=0.0% dup=0 mis=0 vi_in_en=0 top50_coda_rep=1) | bios20(gap=20y bio_coda_rep=2 raw=0 vi_in_en=0 vi_en=0 faded=0 rel=0/0/0/0/0/0)
+[Gate2 Cycle12] seed=23 | branch=t3/living-world-grand-sim-depth | sworn_kill_no_fallout=0 md_kill_no_fallout=0 | top6_exit_shat=0 double_ruin=0 | ap0_band=[2, 8]
+[Gate2 Cycle9] seed=23 | sr_splits=4 (all_ok=false) | sem_viol=0 | tid_mis=0 coda_dir=0 op_scene=0 micro_g=0 max_op_rep=2 bio_body_reuse=1 | ap_50y(0/4/16)=4.00/10.00/23.25 | y1400_save=true
+[Gate2 Cycle10] seed=23 | ac_na_19=true (7.374) | ht_turn=3 (asc=1 d=2) | wars_end=134(y1350=36 top50=3) wdecl_max=0 | sem(sect=0 fm=0 bcd=0) | ap16_win=4/4(refills=61) | ckpts_ok=true max_utf8=37.30MiB | head=c3797e2554 tree=9142a2c5f5
+[Gate2] JSON telemetry written to C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle15-mortal-seed23-200y.json

@@ -1,0 +1,51 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+[Gate2] Starting mode=observer seed=23 seasons=1600 ratings=true ratings_bg=false backend=native build=editor_debug (worldgen=13.56s, bootstrap_arcs=60)
+[Gate2 seed=23] s=40/1600 (Y1210) | tick_mean=231.4ms | S8.3=41.37ms (arcs=9.06ms) | active_arcs=70 | gap_max=7.025664672255516e-08 | wall=40.5s
+[Gate2 seed=23] s=80/1600 (Y1220) | tick_mean=261.0ms | S8.3=50.11ms (arcs=9.89ms) | active_arcs=69 | gap_max=7.025664672255516e-08 | wall=64.3s
+[Gate2 seed=23] s=120/1600 (Y1230) | tick_mean=272.1ms | S8.3=54.41ms (arcs=10.05ms) | active_arcs=69 | gap_max=2.224405761808157e-07 | wall=88.5s
+[Gate2 seed=23] s=160/1600 (Y1240) | tick_mean=281.4ms | S8.3=56.55ms (arcs=10.16ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=112.6s
+[Gate2 seed=23] s=200/1600 (Y1250) | tick_mean=288.0ms | S8.3=57.27ms (arcs=10.04ms) | active_arcs=67 | gap_max=2.224405761808157e-07 | wall=140.3s
+[Gate2 seed=23] s=240/1600 (Y1260) | tick_mean=294.2ms | S8.3=58.21ms (arcs=10.09ms) | active_arcs=69 | gap_max=2.224405761808157e-07 | wall=210.3s
+[Gate2 seed=23] s=280/1600 (Y1270) | tick_mean=296.7ms | S8.3=58.71ms (arcs=10.08ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=233.1s
+[Gate2 seed=23] s=320/1600 (Y1280) | tick_mean=295.9ms | S8.3=58.66ms (arcs=10.06ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=255.7s
+[Gate2 seed=23] s=360/1600 (Y1290) | tick_mean=295.6ms | S8.3=58.61ms (arcs=10.09ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=278.4s
+[Gate2 seed=23] s=400/1600 (Y1300) | tick_mean=296.6ms | S8.3=58.34ms (arcs=10.06ms) | active_arcs=68 | gap_max=2.224405761808157e-07 | wall=308.8s
+[Gate2 seed=23] s=440/1600 (Y1310) | tick_mean=296.3ms | S8.3=57.49ms (arcs=9.99ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=331.1s
+[Gate2 seed=23] s=480/1600 (Y1320) | tick_mean=296.1ms | S8.3=56.68ms (arcs=9.87ms) | active_arcs=69 | gap_max=2.224405761808157e-07 | wall=395.5s
+[Gate2 seed=23] s=520/1600 (Y1330) | tick_mean=296.0ms | S8.3=56.03ms (arcs=9.84ms) | active_arcs=68 | gap_max=2.224405761808157e-07 | wall=458.6s
+[Gate2 seed=23] s=560/1600 (Y1340) | tick_mean=297.0ms | S8.3=55.37ms (arcs=9.80ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=480.2s
+[Gate2 seed=23] s=600/1600 (Y1350) | tick_mean=297.8ms | S8.3=54.61ms (arcs=9.72ms) | active_arcs=66 | gap_max=2.224405761808157e-07 | wall=502.1s
+[Gate2 seed=23] s=640/1600 (Y1360) | tick_mean=297.8ms | S8.3=53.97ms (arcs=9.70ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=523.7s
+[Gate2 seed=23] s=680/1600 (Y1370) | tick_mean=297.5ms | S8.3=53.37ms (arcs=9.67ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=545.5s
+[Gate2 seed=23] s=720/1600 (Y1380) | tick_mean=296.7ms | S8.3=52.71ms (arcs=9.65ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=567.7s
+[Gate2 seed=23] s=760/1600 (Y1390) | tick_mean=296.2ms | S8.3=52.16ms (arcs=9.61ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=590.2s
+[Gate2 seed=23] s=800/1600 (Y1400) | tick_mean=295.7ms | S8.3=51.65ms (arcs=9.59ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=620.8s
+[Gate2 seed=23] s=840/1600 (Y1410) | tick_mean=295.3ms | S8.3=51.25ms (arcs=9.59ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=642.5s
+[Gate2 seed=23] s=880/1600 (Y1420) | tick_mean=293.5ms | S8.3=50.69ms (arcs=9.49ms) | active_arcs=70 | gap_max=2.224405761808157e-07 | wall=661.6s
+[Gate2 seed=23] s=920/1600 (Y1430) | tick_mean=292.8ms | S8.3=50.37ms (arcs=9.47ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=683.0s
+[Gate2 seed=23] s=960/1600 (Y1440) | tick_mean=292.8ms | S8.3=50.10ms (arcs=9.48ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=705.1s
+[Gate2 seed=23] s=1000/1600 (Y1450) | tick_mean=291.9ms | S8.3=49.75ms (arcs=9.46ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=725.8s
+[Gate2 seed=23] s=1040/1600 (Y1460) | tick_mean=290.5ms | S8.3=49.37ms (arcs=9.41ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=745.0s
+[Gate2 seed=23] s=1080/1600 (Y1470) | tick_mean=290.5ms | S8.3=49.07ms (arcs=9.38ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=765.9s
+[Gate2 seed=23] s=1120/1600 (Y1480) | tick_mean=290.5ms | S8.3=48.75ms (arcs=9.34ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=786.3s
+[Gate2 seed=23] s=1160/1600 (Y1490) | tick_mean=290.0ms | S8.3=48.38ms (arcs=9.26ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=806.2s
+[Gate2 seed=23] s=1200/1600 (Y1500) | tick_mean=289.3ms | S8.3=48.08ms (arcs=9.23ms) | active_arcs=69 | gap_max=3.8553844206035137e-07 | wall=833.6s
+[Gate2 seed=23] s=1240/1600 (Y1510) | tick_mean=289.1ms | S8.3=47.77ms (arcs=9.17ms) | active_arcs=70 | gap_max=3.8553844206035137e-07 | wall=853.5s
+[Gate2 seed=23] s=1280/1600 (Y1520) | tick_mean=288.4ms | S8.3=47.45ms (arcs=9.12ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=873.2s
+[Gate2 seed=23] s=1320/1600 (Y1530) | tick_mean=288.0ms | S8.3=47.20ms (arcs=9.08ms) | active_arcs=68 | gap_max=4.340254236012697e-07 | wall=893.4s
+[Gate2 seed=23] s=1360/1600 (Y1540) | tick_mean=288.1ms | S8.3=47.00ms (arcs=9.06ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=914.6s
+[Gate2 seed=23] s=1400/1600 (Y1550) | tick_mean=287.7ms | S8.3=46.81ms (arcs=9.03ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=934.0s
+[Gate2 seed=23] s=1440/1600 (Y1560) | tick_mean=286.6ms | S8.3=46.57ms (arcs=8.99ms) | active_arcs=69 | gap_max=4.340254236012697e-07 | wall=952.2s
+[Gate2 seed=23] s=1480/1600 (Y1570) | tick_mean=286.8ms | S8.3=46.42ms (arcs=8.97ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=974.1s
+[Gate2 seed=23] s=1520/1600 (Y1580) | tick_mean=287.0ms | S8.3=46.30ms (arcs=8.98ms) | active_arcs=68 | gap_max=4.340254236012697e-07 | wall=995.7s
+[Gate2 seed=23] s=1560/1600 (Y1590) | tick_mean=287.0ms | S8.3=46.16ms (arcs=8.98ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=1016.5s
+[Gate2 seed=23] s=1600/1600 (Y1600) | tick_mean=287.2ms | S8.3=46.06ms (arcs=8.99ms) | active_arcs=70 | gap_max=4.340254236012697e-07 | wall=1093.1s
+[Gate2 Phase1] seed=23 | cast16 p50=4.50y p95=10.00y | all_cast p50=4.50y p95=10.50y | timeout=0.00% (0/7290, soft_pivot=785) | mem100y(n=1590) tot=8.0/7.25 kinds=8.0/6.97 | prose(n=173176, hyg=0, lint=0, sw=0) EN(H=1.000/0.908 top10=4.85% dup=0.00%) VI(H=1.000/0.898 top10=5.10% dup=0.00%) | ms=22929/22610 lin=128
+[Gate2 Phase2] seed=23 | eras=10 (distinct=6, post1350=6, lt30=0, gt75=0) [great_compact(1200-1233), warring_sects(1233-1273), golden_trade(1273-1320), warring_sects(1320-1366), golden_trade(1366-1414), demon_tide(1414-1445), waning_qi(1445-1493), warring_sects(1493-1544), great_compact(1544-1591), immortal_ascendance(1591-open)] | gp_shifts=117 (max_greats=9, heg=none ratio=1.070) [#1:s71(15947), #2:s7(14906), #3:s64(10161), #4:s3(8944), #5:s6(8130), #6:s111(5526)] | ruins=113 (formed=113 map=64 | sect_fall=23 mega=90 ht=0 | ruined=113 scarred=0) | series=241 pts (21483 B gz / 70843 B raw) | pass_all=true
+[Gate2 Grand-Sim v2] seed=23 | pool_min=2.060s (dips=0) | HT=3/4/5/final=4 | cast_beat_yr p50=4.50 p95=10.00 p99=11.00 | arc_climax=6186 | sav=4.76MiB gz / 34.37MiB utf8 / 1772ms | tick=287.2ms (p99=507.4ms)
+[Gate2 Cycle2] seed=23 preset=standard | heg=18 shatters=23 schisms=21 r6_lt10y=0 | eras_forced=0.0% distinct=6 | max_ruins_pl=2 lin=128 | KD=220->217 (-1.4%) | ms_pct=34.4% non_climax=15.1% max_gap=11.3y | items=18744 sav=34.37MiB | sr_identical=true r2r_identical=true | hl(macro=24 rout=0.0% dup=0 mis=0 vi_in_en=0 top50_coda_rep=1) | bios20(gap=15y bio_coda_rep=2 raw=0 vi_in_en=0 vi_en=0 faded=0 rel=0/0/0/0/0/0)
+[Gate2 Cycle12] seed=23 | branch=t3/living-world-grand-sim-depth | sworn_kill_no_fallout=0 md_kill_no_fallout=1 | top6_exit_shat=0 double_ruin=0 | ap0_band=[2, 8]
+[Gate2 Cycle9] seed=23 | sr_splits=4 (all_ok=true) | sem_viol=0 | tid_mis=0 coda_dir=0 op_scene=0 micro_g=0 max_op_rep=1 bio_body_reuse=3 | ap_50y(0/4/16)=5.25/8.63/19.75 | y1400_save=true
+[Gate2 Cycle10] seed=23 | ac_na_19=true (6.970) | ht_turn=6 (asc=3 d=3) | wars_end=528(y1350=339 top50=0) wdecl_max=0 | sem(sect=0 fm=0 bcd=0) | ap16_win=8/8(refills=64) | ckpts_ok=true max_utf8=38.43MiB | head=c3797e2554 tree=9142a2c5f5
+[Gate2] JSON telemetry written to C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle15-standard-seed23-400y.json

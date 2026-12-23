@@ -1,0 +1,844 @@
+{
+  "schema_version": 2,
+  "cycle": "cycle15-wave15b",
+  "date": "2026-12-23",
+  "git_branch": "t3/living-world-grand-sim-depth",
+  "verified_code_head": "c3797e2554bbbfcdd88a043dd01fd32abe53135a",
+  "verified_code_tree": "9142a2c5f53cfd69932a9dad86cf2b5784da37fc",
+  "branch": "t3/living-world-grand-sim-depth",
+  "meta_artifacts_checked": 24,
+  "meta_mismatch_count": 0,
+  "meta_mismatches": [],
+  "skipped_soaks": [
+    "cycle15-mortal-seed11-200y (user operational update)"
+  ],
+  "missing_artifacts": [
+    "cycle15-release-smoke.json (TenThousandDaosSmoke.exe crashed 0xC0000005 in msvcrt.dll+0x7b7c0)"
+  ],
+  "overall_verdict": "FAIL",
+  "verdict_counts": {
+    "PASS": 6,
+    "CONCERNS": 8,
+    "FAIL": 5
+  },
+  "verdicts": {
+    "same_tree": "PASS",
+    "ci_trio": "PASS",
+    "gdunit4": "PASS",
+    "crawl_ui": "CONCERNS",
+    "p2_era2_400y": "CONCERNS",
+    "preset_tau": "FAIL",
+    "kd_equilibrium": "CONCERNS",
+    "save_reload": "FAIL",
+    "bio_rel": "CONCERNS",
+    "ac_na_19": "CONCERNS",
+    "watched_and_pauses": "CONCERNS",
+    "ht_and_hegemon": "FAIL",
+    "prose_and_ledger": "PASS",
+    "save_size_budget": "CONCERNS",
+    "god_rollback": "PASS",
+    "mortal_succession": "CONCERNS",
+    "captures_30": "FAIL",
+    "export_audit": "PASS",
+    "release_smoke": "FAIL"
+  },
+  "era2_distinct_count_std6": 5,
+  "era2_archetypes_std6": {
+    "seed11": "immortal_ascendance",
+    "seed23": "warring_sects",
+    "seed37": "golden_trade",
+    "seed41": "waning_qi",
+    "seed53": "demon_tide",
+    "seed71": "immortal_ascendance"
+  },
+  "era2_archetypes_by_preset": {
+    "standard": {
+      "seed11": "immortal_ascendance",
+      "seed23": "warring_sects",
+      "seed37": "golden_trade",
+      "seed71": "immortal_ascendance"
+    },
+    "peaceful_dao": {
+      "seed11": "immortal_ascendance",
+      "seed23": "golden_trade",
+      "seed37": "immortal_ascendance",
+      "seed71": "golden_trade"
+    },
+    "turbulent_jianghu": {
+      "seed11": "waning_qi",
+      "seed23": "demon_tide",
+      "seed37": "warring_sects",
+      "seed71": "demon_tide"
+    },
+    "cataclysmic_chaos": {
+      "seed11": "waning_qi",
+      "seed23": "warring_sects",
+      "seed37": "waning_qi",
+      "seed71": "demon_tide"
+    }
+  },
+  "kendall_tau_ok": "14/16",
+  "kendall_tau_series": [
+    {
+      "seed": 11,
+      "metric": "wars",
+      "field": "wars_declared_total",
+      "values": [
+        2,
+        59,
+        152,
+        222
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 11,
+      "metric": "shatters",
+      "field": "organic_sect_shatters",
+      "values": [
+        0,
+        11,
+        18,
+        29
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 11,
+      "metric": "schisms",
+      "field": "organic_sect_schisms",
+      "values": [
+        4,
+        9,
+        15,
+        25
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 11,
+      "metric": "ruins_perm",
+      "field": "permanent_ruins_formed_total",
+      "values": [
+        5,
+        48,
+        96,
+        148
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 23,
+      "metric": "wars",
+      "field": "wars_declared_total",
+      "values": [
+        0,
+        77,
+        174,
+        134
+      ],
+      "tau": 0.6667
+    },
+    {
+      "seed": 23,
+      "metric": "shatters",
+      "field": "organic_sect_shatters",
+      "values": [
+        0,
+        11,
+        19,
+        22
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 23,
+      "metric": "schisms",
+      "field": "organic_sect_schisms",
+      "values": [
+        3,
+        9,
+        15,
+        20
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 23,
+      "metric": "ruins_perm",
+      "field": "permanent_ruins_formed_total",
+      "values": [
+        4,
+        63,
+        104,
+        116
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 37,
+      "metric": "wars",
+      "field": "wars_declared_total",
+      "values": [
+        0,
+        32,
+        135,
+        160
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 37,
+      "metric": "shatters",
+      "field": "organic_sect_shatters",
+      "values": [
+        0,
+        5,
+        16,
+        25
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 37,
+      "metric": "schisms",
+      "field": "organic_sect_schisms",
+      "values": [
+        5,
+        7,
+        16,
+        21
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 37,
+      "metric": "ruins_perm",
+      "field": "permanent_ruins_formed_total",
+      "values": [
+        3,
+        25,
+        105,
+        91
+      ],
+      "tau": 0.6667
+    },
+    {
+      "seed": 71,
+      "metric": "wars",
+      "field": "wars_declared_total",
+      "values": [
+        1,
+        70,
+        145,
+        218
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 71,
+      "metric": "shatters",
+      "field": "organic_sect_shatters",
+      "values": [
+        0,
+        9,
+        20,
+        25
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 71,
+      "metric": "schisms",
+      "field": "organic_sect_schisms",
+      "values": [
+        2,
+        8,
+        17,
+        18
+      ],
+      "tau": 1.0
+    },
+    {
+      "seed": 71,
+      "metric": "ruins_perm",
+      "field": "permanent_ruins_formed_total",
+      "values": [
+        5,
+        47,
+        88,
+        133
+      ],
+      "tau": 1.0
+    }
+  ],
+  "native_dlls": [
+    {
+      "name": "world_core.windows.template_debug.x86_64.dll",
+      "path": "bin/windows/world_core.windows.template_debug.x86_64.dll",
+      "size_bytes": 4298752,
+      "sha256": "1DA08CBC0B9D373A3442D1EC36B1E456149AFCC1DC5F98199235F26AEDEA0652"
+    },
+    {
+      "name": "world_core.windows.template_release.x86_64.dll",
+      "path": "bin/windows/world_core.windows.template_release.x86_64.dll",
+      "size_bytes": 4107776,
+      "sha256": "214D5FB56EE2840C4D79E3FAD13E2D7293ECC8117399EAE3D562A65F8F56F150"
+    },
+    {
+      "name": "fight_core.windows.template_debug.x86_64.dll",
+      "path": "bin/windows/fight_core.windows.template_debug.x86_64.dll",
+      "size_bytes": 2471424,
+      "sha256": "3C7B5AA09DB80467C540237D68224E5187C0483B36E6D5EEC42BD672F7A6CE72"
+    },
+    {
+      "name": "fight_core.windows.template_release.x86_64.dll",
+      "path": "bin/windows/fight_core.windows.template_release.x86_64.dll",
+      "size_bytes": 2217984,
+      "sha256": "BBCB5C89FC92033E0B5880F0E3E5B351D3C814C19026CF6B6A361E203746B681"
+    }
+  ],
+  "reports_count": 54,
+  "reports": [
+    {
+      "name": "cycle15-cataclysmic_chaos-seed11-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed11-200y.json",
+      "size_bytes": 434905,
+      "sha256": "C628083A346970CA5699B3521D9A5AA6A32840BA7DC3272EE86782B52AE81551"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed11-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed11-200y.log",
+      "size_bytes": 5389,
+      "sha256": "DA1F51AA1C694119546F05AF399EC24A305D5DD78872120C1BF643249775B5A2"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed23-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed23-200y.json",
+      "size_bytes": 410407,
+      "sha256": "36ADFF9C6250AEFC9CAD3421ACC8339597A447789D834193B932DC0FDEA4D879"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed23-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed23-200y.log",
+      "size_bytes": 5385,
+      "sha256": "1CFB03B706145A4EBB2F23169AA073644B5EE4BA4470270BE8860F542BDE837D"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed37-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed37-200y.json",
+      "size_bytes": 398674,
+      "sha256": "80680761944F79E47D6AC6E51E23934CC47815FFDD2429BAC655640FF7D6F231"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed37-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed37-200y.log",
+      "size_bytes": 5392,
+      "sha256": "D135A7FE7765688CC11F02357B207430092B0C7159A656ADC47D7057D0B86595"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed71-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed71-200y.json",
+      "size_bytes": 405015,
+      "sha256": "2ED34AEA6E6AC1E5472B6AF7393E2804A3830C16097DB05C207B5DFB9005409A"
+    },
+    {
+      "name": "cycle15-cataclysmic_chaos-seed71-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-cataclysmic_chaos-seed71-200y.log",
+      "size_bytes": 5330,
+      "sha256": "4D7AE742709A9EF514936B5673E25F5F2F35B3FE6813C46C7C0E00F9C42325F9"
+    },
+    {
+      "name": "cycle15-ci-trio.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-ci-trio.log",
+      "size_bytes": 2869,
+      "sha256": "BAEDD21D9376EF0FDB3AD695B6426AA7425D8482E7F99D5F26628770C1262A46"
+    },
+    {
+      "name": "cycle15-crawl-ui.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-crawl-ui.log",
+      "size_bytes": 9876,
+      "sha256": "5A2687871E3C49FBD33A435E81CF8D0090323CD2F72E648ACF5F91A0C53D2F8C"
+    },
+    {
+      "name": "cycle15-export-smoke.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-export-smoke.log",
+      "size_bytes": 1524,
+      "sha256": "B09BDA488526B011580792C2D21E61153268BE4D3B02999F741C4D2BA22CCFF3"
+    },
+    {
+      "name": "cycle15-export-verify.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-export-verify.json",
+      "size_bytes": 3786,
+      "sha256": "5A537600A2E9B6DB563857B14762309B2300711FC03F9AB4EDB9E109B796E7A4"
+    },
+    {
+      "name": "cycle15-final-gate-2026-12-23.md",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-final-gate-2026-12-23.md",
+      "size_bytes": 39883,
+      "sha256": "559395B95DEE73F932E5E41682B598BE3F0D49AB031EB135E803ABB5BF3CEE5F"
+    },
+    {
+      "name": "cycle15-gdunit-all.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-gdunit-all.log",
+      "size_bytes": 13505,
+      "sha256": "613CEECEFDBE9E7FAB6B2E7095F6C9D6416A08E2B926147CBEF00C82D81B23F6"
+    },
+    {
+      "name": "cycle15-god-rollback-runner.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-god-rollback-runner.log",
+      "size_bytes": 1072,
+      "sha256": "8FA9E3602137D65CCAD4D51E01C7029A23E560ADDBBF7B0DA4FE4E96DBED9FF6"
+    },
+    {
+      "name": "cycle15-god-rollback-soak.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-god-rollback-soak.json",
+      "size_bytes": 219633,
+      "sha256": "6BE56CFCEAF3F6A4B271406964105FAB22C9755024FA21697BA321158B179672"
+    },
+    {
+      "name": "cycle15-mortal-seed23-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-mortal-seed23-200y.json",
+      "size_bytes": 373934,
+      "sha256": "3A668EC276364BBAB053936C379A8AAC1BF0BC82B56817D6CB1BF748D6BBC7B9"
+    },
+    {
+      "name": "cycle15-mortal-seed23-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-mortal-seed23-200y.log",
+      "size_bytes": 5330,
+      "sha256": "BABEB6AF5C8FC48460FDD31A77C8A49A031441B63AC193D2246286A8150D9AE4"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed11-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed11-200y.json",
+      "size_bytes": 322382,
+      "sha256": "41BE0C563EC53F4ABFA3620D385E17A74A60C2A697F8752639B9F2BE3E556E54"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed11-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed11-200y.log",
+      "size_bytes": 5339,
+      "sha256": "C736A423279D0A08E078A2151B3BD676C701F58356B51612BD3D43E8E4B651F3"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed23-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed23-200y.json",
+      "size_bytes": 318619,
+      "sha256": "79879A316A946F1418DFA44D4D623E32FBCBF603D6B9D7E76A5FD9D149F8AF90"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed23-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed23-200y.log",
+      "size_bytes": 5322,
+      "sha256": "9615D0B41773947B0008F816C13F34F5AFCC1A2504F5F48515A57C89FBA177C0"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed37-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed37-200y.json",
+      "size_bytes": 325522,
+      "sha256": "14DA2D1134D3EC8479CC045013E011C83C742360AA49FB127DB2EA72C787A914"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed37-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed37-200y.log",
+      "size_bytes": 5332,
+      "sha256": "D732BA94BF76DCE076AC259E1A4A172F4ACCE16D52A0A01914B503DA380C264C"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed71-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed71-200y.json",
+      "size_bytes": 323592,
+      "sha256": "7BBA334788698E906BB6FD766958020E29E731CEF56F7BF2F13CC0C60DC13399"
+    },
+    {
+      "name": "cycle15-peaceful_dao-seed71-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-peaceful_dao-seed71-200y.log",
+      "size_bytes": 5318,
+      "sha256": "20E5B5086EB885240ED19BF39B1989A5AEA245AAEE689B23C7B81D900A98AD49"
+    },
+    {
+      "name": "cycle15-screenshots.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-screenshots.log",
+      "size_bytes": 32796,
+      "sha256": "BEE033AF1D5A8087C486FD5E55570E415F2800C10DE4ED9147A248298A9BCC70"
+    },
+    {
+      "name": "cycle15-soaks-runner.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-soaks-runner.log",
+      "size_bytes": 2274,
+      "sha256": "423AF7200D088871397DDB9D8205336227228EF321978AD51E0C88BDD969CAF5"
+    },
+    {
+      "name": "cycle15-standard-seed11-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed11-200y.json",
+      "size_bytes": 359327,
+      "sha256": "1DADA3911B731F72C669063ACD7D5EC46C444190EE4A63A94FE42AA22930465F"
+    },
+    {
+      "name": "cycle15-standard-seed11-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed11-200y.log",
+      "size_bytes": 5487,
+      "sha256": "4D568C00C4CF4A626435A84AE082D83C9CA9BCAAB802BA78652E95D488E3D1BE"
+    },
+    {
+      "name": "cycle15-standard-seed11-400y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed11-400y.json",
+      "size_bytes": 405634,
+      "sha256": "4F8848C743B1092D6DF4E3A0BBBE0CBB5577BE52A1EDA0611E868325B1377608"
+    },
+    {
+      "name": "cycle15-standard-seed11-400y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed11-400y.log",
+      "size_bytes": 8457,
+      "sha256": "E8134B2D428BADD27087B62ACFB537536AD158036B6B2F1D12B604CCE01D6476"
+    },
+    {
+      "name": "cycle15-standard-seed23-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed23-200y.json",
+      "size_bytes": 345145,
+      "sha256": "71893F98D38BB826BC5EA2AC7C23A9608A5E5DFDF778DEB198E6125EBE49DC21"
+    },
+    {
+      "name": "cycle15-standard-seed23-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed23-200y.log",
+      "size_bytes": 5310,
+      "sha256": "C0AE8A03D90E8ED83EADF4D1A2DD53117F755628051681CACBE010F53C5383EA"
+    },
+    {
+      "name": "cycle15-standard-seed23-400y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed23-400y.json",
+      "size_bytes": 392011,
+      "sha256": "BA5C14AF0C6864E04A750507F0064AF7F7FACCFE9CA5D4173D554D7E6D6FAE75"
+    },
+    {
+      "name": "cycle15-standard-seed23-400y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed23-400y.log",
+      "size_bytes": 8450,
+      "sha256": "10474D897719C313F1DA3772936012C0124DA2B862E95DC54D2D8C5C3C13D26B"
+    },
+    {
+      "name": "cycle15-standard-seed37-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed37-200y.json",
+      "size_bytes": 346040,
+      "sha256": "D2496F52E01CB94936847358BF23954FE05C61BB60C6D24E87B282CFDEACA80D"
+    },
+    {
+      "name": "cycle15-standard-seed37-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed37-200y.log",
+      "size_bytes": 5319,
+      "sha256": "62AE71034B2F580EC4F0FEEFAEDB2EA1FF8E8200C8EB82865E335F283E9D095D"
+    },
+    {
+      "name": "cycle15-standard-seed41-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed41-200y.json",
+      "size_bytes": 345920,
+      "sha256": "05080167035D40B0515B677CA496076EA3498C264A5AAEF1BD5860E3145C4ADB"
+    },
+    {
+      "name": "cycle15-standard-seed41-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed41-200y.log",
+      "size_bytes": 5326,
+      "sha256": "4F15FD084E75E0C45E7D6DD58115D4E747933D2461B18081E29F4F28C72DD794"
+    },
+    {
+      "name": "cycle15-standard-seed53-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed53-200y.json",
+      "size_bytes": 351478,
+      "sha256": "0205852FA2934BED3349A0AD1678F5C3F0B0BA350B2A608F22E53E999CF5FAB8"
+    },
+    {
+      "name": "cycle15-standard-seed53-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed53-200y.log",
+      "size_bytes": 5354,
+      "sha256": "A58238E3D24398241BAF59BE9EDA77B0432E773C49FCAF38039FD1980FF82145"
+    },
+    {
+      "name": "cycle15-standard-seed71-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed71-200y.json",
+      "size_bytes": 391868,
+      "sha256": "2A1241A5FE7BD7F64300C7C934BE1288860002F3DC2421972D9BC5F4E9E72726"
+    },
+    {
+      "name": "cycle15-standard-seed71-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-standard-seed71-200y.log",
+      "size_bytes": 5351,
+      "sha256": "290F62045D40E4BEFF86760FDB15F67761ACDE2CCF05A2BCEDCE317C43A48B8F"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed11-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed11-200y.json",
+      "size_bytes": 398217,
+      "sha256": "89BE4814509CEAD3D6D2A3A7813823EE31E8B430A8B7456B8354186E562D8E57"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed11-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed11-200y.log",
+      "size_bytes": 5376,
+      "sha256": "7CE414933D9A485E96B5BBE24183B0F17E9027E553E710EC3E8CE1259CB7D0F5"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed23-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed23-200y.json",
+      "size_bytes": 390205,
+      "sha256": "0069F5B992DD7E8FCBF30460E7787F414BF92ECEDE535E1DEB01679587A3B767"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed23-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed23-200y.log",
+      "size_bytes": 5346,
+      "sha256": "D7DBD83787BF2FA41933CCA009800B3BC577BE42205046DD4FEE86327F346EFE"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed37-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed37-200y.json",
+      "size_bytes": 401470,
+      "sha256": "2A9CFE4FF4DA41B9CFBDA400D82476F9966AD4D956BB2E334B65FC58F5059504"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed37-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed37-200y.log",
+      "size_bytes": 5348,
+      "sha256": "2D14B9C2D8A030130F91D4396AB4C2733FB8F937F760182A2F1EE580D64EF154"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed71-200y.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed71-200y.json",
+      "size_bytes": 406508,
+      "sha256": "B0E3BACC25979D9FBAC81BA0A996707352ABFD74EE45D9145FF764AF7028670D"
+    },
+    {
+      "name": "cycle15-turbulent_jianghu-seed71-200y.log",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/cycle15-turbulent_jianghu-seed71-200y.log",
+      "size_bytes": 5342,
+      "sha256": "412444875D1233674ED5E45BF29131FB1C388A21D14A9ABED774E94CE4335C4F"
+    },
+    {
+      "name": "grand-sim-v2-200y-samples.md",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/grand-sim-v2-200y-samples.md",
+      "size_bytes": 73321,
+      "sha256": "1726E2A48F2D4AADF86BA64BAC274AE7FAFAA360DDBE5E4488F8DA57A1D9CB25"
+    },
+    {
+      "name": "ui-crawl-cycle15-grand-sim-2026-12-23.json",
+      "path": "production/qa/evidence/grand-sim-v2/cycle15-reports/ui-crawl-cycle15-grand-sim-2026-12-23.json",
+      "size_bytes": 943129,
+      "sha256": "E6A8E646A6C069458B5FD8373C43E612E11EAC2F05C6F92BE72E9DE6E36E4CE8"
+    }
+  ],
+  "pngs_count": 30,
+  "pngs_fresh_cycle15": 29,
+  "pngs": [
+    {
+      "name": "p3-01-rules-forge-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-01-rules-forge-en-1080p.png",
+      "size_bytes": 2757388,
+      "sha256": "977C29F7161B0F9BDE1A8DEB166BD8452983F233C130E8452FE184CB22D8B326",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-02-rules-forge-vi-720p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-02-rules-forge-vi-720p.png",
+      "size_bytes": 1233125,
+      "sha256": "0741919D1420D0EDB215DF4F5A8EC4502466675A0F8B394A32364D51FEB2143E",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-03-map-click-banner-en-720p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-03-map-click-banner-en-720p.png",
+      "size_bytes": 1212402,
+      "sha256": "C8CB10800DF9606224BBB2BAD6330C360477B790559936D026A542353B7A8968",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-04-shatter-confirm-vi-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-04-shatter-confirm-vi-1080p.png",
+      "size_bytes": 2799312,
+      "sha256": "B26C8D15A287596B7A98987EF06D973A13A925FFB8365B74E18D89D89B999277",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-04b-forge-shatter-confirm-vi-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-04b-forge-shatter-confirm-vi-1080p.png",
+      "size_bytes": 2761349,
+      "sha256": "DAAC19DBEA40CC1534582E674057603158059426CD1F6D4DC01B7456641282A6",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-05-god-world-tab-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-05-god-world-tab-en-1080p.png",
+      "size_bytes": 2716854,
+      "sha256": "CDF298C0C28DD6D117C6171193E962955F8624657266826CCCDE18E0C766817A",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-06-god-incarnate-tab-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-06-god-incarnate-tab-en-1080p.png",
+      "size_bytes": 2722452,
+      "sha256": "52E5AF1125AAAFEBE8E06D5B49B2BF1A3DAC4DA1D3765E2EF0C764C3AB7B11B4",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-07-god-ripples-tab-vi-720p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-07-god-ripples-tab-vi-720p.png",
+      "size_bytes": 1236643,
+      "sha256": "50519278D5B42420E701CFF681855ABD0668B96FE1EA03E0DA2A0CEC4A7983A3",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-08-forge-create-cultivator-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-08-forge-create-cultivator-en-1080p.png",
+      "size_bytes": 2742188,
+      "sha256": "FD15B266CF2B0C3CFBE27A96FC1F8047921B09770C3A3236455D7CB5DC0E175A",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p3-09-forge-bless-bloodline-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p3-09-forge-bless-bloodline-en-1080p.png",
+      "size_bytes": 2717627,
+      "sha256": "87B621965A66926752BFFB17DA059E74E0F53BF4DB0A013F1B6AE2A629DDECC0",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-01-observer-sect-realms-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-01-observer-sect-realms-en-1080p.png",
+      "size_bytes": 2875251,
+      "sha256": "82D93227527F54D3291788515DA0047188BE887073795E34424DAF9A93E3B6F3",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-02-live-dramas-and-popover-vi-720p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-02-live-dramas-and-popover-vi-720p.png",
+      "size_bytes": 1015544,
+      "sha256": "301AB44AAE1D4B576314BCA6EB4B80473B66AC6C8D013D919AD24ED99541E79C",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-03-titans-relics-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-03-titans-relics-en-1080p.png",
+      "size_bytes": 2987028,
+      "sha256": "A2891BF19293E754964A26C3CBDDD2B030EACF88B7049A7D690510BA51E35CC8",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-04-legacy-ruins-vi-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-04-legacy-ruins-vi-1080p.png",
+      "size_bytes": 2994588,
+      "sha256": "3B3E6035284F41FCEB9B483609FABF4213566249030DBD15AF6C23B765975991",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-05-character-finder-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-05-character-finder-en-1080p.png",
+      "size_bytes": 1338536,
+      "sha256": "12590D95D2E4CF7494B5B8B48A275562800310632426BA0ABA346C5162898E5B",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-06-character-finder-compact-vi-720p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-06-character-finder-compact-vi-720p.png",
+      "size_bytes": 920412,
+      "sha256": "EA6B51C1CDE7CC02E0E43B931511E5BEA2FE9FEB8F55C53443E731F8923AF8BD",
+      "fresh_cycle15": false,
+      "note": "Stale from Cycle 14 due to deterministic p4-vi-720 crash in input_guards.gd:55 (signal 4)"
+    },
+    {
+      "name": "p4-07-world-ledger-charts-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-07-world-ledger-charts-en-1080p.png",
+      "size_bytes": 1699064,
+      "sha256": "9CAFBCF21A770F7BF8BD02E00FFC2E3C93182FB52032A74892D588F391F60B78",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-08-character-biography-v2-vi-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-08-character-biography-v2-vi-1080p.png",
+      "size_bytes": 1439141,
+      "sha256": "C7867CFD124503F178E529D2886065E96D4F9FAE9C7486C048B7377D72BB40FC",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-09-late-game-y1380-sect-realms-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-09-late-game-y1380-sect-realms-en-1080p.png",
+      "size_bytes": 2860914,
+      "sha256": "BB933996B6B4E0E75A7792075FFFD432B87B529618466AF5AE8392EF6D3FA4D0",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-10-late-game-high-realms-chart-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-10-late-game-high-realms-chart-en-1080p.png",
+      "size_bytes": 1662509,
+      "sha256": "A9E1D12B982C7B25AD7469762A8055E1A3541EBC12D158C0FA720FB90E21130F",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-11-god-mode-rollback-and-cooldown-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-11-god-mode-rollback-and-cooldown-en-1080p.png",
+      "size_bytes": 2796964,
+      "sha256": "B487A2A93DB7B90BC71AA72CF0D22BE4DF4ABA89F9663C915E0217FCDDCF64CC",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-11b-god-mode-after-rollback-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-11b-god-mode-after-rollback-en-1080p.png",
+      "size_bytes": 2750175,
+      "sha256": "0C23A2B40B92EA5061A612502A5C0A1B2593E458AF4C747E01AF032E252110B7",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-12-watched-follow-loop-y1380-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-12-watched-follow-loop-y1380-en-1080p.png",
+      "size_bytes": 1523354,
+      "sha256": "0131D09FB3237D0B88C0178FFD540E5205011DC39A14FA29CCC5549DA422F1C6",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-12b-observer-spotlight-strip-y1380-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-12b-observer-spotlight-strip-y1380-en-1080p.png",
+      "size_bytes": 2862084,
+      "sha256": "7C99FF55CC6E4DE094E3DA40CB24665AC020141CA6C8AF5F073505995BE7372C",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-13-late-game-y1380-ruins-vi-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-13-late-game-y1380-ruins-vi-1080p.png",
+      "size_bytes": 2972012,
+      "sha256": "11A402C1EBE1C94DB88A99E546C681D8EF719F0A3CADEFEDD7C6073AEB04CD9A",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-14-observer-new-game-preset-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-14-observer-new-game-preset-en-1080p.png",
+      "size_bytes": 1769736,
+      "sha256": "8FC6BB38FF2E46E5FF1EAE8534CE31FBDAC35C1198B0CBF6631CDF994A1384CD",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-15-colorblind-titans-and-realms-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-15-colorblind-titans-and-realms-en-1080p.png",
+      "size_bytes": 2990766,
+      "sha256": "CA43B8B3EE297858F40E670B335DE2B624AD6A037BED50345AB0B9EE57AF4D6F",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-15b-colorblind-sect-realms-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-15b-colorblind-sect-realms-en-1080p.png",
+      "size_bytes": 2845879,
+      "sha256": "2181F841E862D5A81E85831D77BBBBE7AAA76E623EFEE86D2B213D5F6C0B6B1B",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-16-lineage-tree-parent-master-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-16-lineage-tree-parent-master-en-1080p.png",
+      "size_bytes": 1371740,
+      "sha256": "6C271F8BBB774E715EFBB28044F62E3CAB990EBA2C6AF8C329DE953082AEF9E2",
+      "fresh_cycle15": true
+    },
+    {
+      "name": "p4-17-y1201-opening-flashpoint-en-1080p.png",
+      "path": "production/qa/evidence/grand-sim-v2/p4-17-y1201-opening-flashpoint-en-1080p.png",
+      "size_bytes": 2976136,
+      "sha256": "0EAF3A0C5ED97DF43C8A6B48401A1C902556B83EC8826472699E13AEA17BD30E",
+      "fresh_cycle15": true
+    }
+  ],
+  "clean_checkout_note": "Tracked reports under production/qa/evidence/grand-sim-v2/cycle15-reports/ are normalized to pure UTF-8 LF (zero CR bytes) before SHA-256 hashing; bin/windows/*.dll binaries are gitignored per ADR-0015."
+}

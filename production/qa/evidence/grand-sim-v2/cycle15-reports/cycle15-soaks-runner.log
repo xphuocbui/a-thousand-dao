@@ -1,0 +1,22 @@
+=== CYCLE 15 WAVE 15B 22-SOAK MATRIX (jobs=8, TTD_RATING_THREADS=2, head=c3797e2554, tree=9142a2c5f5) ===
+cycle15-standard-seed11-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=691.77
+cycle15-cataclysmic_chaos-seed37-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=758.76
+cycle15-cataclysmic_chaos-seed11-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=807.67
+cycle15-cataclysmic_chaos-seed23-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=824.56
+cycle15-standard-seed11-400y rc=0 json_ok=True meta_ok=True seasons=1600 nul_stderr=0 wall_s=1107.56
+cycle15-standard-seed23-400y rc=0 json_ok=True meta_ok=True seasons=1600 nul_stderr=0 wall_s=1129.34
+cycle15-cataclysmic_chaos-seed71-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=732.69
+cycle15-turbulent_jianghu-seed11-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=681.49
+cycle15-turbulent_jianghu-seed23-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=675.55
+cycle15-turbulent_jianghu-seed37-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=682.41
+cycle15-turbulent_jianghu-seed71-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=638.87
+cycle15-standard-seed23-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=628.28
+cycle15-standard-seed37-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=625.91
+cycle15-standard-seed41-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=636.87
+cycle15-standard-seed53-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=621.38
+cycle15-standard-seed71-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=641.68
+cycle15-peaceful_dao-seed11-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=591.3
+cycle15-peaceful_dao-seed23-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=582.8
+cycle15-peaceful_dao-seed37-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=563.32
+cycle15-peaceful_dao-seed71-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=562.53
+cycle15-mortal-seed23-200y rc=0 json_ok=True meta_ok=True seasons=800 nul_stderr=0 wall_s=3533.38
