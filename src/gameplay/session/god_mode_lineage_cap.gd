@@ -4,9 +4,9 @@ extends RefCounted
 ##
 ## Keeps `god_mode_ops.gd` strictly within its line-count baseline. When `dao_lineages.size() >= cap`
 ## (reading `dao_lineage_cap` from `GameData.dynamic_ages()` instead of hardcoding `128`), picks the
-## weakest extinct lineage (`living_members == 0`), falling back to the weakest dormant active lineage
-## with `renown_points < 100.0`, while never pruning a living player's lineage or an active lineage
-## with `renown_points >= 100.0`.
+## weakest genuinely extinct lineage (`0` living members across both `member_ids` and live
+## `people.dao_lineage_id` / `su_mon_lineage_id` references), preferring `renown_points < 100.0`
+## first, while never evicting any active lineage (`living_members > 0`) or a living player's lineage.
 
 const _PROTECTED_ACTIVE_RENOWN_POINTS: float = 100.0
 
@@ -20,24 +20,35 @@ static func configured_cap(s: GameSession) -> int:
 	return DaoLineages.MAX_LINEAGES
 
 
-## Purely selects the single best lineage ID to evict from [param lineages] without mutating [param db].
-## Returns `""` when every lineage is active with `renown_points >= 100.0` or contains a living player.
+## Purely selects the single best genuinely extinct lineage ID to evict from [param lineages]
+## without mutating [param db]. Checks both `member_ids` and live `people.dao_lineage_id` /
+## `su_mon_lineage_id` holders so active lineages are never misclassified as extinct.
+## Returns `""` when every lineage still has at least one living member or contains a living player.
 static func pick_evictable_id(db: WorldDB, lineages: Dictionary) -> String:
 	if db == null or lineages.is_empty():
 		return ""
 	var people_tbl: Dictionary = db.table_view("people")
 	var player_id: String = db.player_id()
 	var has_pl: bool = player_id != ""
+	var living_holders: Dictionary = {}
+	for raw_p in db.living_raw():
+		if typeof(raw_p) != TYPE_DICTIONARY:
+			continue
+		var pd: Dictionary = raw_p as Dictionary
+		if pd.get("alive") != true:
+			continue
+		var b_lid: String = str(pd.get("dao_lineage_id", "")).strip_edges()
+		if b_lid != "":
+			living_holders[b_lid] = true
+		var s_lid: String = str(pd.get("su_mon_lineage_id", "")).strip_edges()
+		if s_lid != "":
+			living_holders[s_lid] = true
+
 	var best_ext_id: String = ""
 	var best_ext_prot: int = 2
 	var best_ext_tier: int = 999
 	var best_ext_pts: float = 1e18
 	var best_ext_yr: int = 999999999
-	var best_dom_id: String = ""
-	var best_dom_living: int = 999999
-	var best_dom_tier: int = 999
-	var best_dom_pts: float = 1e18
-	var best_dom_yr: int = 999999999
 
 	for raw_lid in lineages:
 		var lid: String = raw_lid as String if raw_lid is String else str(raw_lid)
@@ -45,6 +56,8 @@ static func pick_evictable_id(db: WorldDB, lineages: Dictionary) -> String:
 		if typeof(lv) != TYPE_DICTIONARY:
 			return lid
 		var ld: Dictionary = lv as Dictionary
+		if living_holders.has(lid):
+			continue
 		var living_n: int = 0
 		var has_living_player: bool = false
 		var m_arr_v: Variant = ld.get("member_ids", null)
@@ -56,44 +69,29 @@ static func pick_evictable_id(db: WorldDB, lineages: Dictionary) -> String:
 					if has_pl and (raw_m == player_id or (mp_v as Dictionary).get("is_player") == true):
 						has_living_player = true
 						break
-		if has_living_player:
+		if has_living_player or living_n > 0:
 			continue
 		var r_tier: int = int(ld.get("renown", 0))
 		var pts: float = float(ld.get("renown_points", ld.get("legacy", 0.0)))
 		var yr: int = int(ld.get("founded_year", 0))
-		if living_n == 0:
-			var ext_prot: int = 1 if pts >= _PROTECTED_ACTIVE_RENOWN_POINTS else 0
-			if (
-				best_ext_id == ""
-				or ext_prot < best_ext_prot
-				or (ext_prot == best_ext_prot and r_tier < best_ext_tier)
-				or (ext_prot == best_ext_prot and r_tier == best_ext_tier and not is_equal_approx(pts, best_ext_pts) and pts < best_ext_pts)
-				or (ext_prot == best_ext_prot and r_tier == best_ext_tier and is_equal_approx(pts, best_ext_pts) and yr < best_ext_yr)
-				or (ext_prot == best_ext_prot and r_tier == best_ext_tier and is_equal_approx(pts, best_ext_pts) and yr == best_ext_yr and lid < best_ext_id)
-			):
-				best_ext_id = lid
-				best_ext_prot = ext_prot
-				best_ext_tier = r_tier
-				best_ext_pts = pts
-				best_ext_yr = yr
-		elif pts < _PROTECTED_ACTIVE_RENOWN_POINTS:
-			if (
-				best_dom_id == ""
-				or living_n < best_dom_living
-				or (living_n == best_dom_living and r_tier < best_dom_tier)
-				or (living_n == best_dom_living and r_tier == best_dom_tier and not is_equal_approx(pts, best_dom_pts) and pts < best_dom_pts)
-				or (living_n == best_dom_living and r_tier == best_dom_tier and is_equal_approx(pts, best_dom_pts) and yr < best_dom_yr)
-				or (living_n == best_dom_living and r_tier == best_dom_tier and is_equal_approx(pts, best_dom_pts) and yr == best_dom_yr and lid < best_dom_id)
-			):
-				best_dom_id = lid
-				best_dom_living = living_n
-				best_dom_tier = r_tier
-				best_dom_pts = pts
-				best_dom_yr = yr
-	return best_ext_id if best_ext_id != "" else best_dom_id
+		var ext_prot: int = 1 if pts >= _PROTECTED_ACTIVE_RENOWN_POINTS else 0
+		if (
+			best_ext_id == ""
+			or ext_prot < best_ext_prot
+			or (ext_prot == best_ext_prot and r_tier < best_ext_tier)
+			or (ext_prot == best_ext_prot and r_tier == best_ext_tier and not is_equal_approx(pts, best_ext_pts) and pts < best_ext_pts)
+			or (ext_prot == best_ext_prot and r_tier == best_ext_tier and is_equal_approx(pts, best_ext_pts) and yr < best_ext_yr)
+			or (ext_prot == best_ext_prot and r_tier == best_ext_tier and is_equal_approx(pts, best_ext_pts) and yr == best_ext_yr and lid < best_ext_id)
+		):
+			best_ext_id = lid
+			best_ext_prot = ext_prot
+			best_ext_tier = r_tier
+			best_ext_pts = pts
+			best_ext_yr = yr
+	return best_ext_id
 
 
-## Evicts weakest extinct (fallback: weakest dormant `< 100` renown) lineages until `dao_lineages.size() < cap`.
+## Evicts weakest extinct lineages (preferring `renown_points < 100.0` first) until `dao_lineages.size() < cap`.
 ## Cleans up role indices, holder cache entries, and S2 dirty flags identically to [method DaoLineages._evict_one_lineage].
 static func evict_to_fit(db: WorldDB, cap: int) -> Array[String]:
 	var evicted: Array[String] = []

@@ -399,6 +399,12 @@
     "high_stakes_duels_only": true,
     "major_milestones_only": true,
     "major_catastrophes_only": true,
+    "major_catastrophe_event_types": [
+      "crisis",
+      "evergreen_beast_tide",
+      "evergreen_secret_realm",
+      "evergreen_sect_tournament"
+    ],
     "real_era_shifts_only": true,
     "min_pause_gap_seasons": 4,
     "watched_pacing": {
@@ -407,7 +413,7 @@
         "min_pause_gap_seasons": 4,
         "global_min_gap_seasons": 0,
         "death_gap_seasons": 0,
-        "drought_relief_seasons": 80,
+        "drought_relief_seasons": 68,
         "per_trigger_gap": {
           "great_power_shift": 32,
           "watched_npc_duel": 20,
@@ -419,14 +425,14 @@
       },
       "small": {
         "max_watched": 8,
-        "min_pause_gap_seasons": 8,
-        "global_min_gap_seasons": 0,
-        "death_gap_seasons": 4,
-        "drought_relief_seasons": 36,
+        "min_pause_gap_seasons": 12,
+        "global_min_gap_seasons": 10,
+        "death_gap_seasons": 10,
+        "drought_relief_seasons": 24,
         "per_trigger_gap": {
-          "great_power_shift": 56,
-          "watched_npc_duel": 36,
-          "watched_milestone": 22,
+          "great_power_shift": 44,
+          "watched_npc_duel": 28,
+          "watched_milestone": 20,
           "watched_npc_realm_breakthrough": 14,
           "watched_betrayal": 18,
           "watched_npc_arc_climax": 18

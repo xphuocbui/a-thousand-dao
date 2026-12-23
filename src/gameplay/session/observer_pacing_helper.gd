@@ -25,7 +25,8 @@ static func tier_for_watched(w_count: int, wp_all: Dictionary) -> String:
 
 
 ## True when a 0-watched Story-preset run has experienced a prolonged quiet drought (`>= drought_relief_seasons`)
-## and no explicit user override disabled `world_catastrophe_or_cycle`.
+## and no explicit user override disabled `world_catastrophe_or_cycle`. When `last_pause_s < 0` (opening
+## window before the first auto-pause), falls back to [param start_abs_s] if supplied.
 static func allows_zero_drought_catastrophe(
 	is_story_preset: bool,
 	raw_prefs: Dictionary,
@@ -33,7 +34,8 @@ static func allows_zero_drought_catastrophe(
 	tkey: String,
 	abs_s: int,
 	last_pause_s: int,
-	story_filters: Dictionary
+	story_filters: Dictionary,
+	start_abs_s: int = -1
 ) -> bool:
 	if not is_story_preset or tkey != "world_catastrophe_or_cycle":
 		return false
@@ -46,7 +48,8 @@ static func allows_zero_drought_catastrophe(
 	var drought_s: int = maxi(0, int(zero_cfg.get("drought_relief_seasons", 80)))
 	if drought_s <= 0:
 		return false
-	return last_pause_s >= 0 and abs_s >= last_pause_s and (abs_s - last_pause_s) >= drought_s
+	var ref_s: int = last_pause_s if last_pause_s >= 0 else start_abs_s
+	return ref_s >= 0 and abs_s >= ref_s and (abs_s - ref_s) >= drought_s
 
 
 ## Filters Story-preset auto-pause candidates using per-tier spacing and gentle drought relief.
@@ -82,11 +85,12 @@ static func filter_story_matches(
 			kept_story.append(cm)
 			continue
 		if ck_m == "watched_npc_death":
+			var eff_death_global_gap: int = mini(global_min_gap, 4) if in_drought else global_min_gap
 			if (
-				global_min_gap > 0
+				eff_death_global_gap > 0
 				and last_pause_s >= 0
 				and abs_s > last_pause_s
-				and (abs_s - last_pause_s) < global_min_gap
+				and (abs_s - last_pause_s) < eff_death_global_gap
 			):
 				continue
 			if death_gap > 0:
@@ -95,7 +99,7 @@ static func filter_story_matches(
 					continue
 			kept_story.append(cm)
 			continue
-		var eff_any_gap: int = maxi(min_gap, global_min_gap)
+		var eff_any_gap: int = maxi(min_gap, mini(global_min_gap, 4) if in_drought else global_min_gap)
 		if (
 			eff_any_gap > 0
 			and last_pause_s >= 0
@@ -117,7 +121,7 @@ static func filter_story_matches(
 		elif ck_m == "watched_betrayal" or ck_m == "watched_npc_arc_climax":
 			per_trig_gap = 12 if tier_key == "zero" else (18 if tier_key == "small" else 10)
 		if in_drought:
-			per_trig_gap = mini(per_trig_gap, 12)
+			per_trig_gap = mini(per_trig_gap, 8 if tier_key == "small" else 12)
 		if per_trig_gap > 0:
 			var last_t: int = int(last_trig_s.get(ck_m, -99999))
 			if last_t >= 0 and abs_s > last_t and (abs_s - last_t) < per_trig_gap:

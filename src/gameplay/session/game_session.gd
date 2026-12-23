@@ -17018,7 +17018,7 @@ func _collect_observer_auto_pause(
 			var cat: Dictionary = raw_cat as Dictionary
 			var tkey_v: Variant = cat.get("key", "")
 			var tkey: String = tkey_v as String if tkey_v is String else str(tkey_v)
-			if not bool(eff_prefs.get(tkey, false)) and not preload("res://src/gameplay/session/observer_pacing_helper.gd").allows_zero_drought_catastrophe(is_story_preset, auto_pause_prefs, watched_npcs_star.size(), tkey, abs_s, _last_story_auto_pause_season, story_filters):
+			if not bool(eff_prefs.get(tkey, false)) and not preload("res://src/gameplay/session/observer_pacing_helper.gd").allows_zero_drought_catastrophe(is_story_preset, auto_pause_prefs, watched_npcs_star.size(), tkey, abs_s, _last_story_auto_pause_season, story_filters, int(gd.file(WorldBuilder.HISTORY_FILE).get("start_year", 1200)) * maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if (gd != null and gd.registry != null and gd.registry.has_file(WorldBuilder.HISTORY_FILE)) else -1):
 				continue
 			# Under spoiler_safe_duels, let fatal arc_duel/arc_climax match watched_npc_duel (which
 			# elevates to Priority 1 with [Spectate] replay & hides outcome) before watched_npc_death.

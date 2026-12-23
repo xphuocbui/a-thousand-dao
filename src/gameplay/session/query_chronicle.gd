@@ -185,6 +185,7 @@ const _MACRO_EVENT_TYPES := {
 	"era_frontier_omen": true,
 	"grand_auction": true,
 	"great_project": true,
+	"great_project_founded": true,
 	"great_project_completed": true,
 	"great_project_finished": true,
 	"sect_promoted": true,
@@ -803,6 +804,10 @@ static func rank_chronicle_events(
 	# Stage 1: Guarantee Continental Macro quota first (at least min_macro_slots, up to ~40% initially).
 	var macro_q: int = mini(t4.size(), maxi(min_macro_slots, int(ceilf(float(limit) * 0.36))))
 	pick_diverse.call(t4, macro_q, cap_on)
+	# Stage 1b: If the per-year cap left real Tier-4 Continental Macro events below `min_macro_slots`,
+	# relax ONLY the year cap for the remaining Tier-4 slots needed to satisfy the macro floor.
+	if cap_on and selected.size() < mini(t4.size(), min_macro_slots):
+		pick_diverse.call(t4, mini(t4.size(), min_macro_slots) - selected.size(), false)
 
 	# Stage 2: Major Drama (Tier 3) up to ~40% of remaining budget.
 	var drama_q: int = mini(t3.size(), maxi(1, int(ceilf(float(limit) * 0.40))))
@@ -914,7 +919,7 @@ static func _macro_importance_score(ev: Dictionary, db: WorldDB = null) -> int:
 		score = 84
 	elif et == "sect_schism" or cid == "sect_schism" or (cid == "great_power_shift" and sk == "sect_schism"):
 		score = 76
-	elif et in ["era_dao_congress", "great_project", "great_project_completed", "great_project_finished"]:
+	elif et in ["era_dao_congress", "great_project", "great_project_founded", "great_project_completed", "great_project_finished"]:
 		score = 72
 	elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "peace_treaty"] or cid == "war_ended":
 		score = 74
@@ -2116,18 +2121,33 @@ static func _extract_event_realm(ev_type: String, ev_data: Dictionary) -> int:
 	if not _BREAKTHROUGH_EVENT_TYPES.has(ev_type):
 		if not (ev_type == "divine_intervention" and str(ev_data.get("op", "")) == "advance_realm"):
 			return -1
-	if ev_data.has("realm_index") and ev_data.get("realm_index") != null:
-		return int(ev_data.get("realm_index", -1))
-	if ev_data.has("realm") and ev_data.get("realm") != null:
-		return int(ev_data.get("realm", -1))
-	if ev_data.has("to_realm") and ev_data.get("to_realm") != null:
-		return int(ev_data.get("to_realm", -1))
-	var refs: Variant = ev_data.get("refs", null)
-	if refs is Dictionary and (refs as Dictionary).has("realm_index"):
-		return int((refs as Dictionary).get("realm_index", -1))
-	var tparams: Variant = ev_data.get("text_params", null)
-	if tparams is Dictionary and (tparams as Dictionary).has("realm_index"):
-		return int((tparams as Dictionary).get("realm_index", -1))
+	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	var p_slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+	var tparams: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
+	for raw_v in [
+		ev_data.get("realm_index", null),
+		ev_data.get("realm", null),
+		ev_data.get("to_realm", null),
+		refs.get("realm_index", null),
+		refs.get("realm", null),
+		tparams.get("realm_index", null),
+		tparams.get("realm", null),
+		p_slots.get("realm_index", null),
+		p_slots.get("realm", null),
+	]:
+		if raw_v == null:
+			continue
+		if raw_v is int or raw_v is float:
+			return int(raw_v)
+		var rs: String = str(raw_v).strip_edges()
+		if rs.is_empty():
+			continue
+		if rs.is_valid_int():
+			return rs.to_int()
+		var parsed: int = _parse_historical_realm_index(rs, -1)
+		if parsed >= 0:
+			return parsed
 	return -1
 
 

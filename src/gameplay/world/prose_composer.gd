@@ -2093,6 +2093,8 @@ static func _build_resolved_tokens(
 		if raw_item != "" or named_k != "":
 			var loc_item: String = ItemFactory.localize_item_name(raw_item, loc_obj, locale_override, named_k)
 			item = loc_item if loc_item != "" else raw_item
+	if is_en and item.contains(" ("):
+		item = strip_vi_item_paren_en(item)
 
 	# Localized lineage name resolution (`lineage_parts`) takes top priority over legacy strings (P1-5).
 	var lineage_val: String = ""
@@ -3763,6 +3765,15 @@ static func _strip_bilingual_paren(text: String) -> String:
 		out = out.substr(0, oi) + out.substr(ci + 1)
 		oi = out.find(" (", oi)
 	return out
+
+
+## Strips Vietnamese-diacritic parentheticals from EN item names (e.g. "Flag of the Ecliptic (Hoàng Đạo Kỳ)").
+static func strip_vi_item_paren_en(text: String) -> String:
+	if not text.contains(" ("):
+		return text
+	var re := RegEx.new()
+	re.compile(" \\([^)]*[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵÁÀẢÃẠẤẦẨẪẬẮẰẲẴẶÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ][^)]*\\)")
+	return re.sub(text, "", true).strip_edges()
 
 
 ## Detects EN/VI micro-grammar defects (`along...along`, `responding...responding`,
