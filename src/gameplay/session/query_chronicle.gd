@@ -188,6 +188,7 @@ const _MACRO_EVENT_TYPES := {
 	"great_project_founded": true,
 	"great_project_completed": true,
 	"great_project_finished": true,
+	"great_project_destroyed": true,
 	"sect_promoted": true,
 	"sect_promotion": true,
 	"scripted_world_event": true,
@@ -624,7 +625,8 @@ static func rank_chronicle_events(
 		})
 
 	# Peaceful-era Continental Milestone promotion: when war/macro T4 events are scarce, promote
-	# top Apex Nascent Soul breakthroughs (`realm_index >= 3`) from T3 so `macro_count >= min_macro_slots`.
+	# genuine calm-world milestones from T3 in gravity order (Apex NA breakthroughs -> Apex NA deaths
+	# -> Great/regional sect successions -> ancestral/Dao lineage foundings) so `macro_count >= min_macro_slots`.
 	var t4_pre: Array = buckets[4] as Array
 	var t3_pre: Array = buckets[3] as Array
 	if t4_pre.size() < min_macro_slots and not t3_pre.is_empty():
@@ -634,20 +636,44 @@ static func rank_chronicle_events(
 			var ev_p: Dictionary = item_p["ev"] as Dictionary
 			var et_p: String = str(ev_p.get("type", ev_p.get("kind", ""))).strip_edges().to_lower()
 			var ed_p: Dictionary = ev_p.get("data", {}) as Dictionary if ev_p.get("data") is Dictionary else {}
+			var pr_p: Dictionary = ed_p.get("prose", {}) as Dictionary if ed_p.get("prose") is Dictionary else {}
+			var sl_p: Dictionary = pr_p.get("slots", {}) as Dictionary if pr_p.get("slots") is Dictionary else {}
+			var cid_p: String = str(pr_p.get("comp_id", "")).strip_edges().to_lower()
 			var r_p: int = _extract_event_realm(et_p, ed_p)
+			var prio_p: int = 0
 			if r_p >= 3 and _BREAKTHROUGH_EVENT_TYPES.has(et_p):
-				promo_cands.append(p_i)
-		promo_cands.sort_custom(func(ia: int, ib: int) -> bool:
-			var a: Dictionary = t3_pre[ia] as Dictionary
-			var b: Dictionary = t3_pre[ib] as Dictionary
+				prio_p = 4
+			elif _DEATH_EVENT_TYPES.has(et_p):
+				var dr_p: int = _extract_any_realm_index(ed_p, sl_p)
+				if dr_p < 0 and db_opt != null:
+					var dp_p: Array = Array(ev_p.get("people", []))
+					var dpid_p: String = str(ed_p.get("a", ed_p.get("person_id", dp_p[0] if not dp_p.is_empty() else ""))).strip_edges()
+					if dpid_p != "":
+						var dprec_p: Dictionary = db_opt.peek_record("people", dpid_p)
+						if not dprec_p.is_empty():
+							dr_p = int(dprec_p.get("realm_index", 0))
+				if dr_p >= 3:
+					prio_p = 3
+			elif et_p in ["sect_succession", "sect_leader_changed", "headship"] or cid_p == "sect_succession":
+				prio_p = 2
+			elif et_p in ["lineage_founded", "dao_lineage_founded"] or cid_p == "lineage_founded":
+				prio_p = 1
+			if prio_p > 0:
+				promo_cands.append({"i": p_i, "prio": prio_p})
+		promo_cands.sort_custom(func(pa: Dictionary, pb: Dictionary) -> bool:
+			if int(pa["prio"]) != int(pb["prio"]):
+				return int(pa["prio"]) > int(pb["prio"])
+			var a: Dictionary = t3_pre[int(pa["i"])] as Dictionary
+			var b: Dictionary = t3_pre[int(pb["i"])] as Dictionary
 			if int(a["imp_score"]) != int(b["imp_score"]):
 				return int(a["imp_score"]) > int(b["imp_score"])
 			return int(a["year"]) > int(b["year"])
 		)
 		var promoted_set: Dictionary = {}
-		for pi in promo_cands:
+		for pc in promo_cands:
 			if t4_pre.size() >= min_macro_slots:
 				break
+			var pi: int = int((pc as Dictionary)["i"])
 			var mv: Dictionary = t3_pre[pi] as Dictionary
 			mv["tier"] = 4
 			t4_pre.append(mv)
@@ -919,7 +945,7 @@ static func _macro_importance_score(ev: Dictionary, db: WorldDB = null) -> int:
 		score = 84
 	elif et == "sect_schism" or cid == "sect_schism" or (cid == "great_power_shift" and sk == "sect_schism"):
 		score = 76
-	elif et in ["era_dao_congress", "great_project", "great_project_founded", "great_project_completed", "great_project_finished"]:
+	elif et in ["era_dao_congress", "great_project", "great_project_founded", "great_project_completed", "great_project_finished", "great_project_destroyed"]:
 		score = 72
 	elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "peace_treaty"] or cid == "war_ended":
 		score = 74
@@ -3834,11 +3860,12 @@ static func _render_event_display_meta_core(
 					)
 				return we_m
 
-	# Render `great_project_completed` with literary chronicle prose (zero UI jargon `(Stage 4/4)` / `Signature Landmark Perk`).
-	if ev_type == "great_project_completed" or tk == "history.great_project_completed":
-		var gp_txt: String = _QCL10n.format_great_project_completed_text(ev, ev_data, tp, is_en)
+	# Render all `great_project_*` events with literary localized chronicle prose (zero raw VI project names or UI jargon).
+	if ev_type.begins_with("great_project_") or tk.begins_with("history.great_project_"):
+		var gp_eff_type: String = ev_type if ev_type.begins_with("great_project_") else tk.substr(8)
+		var gp_txt: String = _QCL10n.format_great_project_event_text(gp_eff_type, ev, ev_data, tp, is_en)
 		if gp_txt != "":
-			return {"text": gp_txt, "template_ids": {"comp_id": "great_project_completed"}}
+			return {"text": gp_txt, "template_ids": {"comp_id": gp_eff_type}}
 
 	# Render `npc_dao_way` ahead of `.po` so EN translates all 301 Dao names from `dao.json` + `l10n/{en,vi}/dao.json`.
 	if ev_type == "npc_dao_way" or tk == "history.npc_dao_way":
@@ -4138,6 +4165,11 @@ static func _render_event_display_meta_core(
 		var bt_up: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en, opts)
 		if bt_up != "":
 			return {"text": bt_up, "template_ids": {"comp_id": "tick_breakthrough"}}
+	# Route `tick_death` ahead of legacy `world_generation.json` single-line `"passed away peacefully."` (Cycle 14 C14-4).
+	if ev_type == "tick_death" or eff_tk == "history.tick_death":
+		var death_txt_up: String = _format_tick_death_text(db, ev, ev_data, is_en)
+		if death_txt_up != "":
+			return {"text": death_txt_up, "template_ids": {"comp_id": "tick_death"}}
 
 	# Elevate betrayal `tie_end` AND bereavement `tie_end` into differentiated `ProseComposer` banks!
 	if ev_type == "tie_end":
@@ -4239,10 +4271,6 @@ static func _render_event_display_meta_core(
 		var succ_txt: String = _format_sect_succession_text(db, ev, ev_data, is_en)
 		if succ_txt != "":
 			return {"text": succ_txt, "template_ids": {"comp_id": "sect_succession"}}
-	if ev_type == "tick_death":
-		var death_txt: String = _format_tick_death_text(db, ev, ev_data, is_en)
-		if death_txt != "":
-			return {"text": death_txt, "template_ids": {"comp_id": "tick_death"}}
 	if ev_type == "tick_duel":
 		var duel_txt: String = _format_tick_duel_text(db, ev, ev_data, eff_tp, is_en)
 		if duel_txt != "":

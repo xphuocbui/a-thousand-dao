@@ -94,6 +94,25 @@ const _REALM_VI: PackedStringArray = [
 	"Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần",
 ]
 
+const _GP_FOUNDED_EN_WITH_PLACE: PackedStringArray = [
+	"Construction opened on %s at %s, marking a new continental undertaking.",
+	"At %s, elders laid the foundation seal for %s amid solemn rites.",
+	"Work began on %s above %s, drawing masons and formation masters from afar.",
+	"Ground broke for %s at %s as banners hailed an ambitious landmark.",
+	"Builders and disciples gathered at %s to raise the first stones of %s.",
+	"A fresh chapter opened at %s as patronage launched %s across the province.",
+]
+const _GP_FOUNDED_VI_WITH_PLACE: PackedStringArray = [
+	"Công trình %s chính thức khởi công tại %s, mở đầu một đại sự kiến thiết mới.",
+	"Tại %s, chư vị trưởng lão hạ ấn nền móng cho %s giữa nghi lễ trang nghiêm.",
+	"Công việc kiến thiết %s bắt đầu trên đất %s, quy tụ thợ đá và trận sư từ khắp nơi.",
+	"Động thổ khởi dựng %s tại %s dưới cờ hiệu chào đón một địa tiêu đầy tham vọng.",
+	"Thợ cả cùng môn đồ hội tụ tại %s để đặt những viên đá đầu tiên cho %s.",
+	"Một chương mới mở ra tại %s khi nguồn bảo trợ khởi động %s khắp cả châu.",
+]
+## True when the format string expects `[place, project]` instead of `[project, place]`.
+const _GP_FOUNDED_PLACE_FIRST: PackedInt32Array = [0, 1, 0, 0, 1, 1]
+
 const _DEATH_EN: PackedStringArray = [
 	"%s (%s) passed away peacefully.",
 	"%s (%s) breathed a quiet final breath at the close of a mortal span.",
@@ -111,6 +130,14 @@ const _DEATH_EN: PackedStringArray = [
 	"%s (%s) folded both hands in stillness and crossed beyond the veil.",
 	"%s (%s) bowed gently to the turning seasons and ceased breathing.",
 	"%s (%s) departed softly in sleep, remembered kindly by old acquaintances.",
+	"%s (%s) extinguished a long cultivation lamp in serene silence.",
+	"%s (%s) parted from mountain and dust as winter mist settled overhead.",
+	"%s (%s) surrendered exhausted years peacefully within a closed cell.",
+	"%s (%s) returned worn spirit-qi to heaven and earth without struggle.",
+	"%s (%s) closed weary eyes beside a cold brazier as evening deepened.",
+	"%s (%s) drifted quietly past the threshold of mortality at dusk.",
+	"%s (%s) finished an allotted span beneath pine shadows in quiet peace.",
+	"%s (%s) passed onward softly, honored in silence by surviving kin.",
 ]
 const _DEATH_VI: PackedStringArray = [
 	"%s (%s) đã tọa hóa.",
@@ -129,6 +156,14 @@ const _DEATH_VI: PackedStringArray = [
 	"%s (%s) chắp tay tĩnh tại rồi an nhiên bước sang bờ bên kia.",
 	"%s (%s) cúi đầu tiễn biệt dòng chảy bốn mùa rồi ngừng hơi thở.",
 	"%s (%s) nhẹ nhàng ra đi trong giấc ngủ, để lại thiện cảm trong lòng người cũ.",
+	"%s (%s) khép lại ngọn đèn tu hành dài lâu trong sự tĩnh lặng thanh thản.",
+	"%s (%s) giã biệt núi non bụi trần khi màn sương đông khẽ buông xuống.",
+	"%s (%s) an nhiên gửi lại những năm tháng hao mòn trong gian tĩnh thất khép kín.",
+	"%s (%s) trả lại linh khí đã mỏi về cho trời đất mà không chút vướng bận.",
+	"%s (%s) khép đôi mắt mệt mỏi bên lò than nguội khi bóng chiều buông sâu.",
+	"%s (%s) lặng lẽ trôi qua ngưỡng cửa phàm trần giữa khoảnh khắc hoàng hôn.",
+	"%s (%s) đi hết quãng đời được định sẵn dưới bóng thông trong niềm an yên.",
+	"%s (%s) nhẹ nhàng quy tiên, được thân hữu còn lại lặng lẽ tưởng niệm.",
 ]
 
 static var _dao_loaded: bool = false
@@ -298,6 +333,66 @@ static func localize_great_project_name_en(kind: String, raw_name: String, custo
 	if not r_trim.is_empty() and not _contains_vi_diacritic(r_trim):
 		return r_trim
 	return "the grand landmark"
+
+
+## Renders any `great_project_*` chronicle event (`founded`, `completed`, `stage`, `refined`,
+## `repaired`, `decayed`, `setback`, `destroyed`, `damaged`) with localized EN project & place names
+## so raw Vietnamese landmark names like `Tụ Linh Đại Trận` never leak into English output.
+static func format_great_project_event_text(
+	ev_type: String, ev: Dictionary, ev_data: Dictionary, tp: Dictionary, is_en: bool
+) -> String:
+	var et: String = ev_type.strip_edges().to_lower()
+	if et == "great_project_completed" or et == "great_project_finished":
+		return format_great_project_completed_text(ev, ev_data, tp, is_en)
+	var raw_nm: String = str(tp.get("project_name", ev_data.get("project_name", ""))).strip_edges()
+	var kind_s: String = str(tp.get("kind", ev_data.get("kind", ""))).strip_edges()
+	var custom_en: String = str(tp.get("custom_name_en", ev_data.get("custom_name_en", ""))).strip_edges()
+	var custom_vi: String = str(tp.get("custom_name_vi", ev_data.get("custom_name_vi", ""))).strip_edges()
+	var proj_nm: String = (
+		localize_great_project_name_en(kind_s, raw_nm, custom_en)
+		if is_en
+		else (custom_vi if not custom_vi.is_empty() else (raw_nm if not raw_nm.is_empty() else "đại công trình"))
+	)
+	var pl_nm: String = str(tp.get("place_name", tp.get("place", ev_data.get("place_name", "")))).strip_edges()
+	if is_en and not pl_nm.is_empty():
+		pl_nm = ProseComposer.localize_dynamic_place_name(pl_nm, true)
+	var eid_gp: String = str(ev.get("id", "gp:%s:%s:%d" % [et, raw_nm, int(ev.get("year", 0))])).strip_edges()
+	match et:
+		"great_project_founded":
+			if not pl_nm.is_empty():
+				var fi: int = clampi(RngUtils.keyed_index("gp_open:%s" % eid_gp, _GP_FOUNDED_EN_WITH_PLACE.size()), 0, _GP_FOUNDED_EN_WITH_PLACE.size() - 1)
+				if _GP_FOUNDED_PLACE_FIRST[fi] == 1:
+					return (_GP_FOUNDED_EN_WITH_PLACE[fi] % [pl_nm, proj_nm]) if is_en else (_GP_FOUNDED_VI_WITH_PLACE[fi] % [pl_nm, proj_nm])
+				return (_GP_FOUNDED_EN_WITH_PLACE[fi] % [proj_nm, pl_nm]) if is_en else (_GP_FOUNDED_VI_WITH_PLACE[fi] % [proj_nm, pl_nm])
+			return ("Construction opened on %s." % proj_nm) if is_en else ("Khởi công %s." % proj_nm)
+		"great_project_stage":
+			if not pl_nm.is_empty():
+				return ("Builders raised another tier of %s at %s, drawing the landmark nearer to completion." % [proj_nm, pl_nm]) if is_en else ("Thợ cả hoàn tất thêm một tầng kiến thiết của %s tại %s, đưa địa tiêu tiến gần ngày lạc thành." % [proj_nm, pl_nm])
+			return ("Work advanced a full tier on %s." % proj_nm) if is_en else ("Công trình %s hoàn tất thêm một giai đoạn xây dựng." % proj_nm)
+		"great_project_refined":
+			if not pl_nm.is_empty():
+				return ("Artisans refined %s at %s, sharpening its wards and renown." % [proj_nm, pl_nm]) if is_en else ("Các bậc công nghệ tinh tu %s tại %s, nâng tầm uy lực và danh tiếng." % [proj_nm, pl_nm])
+			return ("Artisans further refined %s." % proj_nm) if is_en else ("Đại công trình %s được tinh tu thêm một bậc." % proj_nm)
+		"great_project_repaired":
+			if not pl_nm.is_empty():
+				return ("Masons restored damaged sections of %s at %s, returning the monument to intact standing." % [proj_nm, pl_nm]) if is_en else ("Thợ xây tu bổ xong các phần hư hại của %s tại %s, khôi phục nguyên vẹn diện mạo địa tiêu." % [proj_nm, pl_nm])
+			return ("Masons restored %s to intact standing." % proj_nm) if is_en else ("Đại công trình %s đã được tu bổ nguyên vẹn." % proj_nm)
+		"great_project_decayed":
+			if not pl_nm.is_empty():
+				return ("Neglect and passing seasons wore down %s at %s." % [proj_nm, pl_nm]) if is_en else ("Năm tháng phai mờ và thiếu người tu sửa khiến %s tại %s dần xuống cấp." % [proj_nm, pl_nm])
+			return ("Passing seasons wore down %s." % proj_nm) if is_en else ("Đại công trình %s dần xuống cấp theo năm tháng." % proj_nm)
+		"great_project_setback":
+			if not pl_nm.is_empty():
+				return ("Work on %s at %s suffered a costly setback that delayed completion." % [proj_nm, pl_nm]) if is_en else ("Công việc kiến thiết %s tại %s gặp trở ngại lớn khiến tiến độ bị chậm lại." % [proj_nm, pl_nm])
+			return ("Work on %s suffered a costly setback." % proj_nm) if is_en else ("Tiến độ xây dựng %s gặp trở ngại đáng kể." % proj_nm)
+		"great_project_destroyed", "great_project_damaged":
+			if not pl_nm.is_empty():
+				return ("%s at %s was %s amid turmoil across the province." % [proj_nm, pl_nm, "destroyed" if et == "great_project_destroyed" else "heavily damaged"]) if is_en else ("%s tại %s bị %s giữa cơn biến động của châu quận." % [proj_nm, pl_nm, "phá hủy" if et == "great_project_destroyed" else "hư hại nặng"])
+			return ("%s was %s." % [proj_nm, "destroyed" if et == "great_project_destroyed" else "heavily damaged"]) if is_en else ("%s bị %s." % [proj_nm, "phá hủy" if et == "great_project_destroyed" else "hư hại nặng"])
+		_:
+			if not pl_nm.is_empty():
+				return ("Chronicles recorded a turn in the history of %s at %s." % [proj_nm, pl_nm]) if is_en else ("Sử lục ghi nhận một chuyển biến mới của %s tại %s." % [proj_nm, pl_nm])
+			return ("Chronicles recorded a turn in the history of %s." % proj_nm) if is_en else ("Sử lục ghi nhận một chuyển biến mới của %s." % proj_nm)
 
 
 ## Renders `great_project_completed` chronicle prose in EN or VI with 8 matched variants,
