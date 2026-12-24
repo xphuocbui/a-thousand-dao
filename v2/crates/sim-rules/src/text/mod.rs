@@ -1,0 +1,21 @@
+//! Headless prose composer and Tier-2 localization overlay rendering.
+
+pub mod prose;
+pub mod tier2;
+
+pub use prose as prose_composer;
+pub use prose::{
+    CALM_LULL_GENERAL_OPENING_INDICES, DRAWN_WAR_EXCLUDED_MARTIAL_CODAS, DRAWN_WAR_OUTCOMES,
+    NON_ALCHEMY_CRAFT_OPENING_INDICES, NON_BEREAVEMENT_KINDS,
+    NON_FATAL_BETRAYAL_EXCLUDED_SOMBER_CODAS, NON_MOURNING_SOMBER_CODA_INDICES,
+    NON_MOURNING_SOMBER_CODA_LEAD_INDICES, PERSONAL_MORTALITY_SOMBER_CODA_INDICES,
+    PERSONAL_ONLY_GENERAL_OPENING_INDICES, PRIVATE_EVENT_COMP_IDS, PickedClause, ProseComposer,
+    ProseFilterContext, SKY_GENERAL_OPENING_INDICES, SKY_LOC_INLINE_INDICES, VIOLENT_COMP_IDS,
+    WATER_GENERAL_OPENING_INDICES, allowed_indices, is_non_bereavement_kind, is_private_event,
+    is_violent_comp, keyed_index, localize_dynamic_place_name, pick_clause, render_event,
+};
+pub use tier2 as l10n_render;
+pub use tier2::{
+    DEFAULT_PSEUDO_EXPANSION_PCT, PSEUDO_LOCALE, Tier2Renderer, merge_dialogue_overlay_doc,
+    pseudo_transform, substitute_tokens,
+};

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod host;
+pub mod host_views;
 pub mod save;
 pub mod save_world;
 

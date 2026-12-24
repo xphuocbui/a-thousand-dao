@@ -1,0 +1,385 @@
+//! Pure alchemy (`luyen dan`) formulas, failure-divider odds, fuel quoting, and [`CraftPlan`].
+
+use sim_core::{Breakdown, OrdMap, gmath};
+use sim_data::GameData;
+
+use super::herbs::{HerbDef, HerbEquivParams, value_at};
+use super::{ConsumedItem, CraftPlan, OutputItemSpec};
+
+/// Recipe tuning constants matching `items_recipes.json`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlchemyConfig {
+    /// Skill bonus per Dan Dao level.
+    pub skill_success_per_level: f64,
+    /// Fire purity bonus per purity point.
+    pub alchemy_success_per_purity: f64,
+    /// Comprehension bonus per point.
+    pub ngo_tinh_success_per_point: f64,
+    /// Minimum success percentage (`5.0`).
+    pub min_success: f64,
+    /// Maximum success percentage (`95.0`).
+    pub max_success: f64,
+    /// Default scalar fuel fraction when tier table is empty.
+    pub fuel_frac: f64,
+    /// Tier-scaled fuel fractions (`[0.05, 0.05, 0.10, 0.15, 0.20]`).
+    pub fuel_frac_by_tier: Vec<f64>,
+    /// Potency thresholds for pill quality grades.
+    pub quality_grade_thresholds: Vec<f64>,
+    /// Critical extra yield chance per effective `khi_van` point.
+    pub khi_van_crit_per_point: f64,
+    /// Extra pills yielded on crit.
+    pub crit_extra_yield: u32,
+}
+
+impl Default for AlchemyConfig {
+    fn default() -> Self {
+        Self {
+            skill_success_per_level: 5.0,
+            alchemy_success_per_purity: 0.25,
+            ngo_tinh_success_per_point: 0.1,
+            min_success: 5.0,
+            max_success: 95.0,
+            fuel_frac: 0.05,
+            fuel_frac_by_tier: vec![0.05, 0.05, 0.10, 0.15, 0.20],
+            quality_grade_thresholds: vec![1.0, 1.35, 1.8, 2.5],
+            khi_van_crit_per_point: 0.15,
+            crit_extra_yield: 1,
+        }
+    }
+}
+
+/// Ingredient requirement for an alchemy recipe.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RecipeIngredient {
+    /// Strict named herb (makes recipe a breakthrough pill with `0` fuel).
+    MainHerb {
+        /// Required herb template ID.
+        herb_id: String,
+        /// Minimum age in years.
+        min_age: f64,
+        /// Required count.
+        qty: u32,
+    },
+    /// Element potency sum fulfilled by any matching herb (basic herbs before multi-element).
+    ElementValue {
+        /// Element slug.
+        element: String,
+        /// Required Formula B value sum.
+        value: f64,
+    },
+}
+
+/// Pure recipe descriptor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlchemyRecipe {
+    /// Recipe ID.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Difficulty (`0..=100`).
+    pub difficulty: f64,
+    /// Minimum Dan Dao level (`skill + 1 >= min_level`).
+    pub min_level: i64,
+    /// Reference price used for fuel calculation.
+    pub price: f64,
+    /// Recipe tier (`1..=5`).
+    pub tier: u32,
+    /// Base pill yield.
+    pub base_yield: u32,
+    /// Required ingredients.
+    pub ingredients: Vec<RecipeIngredient>,
+}
+
+/// Great Project `dan_lo` Master Kiln quote inputs.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct KilnTerms {
+    /// True when the seat kiln is active.
+    pub active: bool,
+    /// Per-use fee in linh thach.
+    pub fee: i64,
+    /// Fuel multiplier (`<= 1.0`, floor `0.70`).
+    pub fuel_mult_gp: f64,
+    /// Seat craft divider bonus added to `alchemy_success`.
+    pub craft_divider_pts: f64,
+    /// Potency bonus applied on kiln crafts.
+    pub alchemy_rho_bonus: f64,
+}
+
+/// Result of quoting one alchemy attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlchemyQuote {
+    /// True when `purse >= fuel + fee`.
+    pub ok: bool,
+    /// Fuel cost in linh thach.
+    pub fuel: i64,
+    /// Charged kiln fee (`0` when kiln inactive).
+    pub gp_fee: i64,
+    /// Combined stone cost (`fuel + gp_fee`).
+    pub total_lt: i64,
+    /// Whether the Great Project kiln is engaged.
+    pub use_gp_kiln: bool,
+    /// Remaining purse after paying `total_lt`.
+    pub remaining_lt: i64,
+}
+
+/// Returns `true` when `recipe` is a breakthrough pill (contains a strict `MainHerb` entry).
+#[must_use]
+pub fn is_breakthrough(recipe: &AlchemyRecipe) -> bool {
+    recipe
+        .ingredients
+        .iter()
+        .any(|ing| matches!(ing, RecipeIngredient::MainHerb { .. }))
+}
+
+/// Bundled inputs for [`success_chance`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AlchemyOddsInput {
+    /// Recipe difficulty (`0..=100`).
+    pub difficulty: f64,
+    /// Current Dan Dao skill level.
+    pub skill_level: i64,
+    /// Fire root purity.
+    pub hoa_purity: f64,
+    /// Effective comprehension (`ngo_tinh`).
+    pub ngo_tinh: f64,
+    /// Sheet `alchemy_success` modifier total.
+    pub alchemy_success_stat: f64,
+    /// Great Project `dan_lo` seat craft divider bonus.
+    pub seat_craft_divider_pts: f64,
+}
+
+/// Failure-divider alchemy success odds [`Breakdown`] (Alchemy F1).
+#[must_use]
+pub fn success_chance(cfg: &AlchemyConfig, gd: &GameData, input: AlchemyOddsInput) -> Breakdown {
+    let AlchemyOddsInput {
+        difficulty,
+        skill_level,
+        hoa_purity,
+        ngo_tinh,
+        alchemy_success_stat,
+        seat_craft_divider_pts,
+    } = input;
+    let fx_per_pur = gd
+        .character_elements
+        .element_effects
+        .get(&"alchemy_success_per_purity".to_owned())
+        .copied()
+        .unwrap_or(cfg.alchemy_success_per_purity);
+    let mut b = Breakdown::new("alchemy_success_pct");
+    b.base("difficulty", 100.0 - difficulty);
+    b.add(
+        "dan_dao_level",
+        (skill_level.max(0) as f64) * cfg.skill_success_per_level,
+    );
+    b.add("hoa_purity", hoa_purity * fx_per_pur);
+    b.add("ngo_tinh", ngo_tinh * cfg.ngo_tinh_success_per_point);
+    let alch = (alchemy_success_stat + seat_craft_divider_pts).max(0.0);
+    if alch > 0.0 {
+        let fail = (100.0 - b.total).max(0.0);
+        b.add(
+            "alchemy_success_divider",
+            fail - fail / (1.0 + alch / 100.0),
+        );
+    }
+    b.clamp_to(cfg.min_success, cfg.max_success, "alchemy_clamp", "range");
+    b
+}
+
+/// Tier-scaled fuel fraction for `recipe`.
+#[must_use]
+pub fn fuel_frac_for_recipe(cfg: &AlchemyConfig, recipe: &AlchemyRecipe) -> f64 {
+    if cfg.fuel_frac_by_tier.is_empty() {
+        return cfg.fuel_frac.max(0.0);
+    }
+    let idx = (recipe.tier.saturating_sub(1) as usize).min(cfg.fuel_frac_by_tier.len() - 1);
+    cfg.fuel_frac_by_tier[idx].max(0.0)
+}
+
+/// Brew fuel in linh thach (`0` for breakthrough pills; minimum `1` when kiln multiplier applies).
+#[must_use]
+pub fn fuel_cost(cfg: &AlchemyConfig, recipe: &AlchemyRecipe, kiln_fuel_mult: f64) -> i64 {
+    if is_breakthrough(recipe) {
+        return 0;
+    }
+    let frac = fuel_frac_for_recipe(cfg, recipe);
+    let base_f = gmath::ceili(frac * recipe.price - 1e-6);
+    if base_f <= 0 {
+        return 0;
+    }
+    if kiln_fuel_mult > 0.0 && kiln_fuel_mult < 1.0 {
+        gmath::ceili((base_f as f64) * kiln_fuel_mult - 1e-6).max(1)
+    } else {
+        base_f
+    }
+}
+
+/// Quotes one craft attempt strictly enforcing `fuel + gp_fee` affordability.
+#[must_use]
+pub fn quote_attempt(
+    cfg: &AlchemyConfig,
+    recipe: &AlchemyRecipe,
+    purse_lt: i64,
+    kiln: KilnTerms,
+) -> AlchemyQuote {
+    let gp_fee = if kiln.active { kiln.fee.max(0) } else { 0 };
+    let fuel = fuel_cost(
+        cfg,
+        recipe,
+        if kiln.active { kiln.fuel_mult_gp } else { 1.0 },
+    );
+    let total_lt = fuel.saturating_add(gp_fee);
+    AlchemyQuote {
+        ok: purse_lt >= total_lt,
+        fuel,
+        gp_fee,
+        total_lt,
+        use_gp_kiln: kiln.active,
+        remaining_lt: purse_lt.saturating_sub(total_lt),
+    }
+}
+
+/// Quotes a sequential batch of recipes against a simulated purse before committing any resources.
+#[must_use]
+pub fn quote_batch(
+    cfg: &AlchemyConfig,
+    recipes: &[AlchemyRecipe],
+    purse_lt: i64,
+    kiln: KilnTerms,
+) -> (bool, i64, Vec<AlchemyQuote>) {
+    let mut remaining = purse_lt;
+    let mut total_lt = 0_i64;
+    let mut quotes = Vec::with_capacity(recipes.len());
+    for recipe in recipes {
+        let q = quote_attempt(cfg, recipe, remaining, kiln);
+        total_lt = total_lt.saturating_add(q.total_lt);
+        let ok = q.ok;
+        remaining = q.remaining_lt;
+        quotes.push(q);
+        if !ok {
+            return (false, total_lt, quotes);
+        }
+    }
+    (true, total_lt, quotes)
+}
+
+/// Bundled inputs for [`plan_craft`].
+#[derive(Debug, Clone)]
+pub struct AlchemyCraftInput<'a> {
+    /// Recipe being planned.
+    pub recipe: &'a AlchemyRecipe,
+    /// Herb definition table used to price Formula B requirements.
+    pub herb_defs: &'a OrdMap<String, HerbDef>,
+    /// Herb Formula B curve parameters.
+    pub equiv_params: HerbEquivParams,
+    /// Current Dan Dao skill level.
+    pub skill_level: i64,
+    /// Fire root purity.
+    pub hoa_purity: f64,
+    /// Effective comprehension (`ngo_tinh`).
+    pub ngo_tinh: f64,
+    /// Sheet `alchemy_success` modifier total.
+    pub alchemy_success_stat: f64,
+    /// Sheet `alchemy_yield` integer bonus.
+    pub alchemy_yield_bonus: u32,
+    /// Available stone balance in purse.
+    pub purse_lt: i64,
+    /// Great Project `dan_lo` Master Kiln state.
+    pub kiln: KilnTerms,
+}
+
+/// Plans one alchemy brew using pure herb Formula B pricing without mutating any state.
+#[must_use]
+pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<'_>) -> CraftPlan {
+    let recipe = input.recipe;
+    let herb_defs = input.herb_defs;
+    let equiv_params = input.equiv_params;
+    let skill_level = input.skill_level;
+    let hoa_purity = input.hoa_purity;
+    let ngo_tinh = input.ngo_tinh;
+    let alchemy_success_stat = input.alchemy_success_stat;
+    let alchemy_yield_bonus = input.alchemy_yield_bonus;
+    let purse_lt = input.purse_lt;
+    let kiln = input.kiln;
+    let chance_bd = success_chance(
+        cfg,
+        gd,
+        AlchemyOddsInput {
+            difficulty: recipe.difficulty,
+            skill_level,
+            hoa_purity,
+            ngo_tinh,
+            alchemy_success_stat,
+            seat_craft_divider_pts: if kiln.active {
+                kiln.craft_divider_pts
+            } else {
+                0.0
+            },
+        },
+    );
+    if skill_level + 1 < recipe.min_level {
+        return CraftPlan::refused(
+            "skill_too_low",
+            format!(
+                "{} needs Dan Dao level {} (have {})",
+                recipe.name, recipe.min_level, skill_level
+            ),
+            0,
+            0,
+            false,
+            chance_bd,
+        );
+    }
+
+    let q = quote_attempt(cfg, recipe, purse_lt, kiln);
+    if !q.ok {
+        return CraftPlan::refused(
+            "insufficient_fuel",
+            format!(
+                "needs {} linh thach (fuel {} + fee {}, have {})",
+                q.total_lt, q.fuel, q.gp_fee, purse_lt
+            ),
+            q.fuel,
+            q.gp_fee,
+            q.use_gp_kiln,
+            chance_bd,
+        );
+    }
+
+    let mut need_tot = 0.0;
+    for ing in &recipe.ingredients {
+        match ing {
+            RecipeIngredient::MainHerb {
+                herb_id,
+                min_age,
+                qty,
+            } => {
+                if let Some(hdef) = herb_defs.get(herb_id) {
+                    need_tot += (*qty as f64) * value_at(hdef, *min_age, equiv_params);
+                }
+            }
+            RecipeIngredient::ElementValue { value, .. } => {
+                need_tot += *value;
+            }
+        }
+    }
+
+    let mut meta = OrdMap::new();
+    meta.insert("need_value".to_owned(), format!("{need_tot:.4}"));
+    let output = OutputItemSpec {
+        kind: "pill".to_owned(),
+        template_id: recipe.id.clone(),
+        tier: recipe.tier.saturating_sub(1),
+        grade: 0,
+        qty: recipe.base_yield.saturating_add(alchemy_yield_bonus),
+        element: String::new(),
+        meta,
+    };
+    CraftPlan::approved(
+        q.fuel,
+        q.gp_fee,
+        q.use_gp_kiln,
+        Vec::<ConsumedItem>::new(),
+        output,
+        chance_bd,
+    )
+}

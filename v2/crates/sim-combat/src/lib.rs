@@ -5,14 +5,21 @@
 
 #![forbid(unsafe_code)]
 
-/// Build compilation module (populated in Wave 2).
-pub mod compile {}
-/// Monomorphised fight solver module (populated in Wave 2).
-pub mod fight {}
-/// Tribulation solver module (populated in Wave 2).
-pub mod tribulation {}
-/// Ranking batch runner module (populated in Wave 2).
-pub mod ranking {}
+/// Build and fixture compilers producing immutable [`types::Profile`] instances.
+pub mod compiler;
+/// Exact defence resolution path ported from `native/fight_core/src/defence_path.hpp`.
+pub mod defence;
+mod defence_shields;
+/// Effect evaluation, trigger dispatch, and verb runner ported from `effect_runner.hpp`.
+pub mod effects;
+/// Deterministic fight simulation engine ported from `fight_engine.hpp`.
+pub mod engine;
+/// Deterministic ladder, panel search, and batch rating runner ported from `rating_batch.hpp`.
+pub mod ranking;
+/// Pure multi-wave tribulation runner and talisman settlement planner.
+pub mod tribulation;
+/// Core combat types, enums, profiles, and runtime side state ported from `types.hpp`.
+pub mod types;
 
 /// Reports whether the optional `parallel` feature is enabled at compile time.
 #[must_use]

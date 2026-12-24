@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sim_api::{
-    AudioCue, AutoPauseConfig, Command, FrontendBlock, ProvinceListView, ProvinceRow, Reply,
-    TravelerFilter, TravelerScope, U64Str, ViewReq, WireError, WireRequest, WorldSummaryView,
+    AudioCue, AutoPauseConfig, Command, FrontendBlock, MapSnapshotView, ProvinceListView,
+    ProvinceRow, Reply, SettingsView, TooltipView, TravelerFilter, TravelerScope, U64Str, ViewReq,
+    WireError, WireRequest, WorldSummaryView,
 };
 use sim_core::rng::fnv1a_64_continue;
 use sim_core::{GodotPcg32, IdKey, PersonId, SectId};
@@ -15,6 +16,7 @@ use sim_state::{
     parse_prefixed_id,
 };
 
+use crate::host_views::{build_map_snapshot, build_tooltip_detail};
 use crate::save::{SaveMeta, SavePayload, decode_base64, encode_base64};
 use crate::save_world::{WorldSaveInput, decode_world_ttd2, encode_world_ttd2};
 
@@ -32,6 +34,7 @@ pub struct SimHost {
     season: u32,
     rng: GodotPcg32,
     frontend: FrontendBlock,
+    settings: SettingsView,
     session: SessionState,
     db: WorldDb,
     game_data: Option<Arc<GameData>>,
@@ -62,6 +65,7 @@ impl SimHost {
             season: 1,
             rng,
             frontend: FrontendBlock::default(),
+            settings: SettingsView::default(),
             session,
             db: WorldDb::new(),
             game_data: None,
@@ -91,6 +95,32 @@ impl SimHost {
     #[must_use]
     pub fn session(&self) -> &SessionState {
         &self.session
+    }
+
+    /// Read-only access to the current [`SettingsView`].
+    #[must_use]
+    pub const fn settings(&self) -> &SettingsView {
+        &self.settings
+    }
+
+    /// Builds a live 705-province [`MapSnapshotView`] for `lens`.
+    #[must_use]
+    pub fn map_snapshot(&self, lens: &str) -> MapSnapshotView {
+        build_map_snapshot(
+            self.year,
+            self.season,
+            lens,
+            &self.frontend,
+            &self.session,
+            &self.db,
+            self.game_data.as_deref(),
+        )
+    }
+
+    /// Builds a structured [`TooltipView`] for `key`.
+    #[must_use]
+    pub fn tooltip_detail(&self, key: &str) -> TooltipView {
+        build_tooltip_detail(key, &self.settings, &self.db, self.game_data.as_deref())
     }
 
     /// Processes one UTF-8 JSON [`WireRequest`] and returns UTF-8 JSON [`Reply`].
@@ -264,6 +294,11 @@ impl SimHost {
             Command::SaveSnapshot => self.handle_save_snapshot(),
             Command::ImportGodotJson { json } => self.handle_import_godot_json(&json),
             Command::LoadTtd2 { base64_bytes } => self.handle_load_ttd2(&base64_bytes),
+            Command::UpdateSettings { settings } => {
+                // ADR-0007: updating presentation/audio/tooltip settings MUST NOT change sim_hash.
+                self.settings.apply_patch(settings);
+                Reply::Settings(self.settings.clone())
+            }
         }
     }
 
@@ -397,6 +432,9 @@ impl SimHost {
             ViewReq::ProvinceList { offset, limit } => {
                 Reply::ProvinceList(self.province_list(offset, limit))
             }
+            ViewReq::MapSnapshot { lens } => Reply::MapSnapshot(self.map_snapshot(&lens)),
+            ViewReq::TooltipDetail { key } => Reply::TooltipDetail(self.tooltip_detail(&key)),
+            ViewReq::Settings => Reply::Settings(self.settings.clone()),
         }
     }
 
@@ -817,5 +855,145 @@ mod tests {
         let tampered_reply: Reply =
             serde_json::from_slice(&host.post(&tampered_req)).expect("decode tampered error");
         assert!(matches!(tampered_reply, Reply::Error { error } if error.code == "load_failed"));
+    }
+
+    #[test]
+    fn wave2_map_snapshot_tooltip_settings_and_pass_season() {
+        use sim_api::SettingsPatch;
+        use sim_data::FsAssetSource;
+
+        let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
+        let gd = Arc::new(GameData::load(&FsAssetSource::new(data_dir, None)).expect("load gd"));
+
+        let mut host = SimHost::new(77);
+        host.attach_game_data(gd);
+
+        let import_req = serde_json::to_vec(&WireRequest::Command {
+            command: Command::ImportGodotJson {
+                json: y200_fixture_json(),
+            },
+            locale: Some("en".to_owned()),
+        })
+        .expect("serialize import");
+        let _ = host.post(&import_req);
+
+        // Settings update preserves sim_hash (ADR-0007) and clamps bounds.
+        let hash_before = host.sim_hash();
+        let set_req = serde_json::to_vec(&WireRequest::Command {
+            command: Command::UpdateSettings {
+                settings: SettingsPatch {
+                    locale: Some("vi".to_owned()),
+                    audio_master: Some(150),
+                    tooltip_depth_max: Some(9),
+                    colorblind: Some(true),
+                    fighter_style: Some("chibi".to_owned()),
+                    ..SettingsPatch::default()
+                },
+            },
+            locale: Some("vi".to_owned()),
+        })
+        .expect("serialize update settings");
+        let set_reply: Reply =
+            serde_json::from_slice(&host.post(&set_req)).expect("decode settings reply");
+        match set_reply {
+            Reply::Settings(s) => {
+                assert_eq!(s.locale, "vi");
+                assert_eq!(s.audio_master, 100);
+                assert_eq!(s.tooltip_depth_max, 5);
+                assert!(s.colorblind);
+                assert_eq!(s.fighter_style, "chibi");
+            }
+            other => panic!("expected Settings reply, got {other:?}"),
+        }
+        assert_eq!(host.sim_hash(), hash_before);
+
+        let get_set_req = serde_json::to_vec(&WireRequest::View {
+            view: ViewReq::Settings,
+            locale: None,
+        })
+        .expect("serialize get settings");
+        let get_set_reply: Reply =
+            serde_json::from_slice(&host.post(&get_set_req)).expect("decode get settings");
+        assert!(matches!(get_set_reply, Reply::Settings(s) if s.locale == "vi" && s.colorblind));
+
+        // MapSnapshot returns 705 provinces, real places, player tile, and lens normalization.
+        for lens in ["sect_realms", "qi_density", "population", "tax_base"] {
+            let map_req = serde_json::to_vec(&WireRequest::View {
+                view: ViewReq::MapSnapshot {
+                    lens: lens.to_owned(),
+                },
+                locale: Some("en".to_owned()),
+            })
+            .expect("serialize map snapshot");
+            let map_reply: Reply =
+                serde_json::from_slice(&host.post(&map_req)).expect("decode map snapshot");
+            match map_reply {
+                Reply::MapSnapshot(snap) => {
+                    assert_eq!(snap.lens, lens);
+                    assert_eq!(snap.provinces.len(), 705);
+                    assert_eq!(snap.provinces[0].id, 1);
+                    assert!(!snap.places.is_empty());
+                    assert!(snap.player_tile.is_some());
+                    assert!(
+                        snap.provinces
+                            .iter()
+                            .all(|p| (0.0..=1.0).contains(&p.metric_norm))
+                    );
+                }
+                other => panic!("expected MapSnapshot reply, got {other:?}"),
+            }
+        }
+
+        // TooltipDetail resolves province breakdown, glossary term, and combat effect.
+        let prov_tip_req = serde_json::to_vec(&WireRequest::View {
+            view: ViewReq::TooltipDetail {
+                key: "prov:v1".to_owned(),
+            },
+            locale: Some("en".to_owned()),
+        })
+        .expect("serialize prov tooltip");
+        match serde_json::from_slice::<Reply>(&host.post(&prov_tip_req)).expect("decode tip") {
+            Reply::TooltipDetail(tip) => {
+                assert_eq!(tip.key, "prov:v1");
+                assert!(tip.body_markup.contains("[["));
+                assert!(tip.breakdown.is_some());
+            }
+            other => panic!("expected TooltipDetail, got {other:?}"),
+        }
+
+        let gl_tip_req = serde_json::to_vec(&WireRequest::View {
+            view: ViewReq::TooltipDetail {
+                key: "dao_do".to_owned(),
+            },
+            locale: Some("vi".to_owned()),
+        })
+        .expect("serialize glossary tooltip");
+        match serde_json::from_slice::<Reply>(&host.post(&gl_tip_req)).expect("decode gl tip") {
+            Reply::TooltipDetail(tip) => {
+                assert_eq!(tip.title, "Đạo Đồ");
+                assert_eq!(tip.wiki_slug.as_deref(), Some("glossary/dao_do"));
+            }
+            other => panic!("expected TooltipDetail, got {other:?}"),
+        }
+
+        // PassSeason advances season and sim_hash cleanly.
+        let season_before = host.world_summary().season;
+        let pass_req = serde_json::to_vec(&WireRequest::Command {
+            command: Command::PassSeason {
+                observer_only: true,
+            },
+            locale: Some("en".to_owned()),
+        })
+        .expect("serialize pass season");
+        match serde_json::from_slice::<Reply>(&host.post(&pass_req)).expect("decode pass season") {
+            Reply::HudSummary {
+                season, audio_cues, ..
+            } => {
+                assert_eq!(season, season_before + 1);
+                assert!(!audio_cues.is_empty());
+                assert_ne!(host.sim_hash(), hash_before);
+            }
+            other => panic!("expected HudSummary, got {other:?}"),
+        }
     }
 }

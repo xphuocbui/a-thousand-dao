@@ -8,9 +8,9 @@ use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::def_id::Interner;
 use crate::defs::{
-    ClanTemplateDef, CombatArtDef, CombatBaseDef, CombatEffectDef, CombatItemDef, DaoDoEdge,
-    DaoDoMapDef, DaoDoNodeDef, DaoNodeDef, DaoWayDef, ObserverModeDef, PlaceDef, RealmDef,
-    RegionDef, SectTemplateDef, StaticProvinceDef, StoryDef, StoryEventDef, TraitDef, VfxRecipeDef,
+    ClanTemplateDef, MapFeatureDef, ObserverModeDef, PlaceDef, RealmDef, RegionDef,
+    SectTemplateDef, StaticProvinceDef, StoryDef, StoryEventDef, TraitDef, VfxRecipeDef,
+    WorldMapMetaDef,
 };
 use crate::registry::GameData;
 
@@ -51,222 +51,6 @@ pub fn ingest_world_provinces(data: &mut GameData, value: &Value) -> SimResult<(
         );
     }
     Ok(())
-}
-
-/// Parses `combat_effects.json` (`6,051` effects).
-pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()> {
-    let obj = req_object(value, "effects", "combat_effects")?;
-    data.combat_effects = Interner::with_capacity(obj.len());
-    for (k, v) in obj {
-        data.combat_effects.intern(
-            k.clone(),
-            CombatEffectDef {
-                key: k.clone(),
-                rule: opt_str(v, "rule"),
-                source: opt_str(v, "source"),
-                hosts: opt_str_vec(v, "hosts"),
-                counter_count: opt_arr_len_u16(v, "counters"),
-                record_count: opt_arr_len_u16(v, "records"),
-            },
-        );
-    }
-    Ok(())
-}
-
-/// Parses `combat_library.json` (`668` arts, `754` items, `32` bases).
-pub fn ingest_combat_library(data: &mut GameData, value: &Value) -> SimResult<()> {
-    if let Some(arts) = value.get("arts").and_then(Value::as_object) {
-        data.combat_arts = Interner::with_capacity(arts.len());
-        for (k, v) in arts {
-            data.combat_arts.intern(
-                k.clone(),
-                CombatArtDef {
-                    id: k.clone(),
-                    name: opt_str(v, "name"),
-                    element: opt_str(v, "element"),
-                    kind: opt_str(v, "kind"),
-                    group: opt_str(v, "group"),
-                    cooldown: opt_f64(v, "cooldown") as f32,
-                    cost_share: opt_f64(v, "cost_share") as f32,
-                    tags: opt_str_vec(v, "tags"),
-                },
-            );
-        }
-    }
-    if let Some(items) = value.get("items").and_then(Value::as_object) {
-        data.combat_items = Interner::with_capacity(items.len());
-        for (k, v) in items {
-            data.combat_items.intern(
-                k.clone(),
-                CombatItemDef {
-                    id: k.clone(),
-                    name: opt_str(v, "name"),
-                    role: opt_str(v, "role"),
-                    modifier_count: opt_arr_len_u16(v, "modifiers"),
-                    art_count: opt_arr_len_u16(v, "arts"),
-                    ward_count: opt_arr_len_u16(v, "wards"),
-                },
-            );
-        }
-    }
-    if let Some(bases) = value.get("bases").and_then(Value::as_object) {
-        data.combat_bases = Interner::with_capacity(bases.len());
-        for (k, v) in bases {
-            data.combat_bases.intern(
-                k.clone(),
-                CombatBaseDef {
-                    id: k.clone(),
-                    roles: opt_str_vec(v, "roles"),
-                    common_art: v
-                        .get("common_art")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned),
-                    common_ward: v
-                        .get("common_ward")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned),
-                },
-            );
-        }
-    }
-    Ok(())
-}
-
-/// Parses `dao_do_map.json` (`8,066` nodes / `8,933` edges).
-pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
-    let nodes_arr = req_array(value, "nodes", "dao_do_map")?;
-    let edges_arr = req_array(value, "edges", "dao_do_map")?;
-    let mut nodes = Vec::with_capacity(nodes_arr.len());
-    for n in nodes_arr {
-        nodes.push(DaoDoNodeDef {
-            id: opt_u32(n, "id"),
-            x: opt_f64(n, "x") as f32,
-            y: opt_f64(n, "y") as f32,
-            kind: opt_str(n, "kind"),
-            name: opt_str(n, "name"),
-            area: opt_str(n, "area"),
-            gate: opt_str(n, "gate"),
-        });
-    }
-    let mut edges = Vec::with_capacity(edges_arr.len());
-    for e in edges_arr {
-        if let Some(pair) = e.as_array()
-            && pair.len() >= 2
-            && let (Some(a), Some(b)) = (pair[0].as_u64(), pair[1].as_u64())
-            && let (Ok(from), Ok(to)) = (u32::try_from(a), u32::try_from(b))
-        {
-            edges.push(DaoDoEdge { from, to });
-        }
-    }
-    let mut starts = OrdMap::new();
-    if let Some(obj) = value.get("starts").and_then(Value::as_object) {
-        for (k, v) in obj {
-            if let Some(idx) = v.as_u64().and_then(|n| u32::try_from(n).ok()) {
-                starts.insert(k.clone(), idx);
-            }
-        }
-    }
-    Ok(DaoDoMapDef {
-        baseline: opt_str(value, "baseline"),
-        map_sha256: opt_str(value, "map_sha256"),
-        layout_sha256: opt_str(value, "layout_sha256"),
-        content_sha256: opt_str(value, "content_sha256"),
-        starts,
-        nodes,
-        edges,
-    })
-}
-
-/// Parses `dao.json` (`301` Ways / `44,599` nodes / `60,251` edges).
-pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
-    let ways = req_array(value, "ways", "dao")?;
-    data.dao_ways = Interner::with_capacity(ways.len());
-    for w in ways {
-        let id = req_str(w, "id", "dao.ways")?;
-        let nodes = parse_dao_nodes_pack(opt_str_ref(w, "nodes_pack"));
-        let edges = parse_dao_edges_pack(opt_str_ref(w, "edges_pack"));
-        let mods_pack = opt_str_ref(w, "mods_pack");
-        let mod_row_count = if mods_pack.is_empty() {
-            0
-        } else {
-            u16::try_from(mods_pack.lines().count()).unwrap_or(u16::MAX)
-        };
-        data.dao_ways.intern(
-            id.clone(),
-            DaoWayDef {
-                id,
-                name: opt_str(w, "name"),
-                title: opt_str(w, "title"),
-                category: opt_str(w, "category"),
-                accent: opt_str(w, "accent"),
-                start_id: opt_u32(w, "start_id"),
-                node_count: opt_u32(w, "node_count"),
-                edge_count: opt_u32(w, "edge_count"),
-                nodes,
-                edges,
-                mod_row_count,
-            },
-        );
-    }
-    Ok(())
-}
-
-fn parse_dao_nodes_pack(pack: &str) -> Vec<DaoNodeDef> {
-    if pack.is_empty() {
-        return Vec::new();
-    }
-    let mut nodes = Vec::new();
-    for (idx, line) in pack.lines().enumerate() {
-        let Ok(local_id) = u32::try_from(idx) else {
-            break;
-        };
-        let mut tabs = line.split('\t');
-        let head = tabs.next().unwrap_or("");
-        let label = tabs.next().unwrap_or("").to_owned();
-        let mut cols = head.split(',');
-        let x = cols
-            .next()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(0.0);
-        let y = cols
-            .next()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(0.0);
-        let kind = cols.next().unwrap_or("").to_owned();
-        let facet = cols.next().and_then(|s| s.parse::<u8>().ok());
-        let mod_row = cols.next().and_then(|s| s.parse::<u16>().ok());
-        nodes.push(DaoNodeDef {
-            local_id,
-            x,
-            y,
-            kind,
-            facet,
-            mod_row,
-            label,
-        });
-    }
-    nodes
-}
-
-fn parse_dao_edges_pack(pack: &str) -> Vec<DaoDoEdge> {
-    if pack.is_empty() {
-        return Vec::new();
-    }
-    let mut edges = Vec::new();
-    for (src_idx, group) in pack.split(';').enumerate() {
-        if group.is_empty() {
-            continue;
-        }
-        let Ok(from) = u32::try_from(src_idx) else {
-            break;
-        };
-        for tok in group.split(',') {
-            if let Ok(to) = tok.parse::<u32>() {
-                edges.push(DaoDoEdge { from, to });
-            }
-        }
-    }
-    edges
 }
 
 /// Parses `world_history.json` (`50` sects, `9` clans, `2,014` people count).
@@ -319,8 +103,91 @@ pub fn ingest_world_history(data: &mut GameData, value: &Value) {
     }
 }
 
-/// Parses `world_continent.json` (`20` regions, `1,494` places).
+/// Parses `world_continent.json` (`20` regions, `1,494` places, map grid, biomes, features).
 pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
+    let grid = value
+        .get("grid")
+        .and_then(Value::as_array)
+        .and_then(|a| {
+            if a.len() >= 2 {
+                Some([
+                    u32::try_from(a[0].as_u64()?).ok()?,
+                    u32::try_from(a[1].as_u64()?).ok()?,
+                ])
+            } else {
+                None
+            }
+        })
+        .unwrap_or([0, 0]);
+    let mut mu = OrdMap::new();
+    if let Some(obj) = value.get("mu").and_then(Value::as_object) {
+        for (k, v) in obj {
+            if let Some(num) = v.as_f64() {
+                mu.insert(k.clone(), num);
+            }
+        }
+    }
+    let mut biome_ids = OrdMap::new();
+    let mut feature_bits = OrdMap::new();
+    if let Some(legend) = value.get("legend") {
+        if let Some(obj) = legend.get("biome_ids").and_then(Value::as_object) {
+            for (k, v) in obj {
+                if let (Ok(id), Some(name)) = (k.parse::<u32>(), v.as_str()) {
+                    biome_ids.insert(id, name.to_owned());
+                }
+            }
+        }
+        if let Some(obj) = legend.get("feature_bits").and_then(Value::as_object) {
+            for (k, v) in obj {
+                if let (Ok(id), Some(name)) = (k.parse::<u32>(), v.as_str()) {
+                    feature_bits.insert(id, name.to_owned());
+                }
+            }
+        }
+    }
+    let great_sect_keys = value
+        .get("great_sects")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|s| s.get("key").and_then(Value::as_str).map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let features = value
+        .get("features")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .map(|f| MapFeatureDef {
+                    id: opt_str(f, "id"),
+                    kind: opt_str(f, "kind"),
+                    name: opt_str(f, "name"),
+                    name_han: opt_str(f, "name_han"),
+                    gloss: opt_str(f, "gloss"),
+                    tile: parse_tile_i32_pair(f.get("tile")),
+                    region_id: opt_u32(f, "region"),
+                    holder: opt_str(f, "holder"),
+                    place_id: f
+                        .get("place_id")
+                        .and_then(Value::as_u64)
+                        .and_then(|v| u32::try_from(v).ok()),
+                    lore: opt_str(f, "lore"),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    data.world_map_meta = WorldMapMetaDef {
+        grid,
+        km_per_tile: opt_f64(value, "km_per_tile"),
+        map_version: opt_str(value, "map_version"),
+        mu,
+        biome_ids,
+        feature_bits,
+        great_sect_keys,
+        features,
+    };
+
     if let Some(regions) = value.get("regions").and_then(Value::as_array) {
         data.regions = Interner::with_capacity(regions.len());
         for r in regions {
@@ -348,12 +215,44 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
                 PlaceDef {
                     id,
                     name: opt_str(p, "name"),
+                    gloss: opt_str(p, "gloss"),
+                    former_name: opt_str(p, "former_name"),
                     kind: opt_str(p, "kind"),
                     region_id: opt_u32(p, "region"),
+                    tile: parse_tile_i32_pair(p.get("tile")),
+                    biome: opt_str(p, "biome"),
+                    elevation_km: opt_f64(p, "elevation_km") as f32,
+                    port: p.get("port").and_then(Value::as_bool).unwrap_or(false),
+                    river: p.get("river").and_then(Value::as_bool).unwrap_or(false),
+                    coast: p.get("coast").and_then(Value::as_bool).unwrap_or(false),
+                    livability: opt_f64(p, "livability") as f32,
+                    holder: opt_str(p, "holder"),
+                    territory: opt_str(p, "territory"),
+                    hall_of: opt_str(p, "hall_of"),
+                    on_road: p.get("on_road").and_then(Value::as_bool).unwrap_or(false),
+                    array: p.get("array").and_then(Value::as_bool).unwrap_or(false),
+                    density: opt_f64(p, "density") as f32,
+                    danger: opt_f64(p, "danger") as f32,
                 },
             );
         }
     }
+}
+
+fn parse_tile_i32_pair(value: Option<&Value>) -> [i32; 2] {
+    let Some(arr) = value.and_then(Value::as_array) else {
+        return [0, 0];
+    };
+    if arr.len() < 2 {
+        return [0, 0];
+    }
+    let to_i32 = |v: &Value| -> i32 {
+        v.as_i64()
+            .and_then(|n| i32::try_from(n).ok())
+            .or_else(|| v.as_f64().map(|f| f as i32))
+            .unwrap_or(0)
+    };
+    [to_i32(&arr[0]), to_i32(&arr[1])]
 }
 
 /// Parses `events_stories.json` (`342` stories, `1,112` events).

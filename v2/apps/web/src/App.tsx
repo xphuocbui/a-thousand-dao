@@ -1,656 +1,470 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type {
-  ClientTransport,
-  FrontendBlock,
-  ProvinceListView,
-  WireReply,
-  WireRequest,
-  WorldSummaryView,
-} from "@ttd/bridge-types";
-import { createGameClient, detectClientTransport } from "./client/create_client.js";
-import type { PortGameClient } from "./client/port_protocol.js";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import type { ProvinceRow, TooltipView } from "@ttd/bridge-types";
+import { MusicPlayerWidget } from "./audio/index.js";
+import { mountMapHost, type MapHostHandle } from "./render/map/map_host.js";
+import { MAP_LENS_OPTIONS, MapLensPopover } from "./ui/hud/MapLensPopover.js";
+import { PROVINCE_PAGE_SIZE, ProvinceLedgerPanel } from "./ui/hud/ProvinceLedgerPanel.js";
+import { TopHudBar } from "./ui/hud/TopHudBar.js";
+import { applyAudioVolumes, useShellMedia } from "./ui/hud/use_shell_media.js";
 import {
-  mountSpikeHost,
-  SPIKE_INSTANCE_COUNT,
-  type SpikeHostHandle,
-  type SpikeRenderStats,
-} from "./render/spike_scene.js";
+  makePlaceholderTip,
+  numericProvId,
+  useWorldSession,
+} from "./ui/hud/use_world_session.js";
+import { isTextInputActive, shouldSuppressHotkey } from "./ui/input/index.js";
+import { OUTLINER_PINS_MAX, OutlinerPanel } from "./ui/outliner/OutlinerPanel.js";
+import { SettingsModal } from "./ui/settings/SettingsModal.js";
+import { routeEsc } from "./ui/shell/esc_router.js";
+import { createFullScreenHostState, fullScreenHostReducer } from "./ui/shell/full_screen_host.js";
+import { createWindowHostState, windowHostReducer } from "./ui/shell/window_host.js";
+import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
+import { TooltipChain } from "./ui/tooltip/tooltip_chain.js";
+import { TurnControls, type ObserverSpeed } from "./ui/turn/TurnControls.js";
 
-const PROVINCE_PAGE_SIZE = 8;
-const Y200_FIXTURE_URL = "/fixtures/y200_prestate.json";
-const LENS_CYCLE = ["sect_realms", "qi_density", "population", "tax_base"] as const;
-
-const INITIAL_STATS: SpikeRenderStats = {
-  geometries: 0,
-  textures: 0,
-  calls: 0,
-  triangles: 0,
-  points: 0,
-  lines: 0,
-  contextLostCount: 0,
-  contextRestoredCount: 0,
-  mountCycleCount: 0,
-  mounted: false,
-  instanceCount: SPIKE_INSTANCE_COUNT,
+const SPEED_INTERVAL_MS: Readonly<Record<ObserverSpeed, number>> = {
+  "1x": 900,
+  "2x": 450,
+  "4x": 225,
 };
-
-const TOP_BAR_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 10,
-  left: 10,
-  right: 10,
-  display: "flex",
-  flexWrap: "nowrap",
-  alignItems: "center",
-  gap: 8,
-  padding: "6px 12px",
-  backgroundColor: "var(--ttd-recess)",
-  border: "1px solid var(--ttd-brass)",
-  borderRadius: 4,
-  boxShadow: "0 6px 20px rgba(0, 0, 0, 0.5)",
-  fontSize: 12,
-  pointerEvents: "auto",
-  zIndex: 20,
-  overflow: "hidden",
-};
-
-const STAT_CHIP_STYLE: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  minWidth: 0,
-  padding: "1px 8px",
-  borderLeft: "1px solid var(--ttd-gilt)",
-  fontVariantNumeric: "tabular-nums",
-};
-
-const CHIP_LABEL_STYLE: CSSProperties = {
-  fontSize: 10,
-  color: "var(--ttd-bone)",
-  opacity: 0.72,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  whiteSpace: "nowrap",
-};
-
-const CHIP_VALUE_STYLE: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: "var(--ttd-amber-wood)",
-  whiteSpace: "nowrap",
-};
-
-const PROVINCE_PANEL_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 72,
-  right: 10,
-  width: 460,
-  maxWidth: "calc(100vw - 20px)",
-  padding: "10px 12px",
-  backgroundColor: "var(--ttd-recess)",
-  border: "1px solid var(--ttd-brass)",
-  borderRadius: 4,
-  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.55)",
-  fontSize: 12,
-  pointerEvents: "auto",
-  zIndex: 10,
-};
-
-const TABLE_CELL_STYLE: CSSProperties = {
-  padding: "4px 6px",
-  borderBottom: "1px solid var(--ttd-tile-edge)",
-  fontVariantNumeric: "tabular-nums",
-  textAlign: "left",
-  whiteSpace: "nowrap",
-};
-
-function parseWireReply(payloadJson: string): WireReply {
-  return JSON.parse(payloadJson) as WireReply;
-}
-
-function formatNumber(n: number): string {
-  return n.toLocaleString("en-US");
-}
-
-function formatCompactFloat(n: number): string {
-  if (!Number.isFinite(n)) {
-    return "0";
-  }
-  return n >= 100 ? n.toFixed(1) : n.toFixed(2);
-}
 
 export function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const handleRef = useRef<SpikeHostHandle | null>(null);
-  const clientRef = useRef<PortGameClient | null>(null);
+  const mapHostRef = useRef<MapHostHandle | null>(null);
+  const tooltipChainRef = useRef<TooltipChain<TooltipView>>(new TooltipChain<TooltipView>());
+  const pointerHitRef = useRef<{
+    level: number;
+    word: string;
+    source: string;
+    content: TooltipView | null;
+  }>({ level: -1, word: "", source: "", content: null });
 
-  const [stats, setStats] = useState<SpikeRenderStats>(INITIAL_STATS);
-  const [transport, setTransport] = useState<ClientTransport>(() => detectClientTransport());
-  const [summary, setSummary] = useState<WorldSummaryView | null>(null);
-  const [provinces, setProvinces] = useState<ProvinceListView | null>(null);
-  const [provinceOffset, setProvinceOffset] = useState<number>(0);
-  const [statusMessage, setStatusMessage] = useState<string>("Connecting simulation host...");
-  const [busy, setBusy] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const session = useWorldSession();
+  const { settings, activeLocale, summary, activeLens, activeSpeed, mapSnapshot, provinces } = session;
+  const { l10n, audioEngine, musicDirector } = useShellMedia(activeLocale);
 
-  const fetchWorldViews = useCallback(async (client: PortGameClient, offset: number): Promise<void> => {
-    const summaryReq: WireRequest = {
-      kind: "view",
-      view: { kind: "world_summary" },
-      locale: "en",
-    };
-    const sumRes = await client.post({
-      kind: "view",
-      locale: "en",
-      payloadJson: JSON.stringify(summaryReq),
-    });
-    if (!sumRes.ok) {
-      setErrorMessage(sumRes.error.message);
-      return;
-    }
-    const sumReply = parseWireReply(sumRes.payloadJson);
-    if (sumReply.kind === "world_summary") {
-      setSummary(sumReply);
-    }
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lensMenuOpen, setLensMenuOpen] = useState(false);
+  const [observerRunning, setObserverRunning] = useState(false);
+  const [hoverLabel, setHoverLabel] = useState("");
+  const [selectedProv, setSelectedProv] = useState<{ id: number; name: string }>({ id: 0, name: "" });
+  const [tooltipVersion, setTooltipVersion] = useState(0);
+  const [tooltipAnchor, setTooltipAnchor] = useState<TooltipAnchor>({ x: 360, y: 120 });
 
-    const listReq: WireRequest = {
-      kind: "view",
-      view: { kind: "province_list", offset, limit: PROVINCE_PAGE_SIZE },
-      locale: "en",
-    };
-    const listRes = await client.post({
-      kind: "view",
-      locale: "en",
-      payloadJson: JSON.stringify(listReq),
-    });
-    if (!listRes.ok) {
-      setErrorMessage(listRes.error.message);
-      return;
-    }
-    const listReply = parseWireReply(listRes.payloadJson);
-    if (listReply.kind === "province_list") {
-      setProvinces(listReply);
-      setProvinceOffset(listReply.offset);
-    }
-    setErrorMessage(null);
+  const [windowState, dispatchWindow] = useReducer(windowHostReducer, undefined, () =>
+    createWindowHostState(),
+  );
+  const [fullScreenState, dispatchFullScreen] = useReducer(
+    fullScreenHostReducer,
+    undefined,
+    () => createFullScreenHostState(),
+  );
+
+  const bumpTooltip = useCallback(() => {
+    setTooltipVersion(tooltipChainRef.current.version);
   }, []);
 
+  const loadTooltip = useCallback(
+    async (key: string): Promise<TooltipView | null> =>
+      session.fetchTooltipDetail(key, () => {
+        const cached = session.getCachedTooltip(key);
+        if (cached !== null) {
+          tooltipChainRef.current.updateLevelContent(key, cached);
+        }
+        bumpTooltip();
+      }),
+    [bumpTooltip, session.fetchTooltipDetail, session.getCachedTooltip],
+  );
+
+  useEffect(() => {
+    applyAudioVolumes(
+      audioEngine,
+      {
+        Master: settings.audio_master,
+        Music: settings.audio_music,
+        Ambience: settings.audio_ambience,
+        SFX: settings.audio_sfx,
+        UI: settings.audio_ui,
+      },
+      settings.audio_mute,
+    );
+    tooltipChainRef.current.configure(settings);
+    mapHostRef.current?.setReducedMotion(settings.reduced_motion);
+    mapHostRef.current?.setColorblind(settings.colorblind);
+  }, [audioEngine, settings]);
+
+  useEffect(() => {
+    mapHostRef.current?.setSnapshot(mapSnapshot);
+  }, [mapSnapshot]);
+
+  const latestRef = useRef({
+    getCachedTooltip: session.getCachedTooltip,
+    loadTooltip,
+    bumpTooltip,
+  });
+
+  useEffect(() => {
+    latestRef.current = { getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip };
+    tooltipChainRef.current.resolve = (key: string) => {
+      const cached = session.getCachedTooltip(key);
+      if (cached !== null) return cached;
+      void loadTooltip(key);
+      return makePlaceholderTip(key);
+    };
+  }, [bumpTooltip, loadTooltip, session.getCachedTooltip]);
+
+  // Fixed-step clock driving TooltipChain warm window, hover delay, lock delay & grace decay.
+  useEffect(() => {
+    let lastMs = performance.now();
+    const timer = window.setInterval(() => {
+      const nowMs = performance.now();
+      const dt = Math.min(0.2, Math.max(0.01, (nowMs - lastMs) / 1000));
+      lastMs = nowMs;
+      const chain = tooltipChainRef.current;
+      const prevVer = chain.version;
+      chain.advance(dt, pointerHitRef.current);
+      if (chain.version !== prevVer) setTooltipVersion(chain.version);
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Mount persistent WebGLHost ONCE running MapScene by default (?spike=s3 mounts SpikeScene).
   useEffect(() => {
     const stage = stageRef.current;
-    if (stage === null) {
-      return undefined;
-    }
-    const handle = mountSpikeHost(stage);
-    handleRef.current = handle;
-    setStats(handle.getStats());
-
-    const timer = window.setInterval(() => {
-      setStats(handle.getStats());
-    }, 250);
-
+    if (stage === null) return undefined;
+    const forceSpike = new URLSearchParams(window.location.search).get("spike") === "s3";
+    const handle = mountMapHost(
+      stage,
+      {
+        onProvinceHover: (ev) => {
+          if (ev === null) {
+            setHoverLabel("");
+            if (pointerHitRef.current.level < 0) {
+              pointerHitRef.current = { level: -1, word: "", source: "", content: null };
+            }
+            return;
+          }
+          setHoverLabel(ev.place !== null ? `${ev.place.name} (${ev.name})` : ev.name);
+          if (pointerHitRef.current.level < 0 && ev.provinceId > 0) {
+            const key = `v${ev.provinceId}`;
+            pointerHitRef.current = {
+              level: -1,
+              word: "",
+              source: key,
+              content: latestRef.current.getCachedTooltip(key),
+            };
+          }
+        },
+        onProvinceClick: (ev) => {
+          const consumed = tooltipChainRef.current.click(0, pointerHitRef.current, true);
+          latestRef.current.bumpTooltip();
+          if (consumed || ev.provinceId <= 0) return;
+          const key = `v${ev.provinceId}`;
+          setSelectedProv({ id: ev.provinceId, name: ev.name });
+          setTooltipAnchor({ x: ev.screenX, y: ev.screenY });
+          void latestRef.current.loadTooltip(key).then((tip) => {
+            if (tip !== null) {
+              tooltipChainRef.current.openKeyboard(key, tip);
+              latestRef.current.bumpTooltip();
+            }
+          });
+        },
+        onNavigationStarted: () => {
+          if (tooltipChainRef.current.isOpen() && !tooltipChainRef.current.isLocked()) {
+            tooltipChainRef.current.closeAll();
+            latestRef.current.bumpTooltip();
+          }
+        },
+      },
+      forceSpike,
+    );
+    mapHostRef.current = handle;
     return () => {
-      window.clearInterval(timer);
       handle.dispose();
-      handleRef.current = null;
+      mapHostRef.current = null;
     };
   }, []);
 
+  const handleNextSeason = useCallback(async (): Promise<void> => {
+    tooltipChainRef.current.closeAll();
+    bumpTooltip();
+    const ok = await session.advanceSeason();
+    if (!ok) setObserverRunning(false);
+  }, [bumpTooltip, session.advanceSeason]);
+
   useEffect(() => {
-    let cancelled = false;
-    let activeClient: PortGameClient | null = null;
+    if (!observerRunning) return undefined;
+    const timer = window.setInterval(() => {
+      if (!session.busy) void handleNextSeason();
+    }, SPEED_INTERVAL_MS[activeSpeed] ?? 900);
+    return () => window.clearInterval(timer);
+  }, [activeSpeed, handleNextSeason, observerRunning, session.busy]);
 
-    void createGameClient()
-      .then(async (client) => {
-        if (cancelled) {
-          await client.dispose();
-          return;
+  // Global Escape router (`routeEsc`) & keyboard Q/F2 tooltip shortcut.
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") {
+        const outcome = routeEsc({
+          modal_open: settingsOpen || lensMenuOpen,
+          text_input_active: isTextInputActive(ev),
+          tooltip_open: tooltipChainRef.current.isOpen(),
+          running: observerRunning,
+          panel_open: windowState.visible,
+          z7_open: fullScreenState.visible,
+          focus: tooltipChainRef.current.isLocked() ? "tooltip" : "",
+        });
+        if (outcome === "modal") {
+          setSettingsOpen(false);
+          setLensMenuOpen(false);
+        } else if (outcome === "tooltip") {
+          tooltipChainRef.current.closeTop();
+          bumpTooltip();
+        } else if (outcome === "stop") {
+          setObserverRunning(false);
+        } else if (outcome === "panel") {
+          dispatchWindow({ type: "close" });
+        } else if (outcome === "z7") {
+          dispatchFullScreen({ type: "escape" });
+        } else if (outcome === "menu") {
+          setSettingsOpen(true);
         }
-        activeClient = client;
-        clientRef.current = client;
-        setTransport(client.transport);
-        setStatusMessage(`Connected (${client.transport})`);
-        await fetchWorldViews(client, 0);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message = err instanceof Error ? err.message : String(err);
-          setErrorMessage(message);
-          setStatusMessage("Connection failed");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      clientRef.current = null;
-      if (activeClient !== null) {
-        void activeClient.dispose();
+        return;
+      }
+      if (!shouldSuppressHotkey(ev) && (ev.key === "q" || ev.key === "Q" || ev.key === "F2") && selectedProv.id > 0) {
+        ev.preventDefault();
+        const key = `v${selectedProv.id}`;
+        void loadTooltip(key).then((tip) => {
+          if (tip !== null) {
+            tooltipChainRef.current.openKeyboard(key, tip);
+            bumpTooltip();
+          }
+        });
       }
     };
-  }, [fetchWorldViews]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [bumpTooltip, fullScreenState.visible, lensMenuOpen, loadTooltip, observerRunning, selectedProv.id, settingsOpen, windowState.visible]);
 
-  const handleImportY200 = async (): Promise<void> => {
-    const client = clientRef.current;
-    if (client === null || busy) {
-      return;
-    }
-    setBusy(true);
-    setErrorMessage(null);
-    setStatusMessage("Fetching Y200 fixture...");
-    try {
-      const response = await fetch(Y200_FIXTURE_URL);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);
-      }
-      const jsonText = await response.text();
-      setStatusMessage("Importing Y200 world into simulation host...");
-      const req: WireRequest = {
-        kind: "command",
-        command: { kind: "import_godot_json", json: jsonText },
-        locale: "en",
-      };
-      const res = await client.post(
-        {
-          kind: "command",
-          locale: "en",
-          payloadJson: JSON.stringify(req),
-        },
-        { timeoutMs: 60_000 },
-      );
-      if (!res.ok) {
-        throw new Error(res.error.message);
-      }
-      const reply = parseWireReply(res.payloadJson);
-      if (reply.kind === "world_summary") {
-        setSummary(reply);
-      }
-      await fetchWorldViews(client, 0);
-      setStatusMessage("Y200 world imported");
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setErrorMessage(message);
-      setStatusMessage("Import failed");
-    } finally {
-      setBusy(false);
-    }
+  const handleTogglePin = (pinId: string): void => {
+    if (summary === null) return;
+    const existing = summary.frontend.outliner_pins;
+    const nextPins = existing.includes(pinId)
+      ? existing.filter((id) => id !== pinId)
+      : existing.length < OUTLINER_PINS_MAX
+        ? [...existing, pinId]
+        : existing;
+    void session.updateFrontend({ ...summary.frontend, outliner_pins: nextPins });
   };
 
-  const handleCycleLens = async (): Promise<void> => {
-    const client = clientRef.current;
-    if (client === null || summary === null || busy) {
-      return;
+  const handleSelectLens = (lensId: string): void => {
+    if (summary === null) return;
+    setLensMenuOpen(false);
+    void session.updateFrontend({ ...summary.frontend, observer_map_lens: lensId }, `Lens set to ${lensId}`);
+  };
+
+  const handleCycleLens = (): void => {
+    if (summary === null) return;
+    const idx = MAP_LENS_OPTIONS.findIndex((o) => o.id === activeLens);
+    handleSelectLens(MAP_LENS_OPTIONS[(idx + 1) % MAP_LENS_OPTIONS.length]?.id ?? "sect_realms");
+  };
+
+  const handleSelectProvinceRow = (row: ProvinceRow, x: number, y: number): void => {
+    const numId = numericProvId(row.id);
+    if (numId > 0) {
+      setSelectedProv({ id: numId, name: row.name });
+      mapHostRef.current?.setSelectedProvince(numId);
     }
-    setBusy(true);
-    setErrorMessage(null);
-    try {
-      const currentIdx = LENS_CYCLE.indexOf(
-        summary.frontend.observer_map_lens as (typeof LENS_CYCLE)[number],
-      );
-      const nextLens = LENS_CYCLE[(currentIdx + 1) % LENS_CYCLE.length] ?? "sect_realms";
-      const nextFrontend: FrontendBlock = {
-        ...summary.frontend,
-        observer_map_lens: nextLens,
-      };
-      const req: WireRequest = {
-        kind: "command",
-        command: { kind: "update_frontend", frontend: nextFrontend },
-        locale: "en",
-      };
-      const res = await client.post({
-        kind: "command",
-        locale: "en",
-        payloadJson: JSON.stringify(req),
-      });
-      if (!res.ok) {
-        throw new Error(res.error.message);
+    setTooltipAnchor({ x: Math.min(x + 12, window.innerWidth - 340), y: Math.max(y, 70) });
+    void loadTooltip(row.id).then((tip) => {
+      if (tip !== null) {
+        tooltipChainRef.current.openKeyboard(row.id, tip);
+        bumpTooltip();
       }
-      await fetchWorldViews(client, provinceOffset);
-      setStatusMessage(`Lens set to ${nextLens}`);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setErrorMessage(message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
-
-  const handlePageProvinces = async (delta: number): Promise<void> => {
-    const client = clientRef.current;
-    if (client === null || provinces === null || busy) {
-      return;
-    }
-    const maxOffset = Math.max(0, provinces.total - PROVINCE_PAGE_SIZE);
-    const nextOffset = Math.min(Math.max(0, provinceOffset + delta), maxOffset);
-    if (nextOffset === provinceOffset) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const listReq: WireRequest = {
-        kind: "view",
-        view: { kind: "province_list", offset: nextOffset, limit: PROVINCE_PAGE_SIZE },
-        locale: "en",
-      };
-      const res = await client.post({
-        kind: "view",
-        locale: "en",
-        payloadJson: JSON.stringify(listReq),
-      });
-      if (!res.ok) {
-        throw new Error(res.error.message);
-      }
-      const reply = parseWireReply(res.payloadJson);
-      if (reply.kind === "province_list") {
-        setProvinces(reply);
-        setProvinceOffset(reply.offset);
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setErrorMessage(message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleToggleMount = (): void => {
-    const handle = handleRef.current;
-    if (handle === null) {
-      return;
-    }
-    const next = handle.getStats().mounted
-      ? handle.controls.unmount()
-      : handle.controls.mount();
-    setStats(next);
-  };
-
-  const handleRun30Cycles = (): void => {
-    const handle = handleRef.current;
-    if (handle === null) {
-      return;
-    }
-    const result = handle.controls.runCycles(30);
-    setStats(result.afterUnmount);
-  };
-
-  const pageEnd = provinces !== null ? Math.min(provinces.offset + provinces.rows.length, provinces.total) : 0;
 
   return (
-    <main className="ttd-shell" data-theme="rosewood">
+    <main className="ttd-shell" data-theme="rosewood" data-locale={activeLocale}>
       <div ref={stageRef} className="ttd-stage" data-testid="webgl-stage" />
 
-      <header style={TOP_BAR_STYLE} aria-label="Wave 1 World Spine Telemetry">
-        <div style={{ flex: "none", paddingRight: 4 }}>
-          <div
-            style={{
-              fontFamily: "var(--ttd-font-heading)",
-              fontSize: 16,
-              fontWeight: 600,
-              color: "var(--ttd-brass)",
-              lineHeight: 1.1,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Ten Thousand Daos
-          </div>
-          <div style={{ fontSize: 10, color: "var(--ttd-bone)", opacity: 0.78, whiteSpace: "nowrap" }} data-testid="hud-status">
-            {statusMessage}
-          </div>
-        </div>
+      <TopHudBar
+        transport={session.transport}
+        summary={summary}
+        activeLens={activeLens}
+        locale={activeLocale}
+        statusMessage={session.statusMessage}
+        busy={session.busy}
+        canImport={session.canImport}
+        lensMenuOpen={lensMenuOpen}
+        l10n={l10n}
+        onToggleLensMenu={() => setLensMenuOpen((prev) => !prev)}
+        onCycleLens={handleCycleLens}
+        onImportY200={() => void session.importY200()}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Transport</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-transport">
-            {transport}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Year / Season</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-year-season">
-            {summary !== null ? `Y${summary.year} · S${summary.season}` : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Living</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-living">
-            {summary !== null ? formatNumber(summary.living_count) : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Provinces</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-provinces">
-            {summary !== null ? formatNumber(summary.province_count) : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Sects</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-sects">
-            {summary !== null ? formatNumber(summary.sect_count) : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Ledger Gap</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-ledger-gap">
-            {summary !== null ? summary.money_ledger_gap.toExponential(2) : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Sim Hash</span>
-          <span style={{ ...CHIP_VALUE_STYLE, fontSize: 11 }} data-testid="stat-sim-hash">
-            {summary !== null ? summary.sim_hash : "—"}
-          </span>
-        </div>
-        <div style={STAT_CHIP_STYLE}>
-          <span style={CHIP_LABEL_STYLE}>Lens</span>
-          <span style={CHIP_VALUE_STYLE} data-testid="stat-map-lens">
-            {summary !== null ? summary.frontend.observer_map_lens : "—"}
-          </span>
-        </div>
+      <MapLensPopover
+        open={lensMenuOpen}
+        activeLens={activeLens}
+        travelerScope={session.travelerScope}
+        disabled={session.busy || summary === null}
+        l10n={l10n}
+        onSelectLens={handleSelectLens}
+        onSelectTravelerScope={(scope) => {
+          if (summary !== null) {
+            void session.updateFrontend({
+              ...summary.frontend,
+              map_traveler_filter: { ...summary.frontend.map_traveler_filter, observer: scope },
+            });
+          }
+        }}
+        onClose={() => setLensMenuOpen(false)}
+      />
 
-        <div style={{ marginLeft: "auto", flex: "none", display: "flex", gap: 6 }}>
-          <button
-            type="button"
-            className="ttd-btn"
-            style={{ flex: "none", padding: "5px 9px", fontSize: 12, whiteSpace: "nowrap" }}
-            disabled={busy || summary === null}
-            onClick={() => void handleCycleLens()}
-            data-testid="btn-cycle-lens"
-          >
-            Cycle Lens
-          </button>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-commit"
-            style={{ flex: "none", padding: "5px 10px", fontSize: 12, whiteSpace: "nowrap" }}
-            disabled={busy || clientRef.current === null}
-            onClick={() => void handleImportY200()}
-            data-testid="btn-import-y200"
-          >
-            {busy ? "Working..." : "Import Y200 World"}
-          </button>
-        </div>
-      </header>
-
-      {errorMessage !== null && (
+      {session.errorMessage !== null && (
         <div
           role="alert"
           data-testid="hud-error"
           style={{
             position: "absolute",
-            top: 78,
-            left: 12,
+            top: 64,
+            left: 338,
             maxWidth: 420,
-            padding: "8px 12px",
+            padding: "6px 10px",
             backgroundColor: "var(--ttd-cinnabar)",
             border: "1px solid var(--ttd-cinnabar-light)",
             borderRadius: 4,
             color: "var(--ttd-bone)",
-            fontSize: 12,
-            zIndex: 12,
+            fontSize: "var(--ttd-text-compact)",
+            zIndex: 35,
           }}
         >
-          {errorMessage}
+          {session.errorMessage}
         </div>
       )}
 
-      <section style={PROVINCE_PANEL_STYLE} aria-label="Real World Provinces">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 6,
-          }}
-        >
-          <h2
-            style={{
-              margin: 0,
-              fontFamily: "var(--ttd-font-heading)",
-              fontSize: 18,
-              color: "var(--ttd-brass)",
-            }}
-          >
-            Provinces (Live WorldDb)
-          </h2>
-          <span style={{ color: "var(--ttd-bone)", opacity: 0.78, fontVariantNumeric: "tabular-nums" }} data-testid="province-page-info">
-            {provinces !== null && provinces.total > 0
-              ? `${provinces.offset + 1}–${pageEnd} of ${provinces.total}`
-              : "0 provinces"}
-          </span>
-        </div>
+      <ProvinceLedgerPanel
+        provinces={provinces}
+        provinceOffset={session.provinceOffset}
+        busy={session.busy}
+        selectedProvinceId={selectedProv.id}
+        pinnedIds={summary?.frontend.outliner_pins ?? []}
+        l10n={l10n}
+        onPage={(delta) => {
+          if (provinces === null) return;
+          const maxOffset = Math.max(0, provinces.total - PROVINCE_PAGE_SIZE);
+          session.setProvinceOffset(Math.min(Math.max(0, session.provinceOffset + delta), maxOffset));
+        }}
+        onSelectProvince={handleSelectProvinceRow}
+        onTogglePin={handleTogglePin}
+      />
 
-        <table style={{ width: "100%", borderCollapse: "collapse" }} data-testid="province-table">
-          <thead>
-            <tr style={{ color: "var(--ttd-brass)", borderBottom: "1px solid var(--ttd-brass)" }}>
-              <th style={TABLE_CELL_STYLE}>ID</th>
-              <th style={TABLE_CELL_STYLE}>Name</th>
-              <th style={TABLE_CELL_STYLE}>Owner</th>
-              <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>Pop</th>
-              <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>Tax</th>
-              <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>Qi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {provinces !== null && provinces.rows.length > 0 ? (
-              provinces.rows.map((row) => (
-                <tr key={row.id}>
-                  <td style={{ ...TABLE_CELL_STYLE, color: "var(--ttd-amber-wood)" }}>{row.id}</td>
-                  <td
-                    style={{
-                      ...TABLE_CELL_STYLE,
-                      maxWidth: 145,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                    title={row.name}
-                  >
-                    {row.name}
-                  </td>
-                  <td
-                    style={{
-                      ...TABLE_CELL_STYLE,
-                      maxWidth: 115,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                    title={row.owner_sect_name ?? row.owner_sect_id ?? ""}
-                  >
-                    {row.owner_sect_name ?? row.owner_sect_id ?? "—"}
-                  </td>
-                  <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
-                    {formatCompactFloat(row.population)}
-                  </td>
-                  <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
-                    {formatCompactFloat(row.tax_base)}
-                  </td>
-                  <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
-                    {formatCompactFloat(row.qi)}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={6}
-                  style={{ ...TABLE_CELL_STYLE, textAlign: "center", opacity: 0.72, padding: "12px 6px" }}
-                >
-                  Click “Import Y200 World” to load real provinces.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <OutlinerPanel
+        items={mapSnapshot?.outliner_items ?? []}
+        pinnedIds={summary?.frontend.outliner_pins ?? []}
+        selectedProvinceId={selectedProv.id}
+        selectedProvinceName={selectedProv.name}
+        busy={session.busy}
+        l10n={l10n}
+        onAddPin={(pinId) => {
+          if (summary !== null && !summary.frontend.outliner_pins.includes(pinId)) {
+            void session.updateFrontend({
+              ...summary.frontend,
+              outliner_pins: [...summary.frontend.outliner_pins, pinId].slice(0, OUTLINER_PINS_MAX),
+            });
+          }
+        }}
+        onRemovePin={handleTogglePin}
+        onJumpTile={(tile, pinId) => {
+          mapHostRef.current?.focusTile(tile, 8);
+          const numId = numericProvId(pinId);
+          if (numId > 0) mapHostRef.current?.setSelectedProvince(numId);
+        }}
+        onHoverPin={(pinId, x, y) => {
+          setTooltipAnchor({ x: x - 330, y });
+          pointerHitRef.current = {
+            level: -1,
+            word: "",
+            source: pinId,
+            content: session.getCachedTooltip(pinId),
+          };
+          void loadTooltip(pinId);
+        }}
+        onLeavePin={() => {
+          pointerHitRef.current = { level: -1, word: "", source: "", content: null };
+        }}
+      />
 
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <button
-            type="button"
-            className="ttd-btn"
-            disabled={busy || provinces === null || provinceOffset <= 0}
-            onClick={() => void handlePageProvinces(-PROVINCE_PAGE_SIZE)}
-            data-testid="btn-prev-provinces"
-          >
-            Prev
-          </button>
-          <button
-            type="button"
-            className="ttd-btn"
-            disabled={
-              busy ||
-              provinces === null ||
-              provinceOffset + PROVINCE_PAGE_SIZE >= provinces.total
-            }
-            onClick={() => void handlePageProvinces(PROVINCE_PAGE_SIZE)}
-            data-testid="btn-next-provinces"
-          >
-            Next
-          </button>
+      {musicDirector !== null && (
+        <div className="ttd-music-dock">
+          <MusicPlayerWidget
+            director={musicDirector}
+            engine={audioEngine}
+            l10n={l10n}
+            locale={activeLocale}
+            initialVolumePct={settings.audio_music}
+          />
         </div>
-      </section>
+      )}
 
-      <section
-        className="ttd-hud-card"
-        style={{ top: "auto", bottom: 14, left: 12 }}
-        aria-label="WebGLRenderer Spike S3"
-      >
-        <h2 className="ttd-hud-title">Dao Constellation · WebGL</h2>
-        <dl className="ttd-hud-grid">
-          <dt className="ttd-hud-label">Instances</dt>
-          <dd className="ttd-hud-value" data-testid="stat-instances">
-            {stats.instanceCount}
-          </dd>
-          <dt className="ttd-hud-label">Geometries</dt>
-          <dd className="ttd-hud-value" data-testid="stat-geometries">
-            {stats.geometries}
-          </dd>
-          <dt className="ttd-hud-label">Textures</dt>
-          <dd className="ttd-hud-value" data-testid="stat-textures">
-            {stats.textures}
-          </dd>
-          <dt className="ttd-hud-label">Context Lost</dt>
-          <dd className="ttd-hud-value" data-testid="stat-context-lost">
-            {stats.contextLostCount}
-          </dd>
-          <dt className="ttd-hud-label">Mount Cycles</dt>
-          <dd className="ttd-hud-value" data-testid="stat-cycles">
-            {stats.mountCycleCount}
-          </dd>
-        </dl>
-        <div className="ttd-hud-actions">
-          <button
-            type="button"
-            className="ttd-btn"
-            onClick={handleToggleMount}
-            data-testid="btn-toggle-mount"
-          >
-            {stats.mounted ? "Unmount" : "Mount"}
-          </button>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-commit"
-            onClick={handleRun30Cycles}
-            data-testid="btn-run-cycles"
-          >
-            Run 30 Cycles
-          </button>
-        </div>
-      </section>
+      <TurnControls
+        running={observerRunning}
+        speed={activeSpeed}
+        busy={session.busy}
+        hoverLabel={hoverLabel}
+        l10n={l10n}
+        onNextSeason={() => void handleNextSeason()}
+        onToggleRunning={() => setObserverRunning((prev) => !prev)}
+        onSelectSpeed={(speed) => {
+          if (summary !== null) {
+            void session.updateFrontend({ ...summary.frontend, observer_last_run_speed: speed });
+          }
+        }}
+        onZoomIn={() => mapHostRef.current?.zoomIn()}
+        onZoomOut={() => mapHostRef.current?.zoomOut()}
+        onResetView={() => mapHostRef.current?.resetView()}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        settings={settings}
+        audioEngine={audioEngine}
+        l10n={l10n}
+        busy={session.busy}
+        onPatchSettings={(patch) => void session.patchSettings(patch)}
+        onClose={() => setSettingsOpen(false)}
+      />
+
+      <TooltipLayer
+        chain={tooltipChainRef.current}
+        version={tooltipVersion}
+        anchor={tooltipAnchor}
+        l10n={l10n}
+        onPointerLevelChange={(level, word) => {
+          pointerHitRef.current = { level, word, source: "", content: null };
+        }}
+        onPressWord={(level, key, keyboard) => {
+          const res = tooltipChainRef.current.pressWord(level, key, keyboard);
+          if (res === "opened") {
+            void loadTooltip(key);
+            bumpTooltip();
+          } else if (res === "wiki") {
+            dispatchWindow({ type: "push", kind: "wiki", subject: key, title: key });
+            session.setStatusMessage(`Wiki: ${key}`);
+          }
+        }}
+        onLevelClick={(level, button) => {
+          tooltipChainRef.current.click(button, { level }, false);
+          bumpTooltip();
+        }}
+        onCloseTop={() => {
+          tooltipChainRef.current.closeTop();
+          bumpTooltip();
+        }}
+        onOpenWiki={(slug) => {
+          dispatchWindow({ type: "push", kind: "wiki", subject: slug, title: slug });
+          session.setStatusMessage(`Wiki: ${slug}`);
+        }}
+      />
     </main>
   );
 }

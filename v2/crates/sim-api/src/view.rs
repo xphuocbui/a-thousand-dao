@@ -1,12 +1,14 @@
 //! Wire request envelope, view requests, and typed replies.
 
 use serde::{Deserialize, Serialize};
+use sim_core::Breakdown;
 use ts_rs::TS;
 
 use crate::U64Str;
 use crate::audio_cue::AudioCue;
 use crate::command::Command;
 use crate::frontend_block::FrontendBlock;
+use crate::settings::SettingsView;
 
 /// Read-only view queries sent to `SimHost::post`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -26,6 +28,18 @@ pub enum ViewReq {
         /// Maximum number of province rows to return.
         limit: u32,
     },
+    /// Returns the live 705-province map snapshot for the requested lens.
+    MapSnapshot {
+        /// Active lens ID (`"sect_realms"`, `"qi_density"`, `"population"`, `"tax_base"`).
+        lens: String,
+    },
+    /// Returns structured rich tooltip details for a glossary, stat, entity, or effect key.
+    TooltipDetail {
+        /// Canonical tooltip lookup key (for example `"dao_do"`, `"v1"`, `"p5267"`, `"attack_pct"`).
+        key: String,
+    },
+    /// Returns current audio, locale, tooltip, and accessibility settings.
+    Settings,
 }
 
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
@@ -108,6 +122,126 @@ pub struct ProvinceListView {
     pub rows: Vec<ProvinceRow>,
 }
 
+/// Per-province palette cell powering the 705-province RGBA `DataTexture`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MapProvinceCell {
+    /// Numeric province ID (`1..=705`) matching `continent_11_province_ids.bin`.
+    pub id: u32,
+    /// Owning region ID (`1..=20`).
+    pub region_id: u32,
+    /// Controlling sect ID when claimed.
+    pub owner_sect_id: Option<String>,
+    /// Palette slot (`0` = minor/unclaimed, `1..=9` = Great Sect primary, `10..=13` = extended).
+    pub color_slot: u8,
+    /// Normalized metric intensity (`0.0..=1.0`) for heat-map lenses.
+    pub metric_norm: f64,
+    /// Display name.
+    pub name: String,
+}
+
+/// Map pin metadata for a world place (`WorldDb` + `GameData`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MapPlacePin {
+    /// Numeric place ID (`1..=1494`).
+    pub id: u32,
+    /// Display name.
+    pub name: String,
+    /// Place kind (`"sect_hall"`, `"town"`, `"ruin"`, etc.).
+    pub kind: String,
+    /// Owning region ID.
+    pub region_id: u32,
+    /// Owning province ID when linked.
+    pub province_id: Option<u32>,
+    /// Continent grid coordinates `[x, y]`.
+    pub tile: [i32; 2],
+    /// Controlling sect ID when claimed.
+    pub owner_sect_id: Option<String>,
+    /// True when this place is a province seat.
+    pub is_seat: bool,
+    /// True when a market is active at this place.
+    pub has_market: bool,
+    /// True when marked famous.
+    pub is_famous: bool,
+}
+
+/// Clustered living traveler marker placed on a continent tile.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MapTravelerCluster {
+    /// Continent grid coordinates `[x, y]`.
+    pub tile: [i32; 2],
+    /// Associated place ID when docked at a place.
+    pub place_id: Option<u32>,
+    /// Number of living people grouped at this tile.
+    pub count: u32,
+    /// Representative person ID (`"p123"`).
+    pub sample_person_id: Option<String>,
+    /// Representative person display name.
+    pub sample_name: String,
+    /// True when at least one person in the cluster is watched/pinned.
+    pub has_watched: bool,
+}
+
+/// Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct OutlinerEntry {
+    /// Raw pin ID stored in `FrontendBlock::outliner_pins`.
+    pub pin_id: String,
+    /// Entity kind (`"person"`, `"province"`, `"place"`, `"sect"`, `"note"`).
+    pub kind: String,
+    /// Primary display label.
+    pub title: String,
+    /// Optional secondary detail line.
+    pub subtitle: Option<String>,
+    /// Optional map tile target for camera jump.
+    pub tile: Option<[i32; 2]>,
+}
+
+/// Complete live map snapshot for Lane 2E's 705-province WebGL map and Rosewood HUD.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MapSnapshotView {
+    /// Current calendar year.
+    pub year: i32,
+    /// Current season index.
+    pub season: u32,
+    /// Active lens ID reflected in `color_slot` and `metric_norm`.
+    pub lens: String,
+    /// All 705 province palette cells.
+    pub provinces: Vec<MapProvinceCell>,
+    /// Authored/live world place pins.
+    pub places: Vec<MapPlacePin>,
+    /// Filtered traveler clusters respecting `map_traveler_filter`.
+    pub travelers: Vec<MapTravelerCluster>,
+    /// Active player location tile if known.
+    pub player_tile: Option<[i32; 2]>,
+    /// Active player cave-abode tile if known.
+    pub abode_tile: Option<[i32; 2]>,
+    /// Resolved outliner rail entries (capped at `12`).
+    pub outliner_items: Vec<OutlinerEntry>,
+}
+
+/// Rich tooltip payload supporting `[[key|shown]]` cross-links and optional [`Breakdown`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TooltipView {
+    /// Canonical tooltip lookup key.
+    pub key: String,
+    /// Header title.
+    pub title: String,
+    /// Optional subtitle or category line.
+    pub subtitle: Option<String>,
+    /// Body text containing `[[key|shown]]` tokens for nested tooltip links.
+    pub body_markup: String,
+    /// Optional structured numeric calculation breakdown.
+    pub breakdown: Option<Breakdown>,
+    /// Optional wiki/codex slug when depth exceeds `tooltip_depth_max`.
+    pub wiki_slug: Option<String>,
+}
+
 /// Top-level JSON request decoded by `SimHost::post`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -182,6 +316,12 @@ pub enum Reply {
     WorldSummary(WorldSummaryView),
     /// Paginated province rows from `WorldDb`.
     ProvinceList(ProvinceListView),
+    /// Live 705-province map snapshot.
+    MapSnapshot(MapSnapshotView),
+    /// Rich nested tooltip detail payload.
+    TooltipDetail(TooltipView),
+    /// Current audio, locale, tooltip, and accessibility settings.
+    Settings(SettingsView),
     /// Returned when a panic was caught and the host is poisoned.
     SimFault {
         /// Sanitized fault reason.

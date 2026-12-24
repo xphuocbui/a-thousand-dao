@@ -11,4 +11,12 @@ offset: number,
 /**
  * Maximum number of province rows to return.
  */
-limit: number, };
+limit: number, } | { "kind": "map_snapshot", 
+/**
+ * Active lens ID (`"sect_realms"`, `"qi_density"`, `"population"`, `"tax_base"`).
+ */
+lens: string, } | { "kind": "tooltip_detail", 
+/**
+ * Canonical tooltip lookup key (for example `"dao_do"`, `"v1"`, `"p5267"`, `"attack_pct"`).
+ */
+key: string, } | { "kind": "settings" };

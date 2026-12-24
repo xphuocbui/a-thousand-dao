@@ -47,6 +47,154 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
     assert_eq!(data.observer_mode.story_seed_ids.len(), 10);
     assert_eq!(data.cast_ratings_count, 1_895);
     assert_eq!(data.history_people_count, 2_014);
+
+    // Wave 2 expanded Dao Do + Dao Ways assertions.
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| n.cluster.is_some())
+            .count(),
+        7_254
+    );
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| !n.grants.is_empty())
+            .count(),
+        751
+    );
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| !n.mods.is_empty())
+            .count(),
+        7_302
+    );
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| n.cap.is_some())
+            .count(),
+        25
+    );
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| n.effect.is_some())
+            .count(),
+        70
+    );
+    assert_eq!(
+        data.dao_do_map
+            .nodes
+            .iter()
+            .filter(|n| n.closes.is_some())
+            .count(),
+        58
+    );
+    let am_way = data.dao_ways.get_by_key("am").expect("am way");
+    assert!(!am_way.mods.is_empty());
+    assert!(!am_way.theme_stats.is_empty());
+    assert!(!am_way.facets.is_empty());
+    assert_eq!(data.dao_constants.dao_node_cost, 2);
+    assert_eq!(data.dao_prep_choices.len(), 13);
+    assert_eq!(data.dao_do_tree.chaos_gate_purity, 30);
+    assert_eq!(data.dao_do_masteries.groups.len(), 19);
+    assert!(data.dao_do_masteries.npc_use);
+    assert_eq!(data.dao_do_masteries.budget_by_realm, vec![0, 1, 2, 4, 8]);
+    assert_eq!(
+        data.dao_do_masteries.npc_budget_by_realm,
+        vec![0, 0, 1, 2, 3]
+    );
+    assert_eq!(data.dao_do_side_trees.templates.len(), 10);
+    assert_eq!(data.dao_do_side_trees.tech_bindings.len(), 12);
+
+    // Wave 2 combat engine, effects, and library assertions.
+    assert_eq!(data.combat_engine.k.len(), 71);
+    assert_eq!(data.combat_engine.status.len(), 34);
+    assert_eq!(data.combat_engine.prep_choices.len(), 13);
+    assert_eq!(data.combat_engine.events.len(), 38);
+    assert_eq!(data.combat_engine.mod_keys.len(), 114);
+    let not_run_count = data
+        .combat_effects
+        .iter()
+        .filter(|(_, _, e)| e.not_run)
+        .count();
+    assert_eq!(not_run_count, 633);
+    assert_eq!(
+        data.combat_effects
+            .iter()
+            .filter(|(_, _, e)| e.body_as_l3)
+            .count(),
+        1
+    );
+    assert_eq!(
+        data.combat_effects
+            .iter()
+            .filter(|(_, _, e)| !e.lines.is_empty())
+            .count(),
+        23
+    );
+    assert_eq!(
+        data.combat_effects
+            .iter()
+            .filter(|(_, _, e)| !e.sheet_from.is_empty())
+            .count(),
+        2
+    );
+    assert_eq!(
+        data.combat_effects
+            .iter()
+            .filter(|(_, _, e)| !e.pool_more.is_empty())
+            .count(),
+        43
+    );
+    assert_eq!(
+        data.combat_effects
+            .iter()
+            .filter(|(_, _, e)| !e.free_slots.is_empty())
+            .count(),
+        9
+    );
+    assert!(!data.combat_library_meta.file_defaults.is_empty());
+    assert!(!data.combat_library_meta.build_defaults.is_empty());
+    assert!(!data.combat_library_meta.constants.is_empty());
+    assert_eq!(data.combat_library_meta.typical.len(), 5);
+    assert_eq!(data.combat_library_meta.tech_effects.len(), 34);
+    let sample_item = data
+        .combat_items
+        .get_by_key("blade-edge-hiding-robe")
+        .expect("sample combat item");
+    assert_eq!(sample_item.modifiers.len(), 4);
+    assert_eq!(sample_item.wards.len(), 1);
+
+    // Wave 2 remaining domain registries.
+    assert_eq!(data.items_sets.sets.len(), 173);
+    assert_eq!(data.items_sets.set_bonus_min_pieces, 2);
+    assert_eq!(data.character_stat_labels.labels.len(), 98);
+    assert_eq!(data.character_stat_labels.precision_overrides.len(), 64);
+    assert_eq!(data.character_elements.cycle.len(), 5);
+    assert_eq!(data.character_attributes.bonus_curves.len(), 2);
+    assert!(!data.character_edges.sections.is_empty());
+    assert!(!data.cultivation_realms_meta.sections.is_empty());
+    assert_eq!(data.crafting_diagrams.diagrams.len(), 50);
+    assert_eq!(data.crafting_formations.formations.len(), 12);
+    assert!(!data.crafting_refining.config.is_empty());
+    assert_eq!(data.crafting_talismans.talismans.len(), 12);
+    assert!(!data.tribulation_rules.config.is_empty());
+    assert_eq!(data.tribulation_bosses.len(), 23);
+    assert!(!data.creatures_linh_thu.config.is_empty());
+    assert!(!data.creatures_linh_trung.config.is_empty());
+    assert_eq!(data.world_map_meta.grid, [540, 360]);
+    assert_eq!(data.world_map_meta.great_sect_keys.len(), 7);
+    assert_eq!(data.world_map_meta.features.len(), 19);
+    assert_eq!(data.places.get_by_key("l1").expect("l1").tile, [147, 95]);
+    assert_eq!(data.glossary.len(), 84);
 }
 
 #[test]

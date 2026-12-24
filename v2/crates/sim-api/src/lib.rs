@@ -9,13 +9,17 @@
 pub mod audio_cue;
 pub mod command;
 pub mod frontend_block;
+pub mod settings;
 pub mod view;
 
 pub use audio_cue::AudioCue;
 pub use command::Command;
 pub use frontend_block::{AutoPauseConfig, FrontendBlock, TravelerFilter, TravelerScope};
+pub use settings::{SettingsPatch, SettingsView};
 pub use view::{
-    ProvinceListView, ProvinceRow, Reply, ViewReq, WireError, WireRequest, WorldSummaryView,
+    MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster, OutlinerEntry,
+    ProvinceListView, ProvinceRow, Reply, TooltipView, ViewReq, WireError, WireRequest,
+    WorldSummaryView,
 };
 
 use serde::{Deserialize, Serialize};
@@ -55,10 +59,18 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     TravelerFilter::export_all(&cfg)?;
     AutoPauseConfig::export_all(&cfg)?;
     FrontendBlock::export_all(&cfg)?;
+    SettingsPatch::export_all(&cfg)?;
+    SettingsView::export_all(&cfg)?;
     Command::export_all(&cfg)?;
     WorldSummaryView::export_all(&cfg)?;
     ProvinceRow::export_all(&cfg)?;
     ProvinceListView::export_all(&cfg)?;
+    MapProvinceCell::export_all(&cfg)?;
+    MapPlacePin::export_all(&cfg)?;
+    MapTravelerCluster::export_all(&cfg)?;
+    OutlinerEntry::export_all(&cfg)?;
+    MapSnapshotView::export_all(&cfg)?;
+    TooltipView::export_all(&cfg)?;
     ViewReq::export_all(&cfg)?;
     WireRequest::export_all(&cfg)?;
     WireError::export_all(&cfg)?;

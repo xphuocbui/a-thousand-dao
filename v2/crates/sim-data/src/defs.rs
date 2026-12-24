@@ -5,6 +5,27 @@
 
 use sim_core::OrdMap;
 
+use crate::data_val::DataVal;
+
+pub use crate::defs_combat::{
+    ArtTagGrantDef, CombatArtDef, CombatBaseDef, CombatEffectDef, CombatEngineDef, CombatItemDef,
+    CombatLibraryMetaDef, CombatModDef, CombatStatusDef, CombatTechEffectDef, CombatWardDef,
+    EffectActionDef, EffectCondDef, EffectCounterDef, EffectFilterDef, EffectLineDef,
+    EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
+};
+pub use crate::defs_dao::{
+    DaoConstantsDef, DaoDoMasteriesDef, DaoDoSideTreesDef, DaoDoTreeDef, DaoFacetDef,
+    MasteryClassificationDef, MasteryGroupDef, MasteryOptionDef, ScopedModDef, SideTreeNodeDef,
+    SideTreeTemplateDef, StartTargetsDef,
+};
+pub use crate::defs_domain::{
+    CharacterAttributesDef, CharacterEdgesDef, CharacterElementsDef, CharacterStatLabelsDef,
+    CraftingDiagramsDef, CraftingFormationsDef, CraftingRefiningDef, CraftingTalismansDef,
+    CreaturesConfigDef, CultivationRealmsMetaDef, DiagramDef, FormationDef, GlossaryTermDef,
+    ItemSetBonusDef, ItemSetDef, ItemSetsDef, MapFeatureDef, StatLabelDef, TalismanDef,
+    TribulationBossDef, TribulationRulesDef, WorldMapMetaDef,
+};
+
 /// Exact `w_meta` version anchors validated against `data_summary.json`.
 #[derive(Debug, Default, Clone, PartialEq, Eq, schemars::JsonSchema)]
 pub struct WMetaAnchors {
@@ -58,23 +79,6 @@ pub struct StaticProvinceDef {
     pub gloss: String,
 }
 
-/// Compact typed combat effect definition from `combat_effects.json` (6,051 entries).
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct CombatEffectDef {
-    /// Effect dictionary key.
-    pub key: String,
-    /// Rule prose description.
-    pub rule: String,
-    /// Provenance source string.
-    pub source: String,
-    /// Host domains (e.g., `["dao"]`).
-    pub hosts: Vec<String>,
-    /// Number of declared counters.
-    pub counter_count: u16,
-    /// Number of executable effect records.
-    pub record_count: u16,
-}
-
 /// Node in the Dao Do v5 constellation map (`dao_do_map.json`, 8,066 nodes).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct DaoDoNodeDef {
@@ -92,6 +96,20 @@ pub struct DaoDoNodeDef {
     pub area: String,
     /// Optional gate tag.
     pub gate: String,
+    /// Optional mastery cluster ID (`7,254` nodes).
+    pub cluster: Option<u32>,
+    /// Optional element/root grants (`751` nodes).
+    pub grants: OrdMap<String, f64>,
+    /// Scoped stat modifiers (`7,304` nodes).
+    pub mods: Vec<ScopedModDef>,
+    /// Optional capability ID (`25` nodes).
+    pub cap: Option<u32>,
+    /// Optional combat effect name (`70` nodes).
+    pub effect: Option<String>,
+    /// Optional trade-off / closure description (`58` nodes; string in `dao_do_map.json`).
+    pub closes: Option<String>,
+    /// Whether this node carries unimplemented/pending markers.
+    pub pending: bool,
 }
 
 /// Directed/undirected edge pair referencing indices in `DaoDoMapDef::nodes`.
@@ -137,8 +155,24 @@ pub struct DaoNodeDef {
     pub facet: Option<u8>,
     /// Modifier row index into `mods_pack` if specified.
     pub mod_row: Option<u16>,
-    /// Optional display label.
+    /// Optional display label (tab column 1).
     pub label: String,
+    /// Optional effect base name (tab column 2).
+    pub effect: Option<String>,
+    /// Optional effect tier (`"major"`, `"minor"`, `"keystone"`, `"enabler"`; tab column 3).
+    pub effect_tier: Option<String>,
+    /// Optional shared host Dao Way IDs (tab column 4; empty means owning Way only).
+    pub host_dao: Vec<String>,
+    /// Optional trade-off / closure description (tab column 5).
+    pub closes: Option<String>,
+    /// Optional rival node references (`"<way_id>:<node_id>"`; tab column 6).
+    pub rivals: Vec<String>,
+    /// Optional tag names closed by this capstone (left of `|` in tab column 7).
+    pub closes_tags: Vec<String>,
+    /// Optional tag names required by this capstone (right of `|` in tab column 7).
+    pub requires_tags: Vec<String>,
+    /// Optional bound art ID (tab column 8).
+    pub art_id: Option<String>,
 }
 
 /// Static Way definition parsed from `dao.json` (301 Ways / 44,599 nodes / 60,251 edges).
@@ -150,6 +184,22 @@ pub struct DaoWayDef {
     pub name: String,
     /// Subtitle / title.
     pub title: String,
+    /// English gloss.
+    pub gloss: String,
+    /// Prose summary.
+    pub summary: String,
+    /// Associated road name.
+    pub road_name: String,
+    /// Short Dao quote.
+    pub dao_quote: String,
+    /// Structured element/variant prerequisites preserving dict/list shape from `dao.json`.
+    pub req: DataVal,
+    /// Layout silhouette slug.
+    pub silhouette: String,
+    /// Theme stat keys emphasized by this Way.
+    pub theme_stats: Vec<String>,
+    /// Ordered Way facets.
+    pub facets: Vec<DaoFacetDef>,
     /// Category string (e.g., `"arts"`).
     pub category: String,
     /// Accent hex color string.
@@ -164,59 +214,10 @@ pub struct DaoWayDef {
     pub nodes: Vec<DaoNodeDef>,
     /// Parsed local edges.
     pub edges: Vec<DaoDoEdge>,
+    /// Decoded `mods_pack` rows referenced by `DaoNodeDef::mod_row`.
+    pub mods: Vec<Vec<ScopedModDef>>,
     /// Raw compact modifier lines count.
     pub mod_row_count: u16,
-}
-
-/// Static combat art definition from `combat_library.json` (`668` entries).
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct CombatArtDef {
-    /// Canonical art ID.
-    pub id: String,
-    /// Display name.
-    pub name: String,
-    /// Art element.
-    pub element: String,
-    /// Art kind.
-    pub kind: String,
-    /// Owning group slug.
-    pub group: String,
-    /// Cooldown in seconds.
-    pub cooldown: f32,
-    /// Cast / resource cost share.
-    pub cost_share: f32,
-    /// Tag labels.
-    pub tags: Vec<String>,
-}
-
-/// Static combat item template from `combat_library.json` (`754` entries).
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct CombatItemDef {
-    /// Canonical item template ID.
-    pub id: String,
-    /// Display name.
-    pub name: String,
-    /// Equipment role (`"body_gear"`, etc.).
-    pub role: String,
-    /// Number of modifiers.
-    pub modifier_count: u16,
-    /// Number of attached arts.
-    pub art_count: u16,
-    /// Number of attached wards.
-    pub ward_count: u16,
-}
-
-/// Static weapon/artifact base template from `combat_library.json` (`32` entries).
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct CombatBaseDef {
-    /// Base ID.
-    pub id: String,
-    /// Allowed equipment roles.
-    pub roles: Vec<String>,
-    /// Optional common art ID.
-    pub common_art: Option<String>,
-    /// Optional common ward ID.
-    pub common_ward: Option<String>,
 }
 
 /// Static authored sect template from `world_history.json` (`50` active sects).
@@ -277,10 +278,42 @@ pub struct PlaceDef {
     pub id: u32,
     /// Display name.
     pub name: String,
+    /// English gloss.
+    pub gloss: String,
+    /// Former name if renamed.
+    pub former_name: String,
     /// Place kind.
     pub kind: String,
     /// Owning region ID.
     pub region_id: u32,
+    /// Continent grid tile `[x, y]`.
+    pub tile: [i32; 2],
+    /// Biome label.
+    pub biome: String,
+    /// Elevation in kilometres.
+    pub elevation_km: f32,
+    /// Port flag.
+    pub port: bool,
+    /// River flag.
+    pub river: bool,
+    /// Coast flag.
+    pub coast: bool,
+    /// Livability score.
+    pub livability: f32,
+    /// Holder sect key.
+    pub holder: String,
+    /// Territory sect key.
+    pub territory: String,
+    /// Hall-of sect key.
+    pub hall_of: String,
+    /// Whether on a trunk/branch road.
+    pub on_road: bool,
+    /// Whether protected by an array.
+    pub array: bool,
+    /// Ambient qi density.
+    pub density: f32,
+    /// Danger rating.
+    pub danger: f32,
 }
 
 /// Static story arc header from `events_stories.json` (`342` entries).

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::frontend_block::FrontendBlock;
+use crate::settings::SettingsPatch;
 
 /// Player, observer, or lifecycle command accepted by `SimHost::post`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -41,5 +42,10 @@ pub enum Command {
     LoadTtd2 {
         /// Standard base64 representation of a `TTD2` archive.
         base64_bytes: String,
+    },
+    /// Updates player audio, locale, tooltip, and accessibility settings without altering `sim_hash`.
+    UpdateSettings {
+        /// Partial settings patch; `null` fields preserve current values.
+        settings: SettingsPatch,
     },
 }

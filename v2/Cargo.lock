@@ -940,7 +940,9 @@ name = "sim-combat"
 version = "0.1.0"
 dependencies = [
  "rayon",
+ "serde_json",
  "sim-core",
+ "sim-data",
  "sim-rules",
 ]
 

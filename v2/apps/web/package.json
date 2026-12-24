@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "node scripts/test-shell-units.mjs",
+    "test:unit": "node scripts/test-shell-units.mjs && node scripts/test-l10n-audio-units.mjs && node scripts/test-tooltip-units.mjs",
     "test:e2e": "playwright test",
     "test:wasm-parity": "node scripts/test-wasm-parity.mjs"
   },

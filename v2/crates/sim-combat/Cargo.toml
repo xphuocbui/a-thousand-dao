@@ -11,7 +11,9 @@ parallel = ["dep:rayon"]
 
 [dependencies]
 rayon = { workspace = true, optional = true }
+serde_json = { workspace = true }
 sim-core = { path = "../sim-core" }
+sim-data = { path = "../sim-data" }
 sim-rules = { path = "../sim-rules" }
 
 [lints]
