@@ -1,0 +1,557 @@
+//! Live read-only view builders for Abode, Auction, Refining, Talismans, Beasts, Barter, Economy, and Place.
+
+use serde_json::Value;
+use sim_api::{
+    AbodeDetailView, AbodePlotDto, AbodeWorkDto, AuctionDetailView, AuctionLotDto,
+    AuctionSessionDto, BarterDetailView, BarterItemDto, BeastDto, BeastsDetailView,
+    EconomyDetailView, EconomySpreadDto, InsectColonyDto, PlaceDetailView, RefiningDetailView,
+    RefiningItemDto, RefiningRecipeDto, TalismanDetailView, TalismanItemDto, TalismanPatternDto,
+};
+use sim_core::{Breakdown, PersonId, PlaceId, SectId};
+use sim_data::GameData;
+use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
+
+use super::{json_f64, json_str, len_u32, parse_tile, place_name, resolve_person_id, sect_name};
+
+/// Builds live [`AbodeDetailView`] from player abode state and hosting place.
+#[must_use]
+pub fn build_abode_detail(session: &SessionState, db: &WorldDb) -> AbodeDetailView {
+    let pid = resolve_person_id(None, session, db);
+    let person = pid.and_then(|id| db.people.get(id));
+    let grade = person.and_then(|p| p.abode_grade).unwrap_or(0);
+    let slot_label = person.and_then(|p| match p.abode_slot.as_ref()? {
+        Value::String(s) => Some(s.clone()),
+        Value::Object(m) => m.get("id").and_then(Value::as_str).map(str::to_owned),
+        _ => None,
+    });
+    let place_id = person.and_then(|p| p.home_id.clone().or_else(|| p.location_id.clone()));
+    let place = place_id
+        .as_deref()
+        .and_then(|raw| parse_prefixed_id::<PlaceId>("l", raw))
+        .and_then(|lid| db.places.get(lid));
+    let qi_density = place
+        .and_then(|pl| {
+            pl.qi
+                .as_ref()
+                .and_then(|q| q.get("land_density"))
+                .and_then(Value::as_f64)
+                .or(pl.density)
+        })
+        .unwrap_or(1.0);
+
+    let plot_count = (grade.max(0) as usize).min(8);
+    let saved_plots = person
+        .and_then(|p| p.extras.get(&"herb_plots".to_owned()))
+        .and_then(Value::as_array);
+    let total_plots = plot_count.max(saved_plots.map_or(0, Vec::len));
+    let plots = (0..total_plots)
+        .map(|i| {
+            if let Some(entry) = saved_plots.and_then(|arr| arr.get(i)) {
+                let herb_id = json_str(Some(entry), "herb_id");
+                let age = json_f64(Some(entry), "age", 0.0);
+                let mature = json_f64(Some(entry), "mature_age", 4.0).max(0.01);
+                let progress = (age / mature).clamp(0.0, 1.0);
+                let seasons_left = ((mature - age).max(0.0) * 4.0).ceil() as u32;
+                AbodePlotDto {
+                    plot_index: i as u32,
+                    herb_name: herb_id.clone().unwrap_or_else(|| "Planted Herb".to_owned()),
+                    herb_id,
+                    progress,
+                    seasons_left,
+                    ripe: age >= mature,
+                }
+            } else {
+                AbodePlotDto {
+                    plot_index: i as u32,
+                    herb_id: None,
+                    herb_name: "Empty Plot".to_owned(),
+                    progress: 0.0,
+                    seasons_left: 0,
+                    ripe: false,
+                }
+            }
+        })
+        .collect();
+
+    let built_works = person
+        .and_then(|p| p.extras.get(&"abode_works".to_owned()))
+        .and_then(Value::as_array);
+    let has_work =
+        |id: &str| built_works.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(id)));
+    let works = vec![
+        AbodeWorkDto {
+            work_id: "tu_linh_array".to_owned(),
+            name: "Tu Linh Array".to_owned(),
+            category: "formation".to_owned(),
+            built: grade > 0 || has_work("sect_array"),
+            cost_lt: 200.0 * (grade.max(1) as f64),
+            saved_lt: 0.0,
+        },
+        AbodeWorkDto {
+            work_id: "pill_chamber".to_owned(),
+            name: "Alchemy Chamber".to_owned(),
+            category: "building".to_owned(),
+            built: grade >= 2 || has_work("earth_fire_furnace"),
+            cost_lt: 450.0,
+            saved_lt: 0.0,
+        },
+    ];
+
+    AbodeDetailView {
+        has_abode: grade > 0 || slot_label.is_some(),
+        abode_grade: grade as i32,
+        abode_slot: slot_label,
+        place_id: place_id.clone(),
+        place_name: place.map_or_else(|| "Unclaimed Cavern".to_owned(), |p| p.name.clone()),
+        qi_density,
+        array_level: grade.max(0) as i32,
+        unpaid_seasons: person.and_then(|p| p.abode_unpaid).unwrap_or(0) as i32,
+        player_balance: db.ledger.balance(&Holder::Player),
+        plots,
+        works,
+        known_herbs: vec![
+            "spirit_grass".to_owned(),
+            "blood_ginseng".to_owned(),
+            "cloud_lotus".to_owned(),
+        ],
+    }
+}
+
+/// Builds live [`AuctionDetailView`] across all auctions in `WorldDb::auctions`.
+#[must_use]
+pub fn build_auction_detail(session: &SessionState, db: &WorldDb) -> AuctionDetailView {
+    let mut auctions = Vec::new();
+    let mut active_auction_id = None;
+    let mut lots = Vec::new();
+    let player_id = session.player_id.as_str();
+
+    for (_, auc) in db.auctions.iter() {
+        if active_auction_id.is_none() {
+            active_auction_id = Some(auc.id.clone());
+            for (idx, lv) in auc.lots.iter().enumerate() {
+                let consignor = json_str(Some(lv), "consignor_id");
+                lots.push(AuctionLotDto {
+                    lot_id: json_str(Some(lv), "id").unwrap_or_else(|| format!("lot_{idx}")),
+                    item_id: json_str(Some(lv), "item_id"),
+                    name: json_str(Some(lv), "name").unwrap_or_else(|| format!("Lot #{}", idx + 1)),
+                    category: json_str(Some(lv), "category")
+                        .unwrap_or_else(|| "artifact".to_owned()),
+                    reserve_lt: json_f64(
+                        Some(lv),
+                        "reserve_lt",
+                        json_f64(Some(lv), "reserve", 0.0),
+                    ),
+                    current_bid_lt: json_f64(Some(lv), "current_bid", 0.0),
+                    leader_id: json_str(Some(lv), "leader_id"),
+                    watched: lv.get("watched").and_then(Value::as_bool).unwrap_or(false),
+                    is_player_consigned: consignor.as_deref() == Some(player_id)
+                        && !player_id.is_empty(),
+                    status: json_str(Some(lv), "status").unwrap_or_else(|| "open".to_owned()),
+                });
+            }
+        }
+        auctions.push(AuctionSessionDto {
+            auction_id: auc.id.clone(),
+            place_id: auc.place_id.clone(),
+            place_name: if auc.place_name.is_empty() {
+                place_name(db, Some(&auc.place_id)).unwrap_or_else(|| auc.place_id.clone())
+            } else {
+                auc.place_name.clone()
+            },
+            status: auc.status.clone(),
+            year: auc.year as i32,
+            season: auc.season.max(0) as u32,
+            is_great_seat: auc.is_great_seat,
+            open_lots: len_u32(auc.lots.len()),
+        });
+    }
+
+    let claim_box_count = if player_id.is_empty() {
+        0
+    } else {
+        let prefix = format!("claim:{player_id}");
+        len_u32(
+            db.items
+                .iter()
+                .filter(|(_, it)| it.owner_id.as_deref() == Some(prefix.as_str()))
+                .count(),
+        )
+    };
+    AuctionDetailView {
+        active_auction_id,
+        auctions,
+        lots,
+        claim_box_count,
+        reserved_fee_lt: db.ledger.total_held_fees(),
+        player_balance: db.ledger.balance(&Holder::Player),
+    }
+}
+
+/// Builds live [`RefiningDetailView`] from player inventory and `GameData`.
+#[must_use]
+pub fn build_refining_detail(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> RefiningDetailView {
+    let pid = resolve_person_id(None, session, db);
+    let person = pid.and_then(|id| db.people.get(id));
+    let owner_key = pid.map(|id| id.to_string()).unwrap_or_default();
+
+    let items: Vec<RefiningItemDto> = if owner_key.is_empty() {
+        Vec::new()
+    } else {
+        db.items_by_owner(&owner_key)
+            .iter()
+            .filter_map(|iid| db.items.get(*iid))
+            .map(|it| RefiningItemDto {
+                item_id: it.id.clone(),
+                name: it.name.clone().unwrap_or_else(|| it.id.clone()),
+                tier: it.tier.unwrap_or(1) as i32,
+                grade: it.grade.unwrap_or(0) as i32,
+                is_natal: person.and_then(|p| p.natal_item_id.as_deref()) == Some(it.id.as_str()),
+            })
+            .take(80)
+            .collect()
+    };
+
+    let mut recipes = Vec::new();
+    if let Some(data) = gd {
+        for (_, key, diag) in data.crafting_diagrams.diagrams.iter().take(24) {
+            recipes.push(RefiningRecipeDto {
+                recipe_id: key.to_owned(),
+                name: diag.name.clone(),
+                category: "forge".to_owned(),
+                tier: diag.grade.max(1),
+                kiln_fee_lt: 25.0 * f64::from(diag.grade.max(1)),
+                success_rate: 0.78,
+                known: true,
+            });
+        }
+    }
+
+    let multi_job = person.and_then(|p| p.extras.get(&"multi_job".to_owned()));
+    RefiningDetailView {
+        player_id: pid.map(|id| id.to_string()),
+        player_balance: db.ledger.balance(&Holder::Player),
+        active_multi_job: multi_job.and_then(|v| json_str(Some(v), "kind")),
+        multi_step_index: multi_job
+            .and_then(|v| v.get("step"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as u32,
+        known_blueprint_count: person.map_or(0, |p| len_u32(p.known_blueprints.len())),
+        recipes,
+        items,
+    }
+}
+
+/// Builds live [`TalismanDetailView`] from player talisman items and `GameData`.
+#[must_use]
+pub fn build_talisman_detail(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> TalismanDetailView {
+    let pid = resolve_person_id(None, session, db);
+    let person = pid.and_then(|id| db.people.get(id));
+    let owner_key = pid.map(|id| id.to_string()).unwrap_or_default();
+
+    let patterns = gd
+        .map(|data| {
+            data.crafting_talismans
+                .talismans
+                .iter()
+                .take(40)
+                .map(|(_, key, t)| TalismanPatternDto {
+                    pattern_id: key.to_owned(),
+                    name: t.name.clone(),
+                    element: t.element.clone(),
+                    tier: t
+                        .fields
+                        .get(&"tier".to_owned())
+                        .and_then(|v| v.as_f64())
+                        .map_or(1, |n| n.max(1.0) as u32),
+                    known: true,
+                    is_phu_bao: key.contains("phu_bao"),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let talismans = if owner_key.is_empty() {
+        Vec::new()
+    } else {
+        db.items_by_owner(&owner_key)
+            .iter()
+            .filter_map(|iid| db.items.get(*iid))
+            .filter(|it| {
+                it.kind
+                    .as_deref()
+                    .is_some_and(|k| k.contains("talisman") || k.contains("phu"))
+                    || it.is_phu_bao == Some(true)
+            })
+            .map(|it| TalismanItemDto {
+                item_id: it.id.clone(),
+                name: it.name.clone().unwrap_or_else(|| it.id.clone()),
+                charges: it.charges.unwrap_or(1.0),
+                max_charges: it.max_charges.unwrap_or(1.0),
+                is_phu_bao: it.is_phu_bao == Some(true),
+                active: !it.reserved.unwrap_or(false),
+                guard_rule: it
+                    .default_guard
+                    .as_ref()
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            })
+            .collect()
+    };
+
+    TalismanDetailView {
+        player_id: pid.map(|id| id.to_string()),
+        sealing_exhaustion_seasons: person.map_or(0, |p| p.sealing_exhaustion_seasons as i32),
+        active_sealing_job: person
+            .and_then(|p| p.sealing_job.as_ref())
+            .and_then(|v| json_str(Some(v), "pattern_id")),
+        phu_bao_blind_auto_arm: person
+            .and_then(|p| p.extras.get(&"phu_bao_blind_auto_arm".to_owned()))
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        phu_bao_safety_latch: person
+            .and_then(|p| p.extras.get(&"phu_bao_safety_latch".to_owned()))
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
+        patterns,
+        talismans,
+    }
+}
+
+/// Builds live [`BeastsDetailView`] from owned spirit beasts and insect colonies.
+#[must_use]
+pub fn build_beasts_detail(session: &SessionState, db: &WorldDb) -> BeastsDetailView {
+    let pid = resolve_person_id(None, session, db);
+    let person = pid.and_then(|id| db.people.get(id));
+    let owner_key = pid.map(|id| id.to_string()).unwrap_or_default();
+
+    let mut beasts = Vec::new();
+    for &bid in db.living() {
+        let Some(b) = db.people.get(bid) else {
+            continue;
+        };
+        if !b.is_beast || b.owner_id.as_deref() != Some(owner_key.as_str()) {
+            continue;
+        }
+        beasts.push(BeastDto {
+            entity_id: bid.to_string(),
+            name: b.name.clone(),
+            species: b
+                .species
+                .clone()
+                .unwrap_or_else(|| "spirit_beast".to_owned()),
+            realm_index: b.realm_index as i32,
+            hatched: b.hatched.unwrap_or(true),
+            active_in_combat: b.active_in_combat.unwrap_or(false),
+            is_natal: b.is_natal.unwrap_or(false),
+            loyalty: b.loyalty.unwrap_or(50.0),
+        });
+    }
+
+    let mut colonies = Vec::new();
+    if let Some(arr) = person
+        .and_then(|p| p.insect_colonies.as_ref())
+        .and_then(Value::as_array)
+    {
+        for (idx, c) in arr.iter().enumerate() {
+            colonies.push(InsectColonyDto {
+                colony_id: json_str(Some(c), "id").unwrap_or_else(|| format!("col_{idx}")),
+                name: json_str(Some(c), "name").unwrap_or_else(|| format!("Swarm #{}", idx + 1)),
+                species: json_str(Some(c), "species").unwrap_or_else(|| "spirit_insect".to_owned()),
+                population: c.get("count").and_then(Value::as_i64).unwrap_or(10) as i32,
+                mode: json_str(Some(c), "mode").unwrap_or_else(|| "breed".to_owned()),
+                deployed: c.get("deployed").and_then(Value::as_bool).unwrap_or(false),
+                stone_substitute: c
+                    .get("stone_substitute")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            });
+        }
+    }
+
+    let feed_item_ids = if owner_key.is_empty() {
+        Vec::new()
+    } else {
+        db.items_by_owner(&owner_key)
+            .iter()
+            .filter_map(|iid| db.items.get(*iid))
+            .filter(|it| {
+                it.kind
+                    .as_deref()
+                    .is_some_and(|k| k.contains("core") || k.contains("herb"))
+            })
+            .map(|it| it.id.clone())
+            .take(30)
+            .collect()
+    };
+
+    BeastsDetailView {
+        beasts,
+        colonies,
+        feed_item_ids,
+    }
+}
+
+/// Builds live [`BarterDetailView`] against the nearest living peer NPC.
+#[must_use]
+pub fn build_barter_detail(session: &SessionState, db: &WorldDb) -> BarterDetailView {
+    let pid = resolve_person_id(None, session, db);
+    let self_key = pid.map(|id| id.to_string()).unwrap_or_default();
+    let partner_ids: Vec<String> = db
+        .living()
+        .iter()
+        .copied()
+        .filter(|id| id.to_string() != self_key)
+        .filter(|id| db.people.get(*id).is_some_and(|p| !p.is_beast))
+        .take(20)
+        .map(|id| id.to_string())
+        .collect();
+    let partner_id = partner_ids.first().cloned();
+    let partner = partner_id
+        .as_deref()
+        .and_then(|s| s.parse::<PersonId>().ok())
+        .and_then(|id| db.people.get(id));
+
+    let map_items = |owner: &str| -> Vec<BarterItemDto> {
+        db.items_by_owner(owner)
+            .iter()
+            .filter_map(|iid| db.items.get(*iid))
+            .filter(|it| !it.bound.unwrap_or(false))
+            .take(40)
+            .map(|it| BarterItemDto {
+                item_id: it.id.clone(),
+                name: it.name.clone().unwrap_or_else(|| it.id.clone()),
+                value_lt: it.value.unwrap_or(0.0),
+                category: it.kind.clone().unwrap_or_else(|| "misc".to_owned()),
+            })
+            .collect()
+    };
+
+    BarterDetailView {
+        partner_id: partner_id.clone(),
+        partner_name: partner.map_or_else(|| "No Peer Available".to_owned(), |p| p.name.clone()),
+        partner_ids,
+        partner_attitude: partner
+            .and_then(|p| p.attitude.as_ref().and_then(Value::as_i64))
+            .unwrap_or(0) as i32,
+        player_items: if self_key.is_empty() {
+            Vec::new()
+        } else {
+            map_items(&self_key)
+        },
+        partner_items: partner_id.as_deref().map_or_else(Vec::new, map_items),
+        player_balance: db.ledger.balance(&Holder::Player),
+    }
+}
+
+/// Builds live [`EconomyDetailView`] with regional price spreads and Formula H conservation.
+#[must_use]
+pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
+    let people_order: Vec<PersonId> = db.people.iter().map(|(id, _)| id).collect();
+    let sect_order: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
+    let total_money_m = db.ledger.total_m(&people_order, &sect_order);
+    let player_balance = db.ledger.balance(&Holder::Player);
+    let ledger_gap = db.ledger.ledger_gap(&people_order, &sect_order);
+
+    let spreads: Vec<EconomySpreadDto> = db
+        .markets
+        .iter()
+        .filter(|(k, _)| k.starts_with("mk:s"))
+        .take(30)
+        .map(|(mk, rec)| {
+            let sid = mk.strip_prefix("mk:").unwrap_or(mk);
+            let label = sect_name(db, Some(sid)).unwrap_or_else(|| mk.clone());
+            let region_id = rec
+                .fields
+                .get(&"region_id".to_owned())
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let price_index = rec
+                .fields
+                .get(&"price_index".to_owned())
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0);
+            EconomySpreadDto {
+                market_id: mk.clone(),
+                region_id,
+                label,
+                price_index,
+                pool_balance_lt: db
+                    .ledger
+                    .balance(&Holder::Pool(sim_state::MarketKey(sid.to_owned()))),
+            }
+        })
+        .collect();
+
+    let mut conservation = Breakdown::new("economy.ledger_conservation");
+    conservation.base("economy.non_player_m", total_money_m);
+    conservation.add("economy.player_purse", player_balance);
+    conservation.add("economy.formula_h_gap", ledger_gap);
+
+    EconomyDetailView {
+        total_money_m,
+        player_balance,
+        ledger_gap,
+        market_count: len_u32(db.markets.keys().filter(|k| k.starts_with("mk:s")).count()),
+        sect_treasury_count: len_u32(db.sects.len()),
+        spreads,
+        conservation,
+    }
+}
+
+/// Builds live [`PlaceDetailView`] for `place_id`.
+#[must_use]
+pub fn build_place_detail(place_id: &str, db: &WorldDb) -> Option<PlaceDetailView> {
+    let lid = parse_prefixed_id::<PlaceId>("l", place_id.trim())?;
+    let pl = db.places.get(lid)?;
+    let owner_sect_id = pl
+        .holder
+        .as_ref()
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| pl.sect_id.clone().filter(|s| !s.is_empty()));
+    let residents = db.by_place(lid);
+    let residents_sample = residents
+        .iter()
+        .take(8)
+        .filter_map(|pid| db.people.get(*pid).map(|p| p.name.clone()))
+        .collect();
+    let great_project_id = db
+        .great_projects
+        .keys()
+        .find(|k| k.as_str() == pl.id.as_str())
+        .cloned();
+
+    Some(PlaceDetailView {
+        place_id: pl.id.clone(),
+        name: pl.name.clone(),
+        place_kind: pl.kind.clone().unwrap_or_else(|| "site".to_owned()),
+        province_id: pl.province_id.clone(),
+        region_id: pl.region_id.clone(),
+        owner_sect_name: sect_name(db, owner_sect_id.as_deref()),
+        owner_sect_id,
+        qi_density: pl
+            .qi
+            .as_ref()
+            .and_then(|q| q.get("land_density"))
+            .and_then(Value::as_f64)
+            .or(pl.density)
+            .unwrap_or(0.0),
+        danger: pl.danger.unwrap_or(0.0),
+        has_market: pl.market.unwrap_or(false),
+        is_famous: pl.famous.unwrap_or(false),
+        tile: parse_tile(pl.tile.as_ref()),
+        resident_count: len_u32(residents.len()),
+        residents_sample,
+        great_project_id,
+    })
+}

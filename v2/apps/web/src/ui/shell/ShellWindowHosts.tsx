@@ -22,11 +22,17 @@ import {
 } from "../../render/webgl_context.js";
 import type { WebGLHost } from "../../render/webgl_host.js";
 import {
+  SimSessionContext,
+  type SimSessionContextValue,
+} from "../hud/use_world_session.js";
+import {
   isFullScreenBackVisible,
-  isFullScreenKind,
+  isHostedFullScreenKind,
   type FullScreenHostAction,
   type FullScreenHostState,
 } from "./full_screen_host.js";
+import { overlayRegistry } from "./overlay_registry.js";
+import { computePanelDrawerWidthPx } from "./ui_windows_config.js";
 import {
   canWindowGoBack,
   canWindowGoForward,
@@ -56,6 +62,22 @@ export function WebGLHostProvider({ children }: { readonly children: ReactNode }
   return <WebGLHostContext.Provider value={host}>{children}</WebGLHostContext.Provider>;
 }
 
+/** Canonical single-letter hotkeys mapped to `windowRegistry` route kinds (Wave 4). */
+export const SHELL_WINDOW_HOTKEYS: Readonly<
+  Record<string, { readonly kind: string; readonly label: string }>
+> = {
+  a: { kind: "abode", label: "Abode" },
+  u: { kind: "auction", label: "Auction" },
+  f: { kind: "refining", label: "Refining" },
+  y: { kind: "talismans", label: "Talismans" },
+  b: { kind: "beasts", label: "Beasts" },
+  v: { kind: "barter", label: "Barter" },
+  k: { kind: "character_finder", label: "Finder" },
+  x: { kind: "codex", label: "Codex" },
+  e: { kind: "economy", label: "Economy" },
+  w: { kind: "world_legends", label: "Legends" },
+};
+
 /** Canonical launcher order for Wave 3 windows and full-screen views. */
 export const SHELL_LAUNCHER_ITEMS: ReadonlyArray<{
   readonly kind: string;
@@ -78,6 +100,7 @@ export const SHELL_LAUNCHER_ITEMS: ReadonlyArray<{
 ];
 
 export interface ShellWindowHostsProps {
+  readonly sessionContext: SimSessionContextValue;
   readonly windowState: WindowHostState;
   readonly dispatchWindow: Dispatch<WindowHostAction>;
   readonly fullScreenState: FullScreenHostState;
@@ -183,6 +206,7 @@ function useLoadedRouteComponent(kind: string | null): {
  * and `FullScreenHost` overlay with `F1` Wiki suspend/resume support.
  */
 export function ShellWindowHosts({
+  sessionContext,
   windowState,
   dispatchWindow,
   fullScreenState,
@@ -190,11 +214,23 @@ export function ShellWindowHosts({
   children,
 }: ShellWindowHostsProps) {
   const drawerScrollRef = useRef<HTMLDivElement | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280,
+  );
   const activePanel = currentWindowEntry(windowState);
   const activeFull = fullScreenState.visible ? fullScreenState.active : null;
 
   const panelRoute = useLoadedRouteComponent(activePanel?.kind ?? null);
   const fullRoute = useLoadedRouteComponent(activeFull?.kind ?? null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return undefined;
+    }
+    const onResize = (): void => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const el = drawerScrollRef.current;
@@ -205,7 +241,7 @@ export function ShellWindowHosts({
 
   const handleOpenLauncher = (kind: string, label: string, surface: "panel" | "full_screen"): void => {
     if (surface === "full_screen") {
-      if (isFullScreenKind(kind)) {
+      if (isHostedFullScreenKind(kind)) {
         dispatchFullScreen({ type: "open", kind });
       } else {
         dispatchWindow({ type: "push", kind, title: label });
@@ -233,7 +269,13 @@ export function ShellWindowHosts({
     }
   };
 
+  const drawerStyle: CSSProperties =
+    activePanel !== null
+      ? { ...DRAWER_STYLE, width: computePanelDrawerWidthPx(viewportWidth, activePanel.kind) }
+      : DRAWER_STYLE;
+
   return (
+    <SimSessionContext.Provider value={sessionContext}>
     <WebGLHostProvider>
       {children}
 
@@ -267,7 +309,7 @@ export function ShellWindowHosts({
       {activePanel !== null && (
         <aside
           className="ttd-panel"
-          style={DRAWER_STYLE}
+          style={drawerStyle}
           aria-label={activePanel.title || activePanel.kind}
           data-testid="window-host-drawer"
           data-window-kind={activePanel.kind}
@@ -428,6 +470,22 @@ export function ShellWindowHosts({
           </div>
         </section>
       )}
+      {sessionContext.activeOverlays.map((entry) => {
+        const reg = overlayRegistry.get(entry.id);
+        if (reg === null) {
+          return null;
+        }
+        const OverlayComp = reg.component;
+        return (
+          <OverlayComp
+            key={entry.id}
+            subject={entry.subject}
+            payload={entry.payload}
+            onClose={() => sessionContext.closeOverlay(entry.id)}
+          />
+        );
+      })}
     </WebGLHostProvider>
+    </SimSessionContext.Provider>
   );
 }

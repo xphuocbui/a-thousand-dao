@@ -82,8 +82,8 @@ pub fn compact_living_npc_item_clutter(
 ) -> usize {
     let use_shard =
         shard_idx.is_some() && shard_count > 1 && db.living().len() >= S11_SHARD_MIN_SIZE;
-    let mut to_remove: Vec<ItemId> = Vec::new();
-
+    let max_pid = db.people.next_id() as usize + 1;
+    let mut eligible_cap: Vec<u8> = vec![u8::MAX; max_pid];
     for &pid in db.living() {
         if Some(pid) == player_id {
             continue;
@@ -110,14 +110,48 @@ pub fn compact_living_npc_item_clutter(
         } else {
             npc_cap
         };
+        let idx = pid.get() as usize;
+        if idx < eligible_cap.len() {
+            eligible_cap[idx] = eff_cap.min(254) as u8;
+        }
+    }
 
-        let owner_key = pid.to_string();
-        let owned = db.items_by_owner(&owner_key);
+    // Group items owned by eligible living NPCs in one linear scan (avoids 5,112 String allocs).
+    let mut owned_by_pid: Vec<Vec<ItemId>> = vec![Vec::new(); max_pid];
+    let mut touched_pids: Vec<PersonId> = Vec::with_capacity(db.living().len() / 2);
+    for (iid, it) in db.items.iter() {
+        let Some(owner) = it.owner_id.as_deref() else {
+            continue;
+        };
+        if !owner.starts_with('p') {
+            continue;
+        }
+        let Ok(pid) = owner.parse::<PersonId>() else {
+            continue;
+        };
+        let pidx = pid.get() as usize;
+        if eligible_cap.get(pidx).copied().unwrap_or(u8::MAX) == u8::MAX {
+            continue;
+        }
+        if owned_by_pid[pidx].is_empty() {
+            touched_pids.push(pid);
+        }
+        owned_by_pid[pidx].push(iid);
+    }
+
+    let mut to_remove: Vec<ItemId> = Vec::new();
+    for pid in touched_pids {
+        let pidx = pid.get() as usize;
+        let owned = &owned_by_pid[pidx];
+        let eff_cap = eligible_cap[pidx] as usize;
         if owned.len() <= eff_cap {
             continue;
         }
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
         let equipped = collect_equipped_ids(p);
-        let mut prunable: Vec<(ItemId, i64, f64)> = Vec::new();
+        let mut prunable: Vec<(ItemId, i64, f64)> = Vec::with_capacity(owned.len());
         for &iid in owned {
             let Some(it) = db.items.get(iid) else {
                 continue;
@@ -150,7 +184,7 @@ pub fn compact_living_npc_item_clutter(
 }
 
 fn is_item_always_protected(it: &ItemRecord) -> bool {
-    it.bound == Some(true)
+    if it.bound == Some(true)
         || it.consigned == Some(true)
         || it.reserved == Some(true)
         || it.shelf_protected == Some(true)
@@ -158,11 +192,16 @@ fn is_item_always_protected(it: &ItemRecord) -> bool {
         || it.named.as_deref().is_some_and(|s| !s.is_empty())
         || it.tier.unwrap_or(0) >= 3
         || it.grade.unwrap_or(0) >= 4
-        || it
-            .extras
-            .get(&"divine_touched".to_owned())
-            .and_then(Value::as_bool)
-            == Some(true)
+    {
+        return true;
+    }
+    if it.extras.is_empty() {
+        return false;
+    }
+    it.extras
+        .get(&"divine_touched".to_owned())
+        .and_then(Value::as_bool)
+        == Some(true)
         || it
             .extras
             .get(&"player_origin".to_owned())
@@ -189,7 +228,7 @@ fn collect_equipped_ids(p: &sim_data::PersonRecord) -> Vec<String> {
             }
         }
     }
-    if let Some(obj) = p.equip_slots.as_ref().and_then(Value::as_object) {
+    if let Some(obj) = p.equip_slots.as_ref() {
         for k in obj.keys() {
             out.push(k.clone());
         }

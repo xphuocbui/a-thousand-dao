@@ -211,7 +211,6 @@ pub fn settle_lot(
             player_present,
             player_id,
         );
-        db.rebuild_indices();
         let res = LotSettlement {
             lot_id,
             item_id: item_id_s,
@@ -333,7 +332,6 @@ pub fn settle_lot(
             player_id,
         },
     );
-    db.rebuild_indices();
     let res = LotSettlement {
         lot_id,
         item_id: item_id_s,

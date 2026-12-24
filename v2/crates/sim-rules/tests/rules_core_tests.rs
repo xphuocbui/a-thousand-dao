@@ -188,11 +188,13 @@ fn person_with_json() -> sim_data::PersonRecord {
         "lc",
     )
     .ok();
-    p.thien_phu = parse_json_strict(
-        br#"{"can_cot":40,"ngo_tinh":70,"than_hon":60,"dao_tam":50}"#,
-        "tp",
-    )
-    .ok();
+    p.thien_phu = Some(sim_data::records_entities::ThienPhuRecord {
+        can_cot: 40.0,
+        ngo_tinh: 70.0,
+        than_hon: 60.0,
+        dao_tam: 50.0,
+        ..sim_data::records_entities::ThienPhuRecord::default()
+    });
     assert!(p.linh_can.is_some() && p.thien_phu.is_some());
     p
 }
@@ -245,11 +247,23 @@ fn stat_sheet_eight_phases_stealth_override_order_independence_and_chunking() {
     p.sealing_exhaustion_seasons = 2;
     p.techniques.insert(
         "body_art".to_owned(),
-        parse_json_strict(
-            br#"{"def":{"name":"Iron Body","tech_kind":"body","tier":0,"layers":4,"names":[],"bonuses":[{"stat":"attack_pct","value":10.0}]},"layer":4}"#,
-            "tech",
-        )
-        .expect("tech"),
+        sim_data::records_entities::PersonTechRecord {
+            def: Some(std::sync::Arc::new(
+                sim_data::records_entities::PersonTechDefRecord {
+                    name: "Iron Body".to_owned(),
+                    tech_kind: "body".to_owned(),
+                    tier: 0,
+                    layers: 4,
+                    bonuses: vec![sim_data::records_entities::ItemBonusEntry {
+                        stat: "attack_pct".to_owned(),
+                        value: 10.0,
+                    }],
+                    ..sim_data::records_entities::PersonTechDefRecord::default()
+                },
+            )),
+            layer: Some(4),
+            ..sim_data::records_entities::PersonTechRecord::default()
+        },
     );
     p.main_tech = Some("body_art".to_owned());
 

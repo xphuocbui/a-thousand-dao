@@ -1,8 +1,11 @@
 //! Live read-only `SimHost` view builders backed by `WorldDb`, `GameData`, `sim-rules`, and `sim-combat`.
 
 pub mod character;
+pub mod craft_abode;
 pub mod dao;
 pub mod fight;
+pub mod lifecycle;
+pub mod observer_god;
 pub mod story;
 pub mod world;
 
@@ -50,23 +53,7 @@ pub fn sect_name(db: &WorldDb, raw_sect_id: Option<&str>) -> Option<String> {
 /// Extracts open Dao Do raw node IDs from `PersonRecord::tree_nodes`.
 #[must_use]
 pub fn extract_open_tree_nodes(person: &PersonRecord) -> Vec<u32> {
-    let mut out = Vec::with_capacity(person.tree_nodes.len());
-    for val in &person.tree_nodes {
-        if let Some(id) = val.as_u64().and_then(|v| u32::try_from(v).ok()) {
-            out.push(id);
-        } else if let Some(s) = val.as_str()
-            && let Ok(id) = s.trim_start_matches('n').parse::<u32>()
-        {
-            out.push(id);
-        } else if let Some(id) = val
-            .get("id")
-            .and_then(Value::as_u64)
-            .and_then(|v| u32::try_from(v).ok())
-        {
-            out.push(id);
-        }
-    }
-    out
+    person.tree_nodes.clone()
 }
 
 /// Extracts active cluster mastery assignments (`cluster_id -> mastery_id`).

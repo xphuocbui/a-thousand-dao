@@ -24,7 +24,6 @@ pub fn pin_dao_lu(
     {
         return false;
     }
-    let existed = db.tie_by_pair(a, b).is_some();
     let tid = ensure_tie_record(db, a, b);
     let Some(mut rec) = db.ties.get(tid).cloned() else {
         return false;
@@ -36,9 +35,6 @@ pub fn pin_dao_lu(
     pin.insert("dao_lu".to_owned(), Value::Bool(true));
     rec.pin = Some(Value::Object(pin));
     db.upsert_tie(tid, rec);
-    if existed {
-        db.rebuild_indices();
-    }
     sync_spouse_pair(db, a, b);
     let year = (season / 4) as i32;
     let s = (season.rem_euclid(4)) as u32;
@@ -85,7 +81,6 @@ pub fn add_pinned(db: &mut WorldDb, a: PersonId, b: PersonId, kind: &str, season
     if kind == "su_do" && (has_pin(db, a, b, "ket_nghia") || has_pin(db, a, b, "dao_lu")) {
         return false;
     }
-    let existed = db.tie_by_pair(a, b).is_some();
     let tid = ensure_tie_record(db, a, b);
     let Some(mut rec) = db.ties.get(tid).cloned() else {
         return false;
@@ -102,9 +97,6 @@ pub fn add_pinned(db: &mut WorldDb, a: PersonId, b: PersonId, kind: &str, season
     pin.insert(kind.to_owned(), val);
     rec.pin = Some(Value::Object(pin));
     db.upsert_tie(tid, rec);
-    if existed {
-        db.rebuild_indices();
-    }
     if kind == "su_do"
         && let Some(disciple) = db.people.get_mut(b)
     {

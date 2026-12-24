@@ -342,17 +342,12 @@ pub fn extract_equipped_ids(person: &PersonRecord) -> Vec<String> {
 
 fn extract_pins(person: &PersonRecord) -> OrdMap<String, String> {
     let mut pins = OrdMap::new();
-    let Some(raw) = &person.equip_slots else {
+    let Some(map) = &person.equip_slots else {
         return pins;
     };
-    let val = DataVal::from_json(raw);
-    if let Some(map) = val.as_map() {
-        for (item_id, slot_v) in map.iter() {
-            if let Some(slot) = slot_v.as_str()
-                && !slot.is_empty()
-            {
-                pins.insert(item_id.clone(), slot.to_owned());
-            }
+    for (item_id, slot) in map.iter() {
+        if !slot.is_empty() {
+            pins.insert(item_id.clone(), slot.clone());
         }
     }
     pins

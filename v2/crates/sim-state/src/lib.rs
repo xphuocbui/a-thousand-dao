@@ -15,5 +15,8 @@ pub mod world_db;
 pub use events::EventStore;
 pub use import_json::{ImportReport, ImportedSave, import_godot_json_save};
 pub use ledger::{EscrowHold, FeeLotKey, Holder, MarketKey, MoneyCause, MoneyLedger};
-pub use session_state::{AutoPauseState, FrontendState, SessionState};
+pub use session_state::{
+    AutoPauseState, FrontendState, RatingBatchState, RatingPanelRecord, RatingPanelResult,
+    SessionState,
+};
 pub use world_db::{WORLD_DB_TABLES, WorldDb, parse_prefixed_id};

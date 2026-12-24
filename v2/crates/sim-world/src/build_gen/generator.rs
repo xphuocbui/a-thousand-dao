@@ -1,6 +1,6 @@
 //! NPC build generator calling `sim_rules::dao::allocator` + `StatSheet`.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use sim_core::{GodotPcg32, PersonId};
 use sim_data::GameData;
 use sim_rules::character::stat_sheet::{SheetContext, StatSheet, build_with_context};
@@ -31,11 +31,7 @@ pub fn generate_npc_build(
 ) -> Option<GeneratedBuild> {
     let person = db.people.get(pid)?;
     let root = extract_root_state(person);
-    let initial_open: Vec<u32> = person
-        .tree_nodes
-        .iter()
-        .filter_map(|v| v.as_u64().map(|u| u as u32))
-        .collect();
+    let initial_open: Vec<u32> = person.tree_nodes.clone();
     let initial_caps: Vec<u32> = person
         .capabilities
         .as_ref()
@@ -133,12 +129,7 @@ pub fn sync_natal_pause(db: &mut WorldDb, pid: PersonId, abs_season: i64) -> boo
     let has_waning = p
         .npc_traits
         .as_ref()
-        .and_then(|nt| nt.get("health"))
-        .is_some_and(|h| match h {
-            Value::Array(arr) => arr.iter().any(|v| v.as_str() == Some("waning_years")),
-            Value::String(s) => s == "waning_years",
-            _ => false,
-        });
+        .is_some_and(|nt| nt.health.iter().any(|s| s == "waning_years"));
     let changed = p.natal_paused.unwrap_or(false) != has_waning;
     if changed {
         p.natal_paused = Some(has_waning);
@@ -152,9 +143,8 @@ fn apply_plan_to_person(db: &mut WorldDb, pid: PersonId, built: &GeneratedBuild)
         return;
     };
     for &nid in &built.plan.opened {
-        let nv = json!(nid);
-        if !p.tree_nodes.contains(&nv) {
-            p.tree_nodes.push(nv);
+        if !p.tree_nodes.contains(&nid) {
+            p.tree_nodes.push(nid);
         }
     }
     p.power = Some(built.estimated_power);

@@ -70,8 +70,20 @@ pub fn s7a_money(
         return report;
     }
 
-    // Build region -> market_sect lookup once.
+    // Build dense place -> region_idx -> market_sect_idx lookups once per season.
     let mut region_to_msid: OrdMap<String, String> = OrdMap::new();
+    let mut reg_id_to_idx: OrdMap<String, u16> = OrdMap::new();
+    let mut reg_idx_to_ms_idx: Vec<u16> = Vec::new();
+    let mut reg_idx_to_id: Vec<String> = Vec::new();
+    let mut reg_idx_to_rid: Vec<Option<sim_core::RegionId>> = Vec::new();
+    for (rid, reg) in db.regions.iter() {
+        let r_idx = reg_idx_to_id.len() as u16;
+        reg_id_to_idx.insert(reg.id.clone(), r_idx);
+        reg_idx_to_id.push(reg.id.clone());
+        reg_idx_to_rid.push(Some(rid));
+        reg_idx_to_ms_idx.push(u16::MAX);
+    }
+
     let mut market_sects: Vec<(String, String, Vec<String>)> =
         Vec::with_capacity(market_keys.len());
     for mk in &market_keys {
@@ -87,6 +99,7 @@ pub fn s7a_money(
         if msid.is_empty() {
             continue;
         }
+        let ms_idx = market_sects.len() as u16;
         let regs: Vec<String> = match m.fields.get(&"regions".to_owned()) {
             Some(Value::Object(obj)) => obj.keys().cloned().collect(),
             Some(Value::Array(arr)) => arr
@@ -98,9 +111,31 @@ pub fn s7a_money(
         };
         for r in &regs {
             region_to_msid.insert(r.clone(), msid.clone());
+            if let Some(&r_idx) = reg_id_to_idx.get(r) {
+                reg_idx_to_ms_idx[r_idx as usize] = ms_idx;
+            }
         }
         market_sects.push((mk.clone(), msid, regs));
     }
+
+    let mut place_to_reg_idx = vec![u16::MAX; db.places.next_id() as usize + 1];
+    for (pl_id, pl) in db.places.iter() {
+        if let Some(rid_s) = pl.region_id.as_deref()
+            && let Some(&r_idx) = reg_id_to_idx.get(&rid_s.to_owned())
+        {
+            let idx = pl_id.as_u32() as usize;
+            if idx < place_to_reg_idx.len() {
+                place_to_reg_idx[idx] = r_idx;
+            }
+        }
+    }
+
+    let money_idx = MoneyRegionIdx {
+        place_to_reg_idx: &place_to_reg_idx,
+        reg_idx_to_ms_idx: &reg_idx_to_ms_idx,
+        reg_idx_to_id: &reg_idx_to_id,
+        reg_idx_to_rid: &reg_idx_to_rid,
+    };
 
     // Stage 1: Mines (sole faucet).
     report.mines = run_mines(db, cfg, &region_to_msid);
@@ -111,14 +146,50 @@ pub fn s7a_money(
     report.stipends = stip_by_sect.values().copied().sum();
     report.stage_trace.push("stipends");
 
+    // Precompute eligible living cultivator routing once for Stages 3 & 4.
+    let r_cnt = cfg.demand.basket.len().max(1);
+    let m_max = cfg.money.mission_scale.len().saturating_sub(1);
+    let mut living_routes: Vec<(PersonId, usize, usize, usize)> =
+        Vec::with_capacity(db.living().len());
+    for &pid in db.living() {
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
+        if !p.alive || p.is_player || p.is_beast {
+            continue;
+        }
+        let Some(pl_id) = p
+            .location_id
+            .as_deref()
+            .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
+        else {
+            continue;
+        };
+        let r_idx = money_idx
+            .place_to_reg_idx
+            .get(pl_id.as_u32() as usize)
+            .copied()
+            .unwrap_or(u16::MAX);
+        if r_idx == u16::MAX {
+            continue;
+        }
+        let ms_idx = money_idx.reg_idx_to_ms_idx[r_idx as usize];
+        if ms_idx == u16::MAX {
+            continue;
+        }
+        let rl = p.realm_index.clamp(0, (r_cnt.max(m_max + 1) - 1) as i64) as usize;
+        living_routes.push((pid, rl, r_idx as usize, ms_idx as usize));
+    }
+
     // Stage 3: Commons missions.
     let (comm_total, comm_by_sect, comm_pre_by_sect) =
-        run_commons_missions(db, cfg, &market_sects, &region_to_msid);
+        run_commons_missions(db, cfg, &market_sects, &living_routes);
     report.commons_missions = comm_total;
     report.stage_trace.push("commons_missions");
 
     // Stage 4: Baskets & stones (strictly BEFORE Stage 4b burn_craft!).
-    let (baskets, stones) = run_baskets_and_stones(db, cfg, &market_sects, &region_to_msid);
+    let (baskets, stones) =
+        run_baskets_and_stones(db, cfg, &market_sects, &money_idx, &living_routes);
     report.baskets = baskets;
     report.stones_burned = stones;
     report.stage_trace.push("baskets_stones");
@@ -268,6 +339,8 @@ fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
     let cause = MoneyCause::Moved("stipend".to_owned());
 
     let sect_ids: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
+    let mut members: Vec<(PersonId, i64, bool)> = Vec::with_capacity(128);
+    let mut payouts: Vec<(PersonId, f64)> = Vec::with_capacity(128);
     for sid in sect_ids {
         let active = db
             .sects
@@ -276,29 +349,26 @@ fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
         if !active {
             continue;
         }
-        let members: Vec<(PersonId, i64, bool)> = db
-            .by_sect(sid)
-            .iter()
-            .filter_map(|&pid| {
-                let p = db.people.get(pid)?;
-                if !p.alive || p.is_player || p.is_beast {
-                    return None;
-                }
-                let is_cast = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
-                Some((pid, p.realm_index, is_cast))
-            })
-            .collect();
+        members.clear();
+        payouts.clear();
+        let mut due = 0.0_f64;
+        for &pid in db.by_sect(sid) {
+            let Some(p) = db.people.get(pid) else {
+                continue;
+            };
+            if !p.alive || p.is_player || p.is_beast {
+                continue;
+            }
+            let is_cast = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
+            let idx = (p.realm_index.max(0) as usize).min(stip_max);
+            let amt = cfg.money.stipend[idx] * cash_share;
+            members.push((pid, p.realm_index, is_cast));
+            payouts.push((pid, amt));
+            due += amt;
+        }
         if members.is_empty() {
             continue;
         }
-        let payouts: Vec<(PersonId, f64)> = members
-            .iter()
-            .map(|&(pid, rl, _)| {
-                let idx = (rl.max(0) as usize).min(stip_max);
-                (pid, cfg.money.stipend[idx] * cash_share)
-            })
-            .collect();
-        let due: f64 = payouts.iter().map(|(_, amt)| *amt).sum();
         let paid = db
             .ledger
             .pay_out_npcs(&Holder::Sect(sid), &payouts, &cause)
@@ -308,8 +378,8 @@ fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
         if paid + 1e-6 < due {
             // Insolvent sect triggers desertion of lowest-realm non-cast members.
             let mut lk: Vec<PersonId> = members
-                .into_iter()
-                .filter_map(|(pid, rl, is_cast)| (rl == 0 && !is_cast).then_some(pid))
+                .iter()
+                .filter_map(|&(pid, rl, is_cast)| (rl == 0 && !is_cast).then_some(pid))
                 .collect();
             lk.sort_by(|a, b| a.cmp_lex(*b));
             let drop_n = gmath::floori(0.10 * (lk.len() as f64)).max(0) as usize;
@@ -317,7 +387,6 @@ fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
         }
     }
 
-    let has_deserted = !deserted_npcs.is_empty();
     for pid in deserted_npcs {
         let _ = db.set_person_sect(pid, None);
         if let Some(p) = db.people.get_mut(pid) {
@@ -325,19 +394,23 @@ fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
             p.extras.insert("deserted".to_owned(), Value::Bool(true));
         }
     }
-    if has_deserted {
-        db.rebuild_indices();
-    }
 
     db.ledger.set_stipends_by_sect(by_sect.clone());
     by_sect
+}
+
+struct MoneyRegionIdx<'a> {
+    place_to_reg_idx: &'a [u16],
+    reg_idx_to_ms_idx: &'a [u16],
+    reg_idx_to_id: &'a [String],
+    reg_idx_to_rid: &'a [Option<sim_core::RegionId>],
 }
 
 fn run_commons_missions(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
-    region_to_msid: &OrdMap<String, String>,
+    living_routes: &[(PersonId, usize, usize, usize)],
 ) -> (f64, OrdMap<String, f64>, OrdMap<String, f64>) {
     let mid_band = if cfg.money.pool_band.len() >= 2 {
         (cfg.money.pool_band[0] + cfg.money.pool_band[1]) * 0.5
@@ -347,46 +420,25 @@ fn run_commons_missions(
     .max(1.0);
     let m_base = cfg.money.mission_base;
     let m_max = cfg.money.mission_scale.len().saturating_sub(1);
-    let mut takers_by_msid: OrdMap<String, Vec<(PersonId, f64)>> = OrdMap::new();
+    let mut takers_by_ms: Vec<Vec<(PersonId, f64)>> = vec![Vec::new(); market_sects.len()];
 
-    for &pid in db.living() {
-        let Some(p) = db.people.get(pid) else {
-            continue;
-        };
-        if !p.alive || p.is_player || p.is_beast {
-            continue;
-        }
-        let Some(rid) = p
-            .location_id
-            .as_deref()
-            .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
-            .and_then(|pl| db.places.get(pl))
-            .and_then(|pl| pl.region_id.as_deref())
-        else {
-            continue;
-        };
-        let Some(msid) = region_to_msid.get(&rid.to_owned()).cloned() else {
-            continue;
-        };
-        let rl_idx = (p.realm_index.max(0) as usize).min(m_max);
+    for &(pid, rl, _r_idx, ms_idx) in living_routes {
+        let rl_idx = rl.min(m_max);
         let pay = m_base * cfg.money.mission_scale[rl_idx];
-        if let Some(list) = takers_by_msid.get_mut(&msid) {
-            list.push((pid, pay));
-        } else {
-            takers_by_msid.insert(msid, vec![(pid, pay)]);
-        }
+        takers_by_ms[ms_idx].push((pid, pay));
     }
 
     let cause = MoneyCause::Moved("commons_mission".to_owned());
     let mut total = 0.0;
     let mut comm_by_sect = OrdMap::new();
     let mut comm_pre_by_sect = OrdMap::new();
+    let mut scaled_buf: Vec<(PersonId, f64)> = Vec::with_capacity(256);
 
-    for (mkey, msid, _) in market_sects {
-        let takers = match takers_by_msid.get(msid) {
-            Some(list) if !list.is_empty() => list,
-            _ => continue,
-        };
+    for (ms_idx, (mkey, msid, _)) in market_sects.iter().enumerate() {
+        let takers = &takers_by_ms[ms_idx];
+        if takers.is_empty() {
+            continue;
+        }
         let want: f64 = takers.iter().map(|(_, amt)| *amt).sum();
         if want <= 0.0 {
             continue;
@@ -409,13 +461,11 @@ fn run_commons_missions(
         if factor <= 0.0 {
             continue;
         }
-        let scaled: Vec<(PersonId, f64)> = takers
-            .iter()
-            .map(|&(pid, amt)| (pid, amt * factor))
-            .collect();
+        scaled_buf.clear();
+        scaled_buf.extend(takers.iter().map(|&(pid, amt)| (pid, amt * factor)));
         let paid = db
             .ledger
-            .pay_out_npcs(&pool_holder, &scaled, &cause)
+            .pay_out_npcs(&pool_holder, &scaled_buf, &cause)
             .unwrap_or(0.0);
         total += paid;
         if paid > 0.0 {
@@ -429,14 +479,21 @@ fn run_baskets_and_stones(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
-    region_to_msid: &OrdMap<String, String>,
+    idx: &MoneyRegionIdx<'_>,
+    living_routes: &[(PersonId, usize, usize, usize)],
 ) -> (f64, f64) {
     let r_cnt = cfg.demand.basket.len().max(1);
     let paused_regions = s_spend_paused_regions(db);
-
-    let mut reg_basket_costs: OrdMap<String, Vec<f64>> = OrdMap::new();
-    for (_, reg) in db.regions.iter() {
-        let pi = reg.price_index.as_ref().and_then(Value::as_object);
+    let mut paused_by_ridx = vec![false; idx.reg_idx_to_id.len()];
+    let mut reg_basket_costs: Vec<Vec<f64>> = Vec::with_capacity(idx.reg_idx_to_id.len());
+    for (ri, r_str) in idx.reg_idx_to_id.iter().enumerate() {
+        if !paused_regions.is_empty() && paused_regions.get(r_str).is_some() {
+            paused_by_ridx[ri] = true;
+        }
+        let pi = idx.reg_idx_to_rid[ri]
+            .and_then(|rid| db.regions.get(rid))
+            .and_then(|reg| reg.price_index.as_ref())
+            .and_then(Value::as_object);
         let mut costs = Vec::with_capacity(r_cnt);
         for rl in 0..r_cnt {
             let base = cfg.demand.basket[rl];
@@ -450,49 +507,33 @@ fn run_baskets_and_stones(
             }
             costs.push(sum);
         }
-        reg_basket_costs.insert(reg.id.clone(), costs);
+        reg_basket_costs.push(costs);
     }
 
-    let mut fill_sum: OrdMap<String, Vec<f64>> = OrdMap::new();
-    let mut fill_cnt: OrdMap<String, Vec<usize>> = OrdMap::new();
-    let mut turn_by_msid: OrdMap<String, f64> = OrdMap::new();
-    for (_, msid, _) in market_sects {
-        fill_sum.insert(msid.clone(), vec![0.0; r_cnt]);
-        fill_cnt.insert(msid.clone(), vec![0usize; r_cnt]);
-    }
+    let n_ms = market_sects.len();
+    let mut fill_sum: Vec<Vec<f64>> = vec![vec![0.0; r_cnt]; n_ms];
+    let mut fill_cnt: Vec<Vec<usize>> = vec![vec![0usize; r_cnt]; n_ms];
+    let mut turn_by_ms: Vec<f64> = vec![0.0; n_ms];
+    let pool_holders: Vec<Holder> = market_sects
+        .iter()
+        .map(|(_, msid, _)| Holder::Pool(MarketKey(msid.clone())))
+        .collect();
 
-    let living_ids: Vec<PersonId> = db.living().to_vec();
     let mut total_baskets = 0.0;
     let mut total_stones = 0.0;
     let basket_cause = MoneyCause::Moved("basket".to_owned());
 
-    for pid in living_ids {
-        let Some((rl, rid)) = db.people.get(pid).and_then(|p| {
-            if !p.alive || p.is_player || p.is_beast {
-                return None;
-            }
-            let rid = p
-                .location_id
-                .as_deref()
-                .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
-                .and_then(|pl| db.places.get(pl))
-                .and_then(|pl| pl.region_id.clone())?;
-            Some((p.realm_index.clamp(0, (r_cnt - 1) as i64) as usize, rid))
-        }) else {
-            continue;
-        };
-        let Some(msid) = region_to_msid.get(&rid).cloned() else {
-            continue;
-        };
-        let cost = reg_basket_costs
-            .get(&rid)
-            .and_then(|v| v.get(rl).copied())
+    for &(pid, rl_raw, r_idx, ms_idx) in living_routes {
+        let rl = rl_raw.min(r_cnt - 1);
+        let cost = reg_basket_costs[r_idx]
+            .get(rl)
+            .copied()
             .unwrap_or(cfg.demand.basket[rl]);
         let res_floor = cfg.money.reserve_by_realm.get(rl).copied().unwrap_or(0.0);
         let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
         let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
         let cap_lt = cfg.money.absorb_cap * rate_ref * spt;
-        let eff_s_spend = if rl >= 2 && paused_regions.get(&rid).is_some() {
+        let eff_s_spend = if rl >= 2 && paused_by_ridx[r_idx] {
             0.0
         } else {
             cfg.money.s_spend
@@ -509,15 +550,12 @@ fn run_baskets_and_stones(
             (paid / cost).min(1.0)
         };
         if paid > 0.0
-            && let Ok(moved) = db.ledger.transfer(
-                &holder,
-                &Holder::Pool(MarketKey(msid.clone())),
-                paid,
-                &basket_cause,
-            )
+            && let Ok(moved) =
+                db.ledger
+                    .transfer(&holder, &pool_holders[ms_idx], paid, &basket_cause)
         {
             total_baskets += moved;
-            add_f64(&mut turn_by_msid, msid.clone(), moved);
+            turn_by_ms[ms_idx] += moved;
         }
 
         let rem = db.ledger.balance(&holder);
@@ -543,26 +581,22 @@ fn run_baskets_and_stones(
             p_mut.prov = Some(prov_val);
             p_mut.stone_boost = Some(stone_boost);
         }
-        if let Some(fs) = fill_sum.get_mut(&msid) {
-            fs[rl] += fill;
-        }
-        if let Some(fc) = fill_cnt.get_mut(&msid) {
-            fc[rl] += 1;
-        }
+        fill_sum[ms_idx][rl] += fill;
+        fill_cnt[ms_idx][rl] += 1;
     }
 
-    for (mkey, msid, _) in market_sects {
+    for (ms_idx, (mkey, _, _)) in market_sects.iter().enumerate() {
         let fills: Vec<f64> = (0..r_cnt)
             .map(|rl| {
-                let n = fill_cnt.get(msid).map_or(0, |v| v[rl]);
+                let n = fill_cnt[ms_idx][rl];
                 if n == 0 {
                     1.0
                 } else {
-                    fill_sum.get(msid).map_or(0.0, |v| v[rl]) / (n as f64)
+                    fill_sum[ms_idx][rl] / (n as f64)
                 }
             })
             .collect();
-        let turn_m = turn_by_msid.get(msid).copied().unwrap_or(0.0);
+        let turn_m = turn_by_ms[ms_idx];
         if let Some(m) = db.markets.get_mut(mkey) {
             let turn_player = m
                 .fields

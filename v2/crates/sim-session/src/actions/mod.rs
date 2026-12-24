@@ -1,11 +1,14 @@
 //! Live Wave 3 command dispatcher covering every `Command` family with zero `wave3c_pending` stubs.
 
+pub mod abode_beasts;
 pub mod dao;
 pub mod economy;
 pub mod observer;
+pub mod refining;
 pub mod sects;
 pub mod story;
 pub mod turn_cult;
+pub mod world_misc;
 
 use sim_api::{AudioCue, Command, Reply, U64Str, WireError};
 use sim_core::{GodotPcg32, OrdMap, PersonId, PlaceId, SectId};
@@ -272,7 +275,105 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         | Command::LoadGameDataFiles { .. }
         | Command::LoadTtd2 { .. }
         | Command::UpdateSettings { .. }
-        | Command::RunPracticeFight { .. } => err("host_command", "command handled at host level"),
+        | Command::RunPracticeFight { .. }
+        | Command::NewGame { .. }
+        | Command::SaveToSlot { .. }
+        | Command::LoadFromSlot { .. }
+        | Command::DeleteSaveSlot { .. }
+        | Command::EndPlaythrough { .. }
+        | Command::PossessNpc { .. }
+        | Command::EnableSandboxMode
+        | Command::FinalizeSandboxDeath
+        | Command::GodModeOp { .. }
+        | Command::RunStorySeed { .. }
+        | Command::RollbackDivineCheckpoint
+        | Command::ReplaySpectatorFight { .. } => {
+            err("host_command", "command handled at host level")
+        }
+
+        // Wave 4 domain op families (100% live, zero pending stubs).
+        Command::RefiningOp {
+            op,
+            item_id,
+            recipe_id,
+            tier,
+            material_ids,
+            extra_key,
+        } => refining::handle_refining_op(
+            &refining::RefiningArgs {
+                op: &op,
+                item_id: item_id.as_deref(),
+                recipe_id: recipe_id.as_deref(),
+                tier,
+                material_ids: &material_ids,
+                extra_key: extra_key.as_deref(),
+            },
+            ctx,
+        ),
+        Command::TalismanOp {
+            op,
+            pattern_id,
+            item_id,
+            slot_index,
+            flag,
+        } => refining::handle_talisman_op(
+            &op,
+            pattern_id.as_deref(),
+            item_id.as_deref(),
+            slot_index,
+            flag,
+            ctx,
+        ),
+        Command::AbodeOp {
+            op,
+            place_id,
+            work_id,
+            herb_id,
+            plot_index,
+            seasons,
+        } => abode_beasts::handle_abode_op(
+            &op,
+            place_id.as_deref(),
+            work_id.as_deref(),
+            herb_id.as_deref(),
+            plot_index,
+            seasons,
+            ctx,
+        ),
+        Command::BeastColonyOp {
+            op,
+            entity_id,
+            target_id,
+            value_i32,
+            value_bool,
+            material_ids,
+        } => abode_beasts::handle_beast_colony_op(
+            &op,
+            &entity_id,
+            target_id.as_deref(),
+            value_i32,
+            value_bool,
+            &material_ids,
+            ctx,
+        ),
+        Command::AuctionExtraOp {
+            op,
+            auction_id,
+            lot_id,
+            bid_lt,
+        } => world_misc::handle_auction_extra_op(&op, &auction_id, lot_id.as_deref(), bid_lt, ctx),
+        Command::WorldMiscOp {
+            op,
+            target_id,
+            aux_id,
+            flag,
+        } => world_misc::handle_world_misc_op(
+            &op,
+            target_id.as_deref(),
+            aux_id.as_deref(),
+            flag,
+            ctx,
+        ),
     }
 }
 

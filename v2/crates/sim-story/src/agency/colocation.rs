@@ -43,29 +43,38 @@ pub fn resolve_colocations(
 
     let mut place_ids: Vec<sim_core::PlaceId> = db.places.iter().map(|(id, _)| id).collect();
     place_ids.sort_by(|a, b| a.cmp_numeric(*b));
+    let mut occupants: Vec<PersonId> = Vec::with_capacity(32);
 
     for pl_id in place_ids {
         if res.encounters >= max_encounters {
             break;
         }
-        let mut occupants: Vec<PersonId> = db
-            .by_place(pl_id)
-            .iter()
-            .copied()
-            .filter(|&pid| {
-                db.people
-                    .get(pid)
-                    .is_some_and(|p| p.alive && !p.is_beast && !p.is_player)
-            })
-            .collect();
+        let raw_occ = db.by_place(pl_id);
+        if raw_occ.len() < 2 {
+            continue;
+        }
+        occupants.clear();
+        for &pid in raw_occ {
+            if db
+                .people
+                .get(pid)
+                .is_some_and(|p| p.alive && !p.is_beast && !p.is_player)
+            {
+                occupants.push(pid);
+            }
+        }
         if occupants.len() < 2 {
             continue;
         }
         occupants.sort_by(|a, b| a.cmp_numeric(*b));
-        let mut lrng = GodotPcg32::keyed(
-            ctx.seed,
-            &format!("coloc:{}:{}:{}", pl_id.as_u32(), ctx.year, ctx.season),
-        );
+        let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+        h = sim_core::rng::fnv1a_32_continue(h, b"coloc:");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(pl_id.as_u32()));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_i64_dec(h, i64::from(ctx.year));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
+        let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
         if lrng.randf() >= 0.12 {
             continue;
         }

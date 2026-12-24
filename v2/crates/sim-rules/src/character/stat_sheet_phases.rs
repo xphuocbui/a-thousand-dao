@@ -314,17 +314,17 @@ fn apply_phase6_social_and_halls(
         }
     }
 
-    for raw in &person.tie_rows {
-        let val = DataVal::from_json(raw);
-        if let (Some(stat), Some(num)) = (
-            val.get("stat").and_then(DataVal::as_str),
-            val.get("value").and_then(DataVal::as_f64),
-        ) {
-            let src = val.get("source").and_then(DataVal::as_str).unwrap_or("tie");
+    for row in &person.tie_rows {
+        if !row.stat.is_empty() {
+            let src = if row.source.is_empty() {
+                "tie"
+            } else {
+                row.source.as_str()
+            };
             sheet.add_mod(ModSource::with_kind(
                 format!("Quan hệ: {src}"),
-                stat,
-                num,
+                &row.stat,
+                row.value,
                 ModKind::Tie,
             ));
         }

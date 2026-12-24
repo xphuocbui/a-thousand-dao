@@ -234,6 +234,119 @@ pub fn regional_bidder_pool(
     pool.into_iter().map(|(pid, _)| pid).collect()
 }
 
+/// Builds a per-region sorted bidder pool in one pass over `db.living()` using dense place lookups.
+pub(crate) fn build_region_bidder_pool_for(db: &WorldDb, region_id: &str) -> Vec<(PersonId, i64)> {
+    let mut match_place = vec![false; db.places.next_id() as usize + 1];
+    if !region_id.is_empty() {
+        for (pl_id, pl) in db.places.iter() {
+            if pl.region_id.as_deref() == Some(region_id) {
+                let idx = pl_id.as_u32() as usize;
+                if idx < match_place.len() {
+                    match_place[idx] = true;
+                }
+            }
+        }
+    }
+    let reserves = crate::economy::reserve_by_realm();
+    let max_rl = reserves.len().saturating_sub(1);
+    let mut pool: Vec<(PersonId, i64)> = Vec::new();
+    for &pid in db.living() {
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
+        if !p.alive || p.is_player || p.is_beast {
+            continue;
+        }
+        if !region_id.is_empty() {
+            let ok = p
+                .location_id
+                .as_deref()
+                .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
+                .and_then(|pl| match_place.get(pl.as_u32() as usize).copied())
+                .unwrap_or(false);
+            if !ok {
+                continue;
+            }
+        }
+        let bal = db.ledger.person_balance(pid);
+        let idx = (p.realm_index.max(0) as usize).min(max_rl);
+        let reserve = reserves.get(idx).copied().unwrap_or(0.0);
+        let cash = gmath::floori((bal - reserve).max(0.0)).max(0);
+        if cash > 0 {
+            pool.push((pid, cash));
+        }
+    }
+    pool.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp_lex(b.0)));
+    pool
+}
+
+/// Builds a fast region_id -> active market_sect_id lookup table once per tick.
+pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, String> {
+    let mut out = OrdMap::new();
+    for mk in crate::economy::sorted_market_keys(db) {
+        let Some(rec) = db.markets.get(&mk) else {
+            continue;
+        };
+        let msid = rec
+            .fields
+            .get(&"sect_id".to_owned())
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let active = !msid.is_empty()
+            && msid
+                .parse::<SectId>()
+                .ok()
+                .and_then(|sid| db.sects.get(sid))
+                .is_some_and(|s| s.status.as_deref() == Some("active"));
+        if !active {
+            continue;
+        }
+        match rec.fields.get(&"regions".to_owned()) {
+            Some(Value::Object(m)) => {
+                for r in m.keys() {
+                    if !out.contains_key(r) {
+                        out.insert(r.clone(), msid.to_owned());
+                    }
+                }
+            }
+            Some(Value::Array(arr)) => {
+                for rv in arr {
+                    if let Some(r) = rv.as_str() {
+                        let key = r.to_owned();
+                        if !out.contains_key(&key) {
+                            out.insert(key, msid.to_owned());
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Fast venue-closed check using a precomputed `region_market_sects` table.
+pub(crate) fn is_venue_closed_fast(
+    db: &WorldDb,
+    place: &sim_data::PlaceRecord,
+    region_market_sects: &OrdMap<String, String>,
+) -> bool {
+    let holder_raw = place.holder.as_ref().and_then(Value::as_str).unwrap_or("");
+    let holder_active = !holder_raw.is_empty()
+        && holder_raw
+            .parse::<SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref() == Some("active"));
+    if holder_active {
+        return false;
+    }
+    !place
+        .region_id
+        .as_deref()
+        .is_some_and(|rid| region_market_sects.contains_key(&rid.to_owned()))
+}
+
 /// Cancels pending lots belonging to dead NPC consignors or destroyed items inside `auc_id`.
 pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize {
     let (place_id, lots) = match db.auctions.get(aid) {

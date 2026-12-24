@@ -12,8 +12,11 @@ pub mod frontend_block;
 pub mod settings;
 pub mod view;
 pub mod view_character;
+pub mod view_craft_abode;
 pub mod view_dao;
 pub mod view_fight;
+pub mod view_lifecycle;
+pub mod view_observer_god;
 pub mod view_story;
 pub mod view_world;
 
@@ -30,6 +33,12 @@ pub use view_character::{
     CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
     InventoryView, ItemCardDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
 };
+pub use view_craft_abode::{
+    AbodeDetailView, AbodePlotDto, AbodeWorkDto, AuctionDetailView, AuctionLotDto,
+    AuctionSessionDto, BarterDetailView, BarterItemDto, BeastDto, BeastsDetailView,
+    EconomyDetailView, EconomySpreadDto, InsectColonyDto, PlaceDetailView, RefiningDetailView,
+    RefiningItemDto, RefiningRecipeDto, TalismanDetailView, TalismanItemDto, TalismanPatternDto,
+};
 pub use view_dao::{
     DaoBuildDeltaDto, DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoPointBudgetDto,
     DaoSideTreeDto, DaoSideTreeNodeDto, DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView,
@@ -38,6 +47,17 @@ pub use view_dao::{
 pub use view_fight::{
     DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
     FormationBoardView, LogRowDto, MissedCastDto,
+};
+pub use view_lifecycle::{
+    CodexEntryDto, CodexStateView, HeirCandidateDto, OriginOptionDto, PastLifeDto,
+    PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto, RootOptionDto,
+    SaveSlotDto, SaveSlotsView, StorytellerPresetDto, SuccessionDetailView, TitleStateView,
+    TribulationDetailView, TribulationRewardDto,
+};
+pub use view_observer_god::{
+    CharacterFinderRowDto, CharacterFinderView, EraTimelineEntryDto, GodModeStateView,
+    GreatPowerLegendDto, LegendPersonDto, ObserverDashboardView, ObserverWatchEntryDto,
+    StorySeedDto, WorldLegendsView,
 };
 pub use view_story::{
     NewsView, QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto,
@@ -154,6 +174,53 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     RelationshipsView::export_all(&cfg)?;
     WikiEntryDto::export_all(&cfg)?;
     WikiView::export_all(&cfg)?;
+    OriginOptionDto::export_all(&cfg)?;
+    RootOptionDto::export_all(&cfg)?;
+    StorytellerPresetDto::export_all(&cfg)?;
+    TitleStateView::export_all(&cfg)?;
+    SaveSlotDto::export_all(&cfg)?;
+    SaveSlotsView::export_all(&cfg)?;
+    HeirCandidateDto::export_all(&cfg)?;
+    SuccessionDetailView::export_all(&cfg)?;
+    TribulationRewardDto::export_all(&cfg)?;
+    TribulationDetailView::export_all(&cfg)?;
+    CodexEntryDto::export_all(&cfg)?;
+    PastLifeDto::export_all(&cfg)?;
+    CodexStateView::export_all(&cfg)?;
+    PendingChoiceDto::export_all(&cfg)?;
+    PerkOfferDto::export_all(&cfg)?;
+    PendingModalPayload::export_all(&cfg)?;
+    PendingModalView::export_all(&cfg)?;
+    AbodePlotDto::export_all(&cfg)?;
+    AbodeWorkDto::export_all(&cfg)?;
+    AbodeDetailView::export_all(&cfg)?;
+    AuctionLotDto::export_all(&cfg)?;
+    AuctionSessionDto::export_all(&cfg)?;
+    AuctionDetailView::export_all(&cfg)?;
+    RefiningRecipeDto::export_all(&cfg)?;
+    RefiningItemDto::export_all(&cfg)?;
+    RefiningDetailView::export_all(&cfg)?;
+    TalismanPatternDto::export_all(&cfg)?;
+    TalismanItemDto::export_all(&cfg)?;
+    TalismanDetailView::export_all(&cfg)?;
+    BeastDto::export_all(&cfg)?;
+    InsectColonyDto::export_all(&cfg)?;
+    BeastsDetailView::export_all(&cfg)?;
+    BarterItemDto::export_all(&cfg)?;
+    BarterDetailView::export_all(&cfg)?;
+    EconomySpreadDto::export_all(&cfg)?;
+    EconomyDetailView::export_all(&cfg)?;
+    PlaceDetailView::export_all(&cfg)?;
+    CharacterFinderRowDto::export_all(&cfg)?;
+    CharacterFinderView::export_all(&cfg)?;
+    GreatPowerLegendDto::export_all(&cfg)?;
+    EraTimelineEntryDto::export_all(&cfg)?;
+    LegendPersonDto::export_all(&cfg)?;
+    WorldLegendsView::export_all(&cfg)?;
+    ObserverWatchEntryDto::export_all(&cfg)?;
+    ObserverDashboardView::export_all(&cfg)?;
+    StorySeedDto::export_all(&cfg)?;
+    GodModeStateView::export_all(&cfg)?;
     ViewReq::export_all(&cfg)?;
     WireRequest::export_all(&cfg)?;
     WireError::export_all(&cfg)?;

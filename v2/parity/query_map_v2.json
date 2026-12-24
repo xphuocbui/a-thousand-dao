@@ -1,0 +1,2220 @@
+{
+  "schema_version": 2,
+  "source": "v2/tests/sim-oracle-tests/fixtures/query_map.json",
+  "counts": {
+    "total_methods": 276,
+    "mapped_to_sim_api": 246,
+    "dropped": 30,
+    "pending": 0
+  },
+  "mappings": [
+    {
+      "name": "clock",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldSummaryView.{year,season,living_count,sim_hash}",
+      "status": "mapped"
+    },
+    {
+      "name": "world_seed",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldSummaryView.{year,season,living_count,sim_hash}",
+      "status": "mapped"
+    },
+    {
+      "name": "player",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "place",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "here",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "known_places",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "people_met_at",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterFinderView.{query,total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "people_at",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterFinderView.{query,total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "route_seasons",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "has_clues",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "pending_event",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PendingModalView.{has_pending,payload}",
+      "status": "mapped"
+    },
+    {
+      "name": "choice_vitality_loss_pct",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PendingModalView.{has_pending,payload}",
+      "status": "mapped"
+    },
+    {
+      "name": "format_effect_tag",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "summarize_choice_outcomes",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PendingModalView.{has_pending,payload}",
+      "status": "mapped"
+    },
+    {
+      "name": "market_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "market_items",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "market_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "auction_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "continental_auctions_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "net_arbitrage_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "claim_box",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "barter_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "BarterDetailView.{partner_id,player_items,partner_items,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "appraise_barter",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "BarterDetailView.{partner_id,player_items,partner_items,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "shadow_desk_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "evergreen_tournament_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.recent_headlines / WorldLegendsView.eras",
+      "status": "mapped"
+    },
+    {
+      "name": "breakdown",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "resources",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "level_requirement",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "travel_factor",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "place_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "place_land_details",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "tile_land_details",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "regions",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "provinces",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.{province_id,name,owner_sect_id,places,buildings,great_projects,breakdowns}",
+      "status": "mapped"
+    },
+    {
+      "name": "province",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.{province_id,name,owner_sect_id,places,buildings,great_projects,breakdowns}",
+      "status": "mapped"
+    },
+    {
+      "name": "economy_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "economy_trade_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "province_orders",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "register_l10n_provider",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "place_lore",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "black_market_for_place",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "continent_features",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "named_routes",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "named_route_between",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "sheet_lines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "person",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "season_focus_yield",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "person_verbs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "known_people",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterFinderView.{query,total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "character",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "inventory",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "InventoryView.{total,items,set_bonuses}",
+      "status": "mapped"
+    },
+    {
+      "name": "relationships",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RelationshipsView.{ties,pinned_cap}",
+      "status": "mapped"
+    },
+    {
+      "name": "rankings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RankingsView.{total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "in_calamity",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldSummaryView.{year,season,living_count,sim_hash}",
+      "status": "mapped"
+    },
+    {
+      "name": "sect",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "abode",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "field_plots",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "alchemy_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "blink_status",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "open_abode_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "has_clues_in_current_region",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "outliner",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "MapSnapshotView.outliner_items",
+      "status": "mapped"
+    },
+    {
+      "name": "dao_do",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "dao_do_cluster_mastery",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "dao_do_plan_summary",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "side_trees",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "side_tree",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "dao_ways",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "prep_choices",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "next_points_line",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "dao_do_node",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "attitude_band",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RelationshipsView.{ties,pinned_cap}",
+      "status": "mapped"
+    },
+    {
+      "name": "combat_engine_rules",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:internal_godot_query_helper",
+      "status": "dropped"
+    },
+    {
+      "name": "default_combat_engine_rules",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:internal_godot_query_helper",
+      "status": "dropped"
+    },
+    {
+      "name": "practice_fight",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "serialize_fight_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "fight_view_from_snapshot",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "inspect_event_combat_choice",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "fight_prep_context",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "diagram_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "formation_catalogue",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "formations",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "art_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "effect_of",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "tech_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "item_icon",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "beast_portrait_path",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "format_talent_grade",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "traits_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "traits_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "talent_tier_map",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "talent_tier_map_from_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "portrait_of",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "portrait_fields",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "tribulation_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "ascension_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "tribulation_loadout_warnings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "tribulation_result",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "playthrough_meta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CodexStateView.{books,discovered_count,total_count,achievements,entries,past_lives}",
+      "status": "mapped"
+    },
+    {
+      "name": "codex_overview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CodexStateView.{books,discovered_count,total_count,achievements,entries,past_lives}",
+      "status": "mapped"
+    },
+    {
+      "name": "codex_book",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "CodexStateView.{books,discovered_count,total_count,achievements,entries,past_lives}",
+      "status": "mapped"
+    },
+    {
+      "name": "achievements_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CodexStateView.{books,discovered_count,total_count,achievements,entries,past_lives}",
+      "status": "mapped"
+    },
+    {
+      "name": "codex_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CodexStateView.{books,discovered_count,total_count,achievements,entries,past_lives}",
+      "status": "mapped"
+    },
+    {
+      "name": "succession_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SuccessionDetailView.{post_death,sandbox_active,estate_lt,heirs,can_detach_observer}",
+      "status": "mapped"
+    },
+    {
+      "name": "recipes_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "event_stories",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "event_news",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "quests_journal",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "board_rumor_leads",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "quest_offer_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_autofill",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "beasts",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "beast_subject",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "companion_materials",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "talismans",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "phu_bao_seal_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "sealing_job",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_material_hints",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_pouch",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "plant_plan",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "retreat_until_ripe_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "can_do",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PendingModalView.payload / WorldSummaryView.sim_hash",
+      "status": "mapped"
+    },
+    {
+      "name": "preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PendingModalView.payload / WorldSummaryView.sim_hash",
+      "status": "mapped"
+    },
+    {
+      "name": "focus_previews",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PendingModalView.payload / WorldSummaryView.sim_hash",
+      "status": "mapped"
+    },
+    {
+      "name": "province_great_projects",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "great_project_access",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "abode_great_project",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "map_great_projects",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "great_wonders_ledger",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "resolve_wonder_identity",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "flush_pending_cache_evictions",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "last_event_resolve_meta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "realm_count",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldSummaryView.{year,season,living_count,sim_hash}",
+      "status": "mapped"
+    },
+    {
+      "name": "person_last_event",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "combat_sustain_telemetry",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:internal_godot_query_helper",
+      "status": "dropped"
+    },
+    {
+      "name": "build_delta",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "benchmark_vs_reference",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "dropped:replaced_by_sim_cli_and_compare_v1_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "sect_pavilion_and_treasury",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "sect_politics_detail",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "active_evergreen_cycles",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.recent_headlines / WorldLegendsView.eras",
+      "status": "mapped"
+    },
+    {
+      "name": "preview_heir_estate",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SuccessionDetailView.{post_death,sandbox_active,estate_lt,heirs,can_detach_observer}",
+      "status": "mapped"
+    },
+    {
+      "name": "modal_action_preflight",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PendingModalView.{has_pending,payload}",
+      "status": "mapped"
+    },
+    {
+      "name": "diplo_war_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "world_happenings_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "sect_influence_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "realm_power_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "observer_world_pulse",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "qi_danger_lens",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "discovery_clues_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "places_travel_comparison",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "retreat_wake_prefs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "sect_enforcement_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "way_effect_not_run_map",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "preview_respec_subtree",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "is_pinnacle_ascension_ready",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "breakthrough_attempt_quote",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "watch_sample_spar",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "quote_dual_furnace_alchemy",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "sect_hegemony_rankings",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "tong_chu_steering_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "giang_ho_social_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "RelationshipsView.{ties,pinned_cap}",
+      "status": "mapped"
+    },
+    {
+      "name": "player_held_sets_for_rumor",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "QuestsView.{active_quests,board_slots}",
+      "status": "mapped"
+    },
+    {
+      "name": "beast_synergy_and_feed_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "cave_abode_extras_view",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "biography",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "world_ledgers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "world_headlines",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "localized_item_name",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "InventoryView.{total,items,set_bonuses}",
+      "status": "mapped"
+    },
+    {
+      "name": "find_characters",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterFinderView.{query,total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "map_lens_data",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "character_biography_v2",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "historical_borders",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "ones_to_watch",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "possession_compare",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "preview_duel_odds",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "FormationBoardView.{diagrams,slots,art_pool} / FightPlaybackView.{log_rows,autopsy}",
+      "status": "mapped"
+    },
+    {
+      "name": "preview_tribulation_odds",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "TribulationDetailView.{current_realm_index,target_realm_index,boss_name,strike_waves,survival_estimate,rewards}",
+      "status": "mapped"
+    },
+    {
+      "name": "god_mode_preview",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "GodModeStateView.{sandbox_enabled,has_divine_checkpoint,supported_ops,story_seeds,last_op_summary}",
+      "status": "mapped"
+    },
+    {
+      "name": "god_mode_picker_candidates",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "GodModeStateView.{sandbox_enabled,has_divine_checkpoint,supported_ops,story_seeds,last_op_summary}",
+      "status": "mapped"
+    },
+    {
+      "name": "intervention_log",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "GodModeStateView.{sandbox_enabled,has_divine_checkpoint,supported_ops,story_seeds,last_op_summary}",
+      "status": "mapped"
+    },
+    {
+      "name": "can_see_npc_agency",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "active_travelers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "incoming_travelers_by_places",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "incoming_travelers",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "active_arcs",
+      "file": "src/gameplay/session/game_query.gd",
+      "class_name": "GameQuery",
+      "ui_called": true,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "event_importance_tier",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "rank_chronicle_events",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "world_headlines",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "NewsView.{rows,total} / PendingModalView.payload",
+      "status": "mapped"
+    },
+    {
+      "name": "biography",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "world_ledgers",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "compose_life_ledger_entry",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.legends / NewsView.rows",
+      "status": "mapped"
+    },
+    {
+      "name": "resolve_dao_congress_venue_ro",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "resolve_signature_forged_item_name",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "has_founded_branch_clan",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "localize_realm_string",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "WorldLegendsView.legends / NewsView.rows",
+      "status": "mapped"
+    },
+    {
+      "name": "localize_inline_vi_realms_en",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "format_realm_label",
+      "file": "src/gameplay/session/query_chronicle.gd",
+      "class_name": "QueryChronicle",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "strip_vi_item_paren_if_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "localize_item_name_clean",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "InventoryView.{total,items,set_bonuses}",
+      "status": "mapped"
+    },
+    {
+      "name": "align_sect_named_artifacts_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "SectView.{sect_id,name,leader_id,members,wars,works,levers,treasury_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "localize_dao_way_name_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "DaoDoView.{budget,open_nodes,mastery_slots,side_trees,unlocked_ways,offers,build_delta}",
+      "status": "mapped"
+    },
+    {
+      "name": "localize_great_project_name_en",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "format_great_project_event_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "format_great_project_completed_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "format_tick_npc_marriage_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "format_tick_death_text",
+      "file": "src/gameplay/session/query_chronicle_l10n.gd",
+      "class_name": "QueryChronicleL10n",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "icon_cache",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "res_exists",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "as_dict",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "shown",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "equipped_named_ids",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.stats",
+      "status": "mapped"
+    },
+    {
+      "name": "abode_price",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "season_focus_yield",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "art_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "effect_of",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "tech_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "item_icon",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "beast_portrait_path",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "is_elderly_visage",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "portrait_fields",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "effective_marital_status",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "RelationshipsView.{ties,pinned_cap}",
+      "status": "mapped"
+    },
+    {
+      "name": "format_social_status",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "social_status_info",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "RelationshipsView.{ties,pinned_cap}",
+      "status": "mapped"
+    },
+    {
+      "name": "social_status_label",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "dropped:frontend_i18n_formatting_in_web_ts",
+      "status": "dropped"
+    },
+    {
+      "name": "portrait_of",
+      "file": "src/gameplay/session/query_common.gd",
+      "class_name": "query_common",
+      "ui_called": false,
+      "target": "CharacterView.{name,realm_index,stage,age,vitality,stats,equip_slots,cong_phap_slots,traits}",
+      "status": "mapped"
+    },
+    {
+      "name": "beasts",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "ui_called": false,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "beast_subject",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "ui_called": false,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "beasts_mount_view",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "ui_called": false,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "companion_materials",
+      "file": "src/gameplay/session/query_companions.gd",
+      "class_name": "query_companions",
+      "ui_called": false,
+      "target": "BeastsDetailView.{beasts,colonies,feed_item_ids}",
+      "status": "mapped"
+    },
+    {
+      "name": "regions",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "provinces",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "ProvinceDetailView.{province_id,name,owner_sect_id,places,buildings,great_projects,breakdowns}",
+      "status": "mapped"
+    },
+    {
+      "name": "province",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "ProvinceDetailView.{province_id,name,owner_sect_id,places,buildings,great_projects,breakdowns}",
+      "status": "mapped"
+    },
+    {
+      "name": "economy_view",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "economy_trade_lens",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "province_orders",
+      "file": "src/gameplay/session/query_economy.gd",
+      "class_name": "query_economy",
+      "ui_called": false,
+      "target": "EconomyDetailView.{total_money_m,player_balance,ledger_gap,spreads,conservation}",
+      "status": "mapped"
+    },
+    {
+      "name": "clear_caches",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "find_characters",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "ui_called": false,
+      "target": "CharacterFinderView.{query,total,rows}",
+      "status": "mapped"
+    },
+    {
+      "name": "world_ledgers_ledger_tab",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "map_lens_data",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "ui_called": false,
+      "target": "ObserverDashboardView.{observer_mode,year,season,living_count,watched,pinned_replays,recent_headlines} / MapSnapshotView.travelers",
+      "status": "mapped"
+    },
+    {
+      "name": "character_biography_v2",
+      "file": "src/gameplay/session/query_grand_sim.gd",
+      "class_name": "QueryGrandSim",
+      "ui_called": false,
+      "target": "WorldLegendsView.{year,active_sect_count,fallen_sect_count,great_powers,eras,legends}",
+      "status": "mapped"
+    },
+    {
+      "name": "resolve_wonder_identity",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "province_great_projects",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "great_project_access",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "abode_great_project",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "AbodeDetailView.{has_abode,abode_grade,qi_density,plots,works,known_herbs}",
+      "status": "mapped"
+    },
+    {
+      "name": "map_great_projects",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "gp_tu_linh_upkeep_cut",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "dropped:internal_godot_query_helper",
+      "status": "dropped"
+    },
+    {
+      "name": "great_wonders_ledger",
+      "file": "src/gameplay/session/query_great_projects.gd",
+      "class_name": "query_great_projects",
+      "ui_called": false,
+      "target": "ProvinceDetailView.great_projects / PlaceDetailView.great_project_id",
+      "status": "mapped"
+    },
+    {
+      "name": "market_lines",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "market_items",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "market_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.{market_id,prices,showcase_lots,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "shadow_desk_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "active_l10n_provider",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "dropped:frontend_asset_or_cache_concern_in_v2",
+      "status": "dropped"
+    },
+    {
+      "name": "black_markets_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "black_market_by_continent_id",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "grand_auction_venue_info",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "continent_features_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "features_for_place_from_index",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "continent_features_for_place",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "PlaceDetailView.{place_id,name,place_kind,owner_sect_id,qi_density,danger,has_market,resident_count}",
+      "status": "mapped"
+    },
+    {
+      "name": "auction_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "claim_box",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "barter_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "BarterDetailView.{partner_id,player_items,partner_items,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "appraise_barter",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "BarterDetailView.{partner_id,player_items,partner_items,player_balance}",
+      "status": "mapped"
+    },
+    {
+      "name": "continental_auctions_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "AuctionDetailView.{auctions,lots,claim_box_count,reserved_fee_lt}",
+      "status": "mapped"
+    },
+    {
+      "name": "evergreen_tournament_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "ObserverDashboardView.recent_headlines / WorldLegendsView.eras",
+      "status": "mapped"
+    },
+    {
+      "name": "net_arbitrage_view",
+      "file": "src/gameplay/session/query_market.gd",
+      "class_name": "query_market",
+      "ui_called": false,
+      "target": "MarketView.prices / EconomyDetailView.spreads",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_view",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "ui_called": false,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_preview",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "ui_called": false,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "refining_autofill",
+      "file": "src/gameplay/session/query_refining.gd",
+      "class_name": "query_refining",
+      "ui_called": false,
+      "target": "RefiningDetailView.{active_multi_job,multi_step_index,recipes,items}",
+      "status": "mapped"
+    },
+    {
+      "name": "talismans",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_preview",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "phu_bao_seal_preview",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "sealing_job",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_material_hints",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    },
+    {
+      "name": "talisman_pouch",
+      "file": "src/gameplay/session/query_talismans.gd",
+      "class_name": "query_talismans",
+      "ui_called": false,
+      "target": "TalismanDetailView.{patterns,talismans,active_sealing_job,phu_bao_safety_latch,phu_bao_blind_auto_arm}",
+      "status": "mapped"
+    }
+  ]
+}

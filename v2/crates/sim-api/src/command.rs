@@ -528,4 +528,165 @@ pub enum Command {
         /// Chosen heir person ID, or `null` for default succession.
         heir_id: Option<String>,
     },
+
+    // --- Wave 4 Title / New Game / Save Slots / Life End ---
+    /// Initializes a brand new playthrough with the given seed, origin, root, and preset.
+    NewGame {
+        /// World seed encoded as decimal string (`U64Str`).
+        seed: U64Str,
+        /// Protagonist display name.
+        name: String,
+        /// Selected origin ID.
+        origin_id: String,
+        /// Selected spiritual root preset ID.
+        root_id: String,
+        /// Start directly in observer mode when true.
+        observer_start: bool,
+        /// Storyteller preset slug.
+        storyteller_preset: String,
+    },
+    /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
+    SaveToSlot {
+        /// Canonical slot identifier (`"slot_1"`, `"autosave_1"`, ...).
+        slot_id: String,
+        /// Display label written into save metadata.
+        label: String,
+    },
+    /// Requests loading the `TTD2` archive stored under `slot_id`.
+    LoadFromSlot {
+        /// Canonical slot identifier.
+        slot_id: String,
+    },
+    /// Requests deleting the save slot identified by `slot_id`.
+    DeleteSaveSlot {
+        /// Canonical slot identifier.
+        slot_id: String,
+    },
+    /// Ends the current playthrough (retiring peacefully or concluding mortality).
+    EndPlaythrough {
+        /// True for peaceful retirement, false for standard conclusion.
+        retire_peacefully: bool,
+    },
+    /// Transfers player control to an existing living NPC.
+    PossessNpc {
+        /// Target NPC person ID.
+        person_id: String,
+    },
+    /// Enables sandbox mode with creative God Mode overrides.
+    EnableSandboxMode,
+    /// Finalizes death handling while sandbox mode is active.
+    FinalizeSandboxDeath,
+
+    // --- Wave 4 Refining / Talismans / Abode / Beasts / Auction Extra / World Misc ---
+    /// Executes one of the refining, alchemy, forge, or natal-attunement operations.
+    RefiningOp {
+        /// Refining verb (`"custom_forge"`, `"named_forge"`, `"multi_begin"`, ...).
+        op: String,
+        /// Optional target item ID.
+        item_id: Option<String>,
+        /// Optional recipe or blueprint ID.
+        recipe_id: Option<String>,
+        /// Optional target tier.
+        tier: Option<u32>,
+        /// Selected ingredient/material item IDs.
+        material_ids: Vec<String>,
+        /// Optional auxiliary key (affix, art, or option token).
+        extra_key: Option<String>,
+    },
+    /// Executes a talisman or Phu Bao workshop operation.
+    TalismanOp {
+        /// Talisman verb (`"learn_talisman_pattern"`, `"cancel_sealing_job"`, ...).
+        op: String,
+        /// Optional pattern ID.
+        pattern_id: Option<String>,
+        /// Optional item ID.
+        item_id: Option<String>,
+        /// Optional slot index.
+        slot_index: Option<u32>,
+        /// Optional toggle flag.
+        flag: Option<bool>,
+    },
+    /// Executes a Cave Abode, formation, herb garden, or retreat operation.
+    AbodeOp {
+        /// Abode verb (`"open_abode"`, `"raise_abode"`, `"apply_plant_plan"`, ...).
+        op: String,
+        /// Optional place ID.
+        place_id: Option<String>,
+        /// Optional work or formation ID.
+        work_id: Option<String>,
+        /// Optional herb template ID.
+        herb_id: Option<String>,
+        /// Optional plot index.
+        plot_index: Option<u32>,
+        /// Optional retreat seasons count.
+        seasons: Option<u32>,
+    },
+    /// Executes one of the 19 spirit beast or insect colony operations.
+    BeastColonyOp {
+        /// Beast or colony verb.
+        op: String,
+        /// Target beast or colony entity ID.
+        entity_id: String,
+        /// Optional secondary target ID (item, mate, preset, ...).
+        target_id: Option<String>,
+        /// Optional integer parameter.
+        value_i32: Option<i32>,
+        /// Optional boolean parameter.
+        value_bool: Option<bool>,
+        /// Optional consumed material/item IDs.
+        material_ids: Vec<String>,
+    },
+    /// Executes extended auction, shadow market, or collector operations.
+    AuctionExtraOp {
+        /// Extended verb (`"auction_proxy_bid"`, `"barter_tier1"`, `"fence_shadow_item"`, ...).
+        op: String,
+        /// Auction or market ID.
+        auction_id: String,
+        /// Optional lot or item ID.
+        lot_id: Option<String>,
+        /// Optional Linh Thach bid/price.
+        bid_lt: Option<f64>,
+    },
+    /// Executes miscellaneous loadout, sect-lever, travel, clue, or Great Project actions.
+    WorldMiscOp {
+        /// Operation identifier.
+        op: String,
+        /// Optional primary target ID.
+        target_id: Option<String>,
+        /// Optional auxiliary ID.
+        aux_id: Option<String>,
+        /// Optional toggle flag.
+        flag: Option<bool>,
+    },
+
+    // --- Wave 4 God Mode / Story Seeds / Divine Checkpoint / Spectator Replay ---
+    /// Executes one of the 25 `god_mode_op` sandbox operations.
+    GodModeOp {
+        /// God-mode verb (`"grant_stones"`, `"advance_realm"`, `"trigger_event"`, ...).
+        op: String,
+        /// Optional primary target entity ID.
+        target_id: Option<String>,
+        /// Optional secondary target entity ID.
+        secondary_id: Option<String>,
+        /// Optional numeric amount parameter.
+        amount: Option<f64>,
+        /// Optional text/token parameter.
+        text: Option<String>,
+        /// Optional boolean toggle parameter.
+        flag: Option<bool>,
+    },
+    /// Triggers one of the 10 curated narrative story seeds.
+    RunStorySeed {
+        /// Story seed ID (`"anoint_underdog"`, `"spark_great_war"`, ...).
+        seed_id: String,
+        /// Optional target entity ID.
+        target_id: Option<String>,
+    },
+    /// Restores the last divine checkpoint snapshot and purges derived caches.
+    RollbackDivineCheckpoint,
+    /// Replays a recorded spectator fight by replay ID.
+    ReplaySpectatorFight {
+        /// Replay identifier.
+        replay_id: String,
+    },
 }

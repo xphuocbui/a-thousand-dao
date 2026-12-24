@@ -29,7 +29,7 @@ pub fn choose_start(start_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     let mut open = extract_open_tree_nodes(person);
     if !open.contains(&start_id) {
         open.insert(0, start_id);
-        person.tree_nodes = open.into_iter().map(|id| json!(id)).collect();
+        person.tree_nodes = open;
     }
     ack("dao_choose_start", format!("start node {start_id} set"))
 }
@@ -78,7 +78,7 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
         allocated = allocated.saturating_add(1);
     }
 
-    person.tree_nodes = open.into_iter().map(|id| json!(id)).collect();
+    person.tree_nodes = open;
     person.tree_points = Some(i64::from(points));
     ack(
         "dao_allocate_plan",
@@ -137,7 +137,7 @@ pub fn respec_subtree(root_node_id: u32, pay_with_pill: bool, ctx: &mut ActionCt
         .into_iter()
         .filter(|id| !plan.nodes_to_remove.contains(id))
         .collect();
-    person.tree_nodes = remaining.into_iter().map(|id| json!(id)).collect();
+    person.tree_nodes = remaining;
     person.tree_points = Some(i64::from(prev_points.saturating_add(plan.refunded_points)));
     if !plan.orphaned_mastery_clusters.is_empty()
         && let Some(Value::Object(map)) = person.dao_do_masteries.as_mut()

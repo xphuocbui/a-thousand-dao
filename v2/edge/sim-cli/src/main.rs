@@ -1,4 +1,10 @@
-//! Headless CLI for Ten Thousand Daos v2 validation, schema export, benchmarks, and parity tests.
+//! Headless CLI for Ten Thousand Daos v2 validation, schema export, soaks, ratings, and fights.
+
+#![forbid(unsafe_code)]
+
+mod fight_batch_cmd;
+mod rate_cast_cmd;
+mod soak_cmd;
 
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -8,6 +14,10 @@ use serde_json::json;
 use sim_data::{FsAssetSource, GameData};
 use sim_session::{SaveMeta, SimHost, WorldSaveInput, decode_world_ttd2, encode_world_ttd2};
 use sim_state::import_godot_json_save;
+
+use fight_batch_cmd::run_fight_batch_cmd;
+use rate_cast_cmd::run_rate_cast_cmd;
+use soak_cmd::{SoakArgs, run_soak_cmd};
 
 /// Command-line interface for headless simulation and export tasks.
 #[derive(Debug, Parser)]
@@ -51,6 +61,63 @@ enum Commands {
         #[arg(long)]
         ttd2_bench: bool,
     },
+    /// Runs a multi-seed, multi-season headless soak evaluating all 35 `pass_*` checks.
+    Soak {
+        /// Path to `assets/data`.
+        #[arg(long)]
+        data_dir: PathBuf,
+        /// Number of deterministic seeds.
+        #[arg(long, default_value_t = 16)]
+        seeds: u32,
+        /// Seasons per seed.
+        #[arg(long, default_value_t = 160)]
+        seasons: u32,
+        /// Rating budget mode (`off`, `compact`, `full`).
+        #[arg(long, default_value = "full")]
+        ratings: String,
+        /// Rating evaluation budget cap (`2400` or `6000`).
+        #[arg(long, default_value_t = 2400)]
+        budget: u32,
+        /// Output JSON path.
+        #[arg(long)]
+        out: PathBuf,
+        /// Optional explicit starting seed.
+        #[arg(long)]
+        seed: Option<u64>,
+        /// Derive a fresh base seed from wall-clock entropy.
+        #[arg(long)]
+        random_seed: bool,
+    },
+    /// Runs deterministic cast ratings calibration (optionally verifying `1T == NT`).
+    RateCast {
+        /// Path to `assets/data`.
+        #[arg(long)]
+        data_dir: PathBuf,
+        /// Output JSON path.
+        #[arg(long)]
+        out: PathBuf,
+        /// Verify 1T vs NT bit-identical SHA-256 digest.
+        #[arg(long)]
+        check: bool,
+        /// Worker thread count.
+        #[arg(long, default_value_t = 4)]
+        workers: usize,
+    },
+    /// Runs a JSONL batch of combat fights via `sim-combat`.
+    FightBatch {
+        /// Path to `assets/data`.
+        #[arg(long)]
+        data_dir: PathBuf,
+        /// Input JSONL file path.
+        #[arg(long)]
+        input: PathBuf,
+        /// Output JSONL file path.
+        #[arg(long)]
+        out: PathBuf,
+        /// Run fights across multiple threads.
+        #[arg(long)]
+        parallel: bool,
+    },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -80,6 +147,49 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::ImportSave { input, ttd2_bench } => {
             let report = run_import_save(&input, ttd2_bench)?;
+            out.write_all(serde_json::to_string(&report)?.as_bytes())?;
+            out.write_all(b"\n")?;
+        }
+        Commands::Soak {
+            data_dir,
+            seeds,
+            seasons,
+            ratings,
+            budget,
+            out: out_path,
+            seed,
+            random_seed,
+        } => {
+            let report = run_soak_cmd(&SoakArgs {
+                data_dir,
+                seeds,
+                seasons,
+                ratings,
+                budget,
+                out: out_path,
+                seed,
+                random_seed,
+            })?;
+            out.write_all(serde_json::to_string(&report)?.as_bytes())?;
+            out.write_all(b"\n")?;
+        }
+        Commands::RateCast {
+            data_dir,
+            out: out_path,
+            check,
+            workers,
+        } => {
+            let report = run_rate_cast_cmd(&data_dir, &out_path, check, workers)?;
+            out.write_all(serde_json::to_string(&report)?.as_bytes())?;
+            out.write_all(b"\n")?;
+        }
+        Commands::FightBatch {
+            data_dir,
+            input,
+            out: out_path,
+            parallel,
+        } => {
+            let report = run_fight_batch_cmd(&data_dir, &input, &out_path, parallel)?;
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
         }

@@ -21,11 +21,17 @@ export const FULL_SCREEN_KINDS = [
 
 export type FullScreenKind = (typeof FULL_SCREEN_KINDS)[number];
 
+/** Full-screen kinds mounted inside `FullScreenHost` (7 Godot kinds + `"fight"` route). */
+export const HOSTED_FULL_SCREEN_KINDS = [...FULL_SCREEN_KINDS, "fight"] as const;
+
+export type HostedFullScreenKind = (typeof HOSTED_FULL_SCREEN_KINDS)[number];
+
 const FULL_SCREEN_KIND_SET: ReadonlySet<string> = new Set(FULL_SCREEN_KINDS);
+const HOSTED_FULL_SCREEN_KIND_SET: ReadonlySet<string> = new Set(HOSTED_FULL_SCREEN_KINDS);
 
 /** Active or suspended full-screen entry preserving workshop state across `F1` Wiki. */
 export interface FullScreenEntry<TState = unknown> {
-  readonly kind: FullScreenKind;
+  readonly kind: HostedFullScreenKind;
   readonly subject: string;
   readonly section: string;
   readonly scrollY: number;
@@ -48,7 +54,7 @@ export interface FullScreenHostState<TState = unknown> {
 export type FullScreenHostAction<TState = unknown> =
   | {
       readonly type: "open";
-      readonly kind: FullScreenKind;
+      readonly kind: HostedFullScreenKind;
       readonly subject?: string;
       readonly section?: string;
       readonly postDeathSuccession?: boolean;
@@ -74,9 +80,14 @@ export type FullScreenHostAction<TState = unknown> =
   | { readonly type: "close" }
   | { readonly type: "reset" };
 
-/** Type guard checking whether a window kind belongs to the 7 full screens. */
+/** Type guard checking whether a window kind belongs to the 7 Godot full screens. */
 export function isFullScreenKind(kind: string): kind is FullScreenKind {
   return FULL_SCREEN_KIND_SET.has(kind);
+}
+
+/** Type guard checking whether a window kind mounts inside `FullScreenHost` (includes `"fight"`). */
+export function isHostedFullScreenKind(kind: string): kind is HostedFullScreenKind {
+  return HOSTED_FULL_SCREEN_KIND_SET.has(kind);
 }
 
 function clampScroll(scrollY: number): number {

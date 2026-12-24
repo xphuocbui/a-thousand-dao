@@ -7,12 +7,14 @@ use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::economy::economy_config;
 
-use super::bidding::{clear_npc_only, create_announced_auction, select_lot_finalists};
+use super::bidding::{clear_npc_only, create_announced_auction, select_lot_finalists_from_pool};
 use super::cancel_auction;
 pub use super::clearing_settle::{LotSettleCtx, settle_lot};
 use super::pool::{
-    AuctionNewsSpec, auction_has_player_lot, effective_stagger_mod, init_sect_auction_budgets,
-    is_scheduled_season, is_venue_closed, log_auction_news, sweep_dead_npc_lots,
+    AuctionNewsSpec, auction_has_player_lot, build_region_bidder_pool_for,
+    build_region_market_sect_map, effective_stagger_mod, init_sect_auction_budgets,
+    is_scheduled_season, is_venue_closed, is_venue_closed_fast, log_auction_news,
+    sweep_dead_npc_lots,
 };
 
 /// Result of settling a single lot.
@@ -112,6 +114,7 @@ pub fn tick_world_season(
     }
 
     let target_fire = s_abs + announce_lead;
+    let region_market_sects = build_region_market_sect_map(db);
     let venue_places: Vec<String> = db
         .places
         .iter()
@@ -120,13 +123,12 @@ pub fn tick_world_season(
                 p.kind.as_deref(),
                 Some("great_seat") | Some("city") | Some("market")
             ) && p.market == Some(true)
+                && is_scheduled_season(&p.id, target_fire, stagger_mod)
+                && !is_venue_closed_fast(db, p, &region_market_sects)
         })
         .map(|(_, p)| p.id.clone())
         .collect();
     for pid_s in venue_places {
-        if !is_scheduled_season(&pid_s, target_fire, stagger_mod) || is_venue_closed(db, &pid_s) {
-            continue;
-        }
         let exists = db.auctions.iter().any(|(_, a)| {
             a.place_id == pid_s
                 && a.fire_season == target_fire
@@ -272,11 +274,17 @@ pub fn resolve_auction_npc_only(
     player_present: bool,
 ) -> AuctionResolveReport {
     let _ = sweep_dead_npc_lots(db, aid);
-    let (auc_id_s, is_gs, n_lots) = match db.auctions.get(aid) {
-        Some(a) => (a.id.clone(), a.is_great_seat, a.lots.len()),
+    let (auc_id_s, region_id, is_gs, n_lots) = match db.auctions.get(aid) {
+        Some(a) => (
+            a.id.clone(),
+            a.region_id.clone(),
+            a.is_great_seat,
+            a.lots.len(),
+        ),
         None => return AuctionResolveReport::default(),
     };
     let mut budgets = init_sect_auction_budgets(db, is_gs);
+    let region_pool = build_region_bidder_pool_for(db, &region_id);
     let mut settled = Vec::new();
 
     for idx in 0..n_lots {
@@ -298,7 +306,7 @@ pub fn resolve_auction_npc_only(
                     .and_then(Value::as_i64)
                     .unwrap_or(1)
                     .max(1);
-                let fins = select_lot_finalists(db, auc, lot, &budgets);
+                let fins = select_lot_finalists_from_pool(db, lot, &region_pool, &budgets);
                 (true, res, fins)
             }
             None => (false, 1, Vec::new()),

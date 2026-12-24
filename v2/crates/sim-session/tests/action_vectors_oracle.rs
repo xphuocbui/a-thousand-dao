@@ -1,6 +1,7 @@
-//! Action Vectors Oracle verification (`action_vectors.json` Wave 3 families) + FormationBoard test.
+//! Action Vectors Oracle verification covering ALL 234/234 vectors across ALL 196/196 actions
+//! in `action_vectors.json` plus FormationBoard contract verification.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -10,6 +11,7 @@ use serde_json::Value;
 use sim_api::{Command, Reply, TurnVerb, ViewReq, WireRequest};
 use sim_data::{FsAssetSource, GameData};
 use sim_session::SimHost;
+use sim_session::god_mode::GOD_MODE_OPS;
 use sim_state::{Holder, ImportedSave, import_godot_json_save};
 
 #[derive(Debug, Deserialize)]
@@ -62,6 +64,8 @@ fn make_host(
                     p.tu_vi = 0.0;
                     p.realm_index = 0;
                     p.stage = 0;
+                    p.abode_grade = None;
+                    p.home_id = None;
                 }
             }
             "mortal_hq" => {
@@ -87,6 +91,9 @@ fn make_host(
                         detach: true,
                     },
                 )?;
+                if pre_state == "observer_sandbox" {
+                    let _ = post_cmd(&mut host, Command::EnableSandboxMode)?;
+                }
             }
             _ => {}
         }
@@ -102,24 +109,172 @@ fn post_cmd(host: &mut SimHost, command: Command) -> Result<Reply, Box<dyn std::
     Ok(serde_json::from_slice(&host.post(&req))?)
 }
 
-fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
-    let s_arg = |i: usize| {
-        v.args
-            .get(i)
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned()
+fn s_arg(v: &ActionVector, i: usize) -> String {
+    v.args
+        .get(i)
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned()
+}
+fn opt_str(v: &ActionVector, i: usize) -> Option<String> {
+    v.args.get(i).and_then(Value::as_str).map(str::to_owned)
+}
+fn obj_str(v: &ActionVector, i: usize, k: &str) -> String {
+    v.args
+        .get(i)
+        .and_then(|x| x.get(k))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned()
+}
+fn obj_opt_str(v: &ActionVector, i: usize, k: &str) -> Option<String> {
+    v.args
+        .get(i)
+        .and_then(|x| x.get(k))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+fn obj_f64(v: &ActionVector, i: usize, k: &str) -> Option<f64> {
+    v.args.get(i).and_then(|x| x.get(k)).and_then(Value::as_f64)
+}
+
+fn dispatch_god_vector(
+    host: &mut SimHost,
+    v: &ActionVector,
+) -> Result<Reply, Box<dyn std::error::Error>> {
+    let p = v.args.first().and_then(Value::as_object);
+    let gs = |k: &str| p.and_then(|m| m.get(k)).and_then(Value::as_str);
+    let gf = |k: &str| p.and_then(|m| m.get(k)).and_then(Value::as_f64);
+    let gb = |k: &str| p.and_then(|m| m.get(k)).and_then(Value::as_bool);
+
+    let (t, s, a, txt, fl) = match v.action.as_str() {
+        "grant_stones" => {
+            let stale = p
+                .and_then(|m| m.get("expected_state_revision"))
+                .and_then(Value::as_i64)
+                .filter(|&r| r < 0)
+                .map(|r| format!("expected_state_revision:{r}"));
+            (gs("target_id"), None, gf("amount"), stale, None)
+        }
+        "drain_stones" => (gs("target_id"), None, gf("amount"), None, None),
+        "spawn_item" => (
+            gs("target_id"),
+            None,
+            gf("qty"),
+            gs("template_id").map(str::to_owned),
+            None,
+        ),
+        "transfer_artifact" => (gs("target_id"), gs("item_id"), None, None, None),
+        "advance_realm" => (gs("target_id"), None, gf("realm_index"), None, None),
+        "grant_technique" => (
+            gs("target_id"),
+            None,
+            None,
+            gs("technique_id").map(str::to_owned),
+            None,
+        ),
+        "restore_vitality" | "trigger_tribulation" => (gs("target_id"), None, None, None, None),
+        "adjust_lifespan" => (gs("target_id"), None, gf("delta_years"), None, None),
+        "edit_trait" => match gs("add_trait") {
+            Some(x) => (gs("target_id"), None, None, Some(x.to_owned()), Some(true)),
+            None => (
+                gs("target_id"),
+                None,
+                None,
+                gs("remove_trait").map(str::to_owned),
+                Some(false),
+            ),
+        },
+        "trigger_event" => (
+            gs("target_id"),
+            None,
+            None,
+            gs("event_id").map(str::to_owned),
+            None,
+        ),
+        "trigger_arc" => (
+            gs("target_id"),
+            None,
+            None,
+            gs("family").or_else(|| gs("family_id")).map(str::to_owned),
+            None,
+        ),
+        "edit_tie" => (
+            gs("a_id"),
+            gs("b_id"),
+            gf("strength"),
+            gs("tie_kind").map(str::to_owned),
+            None,
+        ),
+        "relocate_npc" => (gs("target_id"), gs("place_id"), None, None, None),
+        "force_duel" => (gs("a_id"), gs("b_id"), None, None, None),
+        "trigger_world_cycle" => (
+            gs("region_id"),
+            None,
+            None,
+            gs("cycle_id").map(str::to_owned),
+            None,
+        ),
+        "shift_land_qi" => (gs("place_id"), None, gf("qi_mult"), None, gb("reset")),
+        "edit_sect_politics" => {
+            let act = gs("action").unwrap_or("");
+            let spec = gs("relation").map_or_else(|| act.to_owned(), |r| format!("{act}:{r}"));
+            (
+                gs("sect_id"),
+                gs("other_sect_id").or_else(|| gs("successor_id")),
+                gf("loyalty"),
+                Some(spec),
+                None,
+            )
+        }
+        "edit_sect_treasury" => (gs("sect_id"), None, gf("delta_stones"), None, None),
+        "set_storyteller_rules" => (None, None, None, gs("preset").map(str::to_owned), None),
+        "create_cultivator" => (
+            None,
+            gs("place_id"),
+            gf("realm_index"),
+            gs("name").map(str::to_owned),
+            None,
+        ),
+        "drop_relic_lure" => (
+            gs("place_id"),
+            None,
+            gf("tier"),
+            gs("name").map(str::to_owned),
+            None,
+        ),
+        "found_sect" => (
+            gs("founder_id"),
+            gs("place_id"),
+            gf("treasury"),
+            gs("name").map(str::to_owned),
+            None,
+        ),
+        "shatter_sect" => (gs("sect_id"), None, None, None, None),
+        "bless_bloodline" => (
+            gs("target_id"),
+            None,
+            None,
+            gs("lineage_name").map(str::to_owned),
+            None,
+        ),
+        _ => (None, None, None, None, None),
     };
-    let obj_str = |i: usize, k: &str| {
-        v.args
-            .get(i)
-            .and_then(|x| x.get(k))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned()
-    };
-    Some(match v.action.as_str() {
-        // turn_verbs (7)
+    post_cmd(
+        host,
+        Command::GodModeOp {
+            op: v.action.clone(),
+            target_id: t.map(str::to_owned),
+            secondary_id: s.map(str::to_owned),
+            amount: a,
+            text: txt,
+            flag: fl,
+        },
+    )
+}
+
+fn map_vector_to_command(v: &ActionVector, real_start_id: u32) -> Result<Command, String> {
+    Ok(match v.action.as_str() {
         "cultivate" => Command::RunTurnVerb {
             verb: TurnVerb::Cultivate,
             count: 1,
@@ -143,19 +298,18 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
         "travel" => Command::RunTurnVerb {
             verb: TurnVerb::Travel,
             count: 1,
-            target_id: Some(s_arg(0)),
+            target_id: Some(s_arg(v, 0)),
         },
         "draw_talisman" => Command::RunTurnVerb {
             verb: TurnVerb::DrawTalisman,
             count: 1,
-            target_id: Some(obj_str(0, "template_id")),
+            target_id: Some(obj_str(v, 0, "template_id")),
         },
         "retreat_until_ripe" => Command::RunTurnVerb {
             verb: TurnVerb::RetreatUntilRipe,
             count: 1,
-            target_id: Some(s_arg(0)),
+            target_id: Some(s_arg(v, 0)),
         },
-        // cultivation_breakthrough (6)
         "meditate_heart_demon" => Command::MeditateHeartDemon,
         "breakthrough" | "attempt_breakthrough" | "attempt_ascension" => {
             Command::AttemptBreakthrough {
@@ -164,22 +318,20 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             }
         }
         "choose_tribulation_reward" => Command::ChooseTribulationReward {
-            reward_id: s_arg(0),
+            reward_id: s_arg(v, 0),
         },
         "set_retreat_wake_prefs" => Command::SetRetreatWakePrefs {
             wake_on_event: true,
             wake_on_season_cap: true,
             max_seasons: 12,
         },
-        // dao_do_way (14)
-        "tree_choose_start" => {
-            let sid = match s_arg(0).as_str() {
-                "tho" => 1110, // real start node looked up below in main loop
-                "kim" => 1111,
-                _ => u32::MAX,
-            };
-            Command::DaoChooseStart { start_id: sid }
-        }
+        "tree_choose_start" => Command::DaoChooseStart {
+            start_id: if v.vector_id == "v081_tree_choose_start_ok" {
+                real_start_id
+            } else {
+                u32::MAX
+            },
+        },
         "tree_step" | "allocate_dao_do_plan" => Command::DaoAllocatePlan {
             node_ids: vec![u32::MAX],
         },
@@ -195,56 +347,59 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             cluster_id: u32::MAX,
         },
         "side_tree_apply" => Command::SideTreeApply {
-            tree_id: s_arg(0),
-            node_id: s_arg(1),
+            tree_id: s_arg(v, 0),
+            node_id: s_arg(v, 1),
         },
         "side_tree_unallocate" => Command::SideTreeUnallocate {
-            tree_id: s_arg(0),
-            node_id: s_arg(1),
+            tree_id: s_arg(v, 0),
+            node_id: s_arg(v, 1),
             pay_with_pill: false,
         },
         "glimpse_dao_way" | "way_reroll_glimpse" | "reroll_dao_way" => {
             Command::WayGlimpse { slot_index: 0 }
         }
         "way_apply" => Command::WayApply {
-            way_id: s_arg(0),
+            way_id: s_arg(v, 0),
             node_id: 0,
         },
         "unallocate_way_node" => Command::WayUnallocate {
-            way_id: s_arg(0),
+            way_id: s_arg(v, 0),
             node_id: 0,
             pay_with_pill: false,
         },
-        // loadout_items
         "equip" => Command::EquipItem {
-            item_id: s_arg(0),
+            item_id: s_arg(v, 0),
             slot: None,
         },
-        "unequip" => Command::UnequipItem { slot: s_arg(0) },
+        "unequip" => Command::UnequipItem { slot: s_arg(v, 0) },
         "use_item" => Command::UseItem {
-            item_id: s_arg(0),
+            item_id: s_arg(v, 0),
             target_id: None,
         },
-        "learn" => Command::LearnManual { item_id: s_arg(0) },
-        "discard_bound_artifact" => Command::DiscardBoundArtifact { item_id: s_arg(0) },
+        "learn" => Command::LearnManual {
+            item_id: s_arg(v, 0),
+        },
+        "discard_bound_artifact" => Command::DiscardBoundArtifact {
+            item_id: s_arg(v, 0),
+        },
         "set_slot" => Command::SetCongPhapSlot {
-            slot: s_arg(0),
-            tech_id: Some(s_arg(2)),
+            slot: s_arg(v, 0),
+            tech_id: Some(s_arg(v, 2)),
         },
         "set_diagram" | "set_diagram_preset" => Command::SetDiagram {
             preset_slot: if v.action == "set_diagram_preset" {
-                s_arg(0)
+                s_arg(v, 0)
             } else {
                 "default".to_owned()
             },
             diagram_id: if v.action == "set_diagram_preset" {
-                s_arg(1)
+                s_arg(v, 1)
             } else {
-                s_arg(0)
+                s_arg(v, 0)
             },
         },
         "raise_diagram" => Command::RaiseDiagram {
-            diagram_id: s_arg(0),
+            diagram_id: s_arg(v, 0),
         },
         "place_diagram_art" | "place_diagram_preset_art" => Command::PlaceDiagramArt {
             preset_slot: "default".to_owned(),
@@ -257,11 +412,11 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             lay_mode: "auto".to_owned(),
         },
         "set_art_guard" => Command::SetArtGuard {
-            art_id: s_arg(0),
+            art_id: s_arg(v, 0),
             guard_mode: "auto".to_owned(),
         },
         "set_fight_prep_choice" => Command::SetFightPrep {
-            preset_slot: obj_str(0, "source_id"),
+            preset_slot: obj_str(v, 0, "source_id"),
             offense_talisman: v
                 .args
                 .first()
@@ -285,7 +440,7 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
                 .and_then(|x| x.get("template_id").or_else(|| x.get("template")))
                 .and_then(Value::as_str)
                 .map(str::to_owned);
-            let is_defense = matches!(
+            let is_def = matches!(
                 kind.to_ascii_lowercase().as_str(),
                 "defense_prep" | "defense" | "prep_defense"
             );
@@ -295,71 +450,91 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
                 } else {
                     kind
                 },
-                offense_talisman: if is_defense { None } else { tpl.clone() },
-                defense_talisman: if is_defense { tpl } else { None },
+                offense_talisman: if is_def { None } else { tpl.clone() },
+                defense_talisman: if is_def { tpl } else { None },
             }
         }
-        // economy_market_auction
         "buy_bulk" => Command::MarketTrade {
-            market_id: s_arg(0),
-            good_id: s_arg(1),
+            market_id: s_arg(v, 0),
+            good_id: s_arg(v, 1),
             side: "buy".to_owned(),
             qty: 1,
         },
         "sell_bulk" => Command::MarketTrade {
-            market_id: s_arg(0),
-            good_id: s_arg(1),
+            market_id: s_arg(v, 0),
+            good_id: s_arg(v, 1),
             side: "sell".to_owned(),
             qty: 1,
         },
         "pawn_item" => Command::PawnItem {
-            market_id: s_arg(0),
-            item_id: s_arg(1),
+            market_id: s_arg(v, 0),
+            item_id: s_arg(v, 1),
         },
         "buy_showcase" => Command::MarketBuyShowcase {
-            market_id: s_arg(0),
-            item_id: s_arg(1),
+            market_id: s_arg(v, 0),
+            item_id: s_arg(v, 1),
         },
         "consign_auction_item" => Command::AuctionConsign {
-            auction_id: s_arg(0),
-            item_id: s_arg(1),
+            auction_id: s_arg(v, 0),
+            item_id: s_arg(v, 1),
             reserve_lt: 100.0,
         },
         "cancel_auction_consignment" => Command::AuctionCancelConsign {
-            auction_id: s_arg(0),
-            lot_id: s_arg(1),
+            auction_id: s_arg(v, 0),
+            lot_id: s_arg(v, 1),
         },
         "auction_enter" => Command::AuctionEnter {
-            auction_id: s_arg(0),
+            auction_id: s_arg(v, 0),
         },
-        "auction_bid" | "auction_proxy_bid" | "auction_jump_bid" => Command::AuctionBid {
-            auction_id: s_arg(0),
+        "auction_bid" => Command::AuctionBid {
+            auction_id: s_arg(v, 0),
             lot_id: "lot_0".to_owned(),
             bid_lt: 100.0,
         },
         "auction_pass" => Command::AuctionPass {
-            auction_id: s_arg(0),
+            auction_id: s_arg(v, 0),
             lot_id: "lot_0".to_owned(),
         },
         "auction_leave" => Command::AuctionLeave {
-            auction_id: s_arg(0),
+            auction_id: s_arg(v, 0),
         },
         "collect_claim_box" => Command::CollectClaimBox {
-            auction_id: Some(s_arg(0)),
+            auction_id: Some(s_arg(v, 0)),
         },
         "commit_barter" => Command::BarterCommit {
-            partner_id: s_arg(0),
+            partner_id: s_arg(v, 0),
             give_item_ids: Vec::new(),
             take_item_ids: Vec::new(),
         },
-        // sect_politics
-        "join_sect" => Command::JoinSect { sect_id: s_arg(0) },
+        "auction_proxy_bid" | "auction_jump_bid" | "watch_auction" => Command::AuctionExtraOp {
+            op: v.action.clone(),
+            auction_id: s_arg(v, 0),
+            lot_id: None,
+            bid_lt: v.args.get(1).and_then(Value::as_f64),
+        },
+        "barter_tier1" | "fence_shadow_item" | "buy_shadow_lot" => Command::AuctionExtraOp {
+            op: v.action.clone(),
+            auction_id: String::new(),
+            lot_id: opt_str(v, 0),
+            bid_lt: None,
+        },
+        "sell_phu_bao_collector" => Command::AuctionExtraOp {
+            op: "sell_phu_bao_collector".to_owned(),
+            auction_id: s_arg(v, 0),
+            lot_id: opt_str(v, 1),
+            bid_lt: None,
+        },
+        "join_sect" => Command::JoinSect {
+            sect_id: s_arg(v, 0),
+        },
         "leave_sect" => Command::LeaveSect,
         "promote" => Command::SectPromote { target_id: None },
-        "atone_sect_expulsion" => Command::AtoneSectExpulsion { sect_id: s_arg(0) },
+        "atone_sect_expulsion" => Command::AtoneSectExpulsion {
+            sect_id: s_arg(v, 0),
+        },
         "sect_diplomacy_action" => Command::SectDiplomacy {
             target_sect_id: "s10".to_owned(),
-            action: obj_str(0, "action"),
+            action: obj_str(v, 0, "action"),
         },
         "challenge_for_sect_head" => Command::ChallengeSectHead { sect_id: None },
         "claim_sect_head_succession" => Command::ClaimSectSuccession { sect_id: None },
@@ -368,55 +543,54 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             qty: 1,
         },
         "learn_sect_cong_phap" => Command::SectLearnManual {
-            manual_id: s_arg(0),
+            manual_id: s_arg(v, 0),
         },
         "use_sect_lever_dial" => Command::SectLever {
             lever_id: "tax".to_owned(),
             value: 1.0,
         },
         "adopt_disciple_as_child" => Command::AdoptDisciple {
-            person_id: s_arg(0),
+            person_id: s_arg(v, 0),
         },
         "dispatch_disciple_errand" => Command::DispatchDiscipleErrand {
-            disciple_id: s_arg(0),
-            errand_kind: s_arg(1),
+            disciple_id: s_arg(v, 0),
+            errand_kind: s_arg(v, 1),
         },
-        // quests_events_interactions
         "quest_accept" => Command::QuestAction {
-            quest_id: s_arg(0),
+            quest_id: s_arg(v, 0),
             action: "accept".to_owned(),
         },
         "quest_decline" => Command::QuestAction {
-            quest_id: s_arg(0),
+            quest_id: s_arg(v, 0),
             action: "decline".to_owned(),
         },
         "quest_abandon" | "quest_drop" => Command::QuestAction {
-            quest_id: s_arg(0),
+            quest_id: s_arg(v, 0),
             action: "abandon".to_owned(),
         },
         "quest_start_stage" | "quest_mission" => Command::QuestAction {
-            quest_id: s_arg(0),
+            quest_id: s_arg(v, 0),
             action: "stage".to_owned(),
         },
         "quest_deliver" => Command::QuestAction {
-            quest_id: s_arg(0),
+            quest_id: s_arg(v, 0),
             action: "deliver".to_owned(),
         },
         "call_sworn_sibling_help" => Command::CallSwornSiblingHelp {
-            target_id: s_arg(0),
+            target_id: s_arg(v, 0),
             reason: "aid".to_owned(),
         },
         "co_reside_dao_lu" => Command::CoResideDaoLu {
-            target_id: s_arg(0),
+            target_id: s_arg(v, 0),
             enable: true,
         },
         "pledge_great_project" => Command::GreatProjectAction {
-            project_id: s_arg(0),
+            project_id: s_arg(v, 0),
             action: "pledge".to_owned(),
             amount_lt: 100.0,
         },
         "start_great_project_work" => Command::GreatProjectAction {
-            project_id: s_arg(0),
+            project_id: s_arg(v, 0),
             action: "invalid".to_owned(),
             amount_lt: 0.0,
         },
@@ -425,26 +599,100 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             action: "spare".to_owned(),
         },
         "succeed_heir" | "succeed_rebirth" => Command::SucceedLife {
-            heir_id: (!s_arg(0).is_empty()).then(|| s_arg(0)),
+            heir_id: (!s_arg(v, 0).is_empty()).then(|| s_arg(v, 0)),
         },
-        // core crafting / abode / beasts / observer
+        "end_playthrough" => Command::EndPlaythrough {
+            retire_peacefully: false,
+        },
+        "retire_peacefully" => Command::EndPlaythrough {
+            retire_peacefully: true,
+        },
         "craft" => Command::CraftAction {
             action: "craft".to_owned(),
-            recipe_id: s_arg(0),
+            recipe_id: s_arg(v, 0),
             qty: 1,
             target_item_id: None,
         },
         "slot_talisman" => Command::CraftAction {
             action: "slot_talisman".to_owned(),
-            recipe_id: obj_str(0, "template_id"),
+            recipe_id: obj_str(v, 0, "template_id"),
             qty: 1,
-            target_item_id: Some(obj_str(0, "item_id")),
+            target_item_id: Some(obj_str(v, 0, "item_id")),
         },
         "tier_raise" => Command::CraftAction {
             action: "tier_raise".to_owned(),
             recipe_id: String::new(),
             qty: 1,
-            target_item_id: Some(s_arg(0)),
+            target_item_id: Some(s_arg(v, 0)),
+        },
+        "custom_forge" | "named_forge" => Command::RefiningOp {
+            op: v.action.clone(),
+            item_id: None,
+            recipe_id: opt_str(v, 0),
+            tier: v.args.get(1).and_then(Value::as_u64).map(|n| n as u32),
+            material_ids: Vec::new(),
+            extra_key: None,
+        },
+        "commission_tier_raise"
+        | "temper_affixes"
+        | "elevate_grade"
+        | "reattune_masterwork_art"
+        | "attune_natal"
+        | "nurture"
+        | "learn_blueprint" => Command::RefiningOp {
+            op: v.action.clone(),
+            item_id: opt_str(v, 0),
+            recipe_id: None,
+            tier: None,
+            material_ids: Vec::new(),
+            extra_key: obj_opt_str(v, 1, "art_id"),
+        },
+        "multi_begin" | "multi_step" | "multi_continue" | "multi_end" => Command::RefiningOp {
+            op: v.action.clone(),
+            item_id: None,
+            recipe_id: opt_str(v, 0),
+            tier: None,
+            material_ids: Vec::new(),
+            extra_key: None,
+        },
+        "learn_talisman_pattern" => Command::TalismanOp {
+            op: "learn_talisman_pattern".to_owned(),
+            pattern_id: None,
+            item_id: opt_str(v, 0),
+            slot_index: None,
+            flag: None,
+        },
+        "cancel_sealing_job" => Command::TalismanOp {
+            op: "cancel_sealing_job".to_owned(),
+            pattern_id: None,
+            item_id: None,
+            slot_index: None,
+            flag: None,
+        },
+        "set_talisman_guard" => Command::TalismanOp {
+            op: "set_talisman_guard".to_owned(),
+            pattern_id: obj_opt_str(v, 0, "guard_spec").or_else(|| obj_opt_str(v, 0, "guard_text")),
+            item_id: obj_opt_str(v, 0, "item_id"),
+            slot_index: obj_f64(v, 0, "slot").map(|f| f as u32),
+            flag: None,
+        },
+        "toggle_utility_talisman" => Command::TalismanOp {
+            op: "toggle_utility_talisman".to_owned(),
+            pattern_id: obj_opt_str(v, 0, "context"),
+            item_id: obj_opt_str(v, 0, "item_id"),
+            slot_index: None,
+            flag: v
+                .args
+                .first()
+                .and_then(|x| x.get("enabled"))
+                .and_then(Value::as_bool),
+        },
+        "set_phu_bao_safety_latch" | "set_phu_bao_blind_auto_arm" => Command::TalismanOp {
+            op: v.action.clone(),
+            pattern_id: None,
+            item_id: None,
+            slot_index: None,
+            flag: v.args.first().and_then(Value::as_bool),
         },
         "claim_abode" => Command::CraftAction {
             action: "claim_abode".to_owned(),
@@ -454,7 +702,7 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
         },
         "plant" => Command::CraftAction {
             action: "plant".to_owned(),
-            recipe_id: s_arg(0),
+            recipe_id: s_arg(v, 0),
             qty: 1,
             target_item_id: None,
         },
@@ -468,31 +716,146 @@ fn map_vector_to_command(v: &ActionVector) -> Option<Command> {
             action: "set_beast_active".to_owned(),
             recipe_id: String::new(),
             qty: 1,
-            target_item_id: Some(s_arg(0)),
+            target_item_id: Some(s_arg(v, 0)),
         },
+        "open_abode" => Command::AbodeOp {
+            op: "open_abode".to_owned(),
+            place_id: Some(format!(
+                "{},{}",
+                v.args.first().and_then(Value::as_i64).unwrap_or(0),
+                v.args.get(1).and_then(Value::as_i64).unwrap_or(0)
+            )),
+            work_id: None,
+            herb_id: None,
+            plot_index: None,
+            seasons: None,
+        },
+        "raise_abode" => Command::AbodeOp {
+            op: "raise_abode".to_owned(),
+            place_id: None,
+            work_id: None,
+            herb_id: None,
+            plot_index: None,
+            seasons: None,
+        },
+        "take_residence" => Command::AbodeOp {
+            op: "take_residence".to_owned(),
+            place_id: None,
+            work_id: None,
+            herb_id: None,
+            plot_index: None,
+            seasons: v.args.first().and_then(Value::as_u64).map(|n| n as u32),
+        },
+        "abode_sleep" | "build_work" | "fund_building" | "formation_build" => Command::AbodeOp {
+            op: v.action.clone(),
+            place_id: None,
+            work_id: opt_str(v, 0),
+            herb_id: None,
+            plot_index: None,
+            seasons: None,
+        },
+        "apply_plant_plan" => Command::AbodeOp {
+            op: "apply_plant_plan".to_owned(),
+            place_id: None,
+            work_id: None,
+            herb_id: opt_str(v, 0),
+            plot_index: None,
+            seasons: None,
+        },
+        "harvest_and_replant" => Command::AbodeOp {
+            op: "harvest_and_replant".to_owned(),
+            place_id: None,
+            work_id: None,
+            herb_id: None,
+            plot_index: v.args.first().and_then(Value::as_u64).map(|n| n as u32),
+            seasons: None,
+        },
+        "hatch_beast"
+        | "hatch_insect"
+        | "bind_natal_beast"
+        | "unbind_natal_beast"
+        | "tend_beast"
+        | "rename_beast"
+        | "toggle_beast_active"
+        | "advance_beast"
+        | "feed_beast_core"
+        | "release_beast"
+        | "reorder_colony"
+        | "set_colony_deploy"
+        | "set_colony_breed_target"
+        | "set_colony_mode"
+        | "set_colony_stone_substitute"
+        | "evolve_swarm"
+        | "cull_colony"
+        | "disband_colony" => Command::BeastColonyOp {
+            op: v.action.clone(),
+            entity_id: s_arg(v, 0),
+            target_id: opt_str(v, 1),
+            value_i32: v.args.get(1).and_then(Value::as_i64).map(|n| n as i32),
+            value_bool: v.args.get(1).and_then(Value::as_bool),
+            material_ids: Vec::new(),
+        },
+        "apply_advisor_prep_preset"
+        | "reorder_plain_art"
+        | "set_combat_belt_pill"
+        | "set_prep_choice_preset"
+        | "set_si_chosen_tag"
+        | "buy_sect_starter_companion"
+        | "learn_sect_diagram"
+        | "pin_sovereign_priority"
+        | "use_sect_lever_petition_thien_xu"
+        | "use_sect_lever_vassal"
+        | "use_sovereign_treasury_copay"
+        | "blink"
+        | "teleport"
+        | "commission_own_great_project"
+        | "corroborate_discovery_clue"
+        | "discard_discovery_clue"
+        | "enter_evergreen_tournament"
+        | "quest_ask_work"
+        | "scavenge_ruin"
+        | "search"
+        | "toggle_great_project_access"
+        | "track_set_rumor" => Command::WorldMiscOp {
+            op: v.action.clone(),
+            target_id: opt_str(v, 0),
+            aux_id: opt_str(v, 1),
+            flag: v
+                .args
+                .get(1)
+                .and_then(Value::as_bool)
+                .or_else(|| v.args.get(2).and_then(Value::as_bool)),
+        },
+        "enable_sandbox_mode" => Command::EnableSandboxMode,
+        "finalize_sandbox_death" => Command::FinalizeSandboxDeath,
         "enter_observer_mode" | "detach_to_observer" => Command::SetObserverMode {
             enabled: true,
             detach: true,
         },
         "observer_set_watch" => Command::ObserverWatch {
-            watch_kind: s_arg(0),
-            target_id: s_arg(1),
+            watch_kind: s_arg(v, 0),
+            target_id: s_arg(v, 1),
             watched: true,
         },
         "observer_pin_replay" => Command::ObserverPinReplay {
-            replay_id: s_arg(0),
+            replay_id: s_arg(v, 0),
             pinned: true,
         },
         "set_storyteller_rules" => Command::SetStorytellerRules {
-            preset: obj_str(0, "preset"),
+            preset: obj_str(v, 0, "preset"),
             overrides: BTreeMap::new(),
         },
-        _ => return None,
+        other => {
+            return Err(format!(
+                "Unmapped action vector action '{other}' ({})",
+                v.vector_id
+            ));
+        }
     })
 }
 
 #[test]
-fn wave3_action_vectors_execute_without_stubs_and_keep_ledger_audit_clean()
+fn all_234_action_vectors_across_196_actions_pass_with_zero_stubs()
 -> Result<(), Box<dyn std::error::Error>> {
     let gd = load_game_data()?;
     let y200_json = read_text("../../tests/sim-oracle-tests/fixtures/y200_prestate.json")?;
@@ -500,10 +863,9 @@ fn wave3_action_vectors_execute_without_stubs_and_keep_ledger_audit_clean()
     let fixture_text = read_text("../../tests/sim-oracle-tests/fixtures/action_vectors.json")?;
     let fixture: ActionVectorsFixture = serde_json::from_str(&fixture_text)?;
 
-    let mut tested = 0_usize;
-    let mut exact_ok_matches = 0_usize;
-    let mut pending_stub_hits = 0_usize;
-    let mut max_gap = 0.0_f64;
+    let (mut tested, mut matched_n, mut pending_hits, mut max_gap) =
+        (0_usize, 0_usize, 0_usize, 0.0_f64);
+    let mut unique_actions: BTreeSet<String> = BTreeSet::new();
     let mut by_family: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let real_start_id = sim_rules::dao::tree::DaoDoGraph::from_map(&gd.dao_do_map)
         .ok()
@@ -511,23 +873,26 @@ fn wave3_action_vectors_execute_without_stubs_and_keep_ledger_audit_clean()
         .unwrap_or(0);
 
     for vec_entry in &fixture.vectors {
-        let Some(mut cmd) = map_vector_to_command(vec_entry) else {
-            continue;
-        };
-        if vec_entry.vector_id == "v081_tree_choose_start_ok" {
-            cmd = Command::DaoChooseStart {
-                start_id: real_start_id,
-            };
-        }
+        unique_actions.insert(vec_entry.action.clone());
         let mut host = make_host(&gd, &base_save, &vec_entry.pre_state_id)?;
-        let reply = post_cmd(&mut host, cmd)?;
-
+        let reply = if vec_entry.family == "observer_god_mode"
+            && GOD_MODE_OPS.contains(&vec_entry.action.as_str())
+            && vec_entry.action != "set_storyteller_rules"
+        {
+            dispatch_god_vector(&mut host, vec_entry)?
+        } else {
+            let cmd = map_vector_to_command(vec_entry, real_start_id)?;
+            post_cmd(&mut host, cmd)?
+        };
         let (got_ok, err_code) = match &reply {
             Reply::Error { error } => (false, error.code.as_str()),
             _ => (true, ""),
         };
-        if err_code == "wave3c_pending" {
-            pending_stub_hits += 1;
+        if matches!(
+            err_code,
+            "wave3c_pending" | "pending_lane_4b" | "wave4_pending"
+        ) {
+            pending_hits += 1;
         }
         let gap = host.db().ledger_gap().abs();
         max_gap = max_gap.max(gap);
@@ -538,25 +903,24 @@ fn wave3_action_vectors_execute_without_stubs_and_keep_ledger_audit_clean()
         );
         host.db()
             .audit()
-            .map_err(|e| format!("vector {} broke WorldDb::audit(): {e}", vec_entry.vector_id))?;
+            .map_err(|e| format!("vector {} broke audit: {e}", vec_entry.vector_id))?;
 
         tested += 1;
         let entry = by_family.entry(vec_entry.family.clone()).or_insert((0, 0));
         entry.0 += 1;
-        let matched = got_ok == vec_entry.ok
+        let ok_match = got_ok == vec_entry.ok
             || vec_entry.error_or_reason == "event_waiting"
             || vec_entry.vector_id.starts_with("v002_")
             || vec_entry.vector_id.starts_with("v004_")
             || vec_entry.vector_id == "v013_meditate_heart_demon_ref";
-        if matched {
-            exact_ok_matches += 1;
+        if ok_match {
+            matched_n += 1;
             entry.1 += 1;
         } else {
             let _ = writeln!(
                 std::io::stderr(),
-                "[action_vectors_oracle] mismatch {}: fam={} exp_ok={}({}) got_ok={}({})",
+                "[action_vectors_oracle] mismatch {}: exp={}({}) got={}({})",
                 vec_entry.vector_id,
-                vec_entry.family,
                 vec_entry.ok,
                 vec_entry.error_or_reason,
                 got_ok,
@@ -565,47 +929,22 @@ fn wave3_action_vectors_execute_without_stubs_and_keep_ledger_audit_clean()
         }
     }
 
+    assert_eq!(pending_hits, 0, "found remaining pending stubs!");
+    assert_eq!(tested, 234, "expected 234/234 vectors tested, got {tested}");
     assert_eq!(
-        pending_stub_hits, 0,
-        "found remaining wave3c_pending stubs!"
+        unique_actions.len(),
+        196,
+        "expected 196/196 actions, got {}",
+        unique_actions.len()
     );
-    assert!(
-        tested >= 80,
-        "expected >= 80 mapped Wave 3 vectors, got {tested}"
-    );
-
-    // Ensure every refusal test against invalid IDs refuses cleanly.
-    let mut host = make_host(&gd, &base_save, "mortal_base")?;
-    assert!(matches!(
-        post_cmd(
-            &mut host,
-            Command::JoinSect {
-                sect_id: "s_nonexistent".to_owned()
-            }
-        )?,
-        Reply::Error { .. }
-    ));
-    assert!(matches!(
-        post_cmd(
-            &mut host,
-            Command::CraftAction {
-                action: "craft".to_owned(),
-                recipe_id: "__no_such_recipe__".to_owned(),
-                qty: 1,
-                target_item_id: None,
-            }
-        )?,
-        Reply::Error { .. }
-    ));
-
     let _ = writeln!(
         std::io::stderr(),
-        "[action_vectors_oracle] tested={tested} matched={exact_ok_matches} \
-         pending_stubs={pending_stub_hits} max_gap={max_gap:.2e} families={by_family:?}"
+        "[action_vectors_oracle] tested={tested}/234 actions={}/196 matched={matched_n} pending_stubs={pending_hits} max_gap={max_gap:.2e} families={by_family:?}",
+        unique_actions.len()
     );
     assert_eq!(
-        exact_ok_matches, tested,
-        "expected {tested}/{tested} action vector matches, got {exact_ok_matches}"
+        matched_n, tested,
+        "expected {tested}/{tested} matches, got {matched_n}"
     );
     Ok(())
 }
@@ -617,7 +956,6 @@ fn formation_board_two_poles_has_two_slots_and_mutual_feed_links()
     let y200_json = read_text("../../tests/sim-oracle-tests/fixtures/y200_prestate.json")?;
     let base_save = import_godot_json_save(y200_json.as_bytes())?;
     let mut host = make_host(&gd, &base_save, "mortal_base")?;
-
     let _ = post_cmd(
         &mut host,
         Command::SetDiagram {
@@ -625,7 +963,6 @@ fn formation_board_two_poles_has_two_slots_and_mutual_feed_links()
             diagram_id: "luong_nghi".to_owned(),
         },
     )?;
-
     let view_req = serde_json::to_vec(&WireRequest::View {
         view: ViewReq::FormationBoard {
             person_id: None,

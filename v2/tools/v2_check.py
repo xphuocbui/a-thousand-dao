@@ -72,7 +72,12 @@ LOCKED_PATTERNS = (
 )
 
 # Exact (repo-relative posix path, clippy lint name) pairs approved for #[allow(clippy::...)] in v2/crates/.
-APPROVED_CLIPPY_ALLOWS: frozenset[tuple[str, str]] = frozenset()
+APPROVED_CLIPPY_ALLOWS: frozenset[tuple[str, str]] = frozenset({
+    ("v2/crates/sim-session/tests/perf_ratchet.rs", "disallowed_types"),
+    ("v2/crates/sim-session/tests/perf_ratchet.rs", "disallowed_methods"),
+    ("v2/crates/sim-session/tests/soak_35_checks.rs", "disallowed_types"),
+    ("v2/crates/sim-session/tests/soak_35_checks.rs", "disallowed_methods"),
+})
 
 SLOTMAP_RE = re.compile(r"\bslotmap\b")
 STD_HASHMAP_RE = re.compile(r"\bstd::collections::(?:HashMap\b|\{[^}]*\bHashMap\b)")

@@ -4,6 +4,106 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sim_core::OrdMap;
 
+/// Typed herb-ground entry replacing untyped JSON maps in `PlaceRecord::herb_grounds`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HerbGroundEntry {
+    /// Herb template slug.
+    pub herb: String,
+    /// Soil/climate fit score.
+    pub fit: f64,
+}
+
+/// Typed local resource descriptor replacing `Option<Value>` on `PlaceRecord::local`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlaceLocalRecord {
+    /// Current local population share.
+    pub pop: Option<f64>,
+    /// Baseline local population share.
+    pub pop0: Option<f64>,
+    /// Top supply score.
+    pub s_top: Option<f64>,
+    /// Primary ore slug.
+    pub ore: Option<String>,
+    /// Previous ore output.
+    pub last_ore: Option<f64>,
+    /// Local herb entries.
+    pub herbs: Vec<HerbGroundEntry>,
+    /// Previous herb harvest counts.
+    pub last_herbs: OrdMap<String, i64>,
+}
+
+/// Typed province pass-through trade link replacing `Vec<Value>` on `ProvinceRecord::pass_to`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProvincePassEntry {
+    /// Destination province ID.
+    pub province: String,
+    /// Flow share (`0.0..=1.0`).
+    pub share: f64,
+}
+
+/// Typed province neighbour entry replacing `Vec<Value>` on `ProvinceRecord::neighbours`.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProvinceNeighbourEntry {
+    /// Neighbouring province ID (`"v85"`).
+    pub province: String,
+    /// Shared border tile count.
+    pub border: i64,
+}
+
+/// Typed place travel link entry replacing `Vec<Value>` on `PlaceRecord::links`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlaceLinkEntry {
+    /// Destination place ID (`"l45"`).
+    pub to: String,
+    /// Travel duration in seasons.
+    pub seasons: f64,
+    /// Route kind (`"trunk"`, `"road"`, `"track"`).
+    pub kind: String,
+    /// Distance in kilometers.
+    pub km: f64,
+}
+
+/// Typed herb-site descriptor replacing `Option<Value>` on `PlaceRecord::herb_site`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HerbSiteRecord {
+    /// Resource category (`"herb"`).
+    pub resource: String,
+    /// Site kind (`"herb"`).
+    pub kind: String,
+    /// Site grade (`"small"`, `"medium"`, `"large"`).
+    pub grade: String,
+    /// Base seasonal output.
+    pub base_output: f64,
+    /// Maximum reserve.
+    pub reserve_max: f64,
+    /// Current reserve.
+    pub reserve: f64,
+    /// Whether actively worked.
+    pub worked: bool,
+    /// Last seasonal output.
+    pub last_output: f64,
+    /// Optional primary herb good override.
+    pub main_herb: Option<String>,
+    /// Output breakdown by herb good slug.
+    pub by_good: OrdMap<String, f64>,
+}
+
+/// Typed rating seeds map replacing `Option<Value>` on `RatingRecord::seeds`.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RatingSeedsRecord {
+    /// Seeded season (`-1` when unset).
+    pub season: i64,
+    /// Counter map by seed bucket.
+    pub counts: OrdMap<String, i64>,
+}
+
 /// Persisted record for a province (`world_db.tables.provinces`, `34` fields).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -25,9 +125,9 @@ pub struct ProvinceRecord {
     /// Place IDs inside province.
     pub places: Vec<String>,
     /// Neighbor adjacency entries.
-    pub neighbours: Vec<Value>,
+    pub neighbours: Vec<ProvinceNeighbourEntry>,
     /// Pass-to links.
-    pub pass_to: Vec<Value>,
+    pub pass_to: Vec<ProvincePassEntry>,
     /// Population count.
     pub population: Option<f64>,
     /// Carrying capacity.
@@ -55,7 +155,7 @@ pub struct ProvinceRecord {
     /// Main good.
     pub main_good: Option<Value>,
     /// Secondary goods.
-    pub secondary_goods: Option<Value>,
+    pub secondary_goods: Option<Vec<String>>,
     /// Fixed goods.
     pub goods_fixed: Option<Value>,
     /// Usage map.
@@ -67,9 +167,9 @@ pub struct ProvinceRecord {
     /// Own value breakdown map.
     pub own_value: Option<Value>,
     /// Potential value breakdown map.
-    pub potential: Option<Value>,
+    pub potential: Option<OrdMap<String, f64>>,
     /// Production class.
-    pub production_class: Option<Value>,
+    pub production_class: Option<OrdMap<String, f64>>,
     /// Production total.
     pub production_total: Option<f64>,
     /// Production value breakdown map.
@@ -155,7 +255,7 @@ pub struct PlaceRecord {
     /// No-site flag.
     pub no_site: Option<bool>,
     /// Lived flag.
-    pub lived: Option<Value>,
+    pub lived: Option<Vec<f64>>,
     /// Former flag/info.
     pub former: Option<Value>,
     /// Site descriptor.
@@ -173,13 +273,13 @@ pub struct PlaceRecord {
     /// Array descriptor.
     pub array: Option<Value>,
     /// Herb grounds descriptor.
-    pub herb_grounds: Option<Value>,
+    pub herb_grounds: Option<Vec<HerbGroundEntry>>,
     /// Herb site descriptor.
-    pub herb_site: Option<Value>,
+    pub herb_site: Option<HerbSiteRecord>,
     /// Local resource.
     pub resource: Option<Value>,
     /// Local info.
-    pub local: Option<Value>,
+    pub local: Option<PlaceLocalRecord>,
     /// Lore text/object.
     pub lore: Option<Value>,
     /// Note string/object.
@@ -199,7 +299,9 @@ pub struct PlaceRecord {
     /// Stock year.
     pub stock_year: Option<i64>,
     /// Travel links array.
-    pub links: Vec<Value>,
+    pub links: Vec<PlaceLinkEntry>,
+    /// Legacy world-cycle qi/land scars recorded on this place.
+    pub scars: Option<Vec<Value>>,
     /// Extension map for unexpected rare keys.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -291,7 +393,7 @@ pub struct EventRecord {
     /// Localization text key.
     pub text_key: Option<String>,
     /// Localization text params.
-    pub text_params: Option<Value>,
+    pub text_params: Option<OrdMap<String, Value>>,
     /// Newsworthy flag.
     pub news: Option<bool>,
     /// Single item ref.
@@ -393,9 +495,9 @@ pub struct RatingRecord {
     /// Panel count.
     pub panels: Option<i64>,
     /// Seeds payload.
-    pub seeds: Option<Value>,
+    pub seeds: Option<RatingSeedsRecord>,
     /// KD IDs.
-    pub kd_ids: Option<Value>,
+    pub kd_ids: Option<Vec<String>>,
     /// KD year.
     pub kd_year: Option<Value>,
     /// Extension map.
@@ -671,6 +773,8 @@ pub struct WorldNamedRecords {
     pub w_talent: Option<OrdMap<String, Value>>,
     /// `w_world_ledgers` record.
     pub w_world_ledgers: Option<OrdMap<String, Value>>,
+    /// `w_scripted_events` record (present in newer Godot saves).
+    pub w_scripted_events: Option<OrdMap<String, Value>>,
     /// Any unexpected extra `world` table records.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, OrdMap<String, Value>>,

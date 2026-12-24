@@ -1,13 +1,19 @@
 /**
- * Live simulation client hook connecting React shells to `SimHost` via `useView`,
- * handling `ImportGodotJson`, `UpdateFrontend`, `UpdateSettings`, `PassSeason`,
- * and cached `TooltipDetail` queries.
+ * Single authoritative `PortGameClient` React hook owning the live `SimHost` session,
+ * cached `useView` snapshots, command dispatch, and overlay stack controls.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type {
-  ClientTransport,
-  CommandEnvelope,
+  Command,
   FrontendBlock,
   Locale,
   MapSnapshotView,
@@ -23,10 +29,37 @@ import type {
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
 import type { PortGameClient } from "../../client/port_protocol.js";
 import { clearViewCache, useView } from "../../client/use_view.js";
-import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
+import { bindSharedSession } from "../components/window_runtime.js";
+import {
+  SHARED_CORE_DATA_FILES,
+  Y200_FIXTURE_URL,
+  borrowSharedClient,
+  clearSharedRevisionBump,
+  ensureSharedGameDataLoaded,
+  ensureSharedWorldLoaded,
+  getCachedSharedDataText,
+  makeWireEnvelope,
+  markSharedWorldLoaded,
+  notifySharedRevision,
+  parseWireReply,
+  publishSharedClient,
+  resetSharedSessionCachesIfOwner,
+  setSharedRevisionBump,
+  toWireLocale,
+  waitForSharedClient,
+} from "../shell/shared_session.js";
 import type { ObserverSpeed } from "../turn/TurnControls.js";
+import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
 
-const Y200_FIXTURE_URL = "/fixtures/y200_prestate.json";
+export {
+  SHARED_CORE_DATA_FILES,
+  borrowSharedClient,
+  ensureSharedGameDataLoaded,
+  ensureSharedWorldLoaded,
+  getCachedSharedDataText,
+  notifySharedRevision,
+  waitForSharedClient,
+};
 
 export const DEFAULT_SETTINGS: SettingsView = {
   locale: "en",
@@ -47,19 +80,40 @@ export const DEFAULT_SETTINGS: SettingsView = {
   fighter_style: "style_c",
 };
 
-function parseWireReply(payloadJson: string): WireReply {
-  return JSON.parse(payloadJson) as WireReply;
+/** Active overlay entry managed by `useWorldSession` and rendered by `ShellWindowHosts`. */
+export interface ActiveOverlayEntry {
+  readonly id: string;
+  readonly subject: string;
+  readonly payload: unknown;
 }
 
-function toWireLocale(locale: string): Locale {
-  if (locale === "vi" || locale === "zh_CN") {
-    return locale;
-  }
-  return "en";
+/** React context surface exposing the single shared `PortGameClient` and overlay controls. */
+export interface SimSessionContextValue {
+  readonly client: PortGameClient | null;
+  readonly revision: number;
+  readonly bumpRevision: () => void;
+  readonly postCommand: (command: Command, locale?: Locale) => Promise<WireReply>;
+  readonly openOverlay: (id: string, subject?: string, payload?: unknown) => void;
+  readonly closeOverlay: (id?: string) => void;
+  readonly activeOverlays: readonly ActiveOverlayEntry[];
 }
 
-function makeWireEnvelope(req: WireRequest, locale: string): CommandEnvelope {
-  return { kind: req.kind, locale: toWireLocale(locale), payloadJson: JSON.stringify(req) };
+const DEFAULT_CONTEXT_VALUE: SimSessionContextValue = {
+  client: null,
+  revision: 0,
+  bumpRevision: () => {},
+  postCommand: () => Promise.reject(new Error("SimSessionContext not mounted")),
+  openOverlay: () => {},
+  closeOverlay: () => {},
+  activeOverlays: [],
+};
+
+/** React context providing the single app-wide `SimHost` client and overlay APIs. */
+export const SimSessionContext = createContext<SimSessionContextValue>(DEFAULT_CONTEXT_VALUE);
+
+/** Reads the single shared `SimHost` session context. */
+export function useSimSession(): SimSessionContextValue {
+  return useContext(SimSessionContext);
 }
 
 export function numericProvId(rawId: string): number {
@@ -78,18 +132,50 @@ export function makePlaceholderTip(key: string): TooltipView {
   };
 }
 
-/** Owns the live `PortGameClient`, cached `useView` snapshots, and command dispatchers. */
+/** Owns the single app-wide `PortGameClient`, cached `useView` snapshots, commands, and overlays. */
 export function useWorldSession() {
   const clientRef = useRef<PortGameClient | null>(null);
   const tooltipCacheRef = useRef<Map<string, TooltipView>>(new Map());
 
   const [client, setClient] = useState<PortGameClient | null>(null);
-  const [transport, setTransport] = useState<ClientTransport>(() => detectClientTransport());
+  const [transport, setTransport] = useState(() => detectClientTransport());
   const [revision, setRevision] = useState(0);
   const [provinceOffset, setProvinceOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState("Connecting simulation host...");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeOverlays, setActiveOverlays] = useState<ActiveOverlayEntry[]>([]);
+
+  const bumpRevision = useCallback(() => {
+    tooltipCacheRef.current.clear();
+    setRevision((r) => r + 1);
+  }, []);
+
+  const openOverlay = useCallback((id: string, subject = "", payload: unknown = null) => {
+    setActiveOverlays((prev) => [...prev.filter((item) => item.id !== id), { id, subject, payload }]);
+  }, []);
+
+  const closeOverlay = useCallback((id?: string) => {
+    setActiveOverlays((prev) =>
+      id === undefined ? prev.slice(0, -1) : prev.filter((item) => item.id !== id),
+    );
+  }, []);
+
+  useEffect(() => {
+    setSharedRevisionBump(bumpRevision);
+    bindSharedSession({
+      ensureClient: async () => {
+        const c = await waitForSharedClient();
+        await ensureSharedGameDataLoaded();
+        await ensureSharedWorldLoaded();
+        return borrowSharedClient(c);
+      },
+      bumpRevision,
+    });
+    return () => {
+      clearSharedRevisionBump(bumpRevision);
+    };
+  }, [bumpRevision]);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,10 +188,12 @@ export function useWorldSession() {
         }
         activeClient = c;
         clientRef.current = c;
+        publishSharedClient(c);
         setClient(c);
         setTransport(c.transport);
         setStatusMessage(`Connected (${c.transport})`);
         setRevision((r) => r + 1);
+        void ensureSharedGameDataLoaded().catch(() => undefined);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -116,6 +204,7 @@ export function useWorldSession() {
     return () => {
       cancelled = true;
       clientRef.current = null;
+      resetSharedSessionCachesIfOwner(activeClient);
       if (activeClient !== null) void activeClient.dispose();
     };
   }, []);
@@ -141,11 +230,7 @@ export function useWorldSession() {
   const wireLocale = toWireLocale(activeLocale);
 
   const summaryReq = useMemo(
-    () =>
-      makeWireEnvelope(
-        { kind: "view", view: { kind: "world_summary" }, locale: wireLocale },
-        wireLocale,
-      ),
+    () => makeWireEnvelope({ kind: "view", view: { kind: "world_summary" }, locale: wireLocale }, wireLocale),
     [wireLocale],
   );
   const summaryView = useView<WorldSummaryView>({
@@ -167,11 +252,7 @@ export function useWorldSession() {
   const travelerScope: TravelerScope = summary?.frontend.map_traveler_filter.observer ?? "watched";
 
   const mapReq = useMemo(
-    () =>
-      makeWireEnvelope(
-        { kind: "view", view: { kind: "map_snapshot", lens: activeLens }, locale: wireLocale },
-        wireLocale,
-      ),
+    () => makeWireEnvelope({ kind: "view", view: { kind: "map_snapshot", lens: activeLens }, locale: wireLocale }, wireLocale),
     [activeLens, wireLocale],
   );
   const mapView = useView<MapSnapshotView>({
@@ -189,15 +270,7 @@ export function useWorldSession() {
   });
 
   const provReq = useMemo(
-    () =>
-      makeWireEnvelope(
-        {
-          kind: "view",
-          view: { kind: "province_list", offset: provinceOffset, limit: PROVINCE_PAGE_SIZE },
-          locale: wireLocale,
-        },
-        wireLocale,
-      ),
+    () => makeWireEnvelope({ kind: "view", view: { kind: "province_list", offset: provinceOffset, limit: PROVINCE_PAGE_SIZE }, locale: wireLocale }, wireLocale),
     [provinceOffset, wireLocale],
   );
   const provincesView = useView<ProvinceListView>({
@@ -214,6 +287,20 @@ export function useWorldSession() {
     },
   });
 
+  const postCommand = useCallback(
+    async (command: Command, localeOverride?: Locale): Promise<WireReply> => {
+      const c = await waitForSharedClient();
+      const loc = localeOverride ?? wireLocale;
+      const req: WireRequest = { kind: "command", command, locale: loc };
+      const res = await c.post(makeWireEnvelope(req, loc));
+      if (!res.ok) throw new Error(res.error.message);
+      const reply = parseWireReply(res.payloadJson);
+      bumpRevision();
+      return reply;
+    },
+    [bumpRevision, wireLocale],
+  );
+
   const fetchTooltipDetail = useCallback(
     async (key: string, onResolved?: () => void): Promise<TooltipView | null> => {
       const cacheKey = `${revision}::${activeLocale}::${key}`;
@@ -221,11 +308,7 @@ export function useWorldSession() {
       if (cached !== undefined) return cached;
       const c = clientRef.current;
       if (c === null) return null;
-      const req: WireRequest = {
-        kind: "view",
-        view: { kind: "tooltip_detail", key },
-        locale: activeLocale,
-      };
+      const req: WireRequest = { kind: "view", view: { kind: "tooltip_detail", key }, locale: activeLocale };
       const res = await c.post(makeWireEnvelope(req, activeLocale));
       if (!res.ok) return null;
       const reply = parseWireReply(res.payloadJson);
@@ -238,8 +321,7 @@ export function useWorldSession() {
   );
 
   const getCachedTooltip = useCallback(
-    (key: string): TooltipView | null =>
-      tooltipCacheRef.current.get(`${revision}::${activeLocale}::${key}`) ?? null,
+    (key: string): TooltipView | null => tooltipCacheRef.current.get(`${revision}::${activeLocale}::${key}`) ?? null,
     [activeLocale, revision],
   );
 
@@ -250,12 +332,7 @@ export function useWorldSession() {
       setBusy(true);
       setErrorMessage(null);
       try {
-        const req: WireRequest = {
-          kind: "command",
-          command: { kind: "update_frontend", frontend: next },
-          locale: activeLocale,
-        };
-        const res = await c.post(makeWireEnvelope(req, activeLocale));
+        const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "update_frontend", frontend: next }, locale: activeLocale }, activeLocale));
         if (!res.ok) throw new Error(res.error.message);
         setRevision((r) => r + 1);
         if (message !== undefined) setStatusMessage(message);
@@ -275,12 +352,8 @@ export function useWorldSession() {
       setBusy(true);
       setErrorMessage(null);
       try {
-        const req: WireRequest = {
-          kind: "command",
-          command: { kind: "update_settings", settings: patch },
-          locale: patch.locale ?? activeLocale,
-        };
-        const res = await c.post(makeWireEnvelope(req, patch.locale ?? activeLocale));
+        const loc = patch.locale ?? activeLocale;
+        const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "update_settings", settings: patch }, locale: loc }, loc));
         if (!res.ok) throw new Error(res.error.message);
         setRevision((r) => r + 1);
         if (patch.locale !== null) setStatusMessage(`Locale: ${patch.locale}`);
@@ -304,13 +377,9 @@ export function useWorldSession() {
       if (!response.ok) throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);
       const jsonText = await response.text();
       setStatusMessage("Importing Y200 world...");
-      const req: WireRequest = {
-        kind: "command",
-        command: { kind: "import_godot_json", json: jsonText },
-        locale: activeLocale,
-      };
-      const res = await c.post(makeWireEnvelope(req, activeLocale), { timeoutMs: 60_000 });
+      const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: activeLocale }, activeLocale), { timeoutMs: 60_000 });
       if (!res.ok) throw new Error(res.error.message);
+      markSharedWorldLoaded(true);
       clearViewCache();
       tooltipCacheRef.current.clear();
       setProvinceOffset(0);
@@ -329,12 +398,7 @@ export function useWorldSession() {
     if (c === null) return false;
     setBusy(true);
     try {
-      const req: WireRequest = {
-        kind: "command",
-        command: { kind: "pass_season", observer_only: true },
-        locale: activeLocale,
-      };
-      const res = await c.post(makeWireEnvelope(req, activeLocale));
+      const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "pass_season", observer_only: true }, locale: activeLocale }, activeLocale));
       if (!res.ok) throw new Error(res.error.message);
       setRevision((r) => r + 1);
       return true;
@@ -346,10 +410,22 @@ export function useWorldSession() {
     }
   }, [activeLocale]);
 
+  const contextValue = useMemo<SimSessionContextValue>(
+    () => ({ client, revision, bumpRevision, postCommand, openOverlay, closeOverlay, activeOverlays }),
+    [activeOverlays, bumpRevision, client, closeOverlay, openOverlay, postCommand, revision],
+  );
+
   return {
+    client,
+    contextValue,
     canImport: client !== null,
     transport,
     revision,
+    bumpRevision,
+    postCommand,
+    openOverlay,
+    closeOverlay,
+    activeOverlays,
     provinceOffset,
     setProvinceOffset,
     busy,

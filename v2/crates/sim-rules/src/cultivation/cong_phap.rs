@@ -114,62 +114,29 @@ pub struct TechniqueEntryView {
 /// Extracts a typed [`TechniqueEntryView`] for `key` from `person.techniques`.
 #[must_use]
 pub fn technique_entry(person: &PersonRecord, key: &str) -> Option<TechniqueEntryView> {
-    let raw = person.techniques.get(&key.to_owned())?;
-    let val = DataVal::from_json(raw);
-    let def = val.get("def").unwrap_or(&val);
+    let val = person.techniques.get(&key.to_owned())?;
+    let def = val.def.as_deref();
     let name = def
-        .get("name")
-        .and_then(DataVal::as_str)
+        .map(|d| d.name.as_str())
+        .filter(|s| !s.is_empty())
         .unwrap_or(key)
         .to_owned();
     let tech_kind = def
-        .get("tech_kind")
-        .and_then(DataVal::as_str)
+        .map(|d| d.tech_kind.as_str())
+        .filter(|s| !s.is_empty())
         .unwrap_or("main")
         .to_owned();
-    let tier = def
-        .get("tier")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(0)
-        .max(0) as usize;
-    let layer = val
-        .get("layer")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(1)
-        .max(1);
-    let layers = def
-        .get("layers")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(1)
-        .max(1);
-    let names = def
-        .get("names")
-        .and_then(DataVal::as_list)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(DataVal::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    let adapted_copy = def
-        .get("adapted_copy")
-        .and_then(DataVal::as_bool)
-        .unwrap_or(false)
-        || val
-            .get("adapted_copy")
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false);
+    let tier = def.map_or(0, |d| d.tier.max(0) as usize);
+    let layer = val.layer.unwrap_or(1).max(1);
+    let layers = def.map_or(1, |d| d.layers.max(1));
+    let names = def.map(|d| d.names.clone()).unwrap_or_default();
+    let adapted_copy = def.is_some_and(|d| d.adapted_copy) || val.adapted_copy.unwrap_or(false);
     let bonuses = def
-        .get("bonuses")
-        .and_then(DataVal::as_list)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|b| {
-                    let stat = b.get("stat").and_then(DataVal::as_str)?;
-                    let v = b.get("value").and_then(DataVal::as_f64).unwrap_or(0.0);
-                    Some((stat.to_owned(), v))
-                })
+        .map(|d| {
+            d.bonuses
+                .iter()
+                .filter(|b| !b.stat.is_empty())
+                .map(|b| (b.stat.clone(), b.value))
                 .collect()
         })
         .unwrap_or_default();

@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -15,53 +14,17 @@ import {
 } from "electron";
 import type { AppInfo, SteamStatus } from "@ttd/bridge-types";
 import { SPIKE_HTML, SPIKE_SCRIPT } from "./spike-runner.js";
+import {
+  initSteamBeforeReady,
+  type CloudSyncReport,
+  type SteamInputSnapshot,
+} from "./steam-controller.js";
 
 const STEAM_APP_ID = Number(process.env["TTD_STEAM_APP_ID"] ?? "0");
-const STEAM_CALLBACK_INTERVAL_MS = 33;
-const STEAM_MAX_CALLBACK_PANICS = 3;
 const MAX_SIM_RESTARTS = 1;
 const ALLOW_IN_PROCESS_GPU = process.argv.includes("--in-process-gpu");
 const IS_SPIKE_MODE = process.argv.includes("--spike");
-
-interface SteamInitResult {
-  initialized: boolean;
-  offline: boolean;
-  reason?: string | null;
-}
-
-interface SteamCallbackResult {
-  active: boolean;
-  disabled: boolean;
-  panicCount: number;
-}
-
-/** Minimal typed surface matching `v2/edge/napi-steam` exports. */
-interface NativeSteamAddon {
-  steamRestartAppIfNecessary: (appId: number) => boolean;
-  steamInit: (appId?: number | null) => SteamInitResult;
-  steamRunCallbacks: () => SteamCallbackResult;
-  steamShutdown: () => void;
-}
-
-interface SteamDiagnostics {
-  addonPath: string | null;
-  loadedBeforeReady: boolean;
-  restartExportPresent: boolean;
-  restartCheckInvoked: boolean;
-  initReturnedCleanly: boolean;
-  initResult: SteamInitResult | null;
-  callbacksRanCleanly: boolean;
-  callbacksRanCount: number;
-  lastCallbackResult: SteamCallbackResult | null;
-}
-
-interface SteamController {
-  status: SteamStatus;
-  startPump: () => void;
-  dispose: () => void;
-  wasShutdownCalled: () => boolean;
-  getDiagnostics: () => SteamDiagnostics;
-}
+const IS_SMOKE_EXIT_MODE = process.argv.includes("--smoke-exit");
 
 interface SimProcessStatus {
   addonLoaded: boolean;
@@ -83,211 +46,14 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-function isNativeSteamAddon(candidate: unknown): candidate is NativeSteamAddon {
-  if (typeof candidate !== "object" || candidate === null) {
-    return false;
-  }
-  const hasRestart =
-    "steamRestartAppIfNecessary" in candidate &&
-    typeof candidate.steamRestartAppIfNecessary === "function";
-  const hasInit = "steamInit" in candidate && typeof candidate.steamInit === "function";
-  const hasRun =
-    "steamRunCallbacks" in candidate && typeof candidate.steamRunCallbacks === "function";
-  const hasShutdown =
-    "steamShutdown" in candidate && typeof candidate.steamShutdown === "function";
-  return hasRestart && hasInit && hasRun && hasShutdown;
-}
-
-function resolveSteamAddonPath(): string | null {
-  const candidates = [
-    path.join(process.resourcesPath ?? "", "native", "napi-steam.node"),
-    path.resolve(__dirname, "../../native/napi-steam.node"),
-    path.resolve(__dirname, "../../../edge/napi-steam/napi-steam.node"),
-  ];
-  for (const candidate of candidates) {
-    if (candidate.length > 0 && fs.existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function initSteamBeforeReady(): SteamController {
-  const loadedBeforeReady = !app.isReady();
-  const addonPath = resolveSteamAddonPath();
-  let shutdownCalled = false;
-
-  const emptyDiag = (reason: string): SteamController => ({
-    status: {
-      available: false,
-      mode: "offline_fallback",
-      appId: STEAM_APP_ID,
-      reason,
-    },
-    startPump: () => {},
-    dispose: () => {
-      shutdownCalled = true;
-    },
-    wasShutdownCalled: () => shutdownCalled,
-    getDiagnostics: () => ({
-      addonPath,
-      loadedBeforeReady,
-      restartExportPresent: false,
-      restartCheckInvoked: false,
-      initReturnedCleanly: false,
-      initResult: null,
-      callbacksRanCleanly: false,
-      callbacksRanCount: 0,
-      lastCallbackResult: null,
-    }),
-  });
-
-  if (addonPath === null) {
-    return emptyDiag("napi-steam addon not present");
-  }
-
-  let loaded: unknown;
-  try {
-    // Load native addon synchronously before app.whenReady() per Blueprint §3.3.
-    const nodeRequire = createRequire(__filename);
-    loaded = nodeRequire(addonPath);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    return emptyDiag(`addon load failed: ${message}`);
-  }
-
-  if (!isNativeSteamAddon(loaded)) {
-    return emptyDiag(
-      "addon missing steamRestartAppIfNecessary/steamInit/steamRunCallbacks/steamShutdown exports",
-    );
-  }
-
-  let restartCheckInvoked = false;
-  if (STEAM_APP_ID > 0) {
-    restartCheckInvoked = true;
-    try {
-      if (loaded.steamRestartAppIfNecessary(STEAM_APP_ID)) {
-        app.exit(0);
-      }
-    } catch {
-      // Continue into steamInit below when Steam client is absent.
-    }
-  }
-
-  let initResult: SteamInitResult;
-  try {
-    initResult = loaded.steamInit(STEAM_APP_ID > 0 ? STEAM_APP_ID : undefined);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    return emptyDiag(`steamInit threw: ${message}`);
-  }
-
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let panicCount = 0;
-  let disposed = false;
-  let callbacksRanCount = 0;
-  let lastCallbackResult: SteamCallbackResult | null = null;
-  let callbacksRanCleanly = false;
-
-  const isLive = initResult.initialized && !initResult.offline;
-  const status: SteamStatus = isLive
-    ? {
-        available: true,
-        mode: "steam",
-        appId: STEAM_APP_ID,
-        reason: null,
-      }
-    : {
-        available: false,
-        mode: "offline_fallback",
-        appId: STEAM_APP_ID,
-        reason: initResult.reason ?? "Steam client unavailable",
-      };
-
-  const runCallbacksOnce = (): void => {
-    const res = loaded.steamRunCallbacks();
-    lastCallbackResult = res;
-    callbacksRanCount += 1;
-    callbacksRanCleanly = !res.disabled && res.panicCount === 0;
-    panicCount = res.panicCount;
-  };
-
-  return {
-    status,
-    startPump: () => {
-      if (timer !== null || disposed) {
-        return;
-      }
-      // Run one synchronous callback pass immediately so offline fallback is verified cleanly.
-      try {
-        runCallbacksOnce();
-      } catch (err: unknown) {
-        panicCount += 1;
-        callbacksRanCleanly = false;
-        console.error("[steam] initial callback error:", err);
-      }
-      if (!isLive && !IS_SPIKE_MODE) {
-        return;
-      }
-      timer = setInterval(() => {
-        if (disposed) {
-          return;
-        }
-        try {
-          runCallbacksOnce();
-          if (lastCallbackResult?.disabled && timer !== null) {
-            clearInterval(timer);
-            timer = null;
-            console.error("[steam] disabled for session after repeated callback errors");
-          }
-        } catch (err: unknown) {
-          panicCount += 1;
-          callbacksRanCleanly = false;
-          console.error("[steam] callback error:", err);
-          if (panicCount >= STEAM_MAX_CALLBACK_PANICS && timer !== null) {
-            clearInterval(timer);
-            timer = null;
-            console.error("[steam] disabled for session after repeated callback errors");
-          }
-        }
-      }, STEAM_CALLBACK_INTERVAL_MS);
-    },
-    dispose: () => {
-      if (disposed) {
-        return;
-      }
-      disposed = true;
-      if (timer !== null) {
-        clearInterval(timer);
-        timer = null;
-      }
-      try {
-        loaded.steamShutdown();
-        shutdownCalled = true;
-      } catch (err: unknown) {
-        console.error("[steam] shutdown error:", err);
-      }
-    },
-    wasShutdownCalled: () => shutdownCalled,
-    getDiagnostics: () => ({
-      addonPath,
-      loadedBeforeReady,
-      restartExportPresent: true,
-      restartCheckInvoked,
-      initReturnedCleanly: true,
-      initResult,
-      callbacksRanCleanly,
-      callbacksRanCount,
-      lastCallbackResult,
-    }),
-  };
-}
-
 // Blueprint §3.3 startup order: Steam before whenReady(), then Chromium switches, then single-instance lock.
-const steam = initSteamBeforeReady();
+const steam = initSteamBeforeReady(STEAM_APP_ID, IS_SPIKE_MODE);
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
-if (IS_SPIKE_MODE) {
-  app.setPath("userData", path.join(os.tmpdir(), `ttd-v2-spike-${process.pid}`));
+const explicitUserData = process.env["TTD_USER_DATA_DIR"];
+if (typeof explicitUserData === "string" && explicitUserData.length > 0) {
+  app.setPath("userData", path.resolve(explicitUserData));
+} else if (IS_SPIKE_MODE || IS_SMOKE_EXIT_MODE) {
+  app.setPath("userData", path.join(os.tmpdir(), `ttd-v2-check-${process.pid}`));
 }
 // `--in-process-gpu` is strictly opt-in and never enabled by default.
 if (ALLOW_IN_PROCESS_GPU) {
@@ -323,7 +89,34 @@ function resolveAssetsRoot(): string {
 }
 
 function resolveWebDistRoot(): string {
+  if (app.isPackaged) {
+    const insideAsar = path.join(app.getAppPath(), "web-dist");
+    if (fs.existsSync(insideAsar)) {
+      return insideAsar;
+    }
+    return path.join(process.resourcesPath, "web-dist");
+  }
   return path.resolve(__dirname, "../../../web/dist");
+}
+
+function resolveY200FixturePath(): string | null {
+  const override = process.env["TTD_Y200_FIXTURE"];
+  if (typeof override === "string" && override.length > 0 && fs.existsSync(override)) {
+    return path.resolve(override);
+  }
+  const candidates = app.isPackaged
+    ? [path.join(process.resourcesPath, "fixtures", "y200_prestate.json")]
+    : [path.resolve(__dirname, "../../../tests/sim-oracle-tests/fixtures/y200_prestate.json")];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function resolveSavesDir(): string {
+  return path.join(app.getPath("userData"), "saves");
 }
 
 type SafeFileResult = { ok: true; path: string } | { ok: false; status: 400 | 403 };
@@ -344,8 +137,7 @@ function resolveSafeFile(baseDir: string, relativePath: string): SafeFileResult 
 }
 
 function toWebReadableStream(stream: fs.ReadStream): ReadableStream<Uint8Array> {
-  const webStream = Readable.toWeb(stream);
-  return webStream as ReadableStream<Uint8Array>;
+  return Readable.toWeb(stream) as ReadableStream<Uint8Array>;
 }
 
 function serveFileWithRange(request: Request, filePath: string): Response {
@@ -441,6 +233,14 @@ function registerAppProtocol(): void {
       return new Response("Bad Request", { status: 400 });
     }
 
+    if (url.pathname === "/fixtures/y200_prestate.json") {
+      const fixturePath = resolveY200FixturePath();
+      if (fixturePath === null) {
+        return new Response("Not Found", { status: 404 });
+      }
+      return serveFileWithRange(request, fixturePath);
+    }
+
     if (url.hostname === "assets") {
       const target = resolveSafeFile(assetsRoot, url.pathname);
       if (!target.ok) {
@@ -452,7 +252,13 @@ function registerAppProtocol(): void {
     }
 
     if (url.pathname.startsWith("/assets/")) {
-      const target = resolveSafeFile(assetsRoot, url.pathname.slice("/assets/".length));
+      const subPath = url.pathname.slice("/assets/".length);
+      // Vite emits bundled JS/CSS/WASM into web-dist/assets/, while repo game assets live in resources/assets/.
+      const webAssetTarget = resolveSafeFile(webDistRoot, url.pathname);
+      if (webAssetTarget.ok && fs.existsSync(webAssetTarget.path)) {
+        return serveFileWithRange(request, webAssetTarget.path);
+      }
+      const target = resolveSafeFile(assetsRoot, subPath);
       if (!target.ok) {
         return new Response(target.status === 400 ? "Bad Request" : "Forbidden", {
           status: target.status,
@@ -493,6 +299,7 @@ let simRestartCount = 0;
 const simExitCodes: number[] = [];
 let simPortBrokered = false;
 let isQuitting = false;
+let lastCloudReport: CloudSyncReport | null = null;
 let simProcessStatus: SimProcessStatus = {
   addonLoaded: false,
   addonPath: null,
@@ -572,6 +379,12 @@ function registerIpcHandlers(): void {
       inProcessGpu: ALLOW_IN_PROCESS_GPU,
     }),
   );
+  ipcMain.handle("ttd:steam-cloud-verify", (): CloudSyncReport => steam.verifyCloudSaves(resolveSavesDir()));
+  ipcMain.handle("ttd:steam-input-poll", (): SteamInputSnapshot => steam.pollInput());
+  ipcMain.handle("ttd:steam-unlock-achievement", (_event, id: unknown): boolean =>
+    typeof id === "string" ? steam.unlockAchievement(id) : false,
+  );
+  ipcMain.handle("ttd:steam-overlay-active", (): boolean => steam.isOverlayActive());
   ipcMain.handle("ttd:request-sim-port", (event): boolean => {
     if (mainWindow === null || mainWindow.isDestroyed()) {
       return false;
@@ -593,8 +406,157 @@ function registerIpcHandlers(): void {
 async function waitForCondition(check: () => boolean, maxWaitMs: number): Promise<void> {
   const deadline = Date.now() + maxWaitMs;
   while (!check() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 25));
   }
+}
+
+function findFirstAudioRelativePath(assetsRoot: string): string | null {
+  const audioRoot = path.join(assetsRoot, "audio");
+  const stack = [audioRoot];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    if (dir === undefined || !fs.existsSync(dir)) {
+      continue;
+    }
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (entry.isFile() && /\.(ogg|mp3|wav)$/i.test(entry.name)) {
+        return path.relative(audioRoot, full).split(path.sep).join("/");
+      }
+    }
+  }
+  return null;
+}
+
+async function runSmokeExitCheck(win: BrowserWindow): Promise<void> {
+  const assetsRoot = resolveAssetsRoot();
+  const sampleAudio = findFirstAudioRelativePath(assetsRoot);
+  const failures: string[] = [];
+  const consoleErrors: string[] = [];
+  let probe: Record<string, unknown> = {};
+
+  win.webContents.on("console-message", (_event, level, message) => {
+    if (level >= 3) {
+      consoleErrors.push(message);
+    }
+  });
+
+  try {
+    await waitForCondition(() => simProcessStatus.addonLoaded || simProcessStatus.error !== null, 15000);
+    if (!simProcessStatus.addonLoaded) {
+      failures.push(`utilityProcess failed to load napi-sim: ${simProcessStatus.error ?? "timeout"}`);
+    }
+
+    const script = `
+      (async () => {
+        const waitEl = async (selector, predicate, timeoutMs) => {
+          const end = Date.now() + timeoutMs;
+          while (Date.now() < end) {
+            const el = document.querySelector(selector);
+            if (el && predicate(el)) return el.textContent || "";
+            await new Promise((r) => setTimeout(r, 50));
+          }
+          return null;
+        };
+        const indexRes = await fetch("app://local/");
+        const indexText = await indexRes.text();
+        const audioUrl = ${JSON.stringify(sampleAudio ? `app://assets/audio/${sampleAudio}` : "")};
+        let audioRangeStatus = 0;
+        let audioContentRange = "";
+        let audioBytes = 0;
+        if (audioUrl) {
+          const r = await fetch(audioUrl, { headers: { Range: "bytes=0-1023" } });
+          audioRangeStatus = r.status;
+          audioContentRange = r.headers.get("content-range") || "";
+          const buf = await r.arrayBuffer();
+          audioBytes = buf.byteLength;
+        }
+        const fontCandidates = ["literata_vf.woff2", "literata_vf.ttf", "noto_serif_cjk_subset.otf", "noto_symbols2_subset.ttf"];
+        let fontStatus = 0;
+        let fontUrlChecked = "";
+        for (const f of fontCandidates) {
+          const fr = await fetch("app://local/fonts/" + f);
+          if (fr.status === 200) {
+            fontStatus = fr.status;
+            fontUrlChecked = "app://local/fonts/" + f;
+            break;
+          }
+        }
+        const transportText = await waitEl('[data-testid="stat-transport"]', (el) => el.textContent === "electron", 15000);
+        const simHashText = await waitEl('[data-testid="stat-sim-hash"]', (el) => (el.textContent || "").trim() !== "—" && (el.textContent || "").trim() !== "", 15000);
+        const steamStatus = await window.ttdDesktop.getSteamStatus();
+        const cloud = await window.ttdDesktop.verifyCloudSaves();
+        const input = await window.ttdDesktop.pollSteamInput();
+        const overlayActive = await window.ttdDesktop.isOverlayActive();
+        const unlockOffline = await window.ttdDesktop.unlockAchievement("ACH_SMOKE_TEST");
+        return {
+          origin: window.location.origin,
+          indexStatus: indexRes.status,
+          hasRoot: indexText.includes('id="root"'),
+          audioUrl,
+          audioRangeStatus,
+          audioContentRange,
+          audioBytes,
+          fontStatus,
+          fontUrlChecked,
+          transportText,
+          simHashText,
+          steamStatus,
+          cloud,
+          input,
+          overlayActive,
+          unlockOffline,
+        };
+      })()
+    `;
+    const result: unknown = await win.webContents.executeJavaScript(script, true);
+    if (typeof result === "object" && result !== null) {
+      probe = result as Record<string, unknown>;
+    }
+    if (probe["indexStatus"] !== 200 || probe["hasRoot"] !== true) {
+      failures.push(`app:// index check failed: status=${String(probe["indexStatus"])} hasRoot=${String(probe["hasRoot"])}`);
+    }
+    if (probe["audioRangeStatus"] !== 206 || probe["audioBytes"] !== 1024) {
+      failures.push(
+        `app:// HTTP Range audio check failed: status=${String(probe["audioRangeStatus"])} bytes=${String(probe["audioBytes"])} range=${String(probe["audioContentRange"])}`,
+      );
+    }
+    if (probe["fontStatus"] !== 200) {
+      failures.push(`local font check failed: status=${String(probe["fontStatus"])}`);
+    }
+    if (probe["transportText"] !== "electron") {
+      failures.push(`expected electron transport, got ${String(probe["transportText"])}`);
+    }
+    if (typeof probe["simHashText"] !== "string" || probe["simHashText"].length === 0) {
+      failures.push("SimHost roundtrip did not populate stat-sim-hash");
+    }
+    if (probe["overlayActive"] !== false || probe["unlockOffline"] !== false) {
+      failures.push("NullSteam offline check expected overlayActive=false and unlockOffline=false");
+    }
+  } catch (err: unknown) {
+    failures.push(err instanceof Error ? err.stack ?? err.message : String(err));
+  }
+
+  const cloudBeforeExit = steam.verifyCloudSaves(resolveSavesDir());
+  lastCloudReport = cloudBeforeExit;
+  const report = {
+    ok: failures.length === 0,
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    assetsRoot,
+    webDistRoot: resolveWebDistRoot(),
+    simProcess: simProcessStatus,
+    steam: steam.getDiagnostics(),
+    cloudBeforeExit,
+    consoleErrors,
+    probe,
+    failures,
+  };
+  process.stdout.write(`TTD_SMOKE_REPORT:${JSON.stringify(report)}\n`);
+  app.exit(failures.length === 0 ? 0 : 1);
 }
 
 async function finalizeSpikeReport(payload: unknown): Promise<void> {
@@ -655,11 +617,12 @@ function createMainWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      ...(IS_SPIKE_MODE ? { offscreen: true } : {}),
+      backgroundThrottling: false,
+      ...(IS_SPIKE_MODE || IS_SMOKE_EXIT_MODE ? { offscreen: true } : {}),
     },
   });
 
-  if (!IS_SPIKE_MODE) {
+  if (!IS_SPIKE_MODE && !IS_SMOKE_EXIT_MODE) {
     win.once("ready-to-show", () => {
       win.show();
     });
@@ -667,6 +630,9 @@ function createMainWindow(): BrowserWindow {
 
   win.webContents.once("did-finish-load", () => {
     brokerSimPortOnce(win);
+    if (IS_SMOKE_EXIT_MODE) {
+      void runSmokeExitCheck(win);
+    }
   });
 
   win.on("closed", () => {
@@ -707,6 +673,15 @@ if (!gotSingleInstanceLock) {
 
   app.on("before-quit", () => {
     isQuitting = true;
+    // Pre-exit Steam Cloud SHA-256 verification prevents blank Proton/Cloud overwrites.
+    if (lastCloudReport === null) {
+      lastCloudReport = steam.verifyCloudSaves(resolveSavesDir());
+      if (!lastCloudReport.ok) {
+        console.error(
+          `[steam-cloud] pre-exit verification rejected ${lastCloudReport.rejectedCount} file(s): ${lastCloudReport.reason ?? "unknown"}`,
+        );
+      }
+    }
     if (simProcess !== null) {
       try {
         simProcess.postMessage({ type: "shutdown" });
@@ -722,6 +697,7 @@ if (!gotSingleInstanceLock) {
         `TTD_SPIKE_SHUTDOWN:${JSON.stringify({
           steamShutdownCalled: steam.wasShutdownCalled(),
           addonPath: steam.getDiagnostics().addonPath,
+          cloudVerifiedOk: lastCloudReport.ok,
         })}\n`,
       );
     }

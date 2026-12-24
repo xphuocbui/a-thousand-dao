@@ -527,4 +527,212 @@ amount_lt: number, } | { "kind": "succeed_life",
 /**
  * Chosen heir person ID, or `null` for default succession.
  */
-heir_id: string | null, };
+heir_id: string | null, } | { "kind": "new_game", 
+/**
+ * World seed encoded as decimal string (`U64Str`).
+ */
+seed: U64Str, 
+/**
+ * Protagonist display name.
+ */
+name: string, 
+/**
+ * Selected origin ID.
+ */
+origin_id: string, 
+/**
+ * Selected spiritual root preset ID.
+ */
+root_id: string, 
+/**
+ * Start directly in observer mode when true.
+ */
+observer_start: boolean, 
+/**
+ * Storyteller preset slug.
+ */
+storyteller_preset: string, } | { "kind": "save_to_slot", 
+/**
+ * Canonical slot identifier (`"slot_1"`, `"autosave_1"`, ...).
+ */
+slot_id: string, 
+/**
+ * Display label written into save metadata.
+ */
+label: string, } | { "kind": "load_from_slot", 
+/**
+ * Canonical slot identifier.
+ */
+slot_id: string, } | { "kind": "delete_save_slot", 
+/**
+ * Canonical slot identifier.
+ */
+slot_id: string, } | { "kind": "end_playthrough", 
+/**
+ * True for peaceful retirement, false for standard conclusion.
+ */
+retire_peacefully: boolean, } | { "kind": "possess_npc", 
+/**
+ * Target NPC person ID.
+ */
+person_id: string, } | { "kind": "enable_sandbox_mode" } | { "kind": "finalize_sandbox_death" } | { "kind": "refining_op", 
+/**
+ * Refining verb (`"custom_forge"`, `"named_forge"`, `"multi_begin"`, ...).
+ */
+op: string, 
+/**
+ * Optional target item ID.
+ */
+item_id: string | null, 
+/**
+ * Optional recipe or blueprint ID.
+ */
+recipe_id: string | null, 
+/**
+ * Optional target tier.
+ */
+tier: number | null, 
+/**
+ * Selected ingredient/material item IDs.
+ */
+material_ids: Array<string>, 
+/**
+ * Optional auxiliary key (affix, art, or option token).
+ */
+extra_key: string | null, } | { "kind": "talisman_op", 
+/**
+ * Talisman verb (`"learn_talisman_pattern"`, `"cancel_sealing_job"`, ...).
+ */
+op: string, 
+/**
+ * Optional pattern ID.
+ */
+pattern_id: string | null, 
+/**
+ * Optional item ID.
+ */
+item_id: string | null, 
+/**
+ * Optional slot index.
+ */
+slot_index: number | null, 
+/**
+ * Optional toggle flag.
+ */
+flag: boolean | null, } | { "kind": "abode_op", 
+/**
+ * Abode verb (`"open_abode"`, `"raise_abode"`, `"apply_plant_plan"`, ...).
+ */
+op: string, 
+/**
+ * Optional place ID.
+ */
+place_id: string | null, 
+/**
+ * Optional work or formation ID.
+ */
+work_id: string | null, 
+/**
+ * Optional herb template ID.
+ */
+herb_id: string | null, 
+/**
+ * Optional plot index.
+ */
+plot_index: number | null, 
+/**
+ * Optional retreat seasons count.
+ */
+seasons: number | null, } | { "kind": "beast_colony_op", 
+/**
+ * Beast or colony verb.
+ */
+op: string, 
+/**
+ * Target beast or colony entity ID.
+ */
+entity_id: string, 
+/**
+ * Optional secondary target ID (item, mate, preset, ...).
+ */
+target_id: string | null, 
+/**
+ * Optional integer parameter.
+ */
+value_i32: number | null, 
+/**
+ * Optional boolean parameter.
+ */
+value_bool: boolean | null, 
+/**
+ * Optional consumed material/item IDs.
+ */
+material_ids: Array<string>, } | { "kind": "auction_extra_op", 
+/**
+ * Extended verb (`"auction_proxy_bid"`, `"barter_tier1"`, `"fence_shadow_item"`, ...).
+ */
+op: string, 
+/**
+ * Auction or market ID.
+ */
+auction_id: string, 
+/**
+ * Optional lot or item ID.
+ */
+lot_id: string | null, 
+/**
+ * Optional Linh Thach bid/price.
+ */
+bid_lt: number | null, } | { "kind": "world_misc_op", 
+/**
+ * Operation identifier.
+ */
+op: string, 
+/**
+ * Optional primary target ID.
+ */
+target_id: string | null, 
+/**
+ * Optional auxiliary ID.
+ */
+aux_id: string | null, 
+/**
+ * Optional toggle flag.
+ */
+flag: boolean | null, } | { "kind": "god_mode_op", 
+/**
+ * God-mode verb (`"grant_stones"`, `"advance_realm"`, `"trigger_event"`, ...).
+ */
+op: string, 
+/**
+ * Optional primary target entity ID.
+ */
+target_id: string | null, 
+/**
+ * Optional secondary target entity ID.
+ */
+secondary_id: string | null, 
+/**
+ * Optional numeric amount parameter.
+ */
+amount: number | null, 
+/**
+ * Optional text/token parameter.
+ */
+text: string | null, 
+/**
+ * Optional boolean toggle parameter.
+ */
+flag: boolean | null, } | { "kind": "run_story_seed", 
+/**
+ * Story seed ID (`"anoint_underdog"`, `"spark_great_war"`, ...).
+ */
+seed_id: string, 
+/**
+ * Optional target entity ID.
+ */
+target_id: string | null, } | { "kind": "rollback_divine_checkpoint" } | { "kind": "replay_spectator_fight", 
+/**
+ * Replay identifier.
+ */
+replay_id: string, };

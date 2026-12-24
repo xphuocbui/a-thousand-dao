@@ -64,7 +64,7 @@ pub fn apply_cast_build_to_person(
         "variants": vars,
         "road": {},
     }));
-    person.tree_nodes = entry.open_tree_nodes.iter().map(|&n| json!(n)).collect();
+    person.tree_nodes.clone_from(&entry.open_tree_nodes);
     if !entry.capabilities.is_empty() {
         person.capabilities = Some(Value::Array(
             entry.capabilities.iter().map(|&c| json!(c)).collect(),

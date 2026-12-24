@@ -11,12 +11,18 @@ import {
   numericProvId,
   useWorldSession,
 } from "./ui/hud/use_world_session.js";
-import { isTextInputActive, shouldSuppressHotkey } from "./ui/input/index.js";
+import { handleEscapeBlurFirst, isTextInputActive, shouldSuppressHotkey } from "./ui/input/index.js";
 import { OUTLINER_PINS_MAX, OutlinerPanel } from "./ui/outliner/OutlinerPanel.js";
 import { SettingsModal } from "./ui/settings/SettingsModal.js";
 import { routeEsc } from "./ui/shell/esc_router.js";
-import { createFullScreenHostState, fullScreenHostReducer } from "./ui/shell/full_screen_host.js";
-import { ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
+import {
+  createFullScreenHostState,
+  fullScreenHostReducer,
+  isHostedFullScreenKind,
+} from "./ui/shell/full_screen_host.js";
+import { overlayRegistry } from "./ui/shell/overlay_registry.js";
+import { SHELL_WINDOW_HOTKEYS, ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
+import { windowRegistry } from "./ui/shell/window_registry.js";
 import { createWindowHostState, windowHostReducer } from "./ui/shell/window_host.js";
 import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
 import { TooltipChain } from "./ui/tooltip/tooltip_chain.js";
@@ -203,19 +209,29 @@ export function App() {
   // Global Escape router (`routeEsc`) & keyboard Q/F2 tooltip shortcut.
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
+      const overlayIds = session.activeOverlays.map((o) => o.id);
+      const hasModalOverlay = overlayRegistry.hasOpenLayer(overlayIds, "modal");
+      const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
       if (ev.key === "Escape") {
         const outcome = routeEsc({
-          modal_open: settingsOpen || lensMenuOpen,
+          modal_open: settingsOpen || lensMenuOpen || hasModalOverlay,
           text_input_active: isTextInputActive(ev),
           tooltip_open: tooltipChainRef.current.isOpen(),
           running: observerRunning,
           panel_open: windowState.visible,
-          z7_open: fullScreenState.visible,
+          z7_open: fullScreenState.visible || hasZ7Overlay,
           focus: tooltipChainRef.current.isLocked() ? "tooltip" : "",
         });
         if (outcome === "modal") {
-          setSettingsOpen(false);
-          setLensMenuOpen(false);
+          if (hasModalOverlay) {
+            const topModal = [...session.activeOverlays]
+              .reverse()
+              .find((o) => overlayRegistry.get(o.id)?.zLayer === "modal");
+            if (topModal !== undefined) session.closeOverlay(topModal.id);
+          } else {
+            setSettingsOpen(false);
+            setLensMenuOpen(false);
+          }
         } else if (outcome === "tooltip") {
           tooltipChainRef.current.closeTop();
           bumpTooltip();
@@ -228,9 +244,18 @@ export function App() {
             dispatchFullScreen({ type: "resume_from_wiki" });
           }
         } else if (outcome === "z7") {
-          dispatchFullScreen({ type: "escape" });
+          if (hasZ7Overlay) {
+            const topZ7 = [...session.activeOverlays]
+              .reverse()
+              .find((o) => overlayRegistry.get(o.id)?.zLayer === "z7");
+            if (topZ7 !== undefined) session.closeOverlay(topZ7.id);
+          } else {
+            dispatchFullScreen({ type: "escape" });
+          }
+        } else if (outcome === "text_blur") {
+          handleEscapeBlurFirst(ev);
         } else if (outcome === "menu") {
-          setSettingsOpen(true);
+          session.openOverlay("game_menu");
         }
         return;
       }
@@ -242,7 +267,10 @@ export function App() {
         dispatchWindow({ type: "push", kind: "wiki", title: "Wiki" });
         return;
       }
-      if (!shouldSuppressHotkey(ev) && (ev.key === "q" || ev.key === "Q" || ev.key === "F2") && selectedProv.id > 0) {
+      if (shouldSuppressHotkey(ev) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) {
+        return;
+      }
+      if ((ev.key === "q" || ev.key === "Q" || ev.key === "F2") && selectedProv.id > 0) {
         ev.preventDefault();
         const key = `v${selectedProv.id}`;
         void loadTooltip(key).then((tip) => {
@@ -251,18 +279,58 @@ export function App() {
             bumpTooltip();
           }
         });
+        return;
+      }
+      if (ev.key.length === 1) {
+        const lowerKey = ev.key.toLowerCase();
+        const matchedOverlay = overlayRegistry.findByHotkey(lowerKey);
+        if (matchedOverlay !== null) {
+          ev.preventDefault();
+          if (session.activeOverlays.some((o) => o.id === matchedOverlay.id)) {
+            session.closeOverlay(matchedOverlay.id);
+          } else {
+            session.openOverlay(matchedOverlay.id);
+          }
+          return;
+        }
+        const matchedWindow = SHELL_WINDOW_HOTKEYS[lowerKey];
+        if (matchedWindow !== undefined) {
+          ev.preventDefault();
+          void windowRegistry.loadByKind(matchedWindow.kind).then((loaded) => {
+            if (loaded === null) return;
+            if (loaded.surface === "full_screen" && isHostedFullScreenKind(loaded.kind)) {
+              if (fullScreenState.visible && fullScreenState.active?.kind === loaded.kind) {
+                dispatchFullScreen({ type: "request_back" });
+              } else {
+                dispatchFullScreen({ type: "open", kind: loaded.kind });
+              }
+            } else {
+              if (fullScreenState.wikiSuspendedFull) {
+                dispatchFullScreen({
+                  type: "dismiss_suspended_for_window",
+                  windowKind: loaded.kind,
+                });
+              }
+              dispatchWindow({ type: "push", kind: loaded.kind, title: matchedWindow.label });
+            }
+          });
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     bumpTooltip,
+    fullScreenState.active?.kind,
     fullScreenState.visible,
     fullScreenState.wikiSuspendedFull,
     lensMenuOpen,
     loadTooltip,
     observerRunning,
     selectedProv.id,
+    session.activeOverlays,
+    session.closeOverlay,
+    session.openOverlay,
     settingsOpen,
     windowState.at,
     windowState.history,
@@ -309,6 +377,7 @@ export function App() {
 
   return (
     <ShellWindowHosts
+      sessionContext={session.contextValue}
       windowState={windowState}
       dispatchWindow={dispatchWindow}
       fullScreenState={fullScreenState}

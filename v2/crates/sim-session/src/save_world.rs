@@ -7,15 +7,17 @@
 //! zero cloning, zero mutation of `WorldDb`), and rebuilds + audits all private indices
 //! and Formula H money conservation on decode.
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sim_api::FrontendBlock;
 use sim_core::{SimError, SimResult};
 use sim_state::{SessionState, WorldDb};
 
 use crate::save::{MAX_MSGPACK_DEPTH, SaveMeta, decompress_and_verify_ttd2, encode_ttd2_raw};
 
-/// Tag identifying a full positional `WorldSave` payload inside `TTD2` v1.
+/// Tag identifying a full positional `WorldSave` payload inside `TTD2` v1 (`rmp-serde`).
 pub const WORLD_SAVE_TAG: u32 = 2;
+/// Tag identifying a sparse binary `WorldSave` payload inside `TTD2` v1.
+pub const WORLD_SAVE_TAG_SPARSE: u32 = 3;
 
 /// Borrowed snapshot arguments passed to [`encode_world_ttd2`].
 #[derive(Debug, Clone, Copy)]
@@ -36,30 +38,17 @@ pub struct WorldSaveInput<'a> {
     pub db: &'a WorldDb,
 }
 
-/// Borrowed full world snapshot encoded positionally via `rmp_serde::encode::write`.
-#[derive(Serialize)]
-struct WorldSaveRef<'a> {
-    tag: u32,
-    year: i32,
-    season: u32,
-    seed: &'a str,
-    rng_state: &'a str,
-    frontend: &'a FrontendBlock,
-    session: &'a SessionState,
-    db: &'a WorldDb,
-}
-
-/// Owned full world snapshot decoded from positional MessagePack inside `TTD2` v1.
+/// Owned full world snapshot decoded from MessagePack or sparse binary inside `TTD2` v1.
 #[derive(Deserialize)]
-struct WorldSaveOwned {
-    tag: u32,
-    year: i32,
-    season: u32,
-    seed: String,
-    rng_state: String,
-    frontend: FrontendBlock,
-    session: SessionState,
-    db: WorldDb,
+pub(crate) struct WorldSaveOwned {
+    pub(crate) tag: u32,
+    pub(crate) year: i32,
+    pub(crate) season: u32,
+    pub(crate) seed: String,
+    pub(crate) rng_state: String,
+    pub(crate) frontend: FrontendBlock,
+    pub(crate) session: SessionState,
+    pub(crate) db: WorldDb,
 }
 
 /// Fully verified world state restored from a `TTD2` archive.
@@ -101,40 +90,64 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
         .saturating_add(131_072)
         .min(48 * 1024 * 1024);
 
+    // Write 2-element MessagePack header `[3_u32, bin(sparse_blob)]` directly into one buffer.
     let mut raw_msgpack = Vec::with_capacity(estimated_bytes);
-    let payload = WorldSaveRef {
-        tag: WORLD_SAVE_TAG,
-        year: input.year,
-        season: input.season,
-        seed: &seed_str,
-        rng_state: &rng_state_str,
-        frontend: input.frontend,
-        session: input.session,
-        db,
-    };
-    rmp_serde::encode::write(&mut raw_msgpack, &payload).map_err(|err| SimError::SaveCorrupt {
-        reason: format!("world msgpack encode failed: {err}"),
+    raw_msgpack.extend_from_slice(&[0x92, WORLD_SAVE_TAG_SPARSE as u8, 0xc6, 0, 0, 0, 0]);
+    crate::save_sparse::encode_world_sparse(&mut raw_msgpack, input, &seed_str, &rng_state_str)?;
+    let blob_len = u32::try_from(raw_msgpack.len() - 7).map_err(|_| SimError::SaveCorrupt {
+        reason: "world sparse payload exceeds u32::MAX".to_owned(),
     })?;
-
+    raw_msgpack[3..7].copy_from_slice(&blob_len.to_be_bytes());
     encode_ttd2_raw(meta, &raw_msgpack)
 }
 
-/// Validates and decodes a full world `TTD2` archive, rebuilding and auditing all indices.
+/// Validates and decodes a full world `TTD2` archive, rebuilding indices and verifying Formula H.
 ///
 /// Enforces:
 /// - `TTD2` header, SHA-256 over compressed body, bounded `lz4_flex` frame, `max_depth(128)`.
-/// - `WorldDb::audit()` index + escrow invariants.
-/// - Formula H money conservation `|ledger_gap()| < 1e-5`.
+/// - Tag-3 sparse binary payloads and tag-2 positional `rmp-serde` payloads.
+/// - Escrow invariant (`check_escrow_invariant`).
+/// - Formula H money conservation `|ledger_gap()| < 1e-5` (and finite).
 pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)> {
     let (meta, raw) = decompress_and_verify_ttd2(bytes)?;
 
-    let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
-    de.set_max_depth(MAX_MSGPACK_DEPTH);
-    let mut owned = WorldSaveOwned::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
-        reason: format!("world msgpack decode failed: {err}"),
-    })?;
+    let owned = if raw.len() >= 7 && raw[0] == 0x92 && raw[1] == WORLD_SAVE_TAG_SPARSE as u8 {
+        let (blob_len, hdr_end): (usize, usize) = match raw[2] {
+            0xc4 => (usize::from(raw[3]), 4),
+            0xc5 => (usize::from(u16::from_be_bytes([raw[3], raw[4]])), 5),
+            0xc6 => (
+                u32::from_be_bytes([raw[3], raw[4], raw[5], raw[6]]) as usize,
+                7,
+            ),
+            other => {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("invalid tag-3 bin marker 0x{other:02x}"),
+                });
+            }
+        };
+        let blob_end = hdr_end
+            .checked_add(blob_len)
+            .ok_or_else(|| SimError::SaveCorrupt {
+                reason: "tag-3 payload length overflow".to_owned(),
+            })?;
+        if blob_end != raw.len() {
+            return Err(SimError::SaveCorrupt {
+                reason: format!(
+                    "tag-3 payload length mismatch: expected {blob_end}, got {}",
+                    raw.len()
+                ),
+            });
+        }
+        crate::save_sparse::decode_world_sparse(&raw[hdr_end..blob_end])?
+    } else {
+        let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
+        de.set_max_depth(MAX_MSGPACK_DEPTH);
+        WorldSaveOwned::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
+            reason: format!("world msgpack decode failed: {err}"),
+        })?
+    };
 
-    if owned.tag != WORLD_SAVE_TAG {
+    if owned.tag != WORLD_SAVE_TAG && owned.tag != WORLD_SAVE_TAG_SPARSE {
         return Err(SimError::SaveCorrupt {
             reason: format!("unexpected world save payload tag {}", owned.tag),
         });
@@ -153,11 +166,17 @@ pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)>
             reason: format!("invalid rng_state '{}': {err}", owned.rng_state),
         })?;
 
-    owned.db.rebuild_indices();
-    owned.db.audit()?;
+    // Secondary indices are rebuilt automatically inside `WorldDb::deserialize`.
+    owned.db.ledger.check_escrow_invariant()?;
+    let total_held_fees = owned.db.ledger.total_held_fees();
+    if !total_held_fees.is_finite() {
+        return Err(SimError::Invariant {
+            reason: format!("non-finite escrow held fees after TTD2 load: {total_held_fees}"),
+        });
+    }
 
     let gap = owned.db.ledger_gap();
-    if gap.abs() >= 1e-5 {
+    if !gap.is_finite() || gap.abs() >= 1e-5 {
         return Err(SimError::Invariant {
             reason: format!("Formula H ledger gap out of bounds after TTD2 load: {gap:.12e}"),
         });
@@ -175,4 +194,59 @@ pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)>
             db: owned.db,
         },
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+    use sim_state::import_godot_json_save;
+
+    #[test]
+    fn world_ttd2_y200_roundtrip_integrity() {
+        use std::io::Read;
+
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/sim-oracle-tests/fixtures/y200_prestate.json");
+        let mut file = std::fs::File::open(&path).expect("open y200_prestate.json");
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)
+            .expect("read y200_prestate.json");
+        let imported = import_godot_json_save(&bytes).expect("import y200");
+        let frontend = FrontendBlock::default();
+        let seed = imported
+            .session
+            .seed
+            .parse::<u64>()
+            .or_else(|_| imported.session.rng_seed.parse::<u64>())
+            .unwrap_or(1);
+        let rng_state = imported.session.rng_state.parse::<u64>().unwrap_or(seed);
+        let year = i32::try_from(imported.session.year).unwrap_or(0);
+        let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
+        let meta = SaveMeta {
+            schema_version: 1,
+            season,
+            seed: seed.to_string(),
+            label: "Y200 World Bench".to_owned(),
+        };
+        let input = WorldSaveInput {
+            year,
+            season,
+            seed,
+            rng_state,
+            frontend: &frontend,
+            session: &imported.session,
+            db: &imported.db,
+        };
+        let archive = encode_world_ttd2(&meta, &input).expect("encode_world_ttd2");
+        let (_m, loaded) = decode_world_ttd2(&archive).expect("decode_world_ttd2");
+        loaded.db.audit().expect("post-load audit passes");
+        assert_eq!(loaded.db.living().len(), imported.db.living().len());
+        assert_eq!(loaded.db.people.len(), imported.db.people.len());
+        assert_eq!(loaded.db.items.len(), imported.db.items.len());
+        assert_eq!(loaded.db.people.next_id(), imported.db.people.next_id());
+        assert_eq!(loaded.db.items.next_id(), imported.db.items.next_id());
+        assert!(!archive.is_empty());
+    }
 }

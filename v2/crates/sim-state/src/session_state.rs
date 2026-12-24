@@ -100,6 +100,10 @@ pub struct FrontendState {
     /// Active observer map lens (accepts legacy `map_lens` alias).
     #[serde(alias = "map_lens")]
     pub observer_map_lens: String,
+    /// Legacy onboarding dismissal flag from Godot saves (does not affect `sim_hash`).
+    pub first_steps_dismissed: bool,
+    /// Legacy onboarding completed-step flags from Godot saves (does not affect `sim_hash`).
+    pub first_steps_done: OrdMap<String, bool>,
 }
 
 impl Default for FrontendState {
@@ -117,8 +121,74 @@ impl Default for FrontendState {
             observer_drawer_open: false,
             map_traveler_filter: filter,
             observer_map_lens: "sect_realms".to_owned(),
+            first_steps_dismissed: false,
+            first_steps_done: OrdMap::new(),
         }
     }
+}
+
+/// Result block inside a rating panel entry (`{}` when pending/empty).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RatingPanelResult {
+    /// Computed base rating when present.
+    pub base: Option<f64>,
+    /// Probe rows `(opponent_rank, fights, score)`.
+    pub probes: Vec<(i64, i64, f64)>,
+    /// Total panel fights executed.
+    pub fights: Option<i64>,
+}
+
+/// Typed panel record inside [`RatingBatchState`].
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RatingPanelRecord {
+    /// Person ID string (`"p16"`).
+    pub id: String,
+    /// Realm index.
+    pub realm: i64,
+    /// Coarse sweep flag.
+    pub coarse: bool,
+    /// Warm-start flag.
+    pub warm: bool,
+    /// Starting rank index.
+    pub start_k: i64,
+    /// Build signature string.
+    pub sig: String,
+    /// Prior panel count.
+    pub panels_before: i64,
+    /// Fight counts keyed by rank index string.
+    pub counts: OrdMap<String, i64>,
+    /// Computed panel result block.
+    pub result: RatingPanelResult,
+}
+
+/// Typed rating batch state for `session.rating_pending` and `session.rating_current`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RatingBatchState {
+    /// Game seed string.
+    pub game_seed: String,
+    /// Season index.
+    pub season: i64,
+    /// Total fight budget.
+    pub budget: i64,
+    /// Panel fight budget.
+    pub panel_budget: i64,
+    /// Waiting entity count.
+    pub waiting: i64,
+    /// Executed panel fights.
+    pub panel_fights: i64,
+    /// Executed pair fights.
+    pub pair_fights: i64,
+    /// Executed mirror fights.
+    pub mirror_fights: i64,
+    /// Panel records.
+    pub panels: Vec<RatingPanelRecord>,
+    /// Pair fight records `(a, b, side, kind, score, seed)`.
+    pub pairs: Vec<(String, String, i64, String, f64, String)>,
+    /// Mirror fight records.
+    pub mirrors: Vec<Value>,
 }
 
 /// Session-level envelope state matching all 39 non-`db`, non-`frontend` keys (41 total).
@@ -166,9 +236,9 @@ pub struct SessionState {
     /// World discovery/knowledge state (`w`, `h`, `known`, `crossed`, `places`, `clues`, `found`).
     pub knowledge: OrdMap<String, Value>,
     /// Pending T-1 rating batch.
-    pub rating_pending: OrdMap<String, Value>,
+    pub rating_pending: RatingBatchState,
     /// Active rating batch.
-    pub rating_current: OrdMap<String, Value>,
+    pub rating_current: RatingBatchState,
     /// Playthrough mode (`"continue"`, `"mortal"`, `"observer"`).
     pub playthrough_mode: String,
     /// Playthrough identifier.

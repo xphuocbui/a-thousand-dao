@@ -142,5 +142,6 @@ pub fn frontend_block_to_state(block: &FrontendBlock) -> FrontendState {
         observer_drawer_open: block.observer_drawer_open,
         map_traveler_filter,
         observer_map_lens: block.observer_map_lens.clone(),
+        ..FrontendState::default()
     }
 }

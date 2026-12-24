@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use sim_core::{GodotPcg32, OrdMap, ProvinceId, RegionId, fnv1a_64_str, gmath};
+use sim_core::{GodotPcg32, OrdMap, ProvinceId, RegionId, gmath};
 use sim_data::EventRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
@@ -153,70 +153,98 @@ pub fn s6_provinces(
     let cfg = province_config();
     let mut report = ProvinceSeasonReport::default();
 
-    let mut adj: OrdMap<ProvinceId, Vec<ProvinceId>> = OrdMap::new();
-    let mut reg_of: OrdMap<ProvinceId, String> = OrdMap::new();
-    let mut is_settlement: OrdMap<ProvinceId, bool> = OrdMap::new();
-    let mut own_vals: OrdMap<ProvinceId, OrdMap<String, f64>> = OrdMap::new();
+    let max_pid = db.provinces.next_id() as usize + 1;
+    let mut adj: Vec<Vec<ProvinceId>> = vec![Vec::new(); max_pid];
+    let mut reg_of: Vec<u32> = vec![0; max_pid];
+    let mut is_settlement: Vec<bool> = vec![false; max_pid];
+    let mut own_vals: Vec<Option<Vec<(String, f64)>>> = vec![None; max_pid];
     let mut prov_ids = Vec::with_capacity(db.provinces.len());
 
     for (pid, prov) in db.provinces.iter() {
+        let idx = pid.as_u32() as usize;
         prov_ids.push(pid);
-        reg_of.insert(pid, prov.region_id.clone());
+        reg_of[idx] = parse_prefixed_id::<RegionId>("r", &prov.region_id).map_or(0, |r| r.as_u32());
         let settled = prov.kind.as_deref() == Some("settlement");
-        is_settlement.insert(pid, settled);
-        let mut neigh = Vec::with_capacity(prov.neighbours.len());
+        is_settlement[idx] = settled;
+        let neigh = &mut adj[idx];
+        neigh.reserve(prov.neighbours.len());
         for entry in &prov.neighbours {
-            if let Some(nid_str) = entry.get("province").and_then(Value::as_str)
-                && let Some(nid) = parse_prefixed_id::<ProvinceId>("v", nid_str)
-            {
+            if let Some(nid) = parse_prefixed_id::<ProvinceId>("v", &entry.province) {
                 neigh.push(nid);
             }
         }
-        adj.insert(pid, neigh);
-        let mut ov = OrdMap::new();
-        if let Some(obj) = prov.own_value.as_ref().and_then(Value::as_object) {
+        if let Some(obj) = prov.own_value.as_ref().and_then(Value::as_object)
+            && !obj.is_empty()
+        {
+            let mut ov = Vec::with_capacity(obj.len());
             for (k, v) in obj {
                 if let Some(f) = v.as_f64()
                     && f > 0.0
                 {
-                    ov.insert(k.clone(), f);
+                    ov.push((k.clone(), f));
                 }
             }
+            if !ov.is_empty() {
+                own_vals[idx] = Some(ov);
+            }
         }
-        own_vals.insert(pid, ov);
     }
 
     // Propagate wilderness output to nearest settlement provinces within `wild_hops` in the same region.
-    let mut prod_vals: OrdMap<ProvinceId, OrdMap<String, f64>> = OrdMap::new();
+    let mut prod_vals: Vec<Vec<(String, f64)>> = vec![Vec::new(); max_pid];
     for &pid in &prov_ids {
-        if is_settlement.get(&pid).copied().unwrap_or(false) {
-            let base = own_vals.get(&pid).cloned().unwrap_or_default();
-            prod_vals.insert(pid, base);
+        let idx = pid.as_u32() as usize;
+        if is_settlement[idx]
+            && let Some(ov) = own_vals[idx].as_ref()
+        {
+            prod_vals[idx].extend(ov.iter().map(|(k, v)| (k.clone(), *v)));
         }
     }
 
+    let mut visited_gen: Vec<u32> = vec![0; max_pid];
+    let mut bfs_gen: u32 = 0;
+    let mut bfs_queue: VecDeque<(ProvinceId, usize)> = VecDeque::with_capacity(64);
+    let mut bfs_hits: Vec<ProvinceId> = Vec::with_capacity(8);
+
     for &wpid in &prov_ids {
-        if is_settlement.get(&wpid).copied().unwrap_or(false) {
+        let widx = wpid.as_u32() as usize;
+        if is_settlement[widx] {
             continue;
         }
-        let Some(w_ov) = own_vals.get(&wpid) else {
+        let Some(w_ov) = own_vals[widx].as_ref() else {
             continue;
         };
-        if w_ov.is_empty() {
+        let w_reg = reg_of[widx];
+        bfs_gen = bfs_gen.wrapping_add(1);
+        if bfs_gen == 0 {
+            visited_gen.fill(0);
+            bfs_gen = 1;
+        }
+        let ctx = BfsSettlementCtx {
+            start: wpid,
+            region_id: w_reg,
+            max_hops: cfg.wild_hops,
+            adj: &adj,
+            reg_of: &reg_of,
+            is_settlement: &is_settlement,
+            visited_gen: &mut visited_gen,
+            bfs_gen,
+            queue: &mut bfs_queue,
+            hits: &mut bfs_hits,
+        };
+        bfs_nearest_settlements(ctx);
+        if bfs_hits.is_empty() {
             continue;
         }
-        let w_reg = reg_of.get(&wpid).map(String::as_str).unwrap_or("");
-        let targets =
-            bfs_nearest_settlements(wpid, w_reg, cfg.wild_hops, &adj, &reg_of, &is_settlement);
-        if targets.is_empty() {
-            continue;
-        }
-        let share = 1.0 / (targets.len() as f64);
-        for tpid in targets {
-            if let Some(dst) = prod_vals.get_mut(&tpid) {
-                for (good, &val) in w_ov.iter() {
-                    let prev = dst.get(good).copied().unwrap_or(0.0);
-                    dst.insert(good.clone(), prev + val * share);
+        let share = 1.0 / (bfs_hits.len() as f64);
+        for &tpid in &bfs_hits {
+            let tidx = tpid.as_u32() as usize;
+            let dst = &mut prod_vals[tidx];
+            for (good, val) in w_ov {
+                if let Some((_, cur)) = dst.iter_mut().find(|(g, _)| g == good) {
+                    *cur += *val * share;
+                } else {
+                    dst.push((good.clone(), *val * share));
                 }
             }
         }
@@ -279,34 +307,36 @@ pub fn s6_provinces(
         };
         report.provinces_updated += 1;
 
-        // Decay expired province modifiers.
-        let mut active_mods = Vec::new();
+        // Decay expired province modifiers in place without unnecessary clones.
         let mut prod_mod_mult = 1.0;
         let mut cap_mod_mult = 1.0;
-        if let Some(mods) = prov.modifiers.as_ref().and_then(Value::as_array) {
-            for mv in mods {
-                let mut m_obj = match mv.as_object() {
-                    Some(o) => o.clone(),
-                    None => continue,
-                };
-                let left = m_obj
-                    .get("seasons_left")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0);
-                if left <= 1 {
-                    continue;
-                }
-                m_obj.insert("seasons_left".to_owned(), json!(left - 1));
-                let stat = m_obj.get("stat").and_then(Value::as_str).unwrap_or("");
-                let val = m_obj.get("value").and_then(Value::as_f64).unwrap_or(0.0);
-                if stat == "production" {
-                    prod_mod_mult = (prod_mod_mult + val).max(0.1);
-                } else if stat == "capacity" {
-                    cap_mod_mult = (cap_mod_mult + val).max(0.1);
-                }
-                active_mods.push(Value::Object(m_obj));
+        let mut active_mods = match prov.modifiers.take() {
+            Some(Value::Array(mut arr)) if !arr.is_empty() => {
+                arr.retain_mut(|mv| {
+                    let Some(m_obj) = mv.as_object_mut() else {
+                        return false;
+                    };
+                    let left = m_obj
+                        .get("seasons_left")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    if left <= 1 {
+                        return false;
+                    }
+                    m_obj.insert("seasons_left".to_owned(), json!(left - 1));
+                    let stat = m_obj.get("stat").and_then(Value::as_str).unwrap_or("");
+                    let val = m_obj.get("value").and_then(Value::as_f64).unwrap_or(0.0);
+                    if stat == "production" {
+                        prod_mod_mult = (prod_mod_mult + val).max(0.1);
+                    } else if stat == "capacity" {
+                        cap_mod_mult = (cap_mod_mult + val).max(0.1);
+                    }
+                    true
+                });
+                arr
             }
-        }
+            _ => Vec::new(),
+        };
 
         // Keyed seasonal province events (blight, raid, beast_tide).
         let is_set = prov.kind.as_deref() == Some("settlement");
@@ -321,8 +351,16 @@ pub fn s6_provinces(
             if ecfg.where_kind == "settlement" && !is_set {
                 continue;
             }
-            let key = format!("prov_ev:{seed_str}:{}:{ekind}:{abs_s}", prov.id);
-            let mut local_rng = GodotPcg32::from_seed(fnv1a_64_str(&key));
+            let mut h = sim_core::rng::FNV1A_64_OFFSET_BASIS;
+            h = sim_core::rng::fnv1a_64_continue(h, b"prov_ev:");
+            h = sim_core::rng::fnv1a_64_continue(h, seed_str.as_bytes());
+            h = sim_core::rng::fnv1a_64_continue(h, b":");
+            h = sim_core::rng::fnv1a_64_continue(h, prov.id.as_bytes());
+            h = sim_core::rng::fnv1a_64_continue(h, b":");
+            h = sim_core::rng::fnv1a_64_continue(h, ekind.as_bytes());
+            h = sim_core::rng::fnv1a_64_continue(h, b":");
+            h = hash_i64_64(h, abs_s);
+            let mut local_rng = GodotPcg32::from_seed(h);
             if (local_rng.randf() as f64) < ecfg.chance {
                 let soften = 1.0 / (1.0 + ecfg.wall_soften * wall_lv);
                 let eff_val = ecfg.value * soften;
@@ -400,21 +438,19 @@ pub fn s6_provinces(
 
         let mut total_prod = 0.0;
         let mut pval_obj = Map::new();
-        if let Some(pvals) = prod_vals.get(&pid) {
-            for (g, &v) in pvals.iter() {
-                let adj_v = (v * prod_mod_mult).max(0.0);
-                if adj_v > 0.0 {
-                    pval_obj.insert(g.clone(), json!(adj_v));
-                    total_prod += adj_v;
-                    let cls = classify_good_class(g);
-                    if let Some(rmap) = reg_val_by_class.get_mut(&prov.region_id) {
-                        let prev = rmap.get(&cls).copied().unwrap_or(0.0);
-                        rmap.insert(cls, prev + adj_v);
-                    } else {
-                        let mut rmap = OrdMap::new();
-                        rmap.insert(cls, adj_v);
-                        reg_val_by_class.insert(prov.region_id.clone(), rmap);
-                    }
+        for (g, v) in &prod_vals[pid.as_u32() as usize] {
+            let adj_v = (*v * prod_mod_mult).max(0.0);
+            if adj_v > 0.0 {
+                pval_obj.insert(g.clone(), json!(adj_v));
+                total_prod += adj_v;
+                let cls = classify_good_class(g);
+                if let Some(rmap) = reg_val_by_class.get_mut(&prov.region_id) {
+                    let prev = rmap.get(&cls).copied().unwrap_or(0.0);
+                    rmap.insert(cls, prev + adj_v);
+                } else {
+                    let mut rmap = OrdMap::new();
+                    rmap.insert(cls, adj_v);
+                    reg_val_by_class.insert(prov.region_id.clone(), rmap);
                 }
             }
         }
@@ -429,18 +465,19 @@ pub fn s6_provinces(
         );
         prov.access = Some(access);
         let strained = access < cfg.events.strained_access;
-        let mut states_obj = prov
-            .states
-            .as_ref()
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        if strained {
+        if let Some(Value::Object(states_obj)) = prov.states.as_mut() {
+            if strained {
+                if states_obj.get("under_connected").and_then(Value::as_bool) != Some(true) {
+                    states_obj.insert("under_connected".to_owned(), Value::Bool(true));
+                }
+            } else if states_obj.contains_key("under_connected") {
+                states_obj.remove("under_connected");
+            }
+        } else if strained {
+            let mut states_obj = Map::new();
             states_obj.insert("under_connected".to_owned(), Value::Bool(true));
-        } else {
-            states_obj.remove("under_connected");
+            prov.states = Some(Value::Object(states_obj));
         }
-        prov.states = Some(Value::Object(states_obj));
 
         // Spring annual population growth / famine / war update (F3).
         if season == 0 && is_set {
@@ -517,20 +554,38 @@ pub fn s6_provinces(
     report
 }
 
-fn bfs_nearest_settlements(
+struct BfsSettlementCtx<'a> {
     start: ProvinceId,
-    region_id: &str,
+    region_id: u32,
     max_hops: usize,
-    adj: &OrdMap<ProvinceId, Vec<ProvinceId>>,
-    reg_of: &OrdMap<ProvinceId, String>,
-    is_settlement: &OrdMap<ProvinceId, bool>,
-) -> Vec<ProvinceId> {
-    let mut visited: OrdMap<ProvinceId, usize> = OrdMap::new();
-    let mut queue = VecDeque::new();
-    visited.insert(start, 0);
+    adj: &'a [Vec<ProvinceId>],
+    reg_of: &'a [u32],
+    is_settlement: &'a [bool],
+    visited_gen: &'a mut [u32],
+    bfs_gen: u32,
+    queue: &'a mut VecDeque<(ProvinceId, usize)>,
+    hits: &'a mut Vec<ProvinceId>,
+}
+
+fn bfs_nearest_settlements(ctx: BfsSettlementCtx<'_>) {
+    let BfsSettlementCtx {
+        start,
+        region_id,
+        max_hops,
+        adj,
+        reg_of,
+        is_settlement,
+        visited_gen,
+        bfs_gen,
+        queue,
+        hits,
+    } = ctx;
+    queue.clear();
+    hits.clear();
+    let sidx = start.as_u32() as usize;
+    visited_gen[sidx] = bfs_gen;
     queue.push_back((start, 0usize));
     let mut found_depth: Option<usize> = None;
-    let mut hits = Vec::new();
     while let Some((cur, depth)) = queue.pop_front() {
         if let Some(fd) = found_depth
             && depth > fd
@@ -540,10 +595,8 @@ fn bfs_nearest_settlements(
         if depth > max_hops {
             break;
         }
-        if cur != start
-            && is_settlement.get(&cur).copied().unwrap_or(false)
-            && reg_of.get(&cur).map(String::as_str) == Some(region_id)
-        {
+        let cidx = cur.as_u32() as usize;
+        if cur != start && is_settlement[cidx] && reg_of[cidx] == region_id {
             found_depth = Some(depth);
             hits.push(cur);
             continue;
@@ -551,19 +604,36 @@ fn bfs_nearest_settlements(
         if depth == max_hops {
             continue;
         }
-        if let Some(neigh) = adj.get(&cur) {
-            for &nxt in neigh {
-                if visited.get(&nxt).is_none()
-                    && reg_of.get(&nxt).map(String::as_str) == Some(region_id)
-                {
-                    visited.insert(nxt, depth + 1);
-                    queue.push_back((nxt, depth + 1));
-                }
+        for &nxt in &adj[cidx] {
+            let nidx = nxt.as_u32() as usize;
+            if nidx < visited_gen.len() && visited_gen[nidx] != bfs_gen && reg_of[nidx] == region_id
+            {
+                visited_gen[nidx] = bfs_gen;
+                queue.push_back((nxt, depth + 1));
             }
         }
     }
     hits.sort_by(|a, b| a.cmp_numeric(*b));
-    hits
+}
+
+fn hash_i64_64(h: u64, v: i64) -> u64 {
+    let mut buf = [0_u8; 24];
+    let mut pos = buf.len();
+    let neg = v < 0;
+    let mut uv = if neg { (-(v + 1)) as u64 + 1 } else { v as u64 };
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (uv % 10) as u8;
+        uv /= 10;
+        if uv == 0 {
+            break;
+        }
+    }
+    if neg {
+        pos -= 1;
+        buf[pos] = b'-';
+    }
+    sim_core::rng::fnv1a_64_continue(h, &buf[pos..])
 }
 
 fn classify_good_class(good: &str) -> String {

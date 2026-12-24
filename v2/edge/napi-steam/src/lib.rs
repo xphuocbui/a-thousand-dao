@@ -1,30 +1,51 @@
 //! Isolated Steamworks N-API v3 addon (ZERO `sim-*` dependencies).
 //!
 //! Runs strictly in Electron's main process. Every Steam boundary is guarded
-//! by `catch_unwind`; three caught callback panics disable Steam for the
-//! remainder of the session, and an unavailable Steam client falls back
-//! gracefully to offline mode.
+//! by `catch_unwind`; three caught panics disable Steam for the remainder of
+//! the session, and an unavailable Steam client falls back gracefully offline.
+
+pub mod cloud_sync;
+pub mod input_actions;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use napi_derive::napi;
-use steamworks::{AppId, Client};
+use steamworks::{AppId, CallbackHandle, Client, GameOverlayActivated};
 
-/// Maximum tolerated callback panics before disabling Steam for the session.
-const MAX_CALLBACK_PANICS: u32 = 3;
+pub use cloud_sync::{CloudSaveDigest, CloudSyncReport};
+pub use input_actions::{SteamAnalogAction, SteamDigitalAction, SteamInputSnapshot};
+
+/// Maximum tolerated panics before disabling Steam for the session.
+const MAX_STEAM_PANICS: u32 = 3;
 
 struct SteamState {
     client: Option<Client>,
+    overlay_cb: Option<CallbackHandle>,
+    overlay_active: Arc<AtomicBool>,
+    input_initialized: bool,
     callback_panics: u32,
     disabled: bool,
 }
 
-static STEAM_STATE: Mutex<SteamState> = Mutex::new(SteamState {
-    client: None,
-    callback_panics: 0,
-    disabled: false,
-});
+static STEAM_STATE: Mutex<Option<SteamState>> = Mutex::new(None);
+
+fn with_state<R>(f: impl FnOnce(&mut SteamState) -> R) -> R {
+    let mut guard = match STEAM_STATE.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    let state = guard.get_or_insert_with(|| SteamState {
+        client: None,
+        overlay_cb: None,
+        overlay_active: Arc::new(AtomicBool::new(false)),
+        input_initialized: false,
+        callback_panics: 0,
+        disabled: false,
+    });
+    f(state)
+}
 
 /// Result object returned by [`steam_init`].
 #[napi(object)]
@@ -63,43 +84,48 @@ pub fn steam_restart_app_if_necessary(app_id: u32) -> bool {
 #[napi]
 pub fn steam_init(app_id: Option<u32>) -> SteamInitResult {
     let outcome = catch_unwind(AssertUnwindSafe(|| {
-        let mut guard = match STEAM_STATE.lock() {
-            Ok(g) => g,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        if guard.disabled {
-            return SteamInitResult {
-                initialized: false,
-                offline: true,
-                reason: Some("steam disabled after repeated panics".to_owned()),
-            };
-        }
-        if guard.client.is_some() {
-            return SteamInitResult {
-                initialized: true,
-                offline: false,
-                reason: None,
-            };
-        }
-        let init = match app_id {
-            Some(id) => Client::init_app(AppId(id)),
-            None => Client::init(),
-        };
-        match init {
-            Ok(client) => {
-                guard.client = Some(client);
-                SteamInitResult {
+        with_state(|state| {
+            if state.disabled {
+                return SteamInitResult {
+                    initialized: false,
+                    offline: true,
+                    reason: Some("steam disabled after repeated panics".to_owned()),
+                };
+            }
+            if state.client.is_some() {
+                return SteamInitResult {
                     initialized: true,
                     offline: false,
                     reason: None,
-                }
+                };
             }
-            Err(err) => SteamInitResult {
-                initialized: false,
-                offline: true,
-                reason: Some(err.to_string()),
-            },
-        }
+            let init = match app_id {
+                Some(id) => Client::init_app(AppId(id)),
+                None => Client::init(),
+            };
+            match init {
+                Ok(client) => {
+                    let overlay_flag = Arc::clone(&state.overlay_active);
+                    let cb = client.register_callback(move |ev: GameOverlayActivated| {
+                        overlay_flag.store(ev.active, Ordering::Relaxed);
+                    });
+                    state.overlay_cb = Some(cb);
+                    state.overlay_active.store(false, Ordering::Relaxed);
+                    state.input_initialized = false;
+                    state.client = Some(client);
+                    SteamInitResult {
+                        initialized: true,
+                        offline: false,
+                        reason: None,
+                    }
+                }
+                Err(err) => SteamInitResult {
+                    initialized: false,
+                    offline: true,
+                    reason: Some(err.to_string()),
+                },
+            }
+        })
     }));
 
     outcome.unwrap_or_else(|_| SteamInitResult {
@@ -107,6 +133,26 @@ pub fn steam_init(app_id: Option<u32>) -> SteamInitResult {
         offline: true,
         reason: Some("panic caught during steam_init".to_owned()),
     })
+}
+
+fn record_ffi_outcome<T>(
+    panics: &mut u32,
+    disabled: &mut bool,
+    run: impl FnOnce() -> T,
+) -> Option<T> {
+    if *disabled {
+        return None;
+    }
+    match catch_unwind(AssertUnwindSafe(run)) {
+        Ok(value) => Some(value),
+        Err(_) => {
+            *panics = panics.saturating_add(1);
+            if *panics >= MAX_STEAM_PANICS {
+                *disabled = true;
+            }
+            None
+        }
+    }
 }
 
 fn run_callback_with_circuit_breaker(
@@ -129,13 +175,7 @@ fn run_callback_with_circuit_breaker(
             panic_count: *panics,
         };
     }
-    let ran = catch_unwind(AssertUnwindSafe(run));
-    if ran.is_err() {
-        *panics = panics.saturating_add(1);
-        if *panics >= MAX_CALLBACK_PANICS {
-            *disabled = true;
-        }
-    }
+    let _ = record_ffi_outcome(panics, disabled, run);
     SteamCallbackResult {
         active: !*disabled,
         disabled: *disabled,
@@ -143,41 +183,156 @@ fn run_callback_with_circuit_breaker(
     }
 }
 
+fn clear_live_client_if_disabled(state: &mut SteamState) {
+    if state.disabled {
+        state.overlay_cb = None;
+        state.overlay_active.store(false, Ordering::Relaxed);
+        state.input_initialized = false;
+        state.client = None;
+    }
+}
+
 /// Pumps pending Steam callbacks (expected on a 33 ms main-process timer).
 #[napi]
 pub fn steam_run_callbacks() -> SteamCallbackResult {
-    let mut guard = match STEAM_STATE.lock() {
-        Ok(g) => g,
-        Err(poisoned) => poisoned.into_inner(),
-    };
-    let state = &mut *guard;
-    let client = state.client.take();
-    let has_client = client.is_some();
-    let result = run_callback_with_circuit_breaker(
-        &mut state.callback_panics,
-        &mut state.disabled,
-        has_client,
-        || {
-            if let Some(ref c) = client {
-                c.run_callbacks();
-            }
-        },
-    );
-    if !state.disabled {
-        state.client = client;
-    }
-    result
+    with_state(|state| {
+        let client = state.client.take();
+        let has_client = client.is_some();
+        let result = run_callback_with_circuit_breaker(
+            &mut state.callback_panics,
+            &mut state.disabled,
+            has_client,
+            || {
+                if let Some(ref c) = client {
+                    c.run_callbacks();
+                }
+            },
+        );
+        if state.disabled {
+            clear_live_client_if_disabled(state);
+        } else {
+            state.client = client;
+        }
+        result
+    })
 }
 
-/// Shuts down Steamworks cleanly by dropping the held [`Client`] handle.
+/// Verifies `.ttd2` save integrity via SHA-256 before exit / Steam Cloud sync.
+///
+/// Always validates local `.ttd2` files so blank or truncated saves are flagged
+/// before upload; when Steam is offline it returns cleanly with `offline: true`.
+#[napi]
+pub fn steam_cloud_verify_and_sync(saves_dir: String) -> CloudSyncReport {
+    with_state(|state| {
+        if state.disabled {
+            return cloud_sync::disabled_report(&saves_dir, "steam disabled after repeated panics");
+        }
+        let client = state.client.take();
+        let offline = client.is_none();
+        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
+            let cloud_enabled = match client.as_ref() {
+                Some(c) => {
+                    let rs = c.remote_storage();
+                    rs.is_cloud_enabled_for_app() && rs.is_cloud_enabled_for_account()
+                }
+                None => false,
+            };
+            cloud_sync::verify_saves_dir(&saves_dir, offline, cloud_enabled)
+        });
+        if state.disabled {
+            clear_live_client_if_disabled(state);
+        } else {
+            state.client = client;
+        }
+        outcome.unwrap_or_else(|| {
+            cloud_sync::disabled_report(
+                &saves_dir,
+                "panic caught during steam_cloud_verify_and_sync",
+            )
+        })
+    })
+}
+
+/// Polls all 14 named Steam Input actions, returning an empty offline snapshot when unavailable.
+#[napi]
+pub fn steam_input_poll() -> SteamInputSnapshot {
+    with_state(|state| {
+        if state.disabled {
+            return input_actions::offline_snapshot();
+        }
+        let client = state.client.take();
+        let Some(ref live) = client else {
+            return input_actions::offline_snapshot();
+        };
+        let mut input_init = state.input_initialized;
+        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
+            input_actions::poll_live(live, &mut input_init)
+        });
+        state.input_initialized = input_init;
+        if state.disabled {
+            clear_live_client_if_disabled(state);
+        } else {
+            state.client = client;
+        }
+        outcome.unwrap_or_else(input_actions::offline_snapshot)
+    })
+}
+
+/// Unlocks a Steam achievement by API name and stores stats; returns `false` offline or on failure.
+#[napi]
+pub fn steam_unlock_achievement(id: String) -> bool {
+    if id.is_empty() || id.contains('\0') {
+        return false;
+    }
+    with_state(|state| {
+        if state.disabled {
+            return false;
+        }
+        let client = state.client.take();
+        let Some(ref live) = client else {
+            return false;
+        };
+        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
+            let stats = live.user_stats();
+            let set_ok = stats.achievement(&id).set().is_ok();
+            if !set_ok {
+                return false;
+            }
+            stats.store_stats().is_ok()
+        });
+        if state.disabled {
+            clear_live_client_if_disabled(state);
+        } else {
+            state.client = client;
+        }
+        outcome.unwrap_or(false)
+    })
+}
+
+/// Returns `true` when the Steam Overlay is currently active; safely returns `false` offline.
+#[napi]
+pub fn steam_is_overlay_active() -> bool {
+    with_state(|state| {
+        if state.disabled || state.client.is_none() {
+            return false;
+        }
+        record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
+            state.overlay_active.load(Ordering::Relaxed)
+        })
+        .unwrap_or(false)
+    })
+}
+
+/// Shuts down Steamworks cleanly by dropping the held [`Client`] handle and callback.
 #[napi]
 pub fn steam_shutdown() {
     let _ = catch_unwind(AssertUnwindSafe(|| {
-        let mut guard = match STEAM_STATE.lock() {
-            Ok(g) => g,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        guard.client = None;
+        with_state(|state| {
+            state.overlay_cb = None;
+            state.overlay_active.store(false, Ordering::Relaxed);
+            state.input_initialized = false;
+            state.client = None;
+        });
     }));
 }
 
@@ -243,5 +398,36 @@ mod tests {
         assert!(live.active);
         assert!(!live.disabled);
         assert_eq!(live.panic_count, 0);
+    }
+
+    #[test]
+    fn ffi_circuit_breaker_trips_across_mixed_calls() {
+        let mut panics = 0;
+        let mut disabled = false;
+
+        assert!(record_ffi_outcome(&mut panics, &mut disabled, || 7u32) == Some(7));
+        assert!(
+            record_ffi_outcome(&mut panics, &mut disabled, || -> u32 { panic!("1") }).is_none()
+        );
+        assert_eq!(panics, 1);
+        assert!(!disabled);
+        assert!(
+            record_ffi_outcome(&mut panics, &mut disabled, || -> u32 { panic!("2") }).is_none()
+        );
+        assert!(
+            record_ffi_outcome(&mut panics, &mut disabled, || -> u32 { panic!("3") }).is_none()
+        );
+        assert!(disabled);
+        assert!(record_ffi_outcome(&mut panics, &mut disabled, || 99u32).is_none());
+    }
+
+    #[test]
+    fn offline_exports_are_safe_noops() {
+        assert!(!steam_is_overlay_active());
+        assert!(!steam_unlock_achievement("ACH_FIRST_STEP".to_owned()));
+        assert!(!steam_unlock_achievement(String::new()));
+        assert!(!steam_unlock_achievement("BAD\0ID".to_owned()));
+        let snap = steam_input_poll();
+        assert!(snap.offline && !snap.active && snap.digital.is_empty() && snap.analog.is_empty());
     }
 }

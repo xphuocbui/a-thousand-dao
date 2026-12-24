@@ -10,6 +10,290 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sim_core::{OrdMap, PersonId, SectId};
 
+/// Typed companion/beast bond descriptor replacing `Option<Value>` on `PersonRecord::bond`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PersonBondRecord {
+    /// Keeper slug when bonded as a kept creature.
+    pub keeper: Option<String>,
+    /// Rider slug when bonded as a mount.
+    pub rider: Option<String>,
+    /// Year bonded.
+    pub since: f64,
+    /// Optional event ID.
+    pub event: Option<String>,
+    /// Human-readable bond rule text.
+    pub rule: String,
+}
+
+/// Typed breakthrough fate entry replacing `Option<Value>` on `PersonRecord::bt_fate`.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BtFateRecord {
+    /// Target realm index.
+    pub realm: Option<i64>,
+    /// Whether the fated breakthrough succeeds.
+    pub ok: Option<bool>,
+}
+
+/// Typed craft skill progress entry replacing nested `Value` objects in `PersonRecord::skills`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SkillEntryRecord {
+    /// Current skill level.
+    pub level: i64,
+    /// Accumulated skill XP.
+    pub xp: f64,
+}
+
+/// Typed item ability unlock entry replacing `Option<Value>` on `ItemRecord::abilities`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ItemAbilityEntry {
+    /// Ability identifier.
+    pub ability_id: String,
+    /// Layer at which this ability unlocks.
+    pub unlock_layer: f64,
+}
+
+/// Typed item stat bonus entry replacing `Option<Value>` on `ItemRecord::bonuses`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ItemBonusEntry {
+    /// Stat key.
+    pub stat: String,
+    /// Numeric bonus value.
+    pub value: f64,
+}
+
+/// Typed `PersonRecord::thien_phu` innate talent scores (zero `serde_json::Value` overhead).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ThienPhuRecord {
+    /// Comprehension (`ngo_tinh`).
+    pub ngo_tinh: f64,
+    /// Physique (`can_cot`).
+    pub can_cot: f64,
+    /// Soul (`than_hon`).
+    pub than_hon: f64,
+    /// Luck (`khi_van`).
+    pub khi_van: f64,
+    /// Dao heart (`dao_tam`).
+    pub dao_tam: f64,
+    /// Charm (`mi_luc`).
+    pub mi_luc: f64,
+    /// Willpower (`nghi_luc`, used by worldgen/builders).
+    pub nghi_luc: f64,
+}
+
+impl ThienPhuRecord {
+    /// Looks up a talent score by canonical slug.
+    #[must_use]
+    pub fn get(&self, id: &str) -> Option<f64> {
+        match id {
+            "ngo_tinh" => Some(self.ngo_tinh),
+            "can_cot" => Some(self.can_cot),
+            "than_hon" => Some(self.than_hon),
+            "khi_van" => Some(self.khi_van),
+            "dao_tam" => Some(self.dao_tam),
+            "mi_luc" => Some(self.mi_luc),
+            "nghi_luc" => Some(self.nghi_luc),
+            _ => None,
+        }
+    }
+}
+
+/// Typed gained trait entry inside [`NpcTraitsRecord`].
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GainedTraitRecord {
+    /// Trait slug.
+    pub id: String,
+    /// Expiry season (`-1` if permanent).
+    pub expires: i64,
+    /// Optional target ID.
+    pub target: String,
+    /// Whether authored by story/script.
+    pub authored: bool,
+}
+
+/// Typed talent trait entry inside [`NpcTraitsRecord`].
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TalentTraitRecord {
+    /// Trait slug.
+    pub id: String,
+    /// Trait tier index.
+    pub tier: i64,
+}
+
+/// Typed coping trait entry inside [`NpcTraitsRecord`].
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CopingTraitRecord {
+    /// Coping trait slug.
+    pub id: String,
+    /// Expiry season.
+    pub expires: i64,
+    /// Refresh counter.
+    pub refreshes: i64,
+    /// Hardened flag.
+    pub hardened: bool,
+}
+
+/// Typed `PersonRecord::npc_traits` record (eliminates ~90k `serde_json::Value` allocations).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NpcTraitsRecord {
+    /// Personality trait slugs.
+    pub personality: Vec<String>,
+    /// Calling slug.
+    pub calling: Option<String>,
+    /// Upbringing slug.
+    pub upbringing: Option<String>,
+    /// Lifestyle slug.
+    pub lifestyle: Option<String>,
+    /// Fate trait slugs.
+    pub fate: Vec<String>,
+    /// Path trait slugs.
+    pub path: Vec<String>,
+    /// Health trait slugs.
+    pub health: Vec<String>,
+    /// Dynamic gained traits.
+    pub gained: Vec<GainedTraitRecord>,
+    /// Innate talent traits.
+    pub talent: Vec<TalentTraitRecord>,
+    /// Active coping trait.
+    pub coping: Option<CopingTraitRecord>,
+}
+
+/// Typed `PersonRecord::tie_rows` modifier entry.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TieRowRecord {
+    /// Stat slug.
+    pub stat: String,
+    /// Numeric modifier value.
+    pub value: f64,
+    /// Source category (`"dao_lu"`, `"master"`, etc.).
+    pub source: String,
+    /// Counterparty person ID string.
+    pub with: String,
+}
+
+/// Typed technique definition stored inside [`PersonTechRecord`].
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PersonTechDefRecord {
+    /// Technique identifier.
+    pub tech_id: String,
+    /// Display name.
+    pub name: String,
+    /// Tier index.
+    pub tier: i64,
+    /// Tier display name.
+    pub tier_name: String,
+    /// Technique kind (`"main"`, `"aux"`, `"body"`, `"secret"`).
+    pub tech_kind: String,
+    /// Total layer count.
+    pub layers: i64,
+    /// Element/variant tags.
+    pub names: Vec<String>,
+    /// Origin token.
+    pub origin: String,
+    /// Lineage adaptation bypass flag.
+    pub adapted_copy: bool,
+    /// Unlocked abilities.
+    pub abilities: Vec<ItemAbilityEntry>,
+    /// Raw stat bonuses.
+    pub bonuses: Vec<ItemBonusEntry>,
+    /// Optional technique effect dicts.
+    pub effects: Vec<Value>,
+    /// Optional passive descriptors.
+    pub passives: Option<Vec<Value>>,
+    /// Seal clusters.
+    pub seal_clusters: Vec<Value>,
+}
+
+/// Typed formation diagram slot entry inside [`PersonDiagramRecord`].
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DiagramSlotRecord {
+    /// Slotted combat art ID.
+    pub art_id: Option<String>,
+    /// Optional trigger condition token.
+    pub condition: Option<String>,
+}
+
+/// Typed `PersonRecord::diagram` / preset record (eliminates ~36k `serde_json::Value` allocations).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PersonDiagramRecord {
+    /// Diagram slug (`"luc_hop"`, `"luong_nghi"`, etc.).
+    pub id: String,
+    /// Optional explicit `diagram_id` set by formation actions.
+    pub diagram_id: Option<String>,
+    /// Diagram grade/level.
+    pub level: i64,
+    /// Placed combat art slugs.
+    pub placement: Vec<String>,
+    /// Whether formation is laid.
+    pub lay: bool,
+    /// Optional lay mode (`"auto"`, `"always"`, `"save"`).
+    pub lay_mode: Option<String>,
+    /// Optional offensive prep talisman slug.
+    pub offense_talisman: Option<String>,
+    /// Optional defensive prep talisman slug.
+    pub defense_talisman: Option<String>,
+    /// Configured slot overrides.
+    pub slots: Vec<DiagramSlotRecord>,
+}
+
+/// Typed entry in `PersonRecord::techniques` (eliminates ~150k `BTreeMap` allocations).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PersonTechRecord {
+    /// Optional short ID set by newly learned stubs.
+    pub id: Option<String>,
+    /// Optional level set by newly learned stubs.
+    pub level: Option<i64>,
+    /// Optional source tag set by newly learned stubs.
+    pub source: Option<String>,
+    /// Hydrated technique definition (shared across `Arc` clones when decoded from `TTD2` v1 tag 3).
+    #[serde(default, with = "arc_opt_serde")]
+    pub def: Option<std::sync::Arc<PersonTechDefRecord>>,
+    /// Mastered layer index.
+    pub layer: Option<i64>,
+    /// Mastery fraction.
+    pub mastery: Option<f64>,
+    /// Sealing seasons remaining.
+    pub seal_seasons: Option<i64>,
+    /// Lineage adaptation bypass flag.
+    pub adapted_copy: Option<bool>,
+}
+
+mod arc_opt_serde {
+    use std::sync::Arc;
+
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<T: Serialize, S: Serializer>(
+        val: &Option<Arc<T>>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match val {
+            Some(arc) => serializer.serialize_some(&**arc),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Arc<T>>, D::Error> {
+        Option::<T>::deserialize(deserializer).map(|opt| opt.map(Arc::new))
+    }
+}
+
 /// Complete persisted record for a cultivator/NPC/beast (`164` non-currency census fields).
 ///
 /// `linh_thach` is deliberately absent so an unbooked purse write cannot compile.
@@ -137,7 +421,7 @@ pub struct PersonRecord {
     /// Spirit root (`linh_can`).
     pub linh_can: Option<Value>,
     /// Natural talents (`thien_phu`).
-    pub thien_phu: Option<Value>,
+    pub thien_phu: Option<ThienPhuRecord>,
     /// Power estimate.
     pub power: Option<f64>,
     /// Vitality fraction.
@@ -151,7 +435,7 @@ pub struct PersonRecord {
     /// Loyalty rating.
     pub loyalty: Option<f64>,
     /// Bond descriptor/score.
-    pub bond: Option<Value>,
+    pub bond: Option<PersonBondRecord>,
     /// Years bonded.
     pub bond_years: Option<f64>,
     /// Attitude value/dict.
@@ -167,7 +451,7 @@ pub struct PersonRecord {
     /// Edge flag.
     pub has_edge: Option<bool>,
     /// Breakthrough fate descriptor.
-    pub bt_fate: Option<Value>,
+    pub bt_fate: Option<BtFateRecord>,
     /// Bare breakthrough attempts count.
     pub bare_attempts: i64,
     /// Failed pills count.
@@ -257,15 +541,15 @@ pub struct PersonRecord {
     /// Combat state/cache.
     pub combat: Option<Value>,
     /// Active diagram loadout.
-    pub diagram: Option<Value>,
+    pub diagram: Option<PersonDiagramRecord>,
     /// Foreseen ambush preset.
-    pub diagram_preset_foreseen: Option<Value>,
+    pub diagram_preset_foreseen: Option<PersonDiagramRecord>,
     /// Ambush preset.
-    pub diagram_preset_ambush: Option<Value>,
+    pub diagram_preset_ambush: Option<PersonDiagramRecord>,
     /// Equipped items map.
     pub equipped: Option<Value>,
     /// Equipment slots descriptor.
-    pub equip_slots: Option<Value>,
+    pub equip_slots: Option<OrdMap<String, String>>,
     /// Slotted talismans.
     pub slotted_talismans: Option<Value>,
     /// Slotted phu bao.
@@ -273,9 +557,14 @@ pub struct PersonRecord {
     /// Talisman pouch.
     pub talisman_pouch: Option<Value>,
     /// Technique map keyed by tech ID (hydrated!).
-    pub techniques: OrdMap<String, Value>,
-    /// Unlocked Dao Do tree nodes (hydrated from base64 u16 LE!).
-    pub tree_nodes: Vec<Value>,
+    pub techniques: OrdMap<String, PersonTechRecord>,
+    /// Legacy observer watch flag persisted on watched NPCs.
+    pub observer_watched: Option<bool>,
+    /// Legacy sect desertion flag persisted on deserted NPCs.
+    pub deserted: Option<bool>,
+    /// Unlocked Dao Do tree nodes (hydrated from base64 u16 LE; byte-packed on binary wire).
+    #[serde(with = "tree_nodes_wire")]
+    pub tree_nodes: Vec<u32>,
     /// Open Way nodes.
     pub way_nodes_open: Option<Value>,
     /// Unlocked Ways.
@@ -285,11 +574,11 @@ pub struct PersonRecord {
     /// Dao Do masteries.
     pub dao_do_masteries: Option<Value>,
     /// Learned skills.
-    pub skills: Option<Value>,
+    pub skills: Option<OrdMap<String, SkillEntryRecord>>,
     /// Unlocked capabilities.
     pub capabilities: Option<Value>,
     /// NPC traits dictionary.
-    pub npc_traits: Option<Value>,
+    pub npc_traits: Option<NpcTraitsRecord>,
     /// Legacy traits array.
     pub traits: Vec<Value>,
     /// Perks list.
@@ -323,7 +612,7 @@ pub struct PersonRecord {
     /// Met person IDs list.
     pub met_list: Vec<Value>,
     /// Tie row IDs cached on person.
-    pub tie_rows: Vec<Value>,
+    pub tie_rows: Vec<TieRowRecord>,
     /// Interaction buffs.
     pub interaction_buffs: Option<Value>,
     /// Interaction flags.
@@ -365,6 +654,88 @@ impl PersonRecord {
     }
 }
 
+/// Compact little-endian byte-blob codec for `PersonRecord::tree_nodes` on binary wires
+/// while still decoding JSON arrays seamlessly during Godot save import.
+mod tree_nodes_wire {
+    use serde::{Deserializer, Serializer, de};
+
+    pub fn serialize<S: Serializer>(nodes: &[u32], serializer: S) -> Result<S::Ok, S::Error> {
+        if !serializer.is_human_readable() {
+            if nodes.is_empty() {
+                return serializer.serialize_bytes(&[]);
+            }
+            let fits_u16 = nodes.iter().all(|&n| n <= u32::from(u16::MAX));
+            let buf = if fits_u16 {
+                let mut b = Vec::with_capacity(1 + nodes.len() * 2);
+                b.push(0);
+                for &n in nodes {
+                    b.extend_from_slice(&(n as u16).to_le_bytes());
+                }
+                b
+            } else {
+                let mut b = Vec::with_capacity(1 + nodes.len() * 4);
+                b.push(1);
+                for &n in nodes {
+                    b.extend_from_slice(&n.to_le_bytes());
+                }
+                b
+            };
+            return serializer.serialize_bytes(&buf);
+        }
+        serializer.collect_seq(nodes.iter().copied())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<u32>, D::Error> {
+        struct NodesVisitor;
+        impl<'de> de::Visitor<'de> for NodesVisitor {
+            type Value = Vec<u32>;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("packed tree_nodes bytes or u32 array")
+            }
+            fn visit_bytes<E: de::Error>(self, v: &[u8]) -> Result<Vec<u32>, E> {
+                let Some((&tag, rest)) = v.split_first() else {
+                    return Ok(Vec::new());
+                };
+                match tag {
+                    0 => {
+                        if !rest.len().is_multiple_of(2) {
+                            return Err(E::custom("truncated u16 tree_nodes blob"));
+                        }
+                        let mut out = Vec::with_capacity(rest.len() / 2);
+                        for &chunk in rest.as_chunks::<2>().0 {
+                            out.push(u32::from(u16::from_le_bytes(chunk)));
+                        }
+                        Ok(out)
+                    }
+                    1 => {
+                        if !rest.len().is_multiple_of(4) {
+                            return Err(E::custom("truncated u32 tree_nodes blob"));
+                        }
+                        let mut out = Vec::with_capacity(rest.len() / 4);
+                        for &chunk in rest.as_chunks::<4>().0 {
+                            out.push(u32::from_le_bytes(chunk));
+                        }
+                        Ok(out)
+                    }
+                    other => Err(E::custom(format!("unknown tree_nodes tag {other}"))),
+                }
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<u32>, A::Error> {
+                let mut out = Vec::with_capacity(seq.size_hint().unwrap_or(0).min(4096));
+                while let Some(v) = seq.next_element::<u32>()? {
+                    out.push(v);
+                }
+                Ok(out)
+            }
+        }
+        if deserializer.is_human_readable() {
+            deserializer.deserialize_seq(NodesVisitor)
+        } else {
+            deserializer.deserialize_bytes(NodesVisitor)
+        }
+    }
+}
+
 /// Complete persisted record for an item instance (`72` census fields).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -377,6 +748,12 @@ pub struct ItemRecord {
     pub kind: Option<String>,
     /// Display name.
     pub name: Option<String>,
+    /// Optional authored English display name.
+    pub name_en: Option<String>,
+    /// Optional authored Vietnamese display name.
+    pub name_vi: Option<String>,
+    /// Optional authored/scripted item flag.
+    pub authored_scripted: Option<bool>,
     /// Localized name key.
     pub name_key: Option<String>,
     /// Localization parameters.
@@ -490,7 +867,7 @@ pub struct ItemRecord {
     /// Default guard descriptor.
     pub default_guard: Option<Value>,
     /// Abilities list.
-    pub abilities: Option<Value>,
+    pub abilities: Option<Vec<ItemAbilityEntry>>,
     /// Affixes list.
     pub affixes: Option<Value>,
     /// Arts list.
@@ -498,7 +875,7 @@ pub struct ItemRecord {
     /// Reserve arts list.
     pub reserve_arts: Option<Value>,
     /// Bonuses list.
-    pub bonuses: Option<Value>,
+    pub bonuses: Option<Vec<ItemBonusEntry>>,
     /// Effects list.
     pub effects: Option<Value>,
     /// Modifiers list.
@@ -644,6 +1021,8 @@ pub struct SectRecord {
     pub mil_hist: Option<Value>,
     /// Baseline snapshot `s0`.
     pub s0: Option<Value>,
+    /// Legacy sect compact-breach scalar.
+    pub compact_breach: Option<f64>,
     /// Extension map for unexpected rare keys.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,

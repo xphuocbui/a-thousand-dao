@@ -243,6 +243,145 @@ pub fn select_ambition(
     keys[keys.len() - 1].0.clone()
 }
 
+/// Zero-allocation Formula B scoring + selection for `tick_s8_3_agency`.
+///
+/// Expects `sorted_ambitions` already sorted ascending by `id`. Produces the exact same
+/// ambition ID as `score_ambitions` + `select_ambition(..., include_fallback = false)`.
+pub(crate) fn select_ambition_fast<'a>(
+    person: &PersonRecord,
+    tier: i32,
+    abs_season: i64,
+    sorted_ambitions: &[&'a AmbitionDef],
+    purse_stones: f64,
+    pid_str: &str,
+    game_seed: u64,
+) -> &'a str {
+    let t_idx = tier.clamp(0, 2) as usize;
+    let has_sect = person.sect_id.as_deref().is_some_and(|s| !s.is_empty());
+    let injured =
+        person.injured_seasons.unwrap_or(0) > 0 || person.injured_this_season.unwrap_or(false);
+    let dao_blocked = is_dao_bond_blocked(person);
+    let cooldowns = person
+        .agent
+        .as_ref()
+        .and_then(|v| v.get("goal_cooldowns"))
+        .and_then(Value::as_object);
+
+    let mut items: [(&'a str, f64); 16] = [("", 0.0); 16];
+    let mut items_len = 0usize;
+    let mut overflow: Vec<(&'a str, f64)> = Vec::new();
+    let mut total_w = 0.0_f64;
+    for &amb in sorted_ambitions {
+        if amb.id == GOAL_CULTIVATE_DILIGENTLY || amb.base_weight <= 0.0 {
+            continue;
+        }
+        if let Some(cds) = cooldowns
+            && let Some(until) = cds.get(&amb.id).and_then(Value::as_i64)
+            && abs_season < until
+        {
+            continue;
+        }
+        if person.realm_index < amb.realm_min || person.realm_index > amb.realm_max {
+            continue;
+        }
+        if amb.id == "serve_sect" && !has_sect {
+            continue;
+        }
+        if amb.id == "seek_master_or_dao_lu" && dao_blocked {
+            continue;
+        }
+        if amb.id == "trade_or_auction" && purse_stones < 200.0 {
+            continue;
+        }
+        if amb.id == "flee_danger" && !injured {
+            continue;
+        }
+        let gate = amb.tier_gates[t_idx];
+        if gate <= 0.0 {
+            continue;
+        }
+        let trait_bias = compute_trait_bias(person, &amb.id);
+        let stage_bias = if amb.id == "seek_breakthrough" && person.stage >= 3 {
+            0.6
+        } else {
+            0.0
+        };
+        let tb = gmath::clamp_f64(trait_bias + stage_bias, -0.8, 2.0);
+        let mult = (1.0 + tb).max(0.0);
+        let w = amb.base_weight * mult * gate;
+        if w > 0.0 {
+            if items_len < items.len() {
+                items[items_len] = (amb.id.as_str(), w);
+                items_len += 1;
+            } else {
+                overflow.push((amb.id.as_str(), w));
+            }
+            total_w += w;
+        }
+    }
+    if items_len == 0 || total_w <= 0.0 {
+        return GOAL_CULTIVATE_DILIGENTLY;
+    }
+    let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+    h = sim_core::rng::fnv1a_32_continue(h, b"agency:");
+    h = hash_u64_dec(h, game_seed);
+    h = sim_core::rng::fnv1a_32_continue(h, b":");
+    h = hash_i64_dec(h, abs_season);
+    h = sim_core::rng::fnv1a_32_continue(h, b":");
+    h = sim_core::rng::fnv1a_32_continue(h, pid_str.as_bytes());
+    h = sim_core::rng::fnv1a_32_continue(h, b":goal");
+    let mut lrng = GodotPcg32::from_seed(u64::from(h));
+    let roll = f64::from(lrng.randf()) * total_w;
+    let mut acc = 0.0;
+    for &(k, w) in &items[..items_len] {
+        acc += w;
+        if roll < acc {
+            return k;
+        }
+    }
+    for &(k, w) in &overflow {
+        acc += w;
+        if roll < acc {
+            return k;
+        }
+    }
+    overflow.last().map_or(items[items_len - 1].0, |&(k, _)| k)
+}
+
+pub(crate) fn hash_u64_dec(h: u32, mut v: u64) -> u32 {
+    let mut buf = [0_u8; 20];
+    let mut pos = buf.len();
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    sim_core::rng::fnv1a_32_continue(h, &buf[pos..])
+}
+
+pub(crate) fn hash_i64_dec(h: u32, v: i64) -> u32 {
+    let mut buf = [0_u8; 24];
+    let mut pos = buf.len();
+    let neg = v < 0;
+    let mut uv = if neg { (-(v + 1)) as u64 + 1 } else { v as u64 };
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (uv % 10) as u8;
+        uv /= 10;
+        if uv == 0 {
+            break;
+        }
+    }
+    if neg {
+        pos -= 1;
+        buf[pos] = b'-';
+    }
+    sim_core::rng::fnv1a_32_continue(h, &buf[pos..])
+}
+
 /// Formula K migration probability in `[0.0, 0.60]`.
 #[must_use]
 pub fn p_migrate(

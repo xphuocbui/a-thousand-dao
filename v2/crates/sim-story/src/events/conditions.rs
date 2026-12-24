@@ -238,25 +238,16 @@ fn person_has_trait(person: &PersonRecord, trait_id: &str) -> bool {
     {
         return true;
     }
-    if let Some(obj) = person
-        .npc_traits
-        .as_ref()
-        .and_then(serde_json::Value::as_object)
-    {
-        for val in obj.values() {
-            if let Some(arr) = val.as_array()
-                && arr
-                    .iter()
-                    .any(|item| item.as_str().is_some_and(|s| s == trait_id))
-            {
-                return true;
-            }
-            if let Some(map) = val.as_object()
-                && map.contains_key(trait_id)
-            {
-                return true;
-            }
-        }
-    }
-    false
+    person.npc_traits.as_ref().is_some_and(|nt| {
+        nt.personality.iter().any(|s| s == trait_id)
+            || nt.fate.iter().any(|s| s == trait_id)
+            || nt.path.iter().any(|s| s == trait_id)
+            || nt.health.iter().any(|s| s == trait_id)
+            || nt.calling.as_deref() == Some(trait_id)
+            || nt.upbringing.as_deref() == Some(trait_id)
+            || nt.lifestyle.as_deref() == Some(trait_id)
+            || nt.gained.iter().any(|g| g.id == trait_id)
+            || nt.talent.iter().any(|t| t.id == trait_id)
+            || nt.coping.as_ref().is_some_and(|c| c.id == trait_id)
+    })
 }

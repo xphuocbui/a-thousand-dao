@@ -3,15 +3,26 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+pub mod god_mode;
 pub mod host;
+mod host_commands;
 mod host_dispatch;
 mod host_frontend;
 pub mod host_views;
+pub mod lifecycle;
 pub mod save;
+mod save_sparse;
+mod save_sparse_io;
+mod save_sparse_items;
+mod save_sparse_people;
+mod save_sparse_world;
 pub mod save_world;
+pub mod soak_runner;
+mod soak_runner_metrics;
 pub mod step_replay;
 pub mod ticker;
 pub mod views;
+pub mod worldgen;
 
 pub use host::SimHost;
 pub use save::{

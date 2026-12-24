@@ -14,9 +14,15 @@ import type {
   WireReply,
   WireRequest,
 } from "@ttd/bridge-types";
-import { createGameClient } from "../../../client/create_client.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
 import { parseEdgeStyles, type EdgeStyleMap } from "../../../render/dao_do/way_graph.js";
+import {
+  borrowSharedClient,
+  ensureSharedGameDataLoaded,
+  ensureSharedWorldLoaded,
+  notifySharedRevision,
+  waitForSharedClient,
+} from "../../hud/use_world_session.js";
 
 export interface MasteryOptionMeta {
   readonly id: string;
@@ -232,94 +238,49 @@ function parseCapabilities(rawText: string): Map<number, { readonly name: string
   return out;
 }
 
-/** Bootstraps a live `SimHost` WASM Worker loaded with real Dao JSONs and Y200 state. */
+/** Connects Dao Do to the single shared `SimHost` session (zero duplicate Worker spawns). */
 export async function bootstrapDaoSession(
   onStatus: (msg: string) => void,
 ): Promise<DaoBootstrapBundle> {
-  onStatus("Connecting SimHost WASM Worker...");
-  const client = await createGameClient();
-  try {
-    onStatus("Fetching live Dao Do v5 & 301-Way definitions...");
-    const [
-      mapText,
-      treeText,
-      masteriesText,
-      sideTreesText,
-      daoText,
-      edgeStylesText,
-      capsText,
-      y200Text,
-    ] = await Promise.all([
-      fetchJsonText("/assets/data/dao_do_map.json"),
-      fetchJsonText("/assets/data/dao_do_tree.json"),
-      fetchJsonText("/assets/data/dao_do_masteries.json"),
-      fetchJsonText("/assets/data/dao_do_side_trees.json"),
-      fetchJsonText("/assets/data/dao.json"),
-      fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}"),
-      fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
-      fetchJsonText("/fixtures/y200_prestate.json"),
-    ]);
+  onStatus("Connecting shared SimHost session...");
+  const rawClient = await waitForSharedClient();
+  const client = borrowSharedClient(rawClient);
 
-    onStatus("Loading Dao Do graph into Rust SimHost...");
-    const loadRes = await client.post(
-      makeEnvelope({
-        kind: "command",
-        command: {
-          kind: "load_game_data_files",
-          files: {
-            "dao_do_map.json": mapText,
-            "dao_do_tree.json": treeText,
-            "dao_do_masteries.json": masteriesText,
-            "dao_do_side_trees.json": sideTreesText,
-            "dao.json": daoText,
-          },
-        },
-        locale: "en",
-      }),
-      { timeoutMs: 60_000 },
-    );
-    if (!loadRes.ok) {
-      throw new Error(loadRes.error.message);
-    }
+  onStatus("Loading Dao Do v5 & 301-Way definitions...");
+  const [sharedFiles, edgeStylesText, capsText] = await Promise.all([
+    ensureSharedGameDataLoaded(onStatus),
+    fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}"),
+    fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
+  ]);
+  const mapText = sharedFiles["dao_do_map.json"] ?? (await fetchJsonText("/assets/data/dao_do_map.json"));
+  const masteriesText = sharedFiles["dao_do_masteries.json"] ?? (await fetchJsonText("/assets/data/dao_do_masteries.json"));
+  const sideTreesText = sharedFiles["dao_do_side_trees.json"] ?? (await fetchJsonText("/assets/data/dao_do_side_trees.json"));
+  const daoText = sharedFiles["dao.json"] ?? (await fetchJsonText("/assets/data/dao.json"));
 
-    onStatus("Importing live Y200 character state...");
-    const importRes = await client.post(
-      makeEnvelope({
-        kind: "command",
-        command: { kind: "import_godot_json", json: y200Text },
-        locale: "en",
-      }),
-      { timeoutMs: 60_000 },
-    );
-    if (!importRes.ok) {
-      throw new Error(importRes.error.message);
-    }
+  onStatus("Ensuring live Y200 character state...");
+  await ensureSharedWorldLoaded(onStatus);
 
-    onStatus("Fetching 8,066-node DaoDoTopology...");
-    const [topology, state] = await Promise.all([
-      fetchDaoTopology(client),
-      fetchDaoState(client),
-    ]);
+  onStatus("Fetching 8,066-node DaoDoTopology...");
+  const [topology, state] = await Promise.all([
+    fetchDaoTopology(client),
+    fetchDaoState(client),
+  ]);
 
-    const masteryGroups = parseMasteryGroups(masteriesText);
-    const masteryGroupById = new Map<string, MasteryGroupMeta>();
-    for (const g of masteryGroups) masteryGroupById.set(g.id, g);
+  const masteryGroups = parseMasteryGroups(masteriesText);
+  const masteryGroupById = new Map<string, MasteryGroupMeta>();
+  for (const g of masteryGroups) masteryGroupById.set(g.id, g);
 
-    const catalogs: DaoUiCatalogs = {
-      edgeStyles: parseEdgeStyles(JSON.parse(edgeStylesText) as unknown),
-      masteryGroups,
-      masteryGroupById,
-      ways: parseWayCatalog(daoText),
-      sideTrees: parseSideTreeCatalog(sideTreesText),
-      nodeMetaById: parseNodeMeta(mapText),
-      capabilitiesById: parseCapabilities(capsText),
-    };
+  const catalogs: DaoUiCatalogs = {
+    edgeStyles: parseEdgeStyles(JSON.parse(edgeStylesText) as unknown),
+    masteryGroups,
+    masteryGroupById,
+    ways: parseWayCatalog(daoText),
+    sideTrees: parseSideTreeCatalog(sideTreesText),
+    nodeMetaById: parseNodeMeta(mapText),
+    capabilitiesById: parseCapabilities(capsText),
+  };
 
-    return { client, topology, state, catalogs };
-  } catch (err) {
-    await client.dispose();
-    throw err;
-  }
+  return { client, topology, state, catalogs };
 }
 
 export async function fetchDaoTopology(client: PortGameClient): Promise<DaoDoTopologyView> {
@@ -388,10 +349,12 @@ export async function sendDaoCommand(
   }
   const reply = parseReply(res.payloadJson);
   if (reply.kind === "action_ack") {
+    notifySharedRevision();
     return reply.message;
   }
   if (reply.kind === "error") {
     throw new Error(reply.error.message);
   }
+  notifySharedRevision();
   return "Done";
 }

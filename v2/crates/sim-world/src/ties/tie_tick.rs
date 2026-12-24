@@ -216,8 +216,6 @@ pub fn run_s8b_ties(db: &mut WorldDb, cfg: &TiesConfig, abs_season: i64) -> TieT
 
     // Pass 7: Incremental hook pass.
     res.hooks_recomputed = hook_pass(db, cfg, abs_season, false);
-    // Re-sync table-order secondary indices after `upsert_tie` re-attachments (see `WorldDb::audit`).
-    db.rebuild_indices();
     res
 }
 
@@ -313,14 +311,11 @@ pub fn harden(cfg: &TiesConfig, db: &mut WorldDb, pid: PersonId, season: i64) ->
 
 /// Rule 15a incremental hook pass recomputing `tie_rows` (master `+5%`, co-located `dao_lu` `+8%`).
 pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) -> usize {
-    let mut todo: OrdMap<PersonId, ()> = OrdMap::new();
-    for pid in db.take_hook_dirty() {
-        todo.insert(pid, ());
-    }
+    let mut pids: Vec<PersonId> = db.take_hook_dirty();
     if full {
         for &pid in db.living() {
             if !db.ties_by_person(pid).is_empty() {
-                todo.insert(pid, ());
+                pids.push(pid);
             }
         }
     } else {
@@ -337,23 +332,31 @@ pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) ->
                 .is_some_and(|p| p.contains_key("su_do") || p.contains_key("dao_lu"));
             if has_hook {
                 if let Ok(a) = rec.a.parse::<PersonId>() {
-                    todo.insert(a, ());
+                    pids.push(a);
                 }
                 if let Ok(b) = rec.b.parse::<PersonId>() {
-                    todo.insert(b, ());
+                    pids.push(b);
                 }
             }
         }
     }
-    let mut pids: Vec<PersonId> = todo.keys().copied().collect();
     pids.sort_by(|a, b| a.cmp_numeric(*b));
+    pids.dedup();
+    let mut dl_partners: Vec<PersonId> = Vec::with_capacity(8);
+    let mut masters: Vec<PersonId> = Vec::with_capacity(4);
     for &pid in &pids {
-        recompute_person_hook(db, cfg, pid);
+        recompute_person_hook(db, cfg, pid, &mut dl_partners, &mut masters);
     }
     pids.len()
 }
 
-fn recompute_person_hook(db: &mut WorldDb, cfg: &TiesConfig, pid: PersonId) {
+fn recompute_person_hook(
+    db: &mut WorldDb,
+    cfg: &TiesConfig,
+    pid: PersonId,
+    dl_partners: &mut Vec<PersonId>,
+    masters: &mut Vec<PersonId>,
+) {
     let Some(p) = db.people.get(pid) else {
         return;
     };
@@ -364,10 +367,10 @@ fn recompute_person_hook(db: &mut WorldDb, cfg: &TiesConfig, pid: PersonId) {
         return;
     }
     let p_realm = p.realm_index;
-    let p_loc = p.location_id.clone().unwrap_or_default();
-    let pid_s = pid.to_string();
-    let mut dl_partners: Vec<PersonId> = Vec::new();
-    let mut masters: Vec<PersonId> = Vec::new();
+    let p_loc = p.location_id.as_deref().unwrap_or("");
+    let pid_s = p.id.as_str();
+    dl_partners.clear();
+    masters.clear();
     for &tid in db.ties_by_person(pid) {
         let Some(rec) = db.ties.get(tid) else {
             continue;
@@ -395,7 +398,7 @@ fn recompute_person_hook(db: &mut WorldDb, cfg: &TiesConfig, pid: PersonId) {
         }
         if pin.contains_key("dao_lu")
             && !p_loc.is_empty()
-            && o.location_id.as_deref() == Some(p_loc.as_str())
+            && o.location_id.as_deref() == Some(p_loc)
             && !dl_partners.contains(&other)
         {
             dl_partners.push(other);
@@ -404,21 +407,21 @@ fn recompute_person_hook(db: &mut WorldDb, cfg: &TiesConfig, pid: PersonId) {
     dl_partners.sort_by(|a, b| a.cmp_numeric(*b));
     masters.sort_by(|a, b| a.cmp_numeric(*b));
     let mut rows = Vec::with_capacity(dl_partners.len() + masters.len());
-    for d in dl_partners {
-        rows.push(json!({
-            "stat": "cultivation_speed_pct",
-            "value": cfg.daolu_cult_pct,
-            "source": "dao_lu",
-            "with": d.to_string(),
-        }));
+    for &d in dl_partners.iter() {
+        rows.push(sim_data::records_entities::TieRowRecord {
+            stat: "cultivation_speed_pct".to_owned(),
+            value: cfg.daolu_cult_pct,
+            source: "dao_lu".to_owned(),
+            with: d.to_string(),
+        });
     }
-    for m in masters {
-        rows.push(json!({
-            "stat": "cultivation_speed_pct",
-            "value": cfg.master_cult_pct,
-            "source": "master",
-            "with": m.to_string(),
-        }));
+    for &m in masters.iter() {
+        rows.push(sim_data::records_entities::TieRowRecord {
+            stat: "cultivation_speed_pct".to_owned(),
+            value: cfg.master_cult_pct,
+            source: "master".to_owned(),
+            with: m.to_string(),
+        });
     }
     if let Some(pm) = db.people.get_mut(pid) {
         pm.tie_rows = rows;

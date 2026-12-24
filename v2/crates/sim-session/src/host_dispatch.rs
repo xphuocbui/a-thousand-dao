@@ -8,7 +8,8 @@ use sim_state::{Holder, parse_prefixed_id};
 use crate::SimHost;
 use crate::host::MAX_PROVINCE_LIST_LIMIT;
 use crate::views::{
-    character as v_char, dao as v_dao, fight as v_fight, story as v_story, world as v_world,
+    character as v_char, craft_abode as v_craft, dao as v_dao, fight as v_fight,
+    lifecycle as v_life, observer_god as v_obs, story as v_story, world as v_world,
 };
 
 impl SimHost {
@@ -257,6 +258,99 @@ impl SimHost {
                 category.as_deref(),
                 &self.settings.locale,
                 self.game_data.as_deref(),
+            )),
+            ViewReq::TitleState => Reply::TitleState(v_life::build_title_state(
+                self.year,
+                self.season,
+                self.seed,
+                &self.storyteller_preset,
+                &self.session,
+                &self.db,
+            )),
+            ViewReq::SaveSlots => {
+                Reply::SaveSlots(v_life::build_save_slots(self.year, self.season, self.seed))
+            }
+            ViewReq::SuccessionDetail => {
+                Reply::SuccessionDetail(v_life::build_succession_detail(&self.session, &self.db))
+            }
+            ViewReq::TribulationDetail => {
+                Reply::TribulationDetail(v_life::build_tribulation_detail(
+                    &self.session,
+                    &self.db,
+                    self.game_data.as_deref(),
+                ))
+            }
+            ViewReq::CodexState => Reply::CodexState(v_life::build_codex_state(
+                &self.session,
+                &self.db,
+                self.game_data.as_deref(),
+            )),
+            ViewReq::PendingModal => {
+                Reply::PendingModal(v_life::build_pending_modal(&self.session, &self.db))
+            }
+            ViewReq::AbodeDetail => {
+                Reply::AbodeDetail(v_craft::build_abode_detail(&self.session, &self.db))
+            }
+            ViewReq::AuctionDetail => {
+                Reply::AuctionDetail(v_craft::build_auction_detail(&self.session, &self.db))
+            }
+            ViewReq::RefiningDetail => Reply::RefiningDetail(v_craft::build_refining_detail(
+                &self.session,
+                &self.db,
+                self.game_data.as_deref(),
+            )),
+            ViewReq::TalismanDetail => Reply::TalismanDetail(v_craft::build_talisman_detail(
+                &self.session,
+                &self.db,
+                self.game_data.as_deref(),
+            )),
+            ViewReq::BeastsDetail => {
+                Reply::BeastsDetail(v_craft::build_beasts_detail(&self.session, &self.db))
+            }
+            ViewReq::BarterDetail => {
+                Reply::BarterDetail(v_craft::build_barter_detail(&self.session, &self.db))
+            }
+            ViewReq::EconomyDetail => Reply::EconomyDetail(v_craft::build_economy_detail(&self.db)),
+            ViewReq::PlaceDetail { place_id } => {
+                match v_craft::build_place_detail(&place_id, &self.db) {
+                    Some(view) => Reply::PlaceDetail(view),
+                    None => not_found(&format!("unknown place '{place_id}'")),
+                }
+            }
+            ViewReq::CharacterFinder {
+                query,
+                realm_filter,
+                sect_filter,
+                alive_only,
+                offset,
+                limit,
+            } => Reply::CharacterFinder(v_obs::build_character_finder(
+                &query,
+                realm_filter,
+                sect_filter.as_deref(),
+                alive_only,
+                offset,
+                limit,
+                &self.db,
+            )),
+            ViewReq::WorldLegends => {
+                Reply::WorldLegends(v_obs::build_world_legends(self.year, &self.db))
+            }
+            ViewReq::ObserverDashboard => {
+                Reply::ObserverDashboard(v_obs::build_observer_dashboard(
+                    self.year,
+                    self.season,
+                    self.observer_mode,
+                    &self.storyteller_preset,
+                    &self.watched_targets,
+                    &self.pinned_replays,
+                    &self.db,
+                ))
+            }
+            ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state(
+                &self.storyteller_preset,
+                self.storyteller_overrides.len(),
+                &self.session,
             )),
         }
     }

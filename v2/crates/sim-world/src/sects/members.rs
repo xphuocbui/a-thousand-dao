@@ -3,7 +3,7 @@
 //! Covers: join, leave, promote, atone expulsion, buy item, learn manual, lever,
 //! adopt disciple, and dispatch disciple errand.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 use sim_core::{PersonId, SectId, SimError, SimResult};
 use sim_data::StandingRecord;
 use sim_state::{Holder, MoneyCause, WorldDb};
@@ -303,8 +303,15 @@ pub fn learn_sect_manual(
     if let Some(p) = db.people.get_mut(person_id) {
         let key = tech_id.to_owned();
         if !p.techniques.contains_key(&key) {
-            p.techniques
-                .insert(key, json!({"id": tech_id, "level": 1, "source": "sect"}));
+            p.techniques.insert(
+                key,
+                sim_data::records_entities::PersonTechRecord {
+                    id: Some(tech_id.to_owned()),
+                    level: Some(1),
+                    source: Some("sect".to_owned()),
+                    ..sim_data::records_entities::PersonTechRecord::default()
+                },
+            );
         }
     }
     SectActionResult::ok(tech_id)

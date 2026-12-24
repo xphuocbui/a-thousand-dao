@@ -73,20 +73,57 @@ impl TraitEffects {
 #[must_use]
 pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
     let mut out = Vec::new();
-    if let Some(raw) = &person.npc_traits {
-        let val = DataVal::from_json(raw);
-        if let Some(map) = val.as_map() {
-            for kind in ALL_KINDS {
-                let Some(entry) = map.get(&(*kind).to_owned()) else {
-                    continue;
-                };
-                collect_trait_entry(entry, &mut out);
+    if let Some(nt) = &person.npc_traits {
+        for id in &nt.personality {
+            if !id.is_empty() {
+                out.push((id.clone(), None));
             }
-            for (k, entry) in map.iter() {
-                if !ALL_KINDS.contains(&k.as_str()) {
-                    collect_trait_entry(entry, &mut out);
-                }
+        }
+        if let Some(id) = nt.calling.as_deref()
+            && !id.is_empty()
+        {
+            out.push((id.to_owned(), None));
+        }
+        for id in &nt.fate {
+            if !id.is_empty() {
+                out.push((id.clone(), None));
             }
+        }
+        for g in &nt.gained {
+            if !g.id.is_empty() {
+                out.push((g.id.clone(), None));
+            }
+        }
+        if let Some(id) = nt.upbringing.as_deref()
+            && !id.is_empty()
+        {
+            out.push((id.to_owned(), None));
+        }
+        for t in &nt.talent {
+            if !t.id.is_empty() {
+                let tier = usize::try_from(t.tier.max(0)).ok();
+                out.push((t.id.clone(), tier));
+            }
+        }
+        for id in &nt.path {
+            if !id.is_empty() {
+                out.push((id.clone(), None));
+            }
+        }
+        if let Some(id) = nt.lifestyle.as_deref()
+            && !id.is_empty()
+        {
+            out.push((id.to_owned(), None));
+        }
+        for id in &nt.health {
+            if !id.is_empty() {
+                out.push((id.clone(), None));
+            }
+        }
+        if let Some(c) = &nt.coping
+            && !c.id.is_empty()
+        {
+            out.push((c.id.clone(), None));
         }
     }
     for raw in &person.traits {
@@ -99,29 +136,6 @@ pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
         }
     }
     out
-}
-
-fn collect_trait_entry(entry: &DataVal, out: &mut Vec<(String, Option<usize>)>) {
-    match entry {
-        DataVal::List(items) => {
-            for item in items {
-                collect_trait_entry(item, out);
-            }
-        }
-        DataVal::Str(id) if !id.is_empty() => {
-            out.push((id.clone(), None));
-        }
-        DataVal::Map(m) => {
-            if let Some(id) = m.get(&"id".to_owned()).and_then(DataVal::as_str) {
-                let tier = m
-                    .get(&"tier".to_owned())
-                    .and_then(DataVal::as_i64)
-                    .and_then(|t| usize::try_from(t.max(0)).ok());
-                out.push((id.to_owned(), tier));
-            }
-        }
-        _ => {}
-    }
 }
 
 /// Checks whether adding `candidate` is compatible with `existing` traits using `effects`.

@@ -1,11 +1,11 @@
 /**
  * Shared live runtime bridge for Wave 3a auto-registered `WindowHost` side panels.
  *
- * Keeps a single lazy `PortGameClient` (WASM Web Worker) seeded with the real
- * Y200 world fixture and core `assets/data/*.json` stems (zero mocks!), syncs
- * locale from `[data-locale]` with `L10nStore`, routes `WindowHost` navigation
- * through `ShellWindowHosts` launcher buttons, and tracks per-kind subjects so
- * Back/Forward history works cleanly without editing `App.tsx` or `ShellWindowHosts.tsx`.
+ * Routes every `ViewReq` and `Command` through the single shared `PortGameClient`
+ * owned by `use_world_session.ts` (bound via `bindSharedSession`, ZERO duplicate
+ * WASM Worker spawns!), syncs locale from `[data-locale]` with `L10nStore`, routes
+ * `WindowHost` navigation through `ShellWindowHosts` launcher buttons, and tracks
+ * per-kind subjects so Back/Forward history works cleanly.
  */
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -18,26 +18,15 @@ import type {
   WireReply,
   WireRequest,
 } from "@ttd/bridge-types";
-import { createGameClient } from "../../client/create_client.js";
 import type { PortGameClient } from "../../client/port_protocol.js";
 import { L10nStore } from "../../l10n/index.js";
 import type { UiLang } from "./panel_styles.js";
 
-const Y200_FIXTURE_URL = "/fixtures/y200_prestate.json";
-
-const CORE_DATA_FILES = [
-  "glossary.json",
-  "cultivation_realms.json",
-  "traits.json",
-  "character_attributes.json",
-  "character_elements.json",
-  "character_stat_labels.json",
-  "character_edges.json",
-  "items_sets.json",
-  "crafting_diagrams.json",
-  "combat_library.json",
-  "combat_effects.json",
-] as const;
+/** Binding supplied by `useWorldSession` connecting panels to the sole `PortGameClient`. */
+export interface SharedSessionBinding {
+  readonly ensureClient: () => Promise<PortGameClient>;
+  readonly bumpRevision: () => void;
+}
 
 export interface WindowCommandResult {
   readonly ok: boolean;
@@ -60,6 +49,8 @@ const l10nStore = new L10nStore({
   catalogBaseUrl: "/assets/l10n/ui",
 });
 
+let sharedBinding: SharedSessionBinding | null = null;
+const bindingWaiters = new Set<(b: SharedSessionBinding) => void>();
 let clientInstance: PortGameClient | null = null;
 let bootstrapPromise: Promise<PortGameClient> | null = null;
 let bootstrapError: string | null = null;
@@ -67,6 +58,28 @@ let revisionCounter = 0;
 let runtimeVersion = 0;
 let activeLocaleCode: UiLang = "en";
 let observerInstalled = false;
+
+/** Binds the single app-wide `PortGameClient` owner (`useWorldSession`) into `window_runtime`. */
+export function bindSharedSession(binding: SharedSessionBinding): void {
+  sharedBinding = binding;
+  clientInstance = null;
+  bootstrapPromise = null;
+  bootstrapError = null;
+  for (const resolve of bindingWaiters) {
+    resolve(binding);
+  }
+  bindingWaiters.clear();
+  emit();
+}
+
+function waitForBinding(): Promise<SharedSessionBinding> {
+  if (sharedBinding !== null) {
+    return Promise.resolve(sharedBinding);
+  }
+  return new Promise<SharedSessionBinding>((resolve) => {
+    bindingWaiters.add(resolve);
+  });
+}
 
 const listeners = new Set<() => void>();
 const subjectByKind = new Map<string, string>();
@@ -157,29 +170,10 @@ function parseWireReply(payloadJson: string): WireReply {
   return JSON.parse(payloadJson) as WireReply;
 }
 
-async function fetchCoreDataFiles(): Promise<Record<string, string>> {
-  const files: Record<string, string> = {};
-  const results = await Promise.all(
-    CORE_DATA_FILES.map(async (name) => {
-      const res = await fetch(`/assets/data/${name}`);
-      if (!res.ok) {
-        return null;
-      }
-      return [name, await res.text()] as const;
-    }),
-  );
-  for (const entry of results) {
-    if (entry !== null) {
-      files[entry[0]] = entry[1];
-    }
-  }
-  return files;
-}
-
-/** Lazily creates and boots the shared live Y200 + `GameData` `SimHost` worker. */
+/** Awaits the single shared `SimHost` client bound by `useWorldSession` (zero local spawn). */
 export async function ensureWindowClient(): Promise<PortGameClient> {
   installLocaleObserver();
-  if (clientInstance !== null) {
+  if (clientInstance !== null && !clientInstance.isDisposed) {
     return clientInstance;
   }
   if (bootstrapPromise !== null) {
@@ -187,39 +181,9 @@ export async function ensureWindowClient(): Promise<PortGameClient> {
   }
   bootstrapError = null;
   bootstrapPromise = (async () => {
-    const client = await createGameClient();
     try {
-      const [y200Res, dataFiles] = await Promise.all([
-        fetch(Y200_FIXTURE_URL),
-        fetchCoreDataFiles(),
-      ]);
-      if (!y200Res.ok) {
-        throw new Error(`Failed loading Y200 world fixture: HTTP ${y200Res.status}`);
-      }
-      const y200Json = await y200Res.text();
-
-      if (Object.keys(dataFiles).length > 0) {
-        const loadReq: WireRequest = {
-          kind: "command",
-          command: { kind: "load_game_data_files", files: dataFiles },
-          locale: toWireLocale(activeLocaleCode),
-        };
-        const loadReply = await client.post(makeEnvelope(loadReq), { timeoutMs: 60_000 });
-        if (!loadReply.ok) {
-          throw new Error(loadReply.error.message);
-        }
-      }
-
-      const importReq: WireRequest = {
-        kind: "command",
-        command: { kind: "import_godot_json", json: y200Json },
-        locale: toWireLocale(activeLocaleCode),
-      };
-      const importReply = await client.post(makeEnvelope(importReq), { timeoutMs: 60_000 });
-      if (!importReply.ok) {
-        throw new Error(importReply.error.message);
-      }
-
+      const binding = await waitForBinding();
+      const client = await binding.ensureClient();
       clientInstance = client;
       revisionCounter += 1;
       emit();
@@ -227,7 +191,6 @@ export async function ensureWindowClient(): Promise<PortGameClient> {
     } catch (err: unknown) {
       bootstrapError = err instanceof Error ? err.message : String(err);
       bootstrapPromise = null;
-      void client.dispose();
       emit();
       throw err;
     }
@@ -348,6 +311,7 @@ export async function dispatchWindowCommand(command: Command): Promise<WindowCom
     tooltipCache.clear();
     viewCache.clear();
     revisionCounter += 1;
+    sharedBinding?.bumpRevision();
     emit();
     const message = parsed.kind === "action_ack" ? parsed.message : "Updated";
     return { ok: true, message, errorCode: null };

@@ -324,7 +324,6 @@ pub fn co_reside_dao_lu(
         .and_then(sim_core::PlaceId::from_u32);
     if let Some(pl) = target_loc {
         let _ = db.set_person_location(spouse_id, Some(pl));
-        db.rebuild_indices();
     }
     let next_att = (att + 5).clamp(-100, 100);
     if let Some(sp_mut) = db.people.get_mut(spouse_id) {

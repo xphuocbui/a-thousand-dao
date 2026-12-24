@@ -13,8 +13,7 @@ pub fn base_thien_phu(person: &PersonRecord, id: &str) -> f64 {
     person
         .thien_phu
         .as_ref()
-        .map(DataVal::from_json)
-        .and_then(|v| v.get(id).and_then(DataVal::as_f64))
+        .and_then(|tp| tp.get(id))
         .unwrap_or(0.0)
 }
 

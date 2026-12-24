@@ -231,9 +231,7 @@ pub fn candidate_q(cfg: &AdmissionConfig, sect: &SectRecord, person: &PersonReco
         return person
             .thien_phu
             .as_ref()
-            .and_then(Value::as_object)
             .and_then(|tp| tp.get(talent))
-            .and_then(Value::as_f64)
             .unwrap_or(0.0);
     }
     let elems = elements_of(sect);

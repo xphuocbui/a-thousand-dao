@@ -1,6 +1,6 @@
 //! Observer mode, storyteller presets, watchlists, replay pins, and Formation Board commands.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use sim_api::Reply;
 use sim_world::auctions::cleanup_for_detach;
 
@@ -140,17 +140,14 @@ pub fn set_diagram(preset_slot: &str, diagram_id: &str, ctx: &mut ActionCtx<'_>)
         return err("diagram_not_known", "You do not know that formation.");
     }
     *ctx.active_diagram_preset = preset_slot.to_owned();
-    update_diagram_field(ctx, preset_slot, |obj| {
-        obj.insert(
-            "diagram_id".to_owned(),
-            Value::String(diagram_id.to_owned()),
-        );
+    update_diagram_field(ctx, preset_slot, |diag| {
+        diag.diagram_id = Some(diagram_id.to_owned());
     })
 }
 
 pub fn set_diagram_lay(preset_slot: &str, lay_mode: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    update_diagram_field(ctx, preset_slot, |obj| {
-        obj.insert("lay_mode".to_owned(), Value::String(lay_mode.to_owned()));
+    update_diagram_field(ctx, preset_slot, |diag| {
+        diag.lay_mode = Some(lay_mode.to_owned());
     })
 }
 
@@ -167,20 +164,18 @@ pub fn place_diagram_art(
     {
         return err("unknown_art", "You have no such art in your slots.");
     }
-    update_diagram_field(ctx, preset_slot, |obj| {
-        let entry = obj
-            .entry("slots".to_owned())
-            .or_insert_with(|| Value::Array(Vec::new()));
-        if let Value::Array(arr) = entry {
-            let idx = slot_index as usize;
-            if arr.len() <= idx {
-                arr.resize(idx + 1, json!({}));
-            }
-            arr[idx] = json!({
-                "art_id": art_id,
-                "condition": condition,
-            });
+    update_diagram_field(ctx, preset_slot, |diag| {
+        let idx = slot_index as usize;
+        if diag.slots.len() <= idx {
+            diag.slots.resize(
+                idx + 1,
+                sim_data::records_entities::DiagramSlotRecord::default(),
+            );
         }
+        diag.slots[idx] = sim_data::records_entities::DiagramSlotRecord {
+            art_id: art_id.map(str::to_owned),
+            condition: condition.map(str::to_owned),
+        };
     })
 }
 
@@ -285,17 +280,17 @@ pub fn set_fight_prep(
     } else {
         "default"
     };
-    update_diagram_field(ctx, target_preset, |obj| {
+    update_diagram_field(ctx, target_preset, |diag| {
         if is_preset {
-            obj.insert("offense_talisman".to_owned(), json!(off));
-            obj.insert("defense_talisman".to_owned(), json!(def));
+            diag.offense_talisman = off.map(str::to_owned);
+            diag.defense_talisman = def.map(str::to_owned);
         } else if matches!(
             normalized.as_str(),
             "offense_prep" | "offense" | "prep_offense"
         ) {
-            obj.insert("offense_talisman".to_owned(), json!(off));
+            diag.offense_talisman = off.map(str::to_owned);
         } else {
-            obj.insert("defense_talisman".to_owned(), json!(def));
+            diag.defense_talisman = def.map(str::to_owned);
         }
     })
 }
@@ -303,7 +298,7 @@ pub fn set_fight_prep(
 fn update_diagram_field(
     ctx: &mut ActionCtx<'_>,
     preset_slot: &str,
-    mutate: impl FnOnce(&mut serde_json::Map<String, Value>),
+    mutate: impl FnOnce(&mut sim_data::records_entities::PersonDiagramRecord),
 ) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
@@ -316,9 +311,7 @@ fn update_diagram_field(
         "ambush" => &mut person.diagram_preset_ambush,
         _ => &mut person.diagram,
     };
-    let val = target.get_or_insert_with(|| json!({}));
-    if let Some(obj) = val.as_object_mut() {
-        mutate(obj);
-    }
+    let diag = target.get_or_insert_with(sim_data::records_entities::PersonDiagramRecord::default);
+    mutate(diag);
     ack("formation_update", format!("updated preset {preset_slot}"))
 }

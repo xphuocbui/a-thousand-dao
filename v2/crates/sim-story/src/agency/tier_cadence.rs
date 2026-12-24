@@ -1,5 +1,7 @@
 //! Formula A FNV-1a cadence phase and Formula E/I derived/sticky tiers with 80-season soft demotion.
 
+use std::borrow::Cow;
+
 use serde_json::{Map, Value};
 use sim_core::{PersonId, fnv1a_32_str, gmath, rng::fnv1a_32_continue};
 use sim_data::PersonRecord;
@@ -67,16 +69,34 @@ pub fn should_eval_agent(
 /// Normalizes sect rank aliases matching `NpcAgencyEngine._DEFAULT_RANK_ALIASES`.
 #[must_use]
 pub fn normalize_rank(raw_rank: &str) -> String {
-    let r = raw_rank.trim().to_ascii_lowercase();
-    match r.as_str() {
-        "sect_master" => "tong_chu",
-        "grand_elder" => "thai_thuong",
-        "elder" | "peak_master" => "truong_lao",
-        "deacon_chief" => "chap_su",
-        "core_disciple" | "successor" => "chan_truyen",
-        other => other,
+    normalize_rank_ref(raw_rank).into_owned()
+}
+
+pub(crate) fn normalize_rank_ref(raw_rank: &str) -> Cow<'_, str> {
+    let trimmed = raw_rank.trim();
+    match trimmed {
+        "tong_chu" | "truong_lao" | "thai_thuong" | "pho_tong" | "pho_tong_chu"
+        | "retired_head" | "khach_khanh" | "chan_truyen" | "chap_su" | "noi_mon" | "ngoai_mon"
+        | "tap_dich" => return Cow::Borrowed(trimmed),
+        "sect_master" => return Cow::Borrowed("tong_chu"),
+        "grand_elder" => return Cow::Borrowed("thai_thuong"),
+        "elder" | "peak_master" => return Cow::Borrowed("truong_lao"),
+        "deacon_chief" => return Cow::Borrowed("chap_su"),
+        "core_disciple" | "successor" => return Cow::Borrowed("chan_truyen"),
+        _ => {}
     }
-    .to_owned()
+    if trimmed.bytes().all(|b| !b.is_ascii_uppercase()) {
+        return Cow::Borrowed(trimmed);
+    }
+    let r = trimmed.to_ascii_lowercase();
+    match r.as_str() {
+        "sect_master" => Cow::Borrowed("tong_chu"),
+        "grand_elder" => Cow::Borrowed("thai_thuong"),
+        "elder" | "peak_master" => Cow::Borrowed("truong_lao"),
+        "deacon_chief" => Cow::Borrowed("chap_su"),
+        "core_disciple" | "successor" => Cow::Borrowed("chan_truyen"),
+        _ => Cow::Owned(r),
+    }
 }
 
 /// Formula I: returns `true` when the duel winner beat `< upset_threshold` pre-duel odds.
@@ -89,10 +109,19 @@ pub fn is_upset_promotion(winner_pre_chance: f64, upset_threshold: f64) -> bool 
 #[must_use]
 pub fn is_dao_bond_blocked(person: &PersonRecord) -> bool {
     if let Some(ms) = person.marital_status.as_deref() {
-        let norm = ms.trim().to_ascii_lowercase();
-        if DAO_BOND_MARITAL_BLOCKS.contains(&norm.as_str()) {
+        let trimmed = ms.trim();
+        if DAO_BOND_MARITAL_BLOCKS.contains(&trimmed) {
             return true;
         }
+        if trimmed.bytes().any(|b| b.is_ascii_uppercase()) {
+            let norm = trimmed.to_ascii_lowercase();
+            if DAO_BOND_MARITAL_BLOCKS.contains(&norm.as_str()) {
+                return true;
+            }
+        }
+    }
+    if person.extras.is_empty() {
+        return false;
     }
     person
         .extras
@@ -106,16 +135,48 @@ pub fn is_dao_bond_blocked(person: &PersonRecord) -> bool {
 /// Strictly ignores `observer_watched`, `divine_touched`, and UI outliner pins.
 #[must_use]
 pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
+    if let Some(base) = derived_floor_no_items(person) {
+        return base;
+    }
+    if db.items_by_owner(&person.id).iter().any(|&iid| {
+        db.items
+            .get(iid)
+            .is_some_and(|it| it.named.as_deref().is_some_and(|n| !n.is_empty()))
+    }) {
+        return 1;
+    }
+    2
+}
+
+pub(crate) fn derived_floor_fast(
+    person: &PersonRecord,
+    pid: PersonId,
+    named_owners: &[bool],
+) -> i32 {
+    if let Some(base) = derived_floor_no_items(person) {
+        return base;
+    }
+    if named_owners
+        .get(pid.as_u32() as usize)
+        .copied()
+        .unwrap_or(false)
+    {
+        return 1;
+    }
+    2
+}
+
+fn derived_floor_no_items(person: &PersonRecord) -> Option<i32> {
     if person.realm_index >= 3 {
-        return 0;
+        return Some(0);
     }
     let norm_rank = person
         .sect_rank
         .as_deref()
-        .map(normalize_rank)
-        .unwrap_or_default();
+        .map(normalize_rank_ref)
+        .unwrap_or(Cow::Borrowed(""));
     if norm_rank == "tong_chu" {
-        return 0;
+        return Some(0);
     }
     let in_arc = person
         .agent
@@ -124,7 +185,7 @@ pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
         .and_then(Value::as_str)
         .is_some_and(|s| !s.is_empty());
     if in_arc {
-        return 0;
+        return Some(0);
     }
     if person
         .extras
@@ -137,24 +198,17 @@ pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
             .and_then(Value::as_bool)
             .unwrap_or(false)
     {
-        return 0;
+        return Some(0);
     }
 
-    // Tier-1 predicates: senior/core ranks, Nascent-adjacent realm 2, relic holder, or cast member.
-    if SENIOR_RANKS.contains(&norm_rank.as_str()) || person.realm_index >= 2 {
-        return 1;
+    // Tier-1 predicates: senior/core ranks, Nascent-adjacent realm 2, or cast member.
+    if SENIOR_RANKS.contains(&norm_rank.as_ref()) || person.realm_index >= 2 {
+        return Some(1);
     }
     if person.cast_key.as_deref().is_some_and(|s| !s.is_empty()) {
-        return 1;
+        return Some(1);
     }
-    if db.items_by_owner(&person.id).iter().any(|&iid| {
-        db.items
-            .get(iid)
-            .is_some_and(|it| it.named.as_deref().is_some_and(|n| !n.is_empty()))
-    }) {
-        return 1;
-    }
-    2
+    None
 }
 
 /// Formula E: effective tier is `min(derived_floor, sticky_tier)`.

@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sim_core::{GodotPcg32, OrdMap, PlaceId, SectId, gmath};
+use sim_core::{GodotPcg32, IdKey, OrdMap, PlaceId, gmath};
 use sim_data::{DataVal, EventRecord, GameData, ItemRecord, PersonRecord, PlaceRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
 
@@ -292,15 +292,50 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
     let m_lo = 0.5;
     let m_hi = 2.0;
 
-    let mut place_q_cache: OrdMap<PlaceId, f64> = OrdMap::new();
-    let mut sect_seat: OrdMap<SectId, PlaceId> = OrdMap::new();
+    let n_cap = gd
+        .character_attributes
+        .sections
+        .get(&"linh_can".to_owned())
+        .and_then(|s| s.get("n_cap"))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(5)
+        .max(1) as usize;
+    let innate_variants: Vec<&str> = gd
+        .character_elements
+        .variants
+        .iter()
+        .filter(|v| v.get("origin").and_then(DataVal::as_str) == Some("innate"))
+        .filter_map(|v| v.get("id").and_then(DataVal::as_str))
+        .collect();
+    let curve_sec = gd
+        .character_attributes
+        .sections
+        .get(&"element_count_curve".to_owned());
+    let mut curve_tbl = [[1.0_f64; 4]; 6];
+    if let Some(cs) = curve_sec {
+        for (n, row) in curve_tbl.iter_mut().enumerate().skip(1) {
+            if let Some(m) = cs.get(&n.to_string()) {
+                for (si, grp) in ["early", "mid", "late", "peak"].iter().enumerate() {
+                    if let Some(v) = m.get(grp).and_then(DataVal::as_f64) {
+                        row[si] = v;
+                    }
+                }
+            }
+        }
+    }
+
+    let mut place_q_cache = vec![f64::NAN; db.places.next_id() as usize + 1];
+    let mut sect_seat = vec![0_u32; db.sects.next_id() as usize + 1];
     for (sid, sect) in db.sects.iter() {
         if let Some(hq) = sect
             .hq_place_id
             .as_deref()
             .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
         {
-            sect_seat.insert(sid, hq);
+            let idx = sid.get() as usize;
+            if idx < sect_seat.len() {
+                sect_seat[idx] = hq.get();
+            }
         }
     }
 
@@ -313,27 +348,55 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
         if !p.alive || p.is_beast {
             continue;
         }
-        let target_place = p
+        let target_place_raw = p
             .parsed_sect_id()
-            .and_then(|sid| sect_seat.get(&sid).copied())
+            .and_then(|sid| sect_seat.get(sid.get() as usize).copied())
+            .filter(|&v| v > 0)
             .or_else(|| {
                 p.location_id
                     .as_deref()
                     .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
+                    .map(|pl| pl.get())
             });
-        let q = match target_place {
-            Some(pl_id) => {
-                if let Some(&cached) = place_q_cache.get(&pl_id) {
-                    cached
+        let q = match target_place_raw {
+            Some(pl_raw) => {
+                let idx = pl_raw as usize;
+                if idx < place_q_cache.len() && !place_q_cache[idx].is_nan() {
+                    place_q_cache[idx]
                 } else {
-                    let val = db.places.get(pl_id).map_or(1.0, place_density_q);
-                    place_q_cache.insert(pl_id, val);
+                    let val = PlaceId::from_u32(pl_raw)
+                        .and_then(|pl_id| db.places.get(pl_id))
+                        .map_or(1.0, place_density_q);
+                    if idx < place_q_cache.len() {
+                        place_q_cache[idx] = val;
+                    }
                     val
                 }
             }
             None => 1.0,
         };
-        let raw_i = person_root_factor(gd, p) * q.max(0.1);
+        let mut n = 0usize;
+        if let Some(lc) = p.linh_can.as_ref() {
+            if let Some(elems) = lc.get("elements").and_then(Value::as_object) {
+                n += elems.len();
+            }
+            if let Some(vars) = lc.get("variants").and_then(Value::as_object)
+                && !vars.is_empty()
+            {
+                for vk in vars.keys() {
+                    if innate_variants.contains(&vk.as_str()) {
+                        n += 1;
+                    }
+                }
+            }
+        }
+        if n == 0 {
+            n = 3;
+        }
+        n = n.min(n_cap).min(5);
+        let stage_idx = (p.stage.max(0) as usize).min(3);
+        let rf = curve_tbl[n][stage_idx];
+        let raw_i = rf * q.max(0.1);
         sum_raw += raw_i;
         raws.push(raw_i);
     }

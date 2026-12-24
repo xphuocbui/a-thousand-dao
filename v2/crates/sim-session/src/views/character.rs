@@ -12,8 +12,7 @@ use sim_rules::items;
 use sim_state::{SessionState, WorldDb};
 
 use super::{
-    equipped_slot_map, json_str, len_u32, place_name, realm_display_name, resolve_person_id,
-    sect_name,
+    equipped_slot_map, len_u32, place_name, realm_display_name, resolve_person_id, sect_name,
 };
 
 const FALLBACK_STATS: [&str; 12] = [
@@ -285,22 +284,17 @@ fn build_cong_phap_slots(person: &PersonRecord) -> Vec<CongPhapSlotDto> {
     let mut slots = Vec::new();
     let push_slot = |out: &mut Vec<CongPhapSlotDto>, slot: &str, tid: Option<&str>| {
         let tech = tid.and_then(|k| person.techniques.get(&k.to_owned()));
-        let name = json_str(tech, "name")
+        let name = tech
+            .and_then(|t| t.def.as_deref())
+            .map(|d| d.name.as_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
             .or_else(|| tid.map(str::to_owned))
             .unwrap_or_else(|| "Empty".to_owned());
-        let layer = tech
-            .and_then(|t| t.get("layer"))
-            .and_then(Value::as_u64)
-            .unwrap_or(0) as u32;
+        let layer = tech.and_then(|t| t.layer).unwrap_or(0).max(0) as u32;
         let elements = tech
-            .and_then(|t| t.get("names"))
-            .and_then(Value::as_array)
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            })
+            .and_then(|t| t.def.as_deref())
+            .map(|d| d.names.clone())
             .unwrap_or_default();
         out.push(CongPhapSlotDto {
             slot: slot.to_owned(),
@@ -320,22 +314,54 @@ fn build_cong_phap_slots(person: &PersonRecord) -> Vec<CongPhapSlotDto> {
 
 fn build_traits(person: &PersonRecord, gd: &GameData) -> Vec<TraitRowDto> {
     let mut out = Vec::new();
-    if let Some(obj) = person.npc_traits.as_ref().and_then(Value::as_object) {
-        for (k, v) in obj {
-            let tid = v.as_str().unwrap_or(k.as_str());
-            if let Some(def) = gd.traits.get_by_key(tid) {
-                out.push(TraitRowDto {
-                    id: def.id.clone(),
-                    category: def.category.clone(),
-                    name: def.name.clone(),
-                });
-            } else {
-                out.push(TraitRowDto {
-                    id: tid.to_owned(),
-                    category: k.clone(),
-                    name: tid.replace('_', " "),
-                });
-            }
+    let push_trait = |dst: &mut Vec<TraitRowDto>, cat: &str, tid: &str| {
+        if tid.is_empty() {
+            return;
+        }
+        if let Some(def) = gd.traits.get_by_key(tid) {
+            dst.push(TraitRowDto {
+                id: def.id.clone(),
+                category: def.category.clone(),
+                name: def.name.clone(),
+            });
+        } else {
+            dst.push(TraitRowDto {
+                id: tid.to_owned(),
+                category: cat.to_owned(),
+                name: tid.replace('_', " "),
+            });
+        }
+    };
+    if let Some(nt) = person.npc_traits.as_ref() {
+        for tid in &nt.personality {
+            push_trait(&mut out, "personality", tid);
+        }
+        if let Some(tid) = nt.calling.as_deref() {
+            push_trait(&mut out, "calling", tid);
+        }
+        if let Some(tid) = nt.upbringing.as_deref() {
+            push_trait(&mut out, "upbringing", tid);
+        }
+        if let Some(tid) = nt.lifestyle.as_deref() {
+            push_trait(&mut out, "lifestyle", tid);
+        }
+        for tid in &nt.fate {
+            push_trait(&mut out, "fate", tid);
+        }
+        for tid in &nt.path {
+            push_trait(&mut out, "path", tid);
+        }
+        for tid in &nt.health {
+            push_trait(&mut out, "health", tid);
+        }
+        for g in &nt.gained {
+            push_trait(&mut out, "gained", &g.id);
+        }
+        for t in &nt.talent {
+            push_trait(&mut out, "talent", &t.id);
+        }
+        if let Some(c) = nt.coping.as_ref() {
+            push_trait(&mut out, "coping", &c.id);
         }
     }
     for v in &person.traits {
@@ -399,7 +425,13 @@ fn build_tie_summaries(pid: PersonId, db: &WorldDb) -> Vec<CharacterTieSummaryDt
 
 fn build_formation_summary(person: &PersonRecord, gd: &GameData) -> FormationSummaryDto {
     let diag = person.diagram.as_ref();
-    let diagram_id = json_str(diag, "id").or_else(|| json_str(diag, "diagram_id"));
+    let diagram_id = diag.and_then(|d| {
+        if !d.id.is_empty() {
+            Some(d.id.clone())
+        } else {
+            d.diagram_id.clone()
+        }
+    });
     let diagram_name = diagram_id
         .as_deref()
         .and_then(|id| gd.crafting_diagrams.diagrams.get_by_key(id))
@@ -407,14 +439,9 @@ fn build_formation_summary(person: &PersonRecord, gd: &GameData) -> FormationSum
             || diagram_id.clone().unwrap_or_else(|| "None".to_owned()),
             |d| d.name.clone(),
         );
-    let slotted_arts = diag
-        .and_then(|d| d.get("slots"))
-        .and_then(Value::as_array)
-        .map_or(0, |arr| {
-            arr.iter()
-                .filter(|s| s.get("art_id").and_then(Value::as_str).is_some())
-                .count() as u32
-        });
+    let slotted_arts = diag.map_or(0, |d| {
+        d.slots.iter().filter(|s| s.art_id.is_some()).count() as u32
+    });
     FormationSummaryDto {
         preset_slot: "default".to_owned(),
         diagram_id,

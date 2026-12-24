@@ -271,16 +271,25 @@ fn strip_heavy_dead_cast_fields(p: &mut PersonRecord, is_true_cast: bool) {
 }
 
 fn is_prior_or_divine(p: &PersonRecord) -> bool {
+    if p.extras.is_empty() {
+        return false;
+    }
     ["prior_player", "prior_life", "was_player", "divine_touched"]
         .iter()
         .any(|k| p.extras.get(&(*k).to_owned()).and_then(Value::as_bool) == Some(true))
 }
 
 fn is_cast_or_history(p: &PersonRecord) -> bool {
-    p.cast_key.as_deref().is_some_and(|s| !s.is_empty())
-        || p.extras.get(&"fixed".to_owned()).and_then(Value::as_bool) == Some(true)
-        || p.extras.get(&"history".to_owned()).and_then(Value::as_bool) == Some(true)
+    if p.cast_key.as_deref().is_some_and(|s| !s.is_empty())
         || matches!(p.created_by.as_deref(), Some("cast") | Some("history"))
+    {
+        return true;
+    }
+    if p.extras.is_empty() {
+        return false;
+    }
+    p.extras.get(&"fixed".to_owned()).and_then(Value::as_bool) == Some(true)
+        || p.extras.get(&"history".to_owned()).and_then(Value::as_bool) == Some(true)
 }
 
 fn has_durable_milestones(p: &PersonRecord) -> bool {
@@ -309,7 +318,10 @@ fn has_living_tie(db: &WorldDb, pid: PersonId) -> bool {
         let Some(t) = db.ties.get(tid) else {
             return false;
         };
-        let other = if t.a == pid.to_string() { &t.b } else { &t.a };
+        let other = match t.a.parse::<PersonId>().ok() {
+            Some(pa) if pa == pid => &t.b,
+            _ => &t.a,
+        };
         other
             .parse::<PersonId>()
             .ok()

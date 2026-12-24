@@ -107,4 +107,32 @@ query: string | null,
 /**
  * Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
  */
-category: string | null, };
+category: string | null, } | { "kind": "title_state" } | { "kind": "save_slots" } | { "kind": "succession_detail" } | { "kind": "tribulation_detail" } | { "kind": "codex_state" } | { "kind": "pending_modal" } | { "kind": "abode_detail" } | { "kind": "auction_detail" } | { "kind": "refining_detail" } | { "kind": "talisman_detail" } | { "kind": "beasts_detail" } | { "kind": "barter_detail" } | { "kind": "economy_detail" } | { "kind": "place_detail", 
+/**
+ * Canonical place ID (`"l123"`).
+ */
+place_id: string, } | { "kind": "character_finder", 
+/**
+ * Search text query (folded on host).
+ */
+query: string, 
+/**
+ * Optional realm filter (`0..=4`).
+ */
+realm_filter: number | null, 
+/**
+ * Optional sect ID filter.
+ */
+sect_filter: string | null, 
+/**
+ * Restrict results to living cultivators when true.
+ */
+alive_only: boolean, 
+/**
+ * Zero-based result offset.
+ */
+offset: number, 
+/**
+ * Maximum rows to return.
+ */
+limit: number, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };

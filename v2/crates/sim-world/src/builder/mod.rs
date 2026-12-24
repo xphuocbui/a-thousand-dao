@@ -248,7 +248,6 @@ pub fn bootstrap_world(spec: &WorldBootstrapSpec) -> SimResult<(WorldDb, GodotPc
         }
     }
 
-    db.rebuild_indices();
     let people_order: Vec<PersonId> = db.people.iter().map(|(id, _)| id).collect();
     let sect_order: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
     db.ledger.begin_season(&people_order, &sect_order);
@@ -314,7 +313,11 @@ pub fn seed_person(db: &mut WorldDb, spec: &SeedPerson<'_>) -> Option<PersonId> 
             "variants": {},
             "road": {},
         })),
-        thien_phu: Some(json!({"khi_van": 50.0, "nghi_luc": 50.0})),
+        thien_phu: Some(sim_data::records_entities::ThienPhuRecord {
+            khi_van: 50.0,
+            nghi_luc: 50.0,
+            ..sim_data::records_entities::ThienPhuRecord::default()
+        }),
         ..PersonRecord::default()
     };
     db.upsert_person(pid, rec);

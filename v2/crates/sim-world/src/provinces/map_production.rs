@@ -168,8 +168,9 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
     let cfg = map_production_config();
     let mut report = MapProductionReport::default();
 
-    let mut reg_prices: OrdMap<String, OrdMap<String, f64>> = OrdMap::new();
-    for (_, reg) in db.regions.iter() {
+    let max_rid = db.regions.next_id() as usize + 1;
+    let mut reg_prices: Vec<Option<OrdMap<String, f64>>> = vec![None; max_rid];
+    for (rid, reg) in db.regions.iter() {
         let mut pmap = OrdMap::new();
         if let Some(obj) = reg.price_index.as_ref().and_then(Value::as_object) {
             for (k, v) in obj {
@@ -178,22 +179,35 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
                 }
             }
         }
-        reg_prices.insert(reg.id.clone(), pmap);
+        reg_prices[rid.as_u32() as usize] = Some(pmap);
     }
 
-    let mut prov_own_values: OrdMap<ProvinceId, OrdMap<String, f64>> = OrdMap::new();
-    let mut reg_prod_values: OrdMap<RegionId, OrdMap<String, f64>> = OrdMap::new();
+    let max_prov = db.provinces.next_id() as usize + 1;
+    let mut prov_own_values: Vec<Option<OrdMap<String, f64>>> = vec![None; max_prov];
+    let mut reg_prod_values: Vec<Option<OrdMap<String, f64>>> = vec![None; max_rid];
+
+    let default_sw = cfg.settle_w.get(&"none".to_owned()).copied().unwrap_or(0.5);
+    let herb_recover = cfg
+        .recover_rate
+        .get(&"herb".to_owned())
+        .copied()
+        .unwrap_or(0.04);
 
     let place_ids: Vec<PlaceId> = db.places.iter().map(|(id, _)| id).collect();
     for pl_id in place_ids {
-        let Some(place) = db.places.get(pl_id) else {
+        let Some(place) = db.places.get_mut(pl_id) else {
             continue;
         };
         if place.site.is_none() && place.herb_site.is_none() && place.local.is_none() {
             continue;
         }
-        let rid_str = place.region_id.clone().unwrap_or_default();
-        let rid_opt: Option<RegionId> = rid_str.parse().ok();
+        let rid_opt: Option<RegionId> = place
+            .region_id
+            .as_deref()
+            .and_then(|s| s.parse::<RegionId>().ok());
+        let r_prices = rid_opt
+            .and_then(|r| reg_prices.get(r.as_u32() as usize))
+            .and_then(Option::as_ref);
         let prov_opt: Option<ProvinceId> = place
             .province_id
             .as_deref()
@@ -203,15 +217,14 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
             .settle_w
             .get(&kind_str.to_owned())
             .copied()
-            .unwrap_or_else(|| cfg.settle_w.get(&"none".to_owned()).copied().unwrap_or(0.5));
+            .unwrap_or(default_sw);
         let has_holder = place
             .holder
             .as_ref()
             .and_then(Value::as_str)
             .is_some_and(|s| !s.is_empty());
 
-        let mut new_site: Option<Value> = None;
-        if let Some(site_obj) = place.site.as_ref().and_then(Value::as_object) {
+        if let Some(site_obj) = place.site.as_mut().and_then(Value::as_object_mut) {
             let s_kind = site_obj
                 .get("kind")
                 .and_then(Value::as_str)
@@ -222,16 +235,10 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
                 .and_then(Value::as_str)
                 .unwrap_or(&s_kind)
                 .to_owned();
-            let pi = reg_prices
-                .get(&rid_str)
+            let pi = r_prices
                 .and_then(|m| m.get(&s_kind).copied())
                 .unwrap_or(1.0);
             let eff_sw = if s_kind == "beast" { 1.0 } else { settle_w };
-            let out = site_output(place, eff_sw, pi);
-            let base_out = site_obj
-                .get("base_output")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
             let reserve = site_obj
                 .get("reserve")
                 .and_then(Value::as_f64)
@@ -241,20 +248,50 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
                 .and_then(Value::as_f64)
                 .unwrap_or(1.0)
                 .max(1.0);
-            let recover = cfg.recover_rate.get(&s_kind).copied().unwrap_or(0.01);
+            let base_out = site_obj
+                .get("base_output")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let worked = site_obj
+                .get("worked")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let owner_w = if has_holder && worked {
+                cfg.owner_w.worked
+            } else if has_holder {
+                cfg.owner_w.rested
+            } else {
+                cfg.owner_w.wild
+            };
+            let r_f = rf_raw(reserve / rmax, cfg.reserve_floor);
+            let d_f = gmath::clamp_f64(
+                1.0 + cfg.demand_elasticity * (pi - 1.0),
+                cfg.demand_min,
+                cfg.demand_max,
+            );
+            let s_f = gmath::clamp_f64(
+                site_obj.get("scar").and_then(Value::as_f64).unwrap_or(1.0),
+                0.0,
+                cfg.scar_max,
+            );
+            let works_prod = site_obj
+                .get("works_prod")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let spoils = site_obj.get("spoils").and_then(Value::as_i64).unwrap_or(0);
+            let g_f = (1.0 + works_prod) * if spoils > 0 { cfg.spoils_mult } else { 1.0 };
+            let out =
+                gmath::floor(base_out * (r_f * eff_sw * owner_w * d_f * s_f * g_f) + 0.5 + 1e-6);
 
-            let mut updated = site_obj.clone();
-            updated.insert("last_output".to_owned(), json!(out));
+            let recover = cfg.recover_rate.get(&s_kind).copied().unwrap_or(0.01);
+            site_obj.insert("last_output".to_owned(), json!(out));
             if advance {
                 let nr = next_reserve(reserve, base_out, rmax, out, recover);
-                updated.insert("reserve".to_owned(), json!(nr));
-                if let Some(spoils) = updated.get("spoils").and_then(Value::as_i64)
-                    && spoils > 0
-                {
-                    updated.insert("spoils".to_owned(), json!(spoils - 1));
+                site_obj.insert("reserve".to_owned(), json!(nr));
+                if spoils > 0 {
+                    site_obj.insert("spoils".to_owned(), json!(spoils - 1));
                 }
             }
-            new_site = Some(Value::Object(updated));
             report.sites_updated += 1;
 
             if s_kind == "linh_thach" {
@@ -262,26 +299,27 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
             } else if out > 0.0 {
                 let uv = cfg.unit_value.get(&resource).copied().unwrap_or(1.0);
                 let val = out * uv;
-                add_good_val(&mut prov_own_values, prov_opt, &resource, val);
-                add_good_val(&mut reg_prod_values, rid_opt, &resource, val);
+                add_good_val_vec(
+                    &mut prov_own_values,
+                    prov_opt.map(|p| p.as_u32()),
+                    &resource,
+                    val,
+                );
+                add_good_val_vec(
+                    &mut reg_prod_values,
+                    rid_opt.map(|r| r.as_u32()),
+                    &resource,
+                    val,
+                );
                 report.region_value_total += val;
             }
         }
 
-        let mut new_herb_site: Option<Value> = None;
-        if let Some(hs_obj) = place.herb_site.as_ref().and_then(Value::as_object) {
-            let base_out = hs_obj
-                .get("base_output")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            let reserve = hs_obj.get("reserve").and_then(Value::as_f64).unwrap_or(1.0);
-            let rmax = hs_obj
-                .get("reserve_max")
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0)
-                .max(1.0);
-            let pi = reg_prices
-                .get(&rid_str)
+        if let Some(hs) = place.herb_site.as_mut() {
+            let base_out = hs.base_output;
+            let reserve = hs.reserve;
+            let rmax = hs.reserve_max.max(1.0);
+            let pi = r_prices
                 .and_then(|m| m.get(&"herb".to_owned()).copied())
                 .unwrap_or(1.0);
             let r_f = rf_raw(reserve / rmax, cfg.reserve_floor);
@@ -296,45 +334,34 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
                 cfg.demand_max,
             );
             let out = gmath::floor(base_out * r_f * settle_w * ow * d_f + 0.5 + 1e-6);
-            let recover = cfg
-                .recover_rate
-                .get(&"herb".to_owned())
-                .copied()
-                .unwrap_or(0.04);
 
-            let mut updated = hs_obj.clone();
-            updated.insert("last_output".to_owned(), json!(out));
+            hs.last_output = out;
             if advance {
-                let nr = next_reserve(reserve, base_out, rmax, out, recover);
-                updated.insert("reserve".to_owned(), json!(nr));
+                hs.reserve = next_reserve(reserve, base_out, rmax, out, herb_recover);
             }
-            new_herb_site = Some(Value::Object(updated));
             report.herb_sites_updated += 1;
 
             if out > 0.0 {
-                let good = hs_obj
-                    .get("main_herb")
-                    .and_then(Value::as_str)
-                    .unwrap_or("herb")
-                    .to_owned();
-                add_good_val(&mut prov_own_values, prov_opt, &good, out);
-                add_good_val(&mut reg_prod_values, rid_opt, &good, out);
+                let good = hs.main_herb.as_deref().unwrap_or("herb");
+                add_good_val_vec(
+                    &mut prov_own_values,
+                    prov_opt.map(|p| p.as_u32()),
+                    good,
+                    out,
+                );
+                add_good_val_vec(&mut reg_prod_values, rid_opt.map(|r| r.as_u32()), good, out);
                 report.region_value_total += out;
-            }
-        }
-
-        if let Some(p_mut) = db.places.get_mut(pl_id) {
-            if let Some(ns) = new_site {
-                p_mut.site = Some(ns);
-            }
-            if let Some(nh) = new_herb_site {
-                p_mut.herb_site = Some(nh);
             }
         }
     }
 
-    for (&prov_id, map) in prov_own_values.iter() {
-        if let Some(prov) = db.provinces.get_mut(prov_id) {
+    for (raw_id, map_opt) in prov_own_values.into_iter().enumerate() {
+        let Some(map) = map_opt else {
+            continue;
+        };
+        if let Some(prov_id) = ProvinceId::from_u32(raw_id as u32)
+            && let Some(prov) = db.provinces.get_mut(prov_id)
+        {
             let mut obj = Map::new();
             for (k, &v) in map.iter() {
                 if v > 0.0 {
@@ -345,8 +372,13 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
         }
     }
 
-    for (&rid, map) in reg_prod_values.iter() {
-        if let Some(reg) = db.regions.get_mut(rid) {
+    for (raw_id, map_opt) in reg_prod_values.into_iter().enumerate() {
+        let Some(map) = map_opt else {
+            continue;
+        };
+        if let Some(rid) = RegionId::from_u32(raw_id as u32)
+            && let Some(reg) = db.regions.get_mut(rid)
+        {
             let mut obj = Map::new();
             for (k, &v) in map.iter() {
                 if v > 0.0 {
@@ -360,21 +392,20 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
     report
 }
 
-fn add_good_val<K: Eq + std::hash::Hash + Copy>(
-    target: &mut OrdMap<K, OrdMap<String, f64>>,
-    key: Option<K>,
+fn add_good_val_vec(
+    target: &mut [Option<OrdMap<String, f64>>],
+    key: Option<u32>,
     good: &str,
     delta: f64,
 ) {
-    let Some(k) = key else {
+    let Some(k) = key.map(|v| v as usize).filter(|&i| i < target.len()) else {
         return;
     };
-    if let Some(inner) = target.get_mut(&k) {
-        let prev = inner.get(&good.to_owned()).copied().unwrap_or(0.0);
-        inner.insert(good.to_owned(), prev + delta);
+    let inner = target[k].get_or_insert_with(OrdMap::new);
+    let key_s = good.to_owned();
+    if let Some(prev) = inner.get_mut(&key_s) {
+        *prev += delta;
     } else {
-        let mut inner = OrdMap::new();
-        inner.insert(good.to_owned(), delta);
-        target.insert(k, inner);
+        inner.insert(key_s, delta);
     }
 }

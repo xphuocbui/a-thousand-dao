@@ -430,8 +430,86 @@ impl MoneyLedger {
         Ok(hold)
     }
 
-    /// Verifies listing-fee escrow invariant: `Σ held == Σ deposited - Σ released`.
+    /// Returns total whole-stone listing fees currently held in escrow.
+    #[must_use]
+    pub fn total_held_fees(&self) -> f64 {
+        self.escrow_held
+            .iter()
+            .map(|(_, h)| h.whole_stones as f64)
+            .sum()
+    }
+
+    /// Verifies that all stored ledger balances, books, and escrow totals are finite (`!NaN && !Inf`).
+    pub fn check_finite(&self) -> SimResult<()> {
+        let check = |label: &str, v: f64| -> SimResult<()> {
+            if !v.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite ledger value in {label}: {v}"),
+                });
+            }
+            Ok(())
+        };
+        check("player_balance", self.player_balance)?;
+        check("season_start_m", self.season_start_m)?;
+        check("player_net", self.player_net)?;
+        check("escrow_deposited", self.escrow_deposited)?;
+        check("escrow_released", self.escrow_released)?;
+        for (i, &bal) in self.npc_balances.iter().enumerate() {
+            if !bal.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite npc balance at slot {i}: {bal}"),
+                });
+            }
+        }
+        for (i, &bal) in self.sect_balances.iter().enumerate() {
+            if !bal.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite sect balance at slot {i}: {bal}"),
+                });
+            }
+        }
+        for (k, &bal) in self.pool_balances.iter() {
+            if !bal.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite pool balance '{}': {bal}", k.0),
+                });
+            }
+        }
+        for (k, &bal) in self.stash_balances.iter() {
+            if !bal.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite stash balance '{}': {bal}", k.0),
+                });
+            }
+        }
+        for (k, &v) in self.minted.iter() {
+            if !v.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite minted total '{k}': {v}"),
+                });
+            }
+        }
+        for (k, &v) in self.burned.iter() {
+            if !v.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite burned total '{k}': {v}"),
+                });
+            }
+        }
+        for (k, &v) in self.moved.iter() {
+            if !v.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("non-finite moved total '{k}': {v}"),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Verifies listing-fee escrow invariant: `Σ held == Σ deposited - Σ released`
+    /// and rejects any non-finite (`NaN` / `±Inf`) ledger balances or totals.
     pub fn check_escrow_invariant(&self) -> SimResult<()> {
+        self.check_finite()?;
         let held_sum: f64 = self
             .escrow_held
             .iter()
@@ -439,7 +517,7 @@ impl MoneyLedger {
             .sum();
         let expected = self.escrow_deposited - self.escrow_released;
         let diff = (held_sum - expected).abs();
-        if diff >= 1e-5 {
+        if !held_sum.is_finite() || !expected.is_finite() || !diff.is_finite() || diff >= 1e-5 {
             return Err(SimError::Invariant {
                 reason: format!(
                     "escrow invariant violated: held={held_sum}, deposited-released={expected}, diff={diff}"

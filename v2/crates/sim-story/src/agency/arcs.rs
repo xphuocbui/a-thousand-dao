@@ -162,10 +162,14 @@ impl NpcArcEngine {
                 continue;
             }
 
-            let mut lrng = GodotPcg32::keyed(
-                ctx.seed,
-                &format!("arc_step:{}:{}:{}", arc.id, ctx.year, ctx.season),
-            );
+            let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+            h = sim_core::rng::fnv1a_32_continue(h, b"arc_step:");
+            h = sim_core::rng::fnv1a_32_continue(h, arc.id.as_bytes());
+            h = sim_core::rng::fnv1a_32_continue(h, b":");
+            h = crate::agency::ambition::hash_i64_dec(h, i64::from(ctx.year));
+            h = sim_core::rng::fnv1a_32_continue(h, b":");
+            h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
+            let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
             if lrng.randf() >= 0.30 {
                 continue;
             }
@@ -445,16 +449,34 @@ fn load_arcs(db: &WorldDb) -> Vec<ArcRecord> {
     let Some(map) = db.world.w_npc_arcs.as_ref() else {
         return Vec::new();
     };
-    let Some(val) = map.get(&"arcs".to_owned()) else {
+    let Some(arr) = map.get(&"arcs".to_owned()).and_then(Value::as_array) else {
         return Vec::new();
     };
-    serde_json::from_value(val.clone()).unwrap_or_default()
+    let mut out = Vec::with_capacity(arr.len());
+    for val in arr {
+        let Some(obj) = val.as_object() else {
+            continue;
+        };
+        let s = |k: &str| obj.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
+        out.push(ArcRecord {
+            id: s("id"),
+            family: s("family"),
+            state: s("state"),
+            lead_a: s("lead_a"),
+            lead_b: s("lead_b"),
+            stage: obj.get("stage").and_then(Value::as_u64).unwrap_or(0) as u32,
+            stage_started_season: obj
+                .get("stage_started_season")
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+        });
+    }
+    out
 }
 
 fn save_arcs(db: &mut WorldDb, arcs: &[ArcRecord]) {
-    let mut map: OrdMap<String, Value> = db.world.w_npc_arcs.clone().unwrap_or_default();
+    let map = db.world.w_npc_arcs.get_or_insert_with(OrdMap::new);
     if let Ok(val) = serde_json::to_value(arcs) {
         map.insert("arcs".to_owned(), val);
     }
-    db.world.w_npc_arcs = Some(map);
 }

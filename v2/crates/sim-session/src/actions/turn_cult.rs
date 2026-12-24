@@ -223,7 +223,12 @@ pub fn learn_manual(item_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
                 };
                 p.techniques.insert(
                     key.clone(),
-                    json!({"id": key, "level": 1, "source": "manual"}),
+                    sim_data::records_entities::PersonTechRecord {
+                        id: Some(key),
+                        level: Some(1),
+                        source: Some("manual".to_owned()),
+                        ..sim_data::records_entities::PersonTechRecord::default()
+                    },
                 );
             }
         }

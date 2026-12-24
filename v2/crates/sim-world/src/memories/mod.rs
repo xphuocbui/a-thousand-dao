@@ -344,40 +344,20 @@ pub fn maybe_evolve_personality_trait(
     let pick = pool[rng.rand_bounded(pool.len() as u32) as usize];
     let pick_group = personality_exclusion_group(pick);
 
-    let mut nt_obj = match person.npc_traits.take() {
-        Some(Value::Object(map)) => map,
-        _ => serde_json::Map::new(),
-    };
-    let mut list: Vec<String> = nt_obj
-        .get("personality")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    if list.iter().any(|t| t == pick) {
-        nt_obj.insert(
-            "personality".to_owned(),
-            Value::Array(list.into_iter().map(Value::String).collect()),
-        );
-        person.npc_traits = Some(Value::Object(nt_obj));
+    let nt = person
+        .npc_traits
+        .get_or_insert_with(sim_data::records_entities::NpcTraitsRecord::default);
+    if nt.personality.iter().any(|t| t == pick) {
         return None;
     }
     if pick_group != 0 {
-        list.retain(|existing| personality_exclusion_group(existing) != pick_group);
+        nt.personality
+            .retain(|existing| personality_exclusion_group(existing) != pick_group);
     }
-    if list.len() >= MAX_PERSONALITY_TRAITS {
-        let _ = list.remove(0);
+    if nt.personality.len() >= MAX_PERSONALITY_TRAITS {
+        let _ = nt.personality.remove(0);
     }
-    list.push(pick.to_owned());
-    nt_obj.insert(
-        "personality".to_owned(),
-        Value::Array(list.into_iter().map(Value::String).collect()),
-    );
-    person.npc_traits = Some(Value::Object(nt_obj));
+    nt.personality.push(pick.to_owned());
     person.last_trait_shift_season = Some(abs_season);
     Some(pick.to_owned())
 }

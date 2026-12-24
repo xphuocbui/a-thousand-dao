@@ -281,11 +281,12 @@ pub struct HazardInput {
 /// Checks whether `pid` triggers a mortality hazard this season (FNV-1a keyed stream, 0 `session.rng` draws).
 #[must_use]
 pub fn check_s2_mortality_hazard(pid: PersonId, input: HazardInput) -> bool {
+    let mut pid_buf = [0_u8; 16];
+    let pid_bytes = fmt_person_id(pid.as_u32(), &mut pid_buf);
     if input.mort_mult > 1.0 {
         let haz_p = organic_mortality_hazard_prob(input.mort_mult, input.is_waning, input.lifespan);
         if haz_p > 0.0 {
-            let key = format!("s2_mort:{}:{}:{pid}", input.game_seed, input.abs_season);
-            let mut hrng = GodotPcg32::keyed_str(&key);
+            let mut hrng = hazard_rng(input.game_seed, input.abs_season, b":", pid_bytes);
             if f64::from(hrng.randf()) < haz_p {
                 return true;
             }
@@ -299,8 +300,7 @@ pub fn check_s2_mortality_hazard(pid: PersonId, input: HazardInput) -> bool {
             input.living_ht,
         );
         if p > 0.0 {
-            let key = format!("s2_mort:{}:{}:ht:{pid}", input.game_seed, input.abs_season);
-            let mut hrng = GodotPcg32::keyed_str(&key);
+            let mut hrng = hazard_rng(input.game_seed, input.abs_season, b":ht:", pid_bytes);
             if f64::from(hrng.randf()) < p {
                 return true;
             }
@@ -309,14 +309,74 @@ pub fn check_s2_mortality_hazard(pid: PersonId, input: HazardInput) -> bool {
     if input.realm_index == 2 && input.apply_live_macro_band {
         let p = kd_overcrowd_late_age_prob(input.new_age, input.eff_lifespan, input.living_kd);
         if p > 0.0 {
-            let key = format!("s2_mort:{}:{}:kd:{pid}", input.game_seed, input.abs_season);
-            let mut hrng = GodotPcg32::keyed_str(&key);
+            let mut hrng = hazard_rng(input.game_seed, input.abs_season, b":kd:", pid_bytes);
             if f64::from(hrng.randf()) < p {
                 return true;
             }
         }
     }
     false
+}
+
+fn fmt_u64_buf(mut v: u64, buf: &mut [u8; 20]) -> &[u8] {
+    let mut pos = buf.len();
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    &buf[pos..]
+}
+
+fn fmt_i64_buf(v: i64, buf: &mut [u8; 24]) -> &[u8] {
+    let mut pos = buf.len();
+    let neg = v < 0;
+    let mut uv = if neg { (-(v + 1)) as u64 + 1 } else { v as u64 };
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (uv % 10) as u8;
+        uv /= 10;
+        if uv == 0 {
+            break;
+        }
+    }
+    if neg {
+        pos -= 1;
+        buf[pos] = b'-';
+    }
+    &buf[pos..]
+}
+
+fn fmt_person_id(raw: u32, buf: &mut [u8; 16]) -> &[u8] {
+    let mut pos = buf.len();
+    let mut uv = raw;
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (uv % 10) as u8;
+        uv /= 10;
+        if uv == 0 {
+            break;
+        }
+    }
+    pos -= 1;
+    buf[pos] = b'p';
+    &buf[pos..]
+}
+
+fn hazard_rng(game_seed: u64, abs_season: i64, tag: &[u8], pid_bytes: &[u8]) -> GodotPcg32 {
+    let mut sb = [0_u8; 20];
+    let mut ab = [0_u8; 24];
+    let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+    h = sim_core::rng::fnv1a_32_continue(h, b"s2_mort:");
+    h = sim_core::rng::fnv1a_32_continue(h, fmt_u64_buf(game_seed, &mut sb));
+    h = sim_core::rng::fnv1a_32_continue(h, b":");
+    h = sim_core::rng::fnv1a_32_continue(h, fmt_i64_buf(abs_season, &mut ab));
+    h = sim_core::rng::fnv1a_32_continue(h, tag);
+    h = sim_core::rng::fnv1a_32_continue(h, pid_bytes);
+    GodotPcg32::from_seed(u64::from(h))
 }
 
 /// Runs the `S2_people` season pass in exact living-index order.
@@ -351,6 +411,27 @@ pub fn run_s2_people(
     let eff_fated = effective_fated_bt_prob(cfg.fated_bt_per_season, cfg.breakthrough_mult);
 
     let mut out = S2Outputs::default();
+    let max_pl = db.places.next_id() as usize + 1;
+    let mut place_reg_prov: Vec<(u32, u32)> = vec![(0, 0); max_pl];
+    for (pl_id, pl) in db.places.iter() {
+        let r = pl
+            .region_id
+            .as_deref()
+            .and_then(|s| parse_prefixed_id::<RegionId>("r", s))
+            .map_or(0, |id| id.as_u32());
+        let pr = pl
+            .province_id
+            .as_deref()
+            .and_then(|s| parse_prefixed_id::<ProvinceId>("v", s))
+            .map_or(0, |id| id.as_u32());
+        let idx = pl_id.as_u32() as usize;
+        if idx < place_reg_prov.len() {
+            place_reg_prov[idx] = (r, pr);
+        }
+    }
+    let mut reg_pop = vec![0usize; db.regions.next_id() as usize + 1];
+    let mut prov_pop = vec![0usize; db.provinces.next_id() as usize + 1];
+
     for pid in living {
         let Some((is_alive, is_player, is_beast, owner_id_s, age, realm_raw, stage, life_bonus)) =
             db.people.get(pid).map(|p| {
@@ -358,7 +439,9 @@ pub fn run_s2_people(
                     p.alive,
                     p.is_player,
                     p.is_beast,
-                    p.owner_id.clone(),
+                    p.owner_id
+                        .as_deref()
+                        .and_then(|s| s.parse::<PersonId>().ok()),
                     p.age,
                     p.realm_index,
                     p.stage,
@@ -373,13 +456,13 @@ pub fn run_s2_people(
         }
         if is_player {
             if !is_beast {
-                record_spatial_counts(db, pid, &mut out);
+                record_spatial_dense(db, pid, &place_reg_prov, &mut reg_pop, &mut prov_pop);
             }
             continue;
         }
         if is_beast
-            && let (Some(pl), Some(os)) = (player_id, owner_id_s.as_deref())
-            && os.parse::<PersonId>().ok() == Some(pl)
+            && let (Some(pl), Some(op)) = (player_id, owner_id_s)
+            && op == pl
         {
             continue;
         }
@@ -443,11 +526,8 @@ pub fn run_s2_people(
             let tp: f64 = p
                 .tie_rows
                 .iter()
-                .filter(|r| {
-                    r.get("stat").and_then(serde_json::Value::as_str)
-                        == Some("cultivation_speed_pct")
-                })
-                .filter_map(|r| r.get("value").and_then(serde_json::Value::as_f64))
+                .filter(|r| r.stat == "cultivation_speed_pct")
+                .map(|r| r.value)
                 .sum();
             let em = (1.0 + p.prov.unwrap_or(0.0)) * (1.0 + p.stone_boost.unwrap_or(0.0));
             (tp, em)
@@ -523,35 +603,45 @@ pub fn run_s2_people(
         } else {
             out.loose_people.push(pid);
         }
-        record_spatial_counts(db, pid, &mut out);
+        record_spatial_dense(db, pid, &place_reg_prov, &mut reg_pop, &mut prov_pop);
+    }
+    for (raw, c) in reg_pop.into_iter().enumerate() {
+        if c > 0
+            && let Some(rid) = RegionId::from_u32(raw as u32)
+        {
+            out.region_pop_count.insert(rid, c);
+        }
+    }
+    for (raw, c) in prov_pop.into_iter().enumerate() {
+        if c > 0
+            && let Some(prid) = ProvinceId::from_u32(raw as u32)
+        {
+            out.province_pop_count.insert(prid, c);
+        }
     }
     out
 }
 
-fn record_spatial_counts(db: &WorldDb, pid: PersonId, out: &mut S2Outputs) {
+fn record_spatial_dense(
+    db: &WorldDb,
+    pid: PersonId,
+    place_reg_prov: &[(u32, u32)],
+    reg_pop: &mut [usize],
+    prov_pop: &mut [usize],
+) {
     let Some(loc_str) = db.people.get(pid).and_then(|p| p.location_id.as_deref()) else {
         return;
     };
-    let Some(pl_id) = parse_prefixed_id("l", loc_str) else {
+    let Some(pl_id) = parse_prefixed_id::<sim_core::PlaceId>("l", loc_str) else {
         return;
     };
-    let Some(place) = db.places.get(pl_id) else {
+    let Some(&(r, pr)) = place_reg_prov.get(pl_id.as_u32() as usize) else {
         return;
     };
-    if let Some(rid) = place
-        .region_id
-        .as_deref()
-        .and_then(|s| parse_prefixed_id("r", s))
-    {
-        let prev = out.region_pop_count.get(&rid).copied().unwrap_or(0);
-        out.region_pop_count.insert(rid, prev + 1);
+    if r > 0 && (r as usize) < reg_pop.len() {
+        reg_pop[r as usize] += 1;
     }
-    if let Some(prov_id) = place
-        .province_id
-        .as_deref()
-        .and_then(|s| parse_prefixed_id("v", s))
-    {
-        let prev = out.province_pop_count.get(&prov_id).copied().unwrap_or(0);
-        out.province_pop_count.insert(prov_id, prev + 1);
+    if pr > 0 && (pr as usize) < prov_pop.len() {
+        prov_pop[pr as usize] += 1;
     }
 }

@@ -566,6 +566,7 @@ fn import_world_named(db: &mut WorldDb, table: Map<String, Value>, unconsumed: &
             "w_storyteller_rules" => db.world.w_storyteller_rules = Some(m),
             "w_talent" => db.world.w_talent = Some(m),
             "w_world_ledgers" => db.world.w_world_ledgers = Some(m),
+            "w_scripted_events" => db.world.w_scripted_events = Some(m),
             other => {
                 unconsumed.push(format!("db.tables.world.{other}"));
                 db.world.extras.insert(other.to_owned(), m);

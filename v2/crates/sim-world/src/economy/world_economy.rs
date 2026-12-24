@@ -185,8 +185,22 @@ pub fn s7_economy(
         }
     }
 
-    // Count living non-player non-beast headcount basket needs per region.
-    let mut reg_need: OrdMap<String, f64> = OrdMap::new();
+    // Count living non-player non-beast headcount basket needs per region using dense lookups.
+    let max_rid = db.regions.next_id() as usize + 1;
+    let mut place_to_rid = vec![0_u32; db.places.next_id() as usize + 1];
+    for (pl_id, pl) in db.places.iter() {
+        if let Some(rid) = pl
+            .region_id
+            .as_deref()
+            .and_then(|s| sim_state::parse_prefixed_id::<sim_core::RegionId>("r", s))
+        {
+            let idx = pl_id.as_u32() as usize;
+            if idx < place_to_rid.len() {
+                place_to_rid[idx] = rid.as_u32();
+            }
+        }
+    }
+    let mut reg_need_dense = vec![0.0_f64; max_rid];
     let max_rl = cfg.demand.basket.len().saturating_sub(1);
     for &pid in db.living() {
         let Some(p) = db.people.get(pid) else {
@@ -197,16 +211,26 @@ pub fn s7_economy(
         }
         let rl = p.realm_index.max(0) as usize;
         let basket = cfg.demand.basket[rl.min(max_rl)];
-        let rid = p
+        let Some(pl_id) = p
             .location_id
             .as_deref()
             .and_then(|lid| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", lid))
-            .and_then(|pl| db.places.get(pl))
-            .and_then(|pl| pl.region_id.clone())
-            .unwrap_or_default();
-        if !rid.is_empty() {
-            let prev = reg_need.get(&rid).copied().unwrap_or(0.0);
-            reg_need.insert(rid, prev + basket);
+        else {
+            continue;
+        };
+        let r_raw = place_to_rid
+            .get(pl_id.as_u32() as usize)
+            .copied()
+            .unwrap_or(0) as usize;
+        if r_raw > 0 && r_raw < reg_need_dense.len() {
+            reg_need_dense[r_raw] += basket;
+        }
+    }
+    let mut reg_need: OrdMap<String, f64> = OrdMap::new();
+    for (rid, reg) in db.regions.iter() {
+        let idx = rid.as_u32() as usize;
+        if idx < reg_need_dense.len() && reg_need_dense[idx] > 0.0 {
+            reg_need.insert(reg.id.clone(), reg_need_dense[idx]);
         }
     }
 

@@ -10,8 +10,19 @@ use crate::command::Command;
 use crate::frontend_block::FrontendBlock;
 use crate::settings::SettingsView;
 use crate::view_character::{CharacterView, InventoryView};
+use crate::view_craft_abode::{
+    AbodeDetailView, AuctionDetailView, BarterDetailView, BeastsDetailView, EconomyDetailView,
+    PlaceDetailView, RefiningDetailView, TalismanDetailView,
+};
 use crate::view_dao::{DaoDoTopologyView, DaoDoView, DaoWayGraphView};
 use crate::view_fight::{FightPlaybackView, FormationBoardView};
+use crate::view_lifecycle::{
+    CodexStateView, PendingModalView, SaveSlotsView, SuccessionDetailView, TitleStateView,
+    TribulationDetailView,
+};
+use crate::view_observer_god::{
+    CharacterFinderView, GodModeStateView, ObserverDashboardView, WorldLegendsView,
+};
 use crate::view_story::{NewsView, QuestsView, RelationshipsView, WikiView};
 use crate::view_world::{
     MarketView, NewsRowDto, PendingBlockerDto, ProvinceDetailView, RankingsView, SectView,
@@ -134,6 +145,60 @@ pub enum ViewReq {
         /// Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
         category: Option<String>,
     },
+
+    // --- Wave 4 Lifecycle / Craft / Abode / Directory / Observer / God Mode ---
+    /// Returns Title / New Game origins, roots, presets, and active world status.
+    TitleState,
+    /// Returns save slot metadata for Game Menu save/load flows.
+    SaveSlots,
+    /// Returns Succession / heir selection / life-end summary view.
+    SuccessionDetail,
+    /// Returns Heavenly Tribulation preparation and reward choices.
+    TribulationDetail,
+    /// Returns Codex books, achievements, unlocked origins, and past lives.
+    CodexState,
+    /// Returns any blocking narrative event, mercy prompt, perk picker, or life-over modal.
+    PendingModal,
+    /// Returns Cave Abode plots, qi density, array, and available works.
+    AbodeDetail,
+    /// Returns live Auction House sessions, active lots, escrow, and claim box counts.
+    AuctionDetail,
+    /// Returns Refining / Alchemy recipes, multi-step kiln status, and eligible items.
+    RefiningDetail,
+    /// Returns Talisman & Phu Bao patterns, owned items, toggles, and sealing status.
+    TalismanDetail,
+    /// Returns owned spirit beasts, insect colonies, and feed candidates.
+    BeastsDetail,
+    /// Returns peer-to-peer barter appraisal view.
+    BarterDetail,
+    /// Returns regional price spreads and MoneyLedger conservation view.
+    EconomyDetail,
+    /// Returns single-place overview powering `places_panel` and `PlaceLandPlate`.
+    PlaceDetail {
+        /// Canonical place ID (`"l123"`).
+        place_id: String,
+    },
+    /// Returns virtualized NPC directory slice supporting 5,000+ cultivators.
+    CharacterFinder {
+        /// Search text query (folded on host).
+        query: String,
+        /// Optional realm filter (`0..=4`).
+        realm_filter: Option<i32>,
+        /// Optional sect ID filter.
+        sect_filter: Option<String>,
+        /// Restrict results to living cultivators when true.
+        alive_only: bool,
+        /// Zero-based result offset.
+        offset: u32,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+    /// Returns great powers, dynamic eras timeline, and fallen legends.
+    WorldLegends,
+    /// Returns Observer mode watchlist, pinned replays, and storyteller summary.
+    ObserverDashboard,
+    /// Returns God Mode drawer flags, 25 ops, 10 story seeds, and checkpoint status.
+    GodModeState,
 }
 
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
@@ -476,6 +541,42 @@ pub enum Reply {
     Relationships(RelationshipsView),
     /// Live searchable Wiki/Codex view.
     WikiIndex(WikiView),
+    /// Title / New Game state view.
+    TitleState(TitleStateView),
+    /// Save slot metadata listing.
+    SaveSlots(SaveSlotsView),
+    /// Succession and heir selection view.
+    SuccessionDetail(SuccessionDetailView),
+    /// Heavenly Tribulation prep and reward view.
+    TribulationDetail(TribulationDetailView),
+    /// Codex / achievements / past-lives chronicle view.
+    CodexState(CodexStateView),
+    /// Pending blocking/Z7 modal payload.
+    PendingModal(PendingModalView),
+    /// Cave Abode detail view.
+    AbodeDetail(AbodeDetailView),
+    /// Auction House detail view.
+    AuctionDetail(AuctionDetailView),
+    /// Refining / Alchemy workshop view.
+    RefiningDetail(RefiningDetailView),
+    /// Talisman & Phu Bao workshop view.
+    TalismanDetail(TalismanDetailView),
+    /// Spirit Beasts & Insect Colonies view.
+    BeastsDetail(BeastsDetailView),
+    /// Peer-to-peer Barter view.
+    BarterDetail(BarterDetailView),
+    /// World Economy & conservation view.
+    EconomyDetail(EconomyDetailView),
+    /// Single-place detail view.
+    PlaceDetail(PlaceDetailView),
+    /// Paginated character directory view.
+    CharacterFinder(CharacterFinderView),
+    /// World Legends & dynamic eras view.
+    WorldLegends(WorldLegendsView),
+    /// Observer dashboard view.
+    ObserverDashboard(ObserverDashboardView),
+    /// God Mode drawer state view.
+    GodModeState(GodModeStateView),
     /// Returned when a panic was caught and the host is poisoned.
     SimFault {
         /// Sanitized fault reason.

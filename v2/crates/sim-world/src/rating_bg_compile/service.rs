@@ -172,9 +172,7 @@ pub fn build_ephemeral_key(person: &PersonRecord) -> String {
     let kv_q = person
         .thien_phu
         .as_ref()
-        .and_then(|tp| tp.get("khi_van"))
-        .and_then(serde_json::Value::as_f64)
-        .map_or(5000_i64, |v| gmath::round(v * 100.0) as i64);
+        .map_or(5000_i64, |tp| gmath::round(tp.khi_van * 100.0) as i64);
     let age_q = gmath::round(person.age * 4.0) as i64;
     let dan_q = gmath::round(person.dan_doc * 100.0) as i64;
     let tam_q = gmath::round(person.tam_ma * 100.0) as i64;

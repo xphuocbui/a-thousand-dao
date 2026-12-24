@@ -267,7 +267,6 @@ pub fn cancel_consignment(
     if let Ok(iid) = item_id.parse::<ItemId>() {
         clear_consigned_flags(db, iid);
         let _ = db.set_item_owner(iid, Some(consignor_str));
-        db.rebuild_indices();
     }
 
     ConsignOutcome {
@@ -396,9 +395,6 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
         auc.live_state = Some(json!({}));
         auc.extras
             .insert("cancel_reason".to_owned(), Value::String(reason.to_owned()));
-    }
-    if !returned.is_empty() {
-        db.rebuild_indices();
     }
     (total_refund, returned)
 }
@@ -573,7 +569,6 @@ pub fn cleanup_for_detach(db: &mut WorldDb, person_id: PersonId) -> i64 {
     for iid in claim_items {
         let _ = db.set_item_owner(iid, Some(pid_str.clone()));
     }
-    db.rebuild_indices();
     refunded
 }
 

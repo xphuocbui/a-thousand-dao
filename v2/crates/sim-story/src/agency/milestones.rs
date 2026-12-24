@@ -189,22 +189,28 @@ pub fn pick_rel_lull_kind(
 /// Executes one season of Special Cast / high-tier NPC milestones using keyed local RNG.
 pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
     let mut res = MilestoneResult::default();
-    let mut candidates: Vec<PersonId> = db
-        .living()
-        .iter()
-        .copied()
-        .filter(|&pid| {
-            db.people.get(pid).is_some_and(|p| {
-                p.alive
-                    && !p.is_beast
-                    && !p.is_player
-                    && (p.cast_key.as_deref().is_some_and(|s| !s.is_empty()) || p.realm_index >= 3)
-            })
-        })
-        .collect();
-    candidates.sort_by(|a, b| a.cmp_numeric(*b));
+    let mut candidates: Vec<PersonId> = Vec::with_capacity(5);
+    for &pid in db.living() {
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
+        if !(p.alive
+            && !p.is_beast
+            && !p.is_player
+            && (p.cast_key.as_deref().is_some_and(|s| !s.is_empty()) || p.realm_index >= 3))
+        {
+            continue;
+        }
+        if candidates.len() < 4 || pid.cmp_numeric(candidates[3]).is_lt() {
+            candidates.push(pid);
+            candidates.sort_by(|a, b| a.cmp_numeric(*b));
+            if candidates.len() > 4 {
+                candidates.pop();
+            }
+        }
+    }
 
-    for pid in candidates.into_iter().take(4) {
+    for pid in candidates {
         let (is_sc, mem_counts, last_notable) = {
             let Some(p) = db.people.get(pid) else {
                 continue;

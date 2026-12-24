@@ -12,7 +12,7 @@ use sim_core::{Breakdown, OrdMap, PersonId};
 use sim_data::{GameData, PersonRecord};
 use sim_state::{SessionState, WorldDb};
 
-use super::{json_str, len_u32, primary_element, resolve_person_id};
+use super::{len_u32, primary_element, resolve_person_id};
 
 /// Builds a live [`FormationBoardView`] exposing all 50 diagrams and live preset slots.
 #[must_use]
@@ -42,9 +42,16 @@ pub fn build_formation_board(
             .or(person.diagram.as_ref()),
         _ => person.diagram.as_ref(),
     };
-    let active_diagram_id =
-        json_str(preset_val, "diagram_id").or_else(|| json_str(preset_val, "id"));
-    let lay_mode = json_str(preset_val, "lay_mode").unwrap_or_else(|| "auto".to_owned());
+    let active_diagram_id = preset_val.and_then(|d| {
+        d.diagram_id
+            .clone()
+            .filter(|s| !s.is_empty())
+            .or_else(|| (!d.id.is_empty()).then(|| d.id.clone()))
+    });
+    let lay_mode = preset_val
+        .and_then(|d| d.lay_mode.clone())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "auto".to_owned());
 
     let mut known: OrdMap<String, ()> = OrdMap::new();
     for v in &person.known_diagrams {
@@ -396,19 +403,19 @@ fn dataval_index_1based(val: Option<&sim_data::DataVal>) -> Option<usize> {
 }
 
 fn build_diagram_slots(
-    preset_val: Option<&Value>,
+    preset_val: Option<&sim_data::records_entities::PersonDiagramRecord>,
     diag_id: Option<&str>,
     gd: Option<&GameData>,
 ) -> Vec<DiagramSlotDto> {
-    let saved_slots = preset_val
-        .and_then(|v| v.get("slots"))
-        .and_then(Value::as_array);
+    let saved_slots = preset_val.map(|d| d.slots.as_slice());
     let diag_def =
         diag_id.and_then(|id| gd.and_then(|d| d.crafting_diagrams.diagrams.get_by_key(id)));
     let nodes = diag_def.and_then(diagram_node_list);
     let slot_count = nodes
         .map(|l| l.len())
-        .unwrap_or_else(|| saved_slots.map_or(3, Vec::len))
+        .unwrap_or_else(|| {
+            saved_slots.map_or(3, <[sim_data::records_entities::DiagramSlotRecord]>::len)
+        })
         .max(1);
 
     let mut feeds: Vec<Vec<u32>> = vec![Vec::new(); slot_count];
@@ -455,7 +462,7 @@ fn build_diagram_slots(
     (0..slot_count)
         .map(|idx| {
             let entry = saved_slots.and_then(|arr| arr.get(idx));
-            let art_id = json_str(entry, "art_id");
+            let art_id = entry.and_then(|e| e.art_id.clone());
             let art_name = art_id
                 .as_deref()
                 .and_then(|aid| gd.and_then(|d| d.combat_arts.get_by_key(aid)))
@@ -484,7 +491,7 @@ fn build_diagram_slots(
             DiagramSlotDto {
                 slot_index: len_u32(idx),
                 polarity: polarity.to_owned(),
-                condition: json_str(entry, "condition"),
+                condition: entry.and_then(|e| e.condition.clone()),
                 art_id,
                 art_name,
                 feeds_to,

@@ -322,9 +322,6 @@ pub fn tick_fallen_loyalist_drift(
         }
         sanitize_fallen_roster(db, fsid);
     }
-    if stats.transferred > 0 || stats.became_loose > 0 {
-        db.rebuild_indices();
-    }
     stats
 }
 
@@ -430,42 +427,45 @@ pub fn run_s3_sects(
 ) -> SimResult<S3Outputs> {
     let strength_map = strengths(db, sect_realm_counts);
     // Smooth attitude convergence across active sect pairs.
-    let active_ids: Vec<(SectId, String, String)> = db
+    let active_ids: Vec<(SectId, String, String, String)> = db
         .sects
         .iter()
         .filter(|(_, s)| s.status.as_deref() == Some("active"))
         .map(|(sid, s)| {
             (
                 sid,
+                sid.to_string(),
                 s.alignment.clone().unwrap_or_else(|| "trung".to_owned()),
                 s.region_id.clone().unwrap_or_default(),
             )
         })
         .collect();
-    for (aid, a_align, a_reg) in &active_ids {
-        let mut att = db
-            .sects
-            .get(*aid)
-            .and_then(|s| s.attitude.as_ref())
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_else(Map::new);
-        for (bid, b_align, b_reg) in &active_ids {
-            if aid == bid {
-                continue;
+    for (aid, _, a_align, a_reg) in &active_ids {
+        let Some(sa) = db.sects.get_mut(*aid) else {
+            continue;
+        };
+        let att_val = sa.attitude.get_or_insert_with(|| Value::Object(Map::new()));
+        if !att_val.is_object() {
+            *att_val = Value::Object(Map::new());
+        }
+        if let Some(att) = att_val.as_object_mut() {
+            for (bid, bs, b_align, b_reg) in &active_ids {
+                if aid == bid {
+                    continue;
+                }
+                let cur = att.get(bs).and_then(Value::as_f64).unwrap_or(0.0);
+                let tgt = attitude_target(a_align, b_align, !a_reg.is_empty() && a_reg == b_reg);
+                let next = attitude_step(cur, tgt, cfg.attitude_speed);
+                if let Some(slot) = att.get_mut(bs) {
+                    *slot = Value::from(next);
+                } else {
+                    att.insert(bs.clone(), Value::from(next));
+                }
             }
-            let bs = bid.to_string();
-            let cur = att.get(&bs).and_then(Value::as_f64).unwrap_or(0.0);
-            let tgt = attitude_target(a_align, b_align, !a_reg.is_empty() && a_reg == b_reg);
-            let next = attitude_step(cur, tgt, cfg.attitude_speed);
-            att.insert(bs, Value::from(next));
         }
-        if let Some(sa) = db.sects.get_mut(*aid) {
-            sa.attitude = Some(Value::Object(att));
-            let has_lord = sa.lord_id.as_deref().is_some_and(|l| !l.is_empty());
-            let loy = sa.loyalty.unwrap_or(50.0);
-            sa.loyalty_state = Some(Value::String(loyalty_state(loy, has_lord).to_owned()));
-        }
+        let has_lord = sa.lord_id.as_deref().is_some_and(|l| !l.is_empty());
+        let loy = sa.loyalty.unwrap_or(50.0);
+        sa.loyalty_state = Some(Value::String(loyalty_state(loy, has_lord).to_owned()));
     }
     let wars_concluded = resolve_wars(db, &strength_map, year, season, rng)?;
     let drift = tick_fallen_loyalist_drift(db, &cfg.drift, &cfg.admission, year, season, game_seed);

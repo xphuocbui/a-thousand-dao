@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "woff2_enabled": false,
+  "total_bytes": 6437812,
+  "fonts": [
+    {
+      "family": "Literata",
+      "weight": "200 900",
+      "style": "normal",
+      "source": "assets/fonts/literata/literata_vf.ttf",
+      "file": "literata_vf.ttf",
+      "url": "/fonts/literata_vf.ttf",
+      "format": "truetype",
+      "mode": "copied_subset",
+      "size_bytes": 955132,
+      "sha256": "b41138c9373112f32abb589cc22e8674b06ed4048b0c513be922bdd26f274440"
+    },
+    {
+      "family": "Literata",
+      "weight": "200 900",
+      "style": "italic",
+      "source": "assets/fonts/literata/literata_italic_vf.ttf",
+      "file": "literata_italic_vf.ttf",
+      "url": "/fonts/literata_italic_vf.ttf",
+      "format": "truetype",
+      "mode": "copied_subset",
+      "size_bytes": 902728,
+      "sha256": "d483dfaeba9cbf4ce71d32a52ee65df82f7e35b15fff8d1011cdb242d1fcd465"
+    },
+    {
+      "family": "Cormorant Garamond",
+      "weight": "300 700",
+      "style": "normal",
+      "source": "assets/fonts/cormorant_garamond/cormorant_garamond_vf.ttf",
+      "file": "cormorant_garamond_vf.ttf",
+      "url": "/fonts/cormorant_garamond_vf.ttf",
+      "format": "truetype",
+      "mode": "copied_subset",
+      "size_bytes": 1195560,
+      "sha256": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0"
+    },
+    {
+      "family": "Noto Serif CJK SC",
+      "weight": "400 700",
+      "style": "normal",
+      "source": "assets/fonts/cjk/noto_serif_cjk_subset.otf",
+      "file": "noto_serif_cjk_subset.otf",
+      "url": "/fonts/noto_serif_cjk_subset.otf",
+      "format": "opentype",
+      "mode": "copied_subset",
+      "size_bytes": 3376628,
+      "sha256": "13facf5b360ef54fd7182474fa122f60f9a2b8d15ad8bcc8a70b777e1328dc43"
+    },
+    {
+      "family": "Noto Symbols 2",
+      "weight": "400",
+      "style": "normal",
+      "source": "assets/fonts/symbols/noto_symbols2_subset.ttf",
+      "file": "noto_symbols2_subset.ttf",
+      "url": "/fonts/noto_symbols2_subset.ttf",
+      "format": "truetype",
+      "mode": "copied_subset",
+      "size_bytes": 7764,
+      "sha256": "bdd8fcacbe9144fc0f2b7e4070c57cf331b5141169c8659e6c6d4d971ff9d589"
+    }
+  ]
+}

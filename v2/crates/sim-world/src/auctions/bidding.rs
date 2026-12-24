@@ -94,6 +94,24 @@ pub fn select_lot_finalists(
     lot: &Value,
     sect_budgets_rem: &OrdMap<String, i64>,
 ) -> Vec<Finalist> {
+    let candidates = regional_bidder_pool(db, &auc.region_id, None);
+    let pairs: Vec<(PersonId, i64)> = candidates
+        .into_iter()
+        .filter_map(|pid| {
+            let p = db.people.get(pid)?;
+            Some((pid, npc_cash_max(db, p)))
+        })
+        .collect();
+    select_lot_finalists_from_pool(db, lot, &pairs, sect_budgets_rem)
+}
+
+/// Selects up to `K_bidders` finalists from a precomputed sorted `(PersonId, cash_max)` pool.
+pub(crate) fn select_lot_finalists_from_pool(
+    db: &WorldDb,
+    lot: &Value,
+    sorted_pool: &[(PersonId, i64)],
+    sect_budgets_rem: &OrdMap<String, i64>,
+) -> Vec<Finalist> {
     let cfg = &economy_config();
     let k_max = cfg.auction.k_bidders.max(1);
     let bid_cap = cfg.appraisal.auction_bid_cap;
@@ -106,25 +124,29 @@ pub fn select_lot_finalists(
         .and_then(Value::as_i64)
         .unwrap_or(1)
         .max(1);
-    let candidates = regional_bidder_pool(db, &auc.region_id, consignor_id);
+    let wtp_cap = gmath::floori((v_app as f64) * bid_cap);
     let mut finalists = Vec::with_capacity(k_max);
-    for pid in candidates {
+    for &(pid, cash_max) in sorted_pool {
+        if Some(pid) == consignor_id {
+            continue;
+        }
         let Some(p) = db.people.get(pid) else {
             continue;
         };
-        let cash_max = npc_cash_max(db, p);
-        let sect_id = p.sect_id.clone().unwrap_or_default();
+        let sect_id = p.sect_id.as_deref().unwrap_or("");
         let sect_support = if sect_id.is_empty() {
             0
         } else {
-            sect_budgets_rem.get(&sect_id).copied().unwrap_or(0)
+            sect_budgets_rem
+                .get(&sect_id.to_owned())
+                .copied()
+                .unwrap_or(0)
         };
-        let wtp_cap = gmath::floori((v_app as f64) * bid_cap);
         let wtp_eff = wtp_cap.min(cash_max.saturating_add(sect_support));
         if wtp_eff > 0 {
             finalists.push(Finalist {
                 npc_id: pid.to_string(),
-                sect_id,
+                sect_id: sect_id.to_owned(),
                 cash_max,
                 wtp_eff,
                 passed: false,

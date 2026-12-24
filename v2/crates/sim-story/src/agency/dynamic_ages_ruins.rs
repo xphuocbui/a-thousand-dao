@@ -159,21 +159,24 @@ pub fn downsample_annual_series(
     recent_annual: usize,
     max_points: usize,
 ) {
-    loop {
-        let res_arr = series
-            .get("resolution_years")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let annual: Vec<usize> = res_arr
-            .iter()
-            .enumerate()
-            .filter_map(|(i, v)| (v.as_i64().unwrap_or(1) == 1).then_some(i))
-            .collect();
-        if annual.len() < recent_annual + 5 || annual[0] + 4 >= res_arr.len() {
+    while let Some(res_arr) = series.get("resolution_years").and_then(Value::as_array) {
+        let mut annual_count = 0usize;
+        let mut first_annual: Option<usize> = None;
+        for (i, v) in res_arr.iter().enumerate() {
+            if v.as_i64().unwrap_or(1) == 1 {
+                if first_annual.is_none() {
+                    first_annual = Some(i);
+                }
+                annual_count += 1;
+            }
+        }
+        let Some(first) = first_annual else {
+            break;
+        };
+        if annual_count < recent_annual + 5 || first + 4 >= res_arr.len() {
             break;
         }
-        fold_series_slice(series, annual[0], 5);
+        fold_series_slice(series, first, 5);
     }
     while series
         .get("years")

@@ -136,14 +136,29 @@ pub fn tick_s8_3_agency(
         .collect();
     living.sort_by(|a, b| a.cmp_numeric(*b));
 
-    let has_places = !db.places.is_empty();
-    let all_places: Vec<String> = if has_places {
-        let mut pls: Vec<String> = db.places.iter().map(|(_, p)| p.id.clone()).collect();
-        pls.sort();
-        pls
-    } else {
-        Vec::new()
-    };
+    let mut named_owners = vec![false; db.people.next_id() as usize + 1];
+    for &iid in db.items_by_named() {
+        if let Some(owner) = db.items.get(iid).and_then(|it| it.owner_id.as_deref())
+            && let Ok(pid) = owner.parse::<PersonId>()
+        {
+            let idx = pid.as_u32() as usize;
+            if idx < named_owners.len() {
+                named_owners[idx] = true;
+            }
+        }
+    }
+
+    let mut sorted_ambitions: Vec<&AmbitionDef> = cfg.ambitions.iter().collect();
+    sorted_ambitions.sort_by(|a, b| a.id.cmp(&b.id));
+
+    let mut all_places_ranked: Vec<(&str, sim_core::PlaceId)> = db
+        .places
+        .iter()
+        .map(|(id, p)| (p.id.as_str(), id))
+        .collect();
+    all_places_ranked.sort_by(|a, b| a.0.cmp(b.0));
+    let all_places: Vec<sim_core::PlaceId> =
+        all_places_ranked.into_iter().map(|(_, id)| id).collect();
 
     // 3. Evaluate due cultivators under Formula A, B, E, J.
     for pid in living {
@@ -151,48 +166,54 @@ pub fn tick_s8_3_agency(
             let Some(person) = db.people.get(pid) else {
                 continue;
             };
-            let floor = derived_floor(person, db);
+            let floor = tier_cadence::derived_floor_fast(person, pid, &named_owners);
             let eff = effective_tier(person, floor);
             let due = should_eval_agent(person, eff, ctx.abs_season, cfg.cadences);
             let demote = should_demote(person, floor, ctx.abs_season, cfg.demote_idle_seasons);
             if !due && !demote {
                 continue;
             }
-            let pid_str = pid.to_string();
-            let scores = score_ambitions(
-                person,
-                eff,
-                ctx.abs_season,
-                &cfg.ambitions,
-                db.ledger.person_balance(pid),
-                false,
-            );
-            let goal = select_ambition(&scores, &pid_str, ctx.abs_season, ctx.seed, false);
-            let dest = if due
-                && goal != GOAL_CULTIVATE_DILIGENTLY
-                && !all_places.is_empty()
-                && !claims.is_claimed(pid, None)
-                && matches!(
-                    goal.as_str(),
-                    "explore_secret_realm"
-                        | "seek_treasure"
-                        | "trade_or_auction"
-                        | "wander_for_fate"
-                ) {
-                let h = sim_core::fnv1a_32_str(&format!(
-                    "agency_dest:{}:{}:{}",
-                    ctx.seed, ctx.abs_season, pid_str
-                )) as usize;
-                let candidate = &all_places[h % all_places.len()];
-                if person.location_id.as_deref() != Some(candidate.as_str()) {
-                    Some(candidate.clone())
+            if !due {
+                (floor, eff, false, demote, GOAL_CULTIVATE_DILIGENTLY, None)
+            } else {
+                let goal = ambition::select_ambition_fast(
+                    person,
+                    eff,
+                    ctx.abs_season,
+                    &sorted_ambitions,
+                    db.ledger.person_balance(pid),
+                    &person.id,
+                    ctx.seed,
+                );
+                let dest = if goal != GOAL_CULTIVATE_DILIGENTLY
+                    && !all_places.is_empty()
+                    && !claims.is_claimed(pid, None)
+                    && matches!(
+                        goal,
+                        "explore_secret_realm"
+                            | "seek_treasure"
+                            | "trade_or_auction"
+                            | "wander_for_fate"
+                    ) {
+                    let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+                    h = sim_core::rng::fnv1a_32_continue(h, b"agency_dest:");
+                    h = ambition::hash_u64_dec(h, ctx.seed);
+                    h = sim_core::rng::fnv1a_32_continue(h, b":");
+                    h = ambition::hash_i64_dec(h, ctx.abs_season);
+                    h = sim_core::rng::fnv1a_32_continue(h, b":");
+                    h = sim_core::rng::fnv1a_32_continue(h, person.id.as_bytes());
+                    let cand_id = all_places[(h as usize) % all_places.len()];
+                    let cand_str = db.places.get(cand_id).map_or("", |p| p.id.as_str());
+                    if !cand_str.is_empty() && person.location_id.as_deref() != Some(cand_str) {
+                        Some(cand_str.to_owned())
+                    } else {
+                        None
+                    }
                 } else {
                     None
-                }
-            } else {
-                None
-            };
-            (floor, eff, due, demote, goal, dest)
+                };
+                (floor, eff, true, demote, goal, dest)
+            }
         };
 
         if eval_due {
@@ -234,42 +255,64 @@ pub fn tick_s8_3_agency(
                 db,
                 pid,
                 &dest,
-                &chosen_goal,
+                chosen_goal,
                 &matrix,
                 ctx.abs_season,
                 cfg.max_travel_seasons,
             ) {
                 res.traveled_started += 1;
             }
-        } else {
-            let mut agent_obj = db
-                .people
-                .get(pid)
-                .and_then(|p| p.agent.as_ref())
-                .and_then(serde_json::Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            agent_obj.insert(
-                "tier".to_owned(),
-                serde_json::Value::Number(i64::from(eff_tier).into()),
-            );
-            agent_obj
-                .entry("sticky_tier".to_owned())
-                .or_insert_with(|| serde_json::Value::Number(2.into()));
-            agent_obj.insert(
-                "state".to_owned(),
-                serde_json::Value::String(if chosen_goal == GOAL_CULTIVATE_DILIGENTLY {
-                    STATE_IDLE.to_owned()
-                } else {
-                    STATE_PURSUING_LOCAL.to_owned()
-                }),
-            );
-            agent_obj.insert(
-                "ambitions".to_owned(),
-                serde_json::json!([{ "id": chosen_goal, "started_season": ctx.abs_season }]),
-            );
-            if let Some(p) = db.people.get_mut(pid) {
-                p.agent = Some(serde_json::Value::Object(agent_obj));
+        } else if let Some(p) = db.people.get_mut(pid) {
+            let state_str = if chosen_goal == GOAL_CULTIVATE_DILIGENTLY {
+                STATE_IDLE
+            } else {
+                STATE_PURSUING_LOCAL
+            };
+            let agent_val = p
+                .agent
+                .get_or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+            if let Some(agent_obj) = agent_val.as_object_mut() {
+                agent_obj.insert(
+                    "tier".to_owned(),
+                    serde_json::Value::Number(i64::from(eff_tier).into()),
+                );
+                if !agent_obj.contains_key("sticky_tier") {
+                    agent_obj.insert(
+                        "sticky_tier".to_owned(),
+                        serde_json::Value::Number(2.into()),
+                    );
+                }
+                let unchanged_state =
+                    agent_obj.get("state").and_then(serde_json::Value::as_str) == Some(state_str);
+                if !unchanged_state {
+                    agent_obj.insert(
+                        "state".to_owned(),
+                        serde_json::Value::String(state_str.to_owned()),
+                    );
+                }
+                let unchanged_goal = agent_obj
+                    .get("ambitions")
+                    .and_then(serde_json::Value::as_array)
+                    .is_some_and(|arr| {
+                        arr.len() == 1
+                            && arr[0].get("id").and_then(serde_json::Value::as_str)
+                                == Some(chosen_goal)
+                    });
+                if !unchanged_goal {
+                    let mut entry = serde_json::Map::with_capacity(2);
+                    entry.insert(
+                        "id".to_owned(),
+                        serde_json::Value::String(chosen_goal.to_owned()),
+                    );
+                    entry.insert(
+                        "started_season".to_owned(),
+                        serde_json::Value::Number(ctx.abs_season.into()),
+                    );
+                    agent_obj.insert(
+                        "ambitions".to_owned(),
+                        serde_json::Value::Array(vec![serde_json::Value::Object(entry)]),
+                    );
+                }
             }
         }
     }

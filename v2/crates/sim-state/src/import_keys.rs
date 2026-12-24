@@ -34,7 +34,7 @@ pub fn audit_object_keys(
     }
 }
 
-/// All 9 top-level `frontend` keys plus legacy `map_lens` alias.
+/// All 9 top-level `frontend` keys plus legacy `map_lens` alias and onboarding flags.
 pub const FRONTEND_KEYS: &[&str] = &[
     "outliner_pins",
     "focus_baselines",
@@ -46,6 +46,8 @@ pub const FRONTEND_KEYS: &[&str] = &[
     "map_traveler_filter",
     "observer_map_lens",
     "map_lens",
+    "first_steps_dismissed",
+    "first_steps_done",
 ];
 
 /// All 19 `observer_auto_pause` keys.
@@ -116,6 +118,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "dao_lineage_id",
     "death_cause",
     "death_year",
+    "deserted",
     "diagram",
     "diagram_preset_ambush",
     "diagram_preset_foreseen",
@@ -180,6 +183,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "natal_seasons",
     "nickname",
     "npc_traits",
+    "observer_watched",
     "origin",
     "owner_id",
     "parent_id",
@@ -249,6 +253,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "arts",
     "attack",
     "auction_bought_s",
+    "authored_scripted",
     "base",
     "blind_auto_arm",
     "bonuses",
@@ -278,8 +283,10 @@ pub const ITEM_KEYS: &[&str] = &[
     "max_charges",
     "modifiers",
     "name",
+    "name_en",
     "name_key",
     "name_params",
+    "name_vi",
     "named",
     "names",
     "origin",
@@ -329,6 +336,7 @@ pub const SECT_KEYS: &[&str] = &[
     "capacity_mult",
     "cash_costs",
     "cause",
+    "compact_breach",
     "dials",
     "doctrine",
     "fell_year",
@@ -463,6 +471,7 @@ pub const PLACE_KEYS: &[&str] = &[
     "region_id",
     "resource",
     "river",
+    "scars",
     "seat_moved",
     "sect_id",
     "shelf_season",

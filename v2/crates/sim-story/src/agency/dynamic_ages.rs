@@ -11,7 +11,7 @@ use sim_state::WorldDb;
 mod ruins;
 
 pub use ruins::{downsample_annual_series, form_ruin, resolve_ruin_delve};
-use ruins::{ensure_ledgers, log_shift_event, push_series_row};
+use ruins::{log_shift_event, push_series_row};
 
 /// Canonical 6 Dynamic Age archetype IDs in deterministic evaluation order.
 pub const ARCHETYPE_IDS: [&str; 6] = [
@@ -360,6 +360,16 @@ pub fn era_transition_margin(age_years: i32, cfg: &DynamicAgesConfig) -> f64 {
 /// Formula B composite power score for a sect, reading treasury strictly from `MoneyLedger`.
 #[must_use]
 pub fn compute_power_score(db: &WorldDb, sect_id: SectId) -> (f64, usize) {
+    let sect_str = sect_id.to_string();
+    let regs = db
+        .regions
+        .iter()
+        .filter(|(_, r)| r.holder.as_ref().and_then(Value::as_str) == Some(sect_str.as_str()))
+        .count();
+    compute_power_score_with_regs(db, sect_id, regs)
+}
+
+fn compute_power_score_with_regs(db: &WorldDb, sect_id: SectId, regs: usize) -> (f64, usize) {
     const P_R: [f64; 5] = [1.0, 8.0, 60.0, 400.0, 3000.0];
     let mut realms = 0.0;
     let mut members = 0usize;
@@ -374,12 +384,6 @@ pub fn compute_power_score(db: &WorldDb, sect_id: SectId) -> (f64, usize) {
     }
     let treasury = db.ledger.sect_treasury(sect_id).max(0.0);
     let t_s = 100.0 * gmath::ln(1.0 + treasury / 10_000.0);
-    let sect_str = sect_id.to_string();
-    let regs = db
-        .regions
-        .iter()
-        .filter(|(_, r)| r.holder.as_ref().and_then(Value::as_str) == Some(sect_str.as_str()))
-        .count();
     let pacts = db
         .sects
         .get(sect_id)
@@ -517,36 +521,41 @@ pub fn collect_season_stats_and_ht_falls(
 
 /// Persists seasonal telemetry into `world.w_world_ledgers["annual_accum"]`.
 pub fn accumulate_season(db: &mut WorldDb, stats: &DynamicAgesSeasonStats) {
-    let mut ledgers = ensure_ledgers(db);
-    let mut acc = ledgers
-        .get(&"annual_accum".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    acc.insert(
-        "year".to_owned(),
-        Value::Number(i64::from(stats.year).into()),
-    );
-    add_u64_field(&mut acc, "births", stats.births);
-    add_u64_field(&mut acc, "deaths_nat", stats.deaths_nat);
-    add_u64_field(&mut acc, "deaths_viol", stats.deaths_viol);
-    add_u64_field(&mut acc, "high_bt_4s", stats.high_bt_4s);
-    add_f64_field(&mut acc, "gdp_turnover", stats.gdp_turnover);
-    add_f64_field(&mut acc, "auction_vol", stats.auction_vol);
-    let prev = acc
-        .get("commons_min_cover")
-        .and_then(Value::as_f64)
-        .unwrap_or(-1.0);
-    acc.insert(
-        "commons_min_cover".to_owned(),
-        json!(if prev < 0.0 {
-            stats.commons_min_cover
-        } else {
-            prev.min(stats.commons_min_cover)
-        }),
-    );
-    ledgers.insert("annual_accum".to_owned(), Value::Object(acc));
-    db.world.w_world_ledgers = Some(ledgers);
+    let ledgers = db.world.w_world_ledgers.get_or_insert_with(OrdMap::new);
+    let acc_key = "annual_accum".to_owned();
+    if !ledgers.contains_key(&acc_key) {
+        ledgers.insert(acc_key.clone(), Value::Object(Map::new()));
+    }
+    let Some(acc_val) = ledgers.get_mut(&acc_key) else {
+        return;
+    };
+    if !acc_val.is_object() {
+        *acc_val = Value::Object(Map::new());
+    }
+    if let Some(acc) = acc_val.as_object_mut() {
+        acc.insert(
+            "year".to_owned(),
+            Value::Number(i64::from(stats.year).into()),
+        );
+        add_u64_field(acc, "births", stats.births);
+        add_u64_field(acc, "deaths_nat", stats.deaths_nat);
+        add_u64_field(acc, "deaths_viol", stats.deaths_viol);
+        add_u64_field(acc, "high_bt_4s", stats.high_bt_4s);
+        add_f64_field(acc, "gdp_turnover", stats.gdp_turnover);
+        add_f64_field(acc, "auction_vol", stats.auction_vol);
+        let prev = acc
+            .get("commons_min_cover")
+            .and_then(Value::as_f64)
+            .unwrap_or(-1.0);
+        acc.insert(
+            "commons_min_cover".to_owned(),
+            json!(if prev < 0.0 {
+                stats.commons_min_cover
+            } else {
+                prev.min(stats.commons_min_cover)
+            }),
+        );
+    }
 }
 
 /// Spring `S10b` pass: evaluates Dynamic Age shift, Great Power Top-6 promotion/demotion streaks,
@@ -558,7 +567,16 @@ pub fn tick_annual_spring(
     cfg: &DynamicAgesConfig,
 ) -> S10bSpringResult {
     let mut res = S10bSpringResult::default();
-    let mut ledgers = ensure_ledgers(db);
+    let mut reg_by_sect: OrdMap<SectId, usize> = OrdMap::new();
+    for (_, r) in db.regions.iter() {
+        if let Some(hs) = r.holder.as_ref().and_then(Value::as_str)
+            && let Ok(sid) = hs.parse::<SectId>()
+        {
+            let prev = reg_by_sect.get(&sid).copied().unwrap_or(0);
+            reg_by_sect.insert(sid, prev + 1);
+        }
+    }
+
     let (mut greats, mut minors) = (Vec::new(), Vec::new());
     let sect_ids: Vec<(SectId, String)> = db
         .sects
@@ -567,7 +585,8 @@ pub fn tick_annual_spring(
         .map(|(id, s)| (id, s.kind.clone().unwrap_or_else(|| "minor".to_owned())))
         .collect();
     for (sid, kind) in sect_ids {
-        let (sc, mem) = compute_power_score(db, sid);
+        let regs = reg_by_sect.get(&sid).copied().unwrap_or(0);
+        let (sc, mem) = compute_power_score_with_regs(db, sid, regs);
         if kind == "great" {
             greats.push((sc, sid, mem));
         } else {
@@ -581,15 +600,22 @@ pub fn tick_annual_spring(
         .take(cfg.great_power_slots)
         .next_back()
         .map_or(0.0, |x| x.0);
+
+    // Move w_world_ledgers out temporarily (O(1) pointer swap, zero deep clone!) to satisfy borrow checker.
+    let mut ledgers = db.world.w_world_ledgers.take().unwrap_or_default();
     let mut gp = ledgers
-        .get(&"great_powers".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
+        .shift_remove(&"great_powers".to_owned())
+        .and_then(|v| match v {
+            Value::Object(m) => Some(m),
+            _ => None,
+        })
         .unwrap_or_default();
     let mut streaks = gp
-        .get("streaks")
-        .and_then(Value::as_object)
-        .cloned()
+        .remove("streaks")
+        .and_then(|v| match v {
+            Value::Object(m) => Some(m),
+            _ => None,
+        })
         .unwrap_or_default();
     let mut active_great = greats.len();
 
@@ -684,9 +710,11 @@ pub fn tick_annual_spring(
             .and_then(Value::as_i64)
             .unwrap_or(i64::from(year)) as i32;
     let accum = ledgers
-        .get(&"annual_accum".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
+        .shift_remove(&"annual_accum".to_owned())
+        .and_then(|v| match v {
+            Value::Object(m) => Some(m),
+            _ => None,
+        })
         .unwrap_or_default();
     if age_years >= cfg.era_min_years {
         let input = EraScoreInput {
@@ -752,9 +780,11 @@ pub fn tick_annual_spring(
     }
 
     let mut series = ledgers
-        .get(&"annual_series".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
+        .shift_remove(&"annual_series".to_owned())
+        .and_then(|v| match v {
+            Value::Object(m) => Some(m),
+            _ => None,
+        })
         .unwrap_or_default();
     push_series_row(&mut series, year, &accum);
     downsample_annual_series(

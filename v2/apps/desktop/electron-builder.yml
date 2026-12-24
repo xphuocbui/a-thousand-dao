@@ -1,0 +1,52 @@
+appId: com.tenthousanddaos.game
+productName: Ten Thousand Daos
+copyright: Copyright (c) 2026 Ten Thousand Daos
+asar: true
+npmRebuild: false
+afterPack: scripts/apply-fuses.mjs
+
+directories:
+  output: dist/packed
+
+files:
+  - dist/main/**/*
+  - dist/preload/**/*
+  - web-dist/**/*
+  - package.json
+  - "!dist/packed/**"
+  - "!native/**"
+  - "!src/**"
+  - "!scripts/**"
+
+extraResources:
+  - from: native
+    to: native
+    filter:
+      - napi-sim.node
+      - napi-steam.node
+      - steam_api64.dll
+      - libsteam_api.so
+      - libsteam_api.dylib
+  - from: ../../../assets
+    to: assets
+    filter:
+      - "**/*"
+      - "!**/*.import"
+      - "!icons/dao_do/_src/**"
+      - "!map/map_paper_16px.jpg"
+      - "!map/map_near_relief.jpg"
+      - "!portraits/cast/*__p1.webp"
+
+win:
+  target:
+    - target: dir
+  icon: ../../../assets/icons/app_icon.ico
+  signAndEditExecutable: false
+
+linux:
+  target:
+    - target: dir
+
+mac:
+  target:
+    - target: dir
