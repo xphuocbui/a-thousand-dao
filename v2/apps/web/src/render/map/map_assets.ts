@@ -10,8 +10,8 @@ import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 
 const PROVINCE_IDS_URL = "/assets/map/continent_11_province_ids.bin";
 const PROVINCES_JSON_URL = "/assets/map/continent_11_provinces.json";
-const FAR_MAP_URL = "/assets/map/map_far_paper.jpg";
-const NEAR_MAP_URL = "/assets/map/map_near_relief.jpg";
+const OVERVIEW_MAP_URL = "/assets/map/map_paper_overview.jpg";
+const OVERVIEW_MAX_WIDTH = 2560;
 
 export interface ProvinceStaticMeta {
   readonly id: number;
@@ -230,17 +230,21 @@ export function loadMapStaticData(): Promise<MapStaticData> {
   return cachedStaticPromise;
 }
 
-/** Decodes a painted map JPEG downscaled to `maxWidth` as an `ImageBitmap` (no permanent module cache). */
+/**
+ * Decodes a painted map JPEG oriented bottom-up (`flipY`) for WebGL `ImageBitmap` upload
+ * and downscaled to `maxWidth` (no permanent module cache).
+ */
 export async function loadDownscaledMapBitmap(
   url: string,
-  maxWidth = 2048,
+  maxWidth = OVERVIEW_MAX_WIDTH,
 ): Promise<ImageBitmap | HTMLImageElement | null> {
   if (typeof createImageBitmap === "function") {
     try {
       const res = await fetch(url);
       if (!res.ok) return null;
       const blob = await res.blob();
-      const raw = await createImageBitmap(blob);
+      // Flip once at decode time to match WebGL bottom-up UV (`tex.flipY = false` for bitmaps).
+      const raw = await createImageBitmap(blob, { imageOrientation: "flipY" });
       if (raw.width <= maxWidth) return raw;
       const targetW = maxWidth;
       const targetH = Math.max(1, Math.round((raw.height * maxWidth) / raw.width));
@@ -258,28 +262,28 @@ export async function loadDownscaledMapBitmap(
   return loadImageElement(url);
 }
 
-/** Loads the far parchment map texture downscaled to `1280px` wide (`~4.4 MiB` vs `126 MiB` full+mips). */
+/** Loads the authentic v1 painted continent overview (`map_paper_overview.jpg`) capped at 4096px (~45 MB GPU). */
 export function loadFarMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
-  return loadDownscaledMapBitmap(FAR_MAP_URL, 1280);
+  return loadDownscaledMapBitmap(OVERVIEW_MAP_URL, OVERVIEW_MAX_WIDTH);
 }
 
-/** Loads the near relief map texture downscaled to `1280px` wide (`~4.4 MiB` vs `249 MiB` full+mips). */
+/** Near relief layer is retired in v1 painted mode; close-up detail streams from `paper_hi/`. */
 export function loadNearMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
-  return loadDownscaledMapBitmap(NEAR_MAP_URL, 1280);
+  return Promise.resolve(null);
 }
 
-/** Loads and caches the painted far parchment map image (`4608x3072`). */
+/** Loads and caches the painted continent overview image (`6480x4320`). */
 export function loadFarMapImage(): Promise<HTMLImageElement | null> {
   if (cachedFarImgPromise === null) {
-    cachedFarImgPromise = loadImageElement(FAR_MAP_URL);
+    cachedFarImgPromise = loadImageElement(OVERVIEW_MAP_URL);
   }
   return cachedFarImgPromise;
 }
 
-/** Loads and caches the painted near relief map image (`6480x4320`). */
+/** Legacy alias pointing at the painted continent overview image (`map_paper_overview.jpg`). */
 export function loadNearMapImage(): Promise<HTMLImageElement | null> {
   if (cachedNearImgPromise === null) {
-    cachedNearImgPromise = loadImageElement(NEAR_MAP_URL);
+    cachedNearImgPromise = loadImageElement(OVERVIEW_MAP_URL);
   }
   return cachedNearImgPromise;
 }

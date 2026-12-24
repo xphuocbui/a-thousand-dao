@@ -9,10 +9,11 @@
 
 import type { WikiEntryDto } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
-import { RichMarkupText, uiText, type UiLang } from "../../components/index.js";
+import { RichMarkupText, type UiLang } from "../../components/index.js";
 import {
   WIKI_TABS,
   resolveWikiEntryIcon,
+  trWiki,
   wikiIconSocketStyle,
   type WikiTabId,
 } from "./wiki_helpers.js";
@@ -66,7 +67,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
           onClick={onBack}
           data-testid="btn-wiki-back-grid"
         >
-          ← {uiText(lang, "Back to entries", "Quay lại danh mục")}
+          ← {trWiki(lang, "Back to entries", "Quay lại danh mục", "返回条目")}
         </button>
         <span
           style={{
@@ -83,7 +84,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
           }}
         >
           <img src={tabSpec.icon} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-          {uiText(lang, tabSpec.en, tabSpec.vi)}
+          {trWiki(lang, tabSpec.en, tabSpec.vi, tabSpec.zh)}
         </span>
       </div>
 
@@ -134,7 +135,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
           <RichMarkupText markup={entry.body_markup} />
         ) : (
           <span style={{ fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-            {uiText(lang, "Summary entry recorded in the Tian Yuan Dao Codex.", "Mục từ được ghi chép trong Đạo Điển Thiên Nguyên.")}
+            {trWiki(lang, "Summary entry recorded in the Tian Yuan Dao Codex.", "Mục từ được ghi chép trong Đạo Điển Thiên Nguyên.", "天元道典收录条目。")}
           </span>
         )}
       </div>

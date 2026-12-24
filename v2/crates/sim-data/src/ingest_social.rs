@@ -13,7 +13,8 @@ use crate::defs_social::{
 };
 use crate::ingest_util::{
     opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_opt_dataval, opt_opt_f64,
-    opt_opt_i32, opt_opt_u32, opt_u32_vec, parse_f64_map_clean, parse_str_map, strip_doc_omit_map,
+    opt_opt_i32, opt_opt_u32, opt_u32_vec, parse_f64_map_clean, parse_str_map,
+    parse_text_and_lines, strip_doc_omit_map,
 };
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_array};
@@ -45,19 +46,23 @@ pub fn ingest_quest_templates(data: &mut GameData, value: &Value) -> SimResult<(
             .and_then(Value::as_array)
             .map(|list| {
                 list.iter()
-                    .map(|st| QuestStageDef {
-                        kind: opt_str(st, "kind"),
-                        title: opt_str(st, "title"),
-                        text: opt_str(st, "text"),
-                        window: opt_opt_i32(st, "window"),
-                        seasons: opt_opt_i32(st, "seasons"),
-                        place_slot: opt_str(st, "place_slot"),
-                        target_slot: opt_str(st, "target_slot"),
-                        item_class: opt_str(st, "item_class"),
-                        quality_min: opt_opt_u32(st, "quality_min"),
-                        target_level: opt_opt_u32(st, "target_level"),
-                        deliver_share: opt_opt_f64(st, "deliver_share"),
-                        extra: strip_doc_omit_map(st, STAGE_OMIT),
+                    .map(|st| {
+                        let (text, text_lines) = parse_text_and_lines(st, "text");
+                        QuestStageDef {
+                            kind: opt_str(st, "kind"),
+                            title: opt_str(st, "title"),
+                            text,
+                            text_lines,
+                            window: opt_opt_i32(st, "window"),
+                            seasons: opt_opt_i32(st, "seasons"),
+                            place_slot: opt_str(st, "place_slot"),
+                            target_slot: opt_str(st, "target_slot"),
+                            item_class: opt_str(st, "item_class"),
+                            quality_min: opt_opt_u32(st, "quality_min"),
+                            target_level: opt_opt_u32(st, "target_level"),
+                            deliver_share: opt_opt_f64(st, "deliver_share"),
+                            extra: strip_doc_omit_map(st, STAGE_OMIT),
+                        }
                     })
                     .collect()
             })
@@ -138,6 +143,7 @@ pub fn parse_npc_interactions(value: &Value) -> SimResult<NpcInteractionsDef> {
                 param_kind: opt_str(v, "param_kind"),
                 b_v: opt_f64(v, "b_v"),
                 sub_b_v: opt_f64(v, "sub_b_v"),
+                sub_b_v_map: parse_f64_map_clean(v.get("sub_b_v")),
                 g_v: opt_f64(v, "g_v"),
                 tags: opt_str_vec(v, "tags"),
                 flag_mods: opt_dataval_map(v, "flag_mods"),
@@ -184,6 +190,7 @@ pub fn parse_npc_dialogue_lines(value: &Value) -> NpcDialogueLinesDef {
                     sect_keys: opt_str_vec(w, "sect_keys"),
                     region_ids: opt_u32_vec(w, "region_ids"),
                     tones: opt_str_vec(w, "tones"),
+                    exclude_cast_keys: opt_str_vec(w, "exclude_cast_keys"),
                     text: opt_str(w, "text"),
                 })
                 .collect()
@@ -307,11 +314,22 @@ pub fn parse_npc_emergent_arcs(value: &Value) -> NpcEmergentArcsDef {
                 .and_then(Value::as_array)
                 .map(|list| {
                     list.iter()
-                        .map(|v| ArcVariantDef {
-                            id: opt_str(v, "id"),
-                            title_key: opt_str(v, "title_key"),
-                            fallback: opt_bool(v, "fallback"),
-                            stages: opt_dataval_vec(v, "stages"),
+                        .map(|v| {
+                            let (fallback, fallback_spec) = match v.get("fallback") {
+                                Some(Value::Bool(b)) => (*b, None),
+                                Some(obj @ Value::Object(map)) => (
+                                    !map.is_empty(),
+                                    Some(crate::data_val::DataVal::from_json(obj)),
+                                ),
+                                _ => (false, None),
+                            };
+                            ArcVariantDef {
+                                id: opt_str(v, "id"),
+                                title_key: opt_str(v, "title_key"),
+                                fallback,
+                                fallback_spec,
+                                stages: opt_dataval_vec(v, "stages"),
+                            }
                         })
                         .collect()
                 })

@@ -1,12 +1,17 @@
 //! Headless prose composer and Tier-2 localization overlay rendering.
 
 pub mod bilingual;
+pub mod chronicle_prose;
 pub mod prose;
 pub mod tier2;
 
 pub use bilingual::{
-    DialogueRenderReq, RenderedDialogue, compose_arc_beat, compose_evergreen, compose_living_era,
-    compose_marriage, render_dialogue_bilingual, resolve_address, resolve_dialogue_tone,
+    DialogueRenderReq, RenderedDialogue, render_dialogue_bilingual, render_dialogue_with_overlay,
+    resolve_address, resolve_dialogue_tone,
+};
+pub use chronicle_prose::{
+    compose_arc_beat, compose_co_reside, compose_colocation, compose_evergreen, compose_living_era,
+    compose_loan_writeoff, compose_marriage, compose_ruin_formed, compose_sect_shift,
 };
 pub use prose as prose_composer;
 pub use prose::{

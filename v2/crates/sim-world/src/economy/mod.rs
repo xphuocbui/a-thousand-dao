@@ -7,6 +7,7 @@ pub mod market_eval;
 pub mod market_ops;
 pub mod pavilion;
 pub mod world_economy;
+mod world_economy_cal;
 pub mod world_money;
 mod world_money_late;
 
@@ -156,8 +157,18 @@ pub struct ShopCfg {
     pub bm_fin: f64,
     pub sr_fin: f64,
     pub player_cap: f64,
+    #[serde(default = "default_phu_bao_collector_ratio")]
+    pub phu_bao_collector_ratio: f64,
     pub mg_buy: OrdMap<String, f64>,
     pub mg_sell: OrdMap<String, f64>,
+}
+
+const fn default_phu_bao_collector_ratio() -> f64 {
+    0.6
+}
+
+const fn default_showcase_hold_years() -> i64 {
+    2
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -185,6 +196,8 @@ pub struct AppraisalCfg {
     pub pawn_forbidden_mult: f64,
     pub pawn_season_pool_frac: f64,
     pub showcase_markup: f64,
+    #[serde(default = "default_showcase_hold_years")]
+    pub showcase_hold_years: i64,
     pub ask_mult: f64,
     pub auction_bid_cap: f64,
     pub barter_boot_cap_frac: f64,
@@ -290,19 +303,19 @@ pub fn craft_fuel_rates_from_gd(gd: &GameData) -> CraftFuelRates {
     let alch = gd
         .items_recipes
         .alchemy
-        .get(&"fuel_frac".to_owned())
+        .get("fuel_frac")
         .and_then(DataVal::as_f64)
         .unwrap_or(wf.alchemy_fuel_frac_default);
     let art = gd
         .crafting_refining
         .config
-        .get(&"base_fuel_rate".to_owned())
+        .get("base_fuel_rate")
         .and_then(DataVal::as_f64)
         .unwrap_or(wf.artifact_fuel_rate_default);
     let tal = gd
         .crafting_talismans
         .config
-        .get(&"ink_frac".to_owned())
+        .get("ink_frac")
         .and_then(DataVal::as_f64)
         .unwrap_or(wf.talisman_ink_frac_default);
     CraftFuelRates {
@@ -416,6 +429,7 @@ fn fallback_economy_config() -> &'static EconomyConfig {
             bm_fin: 1.5,
             sr_fin: 0.6,
             player_cap: 0.1,
+            phu_bao_collector_ratio: default_phu_bao_collector_ratio(),
             mg_buy: OrdMap::new(),
             mg_sell: OrdMap::new(),
         },
@@ -435,6 +449,7 @@ fn fallback_economy_config() -> &'static EconomyConfig {
             pawn_forbidden_mult: 1.5,
             pawn_season_pool_frac: 0.25,
             showcase_markup: 1.8,
+            showcase_hold_years: default_showcase_hold_years(),
             ask_mult: 1.25,
             auction_bid_cap: 1.35,
             barter_boot_cap_frac: 0.3,

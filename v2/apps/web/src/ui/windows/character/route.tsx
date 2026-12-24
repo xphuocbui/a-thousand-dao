@@ -17,17 +17,22 @@ import {
   EntityLink,
   NOTICE_STYLE,
   WindowTooltipPortal,
+  dispatchWindowCommand,
   formatNum,
   navigateToWindow,
-  uiText,
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
+  type WindowCommandResult,
 } from "../../components/index.js";
+import { useSimSession } from "../../hud/use_world_session.js";
 import {
   CHARACTER_TABS,
+  formatCharRealm,
+  formatCombatRating,
   formatStageLabel,
   realmIconUrl,
+  trChar,
   type CharacterTabId,
 } from "./character_helpers.js";
 import { CharacterInteractTab } from "./CharacterInteractTab.js";
@@ -48,8 +53,11 @@ export const route: WindowRouteMeta = {
 
 function CharacterPanel({ subject }: WindowRouteProps) {
   const lang = useWindowLocale();
+  const sim = useSimSession();
   const resolvedPersonId = useResolvedSubject("character", subject);
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
+  const [observerBusy, setObserverBusy] = useState(false);
+  const [observerStatus, setObserverStatus] = useState<WindowCommandResult | null>(null);
 
   const query = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
     `character_detail:${resolvedPersonId || "player"}`,
@@ -60,24 +68,56 @@ function CharacterPanel({ subject }: WindowRouteProps) {
   );
 
   const data = query.data;
+  const visibleTabs =
+    data?.is_player === true
+      ? CHARACTER_TABS.filter((t) => t.id !== "interact")
+      : CHARACTER_TABS;
+  const effectiveTab: CharacterTabId =
+    data?.is_player === true && activeTab === "interact" ? "overview" : activeTab;
 
   const quickLinks = [
-    { id: "inventory", label: uiText(lang, "Inventory", "Hành trang"), icon: "/assets/icons/ui/win_inventory.png", target: "inventory" },
-    { id: "dao_do", label: "Đạo Đồ", icon: "/assets/icons/ui/win_dao_do.png", target: "dao_do", testId: "btn-character-dao-do" },
-    { id: "rankings", label: uiText(lang, "Rankings", "Bảng xếp hạng"), icon: "/assets/icons/ui/win_rankings.png", target: "rankings" },
-    { id: "ties", label: uiText(lang, "Companions", "Nhân duyên"), icon: "/assets/icons/ui/win_relationships.png", target: "relationships" },
+    { id: "inventory", label: trChar(lang, "Inventory", "Hành trang", "行囊"), icon: "/assets/icons/ui/win_inventory.png", target: "inventory" },
+    { id: "dao_do", label: lang === "zh_CN" ? "道图" : "Đạo Đồ", icon: "/assets/icons/ui/win_dao_do.png", target: "dao_do", testId: "btn-character-dao-do" },
+    { id: "rankings", label: trChar(lang, "Rankings", "Bảng xếp hạng", "榜单"), icon: "/assets/icons/ui/win_rankings.png", target: "rankings" },
+    { id: "ties", label: trChar(lang, "Companions", "Nhân duyên", "亲友"), icon: "/assets/icons/ui/win_relationships.png", target: "relationships" },
   ] as const;
+
+  const handleAscendObserver = async (): Promise<void> => {
+    if (data === null || observerBusy) return;
+    setObserverBusy(true);
+    setObserverStatus(null);
+    const res = await dispatchWindowCommand({
+      kind: "set_observer_mode",
+      enabled: true,
+      detach: false,
+    });
+    setObserverBusy(false);
+    setObserverStatus(res);
+    if (res.ok) {
+      sim.openOverlay("observer_journal", data.person_id);
+    }
+  };
+
+  const ratingInfo = data !== null ? formatCombatRating(data.combat_rating, lang, 0) : null;
 
   return (
     <div
       style={{ display: "flex", flexDirection: "column", gap: 6, color: "var(--ttd-ink-dark)" }}
       data-testid="window-character"
+      data-person-id={data?.person_id ?? ""}
     >
       <WindowTooltipPortal />
 
+      {observerStatus !== null && !observerStatus.ok && (
+        <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="character-observer-status">
+          {observerStatus.errorCode !== null ? `${observerStatus.errorCode}: ` : ""}
+          {observerStatus.message}
+        </div>
+      )}
+
       {query.loading && data === null && (
         <div style={NOTICE_STYLE} data-testid="character-loading">
-          {uiText(lang, "Loading character from live Y200 world...", "Đang tải nhân vật từ thế giới Y200...")}
+          {trChar(lang, "Loading character from live Y200 world...", "Đang tải nhân vật từ thế giới Y200...", "正在载入角色数据...")}
         </div>
       )}
 
@@ -87,9 +127,9 @@ function CharacterPanel({ subject }: WindowRouteProps) {
         </div>
       )}
 
-      {data !== null && (
+      {data !== null && ratingInfo !== null && (
         <>
-          {/* Top v1 status strip */}
+          {/* Top v1 status strip (raw person_id kept in data-person-id/title only) */}
           <div
             style={{
               display: "flex",
@@ -104,23 +144,27 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               color: "var(--ttd-ink-dark)",
               fontVariantNumeric: "tabular-nums",
             }}
+            title={data.person_id}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
               <img src="/assets/icons/hud/res_lifespan.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Age", "Tuổi")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}{" "}
+              {trChar(lang, "Age", "Tuổi", "年龄")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}{" "}
               <span style={{ color: "var(--ttd-ink-muted)" }}>
-                ({Math.max(0, Math.round(data.lifespan_max - data.age))}y {uiText(lang, "left", "còn")})
+                ({Math.max(0, Math.round(data.lifespan_max - data.age))}y {trChar(lang, "left", "còn", "余")})
               </span>
             </span>
 
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+            <span
+              style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+              title={ratingInfo.clamped ? `Clamped from ${formatNum(data.combat_rating ?? 0, 1)}` : undefined}
+            >
               <img src="/assets/icons/hud/res_rating.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {data.combat_rating !== null ? formatNum(data.combat_rating, 0) : uiText(lang, "Unrated", "Chưa xếp hạng")}
+              {ratingInfo.text}
             </span>
 
             <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600 }}>
               <img src={realmIconUrl(data.realm_index)} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {data.realm_name} · {formatStageLabel(data.stage, lang)}
+              {formatCharRealm(data.realm_index, lang)} · {formatStageLabel(data.stage, lang)}
             </span>
 
             <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: "auto" }}>
@@ -128,22 +172,19 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               {data.sect_id !== null && /^s\d+$/i.test(data.sect_id) ? (
                 <EntityLink entityKey={data.sect_id} label={data.sect_name ?? data.sect_id} targetKind="sect" />
               ) : (
-                uiText(lang, "Loose Cultivator", "Tán tu")
+                trChar(lang, "Loose Cultivator", "Tán tu", "散修")
               )}
-              <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", marginLeft: 4 }}>
-                {data.person_id}
-              </span>
             </span>
           </div>
 
-          {/* 5 v1 tabs with painted icons */}
+          {/* 5 v1 tabs on player sheet; 6 tabs (+ Interact) when viewing another NPC */}
           <div
             role="tablist"
-            aria-label={uiText(lang, "Character sections", "Các mục nhân vật")}
-            style={{ display: "flex", flexWrap: "wrap", gap: 3 }}
+            aria-label={trChar(lang, "Character sections", "Các mục nhân vật", "人物分页")}
+            style={{ display: "flex", flexWrap: "nowrap", gap: 3, overflowX: "auto" }}
           >
-            {CHARACTER_TABS.map((tab) => {
-              const active = activeTab === tab.id;
+            {visibleTabs.map((tab) => {
+              const active = effectiveTab === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -166,14 +207,14 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                   }}
                 >
                   <img src={tab.icon} alt="" width={14} height={14} style={{ objectFit: "contain" }} />
-                  {uiText(lang, tab.en, tab.vi)}
+                  {trChar(lang, tab.en, tab.vi, tab.zh)}
                 </button>
               );
             })}
           </div>
 
           {/* Tab content */}
-          {activeTab === "interact" && (
+          {effectiveTab === "interact" && (
             <CharacterInteractTab
               data={data}
               lang={lang}
@@ -181,11 +222,11 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               onRefetch={query.refetch}
             />
           )}
-          {activeTab === "overview" && <CharacterOverviewTab data={data} lang={lang} />}
-          {activeTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
-          {activeTab === "combat" && <CharacterCombatTab data={data} lang={lang} />}
-          {activeTab === "equipment" && <CharacterEquipmentTab data={data} lang={lang} />}
-          {activeTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
+          {effectiveTab === "overview" && <CharacterOverviewTab data={data} lang={lang} />}
+          {effectiveTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
+          {effectiveTab === "combat" && <CharacterCombatTab data={data} lang={lang} />}
+          {effectiveTab === "equipment" && <CharacterEquipmentTab data={data} lang={lang} />}
+          {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
 
           {/* Bottom quick-links bar matching 02_character.png */}
           <div
@@ -193,9 +234,10 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
-              gap: 4,
+              gap: 6,
               paddingTop: 4,
               borderTop: "1px solid var(--ttd-sepia-line)",
+              flexShrink: 0,
             }}
           >
             {quickLinks.map((ql) => (
@@ -208,12 +250,12 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 4,
-                  padding: "2px 3px",
+                  padding: "2px 4px",
                   border: "none",
                   background: "transparent",
                   color: "var(--ttd-ink-dark)",
                   fontFamily: "var(--ttd-font-body)",
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: 600,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -226,26 +268,30 @@ function CharacterPanel({ subject }: WindowRouteProps) {
 
             <button
               type="button"
-              onClick={() => navigateToWindow("world_legends", data.person_id)}
+              disabled={observerBusy}
+              data-testid="btn-character-observer-mode"
+              onClick={() => void handleAscendObserver()}
               style={{
                 marginLeft: "auto",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 4,
-                padding: "3px 7px",
+                padding: "3px 8px",
                 borderRadius: 3,
                 border: "1px solid var(--ttd-brass-bright)",
                 backgroundColor: "var(--ttd-tab-active-bg)",
                 color: "var(--ttd-gold-tab)",
                 fontFamily: "var(--ttd-font-body)",
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: 600,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
             >
               <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát")}
+              {observerBusy
+                ? "..."
+                : trChar(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát", "升入天道观想")}
             </button>
           </div>
         </>

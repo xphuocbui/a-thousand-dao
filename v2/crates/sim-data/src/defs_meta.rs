@@ -175,6 +175,10 @@ pub struct DaoDoCapabilityDef {
     pub params: OrdMap<String, DataVal>,
     /// Human-readable description.
     pub desc: String,
+    /// Incompatible capability IDs.
+    pub incompatible: Vec<u32>,
+    /// Mutually exclusive capability IDs.
+    pub mutually_exclusive_with: Vec<u32>,
 }
 
 /// Achievement category from `meta_achievements.json` (`6` entries).
@@ -199,6 +203,10 @@ pub struct AchievementDef {
     pub desc: String,
     /// Unlock condition payload.
     pub condition: OrdMap<String, DataVal>,
+    /// Whether this achievement requires a single-life run (`4` achievements).
+    pub one_life: bool,
+    /// Whether this achievement requires surviving tribulation (`4` achievements).
+    pub requires_tribulation: bool,
 }
 
 /// Complete `meta_achievements.json` bundle (`6` categories, `50` achievements).

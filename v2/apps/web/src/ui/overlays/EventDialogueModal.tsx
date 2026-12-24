@@ -114,6 +114,28 @@ function inferBannerId(p: PendingModalPayload): string {
   return "event_road";
 }
 
+function resolveWireChoiceId(rawId: string, idx: number): string {
+  const clean = rawId.trim();
+  if (/^\d+$/.test(clean) || /^choice_\d+$/.test(clean)) return clean;
+  const cMatch = /^c(\d+)$/.exec(clean);
+  if (cMatch !== null) return `choice_${cMatch[1]}`;
+  return `choice_${idx}`;
+}
+
+function mercyOptionLabel(opt: string, lang: "en" | "vi" | "zh_CN"): string {
+  if (opt === "spare") return uiText(lang, "Spare", "Tha Mạng");
+  if (opt === "rob") return uiText(lang, "Rob & Refuse", "Cướp Đoạt");
+  if (opt === "execute") return uiText(lang, "Execute", "Trảm Sát");
+  return humanizeSlug(opt);
+}
+
+function mercyOptionTitle(opt: string, lang: "en" | "vi" | "zh_CN"): string {
+  if (opt === "spare") return uiText(lang, "Grant mercy to the defeated foe.", "Tha mạng cho đối thủ thất bại.");
+  if (opt === "rob") return uiText(lang, "Seize spoils and refuse mercy (verb: rob).", "Tước đoạt chiến lợi phẩm, từ chối tha mạng (rob).");
+  if (opt === "execute") return uiText(lang, "Strike them down and refuse mercy (verb: execute).", "Kết liễu đối thủ, từ chối tha mạng (execute).");
+  return humanizeSlug(opt);
+}
+
 function parseHintChips(hint: string | null): readonly string[] {
   if (hint === null || hint.trim().length === 0) return [];
   return hint
@@ -370,7 +392,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                             dispatchWindowCommand({
                               kind: "resolve_event_choice",
                               event_id: activePayload.event_id,
-                              choice_id: ch.choice_id,
+                              choice_id: resolveWireChoiceId(ch.choice_id, idx),
                             }),
                           "button_click",
                           true,
@@ -440,6 +462,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                     className={`ttd-btn ttd-btn-compact ${opt === "execute" ? "ttd-btn-commit" : ""}`}
                     disabled={busy}
                     data-testid={`btn-mercy-${opt}`}
+                    title={mercyOptionTitle(opt, lang)}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                     onClick={() =>
                       void runAction(
@@ -455,7 +478,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                       width={14}
                       height={14}
                     />
-                    {humanizeSlug(opt)}
+                    {mercyOptionLabel(opt, lang)}
                   </button>
                 ))}
               </div>
@@ -491,7 +514,12 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      disabled={busy}
+                      disabled={busy || /^perk_\d+$/.test(offer.perk_id)}
+                      title={
+                        /^perk_\d+$/.test(offer.perk_id)
+                          ? uiText(lang, "Host did not supply a canonical perk ID.", "Máy chủ chưa trả về mã thiên phú hợp lệ.")
+                          : undefined
+                      }
                       onClick={() =>
                         void runAction(() => dispatchWindowCommand({ kind: "commit_perk", perk_id: offer.perk_id }), "breakthrough", true)
                       }

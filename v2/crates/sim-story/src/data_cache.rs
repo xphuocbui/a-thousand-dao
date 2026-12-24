@@ -106,6 +106,128 @@ pub fn build_snapshot(gd: &GameData) -> CachedStoryData {
     }
 }
 
+/// Normalizes any story-layer tie op (`"pin_dao_lu"`, `"pin_ket_nghia"`, `"pin_su_do"`,
+/// `"soft_friend"`, `"soft_rival"`, `"soft_enmity"`, `"soft_bond"`, `"soft_debt"`, `"debt"`,
+/// `"pinned"`, `"soft"`) into the exact wire format accepted by
+/// `sim_world::ties::tie_tick::parse_tie_op`, and enqueues it onto `db.world.w_tie_queue`.
+pub fn enqueue_story_tie_op(
+    db: &mut sim_state::WorldDb,
+    raw_op: &str,
+    a: sim_core::PersonId,
+    b: sim_core::PersonId,
+    strength: i64,
+    abs_season: i64,
+    cause_kind: &str,
+) {
+    use serde_json::json;
+    if a == b {
+        return;
+    }
+    let a_str = a.to_string();
+    let b_str = b.to_string();
+    let cause = json!({ "kind": cause_kind, "season": abs_season });
+    match raw_op {
+        "pinned" | "pin_dao_lu" | "dao_lu" => {
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "pinned",
+                a,
+                b,
+                json!({
+                    "a": a_str,
+                    "b": b_str,
+                    "pk": "dao_lu",
+                    "allow_taboo": false,
+                    "season": abs_season,
+                }),
+            );
+        }
+        "pin_ket_nghia" | "ket_nghia" => {
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "pinned",
+                a,
+                b,
+                json!({
+                    "a": a_str,
+                    "b": b_str,
+                    "pk": "ket_nghia",
+                    "allow_taboo": false,
+                    "season": abs_season,
+                }),
+            );
+        }
+        "pin_su_do" | "su_do" => {
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "pinned",
+                a,
+                b,
+                json!({
+                    "a": a_str,
+                    "b": b_str,
+                    "pk": "su_do",
+                    "allow_taboo": false,
+                    "season": abs_season,
+                }),
+            );
+        }
+        "pin_companion" | "companion" => {
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "pinned",
+                a,
+                b,
+                json!({
+                    "a": a_str,
+                    "b": b_str,
+                    "pk": "companion",
+                    "allow_taboo": false,
+                    "season": abs_season,
+                }),
+            );
+        }
+        "debt" | "soft_debt" => {
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "debt",
+                a,
+                b,
+                json!({
+                    "debtor": a_str,
+                    "creditor": b_str,
+                    "delta": strength.max(1),
+                    "cause": cause,
+                    "season": abs_season,
+                }),
+            );
+        }
+        other => {
+            let sk = other.strip_prefix("soft_").unwrap_or(other);
+            let mapped = match sk {
+                "bond" | "soft" | "" => "friend",
+                "rival" => "rival",
+                "enmity" | "enemy" | "grudge" => "enmity",
+                _ => "friend",
+            };
+            sim_world::ties::enqueue_tie_op(
+                db,
+                "soft",
+                a,
+                b,
+                json!({
+                    "holder": a_str,
+                    "other": b_str,
+                    "sk": mapped,
+                    "delta": strength,
+                    "cause": cause,
+                    "season": abs_season,
+                }),
+            );
+        }
+    }
+}
+
 /// Maps a realm slug (`"luyen_khi"`, `"truc_co"`, ...) onto its numeric realm index (`0..=4`).
 #[must_use]
 pub fn realm_slug_to_index(slug: &str) -> i64 {

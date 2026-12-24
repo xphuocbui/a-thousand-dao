@@ -7,11 +7,12 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import { formatNum, navigateToWindow, uiText, type UiLang } from "../../components/index.js";
+import { formatNum, navigateToWindow, type UiLang } from "../../components/index.js";
 import {
   MARKET_LIST_ROW_STYLE,
   formatPriceDelta,
   marketIconSocketStyle,
+  trMarket,
   type MarketListing,
 } from "./market_helpers.js";
 
@@ -21,6 +22,7 @@ export interface MarketListPaneProps {
   readonly onSelect: (id: string) => void;
   readonly spreadsCount: number;
   readonly readyRoutes: number;
+  readonly blockedRoutes: number;
   readonly lang: UiLang;
 }
 
@@ -71,6 +73,7 @@ export function MarketListPane({
   onSelect,
   spreadsCount,
   readyRoutes,
+  blockedRoutes,
   lang,
 }: MarketListPaneProps) {
   const gear = listings.filter((l) => l.section === "gear");
@@ -209,18 +212,20 @@ export function MarketListPane({
         }}
       >
         <div style={{ minWidth: 0, fontSize: 10.5, lineHeight: 1.3 }}>
-          <div style={{ fontWeight: 700, color: "var(--ttd-delta-pos)" }}>
-            {uiText(
+          <div style={{ fontWeight: 700, color: readyRoutes > 0 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)" }}>
+            {trMarket(
               lang,
-              `Realized Net Arbitrage: ${readyRoutes} ready`,
-              `Chênh lệch ròng: ${readyRoutes} tuyến`,
+              `Arbitrage: ${readyRoutes} ready route(s) · ${blockedRoutes} blocked`,
+              `Chênh lệch giá: ${readyRoutes} tuyến sẵn sàng · ${blockedRoutes} bị chặn`,
+              `套利路线：${readyRoutes} 条可行 · ${blockedRoutes} 条受阻`,
             )}
           </div>
           <div style={{ color: "var(--ttd-ink-muted)" }}>
-            {uiText(
+            {trMarket(
               lang,
               `${spreadsCount} regional markets tracked`,
               `${spreadsCount} phường thị đang theo dõi`,
+              `已追踪 ${spreadsCount} 个区域坊市`,
             )}
           </div>
         </div>
@@ -241,7 +246,7 @@ export function MarketListPane({
             whiteSpace: "nowrap",
           }}
         >
-          {uiText(lang, "Open Ledger", "Sổ Kinh Tế")}
+          {trMarket(lang, "Open Ledger", "Sổ Kinh Tế", "打开账簿")}
         </button>
       </div>
 
@@ -268,13 +273,13 @@ export function MarketListPane({
               backgroundColor: "var(--ttd-parchment-light)",
             }}
           >
-            {uiText(lang, "No market listings match this filter.", "Không có hàng hóa phù hợp bộ lọc.")}
+            {trMarket(lang, "No market listings match this filter.", "Không có hàng hóa phù hợp bộ lọc.", "没有符合筛选条件的货品。")}
           </div>
         ) : (
           <>
-            {renderGroup("gear", uiText(lang, "GEAR", "PHÁP BẢO"), "/assets/icons/ui/badge_combat_jian.png", gear)}
-            {renderGroup("arts", uiText(lang, "ARTS", "CÔNG PHÁP"), "/assets/icons/items/cong_phap_kim.png", arts)}
-            {renderGroup("bulk", uiText(lang, "BULK GOODS", "HÀNG HÓA"), "/assets/icons/trade_goods/class_herb1.png", bulk)}
+            {renderGroup("gear", trMarket(lang, "GEAR", "PHÁP BẢO", "法宝"), "/assets/icons/ui/badge_combat_jian.png", gear)}
+            {renderGroup("arts", trMarket(lang, "ARTS", "CÔNG PHÁP", "功法"), "/assets/icons/items/cong_phap_kim.png", arts)}
+            {renderGroup("bulk", trMarket(lang, "BULK GOODS", "HÀNG HÓA", "大宗货物"), "/assets/icons/trade_goods/class_herb1.png", bulk)}
           </>
         )}
       </div>

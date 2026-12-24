@@ -34,6 +34,7 @@ export interface InventoryDetailPaneProps {
   readonly equippedComparison: ItemCardDto | null;
   readonly lang: UiLang;
   readonly busy: boolean;
+  readonly canPawn: boolean;
   readonly onAction: (item: ItemCardDto, action: InventoryActionKind) => void;
   readonly onClose: () => void;
 }
@@ -44,12 +45,14 @@ export function InventoryDetailPane({
   equippedComparison,
   lang,
   busy,
+  canPawn,
   onAction,
   onClose,
 }: InventoryDetailPaneProps) {
   const iconUrl = resolveItemIcon(item.template_id ?? item.id, item.kind, item.element, item.rarity);
   const manual = isManualItem(item);
   const talisman = isTalismanItem(item);
+  const equippable = item.kind.toLowerCase() === "artifact" || item.equipped;
 
   return (
     <IllustratedFrame
@@ -85,7 +88,7 @@ export function InventoryDetailPane({
               >
                 {uiText(lang, "Unequip", "Tháo xuống")}
               </button>
-            ) : (
+            ) : equippable ? (
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact ttd-btn-commit"
@@ -94,7 +97,7 @@ export function InventoryDetailPane({
               >
                 {uiText(lang, "Equip", "Trang bị")}
               </button>
-            )}
+            ) : null}
             <button
               type="button"
               className="ttd-btn ttd-btn-compact"
@@ -129,7 +132,12 @@ export function InventoryDetailPane({
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
-                disabled={busy}
+                disabled={busy || !canPawn}
+                title={
+                  !canPawn
+                    ? uiText(lang, "Travel to a place with a market to pawn items.", "Hãy tới địa điểm có phường thị để cầm đồ.")
+                    : undefined
+                }
                 data-testid={`btn-pawn-${item.id}`}
                 onClick={() => onAction(item, "pawn")}
               >

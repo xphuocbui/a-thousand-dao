@@ -9,6 +9,9 @@ use sim_state::{Holder, MarketKey, WorldDb};
 use crate::provinces::ProvEconCache;
 
 use super::EconomyConfig;
+use super::world_economy_cal::{
+    build_mk_links, calibrate_markets, extract_regions_with_acc, step_crafted_goods,
+};
 
 /// Summary metrics emitted by `s7_economy`.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -47,7 +50,7 @@ pub fn market_of_region(db: &WorldDb, region_id: &str) -> String {
         let Some(rec) = db.markets.get(&key) else {
             continue;
         };
-        let contains = match rec.fields.get(&"regions".to_owned()) {
+        let contains = match rec.fields.get("regions") {
             Some(Value::Object(m)) => m.contains_key(region_id),
             Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(region_id)),
             _ => false,
@@ -94,7 +97,7 @@ pub fn snapshot_pool_starts(db: &mut WorldDb) {
         let msid = db
             .markets
             .get(&key)
-            .and_then(|m| m.fields.get(&"sect_id".to_owned()))
+            .and_then(|m| m.fields.get("sect_id"))
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
@@ -129,11 +132,7 @@ pub fn scarcity_factor(db: &WorldDb, mid: &str, good: &str) -> f64 {
     let Some(m) = db.markets.get(&mid.to_owned()) else {
         return 1.0;
     };
-    let Some(classes) = m
-        .fields
-        .get(&"classes".to_owned())
-        .and_then(Value::as_object)
-    else {
+    let Some(classes) = m.fields.get("classes").and_then(Value::as_object) else {
         return 1.0;
     };
     for c_val in classes.values() {
@@ -165,7 +164,7 @@ pub fn s7_economy(
         return report;
     }
 
-    // Aggregate regional production value by class (preferring `prov_cache`).
+    // Aggregate regional production value by EXACT class ID (preferring `prov_cache`).
     let mut reg_val_by_class: OrdMap<String, OrdMap<String, f64>> = OrdMap::new();
     if let Some(pc) = prov_cache {
         reg_val_by_class = pc.reg_val_by_class.clone();
@@ -175,7 +174,7 @@ pub fn s7_economy(
             if let Some(pv) = reg.production_value.as_ref().and_then(Value::as_object) {
                 for (g, v) in pv {
                     if let Some(val) = v.as_f64() {
-                        let cls = kind_of_class(g).to_owned();
+                        let cls = crate::provinces::provinces_season::classify_good_class_id(g);
                         let prev = inner.get(&cls).copied().unwrap_or(0.0);
                         inner.insert(cls, prev + val);
                     }
@@ -234,28 +233,36 @@ pub fn s7_economy(
         }
     }
 
-    // Update each market's class supply/demand, stock decay, and price index.
+    // Auto-calibrate fresh uncalibrated markets (`bs` must be class supply share in `0..=1`, never `120.0`).
+    let needs_cal = !db.markets.contains_key("mk_calibration")
+        || market_keys.iter().any(|mk| {
+            db.markets
+                .get(mk)
+                .and_then(|m| m.fields.get("classes"))
+                .and_then(Value::as_object)
+                .is_some_and(|cs| {
+                    cs.values()
+                        .any(|c| c.get("bs").and_then(Value::as_f64).unwrap_or(0.0) > 1.5)
+                })
+        });
+    if needs_cal {
+        calibrate_markets(db, cfg, &market_keys, &reg_val_by_class, &reg_need);
+    }
+
+    // Update each market's class supply/demand, crafted goods macro loop, stock decay, and price index.
     let mut region_prices: OrdMap<String, OrdMap<String, f64>> = OrdMap::new();
     for mkey in &market_keys {
-        let (msid, regs_list, collect_f) = {
+        let (msid, regs_with_acc, collect_f) = {
             let Some(m) = db.markets.get(mkey) else {
                 continue;
             };
             let sid = m
                 .fields
-                .get(&"sect_id".to_owned())
+                .get("sect_id")
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned();
-            let regs: Vec<String> = match m.fields.get(&"regions".to_owned()) {
-                Some(Value::Object(obj)) => obj.keys().cloned().collect(),
-                Some(Value::Array(arr)) => arr
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect(),
-                _ => Vec::new(),
-            };
+            let regs = extract_regions_with_acc(m);
             let h_lv = sid
                 .parse::<sim_core::SectId>()
                 .ok()
@@ -269,18 +276,14 @@ pub fn s7_economy(
             (sid, regs, collect)
         };
         let hf = cfg.supply.h0 + ((1.0 - cfg.supply.h0) / cfg.supply.s_max) * collect_f;
-        let market_need: f64 = regs_list
+        let market_need: f64 = regs_with_acc
             .iter()
-            .filter_map(|r| reg_need.get(r).copied())
+            .filter_map(|(r, _)| reg_need.get(r).copied())
             .sum();
 
         let mut class_price_by_kind: OrdMap<String, (f64, usize)> = OrdMap::new();
         if let Some(m) = db.markets.get_mut(mkey) {
-            let pl_obj = m
-                .fields
-                .get(&"player".to_owned())
-                .and_then(Value::as_object)
-                .cloned();
+            let pl_obj = m.fields.get("player").and_then(Value::as_object).cloned();
             let pl_buy = pl_obj
                 .as_ref()
                 .and_then(|o| o.get("buy"))
@@ -290,15 +293,15 @@ pub fn s7_economy(
                 .and_then(|o| o.get("sell"))
                 .and_then(Value::as_object);
 
-            let mut classes_mut = m
+            let classes_mut = m
                 .fields
-                .get(&"classes".to_owned())
+                .get("classes")
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default();
 
             let mut updated_classes = Map::new();
-            for (cid, cv) in &mut classes_mut {
+            for (cid, cv) in &classes_mut {
                 let mut c_obj = match cv.as_object() {
                     Some(o) => o.clone(),
                     None => continue,
@@ -312,15 +315,19 @@ pub fn s7_economy(
                 let bs = c_obj
                     .get("bs")
                     .and_then(Value::as_f64)
-                    .unwrap_or(1.0)
-                    .max(1.0);
+                    .unwrap_or(0.0)
+                    .clamp(0.0, 1.0);
                 let d_scale = c_obj.get("d_scale").and_then(Value::as_f64).unwrap_or(1.0);
-                let stock_prev = c_obj.get("s").and_then(Value::as_f64).unwrap_or(bs);
+                let stock_prev = c_obj.get("s").and_then(Value::as_f64).unwrap_or(0.0);
 
-                let reached: f64 = regs_list
+                // Look up exact class ID (falling back to kind ONLY if no class-suffixed key exists).
+                let reached: f64 = regs_with_acc
                     .iter()
-                    .filter_map(|r| reg_val_by_class.get(r))
-                    .filter_map(|m| m.get(&kind).copied())
+                    .filter_map(|(r, acc)| {
+                        let rm = reg_val_by_class.get(r)?;
+                        let val = rm.get(cid).copied().unwrap_or(0.0);
+                        Some(val * *acc)
+                    })
                     .sum();
                 let supply = hf * reached;
                 let bmix = cfg.classes.bmix.get(&kind).copied().unwrap_or(0.05);
@@ -341,7 +348,7 @@ pub fn s7_economy(
                 let d_final = (d_pre + p_eff).max(0.0);
 
                 let dk = cfg.classes.dk.get(&kind).copied().unwrap_or(0.05);
-                let s_cap = cfg.classes.s_cap.get(&kind).copied().unwrap_or(3.0) * bs;
+                let s_cap = cfg.classes.s_cap.get(&kind).copied().unwrap_or(3.0) * d_final.max(1.0);
                 let c_ref = cfg.classes.c_ref.get(&kind).copied().unwrap_or(1.5);
                 let eps = cfg.classes.eps.get(&kind).copied().unwrap_or(0.6);
                 let p_min = cfg.classes.p_min.get(&kind).copied().unwrap_or(0.5);
@@ -350,8 +357,8 @@ pub fn s7_economy(
 
                 let avail = stock_prev * (1.0 - dk) + supply;
                 let sold = avail.min(d_final);
-                let stock_next = (avail - sold).clamp(0.0, s_cap.max(bs));
-                let cover = (stock_next / d_final.max(1e-6)).clamp(0.0, c_ref * 4.0);
+                let stock_next = (avail - sold).clamp(0.0, s_cap.max(d_final));
+                let cover = (avail / d_final.max(1e-6)).clamp(0.0, c_ref * 4.0);
                 let target_p = gmath::clamp_f64(
                     gmath::pow(c_ref / cover.max(cfg.price.c_short * 0.25), eps),
                     p_min,
@@ -369,6 +376,7 @@ pub fn s7_economy(
                 c_obj.insert("tariff_in".to_owned(), json!(0.0));
                 c_obj.insert("d_last".to_owned(), json!(d_final));
                 c_obj.insert("supply_last".to_owned(), json!(supply));
+                c_obj.insert("cover".to_owned(), json!(cover));
                 updated_classes.insert(cid.clone(), Value::Object(c_obj));
 
                 if let Some((sum, cnt)) = class_price_by_kind.get_mut(&kind) {
@@ -380,17 +388,17 @@ pub fn s7_economy(
                 report.classes_updated += 1;
             }
 
+            // Populate & step crafted goods (`markets["crafted"]`) so Stage 4b `burn_craft`
+            // executes and crafted prices track output instead of pinning at `p_max`.
+            step_crafted_goods(m, cfg, market_need, &mut class_price_by_kind);
+
             m.fields
                 .insert("classes".to_owned(), Value::Object(updated_classes));
-            let prev_season = m
-                .fields
-                .get(&"season".to_owned())
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
+            let prev_season = m.fields.get("season").and_then(Value::as_i64).unwrap_or(0);
             m.fields.insert("season".to_owned(), json!(prev_season + 1));
             m.fields.insert("player".to_owned(), json!({}));
 
-            for rid in &regs_list {
+            for (rid, _) in &regs_with_acc {
                 if region_prices.get(rid).is_none() {
                     region_prices.insert(rid.clone(), OrdMap::new());
                 }
@@ -408,7 +416,7 @@ pub fn s7_economy(
         }
     }
 
-    // Apply simplified inter-market price-arbitrage flows when links are enabled.
+    // Apply inter-market flows using `mk_links` graph (rebuilding if missing).
     if cfg.links.enabled && market_keys.len() >= 2 {
         report.link_flows = apply_intermarket_flows(db, cfg, &market_keys);
     }
@@ -435,23 +443,40 @@ pub fn s7_economy(
 }
 
 fn apply_intermarket_flows(db: &mut WorldDb, cfg: &EconomyConfig, market_keys: &[String]) -> usize {
+    let link_edges: Vec<(String, String, f64)> = db
+        .markets
+        .get("mk_links")
+        .and_then(|m| m.fields.get("links"))
+        .and_then(Value::as_array)
+        .filter(|arr| !arr.is_empty())
+        .map(|arr| {
+            let def_tariff = cfg.links.tariff.get(2).and_then(|v| *v).unwrap_or(0.12);
+            arr.iter()
+                .filter_map(|v| {
+                    let a = v.get("a").and_then(Value::as_str)?.to_owned();
+                    let b = v.get("b").and_then(Value::as_str)?.to_owned();
+                    let is_array = v.get("array").and_then(Value::as_bool).unwrap_or(false);
+                    let tariff = if is_array {
+                        cfg.links.tariff.get(1).and_then(|t| *t).unwrap_or(0.05)
+                    } else {
+                        def_tariff
+                    };
+                    Some((a, b, tariff))
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| build_mk_links(db, market_keys));
+
     let mut flows = 0usize;
     let beta = cfg.links.beta;
     let cap = cfg.links.cap_base;
-    let tariff = cfg.links.tariff.get(2).and_then(|v| *v).unwrap_or(0.12);
-    for idx in 0..market_keys.len().saturating_sub(1) {
-        let k_a = &market_keys[idx];
-        let k_b = &market_keys[idx + 1];
-        let (Some(ma), Some(mb)) = (db.markets.get(k_a), db.markets.get(k_b)) else {
+    for (k_a, k_b, tariff) in link_edges {
+        let (Some(ma), Some(mb)) = (db.markets.get(&k_a), db.markets.get(&k_b)) else {
             continue;
         };
         let (Some(ca), Some(cb)) = (
-            ma.fields
-                .get(&"classes".to_owned())
-                .and_then(Value::as_object),
-            mb.fields
-                .get(&"classes".to_owned())
-                .and_then(Value::as_object),
+            ma.fields.get("classes").and_then(Value::as_object),
+            mb.fields.get("classes").and_then(Value::as_object),
         ) else {
             continue;
         };
@@ -483,8 +508,8 @@ fn apply_intermarket_flows(db: &mut WorldDb, cfg: &EconomyConfig, market_keys: &
                 }
             }
         }
-        apply_stock_updates(db, k_a, updates_a);
-        apply_stock_updates(db, k_b, updates_b);
+        apply_stock_updates(db, &k_a, updates_a);
+        apply_stock_updates(db, &k_b, updates_b);
     }
     flows
 }
@@ -494,10 +519,7 @@ fn apply_stock_updates(db: &mut WorldDb, key: &str, updates: Vec<(String, f64)>)
         return;
     }
     if let Some(m) = db.markets.get_mut(&key.to_owned())
-        && let Some(classes) = m
-            .fields
-            .get_mut(&"classes".to_owned())
-            .and_then(Value::as_object_mut)
+        && let Some(classes) = m.fields.get_mut("classes").and_then(Value::as_object_mut)
     {
         for (cid, new_s) in updates {
             if let Some(c_obj) = classes.get_mut(&cid).and_then(Value::as_object_mut) {

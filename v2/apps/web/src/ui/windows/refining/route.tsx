@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { RefiningDetailView } from "@ttd/bridge-types";
+import type { InventoryView, RefiningDetailView } from "@ttd/bridge-types";
 import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
@@ -77,6 +77,10 @@ function RefiningScreen(_props: WindowRouteProps) {
     "refining_detail",
     { kind: "refining_detail" },
   );
+  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
+    "refining_blueprints_inv",
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+  );
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
@@ -96,12 +100,16 @@ function RefiningScreen(_props: WindowRouteProps) {
         fxRef.current.advance(0.18);
       }
       query.refetch();
+      invQuery.refetch();
     } else {
       playGameSfx("sfx_refine_crack_fail");
     }
   };
 
   const data = query.data;
+  const blueprintScrolls = (invQuery.data?.items ?? []).filter((it) =>
+    it.kind.toLowerCase().includes("blueprint"),
+  );
   const allRecipes = data?.recipes ?? [];
   const filteredRecipes = allRecipes.filter((r) => {
     const tabMatches = tab === "alchemy" ? isAlchemyRecipe(r) : !isAlchemyRecipe(r);
@@ -281,6 +289,7 @@ function RefiningScreen(_props: WindowRouteProps) {
               <RefiningRecipesTab
                 mode={tab === "alchemy" ? "alchemy" : "forge"}
                 recipes={filteredRecipes}
+                blueprintScrolls={blueprintScrolls}
                 selectedMaterials={selectedMaterials}
                 onRemoveMaterial={(mid) =>
                   setSelectedMaterials((prev) => prev.filter((x) => x !== mid))
@@ -313,6 +322,7 @@ function RefiningScreen(_props: WindowRouteProps) {
             {tab === "items" && (
               <RefiningItemsTab
                 items={data.items}
+                recipes={data.recipes}
                 selectedMaterials={selectedMaterials}
                 busyCmd={busyCmd}
                 lang={lang}

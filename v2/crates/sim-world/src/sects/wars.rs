@@ -63,15 +63,47 @@ pub fn war_defense_mult(db: &WorldDb, defender: SectId) -> f64 {
 }
 
 /// Opens a war between `attacker` and `defender` inside `db.world.w_wars`.
+/// Ignores duplicate active war pairs and records symmetric `last_war_year` timestamps
+/// so scripted and AI war declarations share one cooldown ledger.
 pub fn open_war(db: &mut WorldDb, war: &WarRecord) {
+    let a_s = war.attacker.to_string();
+    let d_s = war.defender.to_string();
+    let already_active = db
+        .world
+        .w_wars
+        .as_ref()
+        .and_then(|m| m.get("wars"))
+        .and_then(Value::as_array)
+        .is_some_and(|arr| {
+            arr.iter().any(|v| {
+                let wa = v.get("a").and_then(Value::as_str).unwrap_or("");
+                let wd = v.get("d").and_then(Value::as_str).unwrap_or("");
+                (wa == a_s && wd == d_s) || (wa == d_s && wd == a_s)
+            })
+        });
+    if already_active {
+        return;
+    }
+    if let Some(sa) = db.sects.get_mut(war.attacker) {
+        sa.extras.insert(
+            format!("last_war_year:{d_s}"),
+            Value::from(i64::from(war.started_year)),
+        );
+    }
+    if let Some(sb) = db.sects.get_mut(war.defender) {
+        sb.extras.insert(
+            format!("last_war_year:{a_s}"),
+            Value::from(i64::from(war.started_year)),
+        );
+    }
     let wars_map = db.world.w_wars.get_or_insert_with(Default::default);
-    let mut list = match wars_map.get(&"wars".to_owned()) {
+    let mut list = match wars_map.get("wars") {
         Some(Value::Array(arr)) => arr.clone(),
         _ => Vec::new(),
     };
     list.push(json!({
-        "a": war.attacker.to_string(),
-        "d": war.defender.to_string(),
+        "a": a_s,
+        "d": d_s,
         "goal": war.goal,
         "target_region": war.target_region,
         "warscore": war.warscore,
@@ -118,7 +150,7 @@ pub fn resolve_wars(
         .world
         .w_wars
         .as_ref()
-        .and_then(|m| m.get(&"wars".to_owned()))
+        .and_then(|m| m.get("wars"))
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
@@ -173,7 +205,8 @@ pub fn resolve_wars(
     Ok(concluded)
 }
 
-/// Concludes a war with `victor` defeating `loser`, transferring a region (if held) and calling [`check_fall`].
+/// Concludes a war with `victor` defeating `loser`, honoring stored `goal` and `target_region`
+/// (`"territory"`/`"region"`/`"site"`, `"vassal"`, `"compact_enforce"`) and calling [`check_fall`].
 pub fn conclude_war(
     db: &mut WorldDb,
     victor: SectId,
@@ -183,23 +216,123 @@ pub fn conclude_war(
 ) -> SimResult<bool> {
     let loser_s = loser.to_string();
     let victor_s = victor.to_string();
-    let transfer_rid = db
-        .regions
-        .iter()
-        .find(|(_, r)| r.holder.as_ref().and_then(Value::as_str) == Some(loser_s.as_str()))
-        .map(|(rid, _)| rid);
-    if let Some(rid) = transfer_rid
-        && let Some(reg) = db.regions.get_mut(rid)
-    {
-        reg.holder = Some(Value::String(victor_s.clone()));
-        if let Some(ls) = db.sects.get_mut(loser) {
-            let rid_s = rid.to_string();
-            ls.regions.retain(|r| r != &rid_s);
+    // Look up stored war goal & target_region before removing the war entry.
+    let (goal, target_region_opt) = db
+        .world
+        .w_wars
+        .as_ref()
+        .and_then(|m| m.get("wars"))
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter().find_map(|v| {
+                let wa = v.get("a").and_then(Value::as_str).unwrap_or("");
+                let wd = v.get("d").and_then(Value::as_str).unwrap_or("");
+                let matches =
+                    (wa == victor_s && wd == loser_s) || (wa == loser_s && wd == victor_s);
+                if matches {
+                    let g = v
+                        .get("goal")
+                        .and_then(Value::as_str)
+                        .unwrap_or("region")
+                        .to_owned();
+                    let tr = v
+                        .get("target_region")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned);
+                    Some((g, tr))
+                } else {
+                    None
+                }
+            })
+        })
+        .unwrap_or_else(|| ("region".to_owned(), None));
+
+    match goal.as_str() {
+        "compact_enforce" => {
+            // Compact enforcement takes zero land; imposes fine (20% of treasury) + truce.
+            let bal = db.ledger.balance(&Holder::Sect(loser)).max(0.0);
+            let fine = bal * 0.2;
+            if fine > 0.0 {
+                let _ = db.ledger.transfer(
+                    &Holder::Sect(loser),
+                    &Holder::Sect(victor),
+                    fine,
+                    &MoneyCause::Moved("compact_fine".to_owned()),
+                );
+            }
         }
-        if let Some(vs) = db.sects.get_mut(victor) {
-            let rid_s = rid.to_string();
-            if !vs.regions.contains(&rid_s) {
-                vs.regions.push(rid_s);
+        "vassal" => {
+            let loser_has_regions = db
+                .regions
+                .iter()
+                .any(|(_, r)| r.holder.as_ref().and_then(Value::as_str) == Some(loser_s.as_str()));
+            if loser_has_regions
+                && let Some(ls) = db.sects.get_mut(loser)
+                && ls.status.as_deref() == Some("active")
+            {
+                ls.lord_id = Some(victor_s.clone());
+                ls.loyalty = Some(50.0);
+                ls.loyalty_state = Some(Value::String("wavering".to_owned()));
+            }
+        }
+        _ => {
+            // Honor `target_region` when still held by `loser`, else fall back to first held region.
+            let transfer_rid = target_region_opt
+                .as_deref()
+                .and_then(|tr| tr.parse::<sim_core::RegionId>().ok())
+                .filter(|&rid| {
+                    db.regions.get(rid).is_some_and(|r| {
+                        r.holder.as_ref().and_then(Value::as_str) == Some(loser_s.as_str())
+                    })
+                })
+                .or_else(|| {
+                    db.regions
+                        .iter()
+                        .find(|(_, r)| {
+                            r.holder.as_ref().and_then(Value::as_str) == Some(loser_s.as_str())
+                        })
+                        .map(|(rid, _)| rid)
+                });
+            if let Some(rid) = transfer_rid
+                && let Some(reg) = db.regions.get_mut(rid)
+            {
+                let rid_s = rid.to_string();
+                reg.holder = Some(Value::String(victor_s.clone()));
+                for (_, pl) in db.places.iter_mut() {
+                    if pl.region_id.as_deref() == Some(rid_s.as_str())
+                        && pl.holder.as_ref().and_then(Value::as_str) == Some(loser_s.as_str())
+                    {
+                        pl.holder = Some(Value::String(victor_s.clone()));
+                    }
+                    if pl.region_id.as_deref() == Some(rid_s.as_str())
+                        && pl.territory.as_ref().and_then(Value::as_str) == Some(loser_s.as_str())
+                    {
+                        pl.territory = Some(Value::String(victor_s.clone()));
+                    }
+                }
+                if let Some(ls) = db.sects.get_mut(loser) {
+                    ls.regions.retain(|r| r != &rid_s);
+                }
+                if let Some(vs) = db.sects.get_mut(victor)
+                    && !vs.regions.contains(&rid_s)
+                {
+                    vs.regions.push(rid_s.clone());
+                }
+                // Reattach market region entry if loser's market served this region.
+                reattach_single_region_market(db, &loser_s, &victor_s, &rid_s);
+                // Notify great projects of conquest without overwriting founder_sect_id.
+                let place_ids: Vec<String> = db
+                    .places
+                    .iter()
+                    .filter(|(_, pl)| pl.region_id.as_deref() == Some(rid_s.as_str()))
+                    .map(|(_, pl)| pl.id.clone())
+                    .collect();
+                for pid_s in place_ids {
+                    crate::provinces::great_projects::on_holder_changed(
+                        db, &pid_s, &loser_s, &victor_s, true,
+                    );
+                }
             }
         }
     }
@@ -268,6 +401,9 @@ pub fn check_fall(
     }
     sanitize_fallen_roster(db, defender);
 
+    // Reattach any regions belonging to the fallen sect's market to an active market.
+    reattach_fallen_sect_markets(db, &def_s, &vic_s);
+
     // Transfer 50% of remaining treasury to victor, burn remainder via `MoneyLedger`.
     let bal = db.ledger.balance(&Holder::Sect(defender)).max(0.0);
     if bal > 0.0 {
@@ -296,13 +432,14 @@ pub fn check_fall(
                 year: i64::from(year),
                 season: i64::from(season),
                 event_type: Some("sect_fallen".to_owned()),
-                text: format!("{def_name} diệt vong."),
+                text: format!("{def_name} has fallen."),
                 news: Some(true),
                 people: vec![json!(def_s), json!(vic_s)],
                 data: Some(json!({
                     "category": "sects",
                     "sect_id": def_s,
                     "conquered_by": vic_s,
+                    "text_vi": format!("{def_name} diệt vong."),
                 })),
                 ..EventRecord::default()
             },
@@ -364,11 +501,23 @@ fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season: u32) {
     let goal = &war.goal;
     let pick =
         (sim_core::fnv1a_32_str(&format!("wdecl:{year}:{season}:{a_name}:{d_name}")) as usize) % 4;
-    let text = match pick {
-        0 => format!("{a_name} beat war drums against {d_name} ({goal})."),
-        1 => format!("{a_name} crossed borders and declared war on {d_name}."),
-        2 => format!("{a_name} recalled envoys and challenged {d_name} to open war."),
-        _ => format!("{a_name} reopened old feuds and struck {d_name}."),
+    let (text, text_vi) = match pick {
+        0 => (
+            format!("{a_name} beat war drums against {d_name} ({goal})."),
+            format!("{a_name} nổi trống khai chiến với {d_name} ({goal})."),
+        ),
+        1 => (
+            format!("{a_name} crossed borders and declared war on {d_name}."),
+            format!("{a_name} vượt biên giới, tuyên chiến cùng {d_name}."),
+        ),
+        2 => (
+            format!("{a_name} recalled envoys and challenged {d_name} to open war."),
+            format!("{a_name} triệu hồi sứ giả, phát động chiến tranh với {d_name}."),
+        ),
+        _ => (
+            format!("{a_name} reopened old feuds and struck {d_name}."),
+            format!("{a_name} khơi lại cựu oán, xuất binh đánh {d_name}."),
+        ),
     };
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(
@@ -391,6 +540,7 @@ fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season: u32) {
                     "defender": war.defender.to_string(),
                     "goal": goal,
                     "newsworthy": true,
+                    "text_vi": text_vi,
                 })),
                 ..EventRecord::default()
             },
@@ -409,11 +559,23 @@ fn log_war_ended(db: &mut WorldDb, victor: SectId, loser: SectId, year: i32, sea
         .map_or_else(|| loser.to_string(), |s| s.name.clone());
     let pick =
         (sim_core::fnv1a_32_str(&format!("wend:{year}:{season}:{v_name}:{l_name}")) as usize) % 4;
-    let text = match pick {
-        0 => format!("{v_name} sealed peace in {year}; {l_name} ended the war."),
-        1 => format!("{l_name} conceded peace terms to {v_name} as bells rang ({year})."),
-        2 => format!("{v_name} and {l_name} closed hostilities under a truce ({year})."),
-        _ => format!("{year} closed with {v_name} forcing peace upon {l_name}."),
+    let (text, text_vi) = match pick {
+        0 => (
+            format!("{v_name} sealed peace in {year}; {l_name} ended the war."),
+            format!("{v_name} ký hòa ước năm {year}; {l_name} đình chiến."),
+        ),
+        1 => (
+            format!("{l_name} conceded peace terms to {v_name} as bells rang ({year})."),
+            format!("{l_name} nhượng bộ điều khoản hòa bình với {v_name} năm {year}."),
+        ),
+        2 => (
+            format!("{v_name} and {l_name} closed hostilities under a truce ({year})."),
+            format!("{v_name} cùng {l_name} bãi binh lập minh ước đình chiến ({year})."),
+        ),
+        _ => (
+            format!("{year} closed with {v_name} forcing peace upon {l_name}."),
+            format!("Năm {year}, {v_name} buộc {l_name} chấp nhận nghị hòa."),
+        ),
     };
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(
@@ -432,6 +594,7 @@ fn log_war_ended(db: &mut WorldDb, victor: SectId, loser: SectId, year: i32, sea
                     "victor": victor.to_string(),
                     "loser": loser.to_string(),
                     "newsworthy": true,
+                    "text_vi": text_vi,
                 })),
                 ..EventRecord::default()
             },
@@ -439,24 +602,35 @@ fn log_war_ended(db: &mut WorldDb, victor: SectId, loser: SectId, year: i32, sea
     }
 }
 
+/// Default truce duration in seasons matching v1 `sect_politics.gd:1637` (`16` = 4 years).
+pub const DEFAULT_TRUCE_SEASONS: i64 = 16;
+
 fn set_relation_pair(db: &mut WorldDb, a: SectId, b: SectId, rel: &str) {
     let bs = b.to_string();
     let as_ = a.to_string();
-    if let Some(sa) = db.sects.get_mut(a) {
-        let mut m = match sa.relation.take() {
+    let update_side = |s: &mut sim_data::SectRecord, other: &str| {
+        let mut m = match s.relation.take() {
             Some(Value::Object(m)) => m,
             _ => Map::new(),
         };
-        m.insert(bs, Value::String(rel.to_owned()));
-        sa.relation = Some(Value::Object(m));
+        m.insert(other.to_owned(), Value::String(rel.to_owned()));
+        s.relation = Some(Value::Object(m));
+        if rel == "truce" {
+            let mut tr = match s.truce.take() {
+                Some(Value::Object(tm)) => tm,
+                _ => Map::new(),
+            };
+            tr.insert(other.to_owned(), Value::from(DEFAULT_TRUCE_SEASONS));
+            s.truce = Some(Value::Object(tr));
+        } else if let Some(Value::Object(tm)) = s.truce.as_mut() {
+            tm.remove(other);
+        }
+    };
+    if let Some(sa) = db.sects.get_mut(a) {
+        update_side(sa, &bs);
     }
     if let Some(sb) = db.sects.get_mut(b) {
-        let mut m = match sb.relation.take() {
-            Some(Value::Object(m)) => m,
-            _ => Map::new(),
-        };
-        m.insert(as_, Value::String(rel.to_owned()));
-        sb.relation = Some(Value::Object(m));
+        update_side(sb, &as_);
     }
 }
 
@@ -465,7 +639,7 @@ fn remove_active_war(db: &mut WorldDb, a: SectId, b: SectId) {
     let Some(wm) = db.world.w_wars.as_mut() else {
         return;
     };
-    if let Some(Value::Array(arr)) = wm.get_mut(&"wars".to_owned()) {
+    if let Some(Value::Array(arr)) = wm.get_mut("wars") {
         arr.retain(|v| {
             let wa = v.get("a").and_then(Value::as_str).unwrap_or("");
             let wd = v.get("d").and_then(Value::as_str).unwrap_or("");
@@ -479,7 +653,7 @@ fn shift_warscore(db: &mut WorldDb, actor: SectId, target: SectId, delta: i64) -
     let Some(wm) = db.world.w_wars.as_mut() else {
         return false;
     };
-    let Some(Value::Array(arr)) = wm.get_mut(&"wars".to_owned()) else {
+    let Some(Value::Array(arr)) = wm.get_mut("wars") else {
         return false;
     };
     for v in arr.iter_mut() {
@@ -500,6 +674,129 @@ fn shift_warscore(db: &mut WorldDb, actor: SectId, target: SectId, delta: i64) -
         }
     }
     false
+}
+
+fn reattach_single_region_market(db: &mut WorldDb, old_sid: &str, new_sid: &str, rid_s: &str) {
+    let old_mk = format!("mk:{old_sid}");
+    let target_mk = pick_active_market_for(db, new_sid, old_sid);
+    let Some(tmk) = target_mk else {
+        return;
+    };
+    if tmk == old_mk {
+        return;
+    }
+    let removed = if let Some(m) = db.markets.get_mut(&old_mk) {
+        remove_region_from_market(m, rid_s)
+    } else {
+        false
+    };
+    if removed && let Some(tm) = db.markets.get_mut(&tmk) {
+        add_region_to_market(tm, rid_s);
+    }
+}
+
+fn reattach_fallen_sect_markets(db: &mut WorldDb, fallen_sid: &str, victor_sid: &str) {
+    let old_mk = format!("mk:{fallen_sid}");
+    let Some(target_mk) = pick_active_market_for(db, victor_sid, fallen_sid) else {
+        return;
+    };
+    if target_mk == old_mk {
+        return;
+    }
+    let orphaned_regs: Vec<String> = if let Some(m) = db.markets.get_mut(&old_mk) {
+        match m.fields.get_mut("regions") {
+            Some(Value::Object(obj)) => {
+                let keys: Vec<String> = obj.keys().cloned().collect();
+                obj.clear();
+                keys
+            }
+            Some(Value::Array(arr)) => {
+                let keys: Vec<String> = arr
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect();
+                arr.clear();
+                keys
+            }
+            _ => Vec::new(),
+        }
+    } else {
+        Vec::new()
+    };
+    if !orphaned_regs.is_empty()
+        && let Some(tm) = db.markets.get_mut(&target_mk)
+    {
+        for rid in orphaned_regs {
+            add_region_to_market(tm, &rid);
+        }
+    }
+}
+
+fn pick_active_market_for(db: &WorldDb, preferred_sid: &str, exclude_sid: &str) -> Option<String> {
+    let pref_mk = format!("mk:{preferred_sid}");
+    if preferred_sid != exclude_sid
+        && db.markets.contains_key(&pref_mk)
+        && preferred_sid
+            .parse::<SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref() == Some("active"))
+    {
+        return Some(pref_mk);
+    }
+    for (mk, m) in db.markets.iter() {
+        if !mk.starts_with("mk:") {
+            continue;
+        }
+        let msid = m
+            .fields
+            .get("sect_id")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if msid.is_empty() || msid == exclude_sid {
+            continue;
+        }
+        if msid
+            .parse::<SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref() == Some("active"))
+        {
+            return Some(mk.clone());
+        }
+    }
+    None
+}
+
+fn remove_region_from_market(m: &mut sim_data::MarketRecord, rid_s: &str) -> bool {
+    match m.fields.get_mut("regions") {
+        Some(Value::Object(obj)) => obj.remove(rid_s).is_some(),
+        Some(Value::Array(arr)) => {
+            let before = arr.len();
+            arr.retain(|v| v.as_str() != Some(rid_s));
+            arr.len() < before
+        }
+        _ => false,
+    }
+}
+
+fn add_region_to_market(m: &mut sim_data::MarketRecord, rid_s: &str) {
+    match m.fields.get_mut("regions") {
+        Some(Value::Object(obj)) => {
+            obj.entry(rid_s.to_owned()).or_insert_with(|| json!({}));
+        }
+        Some(Value::Array(arr)) => {
+            if !arr.iter().any(|v| v.as_str() == Some(rid_s)) {
+                arr.push(Value::String(rid_s.to_owned()));
+            }
+        }
+        _ => {
+            let mut obj = Map::new();
+            obj.insert(rid_s.to_owned(), json!({}));
+            m.fields.insert("regions".to_owned(), Value::Object(obj));
+        }
+    }
 }
 
 fn shift_attitude(db: &mut WorldDb, a: SectId, b: SectId, delta: f64) {

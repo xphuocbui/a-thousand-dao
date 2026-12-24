@@ -414,3 +414,343 @@ fn unknown_stem_fails_explicitly_instead_of_silent_drop() {
     let err = GameData::load(&mem).expect_err("unhandled stem must error");
     assert!(err.to_string().contains("mystery_unregistered"));
 }
+
+#[test]
+fn wave8_f2_all_p0_and_p1_schema_drops_fixed() {
+    let data = GameData::load(&FsAssetSource::new(assets_data_dir(), None)).expect("load 88");
+
+    // P0-1: items_sets bonuses read "modifiers" (fallback "mods") + sets[].story preserved.
+    let bonuses: Vec<_> = data
+        .items_sets
+        .sets
+        .iter()
+        .flat_map(|(_, _, s)| s.bonuses.iter())
+        .collect();
+    assert_eq!(bonuses.len(), 282);
+    assert_eq!(bonuses.iter().filter(|b| !b.mods.is_empty()).count(), 173);
+    assert_eq!(data.items_sets.stories.len(), 173);
+    let sid = data
+        .items_sets
+        .sets
+        .iter()
+        .next()
+        .expect("set")
+        .2
+        .id
+        .clone();
+    assert!(!data.items_sets.story_of(&sid).is_empty());
+
+    // P0-2: combat_library bases[].common_ward object + id fallback (all 4 bases).
+    for (base_id, ward) in [
+        ("chuong", "Golden Bell (Kim Chung Tráo)"),
+        ("dao_bao", "Qi-Scattering Robe (Tán Khí Bào)"),
+        ("giap", "Black Tortoise Shell (Huyền Quy Giáp)"),
+        ("thuan", "Golden Light Shield (Kim Quang Thuẫn)"),
+    ] {
+        let b = data.combat_bases.get_by_key(base_id).expect("base");
+        assert_eq!(b.common_ward.as_deref(), Some(ward));
+        let obj = b.common_ward_obj.as_ref().expect("common_ward_obj");
+        assert_eq!(obj.get("id").and_then(|v| v.as_str()), Some(ward));
+        assert!(obj.get("fields").is_some());
+    }
+
+    // P0-3: combat_effects host_dao arrays (5,468/5,468 entries).
+    let eff_cnt = |f: fn(&sim_data::CombatEffectDef) -> bool| {
+        data.combat_effects.iter().filter(|(_, _, e)| f(e)).count()
+    };
+    assert_eq!(
+        (
+            eff_cnt(|e| !e.host_dao_list.is_empty()),
+            eff_cnt(|e| e.host_dao.is_some())
+        ),
+        (5_468, 5_468)
+    );
+
+    // P0-4: traits gained[].opposed string & array parsing.
+    let opp = |k: &str| data.traits.get_by_key(k).expect(k).opposed.clone();
+    assert_eq!(opp("gained:battle_hardened"), ["shaken"]);
+    assert_eq!(opp("gained:shaken"), ["battle_hardened"]);
+    assert_eq!(opp("gained:renowned"), ["disgraced"]);
+    assert!(opp("gained:scarred").is_empty());
+
+    // P0-5: world_history people[].tier, events[].tier, events[].famous.
+    let pp = |s: &str, r: u32| {
+        data.world_history
+            .people
+            .iter()
+            .filter(|(_, _, p)| p.tier_str == s && p.tier == r && p.tier_rank() == r)
+            .count()
+    };
+    let ev = |s: &str, r: u32| {
+        data.world_history
+            .events
+            .iter()
+            .filter(|e| e.tier_str == s && e.tier == r)
+            .count()
+    };
+    assert_eq!((pp("A", 3), pp("B", 2), pp("C", 1)), (209, 405, 1_380));
+    assert_eq!(
+        (ev("landmark", 3), ev("annal", 2), ev("hidden", 1)),
+        (250, 756, 5)
+    );
+    let fam: Vec<_> = data
+        .world_history
+        .events
+        .iter()
+        .filter(|e| e.famous)
+        .collect();
+    assert_eq!(fam.len(), 4);
+    assert!(fam.iter().all(|e| e.famous_label.is_some()));
+
+    // P0-6: npc_interactions verbs[].sub_b_v dict.
+    let help = &data
+        .npc_interactions
+        .verbs
+        .get_by_key("help")
+        .expect("help")
+        .sub_b_v_map;
+    assert_eq!(help.get(&"loan".to_owned()), Some(&-20.0));
+    assert_eq!(help.get(&"guide".to_owned()), Some(&-5.0));
+    assert_eq!(help.get(&"introduction".to_owned()), Some(&-15.0));
+
+    // P1-1 & P1-2: quest stages text (853/853) + emergent arc fallbacks (32/32).
+    let st: Vec<_> = data
+        .quest_templates
+        .iter()
+        .flat_map(|(_, _, q)| q.stages.iter())
+        .collect();
+    assert_eq!(st.len(), 853);
+    assert_eq!(
+        st.iter()
+            .filter(|s| !s.text_lines.is_empty() && !s.text.is_empty())
+            .count(),
+        853
+    );
+    let vr: Vec<_> = data
+        .npc_emergent_arcs
+        .families
+        .iter()
+        .flat_map(|(_, _, f)| f.variants.iter())
+        .collect();
+    assert_eq!(vr.len(), 32);
+    assert_eq!(
+        vr.iter()
+            .filter(|v| v.fallback && v.fallback_spec.is_some())
+            .count(),
+        32
+    );
+
+    // P1-3: world_continent feature_bits + sections + full great_sects/regions/places.
+    let wm = &data.world_map_meta;
+    assert_eq!(
+        (wm.feature_bits.len(), wm.feature_bits_by_name.len()),
+        (11, 11)
+    );
+    assert_eq!(wm.feature_bits_by_name.get(&"lava".to_owned()), Some(&1));
+    assert_eq!(
+        wm.feature_bits.get(&1024).map(String::as_str),
+        Some("miasma_source")
+    );
+    assert_eq!(wm.great_sects.len(), 7);
+    assert!(wm.great_sects[0].contains_key(&"name_han".to_owned()));
+    assert_eq!(
+        (wm.minor_sects.len(), wm.routes.len(), wm.arrays.len()),
+        (43, 670, 7)
+    );
+    assert_eq!((wm.origins.len(), wm.origin_homes.len()), (3, 3));
+    assert!(!wm.grid_file.is_empty() && !wm.qi_file.is_empty() && !wm.source.is_empty());
+    let r1 = data.regions.get_by_key("r1").expect("r1");
+    assert!(
+        !r1.biomes.is_empty()
+            && !r1.neighbours.is_empty()
+            && r1.centre_tile != [0, 0]
+            && r1.mean_rain_mm > 0.0
+    );
+    let pc =
+        |f: fn(&sim_data::PlaceDef) -> bool| data.places.iter().filter(|(_, _, p)| f(p)).count();
+    assert_eq!(
+        (
+            pc(|p| p.black_market && !p.black_market_name.is_empty()),
+            pc(|p| !p.qi.is_empty()),
+            pc(|p| !p.resource.is_empty()),
+            pc(|p| !p.province.is_empty()),
+            pc(|p| !p.key.is_empty()),
+            pc(|p| !p.name_han.is_empty())
+        ),
+        (3, 1_494, 40, 1_240, 50, 1_481)
+    );
+
+    // P1-4: cultivation_realms all 8 previously dropped fields.
+    let lk = data.realms.get_by_key("luyen_khi").expect("lk");
+    assert_eq!(
+        (lk.bottleneck_bar, lk.climb_growth, lk.climb_total),
+        (Some(230.0), 6.0, 1_025.0)
+    );
+    assert!(lk.entry_requirement.is_none() && lk.stage_curve_groups.len() == 4);
+    assert_eq!(
+        (lk.khi_huyet_mult, lk.linh_luc_base, lk.than_thuc_mult),
+        (1.0, 100.0, 1.0)
+    );
+    let ht = data.realms.get_by_key("hoa_than").expect("ht");
+    assert!(
+        ht.bottleneck_bar.is_none()
+            && ht.entry_requirement.is_some()
+            && ht.climb_total == 1_850_000.0
+    );
+
+    // P1-5: vfx_recipes unprefixed alias + bucketed key + beat payloads.
+    assert_eq!(data.vfx_recipes.len(), 779);
+    let fv = data.vfx_recipes.iter().next().expect("vfx").2.clone();
+    assert!(
+        data.vfx_recipes
+            .get_by_key(&format!("{}:{}", fv.bucket, fv.id))
+            .is_some()
+    );
+    assert!(data.vfx_recipes.get_by_key(&fv.id).is_some());
+    assert!(
+        data.vfx_recipes
+            .iter()
+            .any(|(_, _, r)| !r.beats.is_empty() && r.beats.len() == r.beat_count as usize)
+    );
+    assert!(
+        data.vfx_recipes
+            .iter()
+            .all(|(_, _, r)| !r.fields.is_empty())
+    );
+
+    // P1-6..P1-8: events text/build_piece/empty_text, dialogue exclude_cast_keys, capabilities.
+    assert_eq!(
+        data.events_templates
+            .templates
+            .iter()
+            .filter(|(_, _, t)| t.text_lines.len() == 3)
+            .count(),
+        4
+    );
+    let bp = |it: &sim_data::Interner<sim_data::EventTemplateDef>| {
+        it.iter()
+            .flat_map(|(_, _, t)| t.choices.iter())
+            .flat_map(|c| {
+                c.success
+                    .build_piece
+                    .iter()
+                    .chain(c.failure.as_ref().and_then(|f| f.build_piece.as_ref()))
+            })
+            .count()
+    };
+    assert_eq!(
+        (
+            bp(&data.events_templates.templates),
+            bp(&data.events_hooks.templates)
+        ),
+        (22, 14)
+    );
+    assert_eq!(
+        data.events_templates
+            .templates
+            .iter()
+            .flat_map(|(_, _, t)| t.choices.iter())
+            .filter(|c| !c.success.empty_text.is_empty()
+                || c.failure.as_ref().is_some_and(|f| !f.empty_text.is_empty()))
+            .count(),
+        4
+    );
+    assert_eq!(
+        data.npc_dialogue_lines
+            .world_flag_lines
+            .iter()
+            .filter(|w| !w.exclude_cast_keys.is_empty())
+            .count(),
+        202
+    );
+    let c16 = data.dao_do_capabilities.get_by_key("16").expect("c16");
+    let c17 = data.dao_do_capabilities.get_by_key("17").expect("c17");
+    assert_eq!(
+        (
+            c16.incompatible.as_slice(),
+            c16.mutually_exclusive_with.as_slice()
+        ),
+        (&[17][..], &[17][..])
+    );
+    assert_eq!(
+        (
+            c17.incompatible.as_slice(),
+            c17.mutually_exclusive_with.as_slice()
+        ),
+        (&[16][..], &[16][..])
+    );
+
+    // P1-9..P1-13: cong_phap, herbs, achievements, great_projects, glossary.
+    let cc = |f: fn(&sim_data::CongPhapTemplateDef) -> bool| {
+        data.items_cong_phap
+            .templates
+            .iter()
+            .filter(|(_, _, t)| f(t))
+            .count()
+    };
+    assert_eq!(
+        (
+            cc(|t| !t.passives.is_empty()),
+            cc(|t| !t.source.is_empty()),
+            cc(|t| !t.lore.is_empty()),
+            cc(|t| !t.signature_sect.is_empty()),
+            cc(|t| !t.effects.is_empty()),
+            cc(|t| t.fallen_ruin.is_some()),
+            cc(|t| !t.fallen_sect.is_empty())
+        ),
+        (256, 256, 64, 50, 35, 11, 11)
+    );
+    assert_eq!(
+        data.items_herbs
+            .herbs
+            .iter()
+            .filter(|(_, _, h)| !h.elements.is_empty())
+            .count(),
+        23
+    );
+    assert_eq!(
+        data.meta_achievements
+            .achievements
+            .iter()
+            .filter(|(_, _, a)| a.one_life)
+            .count(),
+        4
+    );
+    assert_eq!(
+        data.meta_achievements
+            .achievements
+            .iter()
+            .filter(|(_, _, a)| a.requires_tribulation)
+            .count(),
+        4
+    );
+    assert_eq!(
+        data.great_projects
+            .kinds
+            .iter()
+            .filter(|(_, _, k)| !k.name.is_empty() && !k.desc.is_empty())
+            .count(),
+        10
+    );
+    assert_eq!(
+        (
+            data.glossary_meta.tiers.len(),
+            data.glossary_meta.collision_rules.len(),
+            data.glossary_meta.exemptions.len(),
+            data.glossary.len()
+        ),
+        (6, 10, 5, 84)
+    );
+    let dd = data.glossary.get_by_key("dao_do").expect("dao_do");
+    assert!(
+        !dd.en_prose_case.is_empty()
+            && !dd.forbidden_aliases.is_empty()
+            && !dd.han_tu.is_empty()
+            && dd.wiki_enabled
+            && !dd.wiki_summary_en.is_empty()
+            && !dd.wiki_summary_vi.is_empty()
+            && !dd.wiki_body_en.is_empty()
+            && !dd.wiki_body_vi.is_empty()
+            && !dd.zh_tw.is_empty()
+    );
+}

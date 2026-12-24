@@ -32,6 +32,7 @@ import {
   type WindowCommandResult,
 } from "../components/index.js";
 import {
+  GOD_SECT_RELATIONS,
   GOD_TABS,
   resolveStorySeedBanner,
   resolveStorySeedIcon,
@@ -77,8 +78,12 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const [activeTab, setActiveTab] = useState<GodTabId>("sculpt");
   const [targetId, setTargetId] = useState(subject);
   const [secondaryId, setSecondaryId] = useState("");
-  const [amountText, setAmountText] = useState("100");
+  const [amountText, setAmountText] = useState("1.5");
   const [extraText, setExtraText] = useState("");
+  const [tokenPreset, setTokenPreset] = useState("");
+  const [resetLandQi, setResetLandQi] = useState(false);
+  const [traitAddMode, setTraitAddMode] = useState<boolean>(true);
+  const [secondaryPicker, setSecondaryPicker] = useState<"companion" | "item">("companion");
   const [pendingConfirmOp, setPendingConfirmOp] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
@@ -126,6 +131,18 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       setPendingConfirmOp(item.op);
       return;
     }
+    const textValue =
+      extraText.trim().length > 0
+        ? extraText.trim()
+        : item.tokenChoices !== undefined && tokenPreset.length > 0
+          ? tokenPreset
+          : null;
+    const flagValue: boolean | null =
+      item.op === "shift_land_qi"
+        ? resetLandQi
+        : item.op === "edit_trait"
+          ? traitAddMode
+          : null;
     void runAction(
       () =>
         dispatchWindowCommand({
@@ -134,8 +151,8 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           target_id: targetId.length > 0 ? targetId : null,
           secondary_id: secondaryId.length > 0 ? secondaryId : null,
           amount: item.needsAmount ? validAmount : null,
-          text: extraText.trim().length > 0 ? extraText.trim() : null,
-          flag: true,
+          text: textValue,
+          flag: flagValue,
         }),
       item.op === "trigger_tribulation" ? "tribulation_start" : item.op === "advance_realm" ? "breakthrough" : undefined,
     );
@@ -218,22 +235,98 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
                 <UncontrolledTextInput id="god-target-input" className="ttd-input" defaultValue={targetId} placeholder="p1 / s1 / l1" debounceMs={60} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between" }}>
+                <span style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                   <span>{uiText(lang, "Secondary ID", "Mã phụ")}</span>
-                  <button type="button" className="ttd-tooltip-link" style={{ fontSize: "var(--ttd-text-xs)" }} onClick={() => openPickerFor("secondary", "item")}>
-                    {uiText(lang, "Pick", "Chọn")}
-                  </button>
+                  <span style={{ display: "inline-flex", gap: 4 }}>
+                    <button
+                      type="button"
+                      className="ttd-tooltip-link"
+                      style={{ fontSize: "var(--ttd-text-xs)" }}
+                      onClick={() => {
+                        setSecondaryPicker("companion");
+                        openPickerFor("secondary", "companion");
+                      }}
+                    >
+                      {uiText(lang, "NPC", "Tu sĩ")}
+                    </button>
+                    <button
+                      type="button"
+                      className="ttd-tooltip-link"
+                      style={{ fontSize: "var(--ttd-text-xs)" }}
+                      onClick={() => {
+                        setSecondaryPicker("item");
+                        openPickerFor("secondary", "item");
+                      }}
+                    >
+                      {uiText(lang, "Item", "Vật phẩm")}
+                    </button>
+                  </span>
                 </span>
-                <UncontrolledTextInput id="god-secondary-input" className="ttd-input" defaultValue={secondaryId} placeholder="p2 / s2 / item" debounceMs={60} onDebouncedChange={(raw) => setSecondaryId(raw.trim())} onCommit={(v) => setSecondaryId(v.trim())} />
+                <UncontrolledTextInput
+                  id="god-secondary-input"
+                  className="ttd-input"
+                  defaultValue={secondaryId}
+                  placeholder={secondaryPicker === "item" ? "i123" : "p2 / s2 / l1"}
+                  debounceMs={60}
+                  onDebouncedChange={(raw) => setSecondaryId(raw.trim())}
+                  onCommit={(v) => setSecondaryId(v.trim())}
+                />
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Amount", "Số lượng")}</span>
-                <UncontrolledTextInput id="god-amount-input" className="ttd-input" defaultValue={amountText} placeholder="100" debounceMs={60} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
+                <UncontrolledTextInput id="god-amount-input" className="ttd-input" defaultValue={amountText} placeholder="1.5 / 100" debounceMs={60} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Text / Token", "Tên / Chuỗi")}</span>
                 <UncontrolledTextInput id="god-text-input" className="ttd-input" defaultValue={extraText} placeholder={uiText(lang, "Name, trait, preset...", "Tên, đặc tính...")} debounceMs={60} onDebouncedChange={(raw) => setExtraText(raw)} onCommit={(v) => setExtraText(v)} />
               </label>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
+              {activeTab === "sculpt" && (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                  <input type="checkbox" checked={traitAddMode} onChange={(ev) => setTraitAddMode(ev.target.checked)} data-testid="god-flag-trait-add" />
+                  <span>{traitAddMode ? uiText(lang, "Trait Mode: Add", "Đặc tính: Thêm") : uiText(lang, "Trait Mode: Remove", "Đặc tính: Gỡ")}</span>
+                </label>
+              )}
+              {activeTab === "world" && (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                  <input type="checkbox" checked={resetLandQi} onChange={(ev) => setResetLandQi(ev.target.checked)} data-testid="god-flag-reset-qi" />
+                  <span>{uiText(lang, "Shift Land Qi: Reset to 1.0", "Đổi Linh Khí: Đặt lại về 1.0")}</span>
+                </label>
+              )}
+              {currentTab.ops.some((o) => o.tokenChoices !== undefined) && (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Quick Token:", "Mã chọn nhanh:")}</span>
+                  <select
+                    className="ttd-input"
+                    style={{ flex: "none", width: 156 }}
+                    value={tokenPreset}
+                    data-testid="god-token-select"
+                    onChange={(ev) => {
+                      const val = ev.target.value;
+                      setTokenPreset(val);
+                      setExtraText(val);
+                    }}
+                  >
+                    <option value="">{uiText(lang, "— select token —", "— chọn mã —")}</option>
+                    {currentTab.ops
+                      .flatMap((o) => o.tokenChoices ?? [])
+                      .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                      .map((tok) => (
+                        <option key={tok} value={tok}>
+                          {tok}
+                        </option>
+                      ))}
+                    {activeTab === "world" &&
+                      GOD_SECT_RELATIONS.map((rel) => (
+                        <option key={`rel-${rel}`} value={rel}>
+                          {rel}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
             </div>
           </section>
 

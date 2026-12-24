@@ -28,6 +28,7 @@ pub struct ActionCtx<'a> {
     pub session: &'a mut SessionState,
     pub db: &'a mut WorldDb,
     pub game_data: Option<&'a GameData>,
+    pub template_lib: Option<&'a sim_story::events::stories::TemplateLibrary>,
     pub dao_graph: Option<&'a DaoDoGraph>,
     pub mastery_idx: Option<&'a MasteryIndex>,
     pub way_catalog: Option<&'a DaoWayCatalog>,

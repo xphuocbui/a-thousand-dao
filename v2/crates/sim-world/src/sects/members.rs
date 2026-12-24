@@ -130,7 +130,7 @@ pub fn join_sect(
     if let Some(st) = db.standing.get(&key) {
         if st
             .extras
-            .get(&"expelled_from_sect".to_owned())
+            .get("expelled_from_sect")
             .and_then(Value::as_bool)
             .unwrap_or(false)
         {
@@ -242,7 +242,7 @@ pub fn atone_sect_expulsion(
     }
     let key = standing_key(sect_id, person_id);
     if let Some(rec) = db.standing.get_mut(&key) {
-        rec.extras.shift_remove(&"expelled_from_sect".to_owned());
+        rec.extras.shift_remove("expelled_from_sect");
         rec.standing = rec.standing.max(0.0);
     }
     Ok(SectActionResult::ok("atoned"))
@@ -388,30 +388,32 @@ pub struct PromotionStep {
     pub min_standing: f64,
 }
 
-/// Resolves promotion step requirements from `gd.sects_members` (with canonical rank fallback).
+/// Resolves promotion step requirements from `gd.sects_members` matching `sects_members.json:promotion`.
 #[must_use]
 pub fn promotion_step_from_gd(gd: &GameData, cur_rank: &str) -> Option<PromotionStep> {
     let next_rank = match cur_rank {
         "tap_dich" => "ngoai_mon",
         "ngoai_mon" => "noi_mon",
-        "noi_mon" => "chan_truyen",
-        "chan_truyen" => "truong_lao",
+        "noi_mon" | "chan_truyen" => "truong_lao",
         _ => return None,
     };
     let promo = gd
         .sects_members
         .config
-        .get(&"promotion".to_owned())
+        .get("promotion")
         .and_then(|v| v.get(next_rank));
     let (def_realm, def_contrib, def_st) = match next_rank {
         "ngoai_mon" => (0, 10.0, 0.0),
-        "noi_mon" => (0, 20.0, 10.0),
-        "chan_truyen" => (1, 50.0, 25.0),
-        "truong_lao" => (2, 100.0, 45.0),
-        _ => (0, 20.0, 10.0),
+        "noi_mon" => (1, 400.0, 0.0),
+        "truong_lao" => (2, 3000.0, 40.0),
+        _ => (1, 400.0, 0.0),
     };
     let min_realm = promo
-        .and_then(|p| p.get("realm_min").or_else(|| p.get("min_realm")))
+        .and_then(|p| {
+            p.get("realm")
+                .or_else(|| p.get("realm_min"))
+                .or_else(|| p.get("min_realm"))
+        })
         .and_then(DataVal::as_i64)
         .unwrap_or(def_realm);
     let cost_contrib = promo
@@ -483,18 +485,25 @@ pub fn disciple_errand_params(
     realm_index: i64,
     errand_kind: &str,
 ) -> (f64, f64, i64) {
-    let cfg = gd.sects_members.config.get(&"disciple_errand".to_owned());
+    let cfg = gd.sects_members.config.get("disciple_errand");
     let scale = [1.0, 4.0, 20.0, 100.0, 500.0][realm_index.clamp(0, 4) as usize];
+    let tu_vi_mult = cfg
+        .and_then(|c| c.get("errand_tu_vi_budget_mult"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.25);
     let base_lt = cfg
         .and_then(|c| c.get("base_stones").or_else(|| c.get("lt_base")))
         .and_then(DataVal::as_f64)
-        .unwrap_or(15.0);
+        .unwrap_or(15.0 * (tu_vi_mult / 0.25).max(0.2));
     let base_cp = cfg
         .and_then(|c| c.get("base_contrib").or_else(|| c.get("contribution")))
         .and_then(DataVal::as_f64)
         .unwrap_or(8.0);
     let base_seas = cfg
-        .and_then(|c| c.get("seasons"))
+        .and_then(|c| {
+            c.get("errand_cooldown_seasons")
+                .or_else(|| c.get("seasons"))
+        })
         .and_then(DataVal::as_i64)
         .unwrap_or(2)
         .max(1);

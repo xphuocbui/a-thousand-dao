@@ -8,14 +8,14 @@ use sim_core::{EventId, GodotPcg32, PersonId};
 use sim_data::EventRecord;
 use sim_state::WorldDb;
 use sim_world::{
-    demographics::kill_npc,
+    demographics::{DeathRequest, npc_death},
     memories::record_memory,
     tick_ctx::{NewsEntry, TickCtx},
-    ties::enqueue_tie_op,
 };
 
 use crate::agency::arcs::is_protected_sworn_sibling_pair;
 use crate::agency::tier_cadence::promote_agent;
+use crate::data_cache::enqueue_story_tie_op;
 
 /// Summary metrics for co-location encounter resolution.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -42,7 +42,9 @@ pub fn resolve_colocations(
     }
 
     let mut place_ids: Vec<sim_core::PlaceId> = db.places.iter().map(|(id, _)| id).collect();
-    place_ids.sort_by(|a, b| a.cmp_numeric(*b));
+    if !place_ids.is_sorted_by(|a, b| a.cmp_numeric(*b).is_le()) {
+        place_ids.sort_by(|a, b| a.cmp_numeric(*b));
+    }
     let mut occupants: Vec<PersonId> = Vec::with_capacity(32);
 
     for pl_id in place_ids {
@@ -51,6 +53,17 @@ pub fn resolve_colocations(
         }
         let raw_occ = db.by_place(pl_id);
         if raw_occ.len() < 2 {
+            continue;
+        }
+        let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+        h = sim_core::rng::fnv1a_32_continue(h, b"coloc:");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(pl_id.as_u32()));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_i64_dec(h, i64::from(ctx.year));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
+        let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
+        if lrng.randf() >= 0.12 {
             continue;
         }
         occupants.clear();
@@ -66,17 +79,8 @@ pub fn resolve_colocations(
         if occupants.len() < 2 {
             continue;
         }
-        occupants.sort_by(|a, b| a.cmp_numeric(*b));
-        let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
-        h = sim_core::rng::fnv1a_32_continue(h, b"coloc:");
-        h = crate::agency::ambition::hash_u64_dec(h, u64::from(pl_id.as_u32()));
-        h = sim_core::rng::fnv1a_32_continue(h, b":");
-        h = crate::agency::ambition::hash_i64_dec(h, i64::from(ctx.year));
-        h = sim_core::rng::fnv1a_32_continue(h, b":");
-        h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
-        let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
-        if lrng.randf() >= 0.12 {
-            continue;
+        if !occupants.is_sorted_by(|a, b| a.cmp_numeric(*b).is_le()) {
+            occupants.sort_by(|a, b| a.cmp_numeric(*b));
         }
         let idx_a = lrng.rand_bounded(occupants.len() as u32) as usize;
         let mut idx_b = lrng.rand_bounded(occupants.len() as u32) as usize;
@@ -111,8 +115,28 @@ pub fn resolve_colocations(
                     db.people.get(a).map_or(0, |p| p.realm_index),
                     db.people.get(b).map_or(0, |p| p.realm_index),
                 );
-                let (winner, loser) = if pa_r >= pb_r { (a, b) } else { (b, a) };
-                if kill_npc(db, loser, ctx.year, "coloc_duel").is_ok() {
+                let diff = (pa_r - pb_r) as f64;
+                let chance_a = sim_core::gmath::clamp_f64(0.5 + 0.18 * diff, 0.10, 0.90);
+                let (winner, loser) = if f64::from(lrng.randf()) < chance_a {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                if npc_death(
+                    db,
+                    &DeathRequest {
+                        person_id: loser,
+                        year: ctx.year,
+                        season: ctx.season,
+                        cause: "coloc_duel",
+                        cause_key: "coloc_duel",
+                        killer: Some(winner),
+                        heir: None,
+                        next_player_id: None,
+                    },
+                )
+                .is_ok()
+                {
                     res.deaths += 1;
                     record_memory(
                         db,
@@ -140,20 +164,28 @@ pub fn resolve_colocations(
                 );
             }
             "bond" => {
-                enqueue_tie_op(
-                    db,
-                    "soft_bond",
-                    a,
-                    b,
-                    json!({ "s": 10, "season": ctx.abs_season }),
-                );
+                enqueue_story_tie_op(db, "soft", a, b, 10, ctx.abs_season, "colocation_bond");
             }
             _ => {}
         }
 
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
-            let text = format!("coloc_{outcome}:{a_str}:{b_str}");
+            let a_name = db
+                .people
+                .get(a)
+                .map_or_else(|| a_str.clone(), |p| p.name.clone());
+            let b_name = db
+                .people
+                .get(b)
+                .map_or_else(|| b_str.clone(), |p| p.name.clone());
+            let place_name = db.places.get(pl_id).map_or("", |p| p.name.as_str());
+            let (text_vi, text_en) = sim_rules::text::ProseComposer::compose_colocation(
+                outcome, &a_name, &b_name, place_name, ctx.year,
+            );
+            let mut tp = sim_core::OrdMap::new();
+            tp.insert("vi".to_owned(), Value::String(text_vi));
+            tp.insert("en".to_owned(), Value::String(text_en.clone()));
             db.upsert_event(
                 eid,
                 EventRecord {
@@ -166,7 +198,8 @@ pub fn resolve_colocations(
                         "npc_agency".to_owned()
                     }),
                     kind: Some(outcome.to_owned()),
-                    text: text.clone(),
+                    text: text_en.clone(),
+                    text_params: Some(tp),
                     news: Some(outcome == "lethal"),
                     people: vec![Value::String(a_str.clone()), Value::String(b_str.clone())],
                     data: Some(json!({
@@ -182,7 +215,7 @@ pub fn resolve_colocations(
             if outcome == "lethal" {
                 ctx.news.push(NewsEntry {
                     category: "duel".to_owned(),
-                    text_markup: text,
+                    text_markup: text_en,
                     entity_ids: vec![a_str, b_str],
                 });
             }

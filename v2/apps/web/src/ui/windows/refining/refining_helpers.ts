@@ -10,6 +10,47 @@ import { resolveBuildingIcon, resolveItemIcon } from "../../components/index.js"
 
 export type RefiningTabId = "recipes" | "alchemy" | "items" | "kiln";
 
+export const VALID_ARTIFACT_BASES: readonly string[] = [
+  "phi_kiem",
+  "an",
+  "chuong",
+  "ho_lo",
+  "thuan",
+  "giap",
+  "phien",
+  "cham",
+  "ky",
+  "phu",
+  "tien_tieu",
+  "cam",
+  "mao",
+  "co",
+  "kinh",
+  "huong_lo",
+  "dang",
+  "lac_thiet",
+  "loi_truong",
+  "nhan",
+  "ngoc_boi",
+  "dao_bao",
+  "cung",
+  "thuong",
+  "con",
+  "ban_tinh",
+  "but_long",
+  "quat_so",
+  "chuong_rong",
+  "bua_ren",
+  "keo_cat",
+  "sao_do",
+];
+
+export const MULTI_JOB_KINDS: readonly string[] = [
+  "seal_phu_bao",
+  "forge_artifact",
+  "refine_batch",
+];
+
 export const REFINING_FORGE_ICON = resolveBuildingIcon("artifact_forge");
 export const REFINING_ALCHEMY_ICON = resolveBuildingIcon("alchemy_hall");
 export const REFINING_DIAGRAM_ICON = "/assets/icons/items/diagram_manual.png";

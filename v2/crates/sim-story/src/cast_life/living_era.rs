@@ -292,7 +292,7 @@ fn read_fired(db: &WorldDb) -> OrdMap<String, String> {
     let Some(map) = db.world.extras.get(&LIVING_ERA_STATE_KEY.to_owned()) else {
         return out;
     };
-    let Some(obj) = map.get(&"fired".to_owned()).and_then(Value::as_object) else {
+    let Some(obj) = map.get("fired").and_then(Value::as_object) else {
         return out;
     };
     for (k, v) in obj {

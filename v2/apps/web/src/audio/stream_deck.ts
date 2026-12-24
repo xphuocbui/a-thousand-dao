@@ -98,15 +98,15 @@ export function createHtmlAudioStreamDeck(
   let gainNode: GainNodeLike | null = null;
   let sourceNode: AudioNodeLike | null = null;
 
-  const ensureGraph = (): void => {
+  const ensureGraph = (allowCreateContext: boolean): void => {
     if (connected) {
       return;
     }
-    const ctx = engine.ensureContext();
+    const ctx = allowCreateContext ? engine.ensureContext() : engine.context();
     const busInput = engine.getBusInput(bus);
     if (ctx !== null && busInput !== null && typeof ctx.createMediaElementSource === "function") {
       gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(clampNum(el.volume, 0, 1), ctx.currentTime);
+      gainNode.gain.setValueAtTime(clampNum(el.volume, 0, 2), ctx.currentTime);
       gainNode.connect(busInput);
       sourceNode = ctx.createMediaElementSource(el);
       sourceNode.connect(gainNode);
@@ -155,11 +155,10 @@ export function createHtmlAudioStreamDeck(
       return gainNode !== null ? gainNode.gain.value : el.volume;
     },
     set volume(value: number) {
-      const clamped = clampNum(value, 0, 1);
       if (gainNode !== null) {
-        gainNode.gain.value = clamped;
+        gainNode.gain.value = clampNum(value, 0, 2);
       } else {
-        el.volume = clamped;
+        el.volume = clampNum(value, 0, 1);
       }
     },
     get onEnded(): (() => void) | null {
@@ -169,7 +168,7 @@ export function createHtmlAudioStreamDeck(
       endedHandler = cb;
     },
     async play(): Promise<void> {
-      ensureGraph();
+      ensureGraph(true);
       try {
         await el.play();
       } catch {
@@ -183,26 +182,29 @@ export function createHtmlAudioStreamDeck(
       el.pause();
       el.currentTime = 0;
       el.removeAttribute("src");
+      el.load();
     },
     setGain(gain: number, fadeSec: number): void {
-      ensureGraph();
-      const clamped = clampNum(gain, 0, 1);
+      // Never force AudioContext creation prior to user gesture / play().
+      ensureGraph(false);
+      const clampedNode = clampNum(gain, 0, 2);
       const ctx = engine.context();
       if (gainNode !== null && ctx !== null) {
         const now = ctx.currentTime;
+        const currentVal = Number.isFinite(gainNode.gain.value) ? gainNode.gain.value : 0;
         if (typeof gainNode.gain.cancelAndHoldAtTime === "function") {
           gainNode.gain.cancelAndHoldAtTime(now);
         } else {
           gainNode.gain.cancelScheduledValues(now);
-          gainNode.gain.setValueAtTime(gainNode.gain.value, now);
         }
+        gainNode.gain.setValueAtTime(currentVal, now);
         if (fadeSec <= 0.001) {
-          gainNode.gain.setValueAtTime(clamped, now);
+          gainNode.gain.setValueAtTime(clampedNode, now);
         } else {
-          gainNode.gain.linearRampToValueAtTime(clamped, now + fadeSec);
+          gainNode.gain.linearRampToValueAtTime(clampedNode, now + fadeSec);
         }
       } else {
-        el.volume = clamped;
+        el.volume = clampNum(gain, 0, 1);
       }
     },
     dispose(): void {

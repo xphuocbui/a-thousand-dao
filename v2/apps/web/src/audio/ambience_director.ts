@@ -96,6 +96,7 @@ export interface AmbienceDirectorOptions {
   readonly assetPrefix?: string;
   readonly rng?: () => number;
   readonly poolFiles?: Readonly<Record<string, readonly string[]>>;
+  readonly useTimers?: boolean;
 }
 
 /** Dual-deck streamed `<audio>` ambience director (5 pools, 120 s rotate, -6 dB fight duck). */
@@ -105,6 +106,7 @@ export class AmbienceDirector {
   private readonly assetPrefix: string;
   private readonly rng: () => number;
   private readonly poolFiles: Readonly<Record<string, readonly string[]>>;
+  private readonly useTimers: boolean;
   private readonly decks: readonly [StreamDeckLike, StreamDeckLike];
 
   private activeSlot: 0 | 1 = 0;
@@ -112,6 +114,7 @@ export class AmbienceDirector {
   private activePath = "";
   private rotationElapsedSec = 0;
   private rotationCount = 0;
+  private fadeOutTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: AmbienceDirectorOptions) {
     this.cfg = options.config.ambience;
@@ -119,6 +122,7 @@ export class AmbienceDirector {
     this.assetPrefix = options.assetPrefix ?? DEFAULT_AUDIO_ASSET_PREFIX;
     this.rng = options.rng ?? Math.random;
     this.poolFiles = options.poolFiles ?? {};
+    this.useTimers = options.useTimers ?? typeof setTimeout === "function";
     const factory: StreamDeckFactory =
       options.deckFactory ?? ((bus) => createHtmlAudioStreamDeck(options.engine, bus));
     this.decks = [factory("Ambience", 0), factory("Ambience", 1)];
@@ -166,11 +170,27 @@ export class AmbienceDirector {
     }
     const fadeSec = this.cfg.fadeSec || DEFAULT_AMBIENCE_FADE_SEC;
     if (target.length === 0 || this.cfg.pools[target] === undefined) {
+      this.clearFadeOutTimer();
       this.activePool = "";
       this.activePath = "";
       this.rotationElapsedSec = 0;
       this.decks[0].setGain(0, fadeSec);
       this.decks[1].setGain(0, fadeSec);
+      if (fadeSec <= 0.001) {
+        this.decks[0].pause();
+        this.decks[1].pause();
+      } else if (this.useTimers) {
+        this.fadeOutTimer = setTimeout(() => {
+          this.fadeOutTimer = null;
+          if (this.activePool.length === 0) {
+            this.decks[0].pause();
+            this.decks[1].pause();
+          }
+        }, Math.round(fadeSec * 1000) + 50);
+        if (typeof this.fadeOutTimer === "object" && "unref" in this.fadeOutTimer) {
+          this.fadeOutTimer.unref();
+        }
+      }
       return false;
     }
     const files = this.poolFiles[target] ?? [];
@@ -243,11 +263,20 @@ export class AmbienceDirector {
   }
 
   dispose(): void {
+    this.clearFadeOutTimer();
     this.decks[0].dispose();
     this.decks[1].dispose();
   }
 
+  private clearFadeOutTimer(): void {
+    if (this.fadeOutTimer !== null) {
+      clearTimeout(this.fadeOutTimer);
+      this.fadeOutTimer = null;
+    }
+  }
+
   private crossfadeTo(filePath: string, targetDb: number): void {
+    this.clearFadeOutTimer();
     const fadeSec = Math.max(0, this.cfg.fadeSec || DEFAULT_AMBIENCE_FADE_SEC);
     const oldSlot: 0 | 1 = this.activeSlot;
     const newSlot: 0 | 1 = oldSlot === 0 ? 1 : 0;
@@ -260,5 +289,18 @@ export class AmbienceDirector {
     void newDeck.play();
     newDeck.setGain(dbToGain(targetDb), fadeSec);
     oldDeck.setGain(0, fadeSec);
+    if (fadeSec <= 0.001) {
+      oldDeck.pause();
+    } else if (this.useTimers) {
+      this.fadeOutTimer = setTimeout(() => {
+        this.fadeOutTimer = null;
+        if (this.activeSlot !== oldSlot) {
+          oldDeck.pause();
+        }
+      }, Math.round(fadeSec * 1000) + 50);
+      if (typeof this.fadeOutTimer === "object" && "unref" in this.fadeOutTimer) {
+        this.fadeOutTimer.unref();
+      }
+    }
   }
 }

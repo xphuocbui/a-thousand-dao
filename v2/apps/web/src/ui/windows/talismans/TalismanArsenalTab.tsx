@@ -2,7 +2,8 @@
  * Talisman Arsenal (Phù Khố) & Wards/Guards (Hộ Thân) tabs for Talisman Hall.
  */
 
-import type { TalismanDetailView } from "@ttd/bridge-types";
+import { useState } from "react";
+import type { ItemCardDto, TalismanDetailView } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
   LIST_STACK_STYLE,
@@ -23,11 +24,13 @@ import {
   GUARD_OPTIONS,
   TALISMAN_CARD_STYLE,
   TALISMAN_SOCKET_STYLE,
+  VALID_UTILITY_CONTEXTS,
   resolveTalismanIcon,
 } from "./talisman_helpers.js";
 
 export interface TalismanArsenalTabProps {
   readonly data: TalismanDetailView;
+  readonly patternScrolls: readonly ItemCardDto[];
   readonly busyCmd: boolean;
   readonly lang: UiLang;
   readonly onRunAction: (
@@ -40,6 +43,7 @@ export interface TalismanArsenalTabProps {
 /** Displays all known/locked talisman patterns with real painted icons and study/slot actions. */
 export function TalismanArsenalTab({
   data,
+  patternScrolls,
   busyCmd,
   lang,
   onRunAction,
@@ -133,25 +137,37 @@ export function TalismanArsenalTab({
                 >
                   {uiText(lang, "Slot", "Gắn ô")}
                 </button>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  disabled={busyCmd}
-                  onClick={() =>
-                    void onRunAction(() =>
-                      dispatchWindowCommand({
-                        kind: "talisman_op",
-                        op: "learn_talisman_pattern",
-                        pattern_id: pat.pattern_id,
-                        item_id: null,
-                        slot_index: null,
-                        flag: null,
-                      }),
-                    )
-                  }
-                >
-                  {uiText(lang, "Study", "Lĩnh ngộ")}
-                </button>
+                {(() => {
+                  const scroll =
+                    patternScrolls.find((s) => s.template_id === pat.pattern_id) ?? null;
+                  return (
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact"
+                      disabled={busyCmd || scroll === null}
+                      title={
+                        scroll === null
+                          ? uiText(lang, "Requires owning the matching pattern scroll.", "Cần sở hữu quyển phù đồ tương ứng.")
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (scroll === null) return;
+                        void onRunAction(() =>
+                          dispatchWindowCommand({
+                            kind: "talisman_op",
+                            op: "learn_talisman_pattern",
+                            pattern_id: pat.pattern_id,
+                            item_id: scroll.id,
+                            slot_index: null,
+                            flag: null,
+                          }),
+                        );
+                      }}
+                    >
+                      {uiText(lang, "Study", "Lĩnh ngộ")}
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           ))}
@@ -168,6 +184,7 @@ export function TalismanGuardsTab({
   lang,
   onRunAction,
 }: TalismanArsenalTabProps) {
+  const [contexts, setContexts] = useState<Readonly<Record<string, string>>>({});
   return (
     <section style={SECTION_STYLE}>
       <h3 style={SECTION_TITLE_STYLE}>
@@ -222,24 +239,40 @@ export function TalismanGuardsTab({
                   />
                 </div>
                 <div style={FILTER_ROW_STYLE}>
+                  <select
+                    className="ttd-input"
+                    style={{ flex: "none", width: 120 }}
+                    value={contexts[tal.item_id] ?? "shield"}
+                    aria-label={`Utility context for ${tal.name}`}
+                    onChange={(ev) =>
+                      setContexts((prev) => ({ ...prev, [tal.item_id]: ev.target.value }))
+                    }
+                  >
+                    {VALID_UTILITY_CONTEXTS.map((ctx) => (
+                      <option key={ctx} value={ctx}>
+                        {humanizeSlug(ctx)}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${tal.active ? "ttd-btn-active" : ""}`}
                     disabled={busyCmd}
-                    onClick={() =>
+                    onClick={() => {
+                      const utilCtx = contexts[tal.item_id] ?? "shield";
                       void onRunAction(
                         () =>
                           dispatchWindowCommand({
                             kind: "talisman_op",
                             op: "toggle_utility_talisman",
-                            pattern_id: null,
+                            pattern_id: utilCtx,
                             item_id: tal.item_id,
                             slot_index: idx,
                             flag: !tal.active,
                           }),
                         "talisman",
-                      )
-                    }
+                      );
+                    }}
                   >
                     {tal.active ? uiText(lang, "Active", "Đang bật") : uiText(lang, "Standby", "Tạm nghỉ")}
                   </button>

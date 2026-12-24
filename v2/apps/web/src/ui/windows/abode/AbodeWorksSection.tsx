@@ -165,7 +165,12 @@ export function AbodeWorksSection({
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${work.built ? "" : "ttd-btn-commit"}`}
-                    disabled={busyCmd}
+                    disabled={busyCmd || work.built}
+                    title={
+                      work.built
+                        ? uiText(lang, "Already constructed; work upgrades are not yet available.", "Đã xây dựng; chưa hỗ trợ nâng cấp riêng.")
+                        : undefined
+                    }
                     onClick={() =>
                       void onRunAction(
                         () =>
@@ -183,7 +188,7 @@ export function AbodeWorksSection({
                     }
                   >
                     {work.built
-                      ? uiText(lang, "Upgrade", "Nâng cấp")
+                      ? uiText(lang, "Constructed", "Đã Dựng")
                       : uiText(lang, "Construct", "Xây dựng")}
                   </button>
                 </div>
@@ -241,13 +246,10 @@ export function AbodeWorksSection({
               void onRunAction(
                 () =>
                   dispatchWindowCommand({
-                    kind: "abode_op",
-                    op: "abode_sleep",
-                    place_id: data.place_id,
-                    work_id: null,
-                    herb_id: null,
-                    plot_index: null,
-                    seasons: sleepSeasons,
+                    kind: "run_turn_verb",
+                    verb: { kind: "closed_door" },
+                    count: sleepSeasons,
+                    target_id: null,
                   }),
                 "abode_heal",
               )

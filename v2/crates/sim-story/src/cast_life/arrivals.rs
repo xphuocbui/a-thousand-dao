@@ -8,10 +8,10 @@ use sim_state::WorldDb;
 use sim_world::{
     memories::record_memory,
     tick_ctx::{ActorClaims, NewsEntry, TickCtx},
-    ties::enqueue_tie_op,
 };
 
-use crate::data_cache::{get_cached_story_data, realm_slug_to_index};
+use crate::data_cache::{enqueue_story_tie_op, get_cached_story_data, realm_slug_to_index};
+use crate::events::conditions::has_flag_active;
 
 /// Canonical `ActorClaims` owner tag matching `CastLifeEngine.CLAIM_OWNER`.
 pub const CLAIM_OWNER: &str = "cast_life";
@@ -25,16 +25,50 @@ pub struct CastArrivalDef {
     pub cast_key: String,
     /// Display name.
     pub name: String,
-    /// Scheduled arrival year.
+    /// Earliest scheduled arrival year.
     pub year: i32,
+    /// Latest scheduled arrival year (`0` = same as `year`).
+    #[serde(default)]
+    pub year_max: i32,
     /// Scheduled arrival season (`0..=3`).
     pub season: u32,
     /// Initial realm index.
     pub realm_index: i64,
+    /// Initial stage (`0..=3`).
+    #[serde(default)]
+    pub stage: i64,
     /// Optional sect ID string.
     pub sect_id: Option<String>,
     /// Optional starting place ID string.
     pub location_id: Option<String>,
+    /// Required world flags before spawning.
+    #[serde(default)]
+    pub requires_flags: Vec<String>,
+    /// Forbidden world flags blocking spawn.
+    #[serde(default)]
+    pub forbidden_flags: Vec<String>,
+    /// Optional gender string.
+    #[serde(default)]
+    pub gender: Option<String>,
+    /// Romance eligibility flag.
+    #[serde(default = "default_true")]
+    pub romanceable: bool,
+    /// Optional sect rank string.
+    #[serde(default)]
+    pub rank: Option<String>,
+    /// World flags set upon arrival.
+    #[serde(default)]
+    pub set_world_flags: Vec<String>,
+    /// Headline EN override.
+    #[serde(default)]
+    pub headline_en: String,
+    /// Headline VI override.
+    #[serde(default)]
+    pub headline_vi: String,
+}
+
+const fn default_true() -> bool {
+    true
 }
 
 /// Authored multi-stage NPC-to-NPC courtship arc definition.
@@ -50,6 +84,9 @@ pub struct CourtshipArcDef {
     pub start_year: i32,
     /// Total stages required to bond (`dao_lu`).
     pub total_stages: u32,
+    /// World flags protecting this pair from autonomous NPC courtship.
+    #[serde(default)]
+    pub protected_romance_flags: Vec<String>,
 }
 
 /// Result summary for `S8_cast_life`.
@@ -71,16 +108,77 @@ pub fn convert_cast_life(gd: &GameData) -> (Vec<CastArrivalDef>, Vec<CourtshipAr
         .timed_arrivals
         .iter()
         .map(|a| {
-            let trig = a.fields.get(&"trigger".to_owned());
-            let year = trig
+            let trig = a.fields.get("trigger");
+            let year_min = trig
                 .and_then(|t| t.get("year_min"))
                 .and_then(DataVal::as_i64)
                 .map_or_else(|| 1200 + a.born_offset_years + 20, |y| y as i32);
+            let year_max = trig
+                .and_then(|t| t.get("year_max"))
+                .and_then(DataVal::as_i64)
+                .map_or(year_min, |y| (y as i32).max(year_min));
             let season = trig
                 .and_then(|t| t.get("season"))
                 .and_then(DataVal::as_i64)
                 .map_or(0, |s| s.clamp(0, 3) as u32);
+            let read_flags = |key: &str| -> Vec<String> {
+                trig.and_then(|t| t.get(key))
+                    .and_then(DataVal::as_list)
+                    .map(|l| {
+                        l.iter()
+                            .filter_map(DataVal::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let set_world_flags = a
+                .fields
+                .get("set_world_flags")
+                .and_then(DataVal::as_list)
+                .map(|l| {
+                    l.iter()
+                        .filter_map(DataVal::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
             let loc_id = a.home.as_i64().map(|cid| format!("l{cid}"));
+            let stage = a
+                .fields
+                .get("stage")
+                .and_then(DataVal::as_i64)
+                .unwrap_or(0)
+                .clamp(0, 3);
+            let gender = a
+                .fields
+                .get("gender")
+                .and_then(DataVal::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let romanceable = a
+                .fields
+                .get("romanceable")
+                .and_then(DataVal::as_bool)
+                .unwrap_or(true);
+            let rank = a
+                .fields
+                .get("rank")
+                .and_then(DataVal::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let headline_en = a
+                .fields
+                .get("headline_en")
+                .and_then(DataVal::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let headline_vi = a
+                .fields
+                .get("headline_vi")
+                .and_then(DataVal::as_str)
+                .unwrap_or("")
+                .to_owned();
             CastArrivalDef {
                 cast_key: a.cast_key.clone(),
                 name: if !a.name.is_empty() {
@@ -88,11 +186,21 @@ pub fn convert_cast_life(gd: &GameData) -> (Vec<CastArrivalDef>, Vec<CourtshipAr
                 } else {
                     a.name_en.clone()
                 },
-                year,
+                year: year_min,
+                year_max,
                 season,
                 realm_index: realm_slug_to_index(&a.realm),
+                stage,
                 sect_id: (!a.sect.is_empty()).then(|| a.sect.clone()),
                 location_id: loc_id,
+                requires_flags: read_flags("requires_flags"),
+                forbidden_flags: read_flags("forbidden_flags"),
+                gender,
+                romanceable,
+                rank,
+                set_world_flags,
+                headline_en,
+                headline_vi,
             }
         })
         .collect();
@@ -113,6 +221,7 @@ pub fn convert_cast_life(gd: &GameData) -> (Vec<CastArrivalDef>, Vec<CourtshipAr
                 actor_b: c.actor_b.clone(),
                 start_year,
                 total_stages: (c.stages.len() as u32).max(1),
+                protected_romance_flags: c.protected_romance_flags.clone(),
             }
         })
         .collect();
@@ -167,21 +276,17 @@ pub fn tick_s8_cast_life(
     claims: &mut ActorClaims,
     ctx: &mut TickCtx,
 ) -> S8CastLifeResult {
+    // Always load `raw_cast_life` from CachedStoryData even when `arrivals`/`courtships` slices
+    // are non-empty so all 154 autonomous scenarios & `max_courtships_per_season` run in live play!
+    let cached = get_cached_story_data();
+    let raw_cl = cached.as_deref().map(|c| &c.cast_life);
     if arrivals.is_empty() && courtships.is_empty() {
-        let cached = get_cached_story_data();
         return match cached.as_deref() {
-            Some(c) => run_cast_life(
-                db,
-                &c.cast_arrivals,
-                &c.courtship_arcs,
-                Some(&c.cast_life),
-                claims,
-                ctx,
-            ),
+            Some(c) => run_cast_life(db, &c.cast_arrivals, &c.courtship_arcs, raw_cl, claims, ctx),
             None => S8CastLifeResult::default(),
         };
     }
-    run_cast_life(db, arrivals, courtships, None, claims, ctx)
+    run_cast_life(db, arrivals, courtships, raw_cl, claims, ctx)
 }
 
 fn run_cast_life(
@@ -196,10 +301,37 @@ fn run_cast_life(
     let mut state = db.world.w_cast_life.clone().unwrap_or_default();
     let mut dirty = false;
 
-    // 1. Timed cast arrivals.
+    // 1. Timed cast arrivals (honor `year_min..=year_max` spread and required/forbidden flags).
     let mut arrived_keys = read_str_list(&state, "arrived_featured");
     for arr in arrivals {
-        if arr.year != ctx.year || arr.season != ctx.season {
+        let eff_max = arr.year_max.max(arr.year);
+        if ctx.year < arr.year || ctx.year > eff_max {
+            continue;
+        }
+        // Only trigger on matching season when at start of window or deterministic spread year.
+        let spread = (eff_max - arr.year).max(0) as u32;
+        let target_year = if spread > 0 {
+            arr.year
+                + (sim_core::fnv1a_32_str(&format!("arr_yr:{}:{}", ctx.seed, arr.cast_key))
+                    % (spread + 1)) as i32
+        } else {
+            arr.year
+        };
+        if ctx.year != target_year || arr.season != ctx.season {
+            continue;
+        }
+        if arr
+            .requires_flags
+            .iter()
+            .any(|f| !has_flag_active(db, "world", f, ctx.abs_season))
+        {
+            continue;
+        }
+        if arr
+            .forbidden_flags
+            .iter()
+            .any(|f| has_flag_active(db, "world", f, ctx.abs_season))
+        {
             continue;
         }
         if arrived_keys.iter().any(|k| k == &arr.cast_key) {
@@ -225,25 +357,46 @@ fn run_cast_life(
                 cast_key: Some(arr.cast_key.clone()),
                 created_by: Some("cast".to_owned()),
                 realm_index: arr.realm_index,
+                stage: arr.stage,
+                gender: arr.gender.clone(),
+                romance_open: Some(arr.romanceable),
                 sect_id: resolved_sect,
+                sect_rank: arr.rank.clone(),
                 location_id: arr.location_id.clone(),
                 age: 20.0,
                 ..PersonRecord::default()
             },
         );
+        for wf in &arr.set_world_flags {
+            db.event_store.set_flag(sim_data::EventFlagRecord {
+                id: format!("flag:world|{wf}"),
+                kind: "flag".to_owned(),
+                scope_id: "world".to_owned(),
+                name: wf.clone(),
+                value: Value::Bool(true),
+                expires_season: Some(-1),
+                ..sim_data::EventFlagRecord::default()
+            });
+        }
         arrived_keys.push(arr.cast_key.clone());
         res.arrivals.push(pid);
         dirty = true;
 
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
-            let text = format!("{} arrived on the continent.", arr.name);
+            let text_en = if !arr.headline_en.is_empty() {
+                arr.headline_en.clone()
+            } else {
+                format!("{} arrived on the continent.", arr.name)
+            };
+            let text_vi = if !arr.headline_vi.is_empty() {
+                arr.headline_vi.clone()
+            } else {
+                format!("{} đã hiện thân giữa đại lục.", arr.name)
+            };
             let mut tp = OrdMap::new();
-            tp.insert(
-                "vi".to_owned(),
-                Value::String(format!("{} đã hiện thân giữa đại lục.", arr.name)),
-            );
-            tp.insert("en".to_owned(), Value::String(text.clone()));
+            tp.insert("vi".to_owned(), Value::String(text_vi));
+            tp.insert("en".to_owned(), Value::String(text_en.clone()));
             db.upsert_event(
                 eid,
                 EventRecord {
@@ -252,7 +405,7 @@ fn run_cast_life(
                     season: i64::from(ctx.season),
                     event_type: Some("cast_arrival".to_owned()),
                     kind: Some(arr.cast_key.clone()),
-                    text: text.clone(),
+                    text: text_en.clone(),
                     text_params: Some(tp),
                     news: Some(true),
                     people: vec![Value::String(pid.to_string())],
@@ -262,7 +415,7 @@ fn run_cast_life(
             res.event_ids.push(eid);
             ctx.news.push(NewsEntry {
                 category: "cast_life".to_owned(),
-                text_markup: text,
+                text_markup: text_en,
                 entity_ids: vec![pid.to_string()],
             });
         }
@@ -274,9 +427,26 @@ fn run_cast_life(
         );
     }
 
+    // Build ONE living `cast_key -> Vec<PersonId>` index per season (avoids millions of linear scans).
+    let mut cast_index: OrdMap<String, Vec<PersonId>> = OrdMap::new();
+    for &pid in db.living() {
+        if let Some(p) = db.people.get(pid)
+            && p.alive
+            && !p.is_player
+            && let Some(ck) = p.cast_key.as_deref()
+            && !ck.is_empty()
+        {
+            if let Some(list) = cast_index.get_mut(ck) {
+                list.push(pid);
+            } else {
+                cast_index.insert(ck.to_owned(), vec![pid]);
+            }
+        }
+    }
+
     // 2. Authored NPC-to-NPC courtship arcs (guarded by `is_player_courting` & `ActorClaims`).
     let mut court_map = state
-        .get(&"courtships".to_owned())
+        .get("courtships")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
@@ -295,12 +465,22 @@ fn run_cast_life(
             continue;
         }
         let (Some(pa), Some(pb)) = (
-            find_living_by_key_or_id(db, &arc.actor_a),
-            find_living_by_key_or_id(db, &arc.actor_b),
+            find_living_by_key_or_id(db, &cast_index, &arc.actor_a),
+            find_living_by_key_or_id(db, &cast_index, &arc.actor_b),
         ) else {
             continue;
         };
+        if arc
+            .protected_romance_flags
+            .iter()
+            .any(|f| has_flag_active(db, "world", f, ctx.abs_season))
+        {
+            continue;
+        }
         if is_player_courting(db, pa, ctx.player_id) || is_player_courting(db, pb, ctx.player_id) {
+            continue;
+        }
+        if !crate::cast_life::marriages::can_pair_marry(db, pa, pb, ctx.player_id) {
             continue;
         }
         let claim_ref = format!("{CLAIM_OWNER}:{}", arc.id);
@@ -322,13 +502,7 @@ fn run_cast_life(
         let _ = claims.try_claim(pa, &claim_ref, ctx.abs_season + 2);
         let _ = claims.try_claim(pb, &claim_ref, ctx.abs_season + 2);
         if next_stage >= arc.total_stages.max(1) {
-            enqueue_tie_op(
-                db,
-                "pin_dao_lu",
-                pa,
-                pb,
-                json!({ "pk": "dao_lu", "season": ctx.abs_season }),
-            );
+            enqueue_story_tie_op(db, "pinned", pa, pb, 0, ctx.abs_season, "courtship_dao_lu");
             record_memory(
                 db,
                 pa,
@@ -347,10 +521,11 @@ fn run_cast_life(
 
     // 3. Autonomous featured-cast scenarios (154 scenarios from cast_life_events.json).
     if let Some(cl) = raw_cast_life {
-        let sc_slice: Vec<_> = cl.scenarios.iter().map(|(_, _, s)| s.clone()).collect();
+        let sc_slice: Vec<_> = cl.scenarios.iter().map(|(_, _, s)| s).collect();
         let (sc_eids, sc_dirty) = crate::cast_life::scenarios::tick_scenarios(
             db,
             &sc_slice,
+            &cast_index,
             cl.max_scenarios_per_season,
             &mut state,
             claims,
@@ -379,7 +554,11 @@ fn read_str_list(map: &OrdMap<String, Value>, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn find_living_by_key_or_id(db: &WorldDb, key: &str) -> Option<PersonId> {
+fn find_living_by_key_or_id(
+    db: &WorldDb,
+    cast_index: &OrdMap<String, Vec<PersonId>>,
+    key: &str,
+) -> Option<PersonId> {
     if let Ok(pid) = key.parse::<PersonId>() {
         return db
             .people
@@ -387,9 +566,9 @@ fn find_living_by_key_or_id(db: &WorldDb, key: &str) -> Option<PersonId> {
             .filter(|p| p.alive && !p.is_player)
             .map(|_| pid);
     }
-    db.living().iter().copied().find(|&pid| {
-        db.people
-            .get(pid)
-            .is_some_and(|p| p.alive && !p.is_player && p.cast_key.as_deref() == Some(key))
+    cast_index.get(key).and_then(|pids| {
+        pids.iter()
+            .copied()
+            .find(|&pid| db.people.get(pid).is_some_and(|p| p.alive && !p.is_player))
     })
 }

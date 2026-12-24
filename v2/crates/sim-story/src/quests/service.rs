@@ -12,8 +12,44 @@ use crate::quests::generator::{
     QuestOffer, QuestOfferParams, generate_offer, offer_to_fields, templates_from_game_data,
 };
 
-/// Maximum concurrently accepted quests for a single actor.
-const MAX_ACTIVE_QUESTS: usize = 6;
+/// Maximum concurrently accepted quests for a single actor (`quest_rules.json: active_cap = 3`).
+const DEFAULT_MAX_ACTIVE_QUESTS: usize = 3;
+/// Default attitude penalty on failed/abandoned quest (`quest_rules.json`).
+const DEFAULT_FAIL_REL_FAILED: i64 = -15;
+/// Default attitude penalty on lapsed/expired quest (`quest_rules.json`).
+const DEFAULT_FAIL_REL_LAPSED: i64 = -8;
+
+fn active_quest_cap() -> usize {
+    crate::data_cache::get_cached_story_data()
+        .and_then(|c| {
+            c.quest_rules
+                .config
+                .get("active_cap")
+                .and_then(sim_data::DataVal::as_i64)
+        })
+        .and_then(|v| usize::try_from(v.max(1)).ok())
+        .unwrap_or(DEFAULT_MAX_ACTIVE_QUESTS)
+}
+
+fn fail_rel_penalty(lapsed: bool) -> i64 {
+    let key = if lapsed {
+        "fail_relationship_lapsed"
+    } else {
+        "fail_relationship_failed"
+    };
+    crate::data_cache::get_cached_story_data()
+        .and_then(|c| {
+            c.quest_rules
+                .config
+                .get(&key.to_owned())
+                .and_then(sim_data::DataVal::as_i64)
+        })
+        .unwrap_or(if lapsed {
+            DEFAULT_FAIL_REL_LAPSED
+        } else {
+            DEFAULT_FAIL_REL_FAILED
+        })
+}
 
 /// Quest mutation command mirroring `Command::QuestAction`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -126,7 +162,7 @@ pub fn ask_work(
             exclude_template_ids: &[],
         },
     )?;
-    let _ = accept_quest(db, actor_id, &offer, abs_season);
+    // Return the generated offer for player confirmation instead of auto-accepting (H05 P1-4).
     Some(offer)
 }
 
@@ -145,19 +181,11 @@ pub fn accept_quest(
         .quests
         .values()
         .filter(|q| {
-            q.fields
-                .get(&"player_id".to_owned())
-                .and_then(Value::as_str)
-                == Some(actor_str.as_str())
-                && is_active_status(
-                    q.fields
-                        .get(&"status".to_owned())
-                        .and_then(Value::as_str)
-                        .unwrap_or(""),
-                )
+            q.fields.get("player_id").and_then(Value::as_str) == Some(actor_str.as_str())
+                && is_active_status(q.fields.get("status").and_then(Value::as_str).unwrap_or(""))
         })
         .count();
-    if active_count >= MAX_ACTIVE_QUESTS {
+    if active_count >= active_quest_cap() {
         return refuse("quest_cap_full", &offer.id);
     }
 
@@ -185,43 +213,48 @@ pub fn accept_quest(
     }
 }
 
-/// Advances an accepted quest owned by `actor_id` by one stage (capped at `total_stages`).
+/// Advances an accepted quest owned by `actor_id` by one stage ONLY when the current stage's
+/// objective is genuinely satisfied (preventing zero-work auto-completion — C04 P0-5 / H05 P1-4).
 pub fn advance_quest_stage(
     db: &mut WorldDb,
     actor_id: PersonId,
     quest_id: &str,
 ) -> QuestActionOutcome {
     let actor_str = actor_id.to_string();
-    let Some(rec) = db.quests.get_mut(&quest_id.to_owned()) else {
+    let Some(rec_snap) = db.quests.get(&quest_id.to_owned()).cloned() else {
         return refuse("quest_not_found", quest_id);
     };
-    if rec
-        .fields
-        .get(&"player_id".to_owned())
-        .and_then(Value::as_str)
-        != Some(actor_str.as_str())
-    {
+    if rec_snap.fields.get("player_id").and_then(Value::as_str) != Some(actor_str.as_str()) {
         return refuse("not_quest_owner", quest_id);
     }
-    let status = rec
+    let status = rec_snap
         .fields
-        .get(&"status".to_owned())
+        .get("status")
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned();
     if !is_active_status(&status) {
         return refuse("quest_not_active", quest_id);
     }
-    let cur = rec
+    let cur = rec_snap
         .fields
-        .get(&"stage".to_owned())
+        .get("stage")
         .and_then(Value::as_u64)
         .unwrap_or(0) as u32;
-    let total = rec
+    let total = rec_snap
         .fields
-        .get(&"total_stages".to_owned())
+        .get("total_stages")
         .and_then(Value::as_u64)
         .unwrap_or(1) as u32;
+    if cur >= total {
+        return refuse("quest_already_complete", quest_id);
+    }
+    if !stage_objective_met(db, actor_id, &rec_snap, cur) {
+        return refuse("objective_not_met", quest_id);
+    }
+    let Some(rec) = db.quests.get_mut(&quest_id.to_owned()) else {
+        return refuse("quest_not_found", quest_id);
+    };
     let next = (cur + 1).min(total.max(1));
     rec.fields
         .insert("stage".to_owned(), Value::Number(u64::from(next).into()));
@@ -232,6 +265,89 @@ pub fn advance_quest_stage(
         status,
         ..QuestActionOutcome::default()
     }
+}
+
+fn stage_objective_met(
+    db: &WorldDb,
+    actor_id: PersonId,
+    rec: &QuestRecord,
+    stage_idx: u32,
+) -> bool {
+    let stage_kind = rec
+        .fields
+        .get("stage_kinds")
+        .and_then(Value::as_array)
+        .and_then(|arr| arr.get(stage_idx as usize))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let stage_flag = format!("flag:{actor_id}|quest_stage_{}_{}", rec.id, stage_idx);
+    if db.event_store.get_flag(&stage_flag).is_some() {
+        return true;
+    }
+    let Some(actor) = db.people.get(actor_id) else {
+        return false;
+    };
+    let actor_loc = actor.location_id.as_deref().unwrap_or("");
+    let quest_place = rec
+        .fields
+        .get("place_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    match stage_kind {
+        "defeat" => {
+            let tid = rec
+                .fields
+                .get("target_id")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            !tid.is_empty()
+                && tid
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|id| db.people.get(id))
+                    .is_some_and(|p| !p.alive)
+        }
+        "visit" => !quest_place.is_empty() && actor_loc == quest_place,
+        "deliver" => {
+            let at_place = !quest_place.is_empty() && actor_loc == quest_place;
+            let has_item = !db.items_by_owner(&actor.id).is_empty();
+            at_place && has_item
+        }
+        "reach" => {
+            actor.realm_index
+                >= rec
+                    .fields
+                    .get("target_realm")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(actor.realm_index + 1)
+        }
+        "craft" => db.items_by_owner(&actor.id).iter().any(|&iid| {
+            db.items.get(iid).is_some_and(|it| {
+                matches!(it.kind.as_deref(), Some("pill" | "artifact" | "talisman"))
+            })
+        }),
+        // `event`, `mission`, or unauthored stages require the stage completion hook flag.
+        _ => false,
+    }
+}
+
+/// Records real stage progress from gameplay hooks (`visit`, `defeat`, `deliver`, `event`, `mission`).
+pub fn mark_quest_stage_progress(
+    db: &mut WorldDb,
+    actor_id: PersonId,
+    quest_id: &str,
+    stage_idx: u32,
+) {
+    let id = format!("flag:{actor_id}|quest_stage_{quest_id}_{stage_idx}");
+    db.event_store.set_flag(sim_data::EventFlagRecord {
+        id,
+        kind: "flag".to_owned(),
+        scope_id: actor_id.to_string(),
+        name: format!("quest_stage_{quest_id}_{stage_idx}"),
+        value: Value::Bool(true),
+        expires_season: Some(-1),
+        ..sim_data::EventFlagRecord::default()
+    });
 }
 
 /// Delivers a quest whose `stage >= total_stages` and pays rewards strictly via `MoneyLedger`.
@@ -245,17 +361,12 @@ pub fn deliver_quest(
     let Some(rec) = db.quests.get(&quest_id.to_owned()).cloned() else {
         return refuse("quest_not_found", quest_id);
     };
-    if rec
-        .fields
-        .get(&"player_id".to_owned())
-        .and_then(Value::as_str)
-        != Some(actor_str.as_str())
-    {
+    if rec.fields.get("player_id").and_then(Value::as_str) != Some(actor_str.as_str()) {
         return refuse("not_quest_owner", quest_id);
     }
     let status = rec
         .fields
-        .get(&"status".to_owned())
+        .get("status")
         .and_then(Value::as_str)
         .unwrap_or("");
     if !is_active_status(status) {
@@ -263,7 +374,7 @@ pub fn deliver_quest(
     }
     let deadline = rec
         .fields
-        .get(&"deadline_season".to_owned())
+        .get("deadline_season")
         .and_then(Value::as_i64)
         .unwrap_or(i64::MAX);
     if abs_season > deadline {
@@ -273,14 +384,10 @@ pub fn deliver_quest(
         }
         return refuse("quest_expired", quest_id);
     }
-    let stage = rec
-        .fields
-        .get(&"stage".to_owned())
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
+    let stage = rec.fields.get("stage").and_then(Value::as_u64).unwrap_or(0);
     let total = rec
         .fields
-        .get(&"total_stages".to_owned())
+        .get("total_stages")
         .and_then(Value::as_u64)
         .unwrap_or(1)
         .max(1);
@@ -290,34 +397,34 @@ pub fn deliver_quest(
 
     let reward_stones = rec
         .fields
-        .get(&"reward_stones".to_owned())
+        .get("reward_stones")
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
     let reward_tu_vi = rec
         .fields
-        .get(&"reward_tu_vi".to_owned())
+        .get("reward_tu_vi")
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
 
     let reward_standing = rec
         .fields
-        .get(&"reward_standing".to_owned())
+        .get("reward_standing")
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
     let has_rare_reward = rec
         .fields
-        .get(&"has_rare_reward".to_owned())
+        .get("has_rare_reward")
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let quest_sect = rec
         .fields
-        .get(&"sect_id".to_owned())
+        .get("sect_id")
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned();
     let title = rec
         .fields
-        .get(&"title".to_owned())
+        .get("title")
         .and_then(Value::as_str)
         .unwrap_or(quest_id)
         .to_owned();
@@ -397,22 +504,25 @@ pub fn deliver_quest(
     }
 }
 
-/// Abandons an active quest owned by `actor_id`.
+/// Abandons an active quest owned by `actor_id` and applies the `failed` relationship penalty.
 pub fn abandon_quest(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> QuestActionOutcome {
     let actor_str = actor_id.to_string();
-    let Some(rec) = db.quests.get_mut(&quest_id.to_owned()) else {
-        return refuse("quest_not_found", quest_id);
+    let issuer_id = {
+        let Some(rec) = db.quests.get_mut(&quest_id.to_owned()) else {
+            return refuse("quest_not_found", quest_id);
+        };
+        if rec.fields.get("player_id").and_then(Value::as_str) != Some(actor_str.as_str()) {
+            return refuse("not_quest_owner", quest_id);
+        }
+        rec.fields
+            .insert("status".to_owned(), Value::String("abandoned".to_owned()));
+        rec.fields
+            .get("issuer_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned()
     };
-    if rec
-        .fields
-        .get(&"player_id".to_owned())
-        .and_then(Value::as_str)
-        != Some(actor_str.as_str())
-    {
-        return refuse("not_quest_owner", quest_id);
-    }
-    rec.fields
-        .insert("status".to_owned(), Value::String("abandoned".to_owned()));
+    apply_quest_failure_penalty(db, &issuer_id, fail_rel_penalty(false));
     QuestActionOutcome {
         ok: true,
         quest_id: quest_id.to_owned(),
@@ -421,13 +531,15 @@ pub fn abandon_quest(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> Qu
     }
 }
 
-/// Scans all active quests and transitions overdue quests (`abs_season > deadline_season`) to `"expired"`.
+/// Scans all active quests, expires overdue quests (`abs_season > deadline_season`), and applies
+/// lapsed relationship penalties from `quest_rules.json`.
 pub fn check_quest_deadlines(db: &mut WorldDb, abs_season: i64) -> QuestDeadlineReport {
     let mut report = QuestDeadlineReport::default();
+    let mut lapsed_issuers = Vec::new();
     for (qid, rec) in db.quests.iter_mut() {
         let status = rec
             .fields
-            .get(&"status".to_owned())
+            .get("status")
             .and_then(Value::as_str)
             .unwrap_or("");
         if !is_active_status(status) {
@@ -435,16 +547,40 @@ pub fn check_quest_deadlines(db: &mut WorldDb, abs_season: i64) -> QuestDeadline
         }
         let deadline = rec
             .fields
-            .get(&"deadline_season".to_owned())
+            .get("deadline_season")
             .and_then(Value::as_i64)
             .unwrap_or(i64::MAX);
         if abs_season > deadline {
             rec.fields
                 .insert("status".to_owned(), Value::String("expired".to_owned()));
             report.expired_ids.push(qid.clone());
+            if let Some(iss) = rec
+                .fields
+                .get("issuer_id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                lapsed_issuers.push(iss.to_owned());
+            }
         }
     }
+    let pen = fail_rel_penalty(true);
+    for iss in lapsed_issuers {
+        apply_quest_failure_penalty(db, &iss, pen);
+    }
     report
+}
+
+fn apply_quest_failure_penalty(db: &mut WorldDb, issuer_id: &str, delta: i64) {
+    if delta == 0 || issuer_id.is_empty() {
+        return;
+    }
+    if let Ok(pid) = issuer_id.parse::<PersonId>()
+        && let Some(npc) = db.people.get_mut(pid)
+    {
+        let cur = npc.attitude.as_ref().and_then(Value::as_i64).unwrap_or(0);
+        npc.attitude = Some(Value::Number((cur + delta).clamp(-100, 100).into()));
+    }
 }
 
 fn is_active_status(status: &str) -> bool {

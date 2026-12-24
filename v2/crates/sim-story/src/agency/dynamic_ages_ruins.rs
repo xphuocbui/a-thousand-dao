@@ -19,7 +19,7 @@ pub fn form_ruin(
 ) -> RuinFormResult {
     let mut ledgers = ensure_ledgers(db);
     let mut ruins = ledgers
-        .get(&"ruins".to_owned())
+        .get("ruins")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
@@ -51,12 +51,17 @@ pub fn form_ruin(
     }));
     ledgers.insert("ruins".to_owned(), Value::Array(ruins));
     db.world.w_world_ledgers = Some(ledgers);
-    let event_id = log_shift_event(
-        db,
-        year,
-        "ruin_formed",
-        &format!("ruin_formed:{ruin_id}:{place_id}"),
-    );
+    let (text_vi, text_en) =
+        sim_rules::text::ProseComposer::compose_ruin_formed(place_id, kind, year);
+    let place_name = sim_state::parse_prefixed_id("l", place_id)
+        .and_then(|pl| db.places.get(pl))
+        .map_or(place_id, |pl| pl.name.as_str());
+    let (text_vi, text_en) = if place_name == place_id {
+        (text_vi, text_en)
+    } else {
+        sim_rules::text::ProseComposer::compose_ruin_formed(place_name, kind, year)
+    };
+    let event_id = log_shift_event_bilingual(db, year, "ruin_formed", &text_en, &text_vi);
     RuinFormResult {
         ok: true,
         ruin_id,
@@ -76,7 +81,7 @@ pub fn resolve_ruin_delve(
 ) -> RuinDelveResult {
     let mut ledgers = ensure_ledgers(db);
     let mut ruins = ledgers
-        .get(&"ruins".to_owned())
+        .get("ruins")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
@@ -201,9 +206,18 @@ pub fn ensure_ledgers(db: &WorldDb) -> OrdMap<String, Value> {
     db.world.w_world_ledgers.clone().unwrap_or_default()
 }
 
-/// Logs a chronicle shift event (`dynamic_era_shift`, `great_power_shift`, `ruin_formed`).
-pub fn log_shift_event(db: &mut WorldDb, year: i32, ev_type: &str, text: &str) -> Option<EventId> {
+/// Logs a bilingual chronicle shift event with native EN and VI markup.
+pub fn log_shift_event_bilingual(
+    db: &mut WorldDb,
+    year: i32,
+    ev_type: &str,
+    text_en: &str,
+    text_vi: &str,
+) -> Option<EventId> {
     let eid = EventId::from_u32(db.alloc_id("events"))?;
+    let mut tp = OrdMap::new();
+    tp.insert("en".to_owned(), Value::String(text_en.to_owned()));
+    tp.insert("vi".to_owned(), Value::String(text_vi.to_owned()));
     db.upsert_event(
         eid,
         EventRecord {
@@ -211,7 +225,8 @@ pub fn log_shift_event(db: &mut WorldDb, year: i32, ev_type: &str, text: &str) -
             year: i64::from(year),
             season: 0,
             event_type: Some(ev_type.to_owned()),
-            text: text.to_owned(),
+            text: text_en.to_owned(),
+            text_params: Some(tp),
             news: Some(true),
             ..EventRecord::default()
         },

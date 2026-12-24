@@ -11,18 +11,13 @@ use sim_api::{
     PerkOfferDto, RootOptionDto, SaveSlotDto, SaveSlotsView, StorytellerPresetDto,
     SuccessionDetailView, TitleStateView, TribulationDetailView, TribulationRewardDto, U64Str,
 };
-use sim_combat::tribulation::{
-    TribulationBossWave, TribulationRunParams, effective_pool_mult, run_tribulation,
-};
 use sim_combat::tribulation_rules::{
-    bosses_for_step, compile_tribulation_boss, compute_tribulation_id, draw_waves_for_step,
-    is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
+    bosses_for_step, is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
 };
 use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, SessionState, WorldDb};
 
-use super::fight::{CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env};
 use super::{json_str, len_u32, realm_display_name, resolve_person_id, sect_name};
 
 /// Builds live [`TitleStateView`] from host state and loaded definitions.
@@ -61,7 +56,7 @@ pub fn build_title_state_with_data(
         .and_then(|d| {
             d.character_attributes
                 .sections
-                .get(&"origins".to_owned())
+                .get("origins")
                 .and_then(DataVal::as_list)
         })
         .filter(|l| !l.is_empty())
@@ -125,7 +120,7 @@ pub fn build_title_state_with_data(
         .and_then(|d| {
             d.character_attributes
                 .sections
-                .get(&"linh_can".to_owned())
+                .get("linh_can")
                 .and_then(|lc| lc.get("tiers").or_else(|| lc.get("presets")))
                 .and_then(DataVal::as_list)
         })
@@ -344,14 +339,6 @@ pub fn build_tribulation_detail(
     let (boss_id, boss_name, strike_waves, survival_estimate, rewards) =
         if let (Some(data), Some(step)) = (gd, step_opt.as_ref()) {
             let pool = bosses_for_step(data, &step.id);
-            let tk_id = compute_tribulation_id(
-                session.seed.parse::<i64>().unwrap_or(1),
-                person.map_or("", |p| p.id.as_str()),
-                &step.id,
-                session.year * 4 + session.season,
-            );
-            let drawn = draw_waves_for_step(&pool, step.wave_count, tk_id);
-            let lead = drawn.first().copied();
             let real_rewards: Vec<TribulationRewardDto> = reward_choices_from_bosses(&pool)
                 .into_iter()
                 .map(|r| TribulationRewardDto {
@@ -360,72 +347,16 @@ pub fn build_tribulation_detail(
                     summary: r.summary,
                 })
                 .collect();
-            let sim_est = if let Some(p) = person
-                && is_tribulation_enabled(data)
-                && session.tribulation_enabled
-                && !drawn.is_empty()
-                && let Ok((k, lib)) = get_or_compile_combat_env(data)
-                && let Ok(player_prof) =
-                    compile_person_profile_with_env(p, db, data, &k, &lib, CompileGraphs::default())
-            {
-                let mut wins = 0_u32;
-                let samples = 3_u32;
-                for s_off in 0..samples {
-                    let s_tk = tk_id.wrapping_add(i64::from(s_off) * 7919);
-                    let s_drawn = draw_waves_for_step(&pool, step.wave_count, s_tk);
-                    let mut waves = Vec::with_capacity(s_drawn.len());
-                    let mut ok_waves = true;
-                    for (idx, bdef) in s_drawn.iter().enumerate() {
-                        let (m_eff, _, _) = effective_pool_mult(
-                            bdef.boss_pool_mult,
-                            step.pool_ramp,
-                            idx + 1,
-                            step.m_cap,
-                        );
-                        let mut k_b = k.clone();
-                        if let Ok(bp) = compile_tribulation_boss(
-                            bdef,
-                            step.to_realm_index.max(0) as usize,
-                            m_eff,
-                            &mut k_b,
-                            &lib,
-                        ) {
-                            waves.push(TribulationBossWave {
-                                boss_id: bdef.id.clone(),
-                                profile: bp,
-                            });
-                        } else {
-                            ok_waves = false;
-                            break;
-                        }
-                    }
-                    if ok_waves && !waves.is_empty() {
-                        let out = run_tribulation(
-                            &player_prof,
-                            &waves,
-                            &TribulationRunParams {
-                                world_seed: session.seed.parse::<i64>().unwrap_or(1),
-                                tribulation_id: s_tk,
-                                start_vitality: p.vitality,
-                                rest_pulses: step.rest_pulses,
-                                ..TribulationRunParams::default()
-                            },
-                            &k,
-                        );
-                        if out.survived {
-                            wins += 1;
-                        }
-                    }
-                }
-                f64::from(wins) / f64::from(samples)
-            } else {
-                0.0
-            };
+            // Boss secrecy: never reveal which boss(es) are drawn ahead of the tribulation.
             (
-                lead.map(|b| b.id.clone()),
-                lead.map_or_else(|| step.name.clone(), |b| b.name.clone()),
+                None,
+                step.name.clone(),
                 len_u32(step.wave_count),
-                sim_est,
+                if is_tribulation_enabled(data) && session.tribulation_enabled {
+                    0.5
+                } else {
+                    1.0
+                },
                 real_rewards,
             )
         } else {

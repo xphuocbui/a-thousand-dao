@@ -37,16 +37,42 @@ interface PerkPayloadShape {
   readonly offers?: readonly PerkOfferDto[];
 }
 
-const PERK_MECHANIC_HINTS: Readonly<Record<string, readonly string[]>> = {
-  dao_cot: ["+12 pp pill breakthrough chance", "Scaled by gate factor at Gates 2–3"],
-  bat_diet_dao_tam: ["Failed breakthroughs lose 0 tu vi", "×0.5 heart demon · +10 Dao Heart"],
-  to_truyen_linh_dien: ["+1 uncapped spirit field plot", "+40% herb growth curve bonus"],
-  co_ngoc_tan_hon: ["+6 pp pill breakthrough chance", "+8 Comprehension & alchemy odds"],
-  thien_do_ky_duyen: ["2× fortuitous encounter chance", "1.5× hidden clue discovery"],
-  dan_tam: ["+15 Alchemy Success rating", "+25% consumable pill effect"],
-  tho_nguyen: ["+20% exact-scale total lifespan", "Applies across all cultivation realms"],
-  linh_can_thuan_tinh: ["+8 purity to owned base roots", "+10% additive cultivation speed"],
+const PERK_MECHANIC_HINTS: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+  dao_cot: [
+    ["+12 pp pill breakthrough chance", "+12 điểm % đột phá dùng đan"],
+    ["Scaled by gate factor at Gates 2–3", "Nhân hệ số cửa ải tại Ải 2–3"],
+  ],
+  bat_diet_dao_tam: [
+    ["Failed breakthroughs lose 0 tu vi", "Đột phá thất bại không mất tu vi"],
+    ["×0.5 heart demon · +10 Dao Heart", "×0.5 tâm ma · +10 Đạo Tâm"],
+  ],
+  to_truyen_linh_dien: [
+    ["+1 uncapped spirit field plot", "+1 ô linh điền không giới hạn"],
+    ["+40% herb growth curve bonus", "+40% tốc độ sinh trưởng dược thảo"],
+  ],
+  co_ngoc_tan_hon: [
+    ["+6 pp pill breakthrough chance", "+6 điểm % đột phá dùng đan"],
+    ["+8 Comprehension & alchemy odds", "+8 Ngộ Tính & tỷ lệ luyện đan"],
+  ],
+  thien_do_ky_duyen: [
+    ["2× fortuitous encounter chance", "2× tỷ lệ gặp kỳ duyên"],
+    ["1.5× hidden clue discovery", "1.5× phát hiện manh mối ẩn"],
+  ],
+  dan_tam: [
+    ["+15 Alchemy Success rating", "+15 chỉ số Luyện Đan Thành Công"],
+    ["+25% consumable pill effect", "+25% dược hiệu đan tiêu hao"],
+  ],
+  tho_nguyen: [
+    ["+20% exact-scale total lifespan", "+20% tổng thọ nguyên chính xác"],
+    ["Applies across all cultivation realms", "Áp dụng cho mọi cảnh giới"],
+  ],
+  linh_can_thuan_tinh: [
+    ["+8 purity to owned base roots", "+8 độ tinh khiết cho linh căn sẵn có"],
+    ["+10% additive cultivation speed", "+10% tốc độ tu luyện cộng dồn"],
+  ],
 };
+
+const REAL_ELEMENT_TOKEN_RE = /(?:^|_)(kim|moc|thuy|hoa|tho|loi|bang|phong|metal|wood|water|fire|earth|lightning|ice|wind)(?:$|_)/i;
 
 function parsePerkPayload(payload: unknown): PerkPayloadShape | null {
   if (typeof payload !== "object" || payload === null) return null;
@@ -184,6 +210,8 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                 const meta = perkRarityMeta(offer.rarity);
                 const selected = selectedId === offer.perk_id;
                 const notes = PERK_MECHANIC_HINTS[offer.perk_id] ?? [];
+                const isStubPerkId = /^perk_\d+$/.test(offer.perk_id);
+                const hasElementIcon = REAL_ELEMENT_TOKEN_RE.test(offer.perk_id);
                 return (
                   <article
                     key={offer.perk_id}
@@ -204,7 +232,9 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span className="ttd-kit-crest-socket" style={{ width: 42, height: 42, flexShrink: 0, position: "relative" }}>
                         <img src={meta.icon} alt="" width={28} height={28} style={{ objectFit: "contain" }} />
-                        <img src={resolveElementIcon(offer.perk_id)} alt="" width={13} height={13} style={{ position: "absolute", right: 1, bottom: 1 }} />
+                        {hasElementIcon && (
+                          <img src={resolveElementIcon(offer.perk_id)} alt="" width={13} height={13} style={{ position: "absolute", right: 1, bottom: 1 }} />
+                        )}
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <strong style={{ display: "block", color: "var(--ttd-ink-dark)", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-body)", lineHeight: 1.15 }}>
@@ -230,16 +260,22 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
 
                     {notes.length > 0 && (
                       <ul style={{ margin: 0, paddingLeft: 16, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", display: "flex", flexDirection: "column", gap: 2 }}>
-                        {notes.map((n, i) => (
-                          <li key={`${offer.perk_id}-n-${i}`}>{n}</li>
+                        {notes.map(([en, vi], i) => (
+                          <li key={`${offer.perk_id}-n-${i}`}>{uiText(lang, en, vi)}</li>
                         ))}
                       </ul>
+                    )}
+
+                    {isStubPerkId && (
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)" }}>
+                        {uiText(lang, "Waiting for canonical perk ID from host.", "Chưa nhận được mã thiên phú chuẩn từ máy chủ.")}
+                      </div>
                     )}
 
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      disabled={busyCmd}
+                      disabled={busyCmd || isStubPerkId}
                       onClick={(ev) => {
                         ev.stopPropagation();
                         void handleCommit(offer.perk_id);

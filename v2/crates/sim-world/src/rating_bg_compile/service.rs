@@ -119,8 +119,9 @@ impl RatingBgService {
         self.pending_result = Some(result);
     }
 
-    /// Commits the pending `T-1` batch ratings into `db.ratings` (only for living people)
-    /// and returns the rolled season if any.
+    /// Commits the pending `T-1` batch ratings into `db.ratings` (keyed by each output's own
+    /// `PersonId`, never zipped against a differently-sorted slice), preserving `prev_realm` and
+    /// marking dead previously-rated fighters `"gone"`.
     pub fn roll_ratings_into_db(
         &mut self,
         db: &mut WorldDb,
@@ -128,27 +129,65 @@ impl RatingBgService {
     ) -> Option<i64> {
         let res = self.pending_result.take()?;
         let rolled_season = self.pending_season.take()?;
-        for (pid, panel) in panel_ids.iter().zip(res.panel_outputs.iter()) {
+        let mut pairs: Vec<(PersonId, &sim_combat::ranking::PanelJobOut)> =
+            Vec::with_capacity(res.panel_outputs.len());
+        if res.panel_ids.len() == res.panel_outputs.len() {
+            for (id_s, panel) in res.panel_ids.iter().zip(res.panel_outputs.iter()) {
+                if let Ok(pid) = id_s.parse::<PersonId>() {
+                    pairs.push((pid, panel));
+                }
+            }
+        } else {
+            for (pid, panel) in panel_ids.iter().zip(res.panel_outputs.iter()) {
+                pairs.push((*pid, panel));
+            }
+        }
+        // Mark any tracked dead fighter `"gone"`.
+        let mut gone_ids = Vec::new();
+        for &pid in self.active_ratings.keys() {
+            if db.people.get(pid).is_none_or(|p| !p.alive) {
+                gone_ids.push(pid);
+            }
+        }
+        for pid in gone_ids {
+            self.active_ratings.shift_remove(&pid);
+            let k = pid.to_string();
+            if let Some(rec) = db.ratings.get_mut(&k) {
+                rec.state = Some("gone".to_owned());
+            }
+        }
+        for (pid, panel) in pairs {
             if !panel.completed {
                 continue;
             }
-            if db.people.get(*pid).is_none_or(|p| !p.alive) {
+            let pid_s = pid.to_string();
+            if db.people.get(pid).is_none_or(|p| !p.alive) {
+                self.active_ratings.shift_remove(&pid);
+                if let Some(rec) = db.ratings.get_mut(&pid_s) {
+                    rec.state = Some("gone".to_owned());
+                }
                 continue;
             }
-            let prev = self.active_ratings.get(pid).copied();
-            let realm = db.people.get(*pid).map(|p| p.realm_index);
-            self.active_ratings.insert(*pid, panel.base);
+            let prior = db.ratings.get(&pid_s);
+            let prev = self
+                .active_ratings
+                .get(&pid)
+                .copied()
+                .or_else(|| prior.and_then(|r| r.base));
+            let realm = db.people.get(pid).map(|p| p.realm_index);
+            let prev_realm = prior.and_then(|r| r.realm).or(realm);
+            self.active_ratings.insert(pid, panel.base);
             db.ratings.insert(
-                pid.to_string(),
+                pid_s.clone(),
                 RatingRecord {
-                    id: pid.to_string(),
+                    id: pid_s,
                     base: Some(panel.base),
                     offset: Some(0.0),
                     n: Some(i64::from(panel.fights)),
                     state: Some("ok".to_owned()),
                     realm,
                     prev,
-                    prev_realm: realm,
+                    prev_realm,
                     ..RatingRecord::default()
                 },
             );
@@ -181,4 +220,69 @@ pub fn build_ephemeral_key(person: &PersonRecord) -> String {
         "{}|{}|{}|{}|{}|{}",
         person.realm_index, kv_q, dan_q, tam_q, age_q, vit_q
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim_combat::ranking::PanelJobOut;
+
+    #[test]
+    fn roll_ratings_matches_panel_ids_not_numeric_zip_and_preserves_prev_realm() {
+        let mut db = WorldDb::new();
+        let p2 = PersonId::from_u32(2).unwrap_or_else(|| unreachable!());
+        let p10 = PersonId::from_u32(10).unwrap_or_else(|| unreachable!());
+        for (pid, realm) in [(p2, 1_i64), (p10, 3_i64)] {
+            db.upsert_person(
+                pid,
+                PersonRecord {
+                    id: pid.to_string(),
+                    alive: true,
+                    realm_index: realm,
+                    ..PersonRecord::default()
+                },
+            );
+        }
+        // Seed prior realm for p10 so prev_realm must stay 2 when p10 is now realm 3.
+        db.ratings.insert(
+            "p10".to_owned(),
+            RatingRecord {
+                id: "p10".to_owned(),
+                base: Some(1200.0),
+                realm: Some(2),
+                ..RatingRecord::default()
+            },
+        );
+        let mut svc = RatingBgService::new(true, RatingBudgetConfig::default());
+        svc.pending_season = Some(4801);
+        // Lexicographic order from `run_season_batch`: ["p10", "p2"].
+        svc.pending_result = Some(SeasonBatchResult {
+            season: 4801,
+            pair_scores: Vec::new(),
+            pair_score_fold: 0.0,
+            panel_ids: vec!["p10".to_owned(), "p2".to_owned()],
+            panel_outputs: vec![
+                PanelJobOut {
+                    completed: true,
+                    base: 1750.0,
+                    fights: 12,
+                    probes: Vec::new(),
+                    counts: Vec::new(),
+                },
+                PanelJobOut {
+                    completed: true,
+                    base: 910.0,
+                    fights: 10,
+                    probes: Vec::new(),
+                    counts: Vec::new(),
+                },
+            ],
+            digest_hex: "abc".to_owned(),
+        });
+        // Caller passes numeric order [p2, p10]; must STILL assign 1750 -> p10 and 910 -> p2!
+        assert_eq!(svc.roll_ratings_into_db(&mut db, &[p2, p10]), Some(4801));
+        assert_eq!(db.ratings.get("p10").and_then(|r| r.base), Some(1750.0));
+        assert_eq!(db.ratings.get("p10").and_then(|r| r.prev_realm), Some(2));
+        assert_eq!(db.ratings.get("p2").and_then(|r| r.base), Some(910.0));
+    }
 }

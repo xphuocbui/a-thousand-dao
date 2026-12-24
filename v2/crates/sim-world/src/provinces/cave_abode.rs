@@ -52,6 +52,7 @@ const fn default_tho_cut() -> f64 {
 
 static CAVE_ABODE_CFG_CACHE: OnceLock<CaveAbodeConfig> = OnceLock::new();
 static MAP_WORKS_SUBSET_CACHE: OnceLock<MapWorksSubset> = OnceLock::new();
+static REALM_LT_MAX_CACHE: OnceLock<[f64; 5]> = OnceLock::new();
 
 fn default_cave_abode_config() -> CaveAbodeConfig {
     let mut grade_cost_frac = OrdMap::new();
@@ -96,13 +97,13 @@ pub fn init_cave_abode_from_gd(gd: &GameData) {
         let abode_cost_frac = gd
             .map_works
             .config
-            .get(&"abode_cost_frac".to_owned())
+            .get("abode_cost_frac")
             .and_then(DataVal::as_f64)
             .unwrap_or_else(default_abode_cost_frac);
         let tho_upkeep_cut_per_purity = gd
             .map_works
             .config
-            .get(&"tho_upkeep_cut_per_purity".to_owned())
+            .get("tho_upkeep_cut_per_purity")
             .and_then(DataVal::as_f64)
             .unwrap_or_else(default_tho_cut);
         let _ = MAP_WORKS_SUBSET_CACHE.set(MapWorksSubset {
@@ -110,6 +111,22 @@ pub fn init_cave_abode_from_gd(gd: &GameData) {
             tho_upkeep_cut_per_purity,
         });
     }
+    if !gd.events_budgets.per_realm.is_empty() {
+        let realms: Vec<&RealmDef> = gd.realms.iter().map(|(_, _, r)| r).collect();
+        let mut budgets = REALM_LT_BUDGET_FALLBACK;
+        for (idx, slot) in budgets.iter_mut().enumerate() {
+            *slot = realm_budget_max(Some(gd), &realms, idx as i64);
+        }
+        let _ = REALM_LT_MAX_CACHE.set(budgets);
+    }
+}
+
+fn cached_realm_lt_max(realm_index: i64) -> f64 {
+    let idx = realm_index.clamp(0, 4) as usize;
+    REALM_LT_MAX_CACHE
+        .get()
+        .copied()
+        .unwrap_or(REALM_LT_BUDGET_FALLBACK)[idx]
 }
 
 /// Returns cached [`CaveAbodeConfig`] seeded via [`init_cave_abode_from_gd`].
@@ -148,8 +165,8 @@ pub fn work_cost_lt(gd: &GameData, work_id: &str, level: i64) -> Option<f64> {
     Some(gmath::round(base * gmath::pow(growth, lv - 1.0)))
 }
 
-/// Default realm wealth budgets (`linh_thach_max`) matching `events_budgets.json`.
-const REALM_LT_BUDGET_FALLBACK: [f64; 5] = [100.0, 1_000.0, 10_000.0, 100_000.0, 1_000_000.0];
+/// Realm wealth budgets (`linh_thach_max`) matching `assets/data/events_budgets.json:per_realm`.
+const REALM_LT_BUDGET_FALLBACK: [f64; 5] = [80.0, 600.0, 5_000.0, 40_000.0, 300_000.0];
 
 fn realm_budget_max(gd: Option<&GameData>, realms: &[&RealmDef], realm_index: i64) -> f64 {
     let idx = realm_index.max(0) as usize;
@@ -159,7 +176,7 @@ fn realm_budget_max(gd: Option<&GameData>, realms: &[&RealmDef], realm_index: i6
                 .events_budgets
                 .per_realm
                 .get(&rdef.id)
-                .and_then(|m| m.get(&"linh_thach_max".to_owned()))
+                .and_then(|m| m.get("linh_thach_max"))
                 .and_then(DataVal::as_f64)
         {
             return val.max(1.0);
@@ -168,7 +185,7 @@ fn realm_budget_max(gd: Option<&GameData>, realms: &[&RealmDef], realm_index: i6
             .events_budgets
             .per_realm
             .get(&idx.to_string())
-            .and_then(|m| m.get(&"linh_thach_max".to_owned()))
+            .and_then(|m| m.get("linh_thach_max"))
             .and_then(DataVal::as_f64)
         {
             return val.max(1.0);
@@ -224,7 +241,7 @@ pub fn grade_cost(grade: i64, realm_index: i64) -> i64 {
         return 0;
     }
     let cfg = cave_abode_config();
-    let bud = REALM_LT_BUDGET_FALLBACK[realm_index.clamp(0, 4) as usize];
+    let bud = cached_realm_lt_max(realm_index);
     let frac = cfg
         .grade_cost_frac
         .get(&grade.to_string())
@@ -238,7 +255,7 @@ pub fn grade_cost(grade: i64, realm_index: i64) -> i64 {
 pub fn grade_upkeep(grade: i64, realm_index: i64, tho: f64) -> i64 {
     let cfg = cave_abode_config();
     let mw = map_works_subset();
-    let bud = REALM_LT_BUDGET_FALLBACK[realm_index.clamp(0, 4) as usize];
+    let bud = cached_realm_lt_max(realm_index);
     let idx = (grade.clamp(1, cfg.upkeep_frac.len() as i64) - 1) as usize;
     let frac = cfg.upkeep_frac[idx];
     let cut = gmath::clamp_f64(tho * mw.tho_upkeep_cut_per_purity, 0.0, 0.9);
@@ -279,7 +296,7 @@ pub fn top_grade(realm_index: i64) -> i64 {
 pub fn claim_fee(realm_index: i64) -> i64 {
     let cfg = cave_abode_config();
     let mw = map_works_subset();
-    let bud = REALM_LT_BUDGET_FALLBACK[realm_index.clamp(0, 4) as usize];
+    let bud = cached_realm_lt_max(realm_index);
     gmath::round(bud * mw.abode_cost_frac * cfg.claim_frac) as i64
 }
 
@@ -435,7 +452,7 @@ pub fn npc_season(gd: &sim_data::GameData, db: &mut WorldDb, seed_s: &str, abs_s
     // Clean stale/dead tracked high-grade hermits in `w_abode_npcs`.
     let mut tracked_map: OrdMap<String, i64> = OrdMap::new();
     if let Some(w_rec) = db.world.w_abode_npcs.as_ref()
-        && let Some(tr) = w_rec.get(&"tracked".to_owned()).and_then(Value::as_object)
+        && let Some(tr) = w_rec.get("tracked").and_then(Value::as_object)
     {
         for (pid_s, gv) in tr {
             let g = gv.as_i64().unwrap_or(1);
@@ -451,6 +468,28 @@ pub fn npc_season(gd: &sim_data::GameData, db: &mut WorldDb, seed_s: &str, abs_s
                 });
             if keep {
                 tracked_map.insert(pid_s.clone(), g);
+            } else if g >= cfg.ruin_min_grade
+                && let Some(home_s) = pid_s
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|pid| db.people.get(pid))
+                    .and_then(|p| p.home_id.clone())
+                && let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", &home_s)
+                && let Some(place) = db.places.get_mut(pl_id)
+            {
+                let keep_d = home_array_density(place);
+                let mut qi = place
+                    .qi
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                qi.insert("home_array_density".to_owned(), json!(keep_d));
+                qi.insert(
+                    "abode".to_owned(),
+                    json!({"owner": "", "grade": g, "state": "ruin", "home_array_density": keep_d}),
+                );
+                place.qi = Some(Value::Object(qi));
             }
         }
     }
@@ -551,9 +590,9 @@ pub fn npc_season(gd: &sim_data::GameData, db: &mut WorldDb, seed_s: &str, abs_s
         }
     }
 
-    // Write back tracked hermits (capped at ruin_cap ordering deterministically).
+    // Write back tracked hermits capped strictly at `cfg.ruin_cap` (deterministic ordering).
     let mut tracked_json = serde_json::Map::new();
-    for (k, v) in tracked_map.iter() {
+    for (k, v) in tracked_map.iter().take(cfg.ruin_cap.max(1)) {
         tracked_json.insert(k.clone(), json!(*v));
     }
     let mut w_rec = db.world.w_abode_npcs.take().unwrap_or_default();

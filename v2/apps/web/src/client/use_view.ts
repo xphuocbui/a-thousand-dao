@@ -10,7 +10,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { CommandEnvelope, Locale, Reply, SimError } from "@ttd/bridge-types";
 import type { PostOptions } from "./port_protocol.js";
 
-const DEFAULT_MAX_CACHE_ENTRIES = 128;
+const DEFAULT_MAX_CACHE_ENTRIES = 12;
 
 /** Minimal client contract required by `useView` (satisfied by `GameClient` and `PortGameClient`). */
 export interface ViewClient {
@@ -90,15 +90,30 @@ function setBounded(map: Map<string, CacheEntry>, key: string, entry: CacheEntry
   }
 }
 
+const errorByKey = new Map<string, SimError>();
+
+function setBoundedError(key: string, err: SimError): void {
+  if (errorByKey.has(key)) {
+    errorByKey.delete(key);
+  }
+  errorByKey.set(key, err);
+  while (errorByKey.size > DEFAULT_MAX_CACHE_ENTRIES) {
+    const oldest = errorByKey.keys().next();
+    if (oldest.done) {
+      break;
+    }
+    errorByKey.delete(oldest.value);
+  }
+}
+
 /** Clears cached view entries (for New Game / Load / test isolation). */
 export function clearViewCache(): void {
   exactCache.clear();
   lastGoodByRequest.clear();
   slotSeq.clear();
+  errorByKey.clear();
   emitChange();
 }
-
-const errorByKey = new Map<string, SimError>();
 
 function isGonePayload(data: unknown): boolean {
   return typeof data === "object" && data !== null && "gone" in data && data.gone === true;
@@ -146,7 +161,7 @@ export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
         if (reply.error.code === "aborted" || reply.error.code === "busy") {
           return;
         }
-        errorByKey.set(exactKey, reply.error);
+        setBoundedError(exactKey, reply.error);
         emitChange();
         return;
       }
@@ -163,7 +178,7 @@ export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
         emitChange();
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        errorByKey.set(exactKey, { code: "sim_fault", message });
+        setBoundedError(exactKey, { code: "sim_fault", message });
         emitChange();
       }
     });

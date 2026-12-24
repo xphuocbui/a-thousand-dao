@@ -8,7 +8,7 @@
 
 import * as THREE from "three";
 import type { FightPlaybackView } from "@ttd/bridge-types";
-import type { ResourceScope } from "../resource_scope.js";
+import { ResourceScope } from "../resource_scope.js";
 import type { ManagedScene, RenderStats, WebGLHost } from "../webgl_host.js";
 import { createFightMeshBank, setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
 import {
@@ -27,7 +27,7 @@ import {
 } from "./fighter_visual.js";
 import { resolveArenaBackdropUrl } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
-import { loadImageCached, type VfxRecipesBundle } from "./vfx_recipes_loader.js";
+import { clearVfxImageCache, loadImageCached, type VfxRecipesBundle } from "./vfx_recipes_loader.js";
 import {
   DUEL_HALF_X,
   DUEL_HALF_Y,
@@ -72,6 +72,8 @@ declare global {
 /** Persistent-host `ManagedScene` rendering the full Fight Duel Scroll arena. */
 export class FightScene implements ManagedScene {
   private scope: ResourceScope | null = null;
+  private fighterScope: ResourceScope | null = null;
+  private fighterLoadToken = 0;
   private cameraRef: THREE.PerspectiveCamera | null = null;
   private lastRenderer: THREE.WebGLRenderer | null = null;
   private bank: FightMeshBank | null = null;
@@ -90,6 +92,9 @@ export class FightScene implements ManagedScene {
   private elapsedSeconds = 0;
   private stageAspect = 3.1;
   private flankOffsetX = 4.65;
+  private visibleHalfX = DUEL_HALF_X;
+  private visibleHalfY = DUEL_HALF_Y;
+  private cardFramePx = new THREE.Vector2(240, 320);
   private cardScale = 1.24;
   private lastFrame: FightFrameState | null = null;
   private disposed = false;
@@ -103,6 +108,7 @@ export class FightScene implements ManagedScene {
     this.textureCache.clear();
     this.textureAspectMap.clear();
     this.loadingUrls.clear();
+    clearVfxImageCache();
 
     camera.near = 0.1;
     camera.far = 100;
@@ -119,8 +125,28 @@ export class FightScene implements ManagedScene {
     this.sideB = cardB;
     scene.add(cardA.group);
     scene.add(cardB.group);
-    void this.loadFighters();
+    if (this.playback !== null) {
+      void this.loadFighters();
+    }
     this.applyFrameState();
+  }
+
+  getLayoutParams(): {
+    readonly sideAX: number;
+    readonly sideBX: number;
+    readonly sideAY: number;
+    readonly sideBY: number;
+    readonly visibleHalfX: number;
+    readonly visibleHalfY: number;
+  } {
+    return {
+      sideAX: -this.flankOffsetX,
+      sideBX: this.flankOffsetX,
+      sideAY: 0.02,
+      sideBY: 0.02,
+      visibleHalfX: this.visibleHalfX,
+      visibleHalfY: this.visibleHalfY,
+    };
   }
 
   setPlayback(playback: FightPlaybackView | null, recipes: VfxRecipesBundle | null): void {
@@ -183,11 +209,18 @@ export class FightScene implements ManagedScene {
 
       const visibleHalfY = dist * tanHalfFov;
       const visibleHalfX = visibleHalfY * camera.aspect;
+      this.visibleHalfX = visibleHalfX;
+      this.visibleHalfY = visibleHalfY;
       const targetCardH = visibleHalfY * 2 * 0.72;
       this.cardScale = Math.min(1.48, Math.max(0.92, targetCardH / PORTRAIT_CARD_H));
       const cardHalfW = PORTRAIT_CARD_W * 0.5 * this.cardScale;
       const flankIdeal = Math.max(visibleHalfX - cardHalfW - visibleHalfX * 0.055, 3.6);
       this.flankOffsetX = Math.min(visibleHalfX - cardHalfW * 0.85, Math.max(3.6, flankIdeal));
+      const pxPerWorldY = size.y / Math.max(visibleHalfY * 2, 0.01);
+      this.cardFramePx.set(
+        Math.max(48, Math.round(PORTRAIT_CARD_W * this.cardScale * pxPerWorldY)),
+        Math.max(64, Math.round(PORTRAIT_CARD_H * this.cardScale * pxPerWorldY)),
+      );
       this.sideA?.setBaseLayout({ x: -this.flankOffsetX, y: 0.02 }, this.cardScale);
       this.sideB?.setBaseLayout({ x: this.flankOffsetX, y: 0.02 }, this.cardScale);
 
@@ -213,13 +246,17 @@ export class FightScene implements ManagedScene {
   dispose(): void {
     this.disposed = true;
     this.mountToken += 1;
+    this.fighterLoadToken += 1;
     this.sideA?.dispose();
     this.sideB?.dispose();
+    this.fighterScope?.dispose();
+    this.fighterScope = null;
     this.sideA = null;
     this.sideB = null;
     this.textureCache.clear();
     this.textureAspectMap.clear();
     this.loadingUrls.clear();
+    clearVfxImageCache();
     this.lastRenderer = null;
     this.bank = null;
     this.scope = null;
@@ -233,6 +270,14 @@ export class FightScene implements ManagedScene {
 
   private async loadFighters(): Promise<void> {
     if (this.scope === null || this.sideA === null || this.sideB === null) return;
+    this.fighterLoadToken += 1;
+    const token = this.fighterLoadToken;
+    this.sideA.group.clear();
+    this.sideB.group.clear();
+    this.fighterScope?.dispose();
+    const localScope = new ResourceScope();
+    this.fighterScope = localScope;
+
     const isTrib =
       this.playback?.side_b.person_id?.startsWith("tk_") === true ||
       this.playback?.side_b.name.startsWith("tk_") === true ||
@@ -258,9 +303,10 @@ export class FightScene implements ManagedScene {
       kind: isTrib ? ("tribulation" as const) : undefined,
       phase,
     };
-    this.sideA.group.clear();
-    this.sideB.group.clear();
-    await Promise.all([this.sideA.load(lookA, this.scope), this.sideB.load(lookB, this.scope)]);
+    await Promise.all([this.sideA.load(lookA, localScope), this.sideB.load(lookB, localScope)]);
+    if (this.disposed || this.fighterLoadToken !== token) {
+      localScope.dispose();
+    }
   }
 
   private ensureTexture(url: string | null): THREE.Texture | null {
@@ -273,9 +319,16 @@ export class FightScene implements ManagedScene {
     const scope = this.scope;
     const isStillAlive = () => !this.disposed && this.mountToken === token && this.scope === scope;
     void loadImageCached(url).then(async (img) => {
-      if (!isStillAlive() || img === null) return;
+      if (!isStillAlive()) return;
+      if (img === null) {
+        this.loadingUrls.delete(url);
+        return;
+      }
       const uploaded = await uploadOwnedImageTexture(scope, this.lastRenderer, img, isStillAlive);
-      if (uploaded === null || !isStillAlive()) return;
+      if (uploaded === null || !isStillAlive()) {
+        this.loadingUrls.delete(url);
+        return;
+      }
       this.textureCache.set(url, uploaded.texture);
       this.textureAspectMap.set(url, uploaded.aspect);
       this.applyFrameState();
@@ -286,14 +339,20 @@ export class FightScene implements ManagedScene {
   private applyFrameState(): void {
     const bank = this.bank;
     if (bank === null) return;
+    const sideAPos = { x: -this.flankOffsetX, y: 0.02 };
+    const sideBPos = { x: this.flankOffsetX, y: 0.02 };
     const f = evalFightFrame(this.playback, this.recipes, this.currentTMs, {
       reducedMotion: this.reducedMotion,
       elapsedSeconds: this.elapsedSeconds,
+      sideAX: sideAPos.x,
+      sideBX: sideBPos.x,
+      sideAY: sideAPos.y,
+      sideBY: sideBPos.y,
+      visibleHalfX: this.visibleHalfX,
+      visibleHalfY: this.visibleHalfY,
     });
     this.lastFrame = f;
     const rm = this.reducedMotion ? 1 : 0;
-    const sideAPos = { x: -this.flankOffsetX, y: 0.02 };
-    const sideBPos = { x: this.flankOffsetX, y: 0.02 };
     const ensureTex = (url: string | null) => this.ensureTexture(url);
 
     if (this.cameraRef !== null) {
@@ -342,7 +401,7 @@ export class FightScene implements ManagedScene {
     const daoMat = bank.mats.get("dao");
     if (daoMesh !== undefined) {
       daoMesh.visible = f.daoArray.active;
-      const daoX = f.daoArray.x === SIDE_A_BASE.x ? sideAPos.x : f.daoArray.x === SIDE_B_BASE.x ? sideBPos.x : 0;
+      const daoX = f.daoArray.x === SIDE_A_BASE.x ? sideAPos.x : f.daoArray.x === SIDE_B_BASE.x ? sideBPos.x : f.daoArray.x;
       daoMesh.position.set(daoX, f.daoArray.y, -0.45);
       daoMesh.scale.setScalar(f.daoArray.scale);
     }
@@ -378,6 +437,13 @@ export class FightScene implements ManagedScene {
       setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.30 : 0.54);
       setF(wMat, "uUseShellTex", wt !== null ? 1 : 0); setF(wMat, "uTime", this.elapsedSeconds);
       setF(wMat, "uCrackLevel", ward.crackLevel); setF(wMat, "uAbsorbPulse", ward.absorbPulse); setF(wMat, "uShatterProgress", ward.shatterProgress);
+      setF(wMat, "uRippleProgress", ward.rippleProgress); setF(wMat, "uRippleStrength", ward.rippleStrength);
+      if (wMat?.uniforms["uFrameSize"] !== undefined) {
+        (wMat.uniforms["uFrameSize"].value as THREE.Vector2).copy(this.cardFramePx);
+      }
+      if (wMat?.uniforms["uHitUv"] !== undefined) {
+        (wMat.uniforms["uHitUv"].value as THREE.Vector2).set(ward.hitUv[0], ward.hitUv[1]);
+      }
       setF(wMat, "uColourblindDashed", this.colorblind ? 1 : 0); setF(wMat, "uReducedMotion", rm);
       setV3(wMat, "uTintColor", aura.palette.mid); setV3(wMat, "uCoreColor", aura.palette.core);
     }

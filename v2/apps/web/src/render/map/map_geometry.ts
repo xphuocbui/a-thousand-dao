@@ -82,13 +82,15 @@ export function createMarkerQuadGeometry(
 
 /**
  * Extrudes the 1,770 continent border polylines into a single static `BufferGeometry`.
- * Kind classification: `0` = region dashed, `1` = province dash-dot, `2` = holder bold solid.
+ * Kind classification (matching v1 `_bake_politics`):
+ * `0` = region dashed (same region holder), `1` = province dash-dot (same region),
+ * `2` = holder double border (differing region holder).
  */
 export function createBorderLinesGeometry(
   scope: ResourceScope,
   lines: readonly BorderPolyline[],
   regionByProvId: ReadonlyMap<number, number>,
-  ownerByProvId: ReadonlyMap<number, string | null>,
+  holderSlotByProvId: ReadonlyMap<number, number>,
 ): THREE.BufferGeometry {
   let segmentCount = 0;
   for (let i = 0; i < lines.length; i += 1) {
@@ -117,14 +119,12 @@ export function createBorderLinesGeometry(
     const pts = line.points;
     const regA = regionByProvId.get(line.a) ?? 0;
     const regB = regionByProvId.get(line.b) ?? 0;
-    const ownA = ownerByProvId.get(line.a) ?? null;
-    const ownB = ownerByProvId.get(line.b) ?? null;
+    const slotA = holderSlotByProvId.get(line.a) ?? 0;
+    const slotB = holderSlotByProvId.get(line.b) ?? 0;
 
-    let kind = 1.0; // province dash-dot
-    if (ownA !== ownB && (ownA !== null || ownB !== null)) {
-      kind = 2.0; // holder solid bold border
-    } else if (regA !== regB && regA > 0 && regB > 0) {
-      kind = 0.0; // region dashed border
+    let kind = 1.0; // province dash-dot (same region)
+    if (regA !== regB && regA > 0 && regB > 0) {
+      kind = slotA !== slotB && (slotA > 0 || slotB > 0) ? 2.0 : 0.0;
     }
 
     let arc = 0;
@@ -187,7 +187,7 @@ export function createBorderLinesGeometry(
   return geom;
 }
 
-/** Updates only the `aKind` attribute on an existing border geometry when sect ownership changes. */
+/** Updates only the `aKind` attribute on an existing border geometry using region-holder `color_slot`. */
 export function updateBorderKinds(
   geometry: THREE.BufferGeometry | null,
   lines: readonly BorderPolyline[],
@@ -201,11 +201,11 @@ export function updateBorderKinds(
   if (!(attr instanceof THREE.BufferAttribute)) {
     return;
   }
-  const ownerByProv = new Map<number, string | null>();
+  const slotByProv = new Map<number, number>();
   for (let i = 0; i < provinces.length; i += 1) {
     const p = provinces[i];
     if (p !== undefined) {
-      ownerByProv.set(p.id, p.owner_sect_id);
+      slotByProv.set(p.id, p.color_slot);
     }
   }
 
@@ -219,13 +219,11 @@ export function updateBorderKinds(
     const pts = line.points;
     const regA = regionByProvId.get(line.a) ?? 0;
     const regB = regionByProvId.get(line.b) ?? 0;
-    const ownA = ownerByProv.get(line.a) ?? null;
-    const ownB = ownerByProv.get(line.b) ?? null;
+    const slotA = slotByProv.get(line.a) ?? 0;
+    const slotB = slotByProv.get(line.b) ?? 0;
     let kind = 1.0;
-    if (ownA !== ownB && (ownA !== null || ownB !== null)) {
-      kind = 2.0;
-    } else if (regA !== regB && regA > 0 && regB > 0) {
-      kind = 0.0;
+    if (regA !== regB && regA > 0 && regB > 0) {
+      kind = slotA !== slotB && (slotA > 0 || slotB > 0) ? 2.0 : 0.0;
     }
     const countPts = Math.floor(pts.length / 2);
     for (let p = 0; p < countPts - 1; p += 1) {

@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
-import { collectFightPreloadStems, dispatchCombatRowAudio } from "../../../audio/combat_cues.js";
+import { dispatchCombatRowAudio, resetCombatAudioState } from "../../../audio/combat_cues.js";
 import { createLiveCombatSfxMixer, getAudioRuntime, updateAudioShellContext } from "../../../audio/audio_runtime.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -120,26 +120,16 @@ function FighterHeader({
           {stance}
         </span>
       </div>
-      <VitalBar
-        label="Health"
-        cur={tray.hpCur}
-        max={tray.hpMax}
-        alignRight={right}
-        fill={right ? "linear-gradient(270deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))" : "linear-gradient(90deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))"}
-      />
-      <VitalBar
-        label="Spiritual Power"
-        cur={tray.qiCur}
-        max={tray.qiMax}
-        alignRight={right}
-        fill={right ? "linear-gradient(270deg, var(--ttd-player-paper), var(--ttd-rarity-2))" : "linear-gradient(90deg, var(--ttd-player-paper), var(--ttd-rarity-2))"}
-      />
+      <VitalBar label="Health" cur={tray.hpCur} max={tray.hpMax} alignRight={right}
+        fill={right ? "linear-gradient(270deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))" : "linear-gradient(90deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))"} />
+      <VitalBar label="Spiritual Power" cur={tray.qiCur} max={tray.qiMax} alignRight={right}
+        fill={right ? "linear-gradient(270deg, var(--ttd-player-paper), var(--ttd-rarity-2))" : "linear-gradient(90deg, var(--ttd-player-paper), var(--ttd-rarity-2))"} />
     </div>
   );
 }
 
 /** Fight Arena + dual Formation/Tray dashboard + centered Verdict Card. */
-export function FightScreen(_props: WindowRouteProps) {
+export function FightScreen(props: WindowRouteProps) {
   const webglHost = useWebGLHost();
   const canvasSlotRef = useRef<HTMLDivElement | null>(null);
   const fightSceneRef = useRef<FightScene | null>(null);
@@ -150,9 +140,16 @@ export function FightScreen(_props: WindowRouteProps) {
   const tMsRef = useRef(0);
   const playingRef = useRef(true);
   const speedRef = useRef<PlaybackSpeed>(1);
+  const autoPaceRef = useRef(false);
+  const mutedRef = useRef(false);
   const playbackRef = useRef<FightPlaybackView | null>(null);
+  const playSfxIfUnmuted = useCallback((cue: string, opts?: { pitchMult?: number; volumeOffsetDb?: number }): void => {
+    if (!mutedRef.current) playGameSfx(cue, opts);
+  }, []);
 
-  const [tab, setTab] = useState<"fight" | "formation">("fight");
+  const [tab, setTab] = useState<"fight" | "formation">(
+    props.section === "formation" ? "formation" : "fight",
+  );
   const [autopsyOpen, setAutopsyOpen] = useState(false);
   const [autopsyDismissedAtEnd, setAutopsyDismissedAtEnd] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -175,6 +172,8 @@ export function FightScreen(_props: WindowRouteProps) {
 
   useEffect(() => { playingRef.current = playing; }, [playing]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
+  useEffect(() => { autoPaceRef.current = autoPace; }, [autoPace]);
+  useEffect(() => { mutedRef.current = muted; }, [muted]);
   useEffect(() => { playbackRef.current = playback; }, [playback]);
 
   // Mount `FightScene` onto the single shared persistent `WebGLHost` (zero extra WebGL contexts).
@@ -211,7 +210,10 @@ export function FightScreen(_props: WindowRouteProps) {
       .then(async (handle) => {
         if (cancelled) { await handle.dispose(); return; }
         sessionRef.current = handle;
-        sfxRef.current = createLiveCombatSfxMixer(handle.sfxRecipes);
+        const mixer = createLiveCombatSfxMixer(handle.sfxRecipes);
+        mixer.setMuted(mutedRef.current);
+        mixer.setSpeed(speedRef.current);
+        sfxRef.current = mixer;
         updateAudioShellContext({ inFight: true });
         setLoadingMsg("Running live practice duel...");
         const [liveFight, liveBoard] = await Promise.all([
@@ -219,15 +221,25 @@ export function FightScreen(_props: WindowRouteProps) {
           fetchFormationBoardLive(handle.client, "default").catch(() => null),
         ]);
         if (cancelled) return;
-        getAudioRuntime().loader.preloadMany(collectFightPreloadStems(liveFight, handle.sfxRecipes));
+        // Lazy-stream combat art stems on play instead of eagerly decoding 100+ Float32 PCM
+        // buffers into Chromium's native renderer heap on FightScreen mount.
+        getAudioRuntime().loader.preloadMany([
+          "sfx/combat_start",
+          "sfx/combat_hit",
+          "sfx/combat_crit",
+          "sfx/combat_win",
+          "sfx/combat_loss",
+        ]);
+        resetCombatAudioState(mixer, liveFight);
+        lastAudioRowRef.current = -1;
         endSfxPlayedRef.current = false;
         setPlayback(liveFight);
         setFormationView(liveBoard);
         fightSceneRef.current?.setPlayback(liveFight, handle.vfxRecipes);
-        tMsRef.current = Math.min(liveFight.duration_ms, 550);
-        setTMs(tMsRef.current);
-        fightSceneRef.current?.setTimeMs(tMsRef.current);
-        playGameSfx("combat_start");
+        tMsRef.current = 0;
+        setTMs(0);
+        fightSceneRef.current?.setTimeMs(0);
+        playSfxIfUnmuted("combat_start");
         setLoadingMsg(null);
       })
       .catch((err: unknown) => {
@@ -238,6 +250,7 @@ export function FightScreen(_props: WindowRouteProps) {
       updateAudioShellContext({ inFight: false });
       sfxRef.current?.stopAll();
       sfxRef.current = null;
+      getAudioRuntime().clearCombatSfxCache();
       const h = sessionRef.current;
       sessionRef.current = null;
       if (h !== null) void h.dispose();
@@ -284,6 +297,9 @@ export function FightScreen(_props: WindowRouteProps) {
     const maxMs = Math.max(playbackRef.current?.duration_ms ?? 1, 1);
     const clamped = Math.min(maxMs, Math.max(0, nextMs));
     stopAudioImmediate(true);
+    if (sfxRef.current !== null && playbackRef.current !== null) {
+      resetCombatAudioState(sfxRef.current, playbackRef.current);
+    }
     lastAudioRowRef.current = -1;
     tMsRef.current = clamped;
     setTMs(clamped);
@@ -326,9 +342,16 @@ export function FightScreen(_props: WindowRouteProps) {
         fetchFormationBoardLive(h.client, "default").catch(() => null),
       ]);
       stopAudioImmediate(true);
+      if (sfxRef.current !== null) resetCombatAudioState(sfxRef.current, liveFight);
       lastAudioRowRef.current = -1;
       endSfxPlayedRef.current = false;
-      getAudioRuntime().loader.preloadMany(collectFightPreloadStems(liveFight, h.sfxRecipes));
+      getAudioRuntime().loader.preloadMany([
+        "sfx/combat_start",
+        "sfx/combat_hit",
+        "sfx/combat_crit",
+        "sfx/combat_win",
+        "sfx/combat_loss",
+      ]);
       setPlayback(liveFight);
       if (liveBoard !== null) setFormationView(liveBoard);
       fightSceneRef.current?.setPlayback(liveFight, h.vfxRecipes);
@@ -337,7 +360,7 @@ export function FightScreen(_props: WindowRouteProps) {
       setAutopsyOpen(false);
       setAutopsyDismissedAtEnd(false);
       setPlaying(true);
-      playGameSfx("combat_start");
+      playSfxIfUnmuted("combat_start");
       setLoadingMsg(null);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -357,13 +380,22 @@ export function FightScreen(_props: WindowRouteProps) {
       const pb = playbackRef.current;
       sfxRef.current?.step(dtSec);
       if (!playingRef.current || pb === null || tab !== "fight") return;
-      const nextMs = Math.min(pb.duration_ms, tMsRef.current + dtSec * 1000 * speedRef.current);
-      if (nextMs !== tMsRef.current) {
+      const curMs = tMsRef.current;
+      let paceMult = 1.0;
+      if (autoPaceRef.current) {
+        const hasPeak = pb.log_rows.some((r) => Math.abs(r.t_ms - curMs) <= 350 && (r.kind === "cull" || r.kind === "down" || (r.kind === "hit" && (r.values[6] ?? 0) >= 0.5)));
+        const hasAction = pb.log_rows.some((r) => Math.abs(r.t_ms - curMs) <= 450 && (r.kind === "art" || r.kind === "hit" || r.kind === "soul"));
+        paceMult = hasPeak ? 0.55 : hasAction ? 0.9 : 1.45;
+      }
+      const nextMs = Math.min(pb.duration_ms, curMs + dtSec * 1000 * speedRef.current * paceMult);
+      if (nextMs !== curMs) {
         const mixer = sfxRef.current;
+        const includeZero = curMs === 0 && lastAudioRowRef.current < 0;
         for (const row of pb.log_rows) {
-          if (row.t_ms > tMsRef.current && row.t_ms <= nextMs && row.index > lastAudioRowRef.current) {
+          const inWindow = includeZero ? (row.t_ms >= 0 && row.t_ms <= nextMs) : (row.t_ms > curMs && row.t_ms <= nextMs);
+          if (inWindow && row.index > lastAudioRowRef.current) {
             lastAudioRowRef.current = row.index;
-            if (mixer !== null) dispatchCombatRowAudio(mixer, row, pb, playGameSfx);
+            if (mixer !== null) dispatchCombatRowAudio(mixer, row, pb, playSfxIfUnmuted);
           }
         }
         tMsRef.current = nextMs;
@@ -373,7 +405,7 @@ export function FightScreen(_props: WindowRouteProps) {
           setPlaying(false);
           if (!endSfxPlayedRef.current) {
             endSfxPlayedRef.current = true;
-            playGameSfx(pb.win_code === "A" ? "combat_win" : "combat_loss");
+            playSfxIfUnmuted(pb.win_code === "A" ? "combat_win" : "combat_loss");
           }
         }
       }
@@ -398,10 +430,10 @@ export function FightScreen(_props: WindowRouteProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleSelectSpeed, handleTogglePlay, tab]);
 
-  const frame: FightFrameState = useMemo(
-    () => evalFightFrame(playback, sessionRef.current?.vfxRecipes ?? null, tMs, { reducedMotion }),
-    [playback, reducedMotion, tMs],
-  );
+  const frame: FightFrameState = useMemo(() => {
+    const layout = fightSceneRef.current?.getLayoutParams();
+    return evalFightFrame(playback, sessionRef.current?.vfxRecipes ?? null, tMs, { reducedMotion, ...layout });
+  }, [playback, reducedMotion, tMs]);
   const trayA = useMemo(() => computeFighterTraySummary(playback, "A", tMs, frame.sideAHp, frame.sideAQi), [playback, tMs, frame.sideAHp, frame.sideAQi]);
   const trayB = useMemo(() => computeFighterTraySummary(playback, "B", tMs, frame.sideBHp, frame.sideBQi), [playback, tMs, frame.sideBHp, frame.sideBQi]);
   const formationA = useMemo(() => buildMiniFormationPreview(formationView, playback, "A"), [formationView, playback]);
@@ -480,8 +512,8 @@ export function FightScreen(_props: WindowRouteProps) {
 
         {tab === "fight" && (
           <>
-            {frame.poseA.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: "14%" }}>DEFEATED</div>}
-            {frame.poseB.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: "86%" }}>DEFEATED</div>}
+            {frame.poseA.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: `${(Math.min(0.88, Math.max(0.12, frame.sideAScreenX01)) * 100).toFixed(1)}%` }}>DEFEATED</div>}
+            {frame.poseB.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: `${(Math.min(0.88, Math.max(0.12, frame.sideBScreenX01)) * 100).toFixed(1)}%` }}>DEFEATED</div>}
 
             <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 14 }} aria-hidden="true">
               {frame.floatingNumbers.map((fn) => (
@@ -489,14 +521,14 @@ export function FightScreen(_props: WindowRouteProps) {
                   key={fn.id}
                   style={{
                     position: "absolute",
-                    left: fn.side === "A" ? "21%" : "79%",
+                    left: `${(Math.min(0.86, Math.max(0.14, fn.screenX01)) * 100).toFixed(1)}%`,
                     top: `${Math.min(72, Math.max(12, fn.screenY01 * 88))}%`,
                     transform: `translate(-50%, -50%) scale(${fn.scale * 1.15})`,
                     opacity: fn.opacity,
                     fontFamily: "var(--ttd-font-heading)",
                     fontWeight: 700,
                     fontSize: fn.kind === "ko" ? "var(--ttd-text-title)" : "var(--ttd-text-heading)",
-                    color: fn.kind === "heal" ? "var(--ttd-jade)" : fn.kind === "evade" ? "var(--ttd-player-wood)" : fn.kind === "ward" ? "var(--ttd-amber-wood)" : "var(--ttd-cinnabar-light)",
+                    color: fn.kind === "heal" ? "var(--ttd-jade)" : fn.kind === "evade" ? "var(--ttd-player-wood)" : fn.kind === "ward" || fn.kind === "status" ? "var(--ttd-amber-wood)" : "var(--ttd-cinnabar-light)",
                     textShadow: "0 2px 6px var(--ttd-recess), 0 0 2px var(--ttd-recess)",
                   }}
                 >
@@ -552,26 +584,14 @@ export function FightScreen(_props: WindowRouteProps) {
             onOpenFormationEditor={() => setTab("formation")}
           />
           <PlaybackBar
-            playing={playing}
-            speed={speed}
-            autoPace={autoPace}
-            tMs={tMs}
-            durationMs={playback?.duration_ms ?? 1000}
-            reducedMotion={reducedMotion}
-            muted={muted}
-            logOpen={logOpen}
-            flashesInWindow={frame.flashesInWindow}
-            activeArchetype={frame.activeArchetype}
-            onTogglePlay={handleTogglePlay}
-            onSelectSpeed={handleSelectSpeed}
-            onToggleAutoPace={() => setAutoPace((v) => !v)}
-            onStepBeat={handleStepBeat}
-            onScrub={handleScrub}
-            onSkipToEnd={handleSkipToEnd}
-            onToggleLog={() => setLogOpen((v) => !v)}
-            onBackToMap={handleBackToMap}
-            onToggleReducedMotion={() => setReducedMotion((v) => !v)}
-            onToggleMute={() => setMuted((v) => !v)}
+            playing={playing} speed={speed} autoPace={autoPace} tMs={tMs}
+            durationMs={playback?.duration_ms ?? 1000} reducedMotion={reducedMotion}
+            muted={muted} logOpen={logOpen} flashesInWindow={frame.flashesInWindow}
+            activeArchetype={frame.activeArchetype} onTogglePlay={handleTogglePlay}
+            onSelectSpeed={handleSelectSpeed} onToggleAutoPace={() => setAutoPace((v) => !v)}
+            onStepBeat={handleStepBeat} onScrub={handleScrub} onSkipToEnd={handleSkipToEnd}
+            onToggleLog={() => setLogOpen((v) => !v)} onBackToMap={handleBackToMap}
+            onToggleReducedMotion={() => setReducedMotion((v) => !v)} onToggleMute={() => setMuted((v) => !v)}
           />
         </>
       )}

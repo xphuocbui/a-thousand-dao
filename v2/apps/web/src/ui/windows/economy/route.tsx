@@ -43,6 +43,8 @@ import {
   type GoodCategory,
 } from "./economy_helpers.js";
 import {
+  EconomyArbitrageTab,
+  EconomyAuctionsTab,
   EconomyGoodsTab,
   EconomyMarketsTab,
   EconomySectsTab,
@@ -329,6 +331,8 @@ function EconomyPanel(_props: WindowRouteProps) {
           )}
           {tab === "sects" && <EconomySectsTab data={data} lang={lang} />}
           {tab === "markets" && <EconomyMarketsTab data={data} lang={lang} />}
+          {tab === "arbitrage" && <EconomyArbitrageTab data={data} lang={lang} />}
+          {tab === "auctions" && <EconomyAuctionsTab lang={lang} />}
           {tab === "trends" && <EconomyTrendsTab data={data} lang={lang} />}
         </>
       )}

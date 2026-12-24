@@ -25,14 +25,19 @@ import {
   buildParchmentFallbackCanvas,
   loadFarMapBitmap,
   loadMapStaticData,
-  loadNearMapBitmap,
   type MapStaticData,
 } from "./map_assets.js";
 import { loadTerrainExtraData, type TerrainExtraData } from "./map_binary_data.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, MapCameraController } from "./map_camera.js";
 import { createBorderLinesGeometry, createTerrainQuadGeometry, updateBorderKinds } from "./map_geometry.js";
 import { bindMapCanvasEvents } from "./map_input.js";
-import { buildMapLabelAnchors, projectMapLabels, type LabelAnchor, type MapFloatingLabel } from "./map_labels.js";
+import {
+  buildMapLabelAnchors,
+  defaultRegionSlot,
+  projectMapLabels,
+  type LabelAnchor,
+  type MapFloatingLabel,
+} from "./map_labels.js";
 import { MapMarkerLayers } from "./map_markers.js";
 import {
   PALETTE_TEX_WIDTH,
@@ -50,25 +55,13 @@ export type { MapFloatingLabel } from "./map_labels.js";
 const KEY_PAN_SPEED_PX = 420;
 
 export interface MapHoverEvent {
-  readonly provinceId: number;
-  readonly name: string;
-  readonly screenX: number;
-  readonly screenY: number;
-  readonly place: MapPlacePin | null;
-  readonly traveler: MapTravelerCluster | null;
+  readonly provinceId: number; readonly name: string; readonly screenX: number; readonly screenY: number;
+  readonly place: MapPlacePin | null; readonly traveler: MapTravelerCluster | null;
 }
-
 export interface MapClickEvent {
-  readonly provinceId: number;
-  readonly name: string;
-  readonly screenX: number;
-  readonly screenY: number;
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly place: MapPlacePin | null;
-  readonly traveler: MapTravelerCluster | null;
+  readonly provinceId: number; readonly name: string; readonly screenX: number; readonly screenY: number;
+  readonly tileX: number; readonly tileY: number; readonly place: MapPlacePin | null; readonly traveler: MapTravelerCluster | null;
 }
-
 export interface MapSceneCallbacks {
   readonly onProvinceHover?: (ev: MapHoverEvent | null) => void;
   readonly onProvinceClick?: (ev: MapClickEvent) => void;
@@ -98,7 +91,6 @@ export class MapScene implements ManagedScene {
   private terrainMat: THREE.ShaderMaterial | null = null;
   private borderMat: THREE.ShaderMaterial | null = null;
   private borderGeom: THREE.BufferGeometry | null = null;
-  private borderMesh: THREE.Mesh | null = null;
   private markers: MapMarkerLayers | null = null;
   private symbols: MapSymbolLayers | null = null;
   private alive: MapAliveLayer | null = null;
@@ -157,6 +149,7 @@ export class MapScene implements ManagedScene {
     const coastTex = this.makeDataTex(scope, new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.LinearFilter);
     const dummyRgba = this.makeDataTex(scope, new Uint8Array(4), 1, 1, THREE.RGBAFormat, THREE.LinearFilter);
     const dummyR8 = this.makeDataTex(scope, new Uint8Array(1), 1, 1, THREE.RedFormat, THREE.LinearFilter);
+    const dummyR16f = this.makeHalfFloatTex(scope, new Uint16Array([0]), 1, 1);
 
     const paletteTex = scope.createDataTexture(
       this.paletteBytes, PALETTE_TEX_WIDTH, 1, THREE.RGBAFormat, THREE.UnsignedByteType,
@@ -173,18 +166,18 @@ export class MapScene implements ManagedScene {
       fragmentShader: TERRAIN_FRAG,
       uniforms: {
         uFallbackTex: { value: fallbackTex }, uFarTex: { value: fallbackTex }, uNearTex: { value: fallbackTex },
-        uIdTex: { value: idTex }, uCoastTex: { value: coastTex }, uPaletteTex: { value: paletteTex },
+        uIdTex: { value: idTex }, uCoastTex: { value: coastTex }, uCoastFineTex: { value: dummyR16f }, uElevSignedTex: { value: dummyR16f }, uPaletteTex: { value: paletteTex },
         uQiColorTex: { value: dummyRgba }, uQiFlowTex: { value: dummyRgba }, uElevRoadTempTex: { value: dummyRgba },
         uRiverTex: { value: dummyR8 }, uReliefTex: { value: dummyRgba },
         uHasFarTex: { value: 0 }, uHasNearTex: { value: 0 }, uHasIdGrid: { value: 0 },
-        uHasCoastTex: { value: 0 }, uHasTerrainExtra: { value: 0 },
+        uHasCoastTex: { value: 0 }, uHasCoastFine: { value: 0 }, uHasElevSigned: { value: 0 }, uHasTerrainExtra: { value: 0 },
         uBordersOn: { value: this.bordersVisible ? 1 : 0 }, uPxPerTile: { value: this.cameraCtrl.snapshot().pxPerTile },
         uTime: { value: 0 }, uReducedMotion: { value: this.reducedMotion ? 1 : 0 },
         uHoverProvId: { value: this.hoverProvId }, uSelectedProvId: { value: this.selectedProvId },
         uSeasonSnow: { value: this.seasonSnowWeight() }, uQiStrength: { value: lp.qiEssenceStrength },
         uReliefStrength: { value: lp.reliefStrength }, uRiverStrength: { value: lp.riverStrength },
         uRoadOverlay: { value: lp.roadOverlay }, uDangerOverlay: { value: lp.dangerOverlay },
-        uElevTint: { value: lp.elevTint }, uCloudShadow: { value: 0.08 },
+        uElevTint: { value: lp.elevTint }, uCloudShadow: { value: 0.0 },
         uGridSize: { value: new THREE.Vector2(MAP_GRID_WIDTH, MAP_GRID_HEIGHT) }, uPaletteWidth: { value: PALETTE_TEX_WIDTH },
       },
     });
@@ -195,8 +188,8 @@ export class MapScene implements ManagedScene {
     this.borderMat = scope.createShaderMaterial({
       vertexShader: BORDER_VERT, fragmentShader: BORDER_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: {
-        uPxPerTile: { value: this.cameraCtrl.snapshot().pxPerTile }, uHalfWidthPx: { value: 0.90 }, uViewport: { value: this.viewportVec },
-        uProvAlpha: { value: 0.45 }, uRegionAlpha: { value: 0.78 }, uHolderAlpha: { value: 0.94 }, uBordersOn: { value: this.bordersVisible ? 1 : 0 },
+        uPxPerTile: { value: this.cameraCtrl.snapshot().pxPerTile }, uHalfWidthPx: { value: 0.70 }, uViewport: { value: this.viewportVec },
+        uProvAlpha: { value: 0.0 }, uRegionAlpha: { value: 0.80 }, uHolderAlpha: { value: 0.80 }, uBordersOn: { value: this.bordersVisible ? 1 : 0 },
       },
     });
 
@@ -262,7 +255,7 @@ export class MapScene implements ManagedScene {
     this.syncUniform("uBordersOn", visible ? 1 : 0);
     const bu = this.borderMat?.uniforms["uBordersOn"];
     if (bu !== undefined) bu.value = visible ? 1 : 0;
-    if (this.borderMesh !== null) this.borderMesh.visible = visible;
+    // Keep borderMesh visible so Great Sect double borders remain drawn when Borders toggle is off (v1 parity).
   }
 
   setTravelersVisible(visible: boolean): void {
@@ -291,7 +284,7 @@ export class MapScene implements ManagedScene {
   zoomStep(factor: number): void {
     this.userMovedCamera = true;
     const snap = this.cameraCtrl.snapshot();
-    this.cameraCtrl.zoomAtScreen(snap.viewportWidth * 0.5, snap.viewportHeight * 0.5, factor);
+    this.cameraCtrl.zoomAtScreen(snap.safeCenterX, snap.safeCenterY, factor);
     this.syncCameraToThree();
   }
 
@@ -329,15 +322,13 @@ export class MapScene implements ManagedScene {
   update(dtSeconds: number, _elapsedSeconds: number): void {
     this.animTime = this.reducedMotion ? 0 : this.animTime + dtSeconds;
     if (this.pressedKeys.size > 0) {
-      let mx = 0;
-      let my = 0;
+      let mx = 0; let my = 0;
       if (this.pressedKeys.has("a") || this.pressedKeys.has("arrowleft")) mx -= 1;
       if (this.pressedKeys.has("d") || this.pressedKeys.has("arrowright")) mx += 1;
       if (this.pressedKeys.has("w") || this.pressedKeys.has("arrowup")) my -= 1;
       if (this.pressedKeys.has("s") || this.pressedKeys.has("arrowdown")) my += 1;
       if (mx !== 0 || my !== 0) {
-        const snap = this.cameraCtrl.snapshot();
-        const stepTiles = (KEY_PAN_SPEED_PX * dtSeconds) / Math.max(snap.pxPerTile, 0.25);
+        const stepTiles = (KEY_PAN_SPEED_PX * dtSeconds) / Math.max(this.cameraCtrl.snapshot().pxPerTile, 0.25);
         this.cameraCtrl.panByTiles(mx * stepTiles, my * stepTiles);
         this.syncCameraToThree();
         this.callbacks.onNavigationStarted?.();
@@ -352,9 +343,13 @@ export class MapScene implements ManagedScene {
     const size = this.viewportVec;
     renderer.getSize(size);
     if (size.x > 0 && size.y > 0) {
+      const prevFit = this.cameraCtrl.fitZoomPx();
       const autoFit = !this.hasFittedViewport && !this.userMovedCamera;
       this.hasFittedViewport = true;
       this.cameraCtrl.setViewport(size.x, size.y, autoFit);
+      if (Math.abs(this.cameraCtrl.fitZoomPx() - prevFit) > 0.005) {
+        this.symbols?.update(this.staticData, this.snapshot?.places ?? [], this.cameraCtrl.fitZoomPx());
+      }
       this.syncCameraToThree();
     }
     renderer.render(scene, camera);
@@ -368,7 +363,7 @@ export class MapScene implements ManagedScene {
     this.callbacks.onLabelsUpdate?.([]);
     this.progressive?.clear();
     this.scope = null; this.sceneRef = null; this.cameraRef = null;
-    this.terrainMat = null; this.borderMat = null; this.borderGeom = null; this.borderMesh = null;
+    this.terrainMat = null; this.borderMat = null; this.borderGeom = null;
     this.markers = null; this.symbols = null; this.alive = null; this.progressive = null; this.paletteTex = null;
   }
 
@@ -384,7 +379,6 @@ export class MapScene implements ManagedScene {
     }
     await Promise.all([
       this.attachImageTexture(token, loadFarMapBitmap, "uFarTex", "uHasFarTex"),
-      this.attachImageTexture(token, loadNearMapBitmap, "uNearTex", "uHasNearTex"),
       this.attachSymbolAtlas(token),
       this.attachTerrainExtra(token),
     ]);
@@ -416,6 +410,12 @@ export class MapScene implements ManagedScene {
     assign("uElevRoadTempTex", ertTex);
     assign("uRiverTex", riverTex);
     assign("uReliefTex", reliefTex);
+    assign("uElevSignedTex", this.makeHalfFloatTex(scope, extra.elevSignedF16, extra.width, extra.height));
+    assign("uHasElevSigned", 1);
+    if (extra.coastFineF16 !== null) {
+      assign("uCoastFineTex", this.makeHalfFloatTex(scope, extra.coastFineF16, extra.coastFineW, extra.coastFineH));
+      assign("uHasCoastFine", 1);
+    }
     assign("uHasTerrainExtra", 1);
     this.alive?.bindTerrainData(extra);
   }
@@ -434,17 +434,15 @@ export class MapScene implements ManagedScene {
       }
       return;
     }
-    const tex = this.scope.createTexture();
-    tex.image = img; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
     const isBitmap = typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap;
-    if (isBitmap && this.rendererRef !== null) {
-      this.rendererRef.initTexture(tex);
-      img.close();
-      tex.image = null;
-    } else if (isBitmap) {
-      this.scope.onDispose(() => { img.close(); });
-    }
+    const tex = this.scope.createTexture();
+    tex.image = img; tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = !isBitmap;
+    tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+      if (isBitmap && this.rendererRef !== null) {
+        this.rendererRef.initTexture(tex); img.close(); tex.image = null;
+      } else if (isBitmap) {
+        this.scope.onDispose(() => { img.close(); });
+      }
     const uTex = this.terrainMat?.uniforms[texU]; const uFlag = this.terrainMat?.uniforms[flagU];
     if (uTex !== undefined) uTex.value = tex;
     if (uFlag !== undefined) uFlag.value = 1;
@@ -465,16 +463,13 @@ export class MapScene implements ManagedScene {
 
     if (this.borderGeom === null && this.borderMat !== null) {
       const regionByProv = new Map<number, number>();
-      const ownerByProv = new Map<number, string | null>();
-      for (const p of data.provinces) regionByProv.set(p.id, p.region);
-      for (const p of this.snapshot?.provinces ?? []) ownerByProv.set(p.id, p.owner_sect_id);
-      const geom = createBorderLinesGeometry(scope, data.borderLines, regionByProv, ownerByProv);
+      const holderSlotByProv = new Map<number, number>();
+      for (const p of data.provinces) { regionByProv.set(p.id, p.region); holderSlotByProv.set(p.id, defaultRegionSlot(p.region)); }
+      for (const p of this.snapshot?.provinces ?? []) holderSlotByProv.set(p.id, p.color_slot);
+      const geom = createBorderLinesGeometry(scope, data.borderLines, regionByProv, holderSlotByProv);
       this.borderGeom = geom;
       const mesh = new THREE.Mesh(geom, this.borderMat);
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 2;
-      mesh.visible = this.bordersVisible;
-      this.borderMesh = mesh;
+      mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.visible = true;
       scene.add(mesh);
     }
   }
@@ -494,26 +489,26 @@ export class MapScene implements ManagedScene {
     this.alive?.setWeaveIntensity(params.weaveIntensity);
     this.symbols?.setEmphasizeMonuments(lens === "great_projects");
 
+    let effectiveProvs: readonly MapProvinceCell[] = provinces;
     if (this.snapshot !== null && provinces.length > 0) {
       fillProvincePaletteBuffer(this.paletteBytes, provinces, lens, this.colorblind);
     } else if (this.staticData !== null) {
-      const synthetic: MapProvinceCell[] = this.staticData.provinces.map((p) => ({
-        id: p.id, region_id: p.region, owner_sect_id: null, color_slot: ((p.region - 1) % 9) + 1, metric_norm: 0.5, name: p.name,
+      effectiveProvs = this.staticData.provinces.map((p) => ({
+        id: p.id, region_id: p.region, owner_sect_id: null, color_slot: defaultRegionSlot(p.region), metric_norm: 0.5, name: p.name,
       }));
-      fillProvincePaletteBuffer(this.paletteBytes, synthetic, lens, this.colorblind);
+      fillProvincePaletteBuffer(this.paletteBytes, effectiveProvs, lens, this.colorblind);
     }
     if (this.paletteTex !== null) this.paletteTex.needsUpdate = true;
-
     if (this.staticData !== null) {
       this.labelAnchors = buildMapLabelAnchors(this.staticData, this.snapshot);
       this.lastLabelKey = "";
       const regionByProv = new Map<number, number>();
       for (const p of this.staticData.provinces) regionByProv.set(p.id, p.region);
-      updateBorderKinds(this.borderGeom, this.staticData.borderLines, regionByProv, provinces);
-      this.markers?.updateProvinces(this.staticData, provinces, lens, this.colorblind);
+      updateBorderKinds(this.borderGeom, this.staticData.borderLines, regionByProv, effectiveProvs);
+      this.markers?.updateProvinces(this.staticData, effectiveProvs, lens, this.colorblind);
       this.emitLabelsIfChanged();
     }
-    this.symbols?.update(this.staticData, places);
+    this.symbols?.update(this.staticData, places, this.cameraCtrl.fitZoomPx());
     this.markers?.updatePlaces(places);
     this.markers?.updateTravelers(this.snapshot?.travelers ?? []);
     this.markers?.updateBeacons(this.snapshot?.player_tile ?? null, this.snapshot?.abode_tile ?? null);
@@ -561,6 +556,12 @@ export class MapScene implements ManagedScene {
     return tex;
   }
 
+  private makeHalfFloatTex(scope: ResourceScope, data: Uint16Array, w: number, h: number): THREE.DataTexture {
+    const tex = scope.createDataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.flipY = false; tex.needsUpdate = true;
+    return tex;
+  }
+
   private syncCameraToThree(): void {
     const snap = this.cameraCtrl.snapshot();
     if (this.cameraRef !== null) {
@@ -572,15 +573,16 @@ export class MapScene implements ManagedScene {
     this.syncUniform("uPxPerTile", snap.pxPerTile);
     this.markers?.setZoomOpacity(snap.pxPerTile);
     this.symbols?.setPxPerTile(snap.pxPerTile);
-    this.progressive?.updateCamera(snap.centerTileX, snap.centerTileY, snap.pxPerTile, snap.viewportWidth, snap.viewportHeight);
+    this.progressive?.updateCamera(snap.viewTileX, snap.viewTileY, snap.pxPerTile, snap.viewportWidth, snap.viewportHeight);
     if (this.borderMat !== null) {
       const bPx = this.borderMat.uniforms["uPxPerTile"];
       const bProvA = this.borderMat.uniforms["uProvAlpha"];
       const bRegA = this.borderMat.uniforms["uRegionAlpha"];
       if (bPx !== undefined) bPx.value = snap.pxPerTile;
       this.viewportVec.set(snap.viewportWidth, snap.viewportHeight);
-      if (bProvA !== undefined) bProvA.value = Math.min(0.72, Math.max(0.0, (snap.pxPerTile - 2.2) / 3.2));
-      if (bRegA !== undefined) bRegA.value = Math.min(0.84, Math.max(0.42, 0.44 + (snap.pxPerTile - 1.5) * 0.09));
+      const t = Math.min(1, Math.max(0, (snap.pxPerTile - snap.fitZoomPx * 1.15) / Math.max(1e-4, snap.fitZoomPx * 0.55)));
+      if (bProvA !== undefined) bProvA.value = 0.80 * (t * t * (3 - 2 * t));
+      if (bRegA !== undefined) bRegA.value = 0.80;
     }
     this.emitLabelsIfChanged();
   }

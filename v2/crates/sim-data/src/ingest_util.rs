@@ -246,3 +246,52 @@ pub(crate) fn opt_opt_dataval(value: &Value, field: &str) -> Option<DataVal> {
         .filter(|v| !v.is_null())
         .map(DataVal::from_json)
 }
+
+/// Parses a JSON string or array of strings into non-empty `Vec<String>`.
+#[must_use]
+pub(crate) fn opt_str_or_vec_non_empty(value: &Value, field: &str) -> Vec<String> {
+    match value.get(field) {
+        Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Parses a JSON string or array of strings into `(joined_text, lines)`.
+#[must_use]
+pub(crate) fn parse_text_and_lines(value: &Value, field: &str) -> (String, Vec<String>) {
+    match value.get(field) {
+        Some(Value::String(s)) => {
+            let lines = if s.is_empty() {
+                Vec::new()
+            } else {
+                vec![s.clone()]
+            };
+            (s.clone(), lines)
+        }
+        Some(Value::Array(arr)) => {
+            let lines: Vec<String> = arr
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect();
+            (lines.join("\n"), lines)
+        }
+        _ => (String::new(), Vec::new()),
+    }
+}
+
+/// Parses a JSON array of objects into `Vec<OrdMap<String, DataVal>>` (stripping `_*` doc keys).
+#[must_use]
+pub(crate) fn opt_dataval_map_vec(value: &Value, field: &str) -> Vec<OrdMap<String, DataVal>> {
+    value
+        .get(field)
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().map(strip_doc_map).collect())
+        .unwrap_or_default()
+}

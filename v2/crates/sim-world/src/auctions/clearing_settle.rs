@@ -107,11 +107,15 @@ pub fn settle_lot(
     if reserved_fee > 0 {
         if escrow_held {
             let fk = FeeLotKey(format!("{auc_id_s}:{lot_id}"));
-            let _ = db.ledger.release_fee(&fk);
+            if db.ledger.release_fee(&fk).is_err() {
+                trace.push("release_fee_failed");
+            } else {
+                trace.push("release_fee");
+            }
         } else if let Some(cpid) = consignor_pid {
             let _ = refund_person_deposit(db, cpid, reserved_fee);
+            trace.push("release_fee");
         }
-        trace.push("release_fee");
         if let Some(auc) = db.auctions.get_mut(aid)
             && let Some(obj) = auc.lots.get_mut(lot_idx).and_then(Value::as_object_mut)
         {
@@ -151,42 +155,46 @@ pub fn settle_lot(
         winner_id = w.npc_id.clone();
         let w_pid = winner_id.parse::<PersonId>().ok();
         is_player_winner = player_id.is_some() && w_pid == player_id;
-        let w_holder = if is_player_winner {
-            Holder::Player
-        } else if let Some(wp) = w_pid {
-            Holder::Npc(wp)
+        // NEVER fall back to Holder::Player on unparseable winner IDs!
+        let w_holder_opt = if is_player_winner {
+            Some(Holder::Player)
         } else {
-            Holder::Player
+            w_pid.map(Holder::Npc)
         };
-        let avail_winner = gmath::floori(db.ledger.balance(&w_holder).max(0.0));
-        let declared_cash = if is_player_winner {
-            hammer
-        } else {
-            hammer.min(w.cash_max.max(0))
-        };
-        p_part = hammer.min(declared_cash).min(avail_winner);
-        s_part = hammer - p_part;
-
-        if s_part > 0 {
-            winner_sect_id = if is_player_winner {
-                String::new()
+        if let Some(w_holder) = w_holder_opt {
+            let avail_winner = gmath::floori(db.ledger.balance(&w_holder).max(0.0));
+            let declared_cash = if is_player_winner {
+                hammer
             } else {
-                w.sect_id.clone()
+                hammer.min(w.cash_max.max(0))
             };
-            winner_sect_holder = winner_sect_id.parse::<SectId>().ok().map(Holder::Sect);
-            let mut sect_avail = winner_sect_holder
-                .as_ref()
-                .map_or(0, |h| gmath::floori(db.ledger.balance(h).max(0.0)));
-            if let Some(&rem_b) = sect_budgets_rem.get(&winner_sect_id) {
-                sect_avail = sect_avail.min(rem_b.max(0));
+            p_part = hammer.min(declared_cash).min(avail_winner);
+            s_part = hammer - p_part;
+
+            if s_part > 0 {
+                winner_sect_id = if is_player_winner {
+                    String::new()
+                } else {
+                    w.sect_id.clone()
+                };
+                winner_sect_holder = winner_sect_id.parse::<SectId>().ok().map(Holder::Sect);
+                let mut sect_avail = winner_sect_holder
+                    .as_ref()
+                    .map_or(0, |h| gmath::floori(db.ledger.balance(h).max(0.0)));
+                if let Some(&rem_b) = sect_budgets_rem.get(&winner_sect_id) {
+                    sect_avail = sect_avail.min(rem_b.max(0));
+                }
+                if sect_avail < s_part {
+                    s_part = sect_avail;
+                    // Recompute hammer after clamping sect support (Mutation Bug #5 re-check below!).
+                    hammer = p_part + s_part;
+                }
             }
-            if sect_avail < s_part {
-                s_part = sect_avail;
-                // Recompute hammer after clamping sect support (Mutation Bug #5 re-check below!).
-                hammer = p_part + s_part;
-            }
+            winner_holder = Some(w_holder);
+        } else {
+            winner_id.clear();
+            hammer = 0;
         }
-        winner_holder = Some(w_holder);
     }
 
     // Step 2: Re-check reserve floor at settle (Mutation Bug #5, commit 64b8fa496).
@@ -237,65 +245,69 @@ pub fn settle_lot(
     let legs: [i64; 4];
 
     if consignor_s.is_empty() {
-        let _ = pay_holder_to(
+        let m1 = pay_holder_to(
             db,
             winner_holder.as_ref(),
             house_target.as_ref(),
             p_part,
             "auction_house_buy",
-        );
-        if s_part > 0 {
-            let _ = pay_holder_to(
+        ) as i64;
+        let m2 = if s_part > 0 {
+            pay_holder_to(
                 db,
                 winner_sect_holder.as_ref(),
                 house_target.as_ref(),
                 s_part,
                 "auction_house_sect_support",
-            );
-        }
+            ) as i64
+        } else {
+            0
+        };
         if is_player_winner && !market_sect_id.is_empty() {
             let mk = market_id(&market_sect_id);
             if let Some(m) = db.markets.get_mut(&mk) {
                 let prev = m
                     .fields
-                    .get(&"turnover_player".to_owned())
+                    .get("turnover_player")
                     .and_then(Value::as_f64)
                     .unwrap_or(0.0);
-                m.fields
-                    .insert("turnover_player".to_owned(), json!(prev + (hammer as f64)));
+                m.fields.insert(
+                    "turnover_player".to_owned(),
+                    json!(prev + ((m1 + m2) as f64)),
+                );
             }
         }
-        legs = [p_part, s_part, 0, 0];
+        hammer = m1 + m2;
+        p_part = m1;
+        s_part = m2;
+        legs = [m1, m2, 0, 0];
     } else {
         let eff_listing = if is_player_consignor { listing_fee } else { 0 };
         fee_eff = hammer.min(eff_listing.max(gmath::floori((hammer as f64) * house_fee_rate)));
-        seller_net = hammer - fee_eff;
+        let want_net = hammer - fee_eff;
         let seller_holder = if is_player_consignor {
-            Holder::Player
-        } else if let Some(cp) = consignor_pid {
-            Holder::Npc(cp)
+            Some(Holder::Player)
         } else {
-            Holder::Player
+            consignor_pid.map(Holder::Npc)
         };
-        let leg_1 = p_part.min(seller_net);
-        let leg_2 = seller_net - leg_1;
+        let leg_1 = p_part.min(want_net);
+        let leg_2 = want_net - leg_1;
         let leg_3 = p_part - leg_1;
         let leg_4 = s_part - leg_2;
-        legs = [leg_1, leg_2, leg_3, leg_4];
-        let _ = pay_holder_to(
+        let m1 = pay_holder_to(
             db,
             winner_holder.as_ref(),
-            Some(&seller_holder),
+            seller_holder.as_ref(),
             leg_1,
             "auction_sale",
-        );
-        let _ = pay_holder_to(
+        ) as i64;
+        let m2 = pay_holder_to(
             db,
             winner_sect_holder.as_ref(),
-            Some(&seller_holder),
+            seller_holder.as_ref(),
             leg_2,
             "auction_sale_sect",
-        );
+        ) as i64;
         let m3 = pay_holder_to(
             db,
             winner_holder.as_ref(),
@@ -311,6 +323,14 @@ pub fn settle_lot(
             "auction_fee_sect",
         );
         credit_sect_fee(db, fee_target.as_ref(), &holder_id, m3 + m4);
+        let m3_i = m3 as i64;
+        let m4_i = m4 as i64;
+        seller_net = m1 + m2;
+        fee_eff = m3_i + m4_i;
+        p_part = m1 + m3_i;
+        s_part = m2 + m4_i;
+        hammer = p_part + s_part;
+        legs = [m1, m2, m3_i, m4_i];
     }
 
     if s_part > 0 && !winner_sect_id.is_empty() {
@@ -366,7 +386,11 @@ fn pay_holder_to(
     match to {
         None => db
             .ledger
-            .burn(f, amount as f64, &MoneyCause::BurnCraft)
+            .burn(
+                f,
+                amount as f64,
+                &MoneyCause::Custom("auction_fee_lost".to_owned()),
+            )
             .unwrap_or(0.0),
         Some(t) if f == t => 0.0,
         Some(t) => db
@@ -408,14 +432,14 @@ fn handle_unsold_item(
         let is_pawn = db
             .items
             .get(iid)
-            .and_then(|it| it.extras.get(&"pavilion_source".to_owned()))
+            .and_then(|it| it.extras.get("pavilion_source"))
             .and_then(Value::as_str)
             .is_some_and(|s| s == "pawn" || s == "pawned");
         if is_pawn {
             if let Some(it) = db.items.get_mut(iid) {
                 let prev = it
                     .extras
-                    .get(&"auction_unsold_count".to_owned())
+                    .get("auction_unsold_count")
                     .and_then(Value::as_i64)
                     .unwrap_or(0);
                 it.extras
@@ -475,7 +499,7 @@ fn handle_sold_item(db: &mut WorldDb, ctx: &SoldItemCtx<'_>) -> String {
             }
             (
                 it.extras
-                    .get(&"sect_owner_id".to_owned())
+                    .get("sect_owner_id")
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned(),

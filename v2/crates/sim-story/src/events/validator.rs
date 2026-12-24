@@ -49,17 +49,14 @@ pub fn followup_other_id(fu: &EventFollowupRecord) -> String {
     {
         return s.to_owned();
     }
-    if let Some(s) = fu
-        .extras
-        .get(&"other_id".to_owned())
-        .and_then(Value::as_str)
+    if let Some(s) = fu.extras.get("other_id").and_then(Value::as_str)
         && !s.is_empty()
     {
         return s.to_owned();
     }
     if let Some(s) = fu
         .extras
-        .get(&"bound_ids".to_owned())
+        .get("bound_ids")
         .and_then(|v| v.get("other"))
         .and_then(Value::as_str)
         && !s.is_empty()
@@ -82,7 +79,7 @@ pub fn is_followup_other_dead(
     }
     if fu
         .extras
-        .get(&"allow_dead_other".to_owned())
+        .get("allow_dead_other")
         .and_then(Value::as_bool)
         .unwrap_or(false)
     {
@@ -111,7 +108,7 @@ pub fn cleanup_stale_actor_claims(db: &mut WorldDb, abs_season: i64) -> usize {
         return 0;
     };
     let Some(claims_obj) = arcs_rec
-        .get_mut(&"actor_claims".to_owned())
+        .get_mut("actor_claims")
         .and_then(Value::as_object_mut)
     else {
         return 0;
@@ -169,8 +166,8 @@ pub fn tick_s8_claims_prepass(
 pub fn load_queue(db: &WorldDb) -> Vec<QueuedEvent> {
     db.event_store
         .meta
-        .get(&"queue".to_owned())
-        .and_then(|r| r.fields.get(&"items".to_owned()))
+        .get("queue")
+        .and_then(|r| r.fields.get("items"))
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default()
 }
@@ -298,20 +295,33 @@ pub fn validate_story_template(
     out
 }
 
-/// Validates every story and event template inside `lib`.
+/// Validates every story and event template across all 4 pools (`events`, `hook_events`,
+/// `pulse_events`, `cultivation_events`).
 #[must_use]
 pub fn validate_library(lib: &TemplateLibrary) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     for story in lib.stories.values() {
         issues.extend(validate_story_template(story, lib));
     }
-    for ev in lib.events.values() {
+    for ev in lib
+        .events
+        .values()
+        .chain(lib.hook_events.values())
+        .chain(lib.pulse_events.values())
+        .chain(lib.cultivation_events.values())
+    {
         issues.extend(validate_event_template(ev, lib));
     }
     issues
 }
 
 /// Runs bounded off-screen NPC seasonal event rolls for `S8_event_engine`.
+///
+/// Samples living non-beast, non-player NPCs fairly across the ENTIRE world using a
+/// deterministic FNV-1a season-rotated cursor (never stuck on the first 8 lowest IDs),
+/// evaluates template `conditions` & `show_conditions`, honors `cooldown_seasons` /
+/// `once_per_world` / `once_per_life`, picks an unlocked choice biased by NPC traits,
+/// and executes real effects via [`crate::events::resolver::resolve_choice`].
 pub fn roll_npc_events(
     db: &mut WorldDb,
     engine: &crate::events::engine::EventEngine,
@@ -342,26 +352,83 @@ pub fn roll_npc_events(
                 .values()
                 .filter(|e| e.story_id.is_empty()),
         )
-        .filter(|e| e.weight > 0.0)
+        .filter(|e| e.weight > 0.0 && (e.npc_capable || e.source_domain == "events_templates"))
         .collect();
     if living_npcs.is_empty() || pulse_candidates.is_empty() {
         return (event_ids, news);
     }
     let cap = engine.config.npc_events_per_season_max;
-    for &pid in living_npcs.iter().take(living_npcs.len().min(cap * 2)) {
+    let total_npcs = living_npcs.len();
+    let rot_start = (sim_core::fnv1a_32_str(&format!("npc_ev_rot:{}:{}", ctx.seed, ctx.abs_season))
+        as usize)
+        % total_npcs;
+    let sample_limit = total_npcs.min((cap * 8).max(16));
+    let stride = (total_npcs / sample_limit.max(1)).max(1);
+
+    for step in 0..sample_limit {
         if event_ids.len() >= cap {
             break;
         }
+        let pid = living_npcs[(rot_start + step * stride) % total_npcs];
         if f64::from(rng.randf()) >= 0.04 {
             continue;
         }
-        let (person_name, realm) = {
+        let (person_name, realm, pid_str) = {
             let Some(person) = db.people.get(pid) else {
                 continue;
             };
-            (person.name.clone(), person.realm_index)
+            (person.name.clone(), person.realm_index, person.id.clone())
         };
-        let total_w: f64 = pulse_candidates
+        let env = crate::events::stories::build_env(
+            db,
+            &pid_str,
+            "",
+            None,
+            ctx.year,
+            ctx.season,
+            ctx.abs_season,
+        );
+        let eligible: Vec<&EventTemplate> = pulse_candidates
+            .iter()
+            .copied()
+            .filter(|tpl| {
+                if tpl.once_per_world
+                    && crate::events::conditions::has_flag_active(
+                        db,
+                        "world",
+                        &format!("ev_once_{}", tpl.id),
+                        ctx.abs_season,
+                    )
+                {
+                    return false;
+                }
+                if tpl.once_per_life
+                    && crate::events::conditions::has_flag_active(
+                        db,
+                        &pid_str,
+                        &format!("ev_life_{}", tpl.id),
+                        ctx.abs_season,
+                    )
+                {
+                    return false;
+                }
+                if tpl.cooldown_seasons > 0
+                    && crate::events::conditions::has_flag_active(
+                        db,
+                        &pid_str,
+                        &format!("ev_cd_{}", tpl.id),
+                        ctx.abs_season,
+                    )
+                {
+                    return false;
+                }
+                crate::events::conditions::evaluate_condition(&tpl.conditions, &env, db)
+            })
+            .collect();
+        if eligible.is_empty() {
+            continue;
+        }
+        let total_w: f64 = eligible
             .iter()
             .map(|t| t.weight * engine.pulse_realm_weight_multiplier(t, realm))
             .sum();
@@ -370,16 +437,77 @@ pub fn roll_npc_events(
         }
         let pick_w = f64::from(rng.randf()) * total_w;
         let mut acc = 0.0;
-        let mut chosen = pulse_candidates[0];
-        for tpl in &pulse_candidates {
+        let mut chosen = eligible[0];
+        for tpl in &eligible {
             acc += tpl.weight * engine.pulse_realm_weight_multiplier(tpl, realm);
             if pick_w <= acc {
                 chosen = tpl;
                 break;
             }
         }
+        let live =
+            crate::events::stories::materialize_event(db, chosen, &pid_str, "", "", "npc", "");
+        let unlocked: Vec<usize> = live
+            .choices
+            .iter()
+            .enumerate()
+            .filter_map(|(i, c)| (!c.locked).then_some(i))
+            .collect();
+        if unlocked.is_empty() {
+            continue;
+        }
+        let ch_idx = unlocked[rng.rand_bounded(unlocked.len() as u32) as usize];
+        let out = crate::events::resolver::resolve_choice(
+            db,
+            rng,
+            &live,
+            ch_idx,
+            ctx.year,
+            ctx.season,
+            ctx.abs_season,
+        );
+        if !out.ok {
+            continue;
+        }
+        if chosen.once_per_world {
+            db.event_store.set_flag(sim_data::EventFlagRecord {
+                id: format!("flag:world|ev_once_{}", chosen.id),
+                kind: "flag".to_owned(),
+                scope_id: "world".to_owned(),
+                name: format!("ev_once_{}", chosen.id),
+                value: Value::Bool(true),
+                expires_season: Some(-1),
+                ..sim_data::EventFlagRecord::default()
+            });
+        }
+        if chosen.once_per_life {
+            db.event_store.set_flag(sim_data::EventFlagRecord {
+                id: format!("flag:{pid_str}|ev_life_{}", chosen.id),
+                kind: "flag".to_owned(),
+                scope_id: pid_str.clone(),
+                name: format!("ev_life_{}", chosen.id),
+                value: Value::Bool(true),
+                expires_season: Some(-1),
+                ..sim_data::EventFlagRecord::default()
+            });
+        }
+        if chosen.cooldown_seasons > 0 {
+            db.event_store.set_flag(sim_data::EventFlagRecord {
+                id: format!("flag:{pid_str}|ev_cd_{}", chosen.id),
+                kind: "flag".to_owned(),
+                scope_id: pid_str.clone(),
+                name: format!("ev_cd_{}", chosen.id),
+                value: Value::Bool(true),
+                expires_season: Some(ctx.abs_season + chosen.cooldown_seasons),
+                ..sim_data::EventFlagRecord::default()
+            });
+        }
         if let Some(eid) = sim_core::EventId::from_u32(db.alloc_id("events")) {
-            let text = format!("{person_name}: {}", chosen.title);
+            let outcome_txt = if !out.text.trim().is_empty() {
+                out.text.clone()
+            } else {
+                format!("{person_name}: {}", live.title)
+            };
             db.upsert_event(
                 eid,
                 sim_data::EventRecord {
@@ -388,16 +516,16 @@ pub fn roll_npc_events(
                     season: i64::from(ctx.season),
                     event_type: Some("npc_event".to_owned()),
                     kind: Some(chosen.id.clone()),
-                    text: text.clone(),
-                    people: vec![Value::String(pid.to_string())],
+                    text: outcome_txt.clone(),
+                    people: vec![Value::String(pid_str.clone())],
                     ..sim_data::EventRecord::default()
                 },
             );
             event_ids.push(eid);
             news.push(sim_world::tick_ctx::NewsEntry {
                 category: "event".to_owned(),
-                text_markup: text,
-                entity_ids: vec![pid.to_string()],
+                text_markup: outcome_txt,
+                entity_ids: vec![pid_str],
             });
         }
     }

@@ -47,7 +47,8 @@ export const overlay: OverlayMeta = {
 const STORYTELLER_PRESETS = [
   { id: "story", en: "Story", vi: "Ký Sự", icon: "/assets/icons/ui/medallion_prosperity.png" },
   { id: "classic", en: "Classic", vi: "Cổ Điển", icon: "/assets/icons/ui/medallion_world_happenings.png" },
-  { id: "turbulent", en: "Turbulent", vi: "Loạn Thế", icon: "/assets/icons/ui/medallion_battle_clash.png" },
+  { id: "peaceful", en: "Peaceful", vi: "Thái Bình", icon: "/assets/icons/ui/medallion_prosperity.png" },
+  { id: "turbulent_jianghu", en: "Turbulent Jianghu", vi: "Giang Hồ Loạn Thế", icon: "/assets/icons/ui/medallion_battle_clash.png" },
 ] as const;
 
 const TIMELINE_FILTERS = [
@@ -227,6 +228,13 @@ function ObserverJournalOverlay({ onClose }: OverlayProps) {
                     {uiText(lang, preset.en, preset.vi)}
                   </button>
                 ))}
+              </div>
+              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                {uiText(
+                  lang,
+                  "Note: Storyteller preset selection is persisted; simulation event multipliers are pending host wiring.",
+                  "Lưu ý: Thiết lập Người Kể Chuyện đã được lưu; hệ số biến cố mô phỏng đang chờ đồng bộ máy chủ.",
+                )}
               </div>
             </section>
           )}

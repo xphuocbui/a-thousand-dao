@@ -56,6 +56,7 @@ export interface CancelReplyPayload {
   readonly cancelled: boolean;
   readonly completedSteps: number;
   readonly elapsedMs: number;
+  readonly timedOut?: boolean;
 }
 
 /** Step reply payload matching `sim-process.js` (includes optional multi-step cancellation metadata). */
@@ -125,7 +126,7 @@ export interface PortGameClient extends GameClient {
 
 /** Minimal endpoint contract satisfied by both browser `MessagePort` and `Worker`. */
 export interface MessageEndpoint {
-  postMessage(message: unknown): void;
+  postMessage(message: unknown, transfer?: Transferable[]): void;
   addEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
   removeEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
   start?(): void;
@@ -219,6 +220,7 @@ function isWireResponse(value: unknown): value is SimPortWireResponse {
 export class PortRpcSession {
   private readonly endpoint: MessageEndpoint;
   private readonly defaultTimeoutMs: number;
+  private readonly allowTransfer: boolean;
   private readonly onClose: () => void;
   private readonly pending = new Map<number, PendingEntry>();
   private readonly messageHandler: (event: MessageEvent<unknown>) => void;
@@ -230,11 +232,13 @@ export class PortRpcSession {
     endpoint: MessageEndpoint,
     options?: {
       readonly defaultTimeoutMs?: number;
+      readonly allowTransfer?: boolean;
       readonly onClose?: () => void;
     },
   ) {
     this.endpoint = endpoint;
     this.defaultTimeoutMs = options?.defaultTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS;
+    this.allowTransfer = options?.allowTransfer ?? true;
     this.onClose = options?.onClose ?? (() => {});
     this.messageHandler = (event: MessageEvent<unknown>) => {
       this.handleMessage(event.data);
@@ -257,7 +261,24 @@ export class PortRpcSession {
     }
     const reqId = this.nextReqId++;
     const bytes = encodeCommandEnvelope(cmd);
-    const frame: SimPortWireRequest = { op: "post", reqId, cmd, bytes };
+    // Strip duplicate `payloadJson` once UTF-8 bytes are encoded so large payloads
+    // (85-file `load_game_data_files`, Y200 save) are never cloned twice.
+    const wireCmd: CommandEnvelope =
+      typeof cmd.payloadJson === "string" && cmd.payloadJson.length > 0
+        ? {
+            kind: cmd.kind,
+            ...(cmd.locale !== undefined ? { locale: cmd.locale } : {}),
+            payloadJson: "",
+          }
+        : cmd;
+    const frame: SimPortWireRequest = { op: "post", reqId, cmd: wireCmd, bytes };
+    const transfer: Transferable[] | undefined =
+      this.allowTransfer &&
+      bytes.byteOffset === 0 &&
+      bytes.byteLength === bytes.buffer.byteLength &&
+      bytes.buffer instanceof ArrayBuffer
+        ? [bytes.buffer]
+        : undefined;
     const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
 
     return new Promise<Reply>((resolve) => {
@@ -272,7 +293,7 @@ export class PortRpcSession {
         }
         resolve(res.reply);
       });
-      this.sendFrame(reqId, frame);
+      this.sendFrame(reqId, frame, transfer);
     });
   }
 
@@ -343,7 +364,7 @@ export class PortRpcSession {
           resolve(res.reply);
           return;
         }
-        resolve({ ok: true, cancelled: false, completedSteps: 0, elapsedMs: 0 });
+        resolve({ ok: true, cancelled: false, completedSteps: 0, elapsedMs: 0, timedOut: true });
       });
       this.sendFrame(reqId, frame);
     });
@@ -465,9 +486,13 @@ export class PortRpcSession {
     this.pending.set(reqId, { op, settle, timer, onProgress, cleanupAbort });
   }
 
-  private sendFrame(reqId: number, frame: SimPortWireRequest): void {
+  private sendFrame(reqId: number, frame: SimPortWireRequest, transfer?: Transferable[]): void {
     try {
-      this.endpoint.postMessage(frame);
+      if (transfer !== undefined && transfer.length > 0) {
+        this.endpoint.postMessage(frame, transfer);
+      } else {
+        this.endpoint.postMessage(frame);
+      }
     } catch (err: unknown) {
       const entry = this.pending.get(reqId);
       if (entry === undefined) {

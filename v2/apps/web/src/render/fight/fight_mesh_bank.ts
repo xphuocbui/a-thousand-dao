@@ -13,7 +13,7 @@ import { FIGHT_SHADERS } from "./shaders/index.js";
 import { DUEL_HALF_X, DUEL_HALF_Y } from "./vfx_timeline.js";
 
 export const PARTICLE_POOL_SIZE = 64;
-export const BOLT_POOL_SIZE = 4;
+export const BOLT_POOL_SIZE = 7;
 export const STATUS_AURA_POOL_PER_SIDE = 4;
 
 /** Sets a `vec3` uniform safely when present. */

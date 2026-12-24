@@ -292,9 +292,19 @@ export function loadImageCached(url: string): Promise<HTMLImageElement | null> {
     img.decoding = "async";
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      imageCache.delete(url);
+      resolve(null);
+    };
     img.src = url;
   });
   imageCache.set(url, promise);
   return promise;
+}
+
+/** Releases cached decoded VFX `HTMLImageElement` objects and parsed recipe JSON when FightScreen unmounts. */
+export function clearVfxImageCache(): void {
+  imageCache.clear();
+  vfxRecipesPromise = null;
+  sfxRecipesPromise = null;
 }

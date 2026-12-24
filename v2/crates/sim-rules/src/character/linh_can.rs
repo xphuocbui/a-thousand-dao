@@ -167,13 +167,19 @@ impl LinhCan {
         best.map(|(el, _)| el)
     }
 
-    /// Average effective purity across the supplied IDs (`0.0` when empty).
+    /// Average effective purity across the supplied IDs (`0.0` when empty or any ID is unowned).
     #[must_use]
     pub fn average_purity(&self, ids: &[String]) -> f64 {
         if ids.is_empty() {
             return 0.0;
         }
-        let sum: f64 = ids.iter().map(|id| self.purity(id)).sum();
+        let mut sum = 0.0;
+        for id in ids {
+            if !self.has(id) {
+                return 0.0;
+            }
+            sum += self.purity(id);
+        }
         sum / (ids.len() as f64)
     }
 }
@@ -330,13 +336,13 @@ pub fn area_scales(
     let base_owned = gd
         .character_elements
         .element_effects
-        .get(&"tree_scale_base".to_owned())
+        .get("tree_scale_base")
         .copied()
         .unwrap_or(0.5);
     let base_absent = gd
         .character_elements
         .element_effects
-        .get(&"absent_element_tree_scale".to_owned())
+        .get("absent_element_tree_scale")
         .copied()
         .unwrap_or(0.25);
 
@@ -356,7 +362,7 @@ pub fn area_scales(
             0.5 * (s0 + s1)
         }
         AREA_CHAOS => {
-            if lc.variants.contains_key(&"hon_don".to_owned()) {
+            if lc.variants.contains_key("hon_don") {
                 base_owned + lc.purity("hon_don") / 100.0
             } else if chaos_gate_open {
                 let p = weakest_element(lc, gd).map_or(0.0, |el| lc.purity(&el));
@@ -377,26 +383,29 @@ fn element_area_scale(
     base_absent: f64,
 ) -> f64 {
     let el_key = el.to_owned();
-    let owned_self = lc.elements.contains_key(&el_key) || lc.variants.contains_key(&el_key);
-    let parents = variant_parents(gd, el);
-    let owned_parent = parents
+    let is_variant = gd
+        .character_elements
+        .variants
         .iter()
-        .any(|p| lc.elements.contains_key(p) || lc.variants.contains_key(p));
-
-    if owned_self || owned_parent {
-        let mut best = lc.purity(el);
-        for p in &parents {
-            best = best.max(lc.purity(p));
-        }
-        base_owned + best / 100.0
-    } else {
-        let road_p = lc.road.get(&el_key).copied().unwrap_or(0.0);
-        if road_p > 0.0 {
-            base_absent + road_p / 100.0
-        } else {
-            base_absent
+        .any(|v| v.get("id").and_then(DataVal::as_str) == Some(el));
+    if is_variant {
+        let owned = lc.variants.contains_key(&el_key);
+        let base = if owned { base_owned } else { base_absent };
+        return base + lc.purity(el) / 100.0;
+    }
+    let mut owned = lc.elements.contains_key(&el_key);
+    let mut best = lc.purity(el);
+    for vdef in &gd.character_elements.variants {
+        if let Some(vid) = vdef.get("id").and_then(DataVal::as_str)
+            && lc.variants.contains_key(&vid.to_owned())
+            && variant_parents(gd, vid).iter().any(|p| p == el)
+        {
+            owned = true;
+            best = best.max(lc.purity(vid));
         }
     }
+    let base = if owned { base_owned } else { base_absent };
+    base + best / 100.0
 }
 
 /// Returns `linh_can.pair_bonus_pct` from `character_attributes.json` (default `0.0` if absent).
@@ -421,7 +430,7 @@ pub fn element_name<'a>(gd: &'a GameData, id: &'a str) -> &'a str {
 pub fn variant_parents(gd: &GameData, variant_id: &str) -> Vec<String> {
     gd.character_attributes
         .sections
-        .get(&"linh_can".to_owned())
+        .get("linh_can")
         .and_then(|lc| lc.get("variant_parents"))
         .and_then(|vp| vp.get(variant_id))
         .and_then(DataVal::as_list)
@@ -446,7 +455,7 @@ fn variant_origin<'a>(gd: &'a GameData, variant_id: &str) -> Option<&'a str> {
 fn linh_can_cfg_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.character_attributes
         .sections
-        .get(&"linh_can".to_owned())
+        .get("linh_can")
         .and_then(|lc| lc.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)

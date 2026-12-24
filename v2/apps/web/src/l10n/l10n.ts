@@ -192,6 +192,7 @@ export class L10nStore {
   private readonly catalogs = new Map<string, PoCatalog>();
   private readonly pendingSources = new Map<string, string>();
   private readonly listeners = new Set<LocaleListener>();
+  private reverseEnLookup: { readonly locale: string; readonly map: Map<string, string> } | null = null;
   private activeLocaleCode: string;
 
   constructor(config: L10nConfig = {}) {
@@ -245,6 +246,9 @@ export class L10nStore {
     const code = locale.trim();
     this.pendingSources.delete(code);
     this.catalogs.set(code, catalog);
+    if (code === this.defaultFallback || this.reverseEnLookup?.locale === code) {
+      this.reverseEnLookup = null;
+    }
   }
 
   /** Registers raw `.po` text lazily (parsed on first access or switch). */
@@ -252,6 +256,9 @@ export class L10nStore {
     const code = locale.trim();
     this.catalogs.delete(code);
     this.pendingSources.set(code, source);
+    if (code === this.defaultFallback || this.reverseEnLookup?.locale === code) {
+      this.reverseEnLookup = null;
+    }
   }
 
   /** Returns the cached `PoCatalog` for `locale`, lazily parsing staged source if present. */
@@ -292,6 +299,9 @@ export class L10nStore {
     const text = await loader(backing);
     const parsed = parsePo(text);
     this.catalogs.set(backing, parsed);
+    if (backing === this.defaultFallback || this.reverseEnLookup?.locale === backing) {
+      this.reverseEnLookup = null;
+    }
     return parsed;
   }
 
@@ -391,6 +401,62 @@ export class L10nStore {
       throw new Error(`Base locale catalog "${baseLocale}" is not loaded`);
     }
     return validateCatalogAgainstBase(target, base);
+  }
+
+  /**
+   * Translates a literal English UI label through the loaded `.po` catalogs
+   * (e.g. `en.po` -> `zh_CN.po`) for inline strings that lack a direct key.
+   * Built lazily on first call so warm `setLocale()` switches remain `< 50 ms`.
+   */
+  translateByEnglish(enText: string, targetLocale?: string): string | null {
+    const trimmed = enText.trim();
+    if (trimmed.length === 0) {
+      return null;
+    }
+    const target = (targetLocale ?? this.backingLocale()).trim();
+    if (target.length === 0 || target === this.defaultFallback) {
+      return null;
+    }
+    const map = this.ensureReverseEnLookup(target);
+    if (map === null) {
+      return null;
+    }
+    return map.get(trimmed.toLowerCase()) ?? null;
+  }
+
+  private ensureReverseEnLookup(targetLocale: string): Map<string, string> | null {
+    if (this.reverseEnLookup !== null && this.reverseEnLookup.locale === targetLocale) {
+      return this.reverseEnLookup.map;
+    }
+    const baseCat = this.getCatalog(this.defaultFallback);
+    const targetCat = this.getCatalog(targetLocale);
+    if (baseCat === null || targetCat === null) {
+      return null;
+    }
+    const map = new Map<string, string>();
+    for (const [k, enEntry] of baseCat.entries) {
+      if (enEntry.msgidPlural !== null) {
+        continue;
+      }
+      const enVal = enEntry.msgstr.trim();
+      if (enVal.length === 0 || enVal.includes("{") || enVal.includes("\n")) {
+        continue;
+      }
+      const targetEntry = targetCat.entries.get(k);
+      if (targetEntry === undefined || targetEntry.msgidPlural !== null) {
+        continue;
+      }
+      const targetVal = targetEntry.msgstr.trim();
+      if (targetVal.length === 0 || targetVal.includes("{") || targetVal.includes("\n")) {
+        continue;
+      }
+      const norm = enVal.toLowerCase();
+      if (!map.has(norm)) {
+        map.set(norm, targetVal);
+      }
+    }
+    this.reverseEnLookup = { locale: targetLocale, map };
+    return map;
   }
 
   private lookupEntry(key: string, ctx: string): PoEntry | null {

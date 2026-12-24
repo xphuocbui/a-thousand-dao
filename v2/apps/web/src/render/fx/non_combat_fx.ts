@@ -153,9 +153,14 @@ export class NonCombatFxController {
   private backdropNode: HTMLElement | null = null;
   private backdropMode: BackdropMode | null = null;
   private readonly domById = new Map<number, PooledFxDom>();
+  private readonly autoAnimate: boolean;
+  private rafId: number | null = null;
+  private lastRafMs: number | null = null;
 
-  constructor(reducedMotion = false) {
+  constructor(reducedMotion = false, options: { readonly autoAnimate?: boolean } = {}) {
     this.reducedMotionDefault = reducedMotion;
+    this.autoAnimate =
+      options.autoAnimate ?? (typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function");
   }
 
   setReducedMotion(enabled: boolean): void {
@@ -251,6 +256,7 @@ export class NonCombatFxController {
       this.mountBackdrop(spec.persistentBackdrop, instance.accentRgb, reducedMotion);
     }
     this.syncDom(instance);
+    this.ensureRafRunning();
     return { triggered: true, id, reason: "ok" };
   }
 
@@ -329,6 +335,41 @@ export class NonCombatFxController {
         this.syncDom(updated);
       }
     }
+    if (this.active.length === 0) {
+      this.stopRaf();
+    }
+  }
+
+  private ensureRafRunning(): void {
+    if (!this.autoAnimate || this.disposed || this.rafId !== null || this.active.length === 0) {
+      return;
+    }
+    this.lastRafMs = null;
+    const tick = (tsMs: number): void => {
+      this.rafId = null;
+      if (this.disposed || this.active.length === 0) {
+        this.lastRafMs = null;
+        return;
+      }
+      const prev = this.lastRafMs;
+      this.lastRafMs = tsMs;
+      if (prev !== null) {
+        const dtSec = Math.min(0.1, Math.max(0, (tsMs - prev) / 1000));
+        this.advance(dtSec);
+      }
+      if (!this.disposed && this.active.length > 0) {
+        this.rafId = requestAnimationFrame(tick);
+      }
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  private stopRaf(): void {
+    if (this.rafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.rafId);
+    }
+    this.rafId = null;
+    this.lastRafMs = null;
   }
 
   getActive(): readonly ActiveFxInstance[] {
@@ -347,6 +388,7 @@ export class NonCombatFxController {
   /** Releases all active instances and removes all overlay/backdrop DOM nodes cleanly. */
   dispose(): void {
     this.disposed = true;
+    this.stopRaf();
     this.active.length = 0;
     this.flashTimestampsMs.length = 0;
     this.detachOverlay();
@@ -478,7 +520,9 @@ export class NonCombatFxController {
       dot.style.width = `${d.toFixed(1)}px`;
       dot.style.height = `${d.toFixed(1)}px`;
       dot.style.opacity = m.alpha.toFixed(3);
-      dot.style.transform = `translate(${m.xOffsetPct.toFixed(1)}%, ${m.yOffsetPct.toFixed(1)}%)`;
+      const pxX = (m.xOffsetPct / 100) * fx.sizePx;
+      const pxY = (m.yOffsetPct / 100) * fx.sizePx;
+      dot.style.transform = `translate(${pxX.toFixed(1)}px, ${pxY.toFixed(1)}px)`;
     }
   }
 }

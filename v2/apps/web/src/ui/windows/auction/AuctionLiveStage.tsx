@@ -58,7 +58,12 @@ export function AuctionLiveStage({
   lang,
   onRunAction,
 }: AuctionLiveStageProps) {
-  const featuredLot = lots.find((l) => l.lot_id === spotlightLotId) ?? lots[0] ?? null;
+  const liveLotId =
+    lots.find((l) => l.status === "live" || l.status === "active")?.lot_id ??
+    lots.find((l) => l.status === "open")?.lot_id ??
+    lots[0]?.lot_id ??
+    "";
+  const featuredLot = lots.find((l) => l.lot_id === spotlightLotId) ?? lots.find((l) => l.lot_id === liveLotId) ?? lots[0] ?? null;
 
   return (
     <section style={SECTION_STYLE}>
@@ -154,6 +159,10 @@ export function AuctionLiveStage({
                 const defaultBid = Math.max(lot.reserve_lt, lot.current_bid_lt + 10);
                 const bidVal = bidAmounts[lot.lot_id] ?? defaultBid;
                 const isSpot = featuredLot?.lot_id === lot.lot_id;
+                const isLive = lot.lot_id === liveLotId && lot.status !== "sold" && lot.status !== "unsold";
+                const notLiveTitle = !isLive
+                  ? uiText(lang, "Only the active live lot accepts bids or passes.", "Chỉ lô đang đấu giá trực tiếp mới nhận đặt giá hoặc bỏ qua.")
+                  : undefined;
                 return (
                   <tr
                     key={lot.lot_id}
@@ -214,6 +223,7 @@ export function AuctionLiveStage({
                           type="number"
                           min={1}
                           value={bidVal}
+                          disabled={!isLive}
                           className="ttd-input"
                           style={{ flex: "none", width: 80 }}
                           aria-label={`Bid for ${lot.name}`}
@@ -222,7 +232,8 @@ export function AuctionLiveStage({
                         <button
                           type="button"
                           className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                          disabled={busyCmd || activeAuctionId.length === 0}
+                          disabled={busyCmd || !isLive || activeAuctionId.length === 0}
+                          title={notLiveTitle}
                           onClick={() =>
                             void onRunAction(
                               () =>
@@ -241,7 +252,8 @@ export function AuctionLiveStage({
                         <button
                           type="button"
                           className="ttd-btn ttd-btn-compact"
-                          disabled={busyCmd || activeAuctionId.length === 0}
+                          disabled={busyCmd || !isLive || activeAuctionId.length === 0}
+                          title={notLiveTitle}
                           onClick={() =>
                             void onRunAction(
                               () =>
@@ -261,7 +273,8 @@ export function AuctionLiveStage({
                         <button
                           type="button"
                           className="ttd-btn ttd-btn-compact"
-                          disabled={busyCmd || activeAuctionId.length === 0}
+                          disabled={busyCmd || !isLive || activeAuctionId.length === 0}
+                          title={notLiveTitle ?? uiText(lang, "Jump bid +15% over current price.", "Nhảy giá +15%.")}
                           onClick={() =>
                             void onRunAction(
                               () =>
@@ -270,13 +283,34 @@ export function AuctionLiveStage({
                                   op: "auction_jump_bid",
                                   auction_id: activeAuctionId,
                                   lot_id: lot.lot_id,
-                                  bid_lt: bidVal * 1.25,
+                                  bid_lt: 0.15,
                                 }),
                               "auction_bid",
                             )
                           }
                         >
-                          {uiText(lang, "Jump", "Nhảy")}
+                          +15%
+                        </button>
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact"
+                          disabled={busyCmd || !isLive || activeAuctionId.length === 0}
+                          title={notLiveTitle ?? uiText(lang, "Jump bid +30% over current price.", "Nhảy giá +30%.")}
+                          onClick={() =>
+                            void onRunAction(
+                              () =>
+                                dispatchWindowCommand({
+                                  kind: "auction_extra_op",
+                                  op: "auction_jump_bid",
+                                  auction_id: activeAuctionId,
+                                  lot_id: lot.lot_id,
+                                  bid_lt: 0.3,
+                                }),
+                              "auction_bid",
+                            )
+                          }
+                        >
+                          +30%
                         </button>
                         <button
                           type="button"
@@ -299,7 +333,8 @@ export function AuctionLiveStage({
                         <button
                           type="button"
                           className="ttd-btn ttd-btn-compact"
-                          disabled={busyCmd || activeAuctionId.length === 0}
+                          disabled={busyCmd || !isLive || activeAuctionId.length === 0}
+                          title={notLiveTitle}
                           onClick={() =>
                             void onRunAction(() =>
                               dispatchWindowCommand({

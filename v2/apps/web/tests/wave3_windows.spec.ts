@@ -38,6 +38,15 @@ async function assertNoMissingOrRawTokens(page: Page, label: string): Promise<vo
   expect(drawerText, `${label}: contains raw {token}`).not.toMatch(RAW_TOKEN_RE);
 }
 
+async function openRailWindow(page: Page, kind: string): Promise<void> {
+  const btn = page.getByTestId(`btn-open-window-${kind}`);
+  if ((await btn.count()) === 0 || !(await btn.isVisible())) {
+    await page.getByTestId("btn-rail-more").click();
+    await expect(btn).toBeVisible({ timeout: 10_000 });
+  }
+  await btn.click();
+}
+
 async function waitForWindowSettled(page: Page, kind: string): Promise<void> {
   await expect(page.getByTestId("window-host-drawer")).toHaveAttribute(
     "data-window-kind",
@@ -88,7 +97,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
 
   // Open all 10 panels against live Y200 + GameData SimHost worker in English.
   for (const kind of PANEL_KINDS) {
-    await page.getByTestId(`btn-open-window-${kind}`).click();
+    await openRailWindow(page, kind);
     await waitForWindowSettled(page, kind);
 
     // Wait for initial live SimHost bootstrap on first window open.
@@ -129,7 +138,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
     } else if (kind === "wiki") {
       await expect(page.getByTestId("wiki-total")).toBeVisible({ timeout: 20_000 });
       const wikiTotal = Number(
-        ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
+        ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
       );
       expect(wikiTotal).toBeGreaterThan(50);
     }
@@ -148,7 +157,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
 
   await firstRankingRow.click();
   await waitForWindowSettled(page, "character");
-  await expect(page.getByTestId("window-character")).toContainText(rankedPersonId, {
+  await expect(page.getByTestId("window-character")).toHaveAttribute("data-person-id", rankedPersonId, {
     timeout: 15_000,
   });
 
@@ -156,7 +165,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await waitForWindowSettled(page, "rankings");
   await page.getByTestId("btn-window-forward").click();
   await waitForWindowSettled(page, "character");
-  await expect(page.getByTestId("window-character")).toContainText(rankedPersonId, {
+  await expect(page.getByTestId("window-character")).toHaveAttribute("data-person-id", rankedPersonId, {
     timeout: 15_000,
   });
 
@@ -170,7 +179,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await expect(page.getByTestId("settings-modal")).toHaveCount(0);
 
   for (const kind of PANEL_KINDS) {
-    await page.getByTestId(`btn-open-window-${kind}`).click();
+    await openRailWindow(page, kind);
     await waitForWindowSettled(page, kind);
     await page.waitForTimeout(150);
     await assertNoMissingOrRawTokens(page, `vi/${kind}`);
@@ -188,10 +197,10 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await page.waitForTimeout(200);
 
   // Test UncontrolledTextInput Vietnamese filtering in Wiki + F1 suspend/resume.
-  await page.getByTestId("btn-open-window-wiki").click();
+  await openRailWindow(page, "wiki");
   await waitForWindowSettled(page, "wiki");
   const wikiCountBefore = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
+    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
   );
   const wikiInput = page.locator("#wiki-search-input");
   await wikiInput.fill("đạo");
@@ -199,12 +208,12 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await expect
     .poll(
       async () =>
-        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim()),
+        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim()),
       { timeout: 10_000 },
     )
     .toBeLessThan(wikiCountBefore);
   const wikiCountFiltered = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
+    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
   );
   expect(wikiCountFiltered).toBeGreaterThan(0);
   expect(wikiCountFiltered).toBeLessThan(wikiCountBefore);
@@ -212,12 +221,12 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await expect
     .poll(
       async () =>
-        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim()),
+        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim()),
       { timeout: 10_000 },
     )
     .toBe(wikiCountBefore);
   const wikiCountAfter = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
+    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
   );
   expect(wikiCountAfter).toBe(wikiCountBefore);
 

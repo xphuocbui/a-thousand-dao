@@ -19,13 +19,11 @@ import {
   EntityLink,
   formatLt,
   formatNum,
-  formatRealm,
   getWindowL10n,
   humanizeSlug,
   navigateToWindow,
   resolvePortraitUrl,
   tLabel,
-  uiText,
   type UiLang,
 } from "../../components/index.js";
 import { formatSectRank } from "../sect/sect_helpers.js";
@@ -37,43 +35,47 @@ import {
 } from "./portrait_resolver.js";
 import {
   PARCHMENT_SUBHEAD_STYLE,
+  formatCharRealm,
+  formatCombatRating,
   iconSocketStyle,
+  openFormationBoard,
   realmIconUrl,
   resolveCongPhapIconUrl,
   resolveGearIconUrl,
   resolveTieIconUrl,
+  trChar,
 } from "./character_helpers.js";
 
 export function CharacterBiographyTab({ data, lang }: { readonly data: CharacterView; readonly lang: UiLang }) {
+  const ratingInfo = formatCombatRating(data.combat_rating, lang, 1);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-biography-tab">
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-biography-tab" data-person-id={data.person_id}>
       <section style={PANEL_CARD_STYLE}>
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/ui/badge_biography_scroll.png" alt="" width={15} height={15} />
-            {uiText(lang, "IDENTITY & RECORD", "THÂN THẾ & HỒ SƠ")}
+            {trChar(lang, "IDENTITY & RECORD", "THÂN THẾ & HỒ SƠ", "身世与档案")}
           </span>
-          <span style={{ fontSize: 10, fontFamily: "var(--ttd-font-body)", color: "var(--ttd-ink-muted)" }}>{data.person_id}</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, fontSize: 12 }}>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Name", "Đạo hiệu")}
+              {trChar(lang, "Name", "Đạo hiệu", "道号")}
             </span>
-            <strong>{data.name}{data.nickname !== null ? ` “${data.nickname}”` : ""}</strong>
+            <strong title={data.person_id}>{data.name}{data.nickname !== null ? ` “${data.nickname}”` : ""}</strong>
           </div>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Status", "Trạng thái")}
+              {trChar(lang, "Status", "Trạng thái", "状态")}
             </span>
             <strong style={{ color: data.alive ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}>
-              {data.alive ? uiText(lang, "Living", "Còn sống") : uiText(lang, "Deceased", "Đã mất")}
-              {data.is_player ? ` · ${uiText(lang, "Player", "Đạo hữu")}` : ""}
+              {data.alive ? trChar(lang, "Living", "Còn sống", "在世") : trChar(lang, "Deceased", "Đã mất", "已故")}
+              {data.is_player ? ` · ${trChar(lang, "Player", "Đạo hữu", "玩家")}` : ""}
             </strong>
           </div>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Affiliation", "Môn phái")}
+              {trChar(lang, "Affiliation", "Môn phái", "所属宗门")}
             </span>
             <span>
               {data.sect_id !== null && /^s\d+$/i.test(data.sect_id) ? (
@@ -82,34 +84,36 @@ export function CharacterBiographyTab({ data, lang }: { readonly data: Character
                   {data.sect_rank !== null && data.sect_rank !== "none" ? ` · ${formatSectRank(data.sect_rank)}` : ""}
                 </>
               ) : (
-                uiText(lang, "Loose Cultivator (tán tu)", "Tán tu")
+                trChar(lang, "Loose Cultivator", "Tán tu", "散修")
               )}
             </span>
           </div>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Location", "Chỗ ở hiện tại")}
+              {trChar(lang, "Location", "Chỗ ở hiện tại", "当前位置")}
             </span>
-            <strong>{data.location_name ?? uiText(lang, "Wandering", "Du phương")}</strong>
+            <strong>{data.location_name ?? trChar(lang, "Wandering", "Du phương", "云游")}</strong>
           </div>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Purse", "Linh thạch")}
+              {trChar(lang, "Purse", "Linh thạch", "灵石")}
             </span>
             <strong style={{ color: "var(--ttd-ink-gilt)" }}>{formatLt(data.balance_lt)}</strong>
           </div>
           <div style={PANEL_KPI_STYLE}>
             <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>
-              {uiText(lang, "Combat Rating", "Chiến lực T-1")}
+              {trChar(lang, "Combat Rating", "Chiến lực T-1", "战力评级")}
             </span>
-            <strong>{data.combat_rating !== null ? formatNum(data.combat_rating, 1) : uiText(lang, "Unrated", "Chưa xếp hạng")}</strong>
+            <strong title={ratingInfo.clamped ? `Clamped from ${formatNum(data.combat_rating ?? 0, 1)}` : undefined}>
+              {ratingInfo.text}
+            </strong>
           </div>
         </div>
       </section>
 
       <section style={PANEL_SECTION_STYLE}>
         <div style={PARCHMENT_SUBHEAD_STYLE}>
-          <span>{uiText(lang, "ACTIVE MANUALS (CÔNG PHÁP)", "CÔNG PHÁP ĐANG TU")}</span>
+          <span>{trChar(lang, "ACTIVE MANUALS (CÔNG PHÁP)", "CÔNG PHÁP ĐANG TU", "主修功法")}</span>
           <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{data.cong_phap.length}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -150,6 +154,7 @@ export function CharacterCombatTab({ data, lang }: { readonly data: CharacterVie
   const [expandedStat, setExpandedStat] = useState<string | null>(
     data.stats.length > 0 ? (data.stats[0]?.key ?? null) : null,
   );
+  const ratingInfo = formatCombatRating(data.combat_rating, lang, 1);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-combat-tab">
@@ -161,10 +166,13 @@ export function CharacterCombatTab({ data, lang }: { readonly data: CharacterVie
             </span>
             <div>
               <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                {uiText(lang, "Combat Rating (T-1)", "Chiến lực (T-1)")}
+                {trChar(lang, "Combat Rating (T-1)", "Chiến lực (T-1)", "战力评级 (T-1)")}
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
-                {data.combat_rating !== null ? formatNum(data.combat_rating, 1) : uiText(lang, "Unrated", "Chưa xếp hạng")}
+              <div
+                style={{ fontSize: 18, fontWeight: 700, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}
+                title={ratingInfo.clamped ? `Clamped from ${formatNum(data.combat_rating ?? 0, 1)}` : undefined}
+              >
+                {ratingInfo.text}
               </div>
             </div>
           </div>
@@ -172,9 +180,9 @@ export function CharacterCombatTab({ data, lang }: { readonly data: CharacterVie
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-active"
             data-testid="btn-character-formation"
-            onClick={() => navigateToWindow("fight", data.person_id, "formation")}
+            onClick={() => openFormationBoard(data.person_id)}
           >
-            {uiText(lang, "Formation Board", "Trận Đồ")} ({data.formation.slotted_arts})
+            {trChar(lang, "Formation Board", "Trận Đồ", "阵盘")} ({data.formation.slotted_arts})
           </button>
         </div>
       </section>
@@ -244,13 +252,13 @@ export function CharacterEquipmentTab({ data, lang }: { readonly data: Character
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/ui/win_inventory.png" alt="" width={14} height={14} />
-            {uiText(lang, "EQUIPPED GEAR", "PHÁP BẢO ĐANG DÙNG")}
+            {trChar(lang, "EQUIPPED GEAR", "PHÁP BẢO ĐANG DÙNG", "已装备法宝")}
           </span>
           <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{data.gear.length}</span>
         </div>
         {data.gear.length === 0 ? (
           <div style={{ fontSize: 12, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-            {uiText(lang, "No equipped artifacts.", "Chưa trang bị pháp bảo.")}
+            {trChar(lang, "No equipped artifacts.", "Chưa trang bị pháp bảo.", "尚未装备法宝。")}
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
@@ -273,7 +281,7 @@ export function CharacterEquipmentTab({ data, lang }: { readonly data: Character
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700, color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {g.item_name ?? uiText(lang, "Empty", "Trống")}
+                    {g.item_name ?? trChar(lang, "Empty", "Trống", "空")}
                   </div>
                   <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>
                     {humanizeSlug(g.slot)} · G{g.grade}
@@ -287,7 +295,7 @@ export function CharacterEquipmentTab({ data, lang }: { readonly data: Character
 
       <section style={PANEL_SECTION_STYLE}>
         <div style={PARCHMENT_SUBHEAD_STYLE}>
-          <span>{uiText(lang, "CÔNG PHÁP SLOTS", "CÔNG PHÁP")}</span>
+          <span>{trChar(lang, "CÔNG PHÁP SLOTS", "CÔNG PHÁP", "功法槽位")}</span>
           <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{data.cong_phap.length}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -324,19 +332,19 @@ export function CharacterEquipmentTab({ data, lang }: { readonly data: Character
             </span>
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--ttd-ink-dark)" }}>
-                {uiText(lang, "Active Formation", "Trận Đồ Hiện Tại")}: {data.formation.diagram_name}
+                {trChar(lang, "Active Formation", "Trận Đồ Hiện Tại", "当前阵图")}: {data.formation.diagram_name}
               </div>
               <div style={{ fontSize: 10.5, color: "var(--ttd-ink-muted)" }}>
-                {data.formation.slotted_arts} {uiText(lang, "slotted arts", "pháp thuật đã khảm")}
+                {data.formation.slotted_arts} {trChar(lang, "slotted arts", "pháp thuật đã khảm", "已嵌法术")}
               </div>
             </div>
           </div>
           <button
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-active"
-            onClick={() => navigateToWindow("fight", data.person_id, "formation")}
+            onClick={() => openFormationBoard(data.person_id)}
           >
-            {uiText(lang, "Edit", "Mở")}
+            {trChar(lang, "Edit", "Mở", "编辑")}
           </button>
         </div>
       </section>
@@ -353,9 +361,9 @@ function buildLineageGraph(
     {
       id: data.person_id,
       name: data.name,
-      roleLabel: uiText(lang, "Self", "Bản thân"),
+      roleLabel: trChar(lang, "Self", "Bản thân", "本人"),
       realmIndex: data.realm_index,
-      realmLabel: data.realm_name,
+      realmLabel: formatCharRealm(data.realm_index, lang),
       alive: data.alive,
       branch: "subject",
       generation: "self",
@@ -447,11 +455,11 @@ export function CharacterFateTab({ data, lang }: { readonly data: CharacterView;
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/hud/res_lifespan.png" alt="" width={14} height={14} />
-            {uiText(lang, "LIFESPAN & REALM PATH", "THỌ NGUYÊN & CẢNH GIỚI")}
+            {trChar(lang, "LIFESPAN & REALM PATH", "THỌ NGUYÊN & CẢNH GIỚI", "寿元与境界")}
           </span>
         </div>
         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
-          {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)} {uiText(lang, "years", "năm")} ({Math.max(0, Math.round(data.lifespan_max - data.age))}y {uiText(lang, "left", "còn lại")})
+          {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)} {trChar(lang, "years", "năm", "年")} ({Math.max(0, Math.round(data.lifespan_max - data.age))}y {trChar(lang, "left", "còn lại", "剩余")})
         </div>
         <div style={{ height: 9, borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-lacquer-deep)", overflow: "hidden" }}>
           <div style={{ width: `${lifePct}%`, height: "100%", backgroundColor: lifePct > 80 ? "var(--ttd-delta-neg)" : "var(--ttd-brass-bright)" }} />
@@ -478,7 +486,7 @@ export function CharacterFateTab({ data, lang }: { readonly data: CharacterView;
                 }}
               >
                 <img src={realmIconUrl(idx)} alt="" width={20} height={20} style={{ objectFit: "contain", opacity: passed || current ? 1 : 0.45 }} />
-                <span style={{ fontWeight: current ? 700 : 500, lineHeight: 1.1 }}>{formatRealm(idx, lang)}</span>
+                <span style={{ fontWeight: current ? 700 : 500, lineHeight: 1.1 }}>{formatCharRealm(idx, lang)}</span>
               </div>
             );
           })}
@@ -489,7 +497,7 @@ export function CharacterFateTab({ data, lang }: { readonly data: CharacterView;
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/ties/kin.png" alt="" width={14} height={14} />
-            {uiText(lang, "FAMILY & SƯ MÔN LINEAGE", "GIA PHẢ & SƯ MÔN")}
+            {trChar(lang, "FAMILY & SƯ MÔN LINEAGE", "GIA PHẢ & SƯ MÔN", "家族与师门传承")}
           </span>
           <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{lineage.nodes.length}</span>
         </div>
@@ -506,13 +514,13 @@ export function CharacterFateTab({ data, lang }: { readonly data: CharacterView;
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/ui/win_relationships.png" alt="" width={14} height={14} />
-            {uiText(lang, "RELATIONSHIP TIES", "NHÂN DUYÊN")}
+            {trChar(lang, "RELATIONSHIP TIES", "NHÂN DUYÊN", "人际羁绊")}
           </span>
           <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{data.ties.length}</span>
         </div>
         {data.ties.length === 0 ? (
           <div style={{ fontSize: 12, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-            {uiText(lang, "No recorded ties yet.", "Chưa có nhân duyên được ghi lại.")}
+            {trChar(lang, "No recorded ties yet.", "Chưa có nhân duyên được ghi lại.", "尚无记录的人际羁绊。")}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>

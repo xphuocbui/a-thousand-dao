@@ -20,9 +20,9 @@ use crate::defs_world::{
     ProvinceBuildingsDef, StartingGreatProjectDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_f64_vec, opt_u32_vec,
-    parse_f64_map_clean, parse_i32_map, parse_str_map, parse_str_vec_map, strip_doc_map,
-    strip_doc_omit_map,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_f64_vec, opt_str_or_vec_non_empty,
+    opt_u32_vec, parse_f64_map_clean, parse_i32_map, parse_str_map, parse_str_vec_map,
+    strip_doc_map, strip_doc_omit_map,
 };
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32};
@@ -50,7 +50,7 @@ pub fn ingest_traits_full(data: &mut GameData, value: &Value) {
                     continue;
                 }
                 let key = format!("{cat}:{id}");
-                let opposed = opt_str_vec(t, "opposed");
+                let opposed = opt_str_or_vec_non_empty(t, "opposed");
                 let tags = opt_dataval(t, "tags");
                 let fields = strip_doc_omit_map(t, &["id", "name", "name_vi", "weight"]);
                 data.traits.intern(
@@ -373,6 +373,8 @@ pub fn ingest_dao_do_capabilities(data: &mut GameData, value: &Value) {
                     npc_effect: opt_dataval_map(c, "npc_effect"),
                     params: opt_dataval_map(c, "params"),
                     desc: opt_str(c, "desc"),
+                    incompatible: opt_u32_vec(c, "incompatible"),
+                    mutually_exclusive_with: opt_u32_vec(c, "mutually_exclusive_with"),
                 },
             );
         }
@@ -410,6 +412,8 @@ pub fn parse_meta_achievements(value: &Value) -> MetaAchievementsDef {
                     name: opt_str(a, "name"),
                     desc: opt_str(a, "desc"),
                     condition: opt_dataval_map(a, "condition"),
+                    one_life: opt_bool(a, "one_life"),
+                    requires_tribulation: opt_bool(a, "requires_tribulation"),
                 },
             );
         }
@@ -524,8 +528,10 @@ pub fn parse_great_projects(value: &Value) -> GreatProjectsDef {
                 k.clone(),
                 GreatProjectKindDef {
                     key: opt_str(v, "key"),
+                    name: opt_str(v, "name"),
                     name_en: opt_str(v, "name_en"),
                     name_vi: opt_str(v, "name_vi"),
+                    desc: opt_str(v, "desc"),
                     desc_en: opt_str(v, "desc_en"),
                     desc_vi: opt_str(v, "desc_vi"),
                     stages: opt_dataval_vec(v, "stages"),

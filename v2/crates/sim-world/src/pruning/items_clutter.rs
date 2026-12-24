@@ -37,7 +37,7 @@ pub fn gc_mundane_dead_and_unowned_items(
         }
         let destroyed = it
             .extras
-            .get(&"destroyed_year".to_owned())
+            .get("destroyed_year")
             .is_some_and(|v| !v.is_null());
         if destroyed {
             to_remove.push(iid);
@@ -101,8 +101,8 @@ pub fn compact_living_npc_item_clutter(
             continue;
         }
         let is_cast = p.cast_key.as_deref().is_some_and(|s| !s.is_empty())
-            || p.extras.get(&"fixed".to_owned()).and_then(Value::as_bool) == Some(true)
-            || p.extras.get(&"history".to_owned()).and_then(Value::as_bool) == Some(true);
+            || p.extras.get("fixed").and_then(Value::as_bool) == Some(true)
+            || p.extras.get("history").and_then(Value::as_bool) == Some(true);
         let eff_cap = if is_cast {
             npc_cap.max(cast_cap)
         } else if npc_cap <= 1 && p.realm_index <= 1 {
@@ -116,8 +116,9 @@ pub fn compact_living_npc_item_clutter(
         }
     }
 
-    // Group items owned by eligible living NPCs in one linear scan (avoids 5,112 String allocs).
-    let mut owned_by_pid: Vec<Vec<ItemId>> = vec![Vec::new(); max_pid];
+    // Group items owned by eligible living NPCs via a flat intrusive list (4 B/pid, zero per-owner Vec allocs).
+    let mut head_by_pid: Vec<u32> = vec![u32::MAX; max_pid];
+    let mut item_nodes: Vec<(ItemId, u32)> = Vec::with_capacity(db.items.len());
     let mut touched_pids: Vec<PersonId> = Vec::with_capacity(db.living().len() / 2);
     for (iid, it) in db.items.iter() {
         let Some(owner) = it.owner_id.as_deref() else {
@@ -133,26 +134,36 @@ pub fn compact_living_npc_item_clutter(
         if eligible_cap.get(pidx).copied().unwrap_or(u8::MAX) == u8::MAX {
             continue;
         }
-        if owned_by_pid[pidx].is_empty() {
+        let prev = head_by_pid[pidx];
+        if prev == u32::MAX {
             touched_pids.push(pid);
         }
-        owned_by_pid[pidx].push(iid);
+        let node_idx = item_nodes.len() as u32;
+        item_nodes.push((iid, prev));
+        head_by_pid[pidx] = node_idx;
     }
 
     let mut to_remove: Vec<ItemId> = Vec::new();
+    let mut owned_buf: Vec<ItemId> = Vec::with_capacity(16);
     for pid in touched_pids {
         let pidx = pid.get() as usize;
-        let owned = &owned_by_pid[pidx];
         let eff_cap = eligible_cap[pidx] as usize;
-        if owned.len() <= eff_cap {
+        owned_buf.clear();
+        let mut cur = head_by_pid[pidx];
+        while cur != u32::MAX {
+            let (iid, next) = item_nodes[cur as usize];
+            owned_buf.push(iid);
+            cur = next;
+        }
+        if owned_buf.len() <= eff_cap {
             continue;
         }
         let Some(p) = db.people.get(pid) else {
             continue;
         };
         let equipped = collect_equipped_ids(p);
-        let mut prunable: Vec<(ItemId, i64, f64)> = Vec::with_capacity(owned.len());
-        for &iid in owned {
+        let mut prunable: Vec<(ItemId, i64, f64)> = Vec::with_capacity(owned_buf.len());
+        for &iid in &owned_buf {
             let Some(it) = db.items.get(iid) else {
                 continue;
             };
@@ -198,20 +209,9 @@ fn is_item_always_protected(it: &ItemRecord) -> bool {
     if it.extras.is_empty() {
         return false;
     }
-    it.extras
-        .get(&"divine_touched".to_owned())
-        .and_then(Value::as_bool)
-        == Some(true)
-        || it
-            .extras
-            .get(&"player_origin".to_owned())
-            .and_then(Value::as_bool)
-            == Some(true)
-        || it
-            .extras
-            .get(&"player_crafted".to_owned())
-            .and_then(Value::as_bool)
-            == Some(true)
+    it.extras.get("divine_touched").and_then(Value::as_bool) == Some(true)
+        || it.extras.get("player_origin").and_then(Value::as_bool) == Some(true)
+        || it.extras.get("player_crafted").and_then(Value::as_bool) == Some(true)
 }
 
 fn collect_equipped_ids(p: &sim_data::PersonRecord) -> Vec<String> {

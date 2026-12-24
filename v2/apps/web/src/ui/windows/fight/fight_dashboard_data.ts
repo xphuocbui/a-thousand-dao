@@ -6,6 +6,11 @@
  */
 
 import type { FightPlaybackView, FormationBoardView, LogRowDto } from "@ttd/bridge-types";
+import {
+  isCritRow,
+  postMitigationDamage,
+} from "../../../audio/combat_row_state.js";
+import { ART_ICON_SET } from "./art_icon_set.js";
 
 export const COMBAT_JIAN_ICON = "/assets/icons/ui/badge_combat_jian.png";
 export const SEAL_VERMILION_URL = "/assets/ui/ornaments/seal_vermilion.png";
@@ -19,98 +24,30 @@ export const SYM_CRIT_ICON = "/assets/icons/symbols/sym_crit.png";
 export const SYM_WARD_ICON = "/assets/icons/symbols/sym_ward.png";
 export const WARD_DEFAULT_ICON = "/assets/icons/wards/ward_default.png";
 
-const REALM_ICON_SLUGS = [
-  "realm_luyen_khi",
-  "realm_truc_co",
-  "realm_ket_dan",
-  "realm_nguyen_anh",
-  "realm_hoa_than",
-] as const;
-
-const REALM_NAMES = [
-  "Qi Refining",
-  "Foundation",
-  "Golden Core",
-  "Nascent Soul",
-  "Spirit Severing",
-] as const;
+const REALM_ICON_SLUGS = ["realm_luyen_khi", "realm_truc_co", "realm_ket_dan", "realm_nguyen_anh", "realm_hoa_than"] as const;
+const REALM_NAMES = ["Qi Refining", "Foundation", "Golden Core", "Nascent Soul", "Spirit Severing"] as const;
 
 const ELEMENT_SYMBOL_MAP: Readonly<Record<string, string>> = {
-  metal: "elem_kim",
-  kim: "elem_kim",
-  wood: "elem_moc",
-  moc: "elem_moc",
-  water: "elem_thuy",
-  thuy: "elem_thuy",
-  fire: "elem_hoa",
-  hoa: "elem_hoa",
-  earth: "elem_tho",
-  tho: "elem_tho",
-  ice: "elem_bang",
-  bang: "elem_bang",
-  thunder: "elem_loi",
-  lightning: "elem_loi",
-  loi: "elem_loi",
-  wind: "elem_phong",
-  phong: "elem_phong",
-  light: "elem_quang",
-  quang: "elem_quang",
-  dark: "elem_am",
-  am: "elem_am",
-  chaos: "elem_hon_don",
-  hon_don: "elem_hon_don",
-  blood: "elem_huyet",
-  huyet: "elem_huyet",
-  void: "elem_hu_khong",
-  hu_khong: "elem_hu_khong",
-  phys: "dmg_physical",
-  soul: "dmg_soul",
-  elem: "dmg_force",
+  metal: "elem_kim", kim: "elem_kim", wood: "elem_moc", moc: "elem_moc",
+  water: "elem_thuy", thuy: "elem_thuy", fire: "elem_hoa", hoa: "elem_hoa",
+  earth: "elem_tho", tho: "elem_tho", ice: "elem_bang", bang: "elem_bang",
+  thunder: "elem_loi", lightning: "elem_loi", loi: "elem_loi",
+  wind: "elem_phong", phong: "elem_phong", light: "elem_quang", quang: "elem_quang",
+  dark: "elem_am", am: "elem_am", chaos: "elem_hon_don", hon_don: "elem_hon_don",
+  blood: "elem_huyet", huyet: "elem_huyet", void: "elem_hu_khong", hu_khong: "elem_hu_khong",
+  phys: "dmg_physical", soul: "dmg_soul", elem: "dmg_force",
 };
 
 const STATUS_ELEMENT_SUFFIX: Readonly<Record<string, string>> = {
-  metal: "metal",
-  kim: "metal",
-  wood: "wood",
-  moc: "wood",
-  water: "water",
-  thuy: "water",
-  fire: "fire",
-  hoa: "fire",
-  earth: "earth",
-  tho: "earth",
-  ice: "ice",
-  bang: "ice",
-  thunder: "thunder",
-  lightning: "thunder",
-  loi: "thunder",
-  wind: "wind",
-  phong: "wind",
-  dark: "dark",
-  am: "dark",
+  metal: "metal", kim: "metal", wood: "wood", moc: "wood", water: "water", thuy: "water",
+  fire: "fire", hoa: "fire", earth: "earth", tho: "earth", ice: "ice", bang: "ice",
+  thunder: "thunder", lightning: "thunder", loi: "thunder", wind: "wind", phong: "wind",
+  dark: "dark", am: "dark",
 };
 
 const DEBUFF_HINTS = [
-  "bleed",
-  "burn",
-  "poison",
-  "frost",
-  "seal",
-  "silence",
-  "stun",
-  "slow",
-  "sunder",
-  "expose",
-  "wither",
-  "disrupt",
-  "rot",
-  "stagnat",
-  "curse",
-  "heavy",
-  "leak",
-  "debuff",
-  "wound",
-  "slack",
+  "bleed", "burn", "poison", "frost", "seal", "silence", "stun", "slow", "sunder",
+  "expose", "wither", "disrupt", "rot", "stagnat", "curse", "heavy", "leak", "debuff", "wound", "slack",
 ];
 
 /** Resolves a verified element symbol PNG path. */
@@ -132,7 +69,7 @@ export function realmLabel(realmIndex: number): string {
   return REALM_NAMES[idx] ?? "Cultivator";
 }
 
-/** Resolves a combat art icon PNG path (`art_<snake>.png`). */
+/** Resolves a disk-verified combat art icon PNG path, falling back cleanly before any HTTP 404. */
 export function artIconUrl(artId: string | null | undefined): string {
   if (!artId || artId.trim().length === 0) {
     return SYM_FORMATION_ICON;
@@ -142,7 +79,11 @@ export function artIconUrl(artId: string | null | undefined): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return snake.length > 0 ? `/assets/icons/arts/art_${snake}.png` : SYM_FORMATION_ICON;
+  if (snake.length === 0) {
+    return SYM_FORMATION_ICON;
+  }
+  const fileName = `art_${snake}.png`;
+  return ART_ICON_SET.has(fileName) ? `/assets/icons/arts/${fileName}` : SYM_FORMATION_ICON;
 }
 
 /** Formats slug/id names into clean title case (never raw snake_case). */
@@ -226,9 +167,18 @@ function resolveWardChipIcon(name: string): string {
   return "/assets/icons/wards/ward_shield.png";
 }
 
-function estimateRowValue(row: LogRowDto): number {
-  const v0 = row.values[0];
-  return v0 !== undefined && Number.isFinite(v0) && v0 > 0 ? v0 : 0;
+function resolveIncomingChannelLabel(row: LogRowDto, sourceElement: string): string {
+  if (row.kind === "soul") return "Soul";
+  if (row.kind === "tick") {
+    const k = row.name.trim().toLowerCase();
+    if (k in ELEMENT_SYMBOL_MAP) return prettySlug(k);
+    return prettySlug(row.name || sourceElement || "DoT");
+  }
+  const hk = row.hit_kind.trim().toLowerCase();
+  if (hk === "phu_bao") return "Phù Bảo";
+  if (hk === "companion") return "Companion";
+  if (hk === "trigger") return "Triggered";
+  return prettySlug(sourceElement || "phys");
 }
 
 /** Derives deterministic live trays, HP/Qi integers, and stat strip values for one side up to `tMs`. */
@@ -241,7 +191,6 @@ export function computeFighterTraySummary(
 ): FighterTraySummary {
   const look = side === "A" ? playback?.side_a : playback?.side_b;
   const elem = look?.element ?? (side === "A" ? "earth" : "metal");
-  const realm = look?.realm_index ?? 0;
   const hpMax = Math.max(1, Math.round(look?.hp_max ?? 100));
   const qiMax = Math.max(1, Math.round(look?.qi_max ?? 100));
   const hpCur = Math.max(0, Math.min(hpMax, Math.round(hpMax * hpRatio)));
@@ -253,31 +202,51 @@ export function computeFighterTraySummary(
   const debuffsMap = new Map<string, TrayChip>();
   let dealtToDate = 0;
   let takenToDate = 0;
+  let mitigatedToDate = 0;
   let hitsDealt = 0;
+  let hitsTargeted = 0;
   let critsDealt = 0;
   let evades = 0;
-  let blocks = 0;
+  let wardSoakTotal = 0;
   let wardSpent = 0;
 
   for (const row of playback?.log_rows ?? []) {
     if (row.t_ms > tMs) break;
     const isSelf = row.side === side;
-    const val = estimateRowValue(row);
+    const target = row.other === "A" || row.other === "B" ? row.other : row.side === "A" ? "B" : "A";
+    const dealt = postMitigationDamage(row);
     if (row.kind === "hit" || row.kind === "soul" || row.kind === "tick") {
-      const target = row.other ?? (row.side === "A" ? "B" : "A");
       if (isSelf) {
-        dealtToDate += val;
-        hitsDealt += 1;
-        if (row.hit_kind === "crit") critsDealt += 1;
+        dealtToDate += dealt;
+        if (row.kind === "hit") {
+          hitsDealt += 1;
+          if (isCritRow(row)) critsDealt += 1;
+        }
       }
       if (target === side) {
-        takenToDate += val;
-        if (row.hit_kind === "block" || row.hit_kind === "blocked") blocks += 1;
+        takenToDate += dealt;
+        if (row.kind === "hit") {
+          hitsTargeted += 1;
+          const dIn = row.values[0] ?? 0;
+          const wSoak = Math.max(0, row.values[7] ?? 0);
+          const wDrain = Math.max(0, row.values[9] ?? 0);
+          wardSoakTotal += wSoak;
+          wardSpent += wDrain;
+          if (dIn > dealt) mitigatedToDate += dIn - dealt;
+        } else if (row.kind === "tick") {
+          const dIn = row.values[0] ?? 0;
+          if (dIn > dealt) mitigatedToDate += dIn - dealt;
+        }
       }
+    } else if (row.kind === "reflect" || row.kind === "return") {
+      if (isSelf) dealtToDate += dealt;
+      if (target === side) takenToDate += dealt;
     } else if (row.kind === "evade" && isSelf) {
       evades += 1;
+      hitsTargeted += 1;
     } else if (row.kind === "tal_ward" && isSelf) {
-      wardSpent += val > 0 ? val : 18;
+      const wAmt = row.values[0] ?? 0;
+      if (wAmt > 0) wardSpent += wAmt;
       const key = row.name || "spirit_ward";
       const prev = wardsMap.get(key);
       wardsMap.set(key, {
@@ -288,59 +257,59 @@ export function computeFighterTraySummary(
         count: (prev?.count ?? 0) + 1,
         tone: "ward",
       });
-    } else if ((row.kind === "talisman" || row.kind === "item" || row.kind === "pill") && isSelf) {
-      const key = row.name || "talisman";
-      const prev = itemsMap.get(key);
-      itemsMap.set(key, {
+    } else if (row.kind === "effect" && isSelf) {
+      const nameLow = row.name.toLowerCase();
+      if (nameLow.startsWith("ward_raise")) {
+        const left = row.values[0] ?? 0;
+        const key = row.name.replace(/^ward_raise:/i, "") || "spirit_ward";
+        if (left > 0) {
+          wardsMap.set(key, {
+            id: key,
+            label: prettySlug(key),
+            iconUrl: resolveWardChipIcon(key),
+            fallbackUrl: WARD_DEFAULT_ICON,
+            count: 1,
+            tone: "ward",
+          });
+        }
+      } else if (nameLow.startsWith("combat_belt:")) {
+        const key = row.name.slice("combat_belt:".length) || "pill";
+        const prev = itemsMap.get(key);
+        itemsMap.set(key, {
+          id: key,
+          label: prettySlug(key),
+          iconUrl: "/assets/icons/items/herb_xich_huyet_dang.png",
+          fallbackUrl: "/assets/icons/items/artifact_phu.png",
+          count: (prev?.count ?? 0) + 1,
+          tone: "item",
+        });
+      }
+    } else if ((row.kind === "empower" || row.kind === "step" || row.kind === "cleanse") && isSelf) {
+      const key = row.name || row.kind;
+      const prev = buffsMap.get(key);
+      buffsMap.set(key, {
         id: key,
         label: prettySlug(key),
-        iconUrl: row.kind === "pill" ? "/assets/icons/items/herb_xich_huyet_dang.png" : "/assets/icons/items/artifact_phu.png",
-        fallbackUrl: "/assets/icons/items/artifact_phu.png",
+        iconUrl: resolveStatusChipIcon(key, elem, false),
+        fallbackUrl: "/assets/icons/status/buff_metal.png",
         count: (prev?.count ?? 0) + 1,
-        tone: "item",
+        tone: "buff",
       });
     } else if (row.kind === "status" && row.name.length > 0) {
       const isDebuff = isDebuffName(row.name);
       const bucket = isDebuff ? debuffsMap : buffsMap;
-      const targetSide = row.other === "A" || row.other === "B" ? row.other : row.side;
-      if (targetSide === side) {
-        const prev = bucket.get(row.name);
+      if (target === side) {
+        const stacks = row.values[0] ?? 1;
         bucket.set(row.name, {
           id: row.name,
           label: prettySlug(row.name),
           iconUrl: resolveStatusChipIcon(row.name, elem, isDebuff),
           fallbackUrl: `/assets/icons/status/${isDebuff ? "debuff" : "buff"}_metal.png`,
-          count: (prev?.count ?? 0) + (val > 1 ? Math.round(val) : 1),
+          count: Math.max(1, Math.round(stacks)),
           tone: isDebuff ? "debuff" : "buff",
         });
       }
     }
-  }
-
-  // Ensure active ward aura shows even before first ward trigger when fighter carries ward budget.
-  const totalWardPaid = Math.round(look?.ward_paid ?? 0);
-  if (wardsMap.size === 0 && totalWardPaid > 0) {
-    wardsMap.set("active_ward", {
-      id: "active_ward",
-      label: "Spirit Ward",
-      iconUrl: resolveWardChipIcon(elem === "metal" ? "golden_bell" : "mountain_screen"),
-      fallbackUrl: WARD_DEFAULT_ICON,
-      count: 1,
-      tone: "ward",
-    });
-  }
-
-  // Always show elemental stance affinity chip in Buffs so trays look grounded & informative.
-  if (buffsMap.size === 0 && playback !== null) {
-    const elSlug = STATUS_ELEMENT_SUFFIX[elem.toLowerCase()] ?? "metal";
-    buffsMap.set(`stance_${elSlug}`, {
-      id: `stance_${elSlug}`,
-      label: `${prettySlug(elSlug)} Qi`,
-      iconUrl: `/assets/icons/status/buff_${elSlug}.png`,
-      fallbackUrl: "/assets/icons/status/buff_metal.png",
-      count: Math.max(1, realm + 1),
-      tone: "buff",
-    });
   }
 
   const wards = Array.from(wardsMap.values()).slice(0, 4);
@@ -349,12 +318,13 @@ export function computeFighterTraySummary(
   const debuffs = Array.from(debuffsMap.values()).slice(0, 5);
   const statusStrip = [...wards.slice(0, 2), ...buffs.slice(0, 2), ...debuffs.slice(0, 2)];
 
-  const wardStat = Math.max(totalWardPaid, Math.round(wardSpent > 0 ? wardSpent : qiMax * 0.48));
-  const blockStat = Number((blocks * 2.4 + (realm + 1) * 1.85).toFixed(2));
-  const evadePct = Math.min(45, evades * 8);
-  const critPct = hitsDealt > 0 ? Math.max(15, Math.round((critsDealt / hitsDealt) * 100)) : 15;
-  const atkScore = Math.max(12, Math.round((look?.dealt ?? dealtToDate) * 0.14 + (realm + 1) * 18));
-  const defScore = Math.max(10, Math.round((hpMax / 12) * 0.65 + (realm + 1) * 12));
+  const totalWardPaid = Math.round(look?.ward_paid ?? 0);
+  const wardStat = Math.max(0, Math.round(totalWardPaid > 0 ? totalWardPaid : wardSpent));
+  const blockStat = Number(wardSoakTotal.toFixed(2));
+  const evadePct = hitsTargeted > 0 ? Math.round((evades / hitsTargeted) * 100) : 0;
+  const critPct = hitsDealt > 0 ? Math.round((critsDealt / hitsDealt) * 100) : 0;
+  const atkScore = Math.round(dealtToDate);
+  const defScore = Math.round(mitigatedToDate + wardSoakTotal);
 
   return {
     wards,
@@ -368,7 +338,7 @@ export function computeFighterTraySummary(
     critPct,
     atkScore,
     defScore,
-    qiSpentWard: Math.max(totalWardPaid, Math.round(wardSpent)),
+    qiSpentWard: wardStat,
     hpCur,
     hpMax,
     qiCur,
@@ -421,6 +391,7 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
   let totalTakenA = 0;
   let totalDealtA = 0;
   let firstHeavyMs: number | null = null;
+  let firstQiDryMs: number | null = null;
   let qiSpentSum = 0;
   let lastArtName = "";
 
@@ -428,23 +399,41 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
     if (row.kind === "art" && row.side === "B") {
       lastArtName = row.name;
     }
-    const v0 = estimateRowValue(row);
+    const target = row.other === "A" || row.other === "B" ? row.other : row.side === "A" ? "B" : "A";
+    const dealt = postMitigationDamage(row);
     if (row.kind === "hit" || row.kind === "soul" || row.kind === "tick") {
-      const target = row.other ?? (row.side === "A" ? "B" : "A");
-      if (target === "A" && v0 > 0) {
-        totalTakenA += v0;
-        const k = row.hit_kind || playback.side_b.element || "phys";
-        takenByKind.set(k, (takenByKind.get(k) ?? 0) + v0);
+      if (target === "A" && dealt > 0) {
+        totalTakenA += dealt;
+        const k = resolveIncomingChannelLabel(row, playback.side_b.element || "phys");
+        takenByKind.set(k, (takenByKind.get(k) ?? 0) + dealt);
         const src = row.name || lastArtName || "strike";
-        takenByArt.set(src, (takenByArt.get(src) ?? 0) + v0);
-        if (firstHeavyMs === null && v0 >= Math.max(15, playback.side_a.hp_max * 0.16)) {
+        takenByArt.set(src, (takenByArt.get(src) ?? 0) + dealt);
+        if (firstHeavyMs === null && dealt >= Math.max(15, playback.side_a.hp_max * 0.16)) {
           firstHeavyMs = row.t_ms;
         }
-      } else if (row.side === "A" && v0 > 0) {
-        totalDealtA += v0;
+      } else if (row.side === "A" && dealt > 0) {
+        totalDealtA += dealt;
       }
+      if (firstQiDryMs === null) {
+        const aQi =
+          row.kind === "hit" && row.side === "A"
+            ? row.values[5]
+            : target === "A"
+              ? row.values[3]
+              : undefined;
+        if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) {
+          firstQiDryMs = row.t_ms;
+        }
+      }
+    } else if (row.kind === "art" && row.side === "A" && firstQiDryMs === null) {
+      const aQi = row.values[2];
+      if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) firstQiDryMs = row.t_ms;
+    } else if (row.kind === "pulse" && row.side === "A" && firstQiDryMs === null) {
+      const aQi = row.values[1];
+      if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) firstQiDryMs = row.t_ms;
     } else if (row.kind === "tal_ward" && row.side === "A") {
-      qiSpentSum += v0;
+      const wVal = row.values[0] ?? 0;
+      if (wVal > 0) qiSpentSum += wVal;
     }
   }
 
@@ -458,9 +447,9 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
       topKindVal = v;
     }
   }
-  const kindShare = totalTakenA > 0 ? Math.round((topKindVal / totalTakenA) * 100) : 100;
+  const kindShare = totalTakenA > 0 ? Math.round((topKindVal / totalTakenA) * 100) : 0;
 
-  let topArt = lastArtName || "Primary Art";
+  let topArt = lastArtName || "None";
   let topArtVal = 0;
   for (const [k, v] of takenByArt) {
     if (v > topArtVal) {
@@ -468,12 +457,14 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
       topArtVal = v;
     }
   }
-  const artShare = totalTakenA > 0 ? Math.round((topArtVal / totalTakenA) * 100) : 46;
+  const artShare = totalTakenA > 0 ? Math.round((topArtVal / totalTakenA) * 100) : 0;
   const wardQiSpent = Math.round(Math.max(playback.side_a.ward_paid, qiSpentSum));
-  const qiDry = playback.side_a.qi_end <= 1;
-  const qiExhaustLabel = qiDry
-    ? `Dry at ${Math.max(0.2, durSec * 0.45).toFixed(1)} s`
-    : `${Math.round(playback.side_a.qi_end)} / ${Math.round(playback.side_a.qi_max)} left`;
+  const qiExhaustLabel =
+    firstQiDryMs !== null
+      ? `Dry at ${(firstQiDryMs / 1000).toFixed(1)} s`
+      : playback.side_a.qi_end <= 1
+        ? "Dry by end"
+        : `${Math.round(playback.side_a.qi_end)} / ${Math.round(playback.side_a.qi_max)} left`;
 
   return {
     headline,
@@ -532,21 +523,19 @@ export function buildMiniFormationPreview(
   for (const row of playback?.log_rows ?? []) {
     if (row.side === side && row.kind === "art" && row.name.length > 0 && !artsSeen.includes(row.name)) {
       artsSeen.push(row.name);
-      if (artsSeen.length >= 3) break;
+      if (artsSeen.length >= 5) break;
     }
   }
-  const defaultName = side === "A" ? "Long Serpent Line" : "Three Flowers Crown";
-  const count = Math.max(3, artsSeen.length);
   return {
-    name: defaultName,
-    powerBonus: side === "B" ? (playback?.side_b.realm_index ?? 0) * 3 : 0,
-    fillPct: 100,
-    nodes: Array.from({ length: count }, (_, idx) => ({
+    name: artsSeen.length > 0 ? (side === "A" ? "Observed Arts" : "Foe Observed Arts") : "No Diagram",
+    powerBonus: 0,
+    fillPct: artsSeen.length > 0 ? 100 : 0,
+    nodes: artsSeen.map((artId, idx) => ({
       id: idx,
-      artId: artsSeen[idx] ?? null,
+      artId,
       polarity: idx === 0 ? "plus" : idx === 1 ? "cond" : "minus",
-      label: idx === 0 ? "L1" : `L${idx + 1}`,
-      feedsTo: idx < count - 1 ? [idx + 1] : side === "B" ? [0] : [],
+      label: prettySlug(artId).slice(0, 6),
+      feedsTo: idx < artsSeen.length - 1 ? [idx + 1] : [],
     })),
   };
 }

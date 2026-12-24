@@ -6,7 +6,8 @@
  * toggle, evolve/hatch/cull/disband actions.
  */
 
-import type { InsectColonyDto } from "@ttd/bridge-types";
+import { useState } from "react";
+import type { InsectColonyDto, ItemCardDto } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
   LIST_STACK_STYLE,
@@ -20,7 +21,7 @@ import {
 } from "../../components/index.js";
 import { PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 
-const COLONY_MODES = ["breed", "harvest", "deploy", "rest"] as const;
+const COLONY_MODES = ["breed", "dormant", "harvest", "guard", "combat"] as const;
 
 const VERIFIED_INSECTS = [
   "bich_doc",
@@ -54,6 +55,7 @@ function resolveInsectIcon(species: string): string {
 
 export interface InsectsTabProps {
   readonly colonies: readonly InsectColonyDto[];
+  readonly broodItems: readonly ItemCardDto[];
   readonly lang: UiLang;
   readonly busy: boolean;
   readonly onColonyOp: (
@@ -68,10 +70,14 @@ export interface InsectsTabProps {
 /** Insect Colonies tab with painted insect art and swarm management controls. */
 export function InsectsTab({
   colonies,
+  broodItems,
   lang,
   busy,
   onColonyOp,
 }: InsectsTabProps) {
+  const [selectedBroodId, setSelectedBroodId] = useState<string>("");
+  const activeBroodId = selectedBroodId.length > 0 ? selectedBroodId : (broodItems[0]?.id ?? "");
+
   return (
     <section style={PANEL_SECTION_STYLE} data-testid="insects-tab-panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -81,6 +87,35 @@ export function InsectsTab({
         </strong>
         <span style={PILL_BADGE_STYLE}>{colonies.length}</span>
       </div>
+
+      {broodItems.length > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: "var(--ttd-text-compact)" }} data-testid="insects-brood-hatch-section">
+          <span style={{ color: "var(--ttd-ink-muted)", whiteSpace: "nowrap" }}>
+            {uiText(lang, "Brood Items:", "Ổ trùng:")}
+          </span>
+          <select
+            className="ttd-input"
+            value={activeBroodId}
+            data-testid="insects-brood-select"
+            onChange={(ev) => setSelectedBroodId(ev.target.value)}
+          >
+            {broodItems.map((br) => (
+              <option key={br.id} value={br.id}>
+                {br.name} ({br.id})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            disabled={busy || activeBroodId.length === 0}
+            data-testid="btn-hatch-insect-brood"
+            onClick={() => onColonyOp("hatch_insect", activeBroodId)}
+          >
+            {uiText(lang, "Hatch Brood", "Ấp Ổ Trùng")}
+          </button>
+        </div>
+      )}
 
       {colonies.length === 0 ? (
         <div style={NOTICE_STYLE} data-testid="colonies-empty">
@@ -157,7 +192,15 @@ export function InsectsTab({
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${col.deployed ? "ttd-btn-active" : ""}`}
                     disabled={busy}
-                    onClick={() => onColonyOp("set_colony_deploy", col.colony_id, null, null, !col.deployed)}
+                    onClick={() =>
+                      onColonyOp(
+                        "set_colony_deploy",
+                        col.colony_id,
+                        null,
+                        col.deployed ? 0 : Math.max(1, col.population),
+                        !col.deployed,
+                      )
+                    }
                   >
                     {col.deployed ? uiText(lang, "Deployed", "Đang xuất trận") : uiText(lang, "Deploy", "Xuất trận")}
                   </button>
@@ -171,14 +214,6 @@ export function InsectsTab({
                   >
                     <img src="/assets/icons/hud/res_linh_thach.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain", marginRight: 3 }} />
                     {uiText(lang, "LT Feed", "Dùng LT")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busy}
-                    onClick={() => onColonyOp("hatch_colony", col.colony_id)}
-                  >
-                    {uiText(lang, "Hatch", "Ấp nở")}
                   </button>
                   <button
                     type="button"

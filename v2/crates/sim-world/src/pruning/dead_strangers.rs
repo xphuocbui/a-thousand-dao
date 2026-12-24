@@ -288,8 +288,8 @@ fn is_cast_or_history(p: &PersonRecord) -> bool {
     if p.extras.is_empty() {
         return false;
     }
-    p.extras.get(&"fixed".to_owned()).and_then(Value::as_bool) == Some(true)
-        || p.extras.get(&"history".to_owned()).and_then(Value::as_bool) == Some(true)
+    p.extras.get("fixed").and_then(Value::as_bool) == Some(true)
+        || p.extras.get("history").and_then(Value::as_bool) == Some(true)
 }
 
 fn has_durable_milestones(p: &PersonRecord) -> bool {
@@ -306,11 +306,8 @@ fn attitude_nonzero(p: &PersonRecord) -> bool {
 }
 
 fn death_year_of(p: &PersonRecord) -> Option<i64> {
-    p.death_year.or_else(|| {
-        p.extras
-            .get(&"died_year".to_owned())
-            .and_then(Value::as_i64)
-    })
+    p.death_year
+        .or_else(|| p.extras.get("died_year").and_then(Value::as_i64))
 }
 
 fn has_living_tie(db: &WorldDb, pid: PersonId) -> bool {

@@ -1,20 +1,32 @@
-//! Refining, forging, multi-step kiln, and talisman / Phu Bao workshop operations (Wave 4 Lane 4B).
+//! Refining, forging, multi-step kiln, and talisman / Phu Bao workshop operations.
 //!
-//! Enforces Mutation Bug #2 (`64b8fa496`): whenever a Great Project `dan_lo` Master Kiln is active
-//! at the player's current location with `gp_fee > 0`, combined `fuel + gp_fee` affordability is
-//! pre-checked via [`quote_gp_kiln_strict`] before debiting stones or mutating any item.
+//! Enforces strict Great Project `dan_lo` kiln pre-checks (`quote_gp_kiln_strict`), real material
+//! validation & consumption, named-blueprint/uniqueness/realm/skill gates (`check_named`), real
+//! `sim_rules::crafting::refinery` odds & affixes, natal attunement on `nurture`, and ownership
+//! guards across all talisman operations.
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{IdKey, ItemId};
-use sim_data::ItemRecord;
-use sim_rules::crafting::refinery::{KilnQuote, quote_gp_kiln_strict};
+use sim_core::{IdKey, ItemId, PersonId};
+use sim_data::{DataVal, ItemRecord};
+use sim_rules::crafting::refinery::{
+    KilnQuote, OP_CUSTOM, OP_NAMED, RefineRequest, artifact_affix_count_for_grade,
+    grade_power_mults_from_gd, quote_gp_kiln_strict, roll_affixes_gd,
+    success_chance as refinery_success_chance, tier_value_scales_from_gd,
+};
 use sim_state::{Holder, MoneyCause};
 
 use crate::actions::{ActionCtx, ack, err, parse_item_id};
 use crate::views::resolve_person_id;
 
-/// Known base pháp bảo designs matching `refinery.gd` / `v020_custom_forge_ref`.
+#[path = "refining_talisman.rs"]
+mod refining_talisman;
+use refining_talisman::{
+    op_artifact_upgrade, op_attune_natal, op_cancel_sealing_job, op_learn_scroll, op_multi_begin,
+    op_multi_continue, op_multi_end, op_multi_step, op_reattune_masterwork_art,
+    op_set_phu_bao_flag, op_set_talisman_guard, op_toggle_utility_talisman,
+};
+
 const VALID_ARTIFACT_BASES: &[&str] = &[
     "phi_kiem",
     "an",
@@ -49,9 +61,7 @@ const VALID_ARTIFACT_BASES: &[&str] = &[
     "keo_cat",
     "sao_do",
 ];
-
-/// Valid utility talisman contexts matching `talismans.gd` / `v033_toggle_utility_talisman_ref`.
-const VALID_UTILITY_CONTEXTS: &[&str] = &[
+pub(super) const VALID_UTILITY_CONTEXTS: &[&str] = &[
     "travel",
     "explore",
     "cultivate",
@@ -62,20 +72,16 @@ const VALID_UTILITY_CONTEXTS: &[&str] = &[
     "craft",
     "market",
 ];
+pub(super) const VALID_MULTI_KINDS: &[&str] =
+    &["closed_door", "retreat_until_ripe", "seal_phu_bao"];
 
 /// Input parameters for [`handle_refining_op`].
 pub struct RefiningArgs<'a> {
-    /// Refining verb (`"custom_forge"`, `"named_forge"`, `"multi_begin"`, ...).
     pub op: &'a str,
-    /// Optional target item ID.
     pub item_id: Option<&'a str>,
-    /// Optional recipe or blueprint ID.
     pub recipe_id: Option<&'a str>,
-    /// Optional target tier.
     pub tier: Option<u32>,
-    /// Selected ingredient/material item IDs.
     pub material_ids: &'a [String],
-    /// Optional auxiliary key (affix, art, or option token).
     pub extra_key: Option<&'a str>,
 }
 
@@ -88,18 +94,43 @@ pub fn handle_refining_op(args: &RefiningArgs<'_>, ctx: &mut ActionCtx<'_>) -> R
     match args.op.trim() {
         "custom_forge" => op_custom_forge(pid, args.recipe_id, tier, args.material_ids, ctx),
         "named_forge" => op_named_forge(pid, args.recipe_id, tier, args.material_ids, ctx),
-        "tier_raise" => op_artifact_upgrade(pid, args.item_id, "tier_raise", false, ctx),
-        "commission_tier_raise" => {
-            op_artifact_upgrade(pid, args.item_id, "commission_tier_raise", true, ctx)
-        }
-        "temper_affixes" => op_artifact_upgrade(pid, args.item_id, "temper_affixes", false, ctx),
-        "elevate_grade" => op_artifact_upgrade(pid, args.item_id, "elevate_grade", false, ctx),
+        "tier_raise" => op_artifact_upgrade(
+            pid,
+            args.item_id,
+            "tier_raise",
+            false,
+            args.material_ids,
+            ctx,
+        ),
+        "commission_tier_raise" => op_artifact_upgrade(
+            pid,
+            args.item_id,
+            "commission_tier_raise",
+            true,
+            args.material_ids,
+            ctx,
+        ),
+        "temper_affixes" => op_artifact_upgrade(
+            pid,
+            args.item_id,
+            "temper_affixes",
+            false,
+            args.material_ids,
+            ctx,
+        ),
+        "elevate_grade" => op_artifact_upgrade(
+            pid,
+            args.item_id,
+            "elevate_grade",
+            false,
+            args.material_ids,
+            ctx,
+        ),
         "reattune_masterwork_art" => {
             op_reattune_masterwork_art(pid, args.item_id, args.extra_key, ctx)
         }
-        "attune_natal" => op_attune_natal(pid, args.item_id, ctx),
-        "nurture" => op_nurture(pid, args.item_id, ctx),
-        "learn_blueprint" => op_learn_blueprint(pid, args.item_id, ctx),
+        "attune_natal" | "nurture" => op_attune_natal(pid, args.item_id, args.op.trim(), ctx),
+        "learn_blueprint" => op_learn_scroll(pid, args.item_id, false, ctx),
         "multi_begin" => op_multi_begin(pid, args.recipe_id, ctx),
         "multi_step" => op_multi_step(pid, ctx),
         "multi_continue" => op_multi_continue(pid, ctx),
@@ -124,7 +155,7 @@ pub fn handle_talisman_op(
         return err("no_player", "no active character");
     };
     match op.trim() {
-        "learn_talisman_pattern" => op_learn_talisman_pattern(pid, item_id, ctx),
+        "learn_talisman_pattern" => op_learn_scroll(pid, item_id, true, ctx),
         "cancel_sealing_job" => op_cancel_sealing_job(pid, ctx),
         "set_talisman_guard" => op_set_talisman_guard(pid, item_id, pattern_id, slot_index, ctx),
         "toggle_utility_talisman" => {
@@ -141,8 +172,7 @@ pub fn handle_talisman_op(
     }
 }
 
-/// Computes strict Great Project `dan_lo` kiln quote at `pid`'s location (Mutation Bug #2).
-fn active_kiln_quote(pid: sim_core::PersonId, fuel_base: i64, ctx: &ActionCtx<'_>) -> KilnQuote {
+pub(super) fn active_kiln_quote(pid: PersonId, fuel_base: i64, ctx: &ActionCtx<'_>) -> KilnQuote {
     let holder: Holder = ctx.holder_of(pid);
     let purse_lt = ctx.db.ledger.balance(&holder).floor().max(0.0) as i64;
     let loc_id = ctx
@@ -151,24 +181,24 @@ fn active_kiln_quote(pid: sim_core::PersonId, fuel_base: i64, ctx: &ActionCtx<'_
         .get(pid)
         .and_then(|p| p.location_id.as_deref())
         .unwrap_or("");
-    let gp = if loc_id.is_empty() {
-        None
-    } else {
-        ctx.db
-            .great_projects
-            .get(&loc_id.to_owned())
-            .filter(|rec| rec.kind == "dan_lo" && rec.stage > rec.damaged_stage)
-    };
+    let gp = (!loc_id.is_empty())
+        .then(|| {
+            ctx.db
+                .great_projects
+                .get(&loc_id.to_owned())
+                .filter(|rec| rec.kind == "dan_lo" && rec.stage > rec.damaged_stage)
+        })
+        .flatten();
     if let Some(rec) = gp {
         let gp_fee = rec
             .extras
-            .get(&"use_fee".to_owned())
+            .get("use_fee")
             .and_then(Value::as_i64)
             .unwrap_or(50)
             .max(0);
         let fuel_mult = rec
             .extras
-            .get(&"fuel_mult".to_owned())
+            .get("fuel_mult")
             .and_then(Value::as_f64)
             .unwrap_or(0.85)
             .clamp(0.7, 1.0);
@@ -179,8 +209,8 @@ fn active_kiln_quote(pid: sim_core::PersonId, fuel_base: i64, ctx: &ActionCtx<'_
     }
 }
 
-fn debit_kiln_quote(
-    pid: sim_core::PersonId,
+pub(super) fn debit_kiln_quote(
+    pid: PersonId,
     quote: KilnQuote,
     cause_tag: &str,
     ctx: &mut ActionCtx<'_>,
@@ -212,25 +242,140 @@ fn debit_kiln_quote(
     None
 }
 
-fn consume_owned_materials(ctx: &mut ActionCtx<'_>, p_str: &str, material_ids: &[String]) -> usize {
-    let mut consumed = 0usize;
+pub(super) fn validate_materials(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
+    material_ids: &[String],
+    min_count: usize,
+) -> Result<Vec<(ItemId, f64, f64)>, Box<Reply>> {
+    if material_ids.len() < min_count {
+        return Err(Box::new(err(
+            "missing_materials",
+            format!("Requires at least {min_count} owned material(s)."),
+        )));
+    }
+    let p_str = pid.to_string();
+    let equipped_vals = ctx.db.people.get(pid).and_then(|p| p.equipped.as_ref());
+    let mut out = Vec::with_capacity(material_ids.len());
+    let mut seen = Vec::with_capacity(material_ids.len());
     for mid in material_ids {
-        if let Some(miid) = parse_item_id(mid)
-            && ctx
-                .db
-                .items
-                .get(miid)
-                .is_some_and(|it| it.owner_id.as_deref() == Some(p_str))
-        {
-            let _ = ctx.db.remove_item(miid);
-            consumed += 1;
+        let Some(iid) = parse_item_id(mid) else {
+            return Err(Box::new(err(
+                "invalid_material",
+                format!("Unknown material '{mid}'."),
+            )));
+        };
+        if seen.contains(&iid) {
+            return Err(Box::new(err(
+                "duplicate_material",
+                format!("Duplicate material '{mid}'."),
+            )));
+        }
+        seen.push(iid);
+        let Some(it) = ctx.db.items.get(iid) else {
+            return Err(Box::new(err(
+                "invalid_material",
+                format!("Material '{mid}' not found."),
+            )));
+        };
+        if it.owner_id.as_deref() != Some(p_str.as_str()) {
+            return Err(Box::new(err(
+                "not_owned",
+                format!("Material '{mid}' is not owned."),
+            )));
+        }
+        if it.bound == Some(true) || it.consigned == Some(true) || it.reserved == Some(true) {
+            return Err(Box::new(err(
+                "material_locked",
+                format!("Material '{mid}' cannot be consumed."),
+            )));
+        }
+        let id_s = iid.to_string();
+        let is_eq = equipped_vals
+            .and_then(Value::as_object)
+            .is_some_and(|m| m.values().any(|v| v.as_str() == Some(id_s.as_str())));
+        if is_eq {
+            return Err(Box::new(err(
+                "material_equipped",
+                format!("Unequip '{mid}' first."),
+            )));
+        }
+        let kind = it.kind.as_deref().unwrap_or("");
+        if !matches!(
+            kind,
+            "material" | "ore" | "beast_material" | "special" | "herb" | "beast_core"
+        ) {
+            return Err(Box::new(err(
+                "invalid_material",
+                format!("Item '{mid}' (kind '{kind}') is not a forging material."),
+            )));
+        }
+        out.push((iid, it.rarity.unwrap_or(1) as f64, it.value.unwrap_or(10.0)));
+    }
+    Ok(out)
+}
+
+pub(super) fn consume_material_units(ctx: &mut ActionCtx<'_>, mats: &[(ItemId, f64, f64)]) {
+    for &(iid, _, _) in mats {
+        let rem = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - 1.0;
+        if rem <= 1e-6 {
+            let _ = ctx.db.remove_item(iid);
+        } else if let Some(it) = ctx.db.items.get_mut(iid) {
+            it.qty = Some(rem);
         }
     }
-    consumed
+}
+
+pub(super) fn refiner_stats(ctx: &ActionCtx<'_>, pid: PersonId) -> (i64, i64, f64, f64, f64) {
+    let Some(p) = ctx.db.people.get(pid) else {
+        return (0, 0, 0.0, 0.0, 50.0);
+    };
+    let skill_lv = p
+        .skills
+        .as_ref()
+        .and_then(|m| m.get("khi_dao"))
+        .map_or(0, |s| s.level);
+    let els = p
+        .linh_can
+        .as_ref()
+        .and_then(|lc| lc.get("elements").and_then(Value::as_object));
+    let hoa = els
+        .and_then(|e| e.get("hoa").and_then(Value::as_f64))
+        .unwrap_or(0.0);
+    let kim = els
+        .and_then(|e| e.get("kim").and_then(Value::as_f64))
+        .unwrap_or(0.0);
+    let ngo = p.thien_phu.as_ref().map_or(50.0, |tp| tp.ngo_tinh);
+    (p.realm_index.max(0), skill_lv.max(0), hoa, kim, ngo)
+}
+
+fn required_khi_dao_level(
+    gd: Option<&sim_data::GameData>,
+    tier_idx: usize,
+    op: &str,
+    grade: usize,
+) -> i64 {
+    if let Some(d) = gd
+        && let Some(lv) = d
+            .crafting_refining
+            .config
+            .get("min_skill_by_tier")
+            .and_then(DataVal::as_list)
+            .and_then(|l| l.get(tier_idx))
+            .and_then(DataVal::as_i64)
+    {
+        return lv
+            + if op == OP_NAMED {
+                (grade as i64).saturating_sub(1)
+            } else {
+                0
+            };
+    }
+    (tier_idx as i64 * 2) + if op == OP_NAMED { grade as i64 } else { 0 }
 }
 
 fn op_custom_forge(
-    pid: sim_core::PersonId,
+    pid: PersonId,
     base_opt: Option<&str>,
     tier: u32,
     material_ids: &[String],
@@ -242,7 +387,7 @@ fn op_custom_forge(
             gd.items_artifacts
                 .bases
                 .iter()
-                .any(|b| b.get("id").and_then(sim_data::DataVal::as_str) == Some(base_id))
+                .any(|b| b.get("id").and_then(DataVal::as_str) == Some(base_id))
         });
     if !valid_base {
         return err(
@@ -251,182 +396,304 @@ fn op_custom_forge(
         );
     }
     let clamped_tier = tier.clamp(1, 5);
+    let tier_idx = (clamped_tier - 1) as usize;
+    let (realm_idx, skill_lv, hoa, kim, ngo) = refiner_stats(ctx, pid);
+    if (tier_idx as i64) > realm_idx {
+        return err(
+            "realm_too_low",
+            format!("Tier {clamped_tier} requires realm {}.", tier_idx),
+        );
+    }
+    let req_lv = required_khi_dao_level(ctx.game_data, tier_idx, OP_CUSTOM, 0);
+    if skill_lv < (req_lv - 1).max(0) {
+        return err(
+            "skill_too_low",
+            format!("Needs Khí Đạo level {req_lv} (you have {skill_lv})."),
+        );
+    }
+    let mats = match validate_materials(ctx, pid, material_ids, 1) {
+        Ok(m) => m,
+        Err(r) => return *r,
+    };
+    let avg_rarity = mats.iter().map(|m| m.1).sum::<f64>() / (mats.len() as f64);
+    let mat_val_sum: f64 = mats.iter().map(|m| m.2).sum();
     let fuel_base = 40_i64 * i64::from(clamped_tier);
     let quote = active_kiln_quote(pid, fuel_base, ctx);
     if let Some(reply) = debit_kiln_quote(pid, quote, "burn_custom_forge", ctx) {
         return reply;
     }
-    let p_str = pid.to_string();
-    let mat_count = consume_owned_materials(ctx, &p_str, material_ids);
-    // Roll refining success odds from `gd.crafting_refining`.
-    let (min_s, max_s, diff) = ctx.game_data.map_or((0.25, 0.95, 45.0), |gd| {
-        let rc = &gd.crafting_refining.config;
-        (
-            rc.get(&"min_success".to_owned())
-                .and_then(sim_data::DataVal::as_f64)
-                .unwrap_or(0.25),
-            rc.get(&"max_success".to_owned())
-                .and_then(sim_data::DataVal::as_f64)
-                .unwrap_or(0.95),
-            rc.get(&"difficulty".to_owned())
-                .and_then(sim_data::DataVal::as_f64)
-                .unwrap_or(45.0),
-        )
-    });
-    let ngo_tinh = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.thien_phu.as_ref())
-        .map_or(50.0, |tp| tp.ngo_tinh);
-    let odds = (0.60 + (ngo_tinh - diff) * 0.008 + (mat_count as f64) * 0.05).clamp(min_s, max_s);
-    if f64::from(ctx.rng.randf()) > odds {
+    consume_material_units(ctx, &mats);
+    let odds = compute_refine_odds(
+        ctx,
+        &RefineOddsArgs {
+            op: OP_CUSTOM,
+            base_id,
+            tier_idx,
+            grade: 0,
+            avg_rarity,
+            skill_lv,
+            hoa,
+            kim,
+            ngo,
+            quote: &quote,
+        },
+    );
+    if f64::from(ctx.rng.randf()) * 100.0 > odds {
         return ack(
             "custom_forge",
             format!(
-                "forging {base_id} T{clamped_tier} failed (paid {} LT)",
+                "forging {base_id} T{clamped_tier} failed (odds {odds:.1}%, paid {} LT)",
                 quote.total_lt
             ),
         );
     }
-    let raw_iid = ctx.db.alloc_id("items");
-    let Some(iid) = ItemId::from_raw(raw_iid) else {
+    let Some(iid) = ItemId::from_raw(ctx.db.alloc_id("items")) else {
         return err("alloc_failed", "item ID allocation failed");
     };
     let mut extras = sim_core::OrdMap::new();
-    let rolled_mods = roll_artifact_affixes(ctx, clamped_tier);
+    let rolled_mods = roll_affixes_json(ctx, tier_idx, 0);
     if !rolled_mods.is_empty() {
         extras.insert("modifiers".to_owned(), Value::Array(rolled_mods));
     }
-    let rec = ItemRecord {
-        id: iid.to_string(),
-        template_id: Some(base_id.to_owned()),
-        name: Some(format!("Forged {base_id} T{clamped_tier}")),
-        kind: Some("artifact".to_owned()),
-        owner_id: Some(p_str),
-        tier: Some(i64::from(clamped_tier)),
-        grade: Some(0),
-        qty: Some(1.0),
-        value: Some(100.0 * f64::from(clamped_tier) * (1.0 + (mat_count as f64) * 0.15)),
-        extras,
-        ..ItemRecord::default()
-    };
-    ctx.db.upsert_item(iid, rec);
+    extras.insert("maker_id".to_owned(), Value::String(pid.to_string()));
+    let value = (mat_val_sum + quote.fuel as f64 * 0.5)
+        .max(30.0 * f64::from(clamped_tier))
+        .round();
+    ctx.db.upsert_item(
+        iid,
+        ItemRecord {
+            id: iid.to_string(),
+            template_id: Some(base_id.to_owned()),
+            name: Some(format!("Forged {base_id} T{clamped_tier}")),
+            kind: Some("artifact".to_owned()),
+            owner_id: Some(pid.to_string()),
+            tier: Some(i64::from(clamped_tier)),
+            grade: Some(0),
+            qty: Some(1.0),
+            value: Some(value),
+            extras,
+            ..ItemRecord::default()
+        },
+    );
     ack(
         "custom_forge",
         format!(
-            "forged {iid} ({base_id} T{clamped_tier}, paid {} LT)",
+            "forged {iid} ({base_id} T{clamped_tier}, paid {} LT, odds {odds:.1}%)",
             quote.total_lt
         ),
     )
 }
 
 fn op_named_forge(
-    pid: sim_core::PersonId,
+    pid: PersonId,
     named_opt: Option<&str>,
     tier: u32,
     material_ids: &[String],
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let tpl = named_opt.map(str::trim).unwrap_or("");
-    let valid = !tpl.is_empty()
-        && !tpl.starts_with("__")
-        && ctx.game_data.is_some_and(|gd| {
-            gd.named_items.get_by_key(tpl).is_some()
-                || gd.crafting_diagrams.diagrams.get_by_key(tpl).is_some()
-                || gd.combat_items.get_by_key(tpl).is_some()
-        });
-    if !valid {
+    let Some(gd) = ctx.game_data else {
+        return err("no_data", "game data not loaded");
+    };
+    let Some(ndef) = (!tpl.is_empty() && !tpl.starts_with("__"))
+        .then(|| gd.named_items.get_by_key(tpl))
+        .flatten()
+    else {
         return err(
             "unknown_named_template",
             format!("unknown named template '{tpl}'"),
         );
+    };
+    if ndef.unique {
+        return err(
+            "not_craftable",
+            "unique or non-craftable artifact cannot be forged",
+        );
     }
-    let clamped_tier = tier.clamp(1, 5);
-    let quote = active_kiln_quote(pid, 60_i64 * i64::from(clamped_tier), ctx);
+    let has_bp = ctx
+        .db
+        .people
+        .get(pid)
+        .is_some_and(|p| p.known_blueprints.iter().any(|v| v.as_str() == Some(tpl)));
+    if !has_bp {
+        return err(
+            "unknown_blueprint",
+            format!("blueprint '{tpl}' is not known"),
+        );
+    }
+    let grade = ndef.grade.max(1) as usize;
+    let max_tier = gd
+        .crafting_refining
+        .config
+        .get("difficulty")
+        .and_then(DataVal::as_list)
+        .map_or(5, |l| l.len().max(1));
+    let clamped_tier = tier.clamp(1, max_tier.min(5) as u32);
+    let tier_idx = (clamped_tier - 1) as usize;
+    let min_bp_tier = gd
+        .crafting_refining
+        .config
+        .get("blueprint_min_tier")
+        .and_then(DataVal::as_list)
+        .and_then(|l| l.get(grade.min(l.len().saturating_sub(1))))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(0) as usize;
+    if tier_idx < min_bp_tier {
+        return err(
+            "tier_below_blueprint_min",
+            format!("blueprint requires at least Tier {}", min_bp_tier + 1),
+        );
+    }
+    let (realm_idx, skill_lv, hoa, kim, ngo) = refiner_stats(ctx, pid);
+    if (tier_idx as i64) > realm_idx {
+        return err(
+            "realm_too_low",
+            format!("Tier {clamped_tier} needs realm {tier_idx}."),
+        );
+    }
+    let req_lv = required_khi_dao_level(Some(gd), tier_idx, OP_NAMED, grade);
+    if skill_lv < (req_lv - 1).max(0) {
+        return err(
+            "skill_too_low",
+            format!("Needs Khí Đạo level {req_lv} (you have {skill_lv})."),
+        );
+    }
+    let mats = match validate_materials(ctx, pid, material_ids, 1) {
+        Ok(m) => m,
+        Err(r) => return *r,
+    };
+    let avg_rarity = mats.iter().map(|m| m.1).sum::<f64>() / (mats.len() as f64);
+    let base_id = if ndef.base.is_empty() {
+        "phi_kiem"
+    } else {
+        ndef.base.as_str()
+    };
+    let fuel_base = 60_i64 * i64::from(clamped_tier) * (grade.min(4) as i64);
+    let quote = active_kiln_quote(pid, fuel_base, ctx);
     if let Some(reply) = debit_kiln_quote(pid, quote, "burn_named_forge", ctx) {
         return reply;
     }
-    let p_str = pid.to_string();
-    let consumed = consume_owned_materials(ctx, &p_str, material_ids);
-    let raw_iid = ctx.db.alloc_id("items");
-    let Some(iid) = ItemId::from_raw(raw_iid) else {
+    consume_material_units(ctx, &mats);
+    let odds = compute_refine_odds(
+        ctx,
+        &RefineOddsArgs {
+            op: OP_NAMED,
+            base_id,
+            tier_idx,
+            grade,
+            avg_rarity,
+            skill_lv,
+            hoa,
+            kim,
+            ngo,
+            quote: &quote,
+        },
+    );
+    if f64::from(ctx.rng.randf()) * 100.0 > odds {
+        return ack(
+            "named_forge",
+            format!(
+                "forging named {tpl} failed (odds {odds:.1}%, paid {} LT)",
+                quote.total_lt
+            ),
+        );
+    }
+    let Some(iid) = ItemId::from_raw(ctx.db.alloc_id("items")) else {
         return err("alloc_failed", "item ID allocation failed");
     };
     let mut extras = sim_core::OrdMap::new();
-    let (item_name, grade, mods) =
-        if let Some(ndef) = ctx.game_data.and_then(|gd| gd.named_items.get_by_key(tpl)) {
-            let m: Vec<Value> = ndef
-                .modifiers
-                .iter()
-                .map(|md| json!({"key": md.key, "value": md.value, "scope": md.scope}))
-                .collect();
-            if !ndef.lore.is_empty() {
-                extras.insert("lore".to_owned(), Value::String(ndef.lore.clone()));
-            }
-            (ndef.name.clone(), i64::from(ndef.grade.max(1)), m)
-        } else {
-            (tpl.to_owned(), 1, roll_artifact_affixes(ctx, clamped_tier))
-        };
+    let mods: Vec<Value> = ndef
+        .modifiers
+        .iter()
+        .map(|md| json!({"key": md.key, "value": md.value, "scope": md.scope}))
+        .collect();
     if !mods.is_empty() {
         extras.insert("modifiers".to_owned(), Value::Array(mods));
     }
-    let rec = ItemRecord {
-        id: iid.to_string(),
-        template_id: Some(tpl.to_owned()),
-        named: Some(tpl.to_owned()),
-        name: Some(item_name),
-        kind: Some("artifact".to_owned()),
-        owner_id: Some(p_str),
-        tier: Some(i64::from(clamped_tier)),
-        grade: Some(grade),
-        qty: Some(1.0),
-        value: Some(250.0 * f64::from(clamped_tier) * (1.0 + (consumed as f64) * 0.1)),
-        extras,
-        ..ItemRecord::default()
-    };
-    ctx.db.upsert_item(iid, rec);
+    if !ndef.lore.is_empty() {
+        extras.insert("lore".to_owned(), Value::String(ndef.lore.clone()));
+    }
+    extras.insert("maker_id".to_owned(), Value::String(pid.to_string()));
+    let value = (120.0 * f64::from(clamped_tier) * (1.0 + (mats.len() as f64) * 0.1)).round();
+    ctx.db.upsert_item(
+        iid,
+        ItemRecord {
+            id: iid.to_string(),
+            template_id: Some(tpl.to_owned()),
+            named: Some(tpl.to_owned()),
+            name: Some(ndef.name.clone()),
+            kind: Some("artifact".to_owned()),
+            owner_id: Some(pid.to_string()),
+            bound: Some(true),
+            tier: Some(i64::from(clamped_tier)),
+            grade: Some(i64::from(ndef.grade.max(1))),
+            qty: Some(1.0),
+            value: Some(value),
+            extras,
+            ..ItemRecord::default()
+        },
+    );
     ack(
         "named_forge",
-        format!("forged named artifact {iid} ({tpl}, consumed {consumed} mat)"),
+        format!(
+            "forged bound named artifact {iid} ({tpl}, consumed {} mat)",
+            mats.len()
+        ),
     )
 }
 
-fn roll_artifact_affixes(ctx: &mut ActionCtx<'_>, tier: u32) -> Vec<Value> {
+pub(super) struct RefineOddsArgs<'a> {
+    pub(super) op: &'a str,
+    pub(super) base_id: &'a str,
+    tier_idx: usize,
+    grade: usize,
+    pub(super) avg_rarity: f64,
+    pub(super) skill_lv: i64,
+    pub(super) hoa: f64,
+    pub(super) kim: f64,
+    pub(super) ngo: f64,
+    pub(super) quote: &'a KilnQuote,
+}
+
+pub(super) fn compute_refine_odds(ctx: &ActionCtx<'_>, args: &RefineOddsArgs<'_>) -> f64 {
+    let Some(gd) = ctx.game_data else {
+        return (55.0 + args.skill_lv as f64 * 4.0 + (args.ngo - 45.0) * 0.6).clamp(20.0, 95.0);
+    };
+    let req = RefineRequest {
+        op: args.op.to_owned(),
+        base_id: args.base_id.to_owned(),
+        tier: args.tier_idx.min(4),
+        from_tier: args.tier_idx.saturating_sub(1).min(3),
+        grade: args.grade.min(3),
+        avg_rarity: args.avg_rarity,
+        skill_level: args.skill_lv,
+        hoa_purity: args.hoa,
+        kim_purity: args.kim,
+        ngo_tinh: args.ngo,
+        purse_lt: args.quote.total_lt.max(0),
+        gp_active: args.quote.use_gp_kiln,
+        gp_fee: args.quote.gp_fee,
+        tier_value_scales: tier_value_scales_from_gd(gd),
+        grade_power_mults: grade_power_mults_from_gd(gd),
+        ..RefineRequest::default()
+    };
+    refinery_success_chance(gd, &req).total.clamp(5.0, 98.0)
+}
+
+fn roll_affixes_json(ctx: &mut ActionCtx<'_>, tier_idx: usize, grade: usize) -> Vec<Value> {
     let Some(gd) = ctx.game_data else {
         return Vec::new();
     };
-    let affixes = &gd.items_artifacts.affixes;
-    if affixes.is_empty() {
-        return Vec::new();
-    }
-    let scale = gd
-        .items_artifacts
-        .affix_tier_scale
-        .get(tier.saturating_sub(1) as usize)
-        .copied()
-        .unwrap_or(1.0);
-    let idx = ctx.rng.rand_bounded(affixes.len() as u32) as usize;
-    let af = &affixes[idx];
-    let stat = af
-        .get("stat")
-        .and_then(sim_data::DataVal::as_str)
-        .unwrap_or("artifact_attack_pct");
-    let min_v = af
-        .get("min")
-        .and_then(sim_data::DataVal::as_f64)
-        .unwrap_or(5.0);
-    let max_v = af
-        .get("max")
-        .and_then(sim_data::DataVal::as_f64)
-        .unwrap_or(15.0);
-    let val = ((min_v + (max_v - min_v) * f64::from(ctx.rng.randf())) * scale).round();
-    vec![json!({"stat": stat, "op": "add", "value": val})]
+    let count = artifact_affix_count_for_grade(gd, grade).max(1);
+    roll_affixes_gd(gd, tier_idx.min(4), &[], count, ctx.rng)
+        .into_iter()
+        .map(|a| json!({"id": a.id, "word": a.word, "stat": a.stat, "op": "add", "value": a.value, "scope": a.scope}))
+        .collect()
 }
 
-fn require_owned_item(
+pub(super) fn require_owned_item(
     ctx: &ActionCtx<'_>,
-    pid: sim_core::PersonId,
+    pid: PersonId,
     item_opt: Option<&str>,
     must_be_artifact: bool,
 ) -> Result<(ItemId, String, i64, i64), Box<Reply>> {
@@ -442,6 +709,8 @@ fn require_owned_item(
     match ctx.db.items.get(iid) {
         Some(it)
             if it.owner_id.as_deref() == Some(p_str.as_str())
+                && it.consigned != Some(true)
+                && it.reserved != Some(true)
                 && (!must_be_artifact || it.kind.as_deref() == Some("artifact")) =>
         {
             Ok((
@@ -456,394 +725,4 @@ fn require_owned_item(
             format!("{label} '{raw}' is not owned"),
         ))),
     }
-}
-
-fn op_artifact_upgrade(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    action: &str,
-    commission: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let (iid, raw, cur_tier, cur_grade) = match require_owned_item(ctx, pid, item_opt, true) {
-        Ok(v) => v,
-        Err(r) => return *r,
-    };
-    let base_cost = if commission {
-        160 * cur_tier.max(1)
-    } else {
-        100 * cur_tier.max(1)
-    };
-    let quote = active_kiln_quote(pid, base_cost, ctx);
-    if let Some(reply) = debit_kiln_quote(pid, quote, action, ctx) {
-        return reply;
-    }
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        match action {
-            "tier_raise" | "commission_tier_raise" => {
-                it.tier = Some((cur_tier + 1).min(5));
-                it.value = Some(it.value.unwrap_or(100.0) * 1.4);
-            }
-            "elevate_grade" => {
-                it.grade = Some((cur_grade + 1).min(3));
-                it.value = Some(it.value.unwrap_or(100.0) * 1.35);
-            }
-            _ => {
-                let mut mods = it
-                    .extras
-                    .get(&"modifiers".to_owned())
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                let mut boosted = false;
-                for m in &mut mods {
-                    if let Some(obj) = m.as_object_mut()
-                        && let Some(v) = obj.get("value").and_then(Value::as_f64)
-                    {
-                        obj.insert("value".to_owned(), json!((v * 1.12).round()));
-                        boosted = true;
-                    }
-                }
-                if !boosted {
-                    mods.push(json!({"stat": "artifact_attack_pct", "op": "add", "value": 5.0 * cur_tier.max(1) as f64}));
-                }
-                it.extras.insert("modifiers".to_owned(), Value::Array(mods));
-                it.extras.insert("tempered".to_owned(), Value::Bool(true));
-                it.value = Some(it.value.unwrap_or(100.0) * 1.15);
-            }
-        }
-    }
-    ack(
-        action,
-        format!("{action} applied to {raw} (paid {} LT)", quote.total_lt),
-    )
-}
-
-fn op_reattune_masterwork_art(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    extra_key: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let (iid, raw, _, _) = match require_owned_item(ctx, pid, item_opt, true) {
-        Ok(v) => v,
-        Err(r) => return *r,
-    };
-    let art_id = extra_key.map(str::trim).unwrap_or("");
-    if art_id.is_empty() {
-        return err("unknown_art", "reattune_masterwork_art requires an art ID");
-    }
-    if let Some(gd) = ctx.game_data
-        && gd.combat_arts.get_by_key(art_id).is_none()
-        && gd
-            .items_artifacts
-            .affixes
-            .iter()
-            .all(|a| a.get("id").and_then(sim_data::DataVal::as_str) != Some(art_id))
-    {
-        return err("unknown_art", format!("unknown masterwork art '{art_id}'"));
-    }
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.extras.insert(
-            "masterwork_art".to_owned(),
-            Value::String(art_id.to_owned()),
-        );
-    }
-    ack(
-        "reattune_masterwork_art",
-        format!("reattuned {raw} to {art_id}"),
-    )
-}
-
-fn op_attune_natal(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let (iid, raw, _, _) = match require_owned_item(ctx, pid, item_opt, false) {
-        Ok(v) => v,
-        Err(r) => return *r,
-    };
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.bound = Some(true);
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.natal_item_id = Some(iid.to_string());
-    }
-    ack("attune_natal", format!("attuned natal artifact {raw}"))
-}
-
-fn op_nurture(pid: sim_core::PersonId, item_opt: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
-    let (iid, raw, _, _) = match require_owned_item(ctx, pid, item_opt, false) {
-        Ok(v) => v,
-        Err(r) => return *r,
-    };
-    let mut leveled = false;
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        let cur = it
-            .extras
-            .get(&"nurture_xp".to_owned())
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0)
-            + 10.0;
-        let cur_tier = it.tier.unwrap_or(1);
-        let threshold = 40.0 * (cur_tier.max(1) as f64);
-        if cur >= threshold && cur_tier < 5 {
-            it.extras
-                .insert("nurture_xp".to_owned(), json!(cur - threshold));
-            it.tier = Some(cur_tier + 1);
-            it.value = Some(it.value.unwrap_or(100.0) * 1.25);
-            leveled = true;
-        } else {
-            it.extras.insert("nurture_xp".to_owned(), json!(cur));
-        }
-    }
-    ack(
-        "nurture",
-        if leveled {
-            format!("nurtured {raw} to next tier")
-        } else {
-            format!("nurtured {raw}")
-        },
-    )
-}
-
-fn op_learn_scroll(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    is_talisman: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let raw = item_opt.map(str::trim).unwrap_or("");
-    let label = if is_talisman {
-        "talisman pattern"
-    } else {
-        "artifact blueprint"
-    };
-    let action = if is_talisman {
-        "learn_talisman_pattern"
-    } else {
-        "learn_blueprint"
-    };
-    let Some(iid) = parse_item_id(raw) else {
-        return err("not_owned", format!("item '{raw}' is not an owned {label}"));
-    };
-    let p_str = pid.to_string();
-    let id_val = match ctx.db.items.get(iid) {
-        Some(it)
-            if it.owner_id.as_deref() == Some(p_str.as_str())
-                && if is_talisman {
-                    matches!(it.kind.as_deref(), Some("pattern" | "talisman_pattern"))
-                } else {
-                    matches!(it.kind.as_deref(), Some("blueprint" | "artifact_blueprint"))
-                } =>
-        {
-            it.template_id.clone().unwrap_or_else(|| it.id.clone())
-        }
-        _ => return err("not_owned", format!("item '{raw}' is not an owned {label}")),
-    };
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let v = Value::String(id_val.clone());
-        let list = if is_talisman {
-            &mut p.known_talisman_patterns
-        } else {
-            &mut p.known_blueprints
-        };
-        if !list.contains(&v) {
-            list.push(v);
-        }
-    }
-    ack(action, format!("learned {label} {id_val}"))
-}
-
-fn op_learn_blueprint(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    op_learn_scroll(pid, item_opt, false, ctx)
-}
-fn op_learn_talisman_pattern(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    op_learn_scroll(pid, item_opt, true, ctx)
-}
-
-fn op_cancel_sealing_job(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    if !p
-        .sealing_job
-        .as_ref()
-        .is_some_and(|v| v.as_object().is_some_and(|m| !m.is_empty()))
-    {
-        return err("no_sealing_job", "no active sealing job");
-    }
-    p.sealing_job = None;
-    ack(
-        "cancel_sealing_job",
-        "cancelled active sealing job".to_owned(),
-    )
-}
-
-fn op_set_talisman_guard(
-    pid: sim_core::PersonId,
-    item_opt: Option<&str>,
-    guard_opt: Option<&str>,
-    slot_index: Option<u32>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let gs = guard_opt.map(str::trim).unwrap_or("");
-    if gs.is_empty() {
-        return err("missing_guard_spec", "missing guard_spec or guard_text");
-    }
-    if let Some(iid) = item_opt
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(parse_item_id)
-        && let Some(it) = ctx.db.items.get_mut(iid)
-    {
-        it.default_guard = Some(Value::String(gs.to_owned()));
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(
-            format!("talisman_guard:{}", slot_index.unwrap_or(0)),
-            Value::String(gs.to_owned()),
-        );
-    }
-    ack("set_talisman_guard", format!("set guard '{gs}'"))
-}
-
-fn op_toggle_utility_talisman(
-    pid: sim_core::PersonId,
-    context_opt: Option<&str>,
-    item_opt: Option<&str>,
-    flag: Option<bool>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let context = context_opt.map(str::trim).unwrap_or("");
-    if !VALID_UTILITY_CONTEXTS.contains(&context) {
-        return err(
-            "unknown_utility_context",
-            format!("Unknown utility talisman context '{context}'."),
-        );
-    }
-    let enabled = flag.unwrap_or(true);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras
-            .insert(format!("utility_talisman:{context}"), Value::Bool(enabled));
-        if let Some(raw) = item_opt.map(str::trim).filter(|s| !s.is_empty()) {
-            p.extras.insert(
-                format!("utility_talisman_item:{context}"),
-                Value::String(raw.to_owned()),
-            );
-        }
-    }
-    ack(
-        "toggle_utility_talisman",
-        format!("{context}: enabled={enabled}"),
-    )
-}
-
-fn op_set_phu_bao_flag(
-    pid: sim_core::PersonId,
-    key: &str,
-    flag: Option<bool>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let ok = ctx
-        .db
-        .items_by_owner(&pid.to_string())
-        .iter()
-        .filter_map(|i| ctx.db.items.get(*i))
-        .any(|it| it.is_phu_bao == Some(true));
-    if !ok {
-        return err("no_phu_bao", "no Phù Bảo slotted");
-    }
-    let val = flag.unwrap_or(true);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(key.to_owned(), Value::Bool(val));
-    }
-    ack(key, format!("{key}={val}"))
-}
-
-fn op_multi_begin(
-    pid: sim_core::PersonId,
-    kind_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let kind = kind_opt.map(str::trim).unwrap_or("");
-    if kind == "seal_phu_bao" && ctx.db.people.get(pid).map_or(0, |p| p.realm_index) < 2 {
-        return err(
-            "realm_too_low",
-            "Phù Bảo sealing requires Core Formation (realm 2+)",
-        );
-    }
-    if kind.is_empty() {
-        return err("invalid_multi_kind", "Missing multi-season job kind.");
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(
-            "multi_job".to_owned(),
-            json!({"kind": kind, "step": 0, "max_steps": 4, "paused": false}),
-        );
-    }
-    ack("multi_begin", format!("started multi-season job '{kind}'"))
-}
-
-fn op_multi_step(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let Some(mut job) = p
-        .extras
-        .get(&"multi_job".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
-    else {
-        return err("no_multi_run", "no active stepped multi-season run");
-    };
-    let step = job.get("step").and_then(Value::as_u64).unwrap_or(0) + 1;
-    let max_steps = job.get("max_steps").and_then(Value::as_u64).unwrap_or(4);
-    if step >= max_steps {
-        p.extras.shift_remove(&"multi_job".to_owned());
-        ack(
-            "multi_step",
-            format!("completed multi-season job ({step}/{max_steps})"),
-        )
-    } else {
-        job.insert("step".to_owned(), json!(step));
-        p.extras.insert("multi_job".to_owned(), Value::Object(job));
-        ack(
-            "multi_step",
-            format!("stepped multi-season job ({step}/{max_steps})"),
-        )
-    }
-}
-
-fn op_multi_continue(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let Some(mut job) = p
-        .extras
-        .get(&"multi_job".to_owned())
-        .and_then(Value::as_object)
-        .cloned()
-    else {
-        return err("no_paused_job", "no paused multi-season job to continue");
-    };
-    job.insert("paused".to_owned(), Value::Bool(false));
-    p.extras.insert("multi_job".to_owned(), Value::Object(job));
-    ack("multi_continue", "resumed multi-season job".to_owned())
-}
-
-fn op_multi_end(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.shift_remove(&"multi_job".to_owned());
-    }
-    ack("multi_end", "ended multi-season job".to_owned())
 }

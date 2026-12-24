@@ -75,7 +75,40 @@ pub fn s11_prune(
         season_bucket: bucket,
         ..PruneReport::default()
     };
-    let protected: OrdMap<PersonId, ()> = OrdMap::new();
+    let mut protected: OrdMap<PersonId, ()> = OrdMap::new();
+    if bucket == 0 {
+        // Protect active auction consignors and Claim Box owners from dead-stranger compaction.
+        for (_, auc) in db.auctions.iter() {
+            if auc.status != "announced" && auc.status != "open" {
+                continue;
+            }
+            for lot in &auc.lots {
+                if lot
+                    .get("status")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("pending")
+                    == "pending"
+                    && let Some(pid) = lot
+                        .get("consignor_id")
+                        .and_then(serde_json::Value::as_str)
+                        .and_then(|s| s.parse::<PersonId>().ok())
+                {
+                    protected.insert(pid, ());
+                }
+            }
+        }
+        for (_, it) in db.items.iter() {
+            if let Some(rest) = it
+                .owner_id
+                .as_deref()
+                .and_then(|o| o.strip_prefix(crate::auctions::CLAIM_OWNER_PREFIX))
+                && let Some(colon) = rest.rfind(':')
+                && let Ok(pid) = rest[colon + 1..].parse::<PersonId>()
+            {
+                protected.insert(pid, ());
+            }
+        }
+    }
 
     match bucket {
         0 => {
@@ -118,14 +151,15 @@ pub fn s11_prune(
         }
         _ => {
             // Winter (3): dead-cast compaction (defers unblocked non-cast strangers to Spring!) & old auction pruning.
-            let dead_uncomp = db
+            let use_cast_shard = db
                 .people
                 .iter()
                 .filter(|(_, p)| {
                     !p.alive && p.compacted != Some(true) && p.cast_compacted != Some(true)
                 })
-                .count();
-            let cast_shard = if dead_uncomp >= S11_SHARD_MIN_SIZE {
+                .nth(S11_SHARD_MIN_SIZE - 1)
+                .is_some();
+            let cast_shard = if use_cast_shard {
                 Some(gmath::posmod(i64::from(year), S11_SHARD_BUCKETS as i64) as usize)
             } else {
                 None

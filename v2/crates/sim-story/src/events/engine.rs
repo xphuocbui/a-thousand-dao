@@ -8,10 +8,10 @@ use serde_json::Value;
 use sim_core::{EventId, GodotPcg32, OrdMap, PersonId, gmath};
 use sim_data::{EventFollowupRecord, EventRecord, EventStoryRecord};
 use sim_state::WorldDb;
-use sim_world::tick_ctx::{NewsEntry, TickCtx};
+use sim_world::tick_ctx::TickCtx;
 
 use crate::events::conditions::{evaluate_condition, has_flag_active, scan_cond_realm_min};
-use crate::events::resolver::{ResolveOutcome, resolve_choice};
+use crate::events::resolver::{ResolveOutcome, resolve_choice_with_gd};
 pub use crate::events::stories::{
     EventEngineConfig, REALM_MATCHED_PULSE_WEIGHT_MULT, S8EventSeasonResult, StartStoryRequest,
     StoryStartResult,
@@ -24,7 +24,6 @@ pub use crate::events::validator::{
     QueuedEvent, S8ClaimsPrepassResult, cleanup_stale_actor_claims, followup_other_id,
     is_followup_other_dead, load_queue, pid_is_alive, save_queue, tick_s8_claims_prepass,
 };
-
 /// Queue priority for due follow-ups and queued story stages (highest).
 pub const PRIO_FOLLOWUP: i64 = 0;
 /// Queue priority for raised game-moment hooks.
@@ -35,17 +34,12 @@ pub const PRIO_PULSE: i64 = 2;
 pub const POST_SECLUSION_MIN_SEASONS: i64 = 12;
 /// Cooldown in seasons between post-seclusion emergence beats.
 pub const POST_SECLUSION_COOLDOWN_SEASONS: i64 = 12;
-
 /// Core event engine mirroring `event_engine.gd`.
 #[derive(Debug, Clone)]
 pub struct EventEngine {
-    /// Loaded story and event template library.
     pub templates: TemplateLibrary,
-    /// Engine configuration parameters.
     pub config: EventEngineConfig,
-    /// Non-nesting guard (`true` while resolving an event choice).
     pub busy: bool,
-    /// Warnings emitted during the latest call.
     pub last_warnings: Vec<String>,
 }
 
@@ -461,11 +455,22 @@ impl EventEngine {
         choice_index: usize,
         ctx: &TickCtx,
     ) -> ResolveOutcome {
-        let year = ctx.year;
-        let season = ctx.season;
-        let abs_season = ctx.abs_season;
+        self.resolve_event_with_gd(db, None, rng, event, choice_index, ctx)
+    }
+
+    /// Resolves `choice_index` passing optional `GameData` into `resolve_choice_with_gd`.
+    pub fn resolve_event_with_gd(
+        &mut self,
+        db: &mut WorldDb,
+        gd: Option<&sim_data::GameData>,
+        rng: &mut GodotPcg32,
+        event: &LiveEvent,
+        choice_index: usize,
+        ctx: &TickCtx,
+    ) -> ResolveOutcome {
+        let (year, season, abs_season) = (ctx.year, ctx.season, ctx.abs_season);
         self.busy = true;
-        let out = resolve_choice(db, rng, event, choice_index, year, season, abs_season);
+        let out = resolve_choice_with_gd(db, gd, rng, event, choice_index, year, abs_season);
         if !out.blocked {
             let mut people = vec![Value::String(event.root_id.clone())];
             if !event.npc_id.is_empty() {
@@ -755,18 +760,14 @@ pub fn tick_s8_event_engine(
         res.dead_followups_cancelled += dead_c;
         res.stories_closed += closed_c;
     }
-    if let Some(player_id) = ctx.player_id {
-        let ps = player_id.to_string();
-        if let Some(ev) = engine.drain_queue(db, &ps, ctx.year, ctx.season, ctx.abs_season)
-            && !ev.choices.is_empty()
-            && !ctx.observer_only
-        {
-            ctx.news.push(NewsEntry {
-                category: "event".to_owned(),
-                text_markup: ev.title,
-                entity_ids: vec![ps],
-            });
-        }
+    if let Some(player_id) = ctx.player_id
+        && !ctx.observer_only
+    {
+        let already = seen.contains_key(&player_id.to_string());
+        let (dc, cc) =
+            crate::events::pulse::deliver_player_event(db, engine, player_id, rng, ctx, already);
+        res.dead_followups_cancelled += dc;
+        res.stories_closed += cc;
     }
     let (eids, entries) = crate::events::validator::roll_npc_events(db, engine, rng, ctx);
     res.event_ids.extend(eids);

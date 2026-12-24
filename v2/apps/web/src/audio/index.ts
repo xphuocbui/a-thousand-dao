@@ -82,6 +82,7 @@ export {
   collectFightPreloadStems,
   dispatchCombatRowAudio,
   normalizeAudioElement,
+  resetCombatAudioState,
   resolveCompanionKey,
   resolveMechanicCueSpec,
   resolveTribulationBossSpec,
@@ -93,6 +94,19 @@ export {
   type StemCueSpec,
   type WardEventKind,
 } from "./combat_cues.js";
+
+export {
+  CombatRowTracker,
+  isCompanionHitRow,
+  isCritRow,
+  isPhuBaoHitRow,
+  isRealKoRow,
+  isRefusedDeathRow,
+  parseWardRaiseTag,
+  postMitigationDamage,
+  type SimLogKind,
+  type WardHitOutcome,
+} from "./combat_row_state.js";
 
 export {
   ActiveBufferTracker,
@@ -144,6 +158,7 @@ export {
   resetAudioRuntime,
   sectIdToAudioKey,
   setRuntimeUserPaused,
+  triggerSpecialStinger,
   updateAudioShellContext,
   updateAudioWorldContext,
   type AudioRuntimeOptions,

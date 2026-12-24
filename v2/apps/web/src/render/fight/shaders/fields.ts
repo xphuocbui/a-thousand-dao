@@ -270,7 +270,8 @@ export const VFX_FLIPBOOK_FRAG = /* glsl */ `
     float col = mod(idx, fCols);
     float row = floor(idx / fCols);
     vec2 insetUv = mix(vec2(0.004), vec2(0.996), clamp(localUv, vec2(0.0), vec2(1.0)));
-    return (vec2(col, row) + insetUv) / vec2(fCols, fRows);
+    vec2 sheetUv = (vec2(col, row) + insetUv) / vec2(fCols, fRows);
+    return vec2(sheetUv.x, 1.0 - sheetUv.y);
   }
 
   void main() {
@@ -307,7 +308,8 @@ export const VFX_FLIPBOOK_ADD_FRAG = /* glsl */ `
     float col = mod(idx, fCols);
     float row = floor(idx / fCols);
     vec2 insetUv = mix(vec2(0.005), vec2(0.995), clamp(localUv, vec2(0.0), vec2(1.0)));
-    return (vec2(col, row) + insetUv) / vec2(fCols, fRows);
+    vec2 sheetUv = (vec2(col, row) + insetUv) / vec2(fCols, fRows);
+    return vec2(sheetUv.x, 1.0 - sheetUv.y);
   }
 
   void main() {

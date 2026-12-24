@@ -92,7 +92,7 @@ pub fn build_codex_state(
         .and_then(|d| {
             d.character_attributes
                 .sections
-                .get(&"origins".to_owned())
+                .get("origins")
                 .and_then(DataVal::as_list)
         })
         .map(|list| {
@@ -220,56 +220,41 @@ fn achievement_unlocked(
 ) -> bool {
     let Some(p) = player else { return false };
     let cond = &ach.condition;
-    match cond.get(&"type".to_owned()).and_then(DataVal::as_str) {
+    match cond.get("type").and_then(DataVal::as_str) {
         Some("realm") => {
-            let slug = cond
-                .get(&"realm".to_owned())
-                .and_then(DataVal::as_str)
-                .unwrap_or("");
+            let slug = cond.get("realm").and_then(DataVal::as_str).unwrap_or("");
             let need = realm_slug_index(gd, slug).unwrap_or(99);
             let age_ok = cond
-                .get(&"max_age".to_owned())
+                .get("max_age")
                 .and_then(DataVal::as_f64)
                 .is_none_or(|mx| p.age <= mx);
             p.realm_index >= need && age_ok
         }
         Some("age") => cond
-            .get(&"age".to_owned())
+            .get("age")
             .and_then(DataVal::as_f64)
             .is_some_and(|need| p.age >= need),
         Some("skill") => {
-            let sk = cond
-                .get(&"skill".to_owned())
-                .and_then(DataVal::as_str)
-                .unwrap_or("");
-            let lv = cond
-                .get(&"level".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(99);
+            let sk = cond.get("skill").and_then(DataVal::as_str).unwrap_or("");
+            let lv = cond.get("level").and_then(DataVal::as_i64).unwrap_or(99);
             p.skills
                 .as_ref()
                 .and_then(|m| m.get(&sk.to_owned()))
                 .is_some_and(|e| e.level >= lv)
         }
         Some("abode_grade") => {
-            let need = cond
-                .get(&"grade".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(99);
+            let need = cond.get("grade").and_then(DataVal::as_i64).unwrap_or(99);
             p.abode_grade.unwrap_or(0) >= need
         }
         Some("dao_do") => {
             let nodes_ok = cond
-                .get(&"nodes".to_owned())
+                .get("nodes")
                 .and_then(DataVal::as_i64)
                 .is_none_or(|n| p.tree_nodes.len() as i64 >= n);
-            nodes_ok && !cond.contains_key(&"keystones".to_owned())
+            nodes_ok && !cond.contains_key("keystones")
         }
         Some("beasts") => {
-            let need = cond
-                .get(&"count".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(1);
+            let need = cond.get("count").and_then(DataVal::as_i64).unwrap_or(1);
             let owned = db
                 .living()
                 .iter()
@@ -282,10 +267,7 @@ fn achievement_unlocked(
             owned >= need
         }
         Some("insect_colonies") => {
-            let need = cond
-                .get(&"count".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(1);
+            let need = cond.get("count").and_then(DataVal::as_i64).unwrap_or(1);
             let cnt = p
                 .insect_colonies
                 .as_ref()
@@ -294,15 +276,12 @@ fn achievement_unlocked(
             cnt >= need
         }
         Some("continue_generation") => {
-            let need = cond
-                .get(&"min_gen".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(99);
+            let need = cond.get("min_gen").and_then(DataVal::as_i64).unwrap_or(99);
             session.fated_continue_generation >= need
         }
         Some("milestone") => {
             let ms = cond
-                .get(&"milestone".to_owned())
+                .get("milestone")
                 .and_then(DataVal::as_str)
                 .unwrap_or("");
             p.player_milestones

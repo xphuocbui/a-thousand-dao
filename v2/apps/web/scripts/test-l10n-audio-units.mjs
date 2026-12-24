@@ -320,7 +320,8 @@ function testAudioBusEngine() {
   p.ops.length = 0;
   scheduleGainTarget(p, 12.5, 0.5, 0.2, "target");
   assert.equal(p.ops[0].op, "cancelAndHold");
-  assert.equal(p.ops[1].op, "setTarget");
+  assert.equal(p.ops[1].op, "setValueAtTime");
+  assert.equal(p.ops[2].op, "setTarget");
   assert.equal(engine.snapshot().Master.mute, false);
   engine.setMasterMute(true);
   assert.equal(engine.snapshot().Master.mute, true);
@@ -416,12 +417,12 @@ function testSfxLruAndCombatMixer() {
 
   const cache = new AudioBufferLruCache(SFX_CACHE_MAX_BYTES);
   const makeBuf = (samples) => ({ length: samples, numberOfChannels: 2, duration: 1 });
-  assert.equal(cache.set("oversize", makeBuf(7 * 1024 * 1024)), false);
-  assert.equal(cache.set("a", makeBuf(2 * 1024 * 1024)), true);
-  assert.equal(cache.set("b", makeBuf(2 * 1024 * 1024)), true);
-  assert.equal(cache.set("c", makeBuf(2 * 1024 * 1024)), true);
+  assert.equal(cache.set("oversize", makeBuf(1024 * 1024)), false);
+  assert.equal(cache.set("a", makeBuf(256 * 1024)), true);
+  assert.equal(cache.set("b", makeBuf(256 * 1024)), true);
+  assert.equal(cache.set("c", makeBuf(256 * 1024)), true);
   cache.get("a");
-  assert.equal(cache.set("d", makeBuf(2 * 1024 * 1024)), true);
+  assert.equal(cache.set("d", makeBuf(256 * 1024)), true);
   assert.ok(cache.getBytesUsed() <= SFX_CACHE_MAX_BYTES);
   assert.deepEqual([...cache.keysOldestFirst()], ["c", "a", "d"]);
   assert.equal(cache.stats().evictions, 1);
@@ -487,7 +488,7 @@ function testSfxLruAndCombatMixer() {
   assert.equal(mixer.playArt("tribulation_strike").duckDb, -2.0);
   assert.equal(engine.currentMusicDuckDb(), -2.0);
   engine.dispose();
-  console.log("[PASS] SFX LRU (<=48 MiB), VoicePool (8/4/6), AudioCueRouter, CombatSfxMixer (4-layer, ±3%, ducking, scrub)");
+  console.log("[PASS] SFX LRU (<=6 MiB), VoicePool (8/4/6), AudioCueRouter, CombatSfxMixer (4-layer, ±3%, ducking, scrub)");
 }
 
 try {

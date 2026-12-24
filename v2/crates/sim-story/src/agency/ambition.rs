@@ -271,6 +271,7 @@ pub(crate) fn select_ambition_fast<'a>(
     let mut items_len = 0usize;
     let mut overflow: Vec<(&'a str, f64)> = Vec::new();
     let mut total_w = 0.0_f64;
+    let tb_map = TraitBiases::from_person(person);
     for &amb in sorted_ambitions {
         if amb.id == GOAL_CULTIVATE_DILIGENTLY || amb.base_weight <= 0.0 {
             continue;
@@ -300,7 +301,7 @@ pub(crate) fn select_ambition_fast<'a>(
         if gate <= 0.0 {
             continue;
         }
-        let trait_bias = compute_trait_bias(person, &amb.id);
+        let trait_bias = tb_map.for_goal(&amb.id);
         let stage_bias = if amb.id == "seek_breakthrough" && person.stage >= 3 {
             0.6
         } else {
@@ -410,6 +411,51 @@ pub fn p_sect_admit(person: &PersonRecord, root_factor: f64, sect_selectivity: f
         0.05,
         0.90,
     )
+}
+
+#[derive(Default)]
+struct TraitBiases {
+    explore_wander: f64,
+    treasure_trade: f64,
+    cultivate_break: f64,
+    wander_penalty: f64,
+    hunt_rival: f64,
+    flee_danger: f64,
+}
+
+impl TraitBiases {
+    fn from_person(person: &PersonRecord) -> Self {
+        let mut out = Self::default();
+        for raw_t in &person.traits {
+            let Some(t) = raw_t.as_str() else {
+                continue;
+            };
+            match t {
+                "ambitious" | "wanderer" => out.explore_wander += 0.4,
+                "greedy" => out.treasure_trade += 0.4,
+                "reclusive" | "homebody" => {
+                    out.cultivate_break += 0.5;
+                    out.wander_penalty -= 0.5;
+                }
+                "vengeful" | "fierce" => out.hunt_rival += 0.45,
+                "cautious" => out.flee_danger += 0.45,
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn for_goal(&self, goal_id: &str) -> f64 {
+        match goal_id {
+            "explore_secret_realm" => self.explore_wander,
+            "wander_for_fate" => self.explore_wander + self.wander_penalty,
+            "seek_treasure" | "trade_or_auction" => self.treasure_trade,
+            "cultivate_diligently" | "seek_breakthrough" => self.cultivate_break,
+            "hunt_rival" => self.hunt_rival,
+            "flee_danger" => self.flee_danger,
+            _ => 0.0,
+        }
+    }
 }
 
 fn compute_trait_bias(person: &PersonRecord, goal_id: &str) -> f64 {

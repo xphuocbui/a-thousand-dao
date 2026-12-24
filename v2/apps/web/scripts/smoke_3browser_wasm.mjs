@@ -4,8 +4,9 @@
  * Wave 5 Lane 5C — 3-Browser WASM Smoke & Bundle Budget Verifier.
  *
  * 1. Runs `check_bundle_budget.mjs` and asserts gzip core bundle (JS+CSS+WASM) `<= 5.0 MiB`.
- * 2. Computes the authoritative native `sim-cli post` reference over the exact same
- *    22 `SHARED_CORE_DATA_FILES` + `y200_prestate.json` + 4x `pass_season { observer_only: true }`.
+ * 2. Computes the authoritative native `sim-cli post` reference over ALL 85 active gameplay
+ *    `SHARED_CORE_DATA_FILES` + `y200_prestate.json` + 4x `pass_season { observer_only: true }`,
+ *    and verifies `new_game` spawns a full world (>= 5,000 living, >= 50 sects, >= 705 provinces).
  * 3. Serves built `v2/apps/web/dist/` on `http://127.0.0.1:4176` via `vite preview --port 4176 --strictPort`
  *    (zero conflict with Lane 5A/5B ports; torn down cleanly in `finally:`).
  * 4. Checks which Playwright browser binaries (Chromium, Firefox, WebKit) are installed locally.
@@ -99,6 +100,13 @@ function findSimCliPath() {
   );
 }
 
+const EXPECTED_ACTIVE_DATA_FILES = 85;
+const EXCLUDED_NON_GAMEPLAY_FILES = new Set([
+  "services_llm.json",
+  "events_prompts.json",
+  "combat_rating_workers.json",
+]);
+
 function loadCoreDataFiles() {
   const src = fs.readFileSync(sharedSessionPath, "utf8");
   const blockMatch = /export const SHARED_CORE_DATA_FILES\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(src);
@@ -106,17 +114,101 @@ function loadCoreDataFiles() {
     throw new Error(`Could not parse SHARED_CORE_DATA_FILES from ${sharedSessionPath}`);
   }
   const names = [...blockMatch[1].matchAll(/"([^"]+\.json)"/g)].map((m) => m[1]);
-  if (names.length === 0) {
-    throw new Error("Parsed empty SHARED_CORE_DATA_FILES list");
+  if (names.length !== EXPECTED_ACTIVE_DATA_FILES) {
+    throw new Error(
+      `Expected ${EXPECTED_ACTIVE_DATA_FILES} active gameplay files in SHARED_CORE_DATA_FILES, got ${names.length}`,
+    );
+  }
+  for (const excluded of EXCLUDED_NON_GAMEPLAY_FILES) {
+    if (names.includes(excluded)) {
+      throw new Error(`Excluded non-gameplay file ${excluded} must not appear in SHARED_CORE_DATA_FILES`);
+    }
   }
   const files = {};
   for (const name of names) {
     const fp = path.join(dataDir, name);
-    if (fs.existsSync(fp)) {
-      files[name] = fs.readFileSync(fp, "utf8");
+    if (!fs.existsSync(fp)) {
+      throw new Error(`Missing active gameplay data file: ${fp}`);
     }
+    files[name] = fs.readFileSync(fp, "utf8");
   }
   return { names, files };
+}
+
+function computeNewGameReference(simCliPath, coreFiles) {
+  const reqs = [
+    JSON.stringify({
+      kind: "command",
+      command: { kind: "load_game_data_files", files: coreFiles },
+      locale: "en",
+    }),
+    JSON.stringify({
+      kind: "command",
+      command: {
+        kind: "new_game",
+        seed: "11",
+        name: "Smoke Test",
+        origin_id: "",
+        root_id: "",
+        observer_start: false,
+        storyteller_preset: "",
+      },
+      locale: "en",
+    }),
+    JSON.stringify({
+      kind: "view",
+      view: { kind: "world_summary" },
+      locale: "en",
+    }),
+  ];
+  const res = spawnSync(simCliPath, ["post"], {
+    cwd: v2Root,
+    input: `${reqs.join("\n")}\n`,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: 180_000,
+  });
+  if (res.error || res.status !== 0) {
+    throw new Error(
+      `sim-cli new_game post failed (status=${res.status}): ${res.error?.message ?? res.stderr ?? ""}`,
+    );
+  }
+  const lines = (res.stdout ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  if (lines.length !== reqs.length) {
+    throw new Error(`sim-cli new_game returned ${lines.length} replies, expected ${reqs.length}`);
+  }
+  const loadReply = JSON.parse(lines[0]);
+  const ngReply = JSON.parse(lines[1]);
+  const sum = JSON.parse(lines[2]);
+  if (loadReply.kind === "error" || loadReply.kind === "sim_fault") {
+    throw new Error(`sim-cli load_game_data_files failed: ${lines[0]}`);
+  }
+  if (ngReply.kind === "error" || ngReply.kind === "sim_fault") {
+    throw new Error(`sim-cli new_game failed: ${lines[1]}`);
+  }
+  if (sum.kind !== "world_summary") {
+    throw new Error(`Unexpected new_game world_summary reply: ${lines[2]}`);
+  }
+  if (sum.active_json_count < EXPECTED_ACTIVE_DATA_FILES) {
+    throw new Error(
+      `new_game active_json_count expected >= ${EXPECTED_ACTIVE_DATA_FILES}, got ${sum.active_json_count}`,
+    );
+  }
+  if (sum.living_count < 5000 || sum.sect_count < 50 || sum.province_count < 705) {
+    throw new Error(
+      `new_game stub world detected: living=${sum.living_count} sects=${sum.sect_count} provinces=${sum.province_count}`,
+    );
+  }
+  return {
+    activeJsonCount: sum.active_json_count,
+    livingCount: sum.living_count,
+    sectCount: sum.sect_count,
+    provinceCount: sum.province_count,
+    placeCount: sum.place_count,
+  };
 }
 
 function computeNativeReference(simCliPath, coreFiles, y200Text) {
@@ -158,8 +250,8 @@ function computeNativeReference(simCliPath, coreFiles, y200Text) {
     cwd: v2Root,
     input: `${reqs.join("\n")}\n`,
     encoding: "utf8",
-    maxBuffer: 128 * 1024 * 1024,
-    timeout: 120_000,
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: 180_000,
   });
   if (res.error || res.status !== 0) {
     throw new Error(
@@ -192,11 +284,17 @@ function computeNativeReference(simCliPath, coreFiles, y200Text) {
         sectCount: parsed.sect_count,
         simHash: String(parsed.sim_hash),
         dataLoaded: parsed.data_loaded,
+        activeJsonCount: parsed.active_json_count,
       });
     }
   }
   if (summaries.length !== SEASONS_TO_STEP + 1) {
     throw new Error(`Expected ${SEASONS_TO_STEP + 1} world_summary replies, got ${summaries.length}`);
+  }
+  if (summaries[0].activeJsonCount < EXPECTED_ACTIVE_DATA_FILES) {
+    throw new Error(
+      `Native Y200 active_json_count expected >= ${EXPECTED_ACTIVE_DATA_FILES}, got ${summaries[0].activeJsonCount}`,
+    );
   }
   if (summaries[0].livingCount !== 5112) {
     throw new Error(`Native Y200 living_count expected 5112, got ${summaries[0].livingCount}`);
@@ -358,9 +456,8 @@ async function runBrowserSmoke(browserInfo, nativeRef, coreFileCount) {
 
     await page.goto(PREVIEW_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
 
-    // Wait for WASM Worker handshake and initial core game data fetch.
-    // Note: useWorldSession auto-imports Y200 in the background, which unmounts
-    // btn-import-y200 once worldLoaded becomes true.
+    // Wait for WASM Worker handshake and all 85 active gameplay JSON fetches.
+    // HudOverlaysMount no longer auto-imports Y200 during `boot_empty`.
     await page.waitForFunction(
       () => {
         const tr = document.querySelector('[data-testid="stat-transport"]')?.textContent?.trim();
@@ -377,11 +474,11 @@ async function runBrowserSmoke(browserInfo, nativeRef, coreFileCount) {
           (readyToImport || alreadyLoaded)
         );
       },
-      { timeout: 30_000 },
+      { timeout: 45_000 },
     );
 
-    // Wait for the background core JSON fetches triggered by useWorldSession to settle.
-    const dataDeadline = Date.now() + 20_000;
+    // Wait for the batched 85-file data fetches triggered by useWorldSession to settle.
+    const dataDeadline = Date.now() + 45_000;
     while (coreDataResponses < coreFileCount && Date.now() < dataDeadline) {
       await sleep(100);
     }
@@ -619,6 +716,7 @@ async function main() {
   const simCliPath = findSimCliPath();
   const { names: coreFileNames, files: coreFiles } = loadCoreDataFiles();
   const y200Text = fs.readFileSync(y200Path, "utf8");
+  const newGameRef = computeNewGameReference(simCliPath, coreFiles);
   const nativeRef = computeNativeReference(simCliPath, coreFiles, y200Text);
   const installedBrowsers = checkInstalledBrowsers();
 
@@ -665,6 +763,7 @@ async function main() {
     bundleBudget,
     coreDataFilesLoaded: Object.keys(coreFiles).length,
     coreDataFilesExpected: coreFileNames.length,
+    newGameReference: newGameRef,
     nativeReference: nativeRef,
     browsersSummary: {
       tested: tested.map((r) => r.browser),

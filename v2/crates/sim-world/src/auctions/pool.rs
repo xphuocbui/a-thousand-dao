@@ -133,7 +133,7 @@ pub fn active_holder_and_market_sect(db: &WorldDb, place_id: &str) -> (String, S
         .and_then(|mk| {
             db.markets
                 .get(&mk)
-                .and_then(|m| m.fields.get(&"sect_id".to_owned()))
+                .and_then(|m| m.fields.get("sect_id"))
                 .and_then(Value::as_str)
                 .map(str::to_owned)
         })
@@ -289,7 +289,7 @@ pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, Strin
         };
         let msid = rec
             .fields
-            .get(&"sect_id".to_owned())
+            .get("sect_id")
             .and_then(Value::as_str)
             .unwrap_or("");
         let active = !msid.is_empty()
@@ -301,7 +301,7 @@ pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, Strin
         if !active {
             continue;
         }
-        match rec.fields.get(&"regions".to_owned()) {
+        match rec.fields.get("regions") {
             Some(Value::Object(m)) => {
                 for r in m.keys() {
                     if !out.contains_key(r) {
@@ -372,7 +372,7 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
         let item_destroyed = iid_s.parse::<ItemId>().ok().is_none_or(|iid| {
             db.items.get(iid).is_none_or(|it| {
                 it.extras
-                    .get(&"destroyed_year".to_owned())
+                    .get("destroyed_year")
                     .is_some_and(|v| !v.is_null())
             })
         });
@@ -420,33 +420,18 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
     swept
 }
 
-/// Refunds a non-escrow deposit to `person_id`, routing detached non-player holders safely via `MoneyLedger`.
+/// Refunds a non-escrow deposit to `person_id` from a real funded market pool or sect treasury
+/// (NEVER from a phantom stash and NEVER via `mint()`), returning the actual moved amount.
 pub fn refund_person_deposit(db: &mut WorldDb, person_id: PersonId, amount: i64) -> i64 {
     if amount <= 0 {
         return 0;
     }
-    let is_active_player = db.ledger.player_id() == Some(person_id);
-    if is_active_player {
-        return db
-            .ledger
-            .mint(
-                &Holder::Player,
-                amount as f64,
-                &MoneyCause::Custom("auction_refund".to_owned()),
-            )
-            .unwrap_or(0.0) as i64;
-    }
-    let marked_player = db.people.get(person_id).is_some_and(|p| p.is_player);
-    let source = Holder::Stash(sim_state::MarketKey("__auction_refund_src".to_owned()));
-    let _ = db.ledger.refund_person_deposit(
-        person_id,
-        amount as f64,
-        &source,
-        &MoneyCause::Custom("auction_refund".to_owned()),
-    );
-    if marked_player {
-        // Queue deferred live-player sync if detached mid-tick.
-        if let Some(p) = db.people.get_mut(person_id) {
+    let want = amount as f64;
+    let source = find_funded_refund_source(db, person_id, want);
+    let Some(src) = source else {
+        let marked_player = db.ledger.player_id() == Some(person_id)
+            || db.people.get(person_id).is_some_and(|p| p.is_player);
+        if marked_player && let Some(p) = db.people.get_mut(person_id) {
             let prev = p
                 .extras
                 .get(&PENDING_REFUND_KEY.to_owned())
@@ -455,8 +440,52 @@ pub fn refund_person_deposit(db: &mut WorldDb, person_id: PersonId, amount: i64)
             p.extras
                 .insert(PENDING_REFUND_KEY.to_owned(), json!(prev + amount));
         }
+        return 0;
+    };
+    let dest = if db.ledger.player_id() == Some(person_id) {
+        Holder::Player
+    } else {
+        Holder::Npc(person_id)
+    };
+    db.ledger
+        .transfer(
+            &src,
+            &dest,
+            want,
+            &MoneyCause::Custom("auction_refund".to_owned()),
+        )
+        .map_or(0, |moved| gmath::floori(moved + 1e-6))
+}
+
+fn find_funded_refund_source(db: &WorldDb, person_id: PersonId, want: f64) -> Option<Holder> {
+    if let Some(sid) = db.people.get(person_id).and_then(|p| p.parsed_sect_id()) {
+        let h = Holder::Sect(sid);
+        if db.ledger.balance(&h) + 1e-9 >= want {
+            return Some(h);
+        }
     }
-    amount
+    for (mk, m) in db.markets.iter() {
+        if !mk.starts_with("mk:") {
+            continue;
+        }
+        if let Some(msid) = m.fields.get("sect_id").and_then(Value::as_str)
+            && !msid.is_empty()
+        {
+            let h = Holder::Pool(sim_state::MarketKey(msid.to_owned()));
+            if db.ledger.balance(&h) + 1e-9 >= want {
+                return Some(h);
+            }
+        }
+    }
+    for (sid, s) in db.sects.iter() {
+        if s.status.as_deref() == Some("active") {
+            let h = Holder::Sect(sid);
+            if db.ledger.balance(&h) + 1e-9 >= want {
+                return Some(h);
+            }
+        }
+    }
+    None
 }
 
 /// Parameters for recording an auction news event.

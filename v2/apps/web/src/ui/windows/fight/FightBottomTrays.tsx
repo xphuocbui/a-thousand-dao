@@ -395,14 +395,14 @@ function MiniFormationCard({
                 )}
                 {qiLow && idx === 0 && (
                   <g>
-                    <rect x={pos.x - 18} y={pos.y + 10} width={36} height={11} rx={2} fill="var(--ttd-cinnabar)" stroke="var(--ttd-cinnabar-light)" strokeWidth={0.8} />
-                    <text x={pos.x} y={pos.y + 18.5} textAnchor="middle" fill="var(--ttd-gold-text)" fontSize={7.5} fontWeight={700}>
+                    <rect x={pos.x - 22} y={pos.y + 9} width={44} height={14} rx={2} fill="var(--ttd-cinnabar)" stroke="var(--ttd-cinnabar-light)" strokeWidth={0.8} />
+                    <text x={pos.x} y={pos.y + 19.5} textAnchor="middle" fill="var(--ttd-gold-text)" fontSize={10} fontWeight={700}>
                       No Qi
                     </text>
                   </g>
                 )}
-                <circle cx={pos.x + 13} cy={pos.y - 13} r={6} fill="var(--ttd-recess)" stroke={ringColor} strokeWidth={1.2} />
-                <text x={pos.x + 13} y={pos.y - 10} textAnchor="middle" fill={ringColor} fontSize={8} fontWeight={700}>
+                <circle cx={pos.x + 13} cy={pos.y - 13} r={7.5} fill="var(--ttd-recess)" stroke={ringColor} strokeWidth={1.2} />
+                <text x={pos.x + 13} y={pos.y - 9.5} textAnchor="middle" fill={ringColor} fontSize={10} fontWeight={700}>
                   {node.polarity === "plus" ? "+" : node.polarity === "minus" ? "−" : "·"}
                 </text>
               </g>

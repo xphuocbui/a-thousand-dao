@@ -1,31 +1,38 @@
 /**
  * Great Sects warm-parchment card showcase matching v1 `05_sect.png`.
  *
- * Each card places a real painted mountain/landscape banner thumbnail (`112×64px`)
- * on the left beside underlined sect name + Hanzi, alignment · specialty · member count,
- * seat location, and a dark Rosewood CTA button.
+ * Displays live member counts, alignments, and seat IDs from `SectView` across
+ * ALL 7 Great Sects (zero hardcoded 6/7 omissions). "Visit the seat..." triggers
+ * real travel (`run_turn_verb: travel`), while "Inspect" opens the sect view.
  *
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
+import type { SectView } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
-import { uiText, type UiLang } from "../../components/index.js";
-import { GREAT_SECTS_CATALOG } from "./sect_helpers.js";
+import { formatNum, type UiLang } from "../../components/index.js";
+import { GREAT_SECTS_CATALOG, formatSectAlignment, trSect } from "./sect_helpers.js";
 
 export interface SectGreatListProps {
   readonly activeSectId: string;
   readonly activeMemberCount: number;
+  readonly liveSects: Readonly<Record<string, SectView>>;
+  readonly busy: boolean;
   readonly onInspectSect: (sectId: string) => void;
+  readonly onTravelToSeat: (hqPlaceId: string, sectName: string) => void;
   readonly maxVisible?: number;
   readonly onShowAll?: () => void;
   readonly lang: UiLang;
 }
 
-/** Renders v1-parity Great Sects parchment cards with real mountain landscape thumbnails. */
+/** Renders v1-parity Great Sects parchment cards backed by live `SectView` counts. */
 export function SectGreatList({
   activeSectId,
   activeMemberCount,
+  liveSects,
+  busy,
   onInspectSect,
+  onTravelToSeat,
   maxVisible,
   onShowAll,
   lang,
@@ -59,14 +66,8 @@ export function SectGreatList({
             color: "var(--ttd-ink-dark)",
           }}
         >
-          <img
-            src="/assets/icons/ui/win_sect.png"
-            alt=""
-            width={15}
-            height={15}
-            style={{ objectFit: "contain" }}
-          />
-          {uiText(lang, "GREAT SECTS", "ĐẠI TÔNG MÔN")}
+          <img src="/assets/icons/ui/win_sect.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
+          {trSect(lang, "GREAT SECTS", "ĐẠI TÔNG MÔN", "大宗门")}
         </span>
         {hasMore && onShowAll !== undefined && (
           <button
@@ -75,7 +76,7 @@ export function SectGreatList({
             style={{ fontSize: 11 }}
             onClick={onShowAll}
           >
-            {uiText(lang, `View all ${GREAT_SECTS_CATALOG.length} ›`, `Xem tất cả ${GREAT_SECTS_CATALOG.length} ›`)}
+            {trSect(lang, `View all ${GREAT_SECTS_CATALOG.length} ›`, `Xem tất cả ${GREAT_SECTS_CATALOG.length} ›`, `查看全部 ${GREAT_SECTS_CATALOG.length} 个 ›`)}
           </button>
         )}
       </div>
@@ -88,16 +89,26 @@ export function SectGreatList({
       />
 
       <div style={{ fontSize: 11, color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
-        {uiText(
+        {trSect(
           lang,
           "Sects recruit only at their seat: travel there to ask to join.",
           "Tông môn chỉ thu nhận tại sơn môn: hãy đến tổng đàn để bái sư.",
+          "宗门仅在山门总坛收徒：请前往总坛拜入。",
         )}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {entries.map((sect) => {
+          const live = liveSects[sect.sectId];
           const isCurrent = sect.sectId === activeSectId;
+          const displayName = live?.name ?? sect.name;
+          const memberCount = live !== undefined ? live.member_count : isCurrent ? activeMemberCount : null;
+          const alignmentText =
+            live !== undefined
+              ? formatSectAlignment(live.alignment)
+              : trSect(lang, sect.alignmentEn, sect.alignmentVi, sect.alignmentZh);
+          const hqPlaceId = live?.hq_place_id ?? null;
+
           return (
             <div
               key={sect.sectId}
@@ -108,16 +119,11 @@ export function SectGreatList({
                 gap: 10,
                 padding: "5px 7px",
                 borderRadius: 3,
-                border: isCurrent
-                  ? "1.5px solid var(--ttd-brass-bright)"
-                  : "1px solid var(--ttd-parchment-border)",
-                backgroundColor: isCurrent
-                  ? "var(--ttd-parchment-card)"
-                  : "var(--ttd-parchment-recess)",
+                border: isCurrent ? "1.5px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
+                backgroundColor: isCurrent ? "var(--ttd-parchment-card)" : "var(--ttd-parchment-recess)",
                 boxShadow: "inset 0 1px 0 var(--ttd-parchment-light)",
               }}
             >
-              {/* Left: Real painted mountain/landscape banner thumbnail (~110×58px) */}
               <div
                 style={{
                   width: 110,
@@ -130,56 +136,31 @@ export function SectGreatList({
                   boxShadow: "0 1px 4px var(--ttd-shadow)",
                 }}
               >
-                <img
-                  src={sect.bannerUrl}
-                  alt={sect.name}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    display: "block",
-                  }}
-                />
+                <img src={sect.bannerUrl} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               </div>
 
-              {/* Right: Name + Hanzi, alignment · specialty · members, seat, dark Rosewood CTA */}
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "var(--ttd-ink-dark)",
-                    textDecoration: "underline",
-                    textDecorationColor: "var(--ttd-sepia-line)",
-                    textUnderlineOffset: 2,
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {sect.name}{" "}
-                  <span style={{ fontWeight: 500, fontSize: 12.5, color: "var(--ttd-ink-muted)" }}>
-                    {sect.hanzi}
-                  </span>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--ttd-ink-dark)", textDecoration: "underline", textDecorationColor: "var(--ttd-sepia-line)", textUnderlineOffset: 2, lineHeight: 1.2 }}>
+                  {displayName}{" "}
+                  <span style={{ fontWeight: 500, fontSize: 12.5, color: "var(--ttd-ink-muted)" }}>{sect.hanzi}</span>
                 </div>
-                <div style={{ fontSize: 11, color: "var(--ttd-ink-dark)" }}>
-                  {uiText(lang, sect.alignmentEn, sect.alignmentVi)} ·{" "}
-                  {uiText(lang, sect.specialtyEn, sect.specialtyVi)}
-                  {isCurrent ? ` · ${activeMemberCount} ${uiText(lang, "members", "đệ tử")}` : ""}
+                <div style={{ fontSize: 11, color: "var(--ttd-ink-dark)" }} data-testid={`great-sect-meta-${sect.sectId}`}>
+                  {alignmentText} · {trSect(lang, sect.specialtyEn, sect.specialtyVi, sect.specialtyZh)}
+                  {memberCount !== null
+                    ? ` · ${formatNum(memberCount, 0)} ${trSect(lang, "members", "đệ tử", "弟子")}`
+                    : ""}
                 </div>
-                <div
-                  style={{
-                    fontSize: 10.5,
-                    color: "var(--ttd-ink-muted)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {uiText(lang, "seat", "sơn môn")} {sect.seatLabel}
+                <div style={{ fontSize: 10.5, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {trSect(lang, "seat", "sơn môn", "总坛")} {sect.seatLabel}
                 </div>
-                <div style={{ marginTop: 2 }}>
+                <div style={{ marginTop: 2, display: "flex", flexWrap: "wrap", gap: 5 }}>
                   <button
                     type="button"
-                    onClick={() => onInspectSect(sect.sectId)}
+                    disabled={busy || hqPlaceId === null}
+                    data-testid={`btn-sect-travel-${sect.sectId}`}
+                    onClick={() => {
+                      if (hqPlaceId !== null) onTravelToSeat(hqPlaceId, displayName);
+                    }}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -192,19 +173,23 @@ export function SectGreatList({
                       fontFamily: "var(--ttd-font-body)",
                       fontSize: 11,
                       fontWeight: 600,
-                      cursor: "pointer",
+                      cursor: busy || hqPlaceId === null ? "not-allowed" : "pointer",
+                      opacity: busy || hqPlaceId === null ? 0.55 : 1,
                     }}
                   >
-                    <img
-                      src="/assets/icons/ui/sect_founded.png"
-                      alt=""
-                      width={13}
-                      height={13}
-                      style={{ objectFit: "contain" }}
-                    />
+                    <img src="/assets/icons/ui/sect_founded.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+                    {trSect(lang, "Visit the seat...", "Tới sơn môn...", "前往总坛...")}
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    data-testid={`btn-sect-inspect-${sect.sectId}`}
+                    onClick={() => onInspectSect(sect.sectId)}
+                    style={{ fontSize: 11, padding: "2px 8px" }}
+                  >
                     {isCurrent
-                      ? uiText(lang, "Inspecting seat", "Đang xem tổng đàn")
-                      : uiText(lang, "Visit the seat...", "Tới xem tổng đàn...")}
+                      ? trSect(lang, "Inspecting", "Đang xem", "当前")
+                      : trSect(lang, "Inspect", "Xem", "查看")}
                   </button>
                 </div>
               </div>

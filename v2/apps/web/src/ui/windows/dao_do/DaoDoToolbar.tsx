@@ -10,8 +10,9 @@
 import type { RefObject } from "react";
 import type { DaoDoView } from "@ttd/bridge-types";
 import { PRIMARY_START_OPTIONS } from "../../../render/dao_do/types.js";
+import { trUiText } from "../../../l10n/ui_text.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { useWindowLocale } from "../../components/window_runtime.js";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { DAO_ELEMENT_FILTERS, type DaoKindFilter } from "./dao_filters.js";
 
 export type DaoTabId = "dao_do" | "side_trees" | "the_way";
@@ -40,6 +41,10 @@ export interface DaoDoToolbarProps {
   readonly plannedCount: number;
   readonly canRespecSelected: boolean;
   readonly payWithPill: boolean;
+  readonly seedsOpen: boolean;
+  readonly benchmarkBusy: boolean;
+  readonly onToggleSeeds: () => void;
+  readonly onRunBenchmark: () => void;
   readonly onSwitchTab: (tab: DaoTabId) => void;
   readonly onSearchChange: (folded: string) => void;
   readonly onStepMatch: (delta: number) => void;
@@ -70,6 +75,10 @@ export function DaoDoToolbar({
   plannedCount,
   canRespecSelected,
   payWithPill,
+  seedsOpen,
+  benchmarkBusy,
+  onToggleSeeds,
+  onRunBenchmark,
   onSwitchTab,
   onSearchChange,
   onStepMatch,
@@ -84,7 +93,8 @@ export function DaoDoToolbar({
   onTogglePill,
 }: DaoDoToolbarProps) {
   const locale = useWindowLocale();
-  const pillLabel = locale === "zh_CN" ? "洗脉丹" : "Tẩy Mạch Đan";
+  const l10n = getWindowL10n();
+  const pillLabel = trUiText(locale, "Tẩy Mạch Đan", "Tẩy Mạch Đan", "洗脉丹", l10n);
   const sideTreeCount = Math.max(daoState?.side_trees.length ?? 0, 1);
   const canChooseStart =
     activeTab === "dao_do" && (daoState === null || daoState.open_nodes.length <= 1);
@@ -267,11 +277,30 @@ export function DaoDoToolbar({
             </label>
             <button
               type="button"
+              className={`ttd-btn ttd-btn-compact ${seedsOpen ? "ttd-btn-active" : ""}`}
+              data-testid="btn-dao-build-seeds"
+              onClick={onToggleSeeds}
+            >
+              {trUiText(locale, "Build Seeds", "Đạo Chủng", "道种", l10n)}
+            </button>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={benchmarkBusy}
+              data-testid="btn-dao-benchmark"
+              onClick={onRunBenchmark}
+            >
+              {benchmarkBusy
+                ? trUiText(locale, "Running...", "Đang chạy...", "评测中...", l10n)
+                : trUiText(locale, "Benchmark", "Đánh giá", "演武评测", l10n)}
+            </button>
+            <button
+              type="button"
               className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`}
               data-testid="btn-mastery-mode"
               onClick={onToggleMasteryMode}
             >
-              Mastery Mode
+              {trUiText(locale, "Mastery Mode", "Chế độ Tinh Thông", "精通模式", l10n)}
             </button>
           </div>
         </div>

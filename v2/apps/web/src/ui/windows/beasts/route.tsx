@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import type { BeastDto, BeastsDetailView } from "@ttd/bridge-types";
+import type { BeastDto, BeastsDetailView, InventoryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import {
@@ -50,6 +50,10 @@ function BeastsPanel(_props: WindowRouteProps) {
     "beasts_detail",
     { kind: "beasts_detail" },
   );
+  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
+    "beasts_inventory_eggs",
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+  );
 
   const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<void> => {
     setBusyCmd(true);
@@ -58,10 +62,15 @@ function BeastsPanel(_props: WindowRouteProps) {
     setBusyCmd(false);
     setCmdStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) query.refetch();
+    if (res.ok) {
+      query.refetch();
+      invQuery.refetch();
+    }
   };
 
   const data = query.data;
+  const eggItems = (invQuery.data?.items ?? []).filter((it) => it.kind.toLowerCase().includes("egg"));
+  const broodItems = (invQuery.data?.items ?? []).filter((it) => it.kind.toLowerCase().includes("brood"));
   const activeFeed =
     selectedFeedItem.length > 0 ? selectedFeedItem : (data?.feed_item_ids[0] ?? "");
 
@@ -158,6 +167,7 @@ function BeastsPanel(_props: WindowRouteProps) {
           {activeTab === "beasts" ? (
             <BeastsTab
               beasts={data.beasts}
+              eggItems={eggItems}
               feedItemIds={data.feed_item_ids}
               selectedFeed={activeFeed}
               lang={lang}
@@ -179,11 +189,13 @@ function BeastsPanel(_props: WindowRouteProps) {
               onToggleActive={(beast: BeastDto) =>
                 void runAction(() =>
                   dispatchWindowCommand({
-                    kind: "craft_action",
-                    action: "set_beast_active",
-                    recipe_id: beast.entity_id,
-                    qty: beast.active_in_combat ? 0 : 1,
-                    target_item_id: beast.entity_id,
+                    kind: "beast_colony_op",
+                    op: "toggle_beast_active",
+                    entity_id: beast.entity_id,
+                    target_id: null,
+                    value_i32: null,
+                    value_bool: !beast.active_in_combat,
+                    material_ids: [],
                   }),
                 )
               }
@@ -191,6 +203,7 @@ function BeastsPanel(_props: WindowRouteProps) {
           ) : (
             <InsectsTab
               colonies={data.colonies}
+              broodItems={broodItems}
               lang={lang}
               busy={busyCmd}
               onColonyOp={(op, colonyId, targetId = null, valueI32 = null, valueBool = null) =>

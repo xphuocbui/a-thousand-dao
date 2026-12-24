@@ -4,8 +4,8 @@
 pub mod fight_compile;
 
 pub use fight_compile::{
-    CompileGraphs, compile_person_profile, compile_person_profile_with_env,
-    get_or_compile_combat_env, person_to_sim_build_full,
+    CompileGraphs, clear_combat_env_cache, compile_person_profile, compile_person_profile_with_env,
+    get_or_compile_combat_env, get_or_compile_combat_env_arc, person_to_sim_build_full,
 };
 
 use sim_api::{
@@ -86,14 +86,14 @@ pub fn build_formation_board(
     let resolved_diag_id = active_diagram_id.or_else(|| diagrams.first().map(|d| d.id.clone()));
 
     let slots = build_diagram_slots(preset_val, resolved_diag_id.as_deref(), gd);
-    let art_pool = build_art_pool(gd);
+    let art_pool = build_art_pool(person, gd);
 
     let diag_def = resolved_diag_id
         .as_deref()
         .and_then(|id| gd.and_then(|d| d.crafting_diagrams.diagrams.get_by_key(id)));
     let stone_fuel_cost = diag_def.map_or(25.0, |d| f64::from(d.grade.max(1)) * 25.0);
     let qi_reserve_share = diag_def
-        .and_then(|d| d.fields.get(&"reserve_share".to_owned()))
+        .and_then(|d| d.fields.get("reserve_share"))
         .and_then(sim_data::DataVal::as_f64)
         .unwrap_or_else(|| {
             0.08 * (slots.iter().filter(|s| s.art_id.is_some()).count() as f64).min(4.0)
@@ -126,10 +126,18 @@ pub fn run_live_practice_fight(
     let b_id = resolve_opponent(opponent_id, a_id, db).ok_or("no living opponent in WorldDb")?;
     let b_rec = db.people.get(b_id).ok_or("fighter B missing")?;
 
-    let (k, lib) = get_or_compile_combat_env(gd)?;
+    let (k, lib) = get_or_compile_combat_env_arc(gd)?;
     let graphs = CompileGraphs::default();
-    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs)?;
-    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs)?;
+    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs);
+    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs);
+    let (pa, pb) = match (pa, pb) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => {
+            drop((k, lib));
+            clear_combat_env_cache();
+            return Err(e);
+        }
+    };
     let opt = FightOptions {
         fixed_order: true,
         log_enabled: true,
@@ -137,6 +145,8 @@ pub fn run_live_practice_fight(
         setup: Setup::default(),
     };
     let res = run_fight(&pa, &pb, &k, seed, &opt);
+    drop((k, lib));
+    clear_combat_env_cache();
 
     let mut vfx_set: OrdMap<String, ()> = OrdMap::new();
     let mut sfx_set: OrdMap<String, ()> = OrdMap::new();
@@ -205,7 +215,7 @@ pub fn run_live_practice_fight(
 fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Option<PersonId> {
     if let Some(raw) = requested.map(str::trim).filter(|s| !s.is_empty())
         && let Ok(pid) = raw.parse::<PersonId>()
-        && db.people.get(pid).is_some()
+        && db.people.get(pid).is_some_and(|p| p.alive)
     {
         return Some(pid);
     }
@@ -247,8 +257,8 @@ fn collect_missed_casts(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
 
 fn diagram_node_list(def: &sim_data::DiagramDef) -> Option<&[sim_data::DataVal]> {
     def.fields
-        .get(&"nodes".to_owned())
-        .or_else(|| def.fields.get(&"slots".to_owned()))
+        .get("nodes")
+        .or_else(|| def.fields.get("slots"))
         .and_then(sim_data::DataVal::as_list)
 }
 
@@ -282,7 +292,7 @@ fn build_diagram_slots(
     let mut feeds: Vec<Vec<u32>> = vec![Vec::new(); slot_count];
     let mut has_links = false;
     if let Some(links) = diag_def
-        .and_then(|d| d.fields.get(&"links".to_owned()))
+        .and_then(|d| d.fields.get("links"))
         .and_then(sim_data::DataVal::as_list)
     {
         has_links = !links.is_empty();
@@ -361,24 +371,32 @@ fn build_diagram_slots(
         .collect()
 }
 
-fn build_art_pool(gd: Option<&GameData>) -> Vec<DiagramArtPoolDto> {
+fn build_art_pool(person: &PersonRecord, gd: Option<&GameData>) -> Vec<DiagramArtPoolDto> {
     let Some(data) = gd else {
         return Vec::new();
     };
     data.combat_arts
         .iter()
-        .take(64)
-        .map(|(_, _, art)| DiagramArtPoolDto {
-            art_id: art.id.clone(),
-            name: if art.name.trim().is_empty() || art.name == art.id {
-                humanize_stat_or_art_label(&art.id)
-            } else {
-                art.name.clone()
-            },
-            element: art.element.clone(),
-            cooldown_s: f64::from(art.cooldown),
-            group: art.group.clone(),
-            guard_mode: "auto".to_owned(),
+        .map(|(_, _, art)| {
+            let guard_mode = person
+                .extras
+                .get(&format!("guard:{}", art.id))
+                .and_then(serde_json::Value::as_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("auto")
+                .to_owned();
+            DiagramArtPoolDto {
+                art_id: art.id.clone(),
+                name: if art.name.trim().is_empty() || art.name == art.id {
+                    humanize_stat_or_art_label(&art.id)
+                } else {
+                    art.name.clone()
+                },
+                element: art.element.clone(),
+                cooldown_s: f64::from(art.cooldown),
+                group: art.group.clone(),
+                guard_mode,
+            }
         })
         .collect()
 }

@@ -54,9 +54,15 @@ pub fn build_abode_detail_with_data(
         })
         .unwrap_or(1.0);
 
-    let plot_count = (grade.max(0) as usize).min(8);
+    let plot_count = gd
+        .and_then(|d| d.cave_abode.config.get("grades"))
+        .and_then(DataVal::as_list)
+        .and_then(|list| list.get(grade.max(0) as usize))
+        .and_then(|g| g.get("field_plots"))
+        .and_then(DataVal::as_i64)
+        .map_or_else(|| grade.max(0) as usize, |n| n.max(0) as usize);
     let saved_plots = person
-        .and_then(|p| p.extras.get(&"herb_plots".to_owned()))
+        .and_then(|p| p.extras.get("herb_plots"))
         .and_then(Value::as_array);
     let total_plots = plot_count.max(saved_plots.map_or(0, Vec::len));
     let plots = (0..total_plots)
@@ -89,7 +95,7 @@ pub fn build_abode_detail_with_data(
         .collect();
 
     let built_works = person
-        .and_then(|p| p.extras.get(&"abode_works".to_owned()))
+        .and_then(|p| p.extras.get("abode_works"))
         .and_then(Value::as_array);
     let has_work =
         |id: &str| built_works.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(id)));
@@ -278,11 +284,11 @@ pub fn build_refining_detail(
     if let Some(data) = gd {
         let dan_lv = person
             .and_then(|p| p.skills.as_ref())
-            .and_then(|s| s.get(&"dan_dao".to_owned()))
+            .and_then(|s| s.get("dan_dao"))
             .map_or(0, |e| e.level);
         let khi_lv = person
             .and_then(|p| p.skills.as_ref())
-            .and_then(|s| s.get(&"luyen_khi".to_owned()))
+            .and_then(|s| s.get("luyen_khi"))
             .map_or(0, |e| e.level);
         let (hoa_p, kim_p, ngo_tinh, alch_stat, ref_stat) = if let Some(p) = person {
             let lc = LinhCan::from_person(p);
@@ -298,7 +304,7 @@ pub fn build_refining_detail(
             (0.0, 0.0, 50.0, 0.0, 0.0)
         };
         let known_rec = person
-            .and_then(|p| p.extras.get(&"known_recipes".to_owned()))
+            .and_then(|p| p.extras.get("known_recipes"))
             .and_then(Value::as_array);
         for rec in all_recipes_from_gd(data) {
             let odds = recipe_odds_gd(data, &rec.id, dan_lv, hoa_p, ngo_tinh, alch_stat, 0.0)
@@ -316,14 +322,34 @@ pub fn build_refining_detail(
                 known,
             });
         }
+        let mut tier_scales = [1.0_f64, 8.0, 60.0, 400.0, 3000.0];
+        for (i, t) in data.items_artifacts.tiers.iter().take(5).enumerate() {
+            if let Some(vs) = t.get("value_scale").and_then(DataVal::as_f64) {
+                tier_scales[i] = vs;
+            }
+        }
+        let mut grade_mults = [1.0_f64, 1.3, 1.7, 2.2];
+        for (i, g) in data.items_artifacts.grades.iter().take(4).enumerate() {
+            if let Some(pm) = g.get("power_mult").and_then(DataVal::as_f64) {
+                grade_mults[i] = pm;
+            }
+        }
         for (_, key, diag) in data.crafting_diagrams.diagrams.iter() {
+            let base_val = diag
+                .fields
+                .get("base_value")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(100.0);
             let req = RefineRequest {
+                base_value: base_val,
                 tier: diag.grade.saturating_sub(1).min(4) as usize,
                 skill_level: khi_lv,
                 hoa_purity: hoa_p,
                 kim_purity: kim_p,
                 ngo_tinh,
                 refining_success: ref_stat,
+                tier_value_scales: tier_scales,
+                grade_power_mults: grade_mults,
                 ..RefineRequest::default()
             };
             let odds = (refine_chance(data, &req).total / 100.0).clamp(0.0, 1.0);
@@ -346,7 +372,7 @@ pub fn build_refining_detail(
         }
     }
 
-    let multi_job = person.and_then(|p| p.extras.get(&"multi_job".to_owned()));
+    let multi_job = person.and_then(|p| p.extras.get("multi_job"));
     RefiningDetailView {
         player_id: pid.map(|id| id.to_string()),
         player_balance: db.ledger.balance(&Holder::Player),
@@ -380,7 +406,7 @@ pub fn build_talisman_detail(
                 .map(|(_, key, t)| {
                     let req_pat = t
                         .fields
-                        .get(&"requires_pattern".to_owned())
+                        .get("requires_pattern")
                         .and_then(DataVal::as_bool)
                         .unwrap_or(false);
                     let known = !req_pat
@@ -389,17 +415,21 @@ pub fn build_talisman_detail(
                                 .iter()
                                 .any(|v| v.as_str() == Some(key))
                         });
+                    let is_pb = t.fields.get("category").and_then(DataVal::as_str)
+                        == Some("phu_bao")
+                        || t.fields.get("use").and_then(DataVal::as_str) == Some("phu_bao")
+                        || key.contains("phu_bao");
                     TalismanPatternDto {
                         pattern_id: key.to_owned(),
                         name: t.name.clone(),
                         element: t.element.clone(),
                         tier: t
                             .fields
-                            .get(&"tier".to_owned())
+                            .get("tier")
                             .and_then(DataVal::as_f64)
                             .map_or(1, |n| n.max(1.0) as u32),
                         known,
-                        is_phu_bao: key.contains("phu_bao"),
+                        is_phu_bao: is_pb,
                     }
                 })
                 .collect()
@@ -441,11 +471,11 @@ pub fn build_talisman_detail(
             .and_then(|p| p.sealing_job.as_ref())
             .and_then(|v| json_str(Some(v), "pattern_id")),
         phu_bao_blind_auto_arm: person
-            .and_then(|p| p.extras.get(&"phu_bao_blind_auto_arm".to_owned()))
+            .and_then(|p| p.extras.get("phu_bao_blind_auto_arm"))
             .and_then(Value::as_bool)
             .unwrap_or(false),
         phu_bao_safety_latch: person
-            .and_then(|p| p.extras.get(&"phu_bao_safety_latch".to_owned()))
+            .and_then(|p| p.extras.get("phu_bao_safety_latch"))
             .and_then(Value::as_bool)
             .unwrap_or(true),
         patterns,
@@ -608,13 +638,13 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
             let label = sect_name(db, Some(sid)).unwrap_or_else(|| mk.clone());
             let region_id = rec
                 .fields
-                .get(&"region_id".to_owned())
+                .get("region_id")
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned();
             let price_index = rec
                 .fields
-                .get(&"price_index".to_owned())
+                .get("price_index")
                 .and_then(Value::as_f64)
                 .unwrap_or(1.0);
             EconomySpreadDto {

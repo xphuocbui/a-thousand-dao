@@ -224,7 +224,8 @@ export const VFX_DOMAIN_WASH_FRAG = /* glsl */ `
     float bounds = inX * inY;
 
     float washNoise = fbm2(vec2(uv.x * uRectAspect * 1.85, uv.y * 3.6));
-    vec4 tex = texture2D(uTexture, clamp(flowUv, vec2(0.0), vec2(1.0)));
+    vec2 clampedFlowUv = clamp(flowUv, vec2(0.0), vec2(1.0));
+    vec4 tex = texture2D(uTexture, vec2(clampedFlowUv.x, 1.0 - clampedFlowUv.y));
     float texMask = dot(tex.rgb, vec3(0.299, 0.587, 0.114)) * tex.a * bounds;
     float procMask = clamp(washNoise * 1.15 * bounds, 0.0, 1.0);
     float mask = smoothstep(0.03, 0.95, mix(procMask, texMask, uHasTexture));
@@ -362,7 +363,8 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
     float inBounds = step(0.0, texUv.x) * step(texUv.x, 1.0) * step(0.0, texUv.y) * step(texUv.y, 1.0);
     float luma = 0.0;
     if (uUseShellTex > 0.5) {
-      vec4 tex = texture2D(uShellTex, clamp(texUv, vec2(0.0), vec2(1.0)));
+      vec2 shellUv = clamp(texUv, vec2(0.0), vec2(1.0));
+      vec4 tex = texture2D(uShellTex, vec2(shellUv.x, 1.0 - shellUv.y));
       luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114)) * tex.a * inBounds;
     } else {
       vec2 pFb = (texUv - vec2(0.5)) * 2.0;

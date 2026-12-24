@@ -353,7 +353,7 @@ export const VFX_PROJECTILE_SPRITE_FRAG = /* glsl */ `
   varying vec2 vUv;
 
   void main() {
-    vec4 tex = texture2D(uTexture, vUv);
+    vec4 tex = texture2D(uTexture, vec2(vUv.x, 1.0 - vUv.y));
     float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
     float mask = smoothstep(0.035, 0.16, luma) * tex.a;
     vec3 energyCol = mix(uAccentColor, uPrimaryColor, smoothstep(0.12, 0.58, luma));
@@ -403,11 +403,12 @@ export const VFX_PROP_BURN_FRAG = /* glsl */ `
   float fbm2(vec2 p) { return 0.62 * valueNoise(p) + 0.38 * valueNoise(p * 2.23 + vec2(4.7, 2.1)); }
 
   void main() {
-    vec4 base = texture2D(uTexture, vUv);
+    vec2 imgUv = vec2(vUv.x, 1.0 - vUv.y);
+    vec4 base = texture2D(uTexture, imgUv);
     float baseA = base.a;
     vec2 px = uTexelSize * 2.0;
-    float minNa = min(min(texture2D(uTexture, clamp(vUv - vec2(px.x, 0.0), 0.0, 1.0)).a, texture2D(uTexture, clamp(vUv + vec2(px.x, 0.0), 0.0, 1.0)).a),
-      min(texture2D(uTexture, clamp(vUv - vec2(0.0, px.y), 0.0, 1.0)).a, texture2D(uTexture, clamp(vUv + vec2(0.0, px.y), 0.0, 1.0)).a));
+    float minNa = min(min(texture2D(uTexture, clamp(imgUv - vec2(px.x, 0.0), 0.0, 1.0)).a, texture2D(uTexture, clamp(imgUv + vec2(px.x, 0.0), 0.0, 1.0)).a),
+      min(texture2D(uTexture, clamp(imgUv - vec2(0.0, px.y), 0.0, 1.0)).a, texture2D(uTexture, clamp(imgUv + vec2(0.0, px.y), 0.0, 1.0)).a));
     float rimMask = clamp((baseA - minNa) * 1.65, 0.0, 1.0) * smoothstep(0.15, 0.65, baseA);
     float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
     vec3 shaded = mix(base.rgb, base.rgb * mix(vec3(1.0), uTintColor * 1.28, 0.72) + uTintColor * (0.14 * luma), uTintStrength);

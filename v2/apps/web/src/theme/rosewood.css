@@ -560,8 +560,8 @@ body,
   position: absolute;
   right: 1px;
   bottom: 1px;
-  min-width: 13px;
-  height: 13px;
+  min-width: 14px;
+  height: 14px;
   padding: 0 2px;
   display: inline-flex;
   align-items: center;
@@ -570,7 +570,7 @@ body,
   background-color: rgba(24, 12, 8, 0.94);
   border: 1px solid var(--ttd-brass-line);
   color: var(--ttd-gold-tab);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
   pointer-events: none;
@@ -709,5 +709,52 @@ body,
 .ttd-end-turn-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* =========================================================================
+ * Tooltip Parchment Contrast & Anti-Obstruction Overrides
+ * `card_tooltip.png` is cream parchment paper (`fill` 9-slice), so ink
+ * tokens inside `.ttd-tooltip-popover .ttd-kit-tooltip-card` must use
+ * dark espresso ink (matching `.ttd-parchment-window`) for crisp legibility.
+ * ========================================================================= */
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card {
+  --ttd-bone: var(--ttd-ink-dark);
+  --ttd-bone-muted: var(--ttd-ink-muted);
+  --ttd-parchment: var(--ttd-ink-dark);
+  --ttd-brass: var(--ttd-ink-gilt);
+  --ttd-amber-wood: var(--ttd-ink-gilt);
+  --ttd-gilt: var(--ttd-sepia-line);
+  --ttd-tile-edge: var(--ttd-parchment-border);
+  --ttd-cinnabar-light: var(--ttd-delta-neg);
+  background-color: var(--ttd-parchment-base);
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card[data-locked="false"] {
+  pointer-events: none;
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link {
+  color: var(--ttd-ink-link);
+  border-bottom-color: var(--ttd-ink-link);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:hover,
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:focus-visible {
+  background-color: rgba(132, 25, 27, 0.12);
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn {
+  background-color: var(--ttd-parchment-tab);
+  color: var(--ttd-ink-dark);
+  border: 1px solid var(--ttd-sepia-line);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn:hover:not(:disabled) {
+  background-color: var(--ttd-tab-active-bg);
+  border-color: var(--ttd-brass-bright);
+  color: var(--ttd-tab-active-fg);
 }
 

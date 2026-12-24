@@ -209,6 +209,22 @@ pub fn barter_commit(
     if npc_boot > 0 && db.ledger.balance(&n_holder) + 1e-9 < (npc_boot as f64) {
         return fail("npc_insufficient_stones");
     }
+    // Pre-split single units strictly BEFORE transferring boot stones so failures never leave partial state.
+    let mut to_npc = Vec::with_capacity(player_items.len());
+    for &iid in player_items {
+        let Some(single) = split_single_unit(db, iid) else {
+            return fail("split_failed");
+        };
+        to_npc.push(single);
+    }
+    let mut to_player = Vec::with_capacity(npc_items.len());
+    for &iid in npc_items {
+        let Some(single) = split_single_unit(db, iid) else {
+            return fail("split_failed");
+        };
+        to_player.push(single);
+    }
+
     let cause = MoneyCause::Moved("barter".to_owned());
     let mut p_paid = 0i64;
     let mut n_paid = 0i64;
@@ -234,21 +250,13 @@ pub fn barter_commit(
 
     let npc_key = npc_id.to_string();
     let player_key = player_id.to_string();
-    let mut to_npc = Vec::with_capacity(player_items.len());
-    for &iid in player_items {
-        if let Some(single) = split_single_unit(db, iid) {
-            mark_market_bought_if_manual(db.items.get_mut(single));
-            let _ = db.set_item_owner(single, Some(npc_key.clone()));
-            to_npc.push(single);
-        }
+    for &single in &to_npc {
+        mark_market_bought_if_manual(db.items.get_mut(single));
+        let _ = db.set_item_owner(single, Some(npc_key.clone()));
     }
-    let mut to_player = Vec::with_capacity(npc_items.len());
-    for &iid in npc_items {
-        if let Some(single) = split_single_unit(db, iid) {
-            mark_market_bought_if_manual(db.items.get_mut(single));
-            let _ = db.set_item_owner(single, Some(player_key.clone()));
-            to_player.push(single);
-        }
+    for &single in &to_player {
+        mark_market_bought_if_manual(db.items.get_mut(single));
+        let _ = db.set_item_owner(single, Some(player_key.clone()));
     }
 
     if let Some(npc) = db.people.get_mut(npc_id) {

@@ -410,7 +410,12 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.triggerF1Suspend());
   expect(await page.evaluate(() => window.__wave4c!.getState().fullScreenVisible)).toBe(false);
   expect(await page.evaluate(() => window.__wave4c!.getState().wikiSuspended)).toBe(true);
-  await page.getByTestId("btn-open-window-wiki").click();
+  const wikiBtn = page.getByTestId("btn-open-window-wiki");
+  if ((await wikiBtn.count()) === 0 || !(await wikiBtn.isVisible())) {
+    await page.getByTestId("btn-rail-more").click();
+    await expect(wikiBtn).toBeVisible({ timeout: 10_000 });
+  }
+  await wikiBtn.click();
   await expect(page.getByTestId("window-host-drawer")).toHaveAttribute("data-window-kind", "wiki", { timeout: 15_000 });
   await page.getByTestId("btn-window-close").click();
   await page.evaluate(() => window.__wave4c!.triggerResumeFromWiki());
@@ -476,13 +481,17 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await expect(page.locator("#game-menu-save-label")).toHaveValue("Bản lưu Vân Hải");
   await page.getByTestId("btn-save-slot-new").click();
   await expect(page.getByTestId("game-menu-status")).toContainText("TTD2", { timeout: 25_000 });
-  await page.getByTestId("btn-load-slot-slot_1").click();
-  await expect(page.getByTestId("game-menu-status")).toContainText("Loaded slot_1", { timeout: 25_000 });
+  const savedStatusText = (await page.getByTestId("game-menu-status").innerText()).trim();
+  const savedSlotMatch = /Saved (slot_\d+)/.exec(savedStatusText);
+  expect(savedSlotMatch, `Unexpected save status: ${savedStatusText}`).not.toBeNull();
+  const savedSlotId = savedSlotMatch![1]!;
+  await page.getByTestId(`btn-load-slot-${savedSlotId}`).click();
+  await expect(page.getByTestId("game-menu-status")).toContainText(`Loaded ${savedSlotId}`, { timeout: 25_000 });
   await page.getByTestId("game-menu-tab-help").click();
   await page.getByTestId("game-menu-tab-credits").click();
   await page.getByTestId("game-menu-tab-saves").click();
-  await page.getByTestId("btn-delete-slot-slot_1").click();
-  await expect(page.getByTestId("game-menu-status")).toContainText("Deleted slot_1", { timeout: 10_000 });
+  await page.getByTestId(`btn-delete-slot-${savedSlotId}`).click();
+  await expect(page.getByTestId("game-menu-status")).toContainText(`Deleted ${savedSlotId}`, { timeout: 10_000 });
   await page.getByTestId("btn-game-menu-return-title").click();
 
   // 8) TitleNewGameModal overlay: Vietnamese UncontrolledTextInput + screenshot.

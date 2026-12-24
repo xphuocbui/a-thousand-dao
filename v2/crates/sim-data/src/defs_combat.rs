@@ -186,8 +186,10 @@ pub struct CombatEffectDef {
     pub hosts: Vec<String>,
     /// Primary host domain string if present.
     pub host: Option<String>,
-    /// Optional host Dao Way ID.
+    /// Optional primary host Dao Way ID (first element of `host_dao_list` for compatibility).
     pub host_dao: Option<String>,
+    /// All host Dao Way IDs from `combat_effects.json` (`5,468` entries).
+    pub host_dao_list: Vec<String>,
     /// When `true`, effect compiles to `Inert` and is skipped in combat (`633` entries).
     pub not_run: bool,
     /// Optional reason string when `not_run` is encoded as a string (`8` entries).
@@ -414,8 +416,10 @@ pub struct CombatBaseDef {
     pub roles: Vec<String>,
     /// Optional common art ID.
     pub common_art: Option<String>,
-    /// Optional common ward ID.
+    /// Optional common ward ID (string value directly, or `id` from `common_ward_obj`).
     pub common_ward: Option<String>,
+    /// Full lossless `common_ward` object when authored as a JSON object (`4` bases).
+    pub common_ward_obj: Option<DataVal>,
 }
 
 /// Technique unlock entry inside `combat_library.json` `tech_effects`.

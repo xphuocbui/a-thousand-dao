@@ -35,7 +35,13 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
 
     assert_eq!(db1.provinces.len(), 705);
     assert_eq!(db1.places.len(), 1_494);
-    assert_eq!(db1.sects.len(), 50);
+    assert_eq!(db1.sects.len(), 61);
+    let active_sects = db1
+        .sects
+        .values()
+        .filter(|s| s.status.as_deref().unwrap_or("active") == "active")
+        .count();
+    assert_eq!(active_sects, 50);
     assert!(db1.living().len() >= 5_000, "living={}", db1.living().len());
     assert_eq!(db1.living().len(), TARGET_LIVING_COUNT);
     assert_eq!(db1.living().len(), db2.living().len());

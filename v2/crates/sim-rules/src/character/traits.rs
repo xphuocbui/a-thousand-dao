@@ -174,7 +174,7 @@ pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
         out.names.insert(t.id.clone(), display);
 
         if t.category == "talent" {
-            if let Some(tiers_val) = t.fields.get(&"tiers".to_owned()).and_then(DataVal::as_list) {
+            if let Some(tiers_val) = t.fields.get("tiers").and_then(DataVal::as_list) {
                 let mut parsed_tiers = Vec::with_capacity(tiers_val.len());
                 for tv in tiers_val {
                     let mut tier_mods = Vec::new();

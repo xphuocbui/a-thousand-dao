@@ -31,6 +31,9 @@ export interface AbodePlotsSectionProps {
   readonly lang: UiLang;
   readonly activeHerb: string;
   readonly onSelectHerb: (herbId: string) => void;
+  readonly recipeIds: readonly string[];
+  readonly activeRecipe: string;
+  readonly onSelectRecipe: (recipeId: string) => void;
   readonly busyCmd: boolean;
   readonly onRunAction: (
     fn: () => Promise<WindowCommandResult>,
@@ -45,13 +48,16 @@ export function AbodePlotsSection({
   lang,
   activeHerb,
   onSelectHerb,
+  recipeIds,
+  activeRecipe,
+  onSelectRecipe,
   busyCmd,
   onRunAction,
 }: AbodePlotsSectionProps) {
-  const unripeSeasons = data.plots
-    .filter((p) => p.herb_id !== null && !p.ripe && p.seasons_left > 0)
-    .map((p) => p.seasons_left);
+  const unripePlots = data.plots.filter((p) => p.herb_id !== null && !p.ripe && p.seasons_left > 0);
+  const unripeSeasons = unripePlots.map((p) => p.seasons_left);
   const nextRipeSeasons = unripeSeasons.length > 0 ? Math.min(...unripeSeasons) : null;
+  const retreatTargetId = unripePlots[0]?.herb_id ?? (activeRecipe || activeHerb);
   const ripeCount = data.plots.filter((p) => p.ripe).length;
 
   return (
@@ -133,10 +139,30 @@ export function AbodePlotsSection({
             </label>
           </div>
           <div style={FILTER_ROW_STYLE}>
+            {recipeIds.length > 0 && (
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
+                <span style={{ color: "var(--ttd-surface-muted)" }}>
+                  {uiText(lang, "Recipe:", "Đan phương:")}
+                </span>
+                <select
+                  className="ttd-input"
+                  value={activeRecipe}
+                  style={{ flex: "none", width: 170 }}
+                  data-testid="abode-recipe-select"
+                  onChange={(ev) => onSelectRecipe(ev.target.value)}
+                >
+                  {recipeIds.map((rid) => (
+                    <option key={rid} value={rid}>
+                      {humanizeSlug(rid)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="button"
               className="ttd-btn ttd-btn-compact"
-              disabled={busyCmd || activeHerb.length === 0}
+              disabled={busyCmd || activeRecipe.length === 0}
               data-testid="btn-abode-apply-plan"
               onClick={() =>
                 void onRunAction(
@@ -145,8 +171,8 @@ export function AbodePlotsSection({
                       kind: "abode_op",
                       op: "apply_plant_plan",
                       place_id: data.place_id,
-                      work_id: null,
-                      herb_id: activeHerb,
+                      work_id: activeRecipe,
+                      herb_id: null,
                       plot_index: null,
                       seasons: null,
                     }),
@@ -161,19 +187,16 @@ export function AbodePlotsSection({
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busyCmd}
+                disabled={busyCmd || retreatTargetId.length === 0}
                 data-testid="btn-abode-retreat-ripe"
                 onClick={() =>
                   void onRunAction(
                     () =>
                       dispatchWindowCommand({
-                        kind: "abode_op",
-                        op: "abode_sleep",
-                        place_id: data.place_id,
-                        work_id: null,
-                        herb_id: null,
-                        plot_index: null,
-                        seasons: nextRipeSeasons,
+                        kind: "run_turn_verb",
+                        verb: { kind: "retreat_until_ripe" },
+                        count: nextRipeSeasons,
+                        target_id: retreatTargetId,
                       }),
                     "harvest",
                     "sfx_field_harvest",
@@ -283,7 +306,12 @@ export function AbodePlotsSection({
                   <button
                     type="button"
                     className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd || activeHerb.length === 0}
+                    disabled={busyCmd || activeHerb.length === 0 || plot.herb_id !== null}
+                    title={
+                      plot.herb_id !== null
+                        ? uiText(lang, "Plot is occupied; wait until ripe and harvest first.", "Ô đã có cây; chờ chín rồi thu hoạch trước.")
+                        : undefined
+                    }
                     onClick={() =>
                       void onRunAction(
                         () =>
@@ -304,7 +332,12 @@ export function AbodePlotsSection({
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${plot.ripe ? "ttd-btn-commit" : ""}`}
-                    disabled={busyCmd}
+                    disabled={busyCmd || (plot.herb_id !== null && !plot.ripe)}
+                    title={
+                      plot.herb_id !== null && !plot.ripe
+                        ? uiText(lang, "Crop is not mature yet.", "Dược thảo chưa chín.")
+                        : undefined
+                    }
                     onClick={() =>
                       void onRunAction(
                         () =>

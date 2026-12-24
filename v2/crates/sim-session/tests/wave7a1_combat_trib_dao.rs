@@ -193,7 +193,7 @@ fn real_person_to_sim_build_reflects_loadout_dao_and_produces_distinct_fights()
         ..PersonDiagramRecord::default()
     });
 
-    // Give fighter A a real armor artifact boosting ward/defense.
+    // Give fighter A a real armor artifact boosting ward/defense and a weapon with real attack.
     let arm_id = must(ItemId::from_raw(10), "item id")?;
     db.upsert_item(
         arm_id,
@@ -209,7 +209,23 @@ fn real_person_to_sim_build_reflects_loadout_dao_and_produces_distinct_fights()
             ..ItemRecord::default()
         },
     );
-    a.equipped = Some(json!({"armor": arm_id.to_string()}));
+    let wep_id = must(ItemId::from_raw(11), "wep id")?;
+    db.upsert_item(
+        wep_id,
+        ItemRecord {
+            id: wep_id.to_string(),
+            owner_id: Some(p1.to_string()),
+            kind: Some("artifact".to_owned()),
+            name: Some("Bronze Sword".to_owned()),
+            base: Some("phi_kiem".to_owned()),
+            grade: Some(2),
+            tier: Some(2),
+            attack: Some(150.0),
+            ..ItemRecord::default()
+        },
+    );
+    // Use v1 Array format to also verify equipped_slot_map handles Array + Object.
+    a.equipped = Some(json!([arm_id.to_string(), wep_id.to_string()]));
     db.upsert_person(p1, a.clone());
     db.upsert_person(p2, b.clone());
 
@@ -222,6 +238,27 @@ fn real_person_to_sim_build_reflects_loadout_dao_and_produces_distinct_fights()
     assert!(
         ba["n_body"].as_f64().unwrap_or(0.0) > bb["n_body"].as_f64().unwrap_or(0.0),
         "higher can_cot + brave must yield larger n_body pool"
+    );
+    assert!(
+        ba["layers"][2].as_f64().unwrap_or(0.0) > 0.0,
+        "F3: weapon attack must populate offense layer L3"
+    );
+    assert!(
+        ba["wards"].as_array().is_some_and(
+            |w| !w.is_empty() && w[0].get("own_slot").and_then(|v| v.as_bool()) == Some(true)
+        ),
+        "F8: giap must emit common_ward object with own_slot=true"
+    );
+    assert!(
+        ba.get("divine_sense").is_none(),
+        "F6: fighter build must not emit raw divine_sense"
+    );
+    let mods_a = ba["modifiers"].as_array().cloned().unwrap_or_default();
+    assert!(
+        mods_a
+            .iter()
+            .any(|m| m.get("key").and_then(|v| v.as_str()) == Some("evade_pct")),
+        "F1: CHARACTER_MODS stats like evade_pct must pass into build modifiers"
     );
 
     let pa = must_ok(
@@ -257,7 +294,7 @@ fn breakthrough_runs_real_tribulation_and_materializes_reward()
     host.attach_game_data(gd.clone());
 
     let mut db = WorldDb::new();
-    let (pid, mut p) = base_person(1, "Ascendant", 2, 2, 80)?;
+    let (pid, mut p) = base_person(1, "Ascendant", 2, 3, 80)?;
     // Max out tu_vi to satisfy bottleneck at ket_dan stage 2 -> nguyen_anh.
     p.tu_vi = 10_000_000.0;
     must(p.thien_phu.as_mut(), "tp")?.can_cot = 95.0;
@@ -291,9 +328,19 @@ fn breakthrough_runs_real_tribulation_and_materializes_reward()
         "major breakthrough roll must run real sim_combat::tribulation and persist result; reply={reply:?}"
     );
 
-    // If survived, reward choice must materialize a real item; if failed, verify fatal wave recorded.
+    // If survived, reward choice must materialize a real item; if failed, verify lethal death.
     if !host.session().pending_tribulation_reward.is_null() {
         let before_items = host.db().items.len();
+        let bad_r = send(
+            &mut host,
+            Command::ChooseTribulationReward {
+                reward_id: "nonexistent_reward_xyz".to_owned(),
+            },
+        )?;
+        assert!(
+            matches!(bad_r, Reply::Error { .. }),
+            "invalid reward must error"
+        );
         let reply = send(
             &mut host,
             Command::ChooseTribulationReward {
@@ -308,6 +355,14 @@ fn breakthrough_runs_real_tribulation_and_materializes_reward()
             "last_tribulation_result",
         )?;
         assert!(res["wave_count"].as_u64().unwrap_or(0) == 2);
+        assert!(
+            !p_after.alive,
+            "A1: failing Heavenly Tribulation must be lethal"
+        );
+        assert!(
+            p_after.death_cause.is_some(),
+            "A1: lethal tribulation must record death_cause"
+        );
     }
     Ok(())
 }
@@ -607,5 +662,98 @@ fn beasts_schema_build_gen_and_rating_bg_work_on_world_db() -> Result<(), Box<dy
     let svc = RatingBgService::new(true, RatingBudgetConfig::default());
     let plan = svc.snapshot_people_for_compile(&db, 1, false);
     assert_eq!(plan.entries.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn choose_start_refuses_second_start_and_mastery_enforces_rules()
+-> Result<(), Box<dyn std::error::Error>> {
+    let gd = load_gd()?;
+    let mut host = SimHost::new(71);
+    host.attach_game_data(gd.clone());
+    let mut db = WorldDb::new();
+    let kim_start = *must(gd.dao_do_map.starts.get(&"kim".to_owned()), "kim start")?;
+    let neighbor = must(
+        gd.dao_do_map.edges.iter().find_map(|e| {
+            if e.from == kim_start {
+                Some(e.to)
+            } else if e.to == kim_start {
+                Some(e.from)
+            } else {
+                None
+            }
+        }),
+        "neighbor",
+    )?;
+    let (pid, mut p) = base_person(1, "Disciple", 1, 0, 20)?;
+    p.tree_nodes = vec![kim_start, neighbor];
+    db.upsert_person(pid, p);
+    db.ledger.set_player_id_raw(Some(pid));
+    host.install_world_state(1200, 0, 71, 71, db, false);
+
+    // H3: Changing start node with allocated marks must be refused.
+    let bad_start = send(&mut host, Command::DaoChooseStart { start_id: 999 })?;
+    assert!(matches!(bad_start, Reply::Error { .. }));
+    assert_eq!(
+        must(host.db().people.get(pid), "player")?.tree_nodes,
+        vec![kim_start, neighbor]
+    );
+
+    // H1: Invalid/locked cluster mastery must be refused.
+    let bad_mast = send(
+        &mut host,
+        Command::DaoApplyMastery {
+            cluster_id: 999_999,
+            mastery_id: "fire_offense_0".to_owned(),
+        },
+    )?;
+    assert!(matches!(bad_mast, Reply::Error { .. }));
+    Ok(())
+}
+
+#[test]
+fn unseal_treasure_refused_and_tribulation_id_includes_setup()
+-> Result<(), Box<dyn std::error::Error>> {
+    let gd = load_gd()?;
+    let mut host = SimHost::new(88);
+    host.attach_game_data(gd.clone());
+    let mut db = WorldDb::new();
+    let (pid, p) = base_person(1, "Seeker", 1, 0, 20)?;
+    db.upsert_person(pid, p);
+    let seal_id = must(ItemId::from_raw(55), "seal id")?;
+    db.upsert_item(
+        seal_id,
+        ItemRecord {
+            id: seal_id.to_string(),
+            owner_id: Some(pid.to_string()),
+            kind: Some("treasure".to_owned()),
+            template_id: Some("dao_an".to_owned()),
+            qty: Some(1.0),
+            ..ItemRecord::default()
+        },
+    );
+    db.ledger.set_player_id_raw(Some(pid));
+    host.install_world_state(1200, 0, 88, 88, db, false);
+
+    // D1: unseal_item must refuse WITHOUT consuming the item.
+    let res = send(
+        &mut host,
+        Command::UseItem {
+            item_id: seal_id.to_string(),
+            target_id: None,
+        },
+    )?;
+    assert!(matches!(res, Reply::Error { .. }));
+    assert!(
+        host.db().items.get(seal_id).is_some(),
+        "dao_an must not be consumed"
+    );
+
+    // P0-08: tribulation ID uses tk: prefix and incorporates setup_h.
+    let id0 =
+        sim_combat::tribulation_rules::compute_tribulation_id_with_setup(42, "p1", "s1", 10, 0);
+    let id1 =
+        sim_combat::tribulation_rules::compute_tribulation_id_with_setup(42, "p1", "s1", 10, 7);
+    assert_ne!(id0, id1, "setup_h must affect computed tribulation ID");
     Ok(())
 }

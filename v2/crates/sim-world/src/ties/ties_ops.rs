@@ -549,12 +549,17 @@ pub fn write_soft(cfg: &TiesConfig, db: &mut WorldDb, req: &SoftWrite) {
     if holder == other || req.delta_units <= 0 {
         return;
     }
+    let norm_kind = match req.kind.as_str() {
+        "grudge" => "enmity",
+        "acquaintance" | "bond" => "friend",
+        other_k => other_k,
+    };
     let tid = ensure_tie_record(db, holder, other);
     let Some(mut rec) = db.ties.get(tid).cloned() else {
         return;
     };
     let delta_h = req.delta_units.saturating_mul(100);
-    if req.kind == "enmity" {
+    if norm_kind == "enmity" {
         let holder_s = holder.to_string();
         let mut soft = match rec.soft.take() {
             Some(Value::Object(m)) if m.get("kind").and_then(Value::as_str) == Some("enmity") => m,
@@ -583,15 +588,33 @@ pub fn write_soft(cfg: &TiesConfig, db: &mut WorldDb, req: &SoftWrite) {
             rec.outside_cap = Some(Value::String(holder_s));
         }
     } else {
+        // Never wipe active directional `enmity` with a lower-priority `friend`/`rival` write.
+        let has_active_enmity = rec
+            .soft
+            .as_ref()
+            .and_then(Value::as_object)
+            .filter(|m| m.get("kind").and_then(Value::as_str) == Some("enmity"))
+            .and_then(|m| m.get("dir"))
+            .and_then(Value::as_object)
+            .is_some_and(|dir| {
+                dir.values().any(|entry| {
+                    entry
+                        .as_object()
+                        .is_some_and(|em| s_now(cfg, "enmity", em, req.season) > 0)
+                })
+            });
+        if has_active_enmity {
+            return;
+        }
         let prev = rec
             .soft
             .as_ref()
             .and_then(Value::as_object)
-            .filter(|m| m.get("kind").and_then(Value::as_str) == Some(req.kind.as_str()))
-            .map_or(0, |m| s_now(cfg, &req.kind, m, req.season));
+            .filter(|m| m.get("kind").and_then(Value::as_str) == Some(norm_kind))
+            .map_or(0, |m| s_now(cfg, norm_kind, m, req.season));
         let next_s = (prev + delta_h).min(10_000);
         rec.soft = Some(json!({
-            "kind": req.kind,
+            "kind": norm_kind,
             "s": next_s,
             "set": req.season,
             "cause": req.cause,

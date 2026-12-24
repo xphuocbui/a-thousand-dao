@@ -335,19 +335,49 @@ function runOrReadRss(reuseReport, failures) {
     const prevMtimeMs = fs.existsSync(rssReportPath)
       ? fs.statSync(rssReportPath).mtimeMs
       : 0;
+    let prevRunId = null;
+    if (fs.existsSync(rssReportPath)) {
+      try {
+        const prevReport = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
+        prevRunId = typeof prevReport.runId === "string" ? prevReport.runId : null;
+      } catch {
+        prevRunId = null;
+      }
+    }
+    const isFreshReport = () => {
+      if (!fs.existsSync(rssReportPath)) {
+        return false;
+      }
+      try {
+        const nextReport = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
+        if (typeof nextReport.runId === "string" && nextReport.runId.length > 0) {
+          return nextReport.runId !== prevRunId;
+        }
+      } catch {
+        return false;
+      }
+      return fs.statSync(rssReportPath).mtimeMs > prevMtimeMs;
+    };
+
     let res = null;
     while (attempts < 2) {
       attempts += 1;
-      res = spawnSync(process.execPath, [measureRssScript], {
+      res = spawnSync(process.execPath, [measureRssScript, "--out", rssReportPath], {
         cwd: path.resolve(desktopRoot, "../.."),
         encoding: "utf8",
         timeout: 180_000,
       });
-      if (res.error || res.status === 0) {
+      if (res.error) {
         break;
       }
       const errOut = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
-      if (!errOut.includes("Execution context was destroyed") || attempts >= 2) {
+      if (res.status === 0 && isFreshReport()) {
+        break;
+      }
+      const retryable =
+        errOut.includes("Execution context was destroyed") ||
+        (res.status === 0 && !isFreshReport());
+      if (!retryable || attempts >= 2) {
         break;
       }
     }
@@ -355,20 +385,36 @@ function runOrReadRss(reuseReport, failures) {
       failures.push(`measure_desktop_rss.mjs spawn error: ${res.error.message}`);
       return { ok: false, freshlyMeasured, attempts, error: res.error.message };
     }
+    const stdoutTail = (res.stdout ?? "").slice(-2000);
+    const stderrTail = (res.stderr ?? "").slice(-2000);
     if (res.status !== 0) {
-      failures.push(`measure_desktop_rss.mjs exited ${res.status}`);
+      failures.push(
+        `measure_desktop_rss.mjs exited ${res.status}` +
+          (stderrTail.trim().length > 0 ? `: ${stderrTail.trim().slice(-400)}` : ""),
+      );
       return {
         ok: false,
         freshlyMeasured,
         attempts,
         exitCode: res.status,
-        stderr: (res.stderr ?? "").slice(-2000),
-        stdout: (res.stdout ?? "").slice(-2000),
+        stderr: stderrTail,
+        stdout: stdoutTail,
       };
     }
-    if (!fs.existsSync(rssReportPath) || fs.statSync(rssReportPath).mtimeMs <= prevMtimeMs) {
-      failures.push("measure_desktop_rss.mjs exited 0 without updating rss-report.json");
-      return { ok: false, freshlyMeasured, attempts, error: "stale rss-report.json" };
+    if (!isFreshReport()) {
+      failures.push(
+        `measure_desktop_rss.mjs exited 0 without updating rss-report.json` +
+          ` (stdout=${JSON.stringify(stdoutTail.slice(-300))}, stderr=${JSON.stringify(stderrTail.slice(-300))})`,
+      );
+      return {
+        ok: false,
+        freshlyMeasured,
+        attempts,
+        exitCode: res.status,
+        error: "stale rss-report.json",
+        stdout: stdoutTail,
+        stderr: stderrTail,
+      };
     }
   }
 
@@ -378,6 +424,21 @@ function runOrReadRss(reuseReport, failures) {
   }
 
   const report = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
+  if (typeof report.error === "string" && report.error.length > 0) {
+    failures.push(`measure_desktop_rss.mjs failed: ${report.error}`);
+    return {
+      ok: false,
+      freshlyMeasured,
+      attempts,
+      reportPath: rssReportPath,
+      error: report.error,
+      stderr: report.stderrTail ?? "",
+      stdout: report.stdoutTail ?? "",
+      phaseTotalsMiB: Array.isArray(report.samples)
+        ? report.samples.map((s) => ({ phase: s.phase, totalMiB: s.totalMiB }))
+        : [],
+    };
+  }
   const renderer = String(report.gpuInfo?.renderer ?? "");
   const isRealGpu = renderer.length > 0 && !SOFTWARE_GPU_RE.test(renderer);
   const peakMiB = Number(report.peakTotalMiB);
@@ -395,6 +456,7 @@ function runOrReadRss(reuseReport, failures) {
     freshlyMeasured,
     attempts,
     reportPath: rssReportPath,
+    runId: report.runId ?? null,
     budgetMiB: RSS_BUDGET_MIB,
     peakPhase: report.peakPhase ?? null,
     peakTotalMiB: peakMiB,

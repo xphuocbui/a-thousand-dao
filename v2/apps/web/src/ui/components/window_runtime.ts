@@ -22,9 +22,14 @@ import type { PortGameClient } from "../../client/port_protocol.js";
 import { L10nStore } from "../../l10n/index.js";
 import type { UiLang } from "./panel_styles.js";
 
+/** Options controlling client acquisition in `window_runtime.ts`. */
+export interface WindowClientOptions {
+  readonly autoImportWorld?: boolean;
+}
+
 /** Binding supplied by `useWorldSession` connecting panels to the sole `PortGameClient`. */
 export interface SharedSessionBinding {
-  readonly ensureClient: () => Promise<PortGameClient>;
+  readonly ensureClient: (options?: WindowClientOptions) => Promise<PortGameClient>;
   readonly bumpRevision: () => void;
 }
 
@@ -170,11 +175,27 @@ function parseWireReply(payloadJson: string): WireReply {
   return JSON.parse(payloadJson) as WireReply;
 }
 
+/** Invalidates cached window views/tooltips and advances `revisionCounter` for all open panels. */
+export function notifyWindowRuntimeRevision(): void {
+  tooltipCache.clear();
+  viewCache.clear();
+  revisionCounter += 1;
+  emit();
+}
+
 /** Awaits the single shared `SimHost` client bound by `useWorldSession` (zero local spawn). */
-export async function ensureWindowClient(): Promise<PortGameClient> {
+export async function ensureWindowClient(
+  options?: WindowClientOptions,
+): Promise<PortGameClient> {
   installLocaleObserver();
   if (clientInstance !== null && !clientInstance.isDisposed) {
     return clientInstance;
+  }
+  // Passive HUD callers pass `{ autoImportWorld: false }` so they never trigger
+  // `ensureSharedWorldLoaded()` or mark `clientInstance` as world-ready during `boot_empty`.
+  if (options?.autoImportWorld === false) {
+    const binding = await waitForBinding();
+    return binding.ensureClient({ autoImportWorld: false });
   }
   if (bootstrapPromise !== null) {
     return bootstrapPromise;
@@ -183,7 +204,7 @@ export async function ensureWindowClient(): Promise<PortGameClient> {
   bootstrapPromise = (async () => {
     try {
       const binding = await waitForBinding();
-      const client = await binding.ensureClient();
+      const client = await binding.ensureClient({ autoImportWorld: true });
       clientInstance = client;
       revisionCounter += 1;
       emit();
@@ -227,8 +248,11 @@ export function getWindowL10n(): L10nStore {
 }
 
 /** Queries a live `ViewReq` from the shared `SimHost` worker and caches by `(revision, locale, key)`. */
-export async function fetchWindowView<T extends WireReply>(view: ViewReq): Promise<T> {
-  const client = await ensureWindowClient();
+export async function fetchWindowView<T extends WireReply>(
+  view: ViewReq,
+  options?: WindowClientOptions,
+): Promise<T> {
+  const client = await ensureWindowClient(options);
   const req: WireRequest = {
     kind: "view",
     view,
@@ -308,11 +332,11 @@ export async function dispatchWindowCommand(command: Command): Promise<WindowCom
         errorCode: "sim_fault",
       };
     }
-    tooltipCache.clear();
-    viewCache.clear();
-    revisionCounter += 1;
-    sharedBinding?.bumpRevision();
-    emit();
+    if (sharedBinding !== null) {
+      sharedBinding.bumpRevision();
+    } else {
+      notifyWindowRuntimeRevision();
+    }
     const message = parsed.kind === "action_ack" ? parsed.message : "Updated";
     return { ok: true, message, errorCode: null };
   } catch (err: unknown) {

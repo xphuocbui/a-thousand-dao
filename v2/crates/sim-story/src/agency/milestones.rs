@@ -31,25 +31,20 @@ pub struct MilestoneResult {
 #[must_use]
 pub fn milestone_mem_already_seen(kind_id: &str, mem_counts: &OrdMap<String, u32>) -> bool {
     match kind_id {
-        "seclusion_trial" => mem_counts.contains_key(&"seclusion_insight".to_owned()),
-        "alchemy_grand_concoction" => mem_counts.contains_key(&"alchemy_mastery".to_owned()),
-        "pilgrimage_holy_peak" => mem_counts.contains_key(&"holy_pilgrimage".to_owned()),
+        "seclusion_trial" => mem_counts.contains_key("seclusion_insight"),
+        "alchemy_grand_concoction" => mem_counts.contains_key("alchemy_mastery"),
+        "pilgrimage_holy_peak" => mem_counts.contains_key("holy_pilgrimage"),
         "forge_signature_art_or_relic" => {
-            mem_counts.contains_key(&"forged_art".to_owned())
-                || mem_counts.contains_key(&"forged_relic".to_owned())
+            mem_counts.contains_key("forged_art") || mem_counts.contains_key("forged_relic")
         }
         "take_protege" => {
-            mem_counts.contains_key(&"took_protege".to_owned())
-                || mem_counts.contains_key(&"sought_protege".to_owned())
+            mem_counts.contains_key("took_protege") || mem_counts.contains_key("sought_protege")
         }
-        "usurp_elder_seat" | "claim_sect_elder_seat" => {
-            mem_counts.contains_key(&"usurped_elder".to_owned())
-        }
-        "found_branch_clan" => mem_counts.contains_key(&"founded_clan".to_owned()),
-        "ruin_pilgrimage" => mem_counts.contains_key(&"ruin_pilgrimage".to_owned()),
+        "usurp_elder_seat" | "claim_sect_elder_seat" => mem_counts.contains_key("usurped_elder"),
+        "found_branch_clan" => mem_counts.contains_key("founded_clan"),
+        "ruin_pilgrimage" => mem_counts.contains_key("ruin_pilgrimage"),
         "avenge_fallen_kin" => {
-            mem_counts.contains_key(&"duel_win".to_owned())
-                && mem_counts.contains_key(&"duel_defeat".to_owned())
+            mem_counts.contains_key("duel_win") && mem_counts.contains_key("duel_defeat")
         }
         _ => false,
     }
@@ -160,16 +155,16 @@ pub fn pick_rel_lull_kind(
         }
     }
     if seen.len() < 6 {
-        if has_discs && !seen.contains_key(&"took_protege".to_owned()) {
+        if has_discs && !seen.contains_key("took_protege") {
             return "disciple_guidance";
         }
-        if has_kin && !seen.contains_key(&"kin_fellowship".to_owned()) {
+        if has_kin && !seen.contains_key("kin_fellowship") {
             return "kin_moment";
         }
-        if has_rivals && !seen.contains_key(&"duel_win".to_owned()) {
+        if has_rivals && !seen.contains_key("duel_win") {
             return "rival_clash";
         }
-        if has_sect_peers && !seen.contains_key(&"prestige_gain".to_owned()) {
+        if has_sect_peers && !seen.contains_key("prestige_gain") {
             return "sect_drama";
         }
     }
@@ -189,16 +184,28 @@ pub fn pick_rel_lull_kind(
 /// Executes one season of Special Cast / high-tier NPC milestones using keyed local RNG.
 pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
     let mut res = MilestoneResult::default();
-    let mut candidates: Vec<(PersonId, bool, i64, String)> = Vec::new();
-    for &pid in db.living() {
+    let living: Vec<PersonId> = db.living().to_vec();
+    step_milestones_for(db, &living, ctx, &mut res);
+    res
+}
+
+/// Executes milestones over a caller-provided pre-collected `living` slice (avoids extra scan).
+pub fn step_milestones_for(
+    db: &mut WorldDb,
+    living: &[PersonId],
+    ctx: &TickCtx,
+    res: &mut MilestoneResult,
+) {
+    let mut candidates: Vec<(PersonId, bool, i64)> = Vec::new();
+    for &pid in living {
         let Some(p) = db.people.get(pid) else {
             continue;
         };
-        if !(p.alive
-            && !p.is_beast
-            && !p.is_player
-            && (p.cast_key.as_deref().is_some_and(|s| !s.is_empty()) || p.realm_index >= 3))
-        {
+        if !p.alive || p.is_beast || p.is_player {
+            continue;
+        }
+        let is_sc = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
+        if !is_sc && p.realm_index < 3 {
             continue;
         }
         let last_n = p
@@ -207,11 +214,6 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
             .and_then(|v| v.get("last_notable_season"))
             .and_then(Value::as_i64)
             .unwrap_or(-1);
-        let lull = if last_n < 0 {
-            16 + i64::from(pid.as_u32() % 9)
-        } else {
-            ctx.abs_season - last_n
-        };
         // Zero-alloc per-actor cadence in [15, 23] seasons (3.75..5.75 yrs).
         let salt = pid
             .as_u32()
@@ -219,43 +221,82 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
             .wrapping_add((last_n.max(0) as u32).wrapping_mul(0x85EB_CA6B));
         let salt = salt ^ (salt >> 15);
         let target_wait = 15_i64 + i64::from(salt % 9);
-        if lull >= target_wait {
-            let is_sc = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
-            candidates.push((pid, is_sc, last_n, p.name.clone()));
+        // Never deadlock `last_n < 0` (`agent == None`) when `16 + pid % 9 < target_wait`.
+        let due = if last_n < 0 {
+            let phase = (ctx.abs_season + i64::from(pid.as_u32())).rem_euclid(target_wait);
+            phase == 0
+        } else {
+            ctx.abs_season - last_n >= target_wait
+        };
+        if due {
+            candidates.push((pid, is_sc, last_n));
         }
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    step_milestones_precollected(db, candidates, ctx, res);
+}
+
+pub(crate) fn step_milestones_precollected(
+    db: &mut WorldDb,
+    mut candidates: Vec<(PersonId, bool, i64)>,
+    ctx: &TickCtx,
+    res: &mut MilestoneResult,
+) {
+    if candidates.is_empty() {
+        return;
     }
     candidates.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.cmp_numeric(b.0)));
 
-    for (pid, is_sc, _last_n, npc_name) in candidates {
-        let mem_counts = {
+    for (pid, is_sc, _last_n) in candidates {
+        // Stack bitmask replaces heap `OrdMap<String, u32>` + `Vec` per candidate (major `S8_3_agency` perf win!).
+        let mut seen_mask = 0_u8;
+        let mut unseen_count = 0_usize;
+        let mut unseen_buf = [0_usize; MILESTONE_KINDS.len()];
+        {
             let Some(p) = db.people.get(pid) else {
                 continue;
             };
-            let mut counts = OrdMap::<String, u32>::new();
             for m in &p.memories {
                 if let Some(mk) = m.get("kind").and_then(Value::as_str) {
-                    let k = mk.trim().to_ascii_lowercase();
-                    let prev = counts.get(&k).copied().unwrap_or(0);
-                    counts.insert(k, prev + 1);
+                    for (idx, &(_, primary)) in MILESTONE_KINDS.iter().enumerate() {
+                        if mk.eq_ignore_ascii_case(primary)
+                            || (idx == 3 && mk.eq_ignore_ascii_case("forged_art"))
+                            || (idx == 4 && mk.eq_ignore_ascii_case("sought_protege"))
+                        {
+                            seen_mask |= 1_u8 << idx;
+                        }
+                    }
                 }
             }
-            counts
-        };
-        let mut lrng = GodotPcg32::keyed(
-            ctx.seed,
-            &format!("milestone:{}:{}:{}", pid, ctx.year, ctx.season),
-        );
-
-        // Prefer unseen milestone kinds when low diversity (`AC-NA-19`).
-        let mut unseen: Vec<(&str, &str)> = MILESTONE_KINDS
-            .iter()
-            .copied()
-            .filter(|(kid, _)| !milestone_mem_already_seen(kid, &mem_counts))
-            .collect();
-        if unseen.is_empty() {
-            unseen = MILESTONE_KINDS.to_vec();
         }
-        let pick = unseen[lrng.rand_bounded(unseen.len() as u32) as usize];
+        for idx in 0..MILESTONE_KINDS.len() {
+            if (seen_mask & (1_u8 << idx)) == 0 {
+                unseen_buf[unseen_count] = idx;
+                unseen_count += 1;
+            }
+        }
+
+        // Zero-alloc FNV-1a integer seed replaces `format!("milestone:...")`.
+        let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+        h = sim_core::rng::fnv1a_32_continue(h, b"ms:");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(pid.as_u32()));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_i64_dec(h, i64::from(ctx.year));
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
+        let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
+
+        let pick_idx = if unseen_count > 0 {
+            unseen_buf[lrng.rand_bounded(unseen_count as u32) as usize]
+        } else {
+            // Once every milestone kind has been experienced, cycle through repeatable
+            // non-legendary beats instead of founding duplicate branch clans / relics forever.
+            const REPEATABLE: [usize; 5] = [0, 1, 2, 4, 6];
+            REPEATABLE[lrng.rand_bounded(REPEATABLE.len() as u32) as usize]
+        };
+        let pick = MILESTONE_KINDS[pick_idx];
         res.started += 1;
         res.resolved += 1;
 
@@ -270,24 +311,25 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
                 "milestone": pick.0,
             }),
         );
-        if let Some(p) = db.people.get_mut(pid) {
-            let mut ag = p
-                .agent
-                .as_ref()
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            ag.insert(
-                "last_notable_season".to_owned(),
-                Value::Number(ctx.abs_season.into()),
-            );
-            p.agent = Some(Value::Object(ag));
-            p.has_ledger_or_biography_milestone = Some(true);
-        }
-
-        // Sample chronicle news rows uniformly across all Special Cast names (zero top-10 stem skew on immortals).
+        // Mutate `agent` in place instead of cloning the whole JSON object.
         let emit_news = is_sc && lrng.rand_bounded(12) == 0;
-        if emit_news {
+        let news_name = if let Some(p) = db.people.get_mut(pid) {
+            let ag_val = p
+                .agent
+                .get_or_insert_with(|| Value::Object(serde_json::Map::new()));
+            if let Some(ag) = ag_val.as_object_mut() {
+                ag.insert(
+                    "last_notable_season".to_owned(),
+                    Value::Number(ctx.abs_season.into()),
+                );
+            }
+            p.has_ledger_or_biography_milestone = Some(true);
+            emit_news.then(|| p.name.clone())
+        } else {
+            None
+        };
+
+        if let Some(npc_name) = news_name {
             let (text_en, text_vi) =
                 format_milestone_prose(&npc_name, pick.0, ctx.year, ctx.season);
             let raw_eid = db.alloc_id("events");
@@ -311,7 +353,6 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
             }
         }
     }
-    res
 }
 
 fn format_milestone_prose(name: &str, kind: &str, year: i32, season: u32) -> (String, String) {

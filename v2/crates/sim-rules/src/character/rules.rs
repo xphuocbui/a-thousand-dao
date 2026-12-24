@@ -34,7 +34,7 @@ pub fn lifespan_bonus_curved(gd: &GameData, realm_index: i64, positive: f64) -> 
     let frac = gd
         .character_attributes
         .bonus_curves
-        .get(&"lifespan_frac".to_owned())
+        .get("lifespan_frac")
         .copied()
         .unwrap_or(0.15);
     let base_life = realm_lifespan(gd, realm_index);
@@ -71,7 +71,7 @@ pub fn lifespan_max(person: &PersonRecord, gd: &GameData, sheet: &StatSheet) -> 
 pub fn vitality_floor(gd: &GameData) -> f64 {
     gd.cultivation_realms_meta
         .sections
-        .get(&"breakthrough".to_owned())
+        .get("breakthrough")
         .and_then(|s| s.get("vitality_floor"))
         .and_then(DataVal::as_f64)
         .unwrap_or(0.05)
@@ -176,7 +176,7 @@ pub fn resist_factor(gd: &GameData, resist_pct: f64) -> f64 {
 fn derived_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.character_attributes
         .sections
-        .get(&"derived".to_owned())
+        .get("derived")
         .and_then(|d| d.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
@@ -205,6 +205,14 @@ fn realm_lifespan(gd: &GameData, realm_index: i64) -> f64 {
 
 fn realm_mult(gd: &GameData, realm_index: i64, field: &str, default: f64) -> f64 {
     let idx = realm_index.max(0) as usize;
+    if let Some((_, _, r)) = gd.realms.iter().nth(idx) {
+        if field == "than_thuc_mult" && r.than_thuc_mult > 0.0 {
+            return r.than_thuc_mult;
+        }
+        if field == "khi_huyet_mult" && r.khi_huyet_mult > 0.0 {
+            return r.khi_huyet_mult;
+        }
+    }
     if field == "than_thuc_mult" {
         const DEFAULTS: [f64; 5] = [1.0, 3.0, 10.0, 30.0, 100.0];
         return DEFAULTS.get(idx.min(4)).copied().unwrap_or(default);
@@ -213,6 +221,5 @@ fn realm_mult(gd: &GameData, realm_index: i64, field: &str, default: f64) -> f64
         const DEFAULTS: [f64; 5] = [1.0, 4.0, 15.0, 50.0, 150.0];
         return DEFAULTS.get(idx.min(4)).copied().unwrap_or(default);
     }
-    let _ = gd;
     default
 }

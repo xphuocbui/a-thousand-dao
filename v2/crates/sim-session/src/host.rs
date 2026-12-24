@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use sim_api::{
-    DaoDoTopologyView, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView,
-    TooltipView, WireError, WireRequest,
+    FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView, WireError,
+    WireRequest,
 };
 use sim_core::rng::fnv1a_64_continue;
 use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, SectId};
@@ -21,7 +21,6 @@ use crate::save::SavePayload;
 use crate::ticker::{
     SeasonAdvance, SeasonOutcome, StepObserver, WorldTickerRuntime, execute_season,
 };
-use crate::views::dao as v_dao;
 
 /// Protocol version echoed in [`Reply::Pong`].
 pub const WIRE_PROTOCOL_VERSION: &str = "v2-wave1";
@@ -44,7 +43,6 @@ pub struct SimHost {
     pub(crate) cached_dao_graph: Option<Arc<DaoDoGraph>>,
     pub(crate) cached_mastery_index: Option<Arc<MasteryIndex>>,
     pub(crate) cached_way_catalog: Option<Arc<DaoWayCatalog>>,
-    pub(crate) cached_dao_topology: Option<Arc<DaoDoTopologyView>>,
     pub(crate) last_fight: Option<FightPlaybackView>,
     pub(crate) practice_fights: OrdMap<String, FightPlaybackView>,
     pub(crate) next_fight_seq: u32,
@@ -89,7 +87,6 @@ impl SimHost {
             cached_dao_graph: None,
             cached_mastery_index: None,
             cached_way_catalog: None,
-            cached_dao_topology: None,
             last_fight: None,
             practice_fights: OrdMap::new(),
             next_fight_seq: 1,
@@ -106,28 +103,79 @@ impl SimHost {
         host
     }
 
+    /// Loads static [`GameData`] directly from a filesystem directory and attaches it.
+    ///
+    /// Used by desktop hosts (`napi-sim`) to avoid serializing 40+ MiB of JSON through JS IPC.
+    ///
+    /// # Errors
+    /// Returns an error message if loading or validating the data directory fails.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_game_data_dir(&mut self, dir: &std::path::Path) -> Result<usize, String> {
+        let data = GameData::load(&sim_data::FsAssetSource::new(dir.to_path_buf(), None))
+            .map_err(|e| e.to_string())?;
+        let count = data.active_file_count();
+        self.attach_game_data(Arc::new(data));
+        Ok(count)
+    }
+
+    /// Imports a Godot v3 JSON save directly from bytes into this host.
+    ///
+    /// # Errors
+    /// Returns an error message if parsing or importing fails.
+    pub fn import_godot_json_bytes(
+        &mut self,
+        bytes: &[u8],
+    ) -> Result<sim_api::WorldSummaryView, String> {
+        let imported = sim_state::import_godot_json_save(bytes).map_err(|e| e.to_string())?;
+        let seed = imported
+            .session
+            .seed
+            .parse::<u64>()
+            .or_else(|_| imported.session.rng_seed.parse::<u64>())
+            .unwrap_or(self.seed);
+        let year = i32::try_from(imported.session.year).unwrap_or(0);
+        let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
+        let default_inc = GodotPcg32::from_seed(0).inc();
+        let rng = match imported.session.rng_state.parse::<u64>() {
+            Ok(state) => GodotPcg32::from_raw(state, default_inc),
+            Err(_) => GodotPcg32::from_seed(seed),
+        };
+        let frontend = crate::host_frontend::frontend_state_to_block(&imported.session.frontend);
+
+        self.seed = seed;
+        self.year = year;
+        self.season = season;
+        self.rng = rng;
+        self.frontend = frontend;
+        self.observer_mode = imported.session.playthrough_mode == "observer";
+        self.session = imported.session;
+        self.db = imported.db;
+        self.recompute_sim_hash();
+        Ok(self.world_summary())
+    }
+
     /// Attaches loaded static [`GameData`] definitions and precomputes Dao/Mastery/Way/Event engines.
-    pub fn attach_game_data(&mut self, data: Arc<GameData>) {
+    pub fn attach_game_data(&mut self, mut data: Arc<GameData>) {
         if !data.dao_do_map.nodes.is_empty() {
             if let Ok(graph) = DaoDoGraph::from_map(&data.dao_do_map) {
                 let mi = MasteryIndex::build(&graph, &data.dao_do_masteries);
                 self.cached_mastery_index = Some(Arc::new(mi));
                 self.cached_dao_graph = Some(Arc::new(graph));
             }
-            self.cached_dao_topology = Some(Arc::new(v_dao::build_dao_do_topology(&data)));
         } else {
             self.cached_dao_graph = None;
             self.cached_mastery_index = None;
-            self.cached_dao_topology = None;
         }
-        if !data.dao_ways.is_empty() {
-            self.cached_way_catalog =
-                Some(Arc::new(DaoWayCatalog::from_game_data_unchecked(&data)));
-        } else {
-            self.cached_way_catalog = None;
-        }
+        // Build `cached_way_catalog` lazily on demand instead of eagerly duplicating
+        // all 301 Ways (44,599 nodes / 60,251 edges) at startup.
+        self.cached_way_catalog = None;
         let lib = TemplateLibrary::from_game_data(&data);
         self.ticker_rt.event_engine = Some(EventEngine::new(lib, EventEngineConfig::default()));
+        // When sole owner, drop the 5 event/story tables already cloned into `TemplateLibrary`
+        // (saves ~45-55 MiB in desktop/WASM single-host builds; `active_files` stays intact).
+        if let Some(gd_mut) = Arc::get_mut(&mut data) {
+            gd_mut.release_template_library_duplicates();
+        }
         self.game_data = Some(data);
     }
 

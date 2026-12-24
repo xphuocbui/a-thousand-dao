@@ -23,6 +23,8 @@ export interface ProvinceBuildingsTabProps {
   readonly province: ProvinceDetailView;
   readonly lang: UiLang;
   readonly busy: boolean;
+  readonly canFund: boolean;
+  readonly fundDisabledReason: string | null;
   readonly onFundBuilding: (buildingId: string) => void;
 }
 
@@ -31,6 +33,8 @@ export function ProvinceBuildingsTab({
   province,
   lang,
   busy,
+  canFund,
+  fundDisabledReason,
   onFundBuilding,
 }: ProvinceBuildingsTabProps) {
   return (
@@ -42,6 +46,11 @@ export function ProvinceBuildingsTab({
         </strong>
         <span style={SUBTLE_LABEL_STYLE}>{province.buildings.length}</span>
       </div>
+      {!canFund && fundDisabledReason !== null && (
+        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="province-fund-guard">
+          {fundDisabledReason}
+        </div>
+      )}
 
       {province.buildings.length === 0 ? (
         <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
@@ -86,7 +95,8 @@ export function ProvinceBuildingsTab({
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
-                disabled={busy}
+                disabled={busy || !canFund}
+                title={!canFund && fundDisabledReason !== null ? fundDisabledReason : undefined}
                 onClick={() => onFundBuilding(b.id)}
               >
                 <img src="/assets/icons/hud/res_linh_thach.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain", marginRight: 3 }} />

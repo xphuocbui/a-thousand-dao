@@ -287,9 +287,16 @@ pub fn generate_offer(db: &WorldDb, params: &QuestOfferParams<'_>) -> Option<Que
         .world
         .w_wars
         .as_ref()
-        .and_then(|m| m.get(&"wars".to_owned()))
+        .and_then(|m| m.get("wars"))
         .and_then(serde_json::Value::as_array)
         .is_some_and(|w| !w.is_empty());
+    let cur_place_kind = params
+        .place_id
+        .strip_prefix('l')
+        .and_then(|d| d.parse::<u32>().ok())
+        .and_then(sim_core::PlaceId::from_u32)
+        .and_then(|pl| db.places.get(pl))
+        .and_then(|p| p.kind.as_deref().or(p.place_type.as_deref()));
     let filter = |strict_exclude: bool, strict_source: bool| -> Vec<&QuestTemplate> {
         params
             .templates
@@ -298,6 +305,10 @@ pub fn generate_offer(db: &WorldDb, params: &QuestOfferParams<'_>) -> Option<Que
                 t.realm_min <= params.applicant_realm
                     && params.applicant_realm <= t.realm_max.max(t.realm_min)
                     && (!t.requires_sect_war || has_war)
+                    && (!strict_source
+                        || t.place_kinds.is_empty()
+                        || cur_place_kind
+                            .is_none_or(|pk| t.place_kinds.iter().any(|k| k == pk || k == "any")))
                     && (!strict_source
                         || t.offer_kinds.is_empty()
                         || t.offer_kinds.iter().any(|k| k == params.source))
@@ -369,15 +380,28 @@ pub fn generate_offer(db: &WorldDb, params: &QuestOfferParams<'_>) -> Option<Que
         .and_then(sim_core::PlaceId::from_u32)
         .and_then(|pl| db.places.get(pl))
         .map_or(params.place_id, |p| p.name.as_str());
+    let target_name = target_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|id| db.people.get(id))
+        .map_or("rival cultivator", |p| p.name.as_str());
     let title = tpl
         .title
         .replace("{offerer}", offerer_name)
-        .replace("{place}", place_name);
-    let objective = tpl
-        .objective
-        .replace("{offerer}", offerer_name)
         .replace("{place}", place_name)
-        .replace("{target_place}", place_name);
+        .replace("{target_place}", place_name)
+        .replace("{adversary}", target_name);
+    let objective = if !tpl.objective.is_empty() {
+        tpl.objective.as_str()
+    } else if !tpl.stake_text.is_empty() {
+        tpl.stake_text.as_str()
+    } else {
+        tpl.offer_text.first().map_or("", String::as_str)
+    }
+    .replace("{offerer}", offerer_name)
+    .replace("{place}", place_name)
+    .replace("{target_place}", place_name)
+    .replace("{adversary}", target_name);
 
     let realm_scale = 1.0 + (params.applicant_realm.max(0) as f64) * 0.5;
     let jitter = 0.9 + f64::from(lrng.randf()) * 0.25;

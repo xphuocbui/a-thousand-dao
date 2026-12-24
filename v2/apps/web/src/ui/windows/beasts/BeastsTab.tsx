@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import type { BeastDto } from "@ttd/bridge-types";
+import type { BeastDto, ItemCardDto } from "@ttd/bridge-types";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
   FILTER_ROW_STYLE,
@@ -24,6 +24,7 @@ import { PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_st
 
 export interface BeastsTabProps {
   readonly beasts: readonly BeastDto[];
+  readonly eggItems: readonly ItemCardDto[];
   readonly feedItemIds: readonly string[];
   readonly selectedFeed: string;
   readonly lang: UiLang;
@@ -42,6 +43,7 @@ export interface BeastsTabProps {
 /** Spirit Beasts tab with painted beast portraits and full lifecycle controls. */
 export function BeastsTab({
   beasts,
+  eggItems,
   feedItemIds,
   selectedFeed,
   lang,
@@ -51,7 +53,9 @@ export function BeastsTab({
   onToggleActive,
 }: BeastsTabProps) {
   const [renameDrafts, setRenameDrafts] = useState<Readonly<Record<string, string>>>({});
+  const [selectedEggId, setSelectedEggId] = useState<string>("");
   const [orderShift, setOrderShift] = useState<number>(0);
+  const activeEggId = selectedEggId.length > 0 ? selectedEggId : (eggItems[0]?.id ?? "");
 
   const orderedBeasts =
     orderShift === 0 || beasts.length < 2
@@ -60,6 +64,37 @@ export function BeastsTab({
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="beasts-tab-panel">
+      {eggItems.length > 0 && (
+        <section style={PANEL_SECTION_STYLE} data-testid="beasts-egg-hatch-section">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: "var(--ttd-text-compact)" }}>
+            <span style={{ color: "var(--ttd-ink-muted)", whiteSpace: "nowrap" }}>
+              {uiText(lang, "Beast Eggs:", "Trứng linh thú:")}
+            </span>
+            <select
+              className="ttd-input"
+              value={activeEggId}
+              data-testid="beasts-egg-select"
+              onChange={(ev) => setSelectedEggId(ev.target.value)}
+            >
+              {eggItems.map((eg) => (
+                <option key={eg.id} value={eg.id}>
+                  {eg.name} ({eg.id})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact ttd-btn-commit"
+              disabled={busy || activeEggId.length === 0}
+              data-testid="btn-hatch-beast-egg"
+              onClick={() => onBeastOp("hatch_beast", activeEggId)}
+            >
+              {uiText(lang, "Hatch Egg", "Ấp Trứng")}
+            </button>
+          </div>
+        </section>
+      )}
+
       {feedItemIds.length > 0 && (
         <section style={PANEL_SECTION_STYLE}>
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--ttd-text-compact)" }}>
@@ -232,11 +267,9 @@ export function BeastsTab({
                       type="button"
                       className="ttd-btn ttd-btn-compact"
                       disabled={busy}
-                      onClick={() =>
-                        onBeastOp(beast.hatched ? "tend_beast" : "hatch_beast", beast.entity_id)
-                      }
+                      onClick={() => onBeastOp("tend_beast", beast.entity_id)}
                     >
-                      {beast.hatched ? uiText(lang, "Tend", "Chăm sóc") : uiText(lang, "Hatch", "Ấp nở")}
+                      {uiText(lang, "Tend", "Chăm sóc")}
                     </button>
                     <button
                       type="button"
@@ -246,21 +279,6 @@ export function BeastsTab({
                     >
                       {uiText(lang, "Advance", "Tiến giai")}
                     </button>
-                    {beasts.length > 1 && (
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact"
-                        disabled={busy}
-                        onClick={() => {
-                          const mate = beasts.find((b) => b.entity_id !== beast.entity_id);
-                          if (mate !== undefined) {
-                            onBeastOp("breed_beasts", beast.entity_id, mate.entity_id);
-                          }
-                        }}
-                      >
-                        {uiText(lang, "Breed", "Sinh sôi")}
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"

@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useState } from "react";
-import type { BarterDetailView } from "@ttd/bridge-types";
+import type { BarterDetailView, CharacterFinderView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { loadPortraitManifest } from "../character/portrait_resolver.js";
@@ -43,6 +43,7 @@ function BarterPanel(_props: WindowRouteProps) {
   const [selectedPartnerId, setSelectedPartnerId] = useState<string>("");
   const [giveIds, setGiveIds] = useState<readonly string[]>([]);
   const [takeIds, setTakeIds] = useState<readonly string[]>([]);
+  const [tier1Qty, setTier1Qty] = useState<number>(1);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [, setManifestReady] = useState(0);
@@ -54,6 +55,10 @@ function BarterPanel(_props: WindowRouteProps) {
   const query = useWindowQuery<BarterDetailView & { readonly kind: "barter_detail" }>(
     "barter_detail",
     { kind: "barter_detail" },
+  );
+  const peersQuery = useWindowQuery<CharacterFinderView & { readonly kind: "character_finder" }>(
+    "barter_peer_names",
+    { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 100 },
   );
 
   const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<void> => {
@@ -71,8 +76,16 @@ function BarterPanel(_props: WindowRouteProps) {
   };
 
   const data = query.data;
+  const peerNames = new Map<string, string>();
+  for (const row of peersQuery.data?.rows ?? []) {
+    peerNames.set(row.person_id, row.name);
+  }
   const activePartnerId =
     selectedPartnerId.length > 0 ? selectedPartnerId : (data?.partner_id ?? "");
+  const isHostActivePartner = data === null || data.partner_id === null || activePartnerId === data.partner_id;
+  const activePartnerLabel =
+    peerNames.get(activePartnerId) ??
+    (activePartnerId === data?.partner_id ? data.partner_name : activePartnerId);
 
   const toggleId = (list: readonly string[], id: string): readonly string[] =>
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
@@ -144,12 +157,12 @@ function BarterPanel(_props: WindowRouteProps) {
             }}
             data-testid="barter-partner-name"
           >
-            {data !== null ? data.partner_name : uiText(lang, "Barter Table", "Bàn Trao Đổi")}
+            {data !== null ? activePartnerLabel : uiText(lang, "Barter Table", "Bàn Trao Đổi")}
           </h2>
           {activePartnerId.length > 0 && (
             <EntityLink
               entityKey={activePartnerId}
-              label={activePartnerId}
+              label={activePartnerLabel}
               targetKind="character"
               style={{ color: "var(--ttd-gold-tab)", fontSize: "var(--ttd-text-xs)" }}
             />
@@ -199,12 +212,14 @@ function BarterPanel(_props: WindowRouteProps) {
                   aria-label={uiText(lang, "Counterparty", "Đối phương")}
                   onChange={(ev) => {
                     setSelectedPartnerId(ev.target.value);
+                    setGiveIds([]);
+                    setTakeIds([]);
                     playUiCue("tab_switch");
                   }}
                 >
                   {data.partner_ids.map((pid) => (
                     <option key={pid} value={pid}>
-                      {pid}
+                      {peerNames.get(pid) ?? (pid === data.partner_id ? data.partner_name : pid)}
                     </option>
                   ))}
                 </select>
@@ -281,24 +296,38 @@ function BarterPanel(_props: WindowRouteProps) {
               >
                 {uiText(lang, "Commit Barter", "Chốt Trao Đổi")}
               </button>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}>
+                <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "T1 Qty:", "SL B1:")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={tier1Qty}
+                  className="ttd-input"
+                  style={{ flex: "none", width: 54 }}
+                  data-testid="barter-tier1-qty"
+                  onChange={(ev) => setTier1Qty(Math.max(1, Math.min(99, Math.round(Number(ev.target.value) || 1))))}
+                />
+              </label>
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
                 disabled={busyCmd || activePartnerId.length === 0}
                 data-testid="btn-barter-tier1"
+                title={uiText(lang, `Pays ${tier1Qty * 10} LT (10 LT per tier-1 item).`, `Trả ${tier1Qty * 10} LT (10 LT mỗi món bậc 1).`)}
                 onClick={() =>
                   void runAction(() =>
                     dispatchWindowCommand({
                       kind: "auction_extra_op",
                       op: "barter_tier1",
                       auction_id: activePartnerId,
-                      lot_id: takeIds[0] ?? null,
-                      bid_lt: takeSum > 0 ? takeSum : null,
+                      lot_id: null,
+                      bid_lt: tier1Qty,
                     }),
                   )
                 }
               >
-                {uiText(lang, "Tier-1 Offer", "Đổi Bậc 1")}
+                {uiText(lang, `Tier-1 Offer (${tier1Qty * 10} LT)`, `Đổi Bậc 1 (${tier1Qty * 10} LT)`)}
               </button>
               <button
                 type="button"
@@ -322,6 +351,16 @@ function BarterPanel(_props: WindowRouteProps) {
             </div>
           </section>
 
+          {!isHostActivePartner && (
+            <div style={NOTICE_STYLE} role="status" data-testid="barter-partner-mismatch">
+              {uiText(
+                lang,
+                `Host barter inventory currently loads for ${data.partner_name} (${data.partner_id}). Tier-1 offers still target ${activePartnerLabel}.`,
+                `Kho đồ trao đổi hiện chỉ tải cho ${data.partner_name} (${data.partner_id}). Đổi Bậc 1 vẫn gửi tới ${activePartnerLabel}.`,
+              )}
+            </div>
+          )}
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
             <BarterSideColumn
               title={uiText(lang, "Your Offer", "Của Bạn")}
@@ -337,9 +376,13 @@ function BarterPanel(_props: WindowRouteProps) {
             />
             <BarterSideColumn
               title={uiText(lang, "Counterparty", "Đối Phương")}
-              items={data.partner_items}
+              items={isHostActivePartner ? data.partner_items : []}
               selectedIds={takeIds}
-              emptyText={uiText(lang, "No items offered by peer.", "Đối phương không có vật phẩm.")}
+              emptyText={
+                isHostActivePartner
+                  ? uiText(lang, "No items offered by peer.", "Đối phương không có vật phẩm.")
+                  : uiText(lang, "Switch back to host-loaded peer to browse their satchel.", "Chọn lại đối phương mặc định để xem vật phẩm.")
+              }
               lang={lang}
               sideTestId="barter-col-partner"
               onToggle={(id) => {

@@ -11,6 +11,7 @@
  */
 
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
+import { packSignedCoastHalf, packSignedElevHalf } from "./map_half_float.js";
 
 const GRID_BIN_URL = "/assets/map/continent_11_grid.bin";
 const QI_BIN_URL = "/assets/map/continent_11_qi.bin";
@@ -116,6 +117,12 @@ export interface TerrainExtraData {
   readonly roadTier: Uint8Array;
   /** `540x360` terrain elevation in metres. */
   readonly elevMeters: Int16Array;
+  /** `2160x1440` signed coastal SDF (`coast.bin`) packed as `R16F` half-floats (`+` water, `-` land). */
+  readonly coastFineF16: Uint16Array | null;
+  readonly coastFineW: number;
+  readonly coastFineH: number;
+  /** `540x360` signed elevation metres packed as `R16F` half-floats for true bathymetry below -200 m. */
+  readonly elevSignedF16: Uint16Array;
   /** Metadata echoed from `assets/map/terrain/meta.json`. */
   readonly metaSlices: number;
 }
@@ -234,20 +241,13 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     return cachedExtraPromise;
   }
   cachedExtraPromise = (async (): Promise<TerrainExtraData | null> => {
-    const [gridRes, qiRes, metaRes, riverRaw, reliefRaw, tempRaw, coastRaw, biomeRaw, elevRaw] =
-      await Promise.all([
-        parseDaoGridFile(GRID_BIN_URL).catch(() => null),
-        parseDaoGridFile(QI_BIN_URL).catch(() => null),
-        fetch(TERRAIN_META_URL)
-          .then((r) => (r.ok ? (r.json() as Promise<{ slices?: number }>) : null))
-          .catch(() => null),
-        fetchOptionalGzip(TERRAIN_RIVER_URL),
-        fetchOptionalGzip(TERRAIN_RELIEF_URL),
-        fetchOptionalGzip(TERRAIN_TEMP_URL),
-        fetchOptionalGzip(TERRAIN_COAST_URL),
-        fetchOptionalGzip(TERRAIN_BIOME_URL),
-        fetchOptionalGzip(TERRAIN_ELEV_URL),
-      ]);
+    const [gridRes, qiRes, metaRes] = await Promise.all([
+      parseDaoGridFile(GRID_BIN_URL).catch(() => null),
+      parseDaoGridFile(QI_BIN_URL).catch(() => null),
+      fetch(TERRAIN_META_URL)
+        .then((r) => (r.ok ? (r.json() as Promise<{ slices?: number }>) : null))
+        .catch(() => null),
+    ]);
 
     const w = MAP_GRID_WIDTH;
     const h = MAP_GRID_HEIGHT;
@@ -282,6 +282,11 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     const sLayers = sTags.map((t) => qiRes?.layers.get(`S1${t}`));
     const vLayers = vTags.map((t) => qiRes?.layers.get(`V1${t}`));
 
+    // Decompress optional fine terrain layers ONE AT A TIME so peak V8/ArrayBuffer
+    // memory never spikes with all 6 uncompressed grids alive simultaneously.
+    const biomeRaw = mainL === undefined ? await fetchOptionalGzip(TERRAIN_BIOME_URL) : null;
+    const elevRaw = elevL === undefined ? await fetchOptionalGzip(TERRAIN_ELEV_URL) : null;
+    const tempRaw = tempL === undefined ? await fetchOptionalGzip(TERRAIN_TEMP_URL) : null;
     const fineElevView = elevRaw !== null && elevRaw.byteLength >= 2160 * 1440 * 4
       ? new DataView(elevRaw.buffer, elevRaw.byteOffset, elevRaw.byteLength)
       : null;
@@ -392,72 +397,75 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       }
     }
 
-    // Downsample river.bin (4320x2880 R8) -> 1080x720 R8 using 4x4 max-pool so rivers never snap.
+    // Downsample river.bin (4320x2880 R8) -> 1080x720 R8 sequentially so raw buffer is freed right away.
     const riverR8 = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H);
-    if (riverRaw !== null && riverRaw.length >= 4320 * 2880) {
-      const srcW = 4320;
-      for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
-        const sy0 = dy * 4;
-        for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
-          const sx0 = dx * 4;
-          let mx = 0;
-          for (let oy = 0; oy < 4; oy += 1) {
-            const ro = (sy0 + oy) * srcW + sx0;
-            for (let ox = 0; ox < 4; ox += 1) {
-              const v = riverRaw[ro + ox] ?? 0;
-              if (v > mx) mx = v;
+    {
+      const riverRaw = await fetchOptionalGzip(TERRAIN_RIVER_URL);
+      if (riverRaw !== null && riverRaw.length >= 4320 * 2880) {
+        const srcW = 4320;
+        for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
+          const sy0 = dy * 4;
+          for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
+            const sx0 = dx * 4;
+            let mx = 0;
+            for (let oy = 0; oy < 4; oy += 1) {
+              const ro = (sy0 + oy) * srcW + sx0;
+              for (let ox = 0; ox < 4; ox += 1) {
+                const v = riverRaw[ro + ox] ?? 0;
+                if (v > mx) mx = v;
+              }
             }
+            riverR8[dy * FINE_RIVER_W + dx] = mx;
           }
-          riverR8[dy * FINE_RIVER_W + dx] = mx;
         }
       }
     }
 
-    // Downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8 + embed fine coast distance in B.
+    // Downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8, freeing the 24 MiB buffer before coast.bin loads.
     const reliefRgba = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H * 4);
-    const coastView = coastRaw !== null && coastRaw.byteLength >= 2160 * 1440 * 4
-      ? new DataView(coastRaw.buffer, coastRaw.byteOffset, coastRaw.byteLength)
-      : null;
-    const hasRelief = reliefRaw !== null && reliefRaw.length >= 4320 * 2880 * 2;
-    for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
-      for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
-        const dst = (dy * FINE_RIVER_W + dx) * 4;
-        if (hasRelief) {
-          const sx = dx * 4 + 1;
-          const sy = dy * 4 + 1;
-          const src = (sy * 4320 + sx) * 2;
-          reliefRgba[dst] = reliefRaw[src] ?? 128;
-          reliefRgba[dst + 1] = reliefRaw[src + 1] ?? 0;
-        } else {
-          reliefRgba[dst] = 128;
-          reliefRgba[dst + 1] = 0;
+    {
+      const reliefRaw = await fetchOptionalGzip(TERRAIN_RELIEF_URL);
+      const hasRelief = reliefRaw !== null && reliefRaw.length >= 4320 * 2880 * 2;
+      for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
+        for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
+          const dst = (dy * FINE_RIVER_W + dx) * 4;
+          if (hasRelief) {
+            const sx = dx * 4 + 1;
+            const sy = dy * 4 + 1;
+            const src = (sy * 4320 + sx) * 2;
+            reliefRgba[dst] = reliefRaw[src] ?? 128;
+            reliefRgba[dst + 1] = reliefRaw[src + 1] ?? 0;
+          } else {
+            reliefRgba[dst] = 128;
+            reliefRgba[dst + 1] = 0;
+          }
+          reliefRgba[dst + 2] = 128;
+          reliefRgba[dst + 3] = 255;
         }
-        if (coastView !== null) {
+      }
+    }
+
+    // Load coast.bin last, fold into reliefRgba.B, and pack signed half-float SDF.
+    const coastRaw = await fetchOptionalGzip(TERRAIN_COAST_URL);
+    if (coastRaw !== null && coastRaw.byteLength >= 2160 * 1440 * 4) {
+      const coastView = new DataView(coastRaw.buffer, coastRaw.byteOffset, coastRaw.byteLength);
+      for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
+        for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
+          const dst = (dy * FINE_RIVER_W + dx) * 4;
           const ci = (dy * 2 * 2160 + dx * 2) * 4;
           const signedTiles = coastView.getFloat32(ci, true);
           reliefRgba[dst + 2] = Math.max(0, Math.min(255, Math.round(127.5 + signedTiles * 8)));
-        } else {
-          reliefRgba[dst + 2] = 128;
         }
-        reliefRgba[dst + 3] = 255;
       }
     }
 
     return {
-      width: w,
-      height: h,
-      fineW: FINE_RIVER_W,
-      fineH: FINE_RIVER_H,
-      qiColorRgba,
-      qiFlowRgba,
-      elevRoadTempRgba,
-      riverR8,
-      reliefRgba,
-      qiDensity,
-      qiElementIdx,
-      qiDanger,
-      roadTier,
-      elevMeters,
+      width: w, height: h, fineW: FINE_RIVER_W, fineH: FINE_RIVER_H,
+      qiColorRgba, qiFlowRgba, elevRoadTempRgba, riverR8, reliefRgba,
+      qiDensity, qiElementIdx, qiDanger, roadTier, elevMeters,
+      coastFineF16: packSignedCoastHalf(coastRaw, 2160, 1440),
+      coastFineW: 2160, coastFineH: 1440,
+      elevSignedF16: packSignedElevHalf(elevMeters),
       metaSlices: metaRes?.slices ?? 19,
     };
   })().catch(() => {

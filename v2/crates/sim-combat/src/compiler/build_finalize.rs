@@ -180,6 +180,37 @@ pub(super) fn apply_lib_art_overrides(
             }
             "is_common_rolled" => a.base.is_common_rolled = val.as_bool().unwrap_or(false),
             "has_user_guard" => a.base.has_user_guard = val.as_bool().unwrap_or(false),
+            "free_slot_kind" => {
+                a.base.free_slot_kind = val.as_str().unwrap_or("").to_owned();
+            }
+            "is_talisman" => a.base.is_talisman = val.as_bool().unwrap_or(false),
+            "talisman_tier" => a.base.talisman_tier = val.as_i64().unwrap_or(-1) as i32,
+            "talisman_stock" => a.base.talisman_stock = val.as_i64().unwrap_or(-1) as i32,
+            "talisman_ward_s" => a.base.talisman_ward_s = val.as_f64().unwrap_or(0.0),
+            "talisman_ward_dur" => a.base.talisman_ward_dur = val.as_f64().unwrap_or(0.0),
+            "talisman_cleanse_share" => a.base.talisman_cleanse_share = val.as_f64().unwrap_or(0.0),
+            "talisman_cleanse_curses" => {
+                a.base.talisman_cleanse_curses = val.as_i64().unwrap_or(0) as i32;
+            }
+            "talisman_template" => {
+                a.base.talisman_template = val.as_str().unwrap_or("").to_owned();
+            }
+            "talisman_free_slot" => a.base.talisman_free_slot = val.as_bool().unwrap_or(false),
+            "talisman_cost_cd_mult" => a.base.talisman_cost_cd_mult = val.as_f64().unwrap_or(1.0),
+            "escape" => a.base.escape = val.as_f64().unwrap_or(0.0),
+            "c_heal" => a.base.heal = val.as_f64().unwrap_or(a.base.heal),
+            "split" => {
+                if let Some(arr) = val.as_array() {
+                    a.base.split = arr.iter().filter_map(Value::as_f64).collect();
+                }
+            }
+            "guards" => {
+                if let Some(arr) = val.as_array()
+                    && let Ok(conds) = compile_raw_conds(k, &Value::Array(arr.clone()))
+                {
+                    a.guards = conds;
+                }
+            }
             _ => {}
         }
     }
@@ -254,27 +285,27 @@ pub(super) fn compute_build_counts(
             counts.insert(ck.clone(), cv.as_f64().unwrap_or(0.0));
         }
     }
-    if !counts.contains_key(&"weapon_count".to_owned()) {
+    if !counts.contains_key("weapon_count") {
         counts.insert("weapon_count".to_owned(), f64::from(st.weapon_count));
     }
-    if !counts.contains_key(&"sword_count".to_owned()) {
+    if !counts.contains_key("sword_count") {
         let cs = counts
-            .get(&"carried_sword".to_owned())
+            .get("carried_sword")
             .copied()
             .unwrap_or(f64::from(st.sword_count));
         counts.insert("sword_count".to_owned(), cs);
     }
-    if !counts.contains_key(&"incomplete_sets".to_owned()) {
+    if !counts.contains_key("incomplete_sets") {
         counts.insert(
             "incomplete_sets".to_owned(),
             f64::from(st.incomplete_sets.min(3)),
         );
     }
-    if !counts.contains_key(&"active_art_count".to_owned()) {
+    if !counts.contains_key("active_art_count") {
         let ac = st.arts.iter().filter(|a| !a.base.is_common_rolled).count();
         counts.insert("active_art_count".to_owned(), ac as f64);
     }
-    if !counts.contains_key(&"empty_art_slots".to_owned()) {
+    if !counts.contains_key("empty_art_slots") {
         let ord = st
             .arts
             .iter()
@@ -284,6 +315,16 @@ pub(super) fn compute_build_counts(
             "empty_art_slots".to_owned(),
             f64::from((st.max_art_slots(lib) - ord).max(0)),
         );
+    }
+    if !counts.contains_key("art_elements") {
+        let mut mask = 0_u32;
+        for a in &st.arts {
+            let el = a.base.element;
+            if (0..5).contains(&el) {
+                mask |= 1_u32 << (el as u32);
+            }
+        }
+        counts.insert("art_elements".to_owned(), f64::from(mask.count_ones()));
     }
     counts
 }
@@ -356,12 +397,23 @@ pub(super) fn finalize_profile(
         .unwrap_or_else(|| BuildState::at_realm_d(&lib.typical_ws, st.realm));
     let we_main = st.ward_we.unwrap_or(ws_base);
     let mut w_layers = st.ward_layers.unwrap_or(lib.file_ward_layers);
-    if st.body_as_l3 && !lib.body_as_l3_pts.is_empty() {
-        let floor = BuildState::at_realm_d(&lib.body_as_l3_pts, st.realm);
-        w_layers[1] = w_layers[1].max(floor);
+    let body_l3_floor = if st.body_as_l3 && !lib.body_as_l3_pts.is_empty() {
+        BuildState::at_realm_d(&lib.body_as_l3_pts, st.realm)
+    } else {
+        0.0
+    };
+    if body_l3_floor > 0.0 {
+        w_layers[1] = w_layers[1].max(body_l3_floor);
     }
     let m_w = lib.defence_layers(&w_layers);
     let ws_mult = (1.0 + ws_base / 100.0).max(lib.file_ws_floor) * m_w / lib.w_ref;
+    let ws_shield_mult = if st.ward_shield_prep_pts > 0.0 {
+        let mut wl_sh = w_layers;
+        wl_sh[2] += st.ward_shield_prep_pts;
+        (1.0 + ws_base / 100.0).max(lib.file_ws_floor) * lib.defence_layers(&wl_sh) / lib.w_ref
+    } else {
+        ws_mult
+    };
     let eff_w = (1.0 + we_main / 100.0).max(lib.file_ws_floor);
     p.ward_pts = st.ward_payload.unwrap_or(lib.common_ward) * ws_mult;
     p.drain = st.ward_drain_base.unwrap_or(lib.file_drain_base) / lib.drain_44 / (ws_mult * eff_w);
@@ -376,7 +428,7 @@ pub(super) fn finalize_profile(
             model: lw.model,
             payload_all: lw.payload_all * ws_mult,
             block: lw.block * ws_mult,
-            shield: lw.shield * ws_mult,
+            shield: lw.shield * ws_shield_mult,
             cost: if lw.has_cost { lw.cost / eff_w } else { 0.0 },
             drain: if lw.model == WardModel::Drain {
                 lw.drain_base / lib.drain_44 / (ws_mult * eff_w)
@@ -394,7 +446,10 @@ pub(super) fn finalize_profile(
         p.wards.push(w);
     }
     if st.body_present {
-        let b_layers = st.body_layers.unwrap_or(lib.file_body_layers);
+        let mut b_layers = st.body_layers.unwrap_or(lib.file_body_layers);
+        if body_l3_floor > 0.0 {
+            b_layers[1] = b_layers[1].max(body_l3_floor);
+        }
         p.bs_mult = lib.defence_layers(&b_layers);
         p.body_block = st.body_block;
         p.body_pts = st.body_resistance;
@@ -497,16 +552,10 @@ pub(super) fn finalize_profile(
     p.arts = st.arts;
     p.alt_arts = st.alt_arts;
     p.effects = st.effects;
-    p.weapon_count = counts
-        .get(&"weapon_count".to_owned())
-        .copied()
-        .unwrap_or(0.0) as i32;
-    p.sword_count = counts
-        .get(&"sword_count".to_owned())
-        .copied()
-        .unwrap_or(0.0) as i32;
+    p.weapon_count = counts.get("weapon_count").copied().unwrap_or(0.0) as i32;
+    p.sword_count = counts.get("sword_count").copied().unwrap_or(0.0) as i32;
     p.incomplete_sets = counts
-        .get(&"incomplete_sets".to_owned())
+        .get("incomplete_sets")
         .copied()
         .unwrap_or(0.0)
         .clamp(0.0, 3.0) as i32;

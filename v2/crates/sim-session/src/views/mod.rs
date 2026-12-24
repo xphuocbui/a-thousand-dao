@@ -572,26 +572,54 @@ pub fn person_key_str(id: PersonId) -> String {
 }
 
 /// Builds a map of equipped slot -> item ID from `PersonRecord::equipped`.
+/// Supports both v2 Object format (`{slot: item_id | [item_id, ...]}`) and v1 Array format
+/// (`[item_id, ...]` paired with `person.equip_slots`).
 #[must_use]
 pub fn equipped_slot_map(person: &PersonRecord) -> OrdMap<String, String> {
     let mut out = OrdMap::new();
-    let Some(obj) = person.equipped.as_ref().and_then(Value::as_object) else {
-        return out;
-    };
-    for (slot, val) in obj {
-        match val {
-            Value::String(item_id) if !item_id.is_empty() => {
-                out.insert(slot.clone(), item_id.clone());
-            }
-            Value::Array(arr) => {
-                for (idx, item) in arr.iter().enumerate() {
-                    if let Some(item_id) = item.as_str().filter(|s| !s.is_empty()) {
-                        out.insert(format!("{slot}:{idx}"), item_id.to_owned());
+    match person.equipped.as_ref() {
+        Some(Value::Object(obj)) => {
+            for (slot, val) in obj {
+                match val {
+                    Value::String(item_id) if !item_id.is_empty() => {
+                        out.insert(slot.clone(), item_id.clone());
                     }
+                    Value::Array(arr) => {
+                        for (idx, item) in arr.iter().enumerate() {
+                            if let Some(item_id) = item.as_str().filter(|s| !s.is_empty()) {
+                                out.insert(format!("{slot}:{idx}"), item_id.to_owned());
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             }
-            _ => {}
         }
+        Some(Value::Array(arr)) => {
+            let slots_map = person.equip_slots.as_ref();
+            let mut extra_idx = 0_usize;
+            for item in arr {
+                let Some(item_id) = item.as_str().filter(|s| !s.is_empty()) else {
+                    continue;
+                };
+                let slot = slots_map
+                    .and_then(|m| m.get(&item_id.to_owned()))
+                    .map(String::as_str)
+                    .filter(|s| !s.is_empty());
+                if let Some(s) = slot {
+                    if out.contains_key(&s.to_owned()) {
+                        out.insert(format!("{s}:{extra_idx}"), item_id.to_owned());
+                        extra_idx += 1;
+                    } else {
+                        out.insert(s.to_owned(), item_id.to_owned());
+                    }
+                } else {
+                    out.insert(format!("extra:{extra_idx}"), item_id.to_owned());
+                    extra_idx += 1;
+                }
+            }
+        }
+        _ => {}
     }
     out
 }

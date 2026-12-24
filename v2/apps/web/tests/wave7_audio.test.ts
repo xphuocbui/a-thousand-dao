@@ -51,7 +51,7 @@ import type { SfxBufferLike } from "../src/audio/sfx_cache.js";
 const { createPrivateRng, parseAudioConfig, parseSfxRecipes } = await import(
   "../src/audio/audio_types.js"
 );
-const { AudioBusEngine } = await import("../src/audio/audio_engine.js");
+const { AudioBusEngine, scheduleGainTarget } = await import("../src/audio/audio_engine.js");
 const { AmbienceDirector, resolveAmbiencePool } = await import(
   "../src/audio/ambience_director.js"
 );
@@ -103,14 +103,16 @@ function urlToDiskPath(url: string): string {
   return path.join(assetsRoot, url.slice("/assets/".length));
 }
 
-function makeFakeParam(initial = 1): AudioParamLike {
+function makeFakeParam(initial = 1): AudioParamLike & { log: string[] } {
+  const log: string[] = [];
   return {
     value: initial,
-    setValueAtTime(v: number) { this.value = v; },
-    linearRampToValueAtTime(v: number) { this.value = v; },
-    setTargetAtTime(v: number) { this.value = v; },
-    cancelScheduledValues() {},
-    cancelAndHoldAtTime() {},
+    log,
+    setValueAtTime(v: number, t: number) { this.value = v; log.push(`set:${v}@${t}`); },
+    linearRampToValueAtTime(v: number, t: number) { this.value = v; log.push(`lin:${v}@${t}`); },
+    setTargetAtTime(v: number, t: number) { this.value = v; log.push(`tgt:${v}@${t}`); },
+    cancelScheduledValues(t: number) { log.push(`cancel:${t}`); },
+    cancelAndHoldAtTime(t: number) { log.push(`hold:${t}`); },
   };
 }
 
@@ -424,14 +426,22 @@ describe("Wave 7B-1 CombatSfxMixer Live Engine + Loader Dispatch", () => {
     cache.set(t2Rec.heroClip, stubBuf);
 
     const rows: LogRowDto[] = [
-      { index: 1, t_ms: 100, kind: "art", side: "A", other: "B", hit_kind: "", name: t2Id, values: [], vfx_recipe_key: t2Id, sfx_cue_key: null },
-      { index: 2, t_ms: 200, kind: "hit", side: "A", other: "B", hit_kind: "crit", name: "strike", values: [42], vfx_recipe_key: null, sfx_cue_key: null },
-      { index: 3, t_ms: 300, kind: "tal_ward", side: "B", other: null, hit_kind: "shatter", name: "Golden Bell (Kim Chung Tráo)", values: [25], vfx_recipe_key: null, sfx_cue_key: null },
-      { index: 4, t_ms: 400, kind: "evade", side: "B", other: "A", hit_kind: "evade", name: "", values: [], vfx_recipe_key: null, sfx_cue_key: null },
-      { index: 5, t_ms: 500, kind: "status", side: "A", other: null, hit_kind: "", name: "qi_heal", values: [15], vfx_recipe_key: null, sfx_cue_key: null },
-      { index: 6, t_ms: 600, kind: "art", side: "A", other: "B", hit_kind: "", name: "beast:frost_wolf", values: [], vfx_recipe_key: null, sfx_cue_key: null },
-      { index: 7, t_ms: 700, kind: "tribulation", side: "B", other: "A", hit_kind: "lightning", name: "tk_na_canh_loi_chuy", values: [60], vfx_recipe_key: "tribulation_strike", sfx_cue_key: null },
-      { index: 8, t_ms: 800, kind: "down", side: "B", other: "A", hit_kind: "", name: "ko", values: [], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 1, t_ms: 100, kind: "art", side: "A", other: "B", hit_kind: "", name: t2Id, values: [12, 200, 138], vfx_recipe_key: t2Id, sfx_cue_key: null },
+      { index: 2, t_ms: 150, kind: "effect", side: "B", other: null, hit_kind: "", name: "ward_raise:Golden Bell (Kim Chung Tráo)", values: [50, -1, 1, 50, 1], vfx_recipe_key: null, sfx_cue_key: null },
+      // Real sim-combat `hit` row: [d_in, dealt, dhp, dqi, ahp, aqi, is_crit, ward_sh, body_sh, ward_drain]
+      { index: 3, t_ms: 200, kind: "hit", side: "A", other: "B", hit_kind: "art", name: "strike", values: [72, 42, 158, 120, 200, 138, 1, 30, 0, 0], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 4, t_ms: 300, kind: "hit", side: "A", other: "B", hit_kind: "art", name: "strike", values: [40, 20, 138, 110, 200, 130, 0, 20, 0, 0], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 5, t_ms: 360, kind: "evade", side: "B", other: null, hit_kind: "evade", name: "strike", values: [], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 6, t_ms: 420, kind: "step", side: "A", other: null, hit_kind: "", name: t2Id, values: [2], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 7, t_ms: 480, kind: "empower", side: "A", other: null, hit_kind: "", name: t2Id, values: [], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 8, t_ms: 540, kind: "return", side: "B", other: "A", hit_kind: "", name: "", values: [18, 12, 188, 130], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 9, t_ms: 600, kind: "pulse", side: "B", other: null, hit_kind: "", name: "", values: [160, 115], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 10, t_ms: 660, kind: "status", side: "A", other: "B", hit_kind: "", name: "qi_heal", values: [1, 3000], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 11, t_ms: 720, kind: "hit", side: "A", other: "B", hit_kind: "companion", name: "frost_wolf", values: [15, 12, 148, 115, 188, 130, 0, 0, 0, 0], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 12, t_ms: 780, kind: "hit", side: "A", other: "B", hit_kind: "phu_bao", name: "phu_bao", values: [30, 24, 124, 115, 188, 130, 0, 0, 0, 0], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 13, t_ms: 840, kind: "escape", side: "B", other: null, hit_kind: "", name: "failed", values: [], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 14, t_ms: 900, kind: "down", side: "B", other: null, hit_kind: "", name: "refused", values: [], vfx_recipe_key: null, sfx_cue_key: null },
+      { index: 15, t_ms: 980, kind: "down", side: "B", other: null, hit_kind: "", name: "down", values: [], vfx_recipe_key: null, sfx_cue_key: null },
     ];
     const pb = makeTestPlayback(rows, "A");
 
@@ -442,21 +452,66 @@ describe("Wave 7B-1 CombatSfxMixer Live Engine + Loader Dispatch", () => {
 
     assert.ok(loadedStems.length >= 4, `Expected real loader calls, got ${loadedStems.length}`);
     assert.ok(playedVoices.includes(t2Rec.heroClip), "Expected cached Tier-2 hero clip to play");
-    assert.ok(playedVoices.includes(resolveWardEventSpec("Golden Bell (Kim Chung Tráo)", "shatter", sfxRecipes).stem));
+    assert.ok(playedVoices.includes(resolveWardEventSpec("Golden Bell (Kim Chung Tráo)", "raise", sfxRecipes).stem), "Expected ward_raise");
+    assert.ok(playedVoices.includes(resolveWardEventSpec("Golden Bell (Kim Chung Tráo)", "absorb", sfxRecipes).stem), "Expected ward absorb from values[7]");
+    assert.ok(playedVoices.includes(resolveWardEventSpec("Golden Bell (Kim Chung Tráo)", "shatter", sfxRecipes).stem), "Expected ward shatter when left hits 0");
     assert.ok(playedVoices.includes("combat/elem/wind_gust"), "Expected evade wind cue");
-    assert.ok(playedVoices.includes("combat/elem/water_surge"), "Expected heal cue");
-    assert.ok(playedVoices.includes("combat/cinema/cinema_ko_finisher_gong"), "Expected KO finisher gong");
-    assert.ok(gameSfxCalls.includes("combat_crit"), "Expected combat_crit cue");
-    assert.ok(gameSfxCalls.includes("tribulation_start"), "Expected tribulation_start cue");
-    assert.ok(engine.currentMusicDuckDb() < 0 || playedVoices.includes("combat/hero/tribulation_strike"));
+    assert.ok(playedVoices.includes("combat/elem/metal_shing"), "Expected step combo_step cue");
+    assert.ok(playedVoices.includes("combat/cast/qi_channel"), "Expected empower cue");
+    assert.ok(playedVoices.includes("combat/cinema/ward_raise_sword_ring"), "Expected return/escape failed reflect cue");
+    assert.ok(playedVoices.includes("combat/elem/water_surge"), "Expected pulse >= 6% heal cue");
+    assert.ok(playedVoices.some((v) => v.includes("wolf") || v.includes("companion")), "Expected companion strike cue");
+    assert.ok(playedVoices.includes("combat/cinema/ward_shatter_bell"), "Expected death_refusal_trigger for down:refused");
+    assert.ok(playedVoices.includes("combat/cinema/cinema_ko_finisher_gong"), "Expected KO finisher gong for down:down");
+    assert.ok(gameSfxCalls.includes("combat_crit"), "Expected combat_crit cue from values[6]");
 
+    // Verify status rows are strictly silent and refused death does NOT fire KO gong.
+    const isolatedVoices: string[] = [];
+    const isolated = new CombatSfxMixer({
+      recipes: sfxRecipes,
+      engine,
+      cache,
+      rng: createPrivateRng(3),
+      loader: () => stubBuf,
+      onVoicePlay: (ev) => { isolatedVoices.push(ev.stem); },
+    });
+    dispatchCombatRowAudio(isolated, { index: 0, t_ms: 0, kind: "status", side: "A", other: "B", hit_kind: "", name: "empower_test", values: [2, 1000], vfx_recipe_key: null, sfx_cue_key: null }, pb);
+    assert.equal(isolatedVoices.length, 0, "status row must be strictly silent");
+    dispatchCombatRowAudio(isolated, { index: 1, t_ms: 100, kind: "down", side: "A", other: null, hit_kind: "", name: "window", values: [], vfx_recipe_key: null, sfx_cue_key: null }, pb);
+    assert.equal(isolatedVoices.includes("combat/cinema/cinema_ko_finisher_gong"), false, "down:window must not trigger KO gong");
+    assert.equal(isolatedVoices.includes("combat/cinema/ward_shatter_bell"), true, "down:window must trigger death_refusal_trigger");
+
+    // Preload keys must match AudioCueRouter's `sfx/` namespace to prevent double-fetch.
     const preload = collectFightPreloadStems(pb, sfxRecipes);
-    assert.ok(preload.includes("combat_win") && preload.includes("combat_loss"));
+    assert.ok(preload.includes("sfx/combat_win") && preload.includes("sfx/combat_loss"));
+    assert.ok(preload.includes("sfx/combat_hit") && preload.includes("sfx/combat_crit"));
+    assert.equal(preload.includes("combat_hit"), false);
     assert.ok(preload.includes("combat/cinema/cinema_ko_finisher_gong"));
 
     mixer.stopAll();
     assert.equal(engine.currentMusicDuckDb(), 0);
     engine.dispose();
+  });
+
+  it("handles all 28 canonical Rust LogKind values without dead branches or crashes", () => {
+    const ALL_SIM_LOG_KINDS = [
+      "pulse", "art", "hit", "tick", "qi_tick", "stacks", "status", "soul",
+      "cleanse", "effect", "bank", "cull", "down", "escape", "step", "movement",
+      "meter", "empower", "reflect", "return", "feed", "tal_ward", "pb_start",
+      "pb_interrupt", "fatigue", "evade", "rhythm", "miss",
+    ] as const;
+    assert.equal(ALL_SIM_LOG_KINDS.length, 28);
+    const mixer = new CombatSfxMixer({ recipes: sfxRecipes, rng: createPrivateRng(5) });
+    const pb = makeTestPlayback([], "A");
+    ALL_SIM_LOG_KINDS.forEach((kind, idx) => {
+      dispatchCombatRowAudio(mixer, {
+        index: idx, t_ms: idx * 50, kind, side: "A", other: "B",
+        hit_kind: kind === "hit" ? "art" : "", name: kind === "down" ? "down" : "",
+        values: [20, 15, 180, 100, 190, 110, 0, 0, 0, 0],
+        vfx_recipe_key: null, sfx_cue_key: null,
+      }, pb);
+    });
+    mixer.stopAll();
   });
 });
 
@@ -520,6 +575,35 @@ describe("Wave 7B-1 AudioRuntime Singleton, Gesture Unlock & Headless Safety", (
     for (const cue of ALL_UI_CUE_IDS) {
       assert.equal(router.playUi(cue).played, true, `UI cue failed: ${cue}`);
     }
+
+    // P0-1 regression: router clock advances via `now()` so cues NEVER lock out after 1st play.
+    let fakeNow = 10.0;
+    const clockedRouter = new AudioCueRouter(audioCfg, { rng: createPrivateRng(2), now: () => fakeNow });
+    assert.equal(clockedRouter.playUi("button_click").played, true);
+    assert.equal(clockedRouter.playUi("button_click").reason, "cooldown", "immediate repeat hits cooldown");
+    fakeNow += 0.06;
+    assert.equal(clockedRouter.playUi("button_click").played, true, "repeat after cooldown must play without step()");
+
+    // P1-3 regression: scheduleGainTarget anchors current value at `now` before ramping.
+    const fadeParam = makeFakeParam(1.0);
+    scheduleGainTarget(fadeParam, 10, 0, 2, "linear");
+    assert.deepEqual(fadeParam.log, ["hold:10", "set:1@10", "lin:0@12"]);
+
+    // P1-12/P1-13 regression: AudioRuntime.stepClock rotates ambience & triggers stinger on breakthrough.
+    const rt2 = new AudioRuntime({
+      context: createMockAudioContext("running"),
+      useTimers: false,
+      attachBrowserEvents: false,
+      deckFactory: () => createMockDeck(),
+    });
+    rt2.configure(audioCfg);
+    rt2.updateWorldContext({ onTitleScreen: false, season: 0 });
+    assert.equal(rt2.getAmbienceDirector()?.getActivePool(), "map_default");
+    rt2.stepClock(121);
+    assert.equal(rt2.getAmbienceDirector()?.getRotationCount(), 1, "stepClock must advance ambience rotation");
+    assert.equal(rt2.playSfx("breakthrough_success"), true);
+    assert.equal(rt2.getMusicDirector()?.state().stingerActive, true, "breakthrough_success triggers stinger");
+    rt2.dispose();
 
     const loader = new AsyncSfxLoader({
       engine: new AudioBusEngine({ autoAttachBrowserListeners: false }),

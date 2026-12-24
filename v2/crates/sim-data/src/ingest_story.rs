@@ -15,8 +15,8 @@ use crate::defs_story::{
 };
 use crate::ingest_util::{
     opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_opt_bool,
-    opt_opt_dataval, opt_opt_f64, opt_opt_i32, opt_u32_vec, parse_f64_map_clean, strip_doc_map,
-    strip_doc_omit_map,
+    opt_opt_dataval, opt_opt_f64, opt_opt_i32, opt_u32_vec, parse_f64_map_clean,
+    parse_text_and_lines, strip_doc_map, strip_doc_omit_map,
 };
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_array};
@@ -437,6 +437,7 @@ fn parse_event_template(value: &Value, id: String) -> EventTemplateDef {
             extra_requires.insert((*k).to_owned(), DataVal::from_json(v));
         }
     }
+    let (text, text_lines) = parse_text_and_lines(value, "text");
     EventTemplateDef {
         id,
         kind: opt_str(value, "kind"),
@@ -463,7 +464,8 @@ fn parse_event_template(value: &Value, id: String) -> EventTemplateDef {
         secret_realm_slot: opt_str(value, "secret_realm_slot"),
         extra_requires,
         title: opt_str(value, "title"),
-        text: opt_str(value, "text"),
+        text,
+        text_lines,
         log: opt_str(value, "log"),
         choices: parse_choices(value.get("choices")),
     }
@@ -508,5 +510,7 @@ fn parse_outcome(v: &Value) -> EventOutcomeDef {
     EventOutcomeDef {
         text: opt_str(v, "text"),
         effects: opt_dataval_vec(v, "effects"),
+        build_piece: opt_opt_dataval(v, "build_piece"),
+        empty_text: opt_str(v, "empty_text"),
     }
 }

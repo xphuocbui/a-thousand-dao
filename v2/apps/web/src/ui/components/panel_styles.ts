@@ -12,6 +12,7 @@
  */
 
 import type { CSSProperties } from "react";
+import { trUiText } from "../../l10n/index.js";
 
 export type UiLang = "en" | "vi" | "zh_CN";
 
@@ -34,9 +35,9 @@ const REALM_NAMES_VI = [
 const SEASON_NAMES_EN = ["Spring", "Summer", "Autumn", "Winter"] as const;
 const SEASON_NAMES_VI = ["Xuân", "Hạ", "Thu", "Đông"] as const;
 
-/** Picks English or Vietnamese UI copy strictly from the active locale. */
-export function uiText(lang: UiLang, en: string, vi: string): string {
-  return lang === "vi" ? vi : en;
+/** Picks English, Vietnamese, or Simplified Chinese UI copy strictly from the active locale. */
+export function uiText(lang: UiLang, en: string, vi: string, zh?: string): string {
+  return trUiText(lang, en, vi, zh);
 }
 
 /** Formats a numeric Linh Thach balance cleanly with tabular digits. */

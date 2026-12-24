@@ -158,6 +158,16 @@ pub fn gate_factor(gd: &GameData, realm_index: i64) -> f64 {
     if realm_index < 0 || (realm_index as usize) >= ladder::realm_count(gd).saturating_sub(1) {
         return 1.0;
     }
+    let next_idx = (realm_index + 1) as usize;
+    if let Some((_, _, next_r)) = gd.realms.iter().nth(next_idx)
+        && let Some(gf) = next_r
+            .entry_requirement
+            .as_ref()
+            .and_then(|er| er.get("gate_factor"))
+            .and_then(DataVal::as_f64)
+    {
+        return gf;
+    }
     DEFAULT_GATE_FACTORS
         .get(realm_index as usize)
         .copied()
@@ -203,7 +213,8 @@ pub fn breakthrough_extras_breakdown(
     let ngo_tinh_pp = ngo * bt_f64(gd, "ngo_tinh_bonus_per_point", 0.0005) * 100.0;
     let dao_tam_pp = dao * bt_f64(gd, "dao_tam_bonus_per_point", 0.00025) * 100.0;
     let tree_pp = sheet.tree_breakthrough();
-    let other_pp = sheet.other_breakthrough() + sheet.perk_breakthrough() + tinh_that_pp;
+    // Destiny perks (`perk_breakthrough`) are added uncurved after the soft-knee step.
+    let other_pp = sheet.other_breakthrough() + tinh_that_pp;
     let raw_extras_pp = pill_pp + ngo_tinh_pp + dao_tam_pp + tree_pp + other_pp;
     let effective_extras_pp = soft_knee_extras_pp(raw_extras_pp, ceiling_pp, knee_frac);
     let overflow_pp = (raw_extras_pp - ceiling_pp).max(0.0);
@@ -224,6 +235,23 @@ pub fn breakthrough_extras_breakdown(
     }
 }
 
+/// Reads the `pha_canh` breakthrough talisman bonus (`utility_spec.tau`, default `0.05`).
+#[must_use]
+pub fn breakthrough_talisman_bonus(gd: &GameData) -> f64 {
+    gd.crafting_talismans
+        .config
+        .get("talismans")
+        .and_then(DataVal::as_list)
+        .and_then(|list| {
+            list.iter()
+                .find(|t| t.get("id").and_then(DataVal::as_str) == Some("pha_canh"))
+        })
+        .and_then(|t| t.get("utility_spec"))
+        .and_then(|u| u.get("tau"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.05)
+}
+
 /// Great breakthrough probability [`Breakdown`] (`chance_min..=chance_max`, Formulas C).
 #[must_use]
 pub fn breakthrough_chance(
@@ -241,9 +269,18 @@ pub fn breakthrough_chance(
         return b;
     }
     let idx = person.realm_index.max(0) as usize;
+    let next_er = gd
+        .realms
+        .iter()
+        .nth(idx + 1)
+        .and_then(|(_, _, r)| r.entry_requirement.as_ref());
     let gf = gate_factor(gd, person.realm_index);
     if pill_rank < 0 {
-        let base_c = DEFAULT_BASE_CHANCES.get(idx).copied().unwrap_or(0.003);
+        let base_c = next_er
+            .and_then(|er| er.get("base_chance"))
+            .and_then(DataVal::as_f64)
+            .or_else(|| DEFAULT_BASE_CHANCES.get(idx).copied())
+            .unwrap_or(0.003);
         b.base("bare_attempt", base_c);
         if gf < 1.0 {
             b.mul("heavenly_suppression", gf);
@@ -251,18 +288,26 @@ pub fn breakthrough_chance(
         return b;
     }
 
-    let pill_c = DEFAULT_PILL_CHANCES.get(idx).copied().unwrap_or(0.0225);
+    let pill_c = next_er
+        .and_then(|er| er.get("pill_chance"))
+        .and_then(DataVal::as_f64)
+        .or_else(|| DEFAULT_PILL_CHANCES.get(idx).copied())
+        .unwrap_or(0.0225);
     b.base("pill_attempt", pill_c);
     let extras = breakthrough_extras_breakdown(person, gd, sheet, pill_rank, tinh_that_pp);
     if extras.effective_extras_pp != 0.0 {
         b.add("q_extras_soft_knee", extras.effective_extras_pp / 100.0);
+    }
+    let perk_pp = sheet.perk_breakthrough();
+    if perk_pp != 0.0 {
+        b.add("perk_breakthrough", perk_pp / 100.0);
     }
     let fail_ins = failure_insight(gd, person.failed_pills);
     if fail_ins > 0.0 {
         b.add("failure_insight", fail_ins);
     }
     if talisman {
-        b.add("talisman_bonus", 0.05);
+        b.add("talisman_bonus", breakthrough_talisman_bonus(gd));
     }
     if gf < 1.0 {
         b.mul("heavenly_suppression", gf);
@@ -282,14 +327,14 @@ pub fn pill_toxicity(gd: &GameData, base_dan_doc: f64, dan_doc_resist_pct: f64) 
     let lo = gd
         .character_attributes
         .sections
-        .get(&"derived".to_owned())
+        .get("derived")
         .and_then(|d| d.get("resist_factor_min"))
         .and_then(DataVal::as_f64)
         .unwrap_or(0.1);
     let hi = gd
         .character_attributes
         .sections
-        .get(&"derived".to_owned())
+        .get("derived")
         .and_then(|d| d.get("resist_factor_max"))
         .and_then(DataVal::as_f64)
         .unwrap_or(2.0);
@@ -378,7 +423,7 @@ fn curve_factor(person: &PersonRecord, lc: &LinhCan, gd: &GameData) -> f64 {
     let group = groups[r_idx][s_idx];
     gd.character_attributes
         .sections
-        .get(&"element_count_curve".to_owned())
+        .get("element_count_curve")
         .and_then(|c| c.get(&n_eff.to_string()))
         .and_then(|row| row.get(group))
         .and_then(DataVal::as_f64)
@@ -396,7 +441,7 @@ fn realm_base_rate(gd: &GameData, realm_index: i64) -> f64 {
 fn bt_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.cultivation_realms_meta
         .sections
-        .get(&"breakthrough".to_owned())
+        .get("breakthrough")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
@@ -405,7 +450,7 @@ fn bt_f64(gd: &GameData, key: &str, default: f64) -> f64 {
 fn cult_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.cultivation_realms_meta
         .sections
-        .get(&"cultivation".to_owned())
+        .get("cultivation")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)

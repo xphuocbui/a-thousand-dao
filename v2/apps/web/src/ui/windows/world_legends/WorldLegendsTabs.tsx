@@ -1,12 +1,13 @@
 /**
  * Sub-tabs for Chronicle of Ages & Legends (`world_legends/`):
- * `Wars`, `Legendary Relics`, and `Hall of Immortals` with real painted banners & portraits.
+ * `Wars`, `Relics`, `Hall of Immortals`, and `Ledger` — strictly real live data, zero invented relics.
  */
 
 import { useState } from "react";
 import type { WorldLegendsView } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
+  NOTICE_STYLE,
   PILL_BADGE_STYLE,
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
@@ -16,7 +17,6 @@ import {
   formatRealm,
   humanizeSlug,
   navigateToWindow,
-  resolveItemIcon,
   resolvePortraitUrl,
   uiText,
   type UiLang,
@@ -29,7 +29,6 @@ import {
   LEGENDS_RELIC_BANNER,
   LEGENDS_RELIC_ICON,
   LEGENDS_WAR_BANNER,
-  LEGENDARY_RELICS,
   resolveRankMedalUrl,
 } from "./world_legends_helpers.js";
 
@@ -42,32 +41,9 @@ export function LegendsWarsTab({
 }) {
   return (
     <section style={SECTION_STYLE} data-testid="legends-wars-tab">
-      <div
-        style={{
-          position: "relative",
-          height: 58,
-          borderRadius: 4,
-          overflow: "hidden",
-          border: "1px solid var(--ttd-sepia-line)",
-        }}
-      >
-        <img
-          src={LEGENDS_WAR_BANNER}
-          alt={uiText(lang, "Great Wars", "Đại Chiến")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "6px 10px",
-            background: "linear-gradient(90deg, var(--ttd-lacquer-translucent) 0%, transparent 100%)",
-            color: "var(--ttd-gold-text)",
-          }}
-        >
+      <div style={{ position: "relative", height: 58, borderRadius: 4, overflow: "hidden", border: "1px solid var(--ttd-sepia-line)" }}>
+        <img src={LEGENDS_WAR_BANNER} alt={uiText(lang, "Great Wars", "Đại Chiến")} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "linear-gradient(90deg, var(--ttd-lacquer-translucent) 0%, transparent 100%)", color: "var(--ttd-gold-text)" }}>
           <img src={LEGENDS_CLASH_ICON} alt="" aria-hidden="true" width={24} height={24} />
           <strong>{uiText(lang, "Great Wars & Hegemony", "Đại Chiến & Tranh Bá")}</strong>
         </div>
@@ -114,75 +90,24 @@ export function LegendsWarsTab({
   );
 }
 
+/** Honest relics panel — zero hardcoded fake relics. */
 export function LegendsRelicsTab({ lang }: { readonly lang: UiLang }) {
   return (
     <section style={SECTION_STYLE} data-testid="legends-relics-tab">
-      <div
-        style={{
-          position: "relative",
-          height: 58,
-          borderRadius: 4,
-          overflow: "hidden",
-          border: "1px solid var(--ttd-sepia-line)",
-        }}
-      >
-        <img
-          src={LEGENDS_RELIC_BANNER}
-          alt={uiText(lang, "Legendary Relics", "Thần Bảo")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "6px 10px",
-            background: "linear-gradient(90deg, var(--ttd-lacquer-translucent) 0%, transparent 100%)",
-            color: "var(--ttd-gold-text)",
-          }}
-        >
+      <div style={{ position: "relative", height: 58, borderRadius: 4, overflow: "hidden", border: "1px solid var(--ttd-sepia-line)" }}>
+        <img src={LEGENDS_RELIC_BANNER} alt={uiText(lang, "Legendary Relics", "Thần Bảo")} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "linear-gradient(90deg, var(--ttd-lacquer-translucent) 0%, transparent 100%)", color: "var(--ttd-gold-text)" }}>
           <img src={LEGENDS_RELIC_ICON} alt="" aria-hidden="true" width={24} height={24} />
-          <strong>{uiText(lang, "Legendary Relics & Wonders", "Thần Bảo Cổ Đại")}</strong>
+          <strong>{uiText(lang, "Legendary Relics & Provenance", "Thần Bảo Cổ Đại")}</strong>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8 }}>
-        {LEGENDARY_RELICS.map((rel) => (
-          <div
-            key={rel.id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "8px 9px",
-              borderRadius: 4,
-              border: "1px solid var(--ttd-brass-bright)",
-              backgroundColor: "var(--ttd-parchment-light)",
-            }}
-          >
-            <img
-              src={resolveItemIcon(rel.id, rel.kind)}
-              alt={uiText(lang, rel.en, rel.vi)}
-              width={36}
-              height={36}
-              style={{
-                flexShrink: 0,
-                objectFit: "contain",
-                borderRadius: 4,
-                backgroundColor: "var(--ttd-lacquer-deep)",
-                padding: 3,
-              }}
-            />
-            <div style={{ minWidth: 0 }}>
-              <strong style={{ display: "block", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-gilt)" }}>
-                {uiText(lang, rel.en, rel.vi)}
-              </strong>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{rel.eraNote}</span>
-            </div>
-          </div>
-        ))}
+      <div style={NOTICE_STYLE} data-testid="legends-relics-empty">
+        {uiText(
+          lang,
+          "No live world relic provenance records are exposed by WorldLegendsView yet (placeholder relic catalog removed).",
+          "Máy chủ WorldLegendsView chưa cung cấp hồ sơ thần bảo thế giới thực tế (đã gỡ danh sách mẫu tĩnh).",
+        )}
       </div>
     </section>
   );
@@ -287,6 +212,54 @@ export function LegendsImmortalsTab({
             </button>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+/** Live aggregate chronicle ledger built strictly from `WorldLegendsView`. */
+export function LegendsLedgerTab({
+  data,
+  lang,
+}: {
+  readonly data: WorldLegendsView;
+  readonly lang: UiLang;
+}) {
+  const livingLegends = data.legends.filter((l) => l.death_year === null).length;
+  const fallenLegends = data.legends.length - livingLegends;
+  const totalPowerMembers = data.great_powers.reduce((acc, g) => acc + g.member_count, 0);
+
+  return (
+    <section style={SECTION_STYLE} data-testid="legends-ledger-tab">
+      <h3 style={SECTION_TITLE_STYLE}>
+        <span>{uiText(lang, "World Annals Ledger", "Sổ Tổng Hợp Sử Liệu")}</span>
+        <span style={SUBTLE_LABEL_STYLE}>Y{data.year}</span>
+      </h3>
+      <div style={{ overflowX: "auto" }}>
+        <table style={TABLE_STYLE}>
+          <tbody>
+            <tr>
+              <td style={TABLE_CELL_STYLE}>{uiText(lang, "Recorded Eras", "Số kỷ nguyên")}</td>
+              <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{data.eras.length}</td>
+            </tr>
+            <tr>
+              <td style={TABLE_CELL_STYLE}>{uiText(lang, "Active Sects", "Tông môn tồn tại")}</td>
+              <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{data.active_sect_count}</td>
+            </tr>
+            <tr>
+              <td style={TABLE_CELL_STYLE}>{uiText(lang, "Fallen Sects", "Tông môn diệt vong")}</td>
+              <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{data.fallen_sect_count}</td>
+            </tr>
+            <tr>
+              <td style={TABLE_CELL_STYLE}>{uiText(lang, "Great Power Members", "Tổng đệ tử cường quyền")}</td>
+              <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{totalPowerMembers}</td>
+            </tr>
+            <tr>
+              <td style={TABLE_CELL_STYLE}>{uiText(lang, "Living / Fallen Legends", "Cao thủ sống / đã mất")}</td>
+              <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{livingLegends} / {fallenLegends}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   );

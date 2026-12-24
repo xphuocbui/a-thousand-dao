@@ -102,6 +102,20 @@ pub struct CongPhapTemplateDef {
     pub seal_clusters: Vec<DataVal>,
     /// Origin metadata.
     pub origin: DataVal,
+    /// Passive stat modifiers (`257` templates).
+    pub passives: Vec<DataVal>,
+    /// Unlocked passive/active effect definitions (`35` templates).
+    pub effects: Vec<DataVal>,
+    /// Provenance source tag (`256` templates).
+    pub source: String,
+    /// Authored lore prose (`64` templates).
+    pub lore: String,
+    /// Signature owning sect key (`50` templates).
+    pub signature_sect: String,
+    /// Fallen sect key for ruined manuals (`11` templates).
+    pub fallen_sect: String,
+    /// Fallen ruin place ID (`11` templates).
+    pub fallen_ruin: Option<u32>,
 }
 
 /// Complete `items_cong_phap.json` bundle.
@@ -132,6 +146,8 @@ pub struct HerbDef {
     pub name: String,
     /// Element slug.
     pub element: String,
+    /// All associated element slugs (`23` multi-element herbs).
+    pub elements: Vec<String>,
     /// Years to reach maturity.
     pub mature_years: f64,
     /// Base value in linh thach.

@@ -69,10 +69,24 @@ pub struct BeastTuViResult {
 /// Minimum loyalty required for a beast to deploy in combat or grant mount travel speed.
 #[must_use]
 pub fn loyalty_min_for(gd: &GameData, owner_realm: i64, beast: &BeastRecordView) -> i64 {
-    let base = cfg_f64(&gd.creatures_linh_thu.config, "loyalty_min_base", 30.0);
-    let per_gap = cfg_f64(&gd.creatures_linh_thu.config, "loyalty_min_per_gap", 15.0);
-    let gap = (beast.realm_index - owner_realm).max(0);
-    (base + per_gap * (gap as f64)) as i64
+    let loy = gd
+        .creatures_linh_thu
+        .config
+        .get("loyalty")
+        .and_then(DataVal::as_map);
+    let min_deploy = loy
+        .and_then(|m| m.get("min_deploy"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or_else(|| cfg_f64(&gd.creatures_linh_thu.config, "loyalty_min_base", 30.0));
+    let min_cross = loy
+        .and_then(|m| m.get("min_deploy_cross_realm"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(60.0);
+    if beast.realm_index > owner_realm {
+        min_cross as i64
+    } else {
+        min_deploy as i64
+    }
 }
 
 /// Selects the single highest-bonus living, hatched, loyal `"mount"` beast (non-stacking).
@@ -133,17 +147,17 @@ pub fn active_companions<'a>(
     out
 }
 
-/// Maximum spirit beast companion slots (`base + bonus_slots_from_sheet`, min `1`).
+/// Maximum spirit beast companion slots (`max_beasts_base + bonus_beast_slots`, min `1`).
 #[must_use]
 pub fn slot_cap(gd: &GameData, bonus_beast_slots: i64) -> i64 {
-    let base = cfg_f64(&gd.creatures_linh_thu.config, "base_slots", 1.0) as i64;
+    let base = cfg_f64(&gd.creatures_linh_thu.config, "max_beasts_base", 1.0) as i64;
     (base + bonus_beast_slots).max(1)
 }
 
-/// Maximum active spirit insect colony slots (`base + pen_bonus + sheet_bonus`, min `1`).
+/// Maximum active spirit insect colony slots (`colony_slots_base + pen_bonus + bonus_slots`, min `1`).
 #[must_use]
 pub fn colony_slot_cap(gd: &GameData, has_active_pen: bool, bonus_slots: i64) -> i64 {
-    let base = cfg_f64(&gd.creatures_linh_trung.config, "base_colony_slots", 1.0) as i64;
+    let base = cfg_f64(&gd.creatures_linh_trung.config, "colony_slots_base", 1.0) as i64;
     let pen_bonus = i64::from(has_active_pen);
     (base + pen_bonus + bonus_slots).max(1)
 }
@@ -242,15 +256,9 @@ pub fn parse_insect_colonies(person: &PersonRecord) -> Vec<ColonyRecordView> {
 
 fn parse_one_colony(val: &DataVal, fallback_id: Option<&str>) -> Option<ColonyRecordView> {
     let map = val.as_map()?;
-    let id = map
-        .get(&"id".to_owned())
-        .and_then(DataVal::as_str)
-        .or(fallback_id)?;
+    let id = map.get("id").and_then(DataVal::as_str).or(fallback_id)?;
     let mut stat_bonuses = OrdMap::new();
-    if let Some(bonuses) = map
-        .get(&"stat_bonuses".to_owned())
-        .and_then(DataVal::as_map)
-    {
+    if let Some(bonuses) = map.get("stat_bonuses").and_then(DataVal::as_map) {
         for (sk, sv) in bonuses.iter() {
             if let Some(f) = sv.as_f64() {
                 stat_bonuses.insert(sk.clone(), f);
@@ -260,29 +268,29 @@ fn parse_one_colony(val: &DataVal, fallback_id: Option<&str>) -> Option<ColonyRe
     Some(ColonyRecordView {
         id: id.to_owned(),
         species_id: map
-            .get(&"species_id".to_owned())
+            .get("species_id")
             .and_then(DataVal::as_str)
             .unwrap_or("")
             .to_owned(),
         realm_index: map
-            .get(&"realm_index".to_owned())
+            .get("realm_index")
             .and_then(DataVal::as_i64)
             .unwrap_or(0),
         population: map
-            .get(&"population".to_owned())
+            .get("population")
             .and_then(DataVal::as_i64)
             .unwrap_or(0)
             .max(0) as u32,
         active: map
-            .get(&"active".to_owned())
+            .get("active")
             .and_then(DataVal::as_bool)
             .unwrap_or(false),
         dormant: map
-            .get(&"dormant".to_owned())
+            .get("dormant")
             .and_then(DataVal::as_bool)
             .unwrap_or(false),
         dormant_seasons: map
-            .get(&"dormant_seasons".to_owned())
+            .get("dormant_seasons")
             .and_then(DataVal::as_i64)
             .unwrap_or(0)
             .max(0) as u32,
@@ -291,18 +299,20 @@ fn parse_one_colony(val: &DataVal, fallback_id: Option<&str>) -> Option<ColonyRe
 }
 
 fn mount_bonus_by_realm(gd: &GameData) -> Vec<f64> {
-    if let Some(list) = gd
-        .creatures_linh_thu
-        .config
-        .get(&"mount_travel_speed_pct_by_realm".to_owned())
-        .and_then(DataVal::as_list)
-    {
-        let parsed: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
-        if !parsed.is_empty() {
-            return parsed;
+    for key in ["mount_travel_speed_pct", "mount_travel_speed_pct_by_realm"] {
+        if let Some(list) = gd
+            .creatures_linh_thu
+            .config
+            .get(&key.to_owned())
+            .and_then(DataVal::as_list)
+        {
+            let parsed: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
+            if !parsed.is_empty() {
+                return parsed;
+            }
         }
     }
-    vec![10.0, 20.0, 35.0, 50.0, 70.0]
+    vec![15.0, 25.0, 35.0, 45.0, 55.0]
 }
 
 fn cfg_f64(cfg: &OrdMap<String, DataVal>, key: &str, default: f64) -> f64 {

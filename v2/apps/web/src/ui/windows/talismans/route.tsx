@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { TalismanDetailView } from "@ttd/bridge-types";
+import type { InventoryView, TalismanDetailView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -68,6 +68,10 @@ function TalismansScreen(_props: WindowRouteProps) {
     "talisman_detail",
     { kind: "talisman_detail" },
   );
+  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
+    "talismans_pattern_scrolls",
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+  );
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
@@ -87,12 +91,16 @@ function TalismansScreen(_props: WindowRouteProps) {
         fxRef.current.advance(0.18);
       }
       query.refetch();
+      invQuery.refetch();
     } else {
       playUiCue("refusal");
     }
   };
 
   const data = query.data;
+  const patternScrolls = (invQuery.data?.items ?? []).filter((it) =>
+    it.kind.toLowerCase().includes("pattern"),
+  );
   const activePatternId =
     selectedPatternId.length > 0
       ? selectedPatternId
@@ -277,6 +285,7 @@ function TalismansScreen(_props: WindowRouteProps) {
             {tab === "arsenal" && (
               <TalismanArsenalTab
                 data={data}
+                patternScrolls={patternScrolls}
                 busyCmd={busyCmd}
                 lang={lang}
                 onRunAction={runAction}
@@ -286,6 +295,7 @@ function TalismansScreen(_props: WindowRouteProps) {
             {tab === "guards" && (
               <TalismanGuardsTab
                 data={data}
+                patternScrolls={patternScrolls}
                 busyCmd={busyCmd}
                 lang={lang}
                 onRunAction={runAction}

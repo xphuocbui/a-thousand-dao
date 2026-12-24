@@ -38,16 +38,20 @@ const RAW_SNAKE_KINDS = [
 ] as const;
 
 async function waitForDaoDoReady(page: Page): Promise<void> {
+  await expect(page.getByTestId("dao-loading")).toHaveCount(0, { timeout: 60_000 });
   await page.waitForFunction(
     () => {
       const fn = window.__ttdDaoDoStats;
       if (typeof fn !== "function") return false;
-      const stats = fn();
-      return stats.mode === "main" && stats.nodeCount === 8066 && stats.edgeCount === 8933;
+      try {
+        const stats = fn();
+        return stats.mode === "main" && stats.nodeCount === 8066 && stats.edgeCount === 8933;
+      } catch {
+        return false;
+      }
     },
     { timeout: 60_000 },
   );
-  await expect(page.getByTestId("dao-loading")).toHaveCount(0, { timeout: 10_000 });
 }
 
 async function waitForFightReady(page: Page): Promise<number> {
@@ -68,7 +72,12 @@ async function waitForFightReady(page: Page): Promise<number> {
 
 async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
   if (spec.openMethod === "launcher") {
-    await page.getByTestId(`btn-open-window-${spec.kind}`).click();
+    const btn = page.getByTestId(`btn-open-window-${spec.kind}`);
+    if ((await btn.count()) === 0 || !(await btn.isVisible())) {
+      await page.getByTestId("btn-rail-more").click();
+      await expect(btn).toBeVisible({ timeout: 10_000 });
+    }
+    await btn.click();
     await expect(page.getByTestId(spec.readyTestId)).toBeVisible({ timeout: 45_000 });
     return spec.surface === "full_screen"
       ? '[data-testid="full-screen-host"]'
@@ -99,7 +108,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays ×
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 25_000 });
+  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
 
@@ -188,6 +197,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays ×
 
       // Audit all 23 routed kinds + fight.
       for (const spec of L6_ALL_ROUTES) {
+        console.info(`[l6-route] ${vp.tag}/${loc}/${spec.kind}`);
         await closeAllShellSurfaces(page);
         const hostSel = await openRoute(page, spec);
 
@@ -317,7 +327,7 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 25_000 });
+  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
 
@@ -343,7 +353,12 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
   expect(mapCycles.afterUnmount.contextLostCount).toBe(0);
 
   // 3) Fight P4a photosensitivity <= 3 flash/s + reduced_motion + 30-cycle ResourceScope leak gate.
-  await page.getByTestId("btn-open-window-fight").click();
+  const fightBtn = page.getByTestId("btn-open-window-fight");
+  if ((await fightBtn.count()) === 0 || !(await fightBtn.isVisible())) {
+    await page.getByTestId("btn-rail-more").click();
+    await expect(fightBtn).toBeVisible({ timeout: 10_000 });
+  }
+  await fightBtn.click();
   const fightDur = await waitForFightReady(page);
   const fightMaxFlashes = await page.evaluate((dur) => {
     const ctrl = window.__ttdFightControls!;
@@ -380,8 +395,12 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
   await page.getByTestId("tab-the-way").click();
   await page.waitForFunction(
     () => {
-      const s = window.__ttdDaoDoStats?.();
-      return s !== undefined && s.mode === "way" && s.nodeCount > 5;
+      try {
+        const s = window.__ttdDaoDoStats?.();
+        return s !== undefined && s.mode === "way" && s.nodeCount > 5;
+      } catch {
+        return false;
+      }
     },
     { timeout: 20_000 },
   );

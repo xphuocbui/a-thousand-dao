@@ -1,11 +1,12 @@
 /**
  * Strict fixed-slot LRU GPU texture cache for zoom-progressive painted map layers:
- * - `assets/map/paper_hi/` (127 high-res parchment chunks, active when `pxPerTile >= 7.5`)
- * - `assets/map/places/` (254 painted place sprites, active when `pxPerTile >= 6.0`)
+ * - `assets/map/paper_hi/` (high-res parchment chunks, active when `pxPerTile >= 7.5`)
+ *   Decoded with `imageOrientation: "flipY"` at half resolution (`24 px/tile`, ~62 MB total
+ *   for 16 chunks) and UV-cropped to strip the 24 px overlap padding with zero seams.
+ * - `assets/map/places/` square painted patches are disabled (v1 `place_art_on_map: false`).
  *
- * Uses a bounded pool of `ResourceScope`-owned textures (`MAX_PAPER_HI_TILES = 24`,
- * `MAX_PLACE_SPRITES = 32`) allocated lazily only once zoomed in, evicting oldest entries via
- * `tex.dispose()` + `bitmap.close()` so real-GPU RSS stays well under `1,400 MiB` with `0` leaks.
+ * Uses a bounded pool of `ResourceScope`-owned textures (`MAX_PAPER_HI_TILES = 16`),
+ * evicting oldest entries via `tex.dispose()` + `bitmap.close()` with zero GPU leaks.
  */
 
 import * as THREE from "three";
@@ -13,12 +14,11 @@ import type { ResourceScope } from "../resource_scope.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, MAP_WORLD_SCALE, tileToWorld } from "./map_camera.js";
 
 const PAPER_HI_MANIFEST_URL = "/assets/map/paper_hi/manifest.json";
-const PLACES_MANIFEST_URL = "/assets/map/places/manifest.json";
 
-export const MAX_PAPER_HI_TILES = 8;
-export const MAX_PLACE_SPRITES = 10;
+export const MAX_PAPER_HI_TILES = 12;
+export const MAX_PLACE_SPRITES = 0;
 export const PAPER_HI_MIN_ZOOM_PX = 7.5;
-export const PLACE_SPRITE_MIN_ZOOM_PX = 6.0;
+export const PLACE_SPRITE_MIN_ZOOM_PX = 9999.0;
 
 interface PaperHiManifest {
   readonly chunk_tiles: number;
@@ -26,15 +26,6 @@ interface PaperHiManifest {
   readonly pad: number;
   readonly cols: number;
   readonly rows: number;
-}
-
-interface PlaceSpriteSpec {
-  readonly id: string;
-  readonly file: string;
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly sizeTiles: number;
-  readonly kind: string;
 }
 
 interface LruSlot {
@@ -48,7 +39,6 @@ interface LruSlot {
 }
 
 let cachedPaperManifestPromise: Promise<PaperHiManifest | null> | null = null;
-let cachedPlacesManifestPromise: Promise<readonly PlaceSpriteSpec[]> | null = null;
 
 function loadPaperManifest(): Promise<PaperHiManifest | null> {
   if (cachedPaperManifestPromise !== null) return cachedPaperManifestPromise;
@@ -75,38 +65,23 @@ function loadPaperManifest(): Promise<PaperHiManifest | null> {
   return cachedPaperManifestPromise;
 }
 
-function loadPlacesManifest(): Promise<readonly PlaceSpriteSpec[]> {
-  if (cachedPlacesManifestPromise !== null) return cachedPlacesManifestPromise;
-  cachedPlacesManifestPromise = fetch(PLACES_MANIFEST_URL)
-    .then(async (res) => {
-      if (!res.ok) return [];
-      const raw = (await res.json()) as {
-        places?: Record<string, { file?: string; tile?: readonly number[]; size_tiles?: number; kind?: string }>;
-      };
-      const out: PlaceSpriteSpec[] = [];
-      for (const [id, entry] of Object.entries(raw.places ?? {})) {
-        if (!entry.file || !entry.tile || entry.tile.length < 2) continue;
-        out.push({
-          id,
-          file: entry.file,
-          tileX: entry.tile[0] ?? 0,
-          tileY: entry.tile[1] ?? 0,
-          sizeTiles: entry.size_tiles ?? 8,
-          kind: entry.kind ?? "",
-        });
-      }
-      return out;
-    })
-    .catch(() => []);
-  return cachedPlacesManifestPromise;
-}
-
-async function fetchImageBitmap(url: string): Promise<ImageBitmap | null> {
+async function fetchImageBitmap(url: string, halfScale = false): Promise<ImageBitmap | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
     const blob = await res.blob();
-    return await createImageBitmap(blob);
+    // Flip once at decode time to match WebGL bottom-up UV (`tex.flipY = false`).
+    const raw = await createImageBitmap(blob, { imageOrientation: "flipY" });
+    if (!halfScale || raw.width <= 64 || raw.height <= 64) {
+      return raw;
+    }
+    const resized = await createImageBitmap(raw, {
+      resizeWidth: Math.max(1, Math.round(raw.width * 0.5)),
+      resizeHeight: Math.max(1, Math.round(raw.height * 0.5)),
+      resizeQuality: "high",
+    });
+    raw.close();
+    return resized;
   } catch {
     return null;
   }
@@ -130,7 +105,6 @@ export class MapProgressiveCache {
   private readonly paperByKey = new Map<string, LruSlot>();
   private readonly placeByKey = new Map<string, LruSlot>();
   private paperManifest: PaperHiManifest | null = null;
-  private placeSpecs: readonly PlaceSpriteSpec[] = [];
   private manifestsRequested = false;
   private tick = 0;
   private evictions = 0;
@@ -165,7 +139,7 @@ export class MapProgressiveCache {
     viewportH: number,
   ): void {
     if (this.disposed) return;
-    if (pxPerTile < PLACE_SPRITE_MIN_ZOOM_PX) {
+    if (pxPerTile < PAPER_HI_MIN_ZOOM_PX) {
       this.setPoolOpacity(this.paperSlots, 0);
       this.setPoolOpacity(this.placeSlots, 0);
       return;
@@ -173,10 +147,9 @@ export class MapProgressiveCache {
 
     if (!this.manifestsRequested) {
       this.manifestsRequested = true;
-      void Promise.all([loadPaperManifest(), loadPlacesManifest()]).then(([pm, pl]) => {
+      void loadPaperManifest().then((pm) => {
         if (this.disposed) return;
         this.paperManifest = pm;
-        this.placeSpecs = pl;
       });
       return;
     }
@@ -225,8 +198,16 @@ export class MapProgressiveCache {
           const [wx, wy] = tileToWorld(x0 + cw * 0.5, y0 + ch * 0.5);
           slot.mesh.position.set(wx, wy, 0.008);
           slot.mesh.scale.set(cw * MAP_WORLD_SCALE, ch * MAP_WORLD_SCALE, 1);
+          // Crop symmetric overlap padding so chunks align edge-to-edge with 0% stretch & 0 seams.
+          const pw = cw * m.px_per_tile;
+          const ph = ch * m.px_per_tile;
+          const fullW = pw + 2 * m.pad;
+          const fullH = ph + 2 * m.pad;
+          slot.tex.flipY = false;
+          slot.tex.repeat.set(pw / fullW, ph / fullH);
+          slot.tex.offset.set(m.pad / fullW, m.pad / fullH);
           const url = `/assets/map/paper_hi/${key}.jpg`;
-          this.populateSlot(slot, key, url, this.paperByKey, paperAlpha);
+          this.populateSlot(slot, key, url, this.paperByKey, paperAlpha, true);
           requested += 1;
         }
       }
@@ -239,59 +220,8 @@ export class MapProgressiveCache {
       this.setPoolOpacity(this.paperSlots, 0);
     }
 
-    // 2. Painted place sprites (`places/`).
-    const placeAlpha = Math.min(0.95, Math.max(0, (pxPerTile - PLACE_SPRITE_MIN_ZOOM_PX) / 2.8));
-    if (this.placeSpecs.length > 0 && placeAlpha > 0.01) {
-      const visible: PlaceSpriteSpec[] = [];
-      for (const spec of this.placeSpecs) {
-        if (
-          spec.tileX + spec.sizeTiles < minX ||
-          spec.tileX - spec.sizeTiles > maxX ||
-          spec.tileY + spec.sizeTiles < minY ||
-          spec.tileY - spec.sizeTiles > maxY
-        ) {
-          continue;
-        }
-        visible.push(spec);
-      }
-      visible.sort((a, b) => {
-        const da = (a.tileX - centerTileX) ** 2 + (a.tileY - centerTileY) ** 2;
-        const db = (b.tileX - centerTileX) ** 2 + (b.tileY - centerTileY) ** 2;
-        return da - db;
-      });
-      const limit = Math.min(visible.length, MAX_PLACE_SPRITES);
-      for (let i = 0; i < limit; i += 1) {
-        const spec = visible[i]!;
-        const key = spec.file;
-        const existing = this.placeByKey.get(key);
-        if (existing !== undefined) {
-          existing.lastUsedTick = this.tick;
-          existing.mat.opacity = existing.bitmap !== null ? placeAlpha : 0;
-          existing.mesh.visible = existing.bitmap !== null;
-          continue;
-        }
-        const slot = this.acquireSlot(
-          this.placeSlots,
-          this.placeByKey,
-          MAX_PLACE_SPRITES,
-          key,
-          0.032,
-          3,
-        );
-        const [wx, wy] = tileToWorld(spec.tileX, spec.tileY);
-        const side = spec.sizeTiles * MAP_WORLD_SCALE;
-        slot.mesh.position.set(wx, wy, 0.032);
-        slot.mesh.scale.set(side, side, 1);
-        this.populateSlot(slot, key, `/assets/map/places/${spec.file}`, this.placeByKey, placeAlpha);
-      }
-      for (const s of this.placeSlots) {
-        if (s.key !== null && s.lastUsedTick !== this.tick) {
-          s.mesh.visible = false;
-        }
-      }
-    } else {
-      this.setPoolOpacity(this.placeSlots, 0);
-    }
+    // 2. Painted place sprites (`places/`) intentionally disabled (v1 `place_art_on_map: false`).
+    this.setPoolOpacity(this.placeSlots, 0);
   }
 
   stats(): ProgressiveCacheStats {
@@ -341,6 +271,7 @@ export class MapProgressiveCache {
     if (pool.length < cap) {
       const tex = this.scope.createTexture();
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.flipY = false;
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       const mat = this.scope.createMeshBasicMaterial({
@@ -399,8 +330,9 @@ export class MapProgressiveCache {
     url: string,
     indexMap: Map<string, LruSlot>,
     targetOpacity: number,
+    halfScale = false,
   ): void {
-    void fetchImageBitmap(url).then((bmp) => {
+    void fetchImageBitmap(url, halfScale).then((bmp) => {
       if (this.disposed || slot.key !== expectedKey || bmp === null) {
         bmp?.close();
         if (slot.key === expectedKey) {
@@ -415,6 +347,7 @@ export class MapProgressiveCache {
       }
       slot.bitmap = bmp;
       slot.loading = false;
+      slot.tex.flipY = false;
       slot.tex.image = bmp;
       slot.tex.needsUpdate = true;
       slot.mat.opacity = targetOpacity;

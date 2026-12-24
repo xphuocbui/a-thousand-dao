@@ -413,7 +413,7 @@ pub fn scar(
         "push": Value::Object(push_json),
         "cause": cause,
     });
-    match place.extras.get_mut(&"scars".to_owned()) {
+    match place.extras.get_mut("scars") {
         Some(Value::Array(arr)) => arr.push(entry),
         _ => {
             place

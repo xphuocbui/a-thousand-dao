@@ -143,16 +143,10 @@ pub fn bar_cost(gd: &GameData, realm_idx: i64) -> f64 {
     if idx >= realm_count(gd).saturating_sub(1) {
         return 0.0;
     }
-    if let Some(raw) = gd
-        .cultivation_realms_meta
-        .sections
-        .get(&"raw_realms_meta".to_owned())
-        .and_then(|s| s.get("bottleneck_bars"))
-        .and_then(DataVal::as_list)
-        .and_then(|arr| arr.get(idx))
-        .and_then(DataVal::as_f64)
+    if let Some((_, _, r)) = gd.realms.iter().nth(idx)
+        && let Some(bar) = r.bottleneck_bar
     {
-        return raw;
+        return bar;
     }
     DEFAULT_BAR_COSTS.get(idx).copied().unwrap_or(0.0)
 }
@@ -247,30 +241,34 @@ pub fn points_total(gd: &GameData, level: i64) -> i64 {
 
 fn realm_climb_total(gd: &GameData, realm_idx: i64) -> f64 {
     let idx = realm_idx.max(0) as usize;
+    if let Some((_, _, r)) = gd.realms.iter().nth(idx)
+        && r.climb_total > 0.0
+    {
+        return r.climb_total;
+    }
     DEFAULT_CLIMB_TOTALS
         .get(idx.min(DEFAULT_CLIMB_TOTALS.len() - 1))
         .copied()
-        .unwrap_or({
-            let _ = gd;
-            1025.0
-        })
+        .unwrap_or(1025.0)
 }
 
 fn realm_climb_growth(gd: &GameData, realm_idx: i64) -> f64 {
     let idx = realm_idx.max(0) as usize;
+    if let Some((_, _, r)) = gd.realms.iter().nth(idx)
+        && r.climb_growth > 0.0
+    {
+        return r.climb_growth;
+    }
     DEFAULT_CLIMB_GROWTH
         .get(idx.min(DEFAULT_CLIMB_GROWTH.len() - 1))
         .copied()
-        .unwrap_or({
-            let _ = gd;
-            3.0
-        })
+        .unwrap_or(3.0)
 }
 
 fn ladder_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.cultivation_realms_meta
         .sections
-        .get(&"ladder".to_owned())
+        .get("ladder")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
@@ -279,7 +277,7 @@ fn ladder_f64(gd: &GameData, key: &str, default: f64) -> f64 {
 fn ladder_i64(gd: &GameData, key: &str, default: i64) -> i64 {
     gd.cultivation_realms_meta
         .sections
-        .get(&"ladder".to_owned())
+        .get("ladder")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_i64)
         .unwrap_or(default)
@@ -288,7 +286,7 @@ fn ladder_i64(gd: &GameData, key: &str, default: i64) -> i64 {
 fn ladder_list<'a>(gd: &'a GameData, key: &str) -> Option<&'a [DataVal]> {
     gd.cultivation_realms_meta
         .sections
-        .get(&"ladder".to_owned())
+        .get("ladder")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_list)
 }

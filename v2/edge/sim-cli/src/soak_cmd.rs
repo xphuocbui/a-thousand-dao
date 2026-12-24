@@ -111,7 +111,19 @@ pub fn run_soak_cmd(args: &SoakArgs) -> Result<Value, String> {
                 .collect();
             handles
                 .into_iter()
-                .map(|h| h.join().unwrap_or_else(|_| Vec::new()))
+                .enumerate()
+                .map(|(ci, h)| {
+                    h.join().unwrap_or_else(|_| {
+                        let start = ci * chunk_sz;
+                        let end = (start + chunk_sz).min(seed_list.len());
+                        (start..end)
+                            .map(|idx| {
+                                let seed = seed_list[idx];
+                                (idx, Err(format!("seed {seed} worker thread panicked")))
+                            })
+                            .collect()
+                    })
+                })
                 .collect()
         });
         for part in parts {
@@ -144,8 +156,9 @@ pub fn run_soak_cmd(args: &SoakArgs) -> Result<Value, String> {
     let peak_rss_mib = current_rss_mib().unwrap_or(0.0);
 
     let envelope = aggregate_soak_reports(&reports, &cfg);
+    let checks_ok = envelope.total_checks > 0 && envelope.passed_checks == envelope.total_checks;
     let payload = json!({
-        "ok": true,
+        "ok": checks_ok,
         "base_seed": base_seed.to_string(),
         "workers": workers,
         "wall_ms": (wall_ms * 1000.0).round() / 1000.0,
@@ -175,7 +188,7 @@ pub fn run_soak_cmd(args: &SoakArgs) -> Result<Value, String> {
         .map_err(|err| format!("failed to write {}: {err}", args.out.display()))?;
 
     Ok(json!({
-        "ok": true,
+        "ok": checks_ok,
         "out": args.out.display().to_string(),
         "base_seed": base_seed.to_string(),
         "seeds": envelope.seeds,

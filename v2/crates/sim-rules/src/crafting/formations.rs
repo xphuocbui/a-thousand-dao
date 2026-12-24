@@ -44,22 +44,22 @@ pub fn build_cost(gd: &GameData, formation_id: &str, target_level: i64) -> Forma
     };
     let cost_lt = f
         .fields
-        .get(&"cost_lt".to_owned())
+        .get("cost_lt")
         .and_then(DataVal::as_f64)
         .unwrap_or(0.0);
     let cost_growth = f
         .fields
-        .get(&"cost_growth".to_owned())
+        .get("cost_growth")
         .and_then(DataVal::as_f64)
         .unwrap_or(1.0);
     let mat_per_lv = f
         .fields
-        .get(&"materials_per_level".to_owned())
+        .get("materials_per_level")
         .and_then(DataVal::as_i64)
         .unwrap_or(0);
     let mat_rarity = f
         .fields
-        .get(&"material_rarity".to_owned())
+        .get("material_rarity")
         .and_then(DataVal::as_i64)
         .unwrap_or(0);
     let lv = target_level.max(1);
@@ -89,7 +89,7 @@ pub fn upkeep(
     let per_pur = gd
         .crafting_formations
         .config
-        .get(&"tho_upkeep_cut_per_purity".to_owned())
+        .get("tho_upkeep_cut_per_purity")
         .and_then(DataVal::as_f64)
         .unwrap_or(0.004);
     let cut = gmath::clamp_f64(tho_purity.max(0.0) * per_pur, 0.0, 0.9);
@@ -106,7 +106,7 @@ pub fn upkeep(
         };
         let per = f
             .fields
-            .get(&"upkeep_lt_per_level".to_owned())
+            .get("upkeep_lt_per_level")
             .and_then(DataVal::as_f64)
             .unwrap_or(0.0);
         let over = (lv - cap_lv).max(0);
@@ -125,7 +125,7 @@ pub fn protective(
     formation_power_pct: f64,
     realm_linh_thach_max: f64,
 ) -> ProtectiveArrayResult {
-    let prot = gd.crafting_formations.config.get(&"protective".to_owned());
+    let prot = gd.crafting_formations.config.get("protective");
     let per_level = prot
         .and_then(|p| p.get("per_level"))
         .and_then(DataVal::as_f64)
@@ -202,7 +202,7 @@ pub fn plan_build(gd: &GameData, input: &FormationBuildInput<'_>) -> CraftPlan {
         );
     }
     let target = current_level.max(0) + 1;
-    let max_lv = max_level(tran_phap_skill, cap15_extra_levels);
+    let max_lv = formation_max_level_gd(gd, formation_id, tran_phap_skill, cap15_extra_levels);
     if target > max_lv {
         return CraftPlan::refused(
             "skill_too_low",

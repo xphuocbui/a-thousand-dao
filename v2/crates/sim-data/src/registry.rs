@@ -17,12 +17,12 @@ use crate::defs::{
     CraftingFormationsDef, CraftingRefiningDef, CraftingTalismansDef, CreaturesConfigDef,
     CultivationRealmsMetaDef, DaoConstantsDef, DaoDoCapabilityDef, DaoDoMapDef, DaoDoMasteriesDef,
     DaoDoSideTreesDef, DaoDoTreeDef, DaoWayDef, DynamicAgesDef, EconomyConfigDef, EventsBudgetsDef,
-    EventsCultivationDef, EventsHooksDef, EventsTemplatesDef, GlossaryTermDef, GreatProjectsDef,
-    ItemSetsDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef, ItemsRarityDef,
-    ItemsRecipesDef, L10nConfigDef, MapResourcesDef, MapWorksDef, MaterialDef, MetaAchievementsDef,
-    MetaCodexDef, NamedItemDef, NpcAgencyDef, NpcDialogueLinesDef, NpcEmergentArcsDef,
-    NpcInteractionsDef, NpcRelationshipsDef, ObserverModeDef, PlaceDef, PlaceLoreDef,
-    PresentationConfigsDef, ProvinceBuildingsDef, ProvincesRulesDef, QuestRulesDef,
+    EventsCultivationDef, EventsHooksDef, EventsTemplatesDef, GlossaryMetaDef, GlossaryTermDef,
+    GreatProjectsDef, ItemSetsDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef,
+    ItemsRarityDef, ItemsRecipesDef, L10nConfigDef, MapResourcesDef, MapWorksDef, MaterialDef,
+    MetaAchievementsDef, MetaCodexDef, NamedItemDef, NpcAgencyDef, NpcDialogueLinesDef,
+    NpcEmergentArcsDef, NpcInteractionsDef, NpcRelationshipsDef, ObserverModeDef, PlaceDef,
+    PlaceLoreDef, PresentationConfigsDef, ProvinceBuildingsDef, ProvincesRulesDef, QuestRulesDef,
     QuestTemplateDef, RealmDef, RegionDef, ScriptedEventDef, SectTemplateDef, SectsMembersDef,
     SectsTeachingDef, SessionActionsDef, SessionAdvisorDef, StaticProvinceDef, StoryDef,
     StoryEventDef, TraitDef, TraitsMetaDef, TravelRulesDef, TreasureDef, TribulationBossDef,
@@ -154,6 +154,8 @@ pub struct GameData {
     pub creatures_linh_trung: CreaturesConfigDef,
     /// Interned glossary terms (`glossary.json`, `84` terms).
     pub glossary: Interner<GlossaryTermDef>,
+    /// Top-level glossary metadata (`tiers`, `collision_rules`, `exemptions`).
+    pub glossary_meta: GlossaryMetaDef,
     /// Interned NPC traits across all list categories.
     pub traits: Interner<TraitDef>,
     /// VFX archetype names (`28`).
@@ -267,6 +269,22 @@ pub struct GameData {
     pub l10n_config: L10nConfigDef,
     /// Loaded presentation/UI/audio stems (`audio_config`, `dao_do_edge_styles`, `dao_do_halos`, `sfx_recipes`, `tile_biome_art`, `ui_hud`, `ui_symbols`, `ui_terms`, `ui_windows`).
     pub presentation: PresentationConfigsDef,
+}
+
+impl GameData {
+    /// Releases event/story/scripted/cast-life/dialogue tables already materialized inside
+    /// `TemplateLibrary` and `CachedStoryData` while preserving `active_files` metadata
+    /// (reclaims ~55–70 MiB in single-host desktop/WASM builds).
+    pub fn release_template_library_duplicates(&mut self) {
+        self.stories = Interner::new();
+        self.story_events = Interner::new();
+        self.events_hooks = EventsHooksDef::default();
+        self.events_templates = EventsTemplatesDef::default();
+        self.events_cultivation = EventsCultivationDef::default();
+        self.scripted_events = Interner::new();
+        self.cast_life_events = CastLifeEventsDef::default();
+        self.npc_dialogue_lines = NpcDialogueLinesDef::default();
+    }
 }
 
 impl schemars::JsonSchema for GameData {

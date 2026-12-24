@@ -463,7 +463,12 @@ function TribulationScreen(_props: WindowRouteProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busyCmd || activeReward.length === 0}
+                  disabled={busyCmd || !data.pending || activeReward.length === 0}
+                  title={
+                    !data.pending
+                      ? uiText(lang, "Survive a pending heavenly tribulation to claim a reward.", "Cần vượt qua thiên kiếp đang chờ để nhận phần thưởng.")
+                      : undefined
+                  }
                   data-testid="btn-tribulation-claim-reward"
                   onClick={() =>
                     void runCommand(
@@ -476,7 +481,9 @@ function TribulationScreen(_props: WindowRouteProps) {
                     )
                   }
                 >
-                  {uiText(lang, "Choose Selected Reward", "Chọn Phần Thưởng")}
+                  {data.pending
+                    ? uiText(lang, "Choose Selected Reward", "Chọn Phần Thưởng")
+                    : uiText(lang, "No Pending Reward", "Chưa Có Phần Thưởng")}
                 </button>
               </div>
             </section>

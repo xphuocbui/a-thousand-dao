@@ -165,12 +165,27 @@ pub struct HistoryPersonDef {
     pub vassal_of: String,
     /// Marital status token.
     pub marital_status: String,
-    /// Character tier.
+    /// Character tier rank (`A -> 3`, `B -> 2`, `C -> 1`, `0` if absent).
     pub tier: u32,
+    /// Original string tier (`"A"`, `"B"`, `"C"`, or `""`).
+    pub tier_str: String,
     /// Full trait assignment map.
     pub traits: OrdMap<String, DataVal>,
     /// Remaining authored attributes (`appearance`, `wants`, `secret`, `beasts`, `record`, etc.).
     pub extra: OrdMap<String, DataVal>,
+}
+
+impl HistoryPersonDef {
+    /// Numeric tier rank (`A -> 3`, `B -> 2`, `C -> 1`, else `tier`).
+    #[must_use]
+    pub fn tier_rank(&self) -> u32 {
+        match self.tier_str.as_str() {
+            "A" => 3,
+            "B" => 2,
+            "C" => 1,
+            _ => self.tier,
+        }
+    }
 }
 
 /// Historical event record from `world_history.json` (`1,011` entries).
@@ -178,8 +193,10 @@ pub struct HistoryPersonDef {
 pub struct HistoryEventDef {
     /// Event ID.
     pub id: String,
-    /// Tier/importance.
+    /// Tier/importance rank (`landmark -> 3`, `annal -> 2`, `hidden -> 1`).
     pub tier: u32,
+    /// Original string tier (`"landmark"`, `"annal"`, `"hidden"`, or `""`).
+    pub tier_str: String,
     /// Calendar year.
     pub year: i32,
     /// Event kind.
@@ -194,8 +211,10 @@ pub struct HistoryEventDef {
     pub text_en: String,
     /// Optional place ID.
     pub place: Option<u32>,
-    /// Famous flag.
+    /// Famous flag (`true` when bool `true` or non-empty `famous_label`).
     pub famous: bool,
+    /// Famous site/event label when authored as a string (`4` entries).
+    pub famous_label: Option<String>,
     /// Remaining metadata (`region`, `tile`, `item`, `war`, `secret`, `slot`, `feature`, etc.).
     pub extra: OrdMap<String, DataVal>,
 }
@@ -536,12 +555,16 @@ pub struct CaveAbodeDef {
 /// Single great project kind definition from `great_projects.json` (`10` kinds with 2–5 stage perks).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct GreatProjectKindDef {
-    /// Kind key.
+    /// Key.
     pub key: String,
+    /// Primary display name.
+    pub name: String,
     /// English name.
     pub name_en: String,
     /// Vietnamese name.
     pub name_vi: String,
+    /// Primary description.
+    pub desc: String,
     /// English description.
     pub desc_en: String,
     /// Vietnamese description.

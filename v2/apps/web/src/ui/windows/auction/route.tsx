@@ -306,8 +306,17 @@ function AuctionScreen(_props: WindowRouteProps) {
               </section>
 
               <div style={LIST_STACK_STYLE}>
+                {data.active_auction_id !== null && activeAuctionId !== data.active_auction_id && (
+                  <div style={NOTICE_STYLE} role="status" data-testid="auction-lots-mismatch-notice">
+                    {uiText(
+                      lang,
+                      `Host currently serves live lot listings for session ${data.active_auction_id} only. Switch back to view its lots.`,
+                      `Máy chủ hiện chỉ trả danh sách lô trực tiếp cho phiên ${data.active_auction_id}. Chọn lại phiên đó để xem lô hàng.`,
+                    )}
+                  </div>
+                )}
                 <AuctionLiveStage
-                  lots={data.lots}
+                  lots={data.active_auction_id === null || activeAuctionId === data.active_auction_id ? data.lots : []}
                   activeAuctionId={activeAuctionId}
                   spotlightLotId={spotlightLotId}
                   onSelectSpotlight={setSpotlightLotId}

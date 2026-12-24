@@ -48,12 +48,25 @@ function makeLoadingTooltip(key: string): TooltipView {
   };
 }
 
+function makeUnavailableTooltip(key: string): TooltipView {
+  return {
+    key,
+    title: key.replace(/[_:/-]+/g, " "),
+    subtitle: "Details unavailable",
+    body_markup: "",
+    breakdown: null,
+    wiki_slug: key,
+  };
+}
+
 function loadAndUpdate(key: string): void {
   void fetchWindowTooltip(key).then((tip) => {
-    if (tip !== null) {
-      chain.updateLevelContent(key, tip);
-      notify();
+    const resolved = tip ?? makeUnavailableTooltip(key);
+    chain.updateLevelContent(key, resolved);
+    if (pointerHit.level < 0 && pointerHit.source === key) {
+      pointerHit = { ...pointerHit, content: resolved };
     }
+    notify();
   });
 }
 

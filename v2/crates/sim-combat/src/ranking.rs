@@ -473,14 +473,13 @@ pub fn run_pairs_batch(
     as_a: &[bool],
 ) -> Vec<f64> {
     let n = a_idx.len();
-    let eval_one = |i: usize| -> f64 {
+    let eval_with = |f: &mut Fight, i: usize| -> f64 {
         let side_a = as_a[i];
         let (pa, pb) = if side_a {
             (&profiles[a_idx[i]], &profiles[b_idx[i]])
         } else {
             (&profiles[b_idx[i]], &profiles[a_idx[i]])
         };
-        let mut f = Fight::new(k.clone());
         f.init(pa, pb, seeds[i], &FightOptions::default());
         let res = f.run();
         fight_score_from_result(&res, side_a)
@@ -488,11 +487,15 @@ pub fn run_pairs_batch(
     #[cfg(feature = "parallel")]
     {
         use rayon::prelude::*;
-        (0..n).into_par_iter().map(eval_one).collect()
+        (0..n)
+            .into_par_iter()
+            .map_init(|| Box::new(Fight::new(k.clone())), |f, i| eval_with(f, i))
+            .collect()
     }
     #[cfg(not(feature = "parallel"))]
     {
-        (0..n).map(eval_one).collect()
+        let mut f = Box::new(Fight::new(k.clone()));
+        (0..n).map(|i| eval_with(&mut f, i)).collect()
     }
 }
 
@@ -506,14 +509,13 @@ pub fn run_mirrors_batch(
     swap_sides: &[bool],
 ) -> Vec<MirrorOut> {
     let n = a_idx.len();
-    let eval_one = |i: usize| -> MirrorOut {
+    let eval_with = |f: &mut Fight, i: usize| -> MirrorOut {
         let sw = swap_sides[i];
         let (pa, pb) = if sw {
             (&profiles[b_idx[i]], &profiles[a_idx[i]])
         } else {
             (&profiles[a_idx[i]], &profiles[b_idx[i]])
         };
-        let mut f = Fight::new(k.clone());
         f.init(pa, pb, seeds[i], &FightOptions::default());
         let res = f.run();
         mirror_from_fight(&res, sw)
@@ -521,11 +523,15 @@ pub fn run_mirrors_batch(
     #[cfg(feature = "parallel")]
     {
         use rayon::prelude::*;
-        (0..n).into_par_iter().map(eval_one).collect()
+        (0..n)
+            .into_par_iter()
+            .map_init(|| Box::new(Fight::new(k.clone())), |f, i| eval_with(f, i))
+            .collect()
     }
     #[cfg(not(feature = "parallel"))]
     {
-        (0..n).map(eval_one).collect()
+        let mut f = Box::new(Fight::new(k.clone()));
+        (0..n).map(|i| eval_with(&mut f, i)).collect()
     }
 }
 
@@ -562,7 +568,7 @@ pub fn run_panels_batch(
             let rung = ladder.rung_profile(job.realm, rk);
             let base_seed = panel_probe_base_seed(game_seed, season, &job.id, job.realm as i32, rk);
             let idx0 = *rung_count_mut(&mut counts, rk);
-            let run_fight_i = |i: i32| -> f64 {
+            let run_fight_with = |f: &mut Fight, i: i32| -> f64 {
                 let as_a = (i % 2) == 0;
                 let (pa, pb) = if as_a {
                     (&job.profile, rung)
@@ -570,7 +576,6 @@ pub fn run_panels_batch(
                     (rung, &job.profile)
                 };
                 let seed = (base_seed + i64::from(idx0 + i)) as u64;
-                let mut f = Fight::new(k.clone());
                 f.init(pa, pb, seed, &opt);
                 let res = f.run();
                 fight_score_from_result(&res, as_a)
@@ -578,10 +583,19 @@ pub fn run_panels_batch(
             #[cfg(feature = "parallel")]
             let slot_scores: Vec<f64> = {
                 use rayon::prelude::*;
-                (0..fights).into_par_iter().map(run_fight_i).collect()
+                (0..fights)
+                    .into_par_iter()
+                    .map_init(
+                        || Box::new(Fight::new(k.clone())),
+                        |f, i| run_fight_with(f, i),
+                    )
+                    .collect()
             };
             #[cfg(not(feature = "parallel"))]
-            let slot_scores: Vec<f64> = (0..fights).map(run_fight_i).collect();
+            let slot_scores: Vec<f64> = {
+                let mut f = Box::new(Fight::new(k.clone()));
+                (0..fights).map(|i| run_fight_with(&mut f, i)).collect()
+            };
             let mut s = 0.0;
             for sc in slot_scores {
                 s += sc;
@@ -626,7 +640,7 @@ pub fn run_panels_serial(
     game_seed: i64,
     season: i64,
 ) -> Vec<PanelJobOut> {
-    let mut f = Fight::new(k.clone());
+    let mut f = Box::new(Fight::new(k.clone()));
     let opt = FightOptions::default();
     jobs.iter()
         .map(|job| {

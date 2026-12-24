@@ -306,14 +306,8 @@ pub fn render_event(
 ) -> String {
     let is_pseudo = locale == PSEUDO_LOCALE;
     let is_en = locale == "en" || is_pseudo;
-    let kind = slots
-        .get(&"kind".to_owned())
-        .map(String::as_str)
-        .unwrap_or("");
-    let outcome = slots
-        .get(&"outcome".to_owned())
-        .map(String::as_str)
-        .unwrap_or("");
+    let kind = slots.get("kind").map(String::as_str).unwrap_or("");
+    let outcome = slots.get("outcome").map(String::as_str).unwrap_or("");
     let ctx = ProseFilterContext {
         comp_id: comp_id.to_owned(),
         kind: kind.to_owned(),
@@ -337,7 +331,7 @@ pub fn render_event(
     };
 
     let mut resolved_slots = slots.clone();
-    if is_en && let Some(place) = resolved_slots.get(&"place".to_owned()).cloned() {
+    if is_en && let Some(place) = resolved_slots.get("place").cloned() {
         resolved_slots.insert(
             "place".to_owned(),
             localize_dynamic_place_name(&place, true),
@@ -357,7 +351,7 @@ pub fn render_event(
                 fill_overlay_clauses(ov, event_id, comp_id, &ctx, &mut merged);
             }
             if is_non_bereavement_kind(&ctx.kind) {
-                merged.shift_remove(&"somber_coda".to_owned());
+                merged.shift_remove("somber_coda");
             }
             let base_tpl = if is_pseudo {
                 pseudo_transform(&tpl, DEFAULT_PSEUDO_EXPANSION_PCT)
@@ -368,7 +362,7 @@ pub fn render_event(
         }
         None => {
             let core = resolved_slots
-                .get(&"core".to_owned())
+                .get("core")
                 .cloned()
                 .unwrap_or_else(|| format!("[{comp_id}]"));
             let out = substitute_tokens(&core, &resolved_slots);
@@ -410,7 +404,7 @@ fn pick_overlay_template(
     comp_id: &str,
     ctx: &ProseFilterContext,
 ) -> Option<String> {
-    let records = ov.entries.get(&"records".to_owned())?;
+    let records = ov.entries.get("records")?;
     let grammars = records.get("grammars")?;
     let key = if is_private_event(comp_id) {
         "private"
@@ -437,7 +431,7 @@ fn fill_overlay_clauses(
     ctx: &ProseFilterContext,
     slots: &mut OrdMap<String, String>,
 ) {
-    let Some(records) = ov.entries.get(&"records".to_owned()) else {
+    let Some(records) = ov.entries.get("records") else {
         return;
     };
     for slot_name in [

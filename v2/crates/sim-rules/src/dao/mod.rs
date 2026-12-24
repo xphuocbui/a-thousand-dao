@@ -331,17 +331,13 @@ impl VariantMeta {
         if !gd.character_elements.cycle.is_empty() {
             meta.cycle = gd.character_elements.cycle.clone();
         }
-        if let Some(&v) = gd
-            .character_elements
-            .element_effects
-            .get(&"tree_scale_base".to_owned())
-        {
+        if let Some(&v) = gd.character_elements.element_effects.get("tree_scale_base") {
             meta.tree_scale_base = v;
         }
         if let Some(&v) = gd
             .character_elements
             .element_effects
-            .get(&"absent_element_tree_scale".to_owned())
+            .get("absent_element_tree_scale")
         {
             meta.absent_element_tree_scale = v;
         }
@@ -374,7 +370,7 @@ impl VariantMeta {
                 },
             );
         }
-        if let Some(lc_sec) = gd.character_attributes.sections.get(&"linh_can".to_owned()) {
+        if let Some(lc_sec) = gd.character_attributes.sections.get("linh_can") {
             if let Some(vpf) = lc_sec
                 .get("variant_purity_factor")
                 .and_then(DataVal::as_f64)

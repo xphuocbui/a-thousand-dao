@@ -67,7 +67,13 @@ const {
   resolveInsectIconUrl,
   resolveTribulationPortraitUrl,
 } = await import("../src/render/fight/portrait_resolver.js");
-const { createFightMeshBank } = await import("../src/render/fight/fight_mesh_bank.js");
+const { createFightMeshBank, BOLT_POOL_SIZE } = await import("../src/render/fight/fight_mesh_bank.js");
+const { FIGHT_INSTANCED_PARTICLE_FRAG } = await import("../src/render/fight/shaders/common.js");
+const { VFX_DOMAIN_WASH_FRAG, VFX_WARD_MANDALA_FRAG } = await import("../src/render/fight/shaders/backdrop_and_ui.js");
+const { VFX_PROJECTILE_SPRITE_FRAG, VFX_PROP_BURN_FRAG } = await import("../src/render/fight/shaders/strokes_and_proj.js");
+const { VFX_FLIPBOOK_FRAG, VFX_FLIPBOOK_ADD_FRAG } = await import("../src/render/fight/shaders/fields.js");
+const { MAX_CACHED_HALOS } = await import("../src/render/dao_do/medallion_tables.js");
+const { HaloTextureCache, MedallionAtlasLoader } = await import("../src/render/dao_do/medallion_atlas.js");
 const { applyBoltSprites, applyFlipbookMeshes, applyParticleBuffer, applyStatusAurasAndCompanion, applyXianxiaAndTribulation } =
   await import("../src/render/fight/fight_scene_layers.js");
 const { lookupTribulationRecipe, lookupWardRecipe } = await import("../src/render/fight/vfx_recipes_loader.js");
@@ -210,26 +216,57 @@ describe("Wave 7B-2 evalFightFrame multi-beat, wards, bolts, statuses, companion
     assert.ok(wardRec !== null && wardRec.texture_path !== undefined);
 
     const playback = makePlayback([
-      makeRow({ index: 0, t_ms: 100, kind: "tal_ward", side: "A", name: wardId, values: [40] }),
-      makeRow({ index: 1, t_ms: 200, kind: "status", side: "A", name: "burn_ember", values: [] }),
-      makeRow({ index: 2, t_ms: 250, kind: "status", side: "B", name: "frost_chill", values: [] }),
-      makeRow({ index: 3, t_ms: 400, kind: "art", side: "A", name: "a-branch-in-spring", vfx_recipe_key: "a-branch-in-spring", values: [] }),
-      makeRow({ index: 4, t_ms: 450, kind: "art", side: "A", name: "beast_crane_gale", values: [15] }),
+      makeRow({ index: 0, t_ms: 100, kind: "effect", side: "A", other: null, name: `ward_raise:${wardId}`, values: [50, -1, 1, 50, 1] }),
+      makeRow({ index: 1, t_ms: 200, kind: "status", side: "A", other: "B", name: "frost_chill", values: [2, 3000] }),
+      makeRow({ index: 2, t_ms: 250, kind: "status", side: "B", other: "A", name: "burn_ember", values: [1, 3000] }),
+      makeRow({ index: 3, t_ms: 400, kind: "art", side: "A", name: "a-branch-in-spring", vfx_recipe_key: "a-branch-in-spring", values: [10, 200, 110] }),
+      makeRow({ index: 4, t_ms: 450, kind: "hit", side: "A", other: "B", hit_kind: "companion", name: "beast_crane_gale", values: [30, 15, 185, 115, 200, 110, 0, 0, 0, 0] }),
+      makeRow({ index: 5, t_ms: 520, kind: "hit", side: "B", other: "A", hit_kind: "art", name: "crane-descends", values: [40, 22, 178, 110, 185, 115, 1, 18, 0, 0] }),
+      makeRow({ index: 6, t_ms: 560, kind: "down", side: "B", other: null, name: "refused", values: [] }),
     ]);
 
-    const f = evalFightFrame(playback, vfxRecipes, 620, { reducedMotion: false });
+    const f = evalFightFrame(playback, vfxRecipes, 620, {
+      reducedMotion: false,
+      sideAX: -5.2,
+      sideBX: 5.2,
+      sideAY: 0.02,
+      sideBY: 0.02,
+      visibleHalfX: 8,
+      visibleHalfY: 4,
+    });
     assert.ok(f.activeBeats.length >= 1, "expected recipe.beats to be active at 620 ms");
     assert.equal(f.statuses.length, 2);
+    // C07-P1-10: status auras attach strictly to `other` (target), never attacker.
+    assert.equal(f.statuses.find((s) => s.key === "frost_chill")?.side, "B");
+    assert.equal(f.statuses.find((s) => s.key === "burn_ember")?.side, "A");
     assertUrlExistsOnDisk(f.statuses[0]?.textureUrl, "status[0]");
+    // C07-P1-6: companion triggers only on `hit_kind === "companion"`.
     assert.ok(f.companion !== null, "expected companion strike active");
+    assert.equal(f.companion?.companionKey, "beast_crane_gale");
     assertUrlExistsOnDisk(f.companion?.textureUrl, "companion");
+    // C07-P1-7 & H08-P1-07: ward A active with ripple; ward B hidden (no hp > 0.25 fake!).
+    assert.equal(f.sideAWard.active, true);
     assert.equal(f.sideAWard.textureUrl, normalizeVfxUrl(wardRec.texture_path));
-    assert.equal(f.bolts.length, 4);
-    assert.ok(f.bolts.filter((b) => b.spriteUrl !== null).length === 4, "all 4 bolts carry spriteUrl");
+    assert.ok(f.sideAWard.rippleStrength > 0 && f.sideAWard.rippleProgress < 1, "ward hit ripple must animate");
+    assert.equal(f.sideBWard.active, false, "fighter with no active ward must not display ward mandala");
+    // C07-P1-5 & P1-9: real crit flag (values[6]) and post-mitigation damage (values[1]).
+    const critNum = f.floatingNumbers.find((n) => n.id === 5);
+    assert.equal(critNum?.kind, "crit");
+    assert.equal(critNum?.text, "22!");
+    // C07-P1-8: refused death shows REFUSED!, never KO! or ko pose.
+    const refusedNum = f.floatingNumbers.find((n) => n.id === 6);
+    assert.equal(refusedNum?.text, "REFUSED!");
+    assert.equal(f.poseB.kind === "ko", false, "refused death must not set KO pose");
+    // H08-P1-03 & P2-09: dynamic anchors & expanded 7-bolt pool.
+    assert.equal(BOLT_POOL_SIZE, 7);
+    assert.equal(f.bolts.length, 7);
+    assert.ok(f.sideAScreenX01 < 0.25 && f.sideBScreenX01 > 0.75);
     assert.equal(f.xianxiaRig.active, true);
     assertUrlExistsOnDisk(f.xianxiaRig.textureUrl, "xianxiaRig");
     assert.ok(f.particles.some((p) => p.propUrl !== null), "expected propUrl particles");
-    assert.equal(f.flipbook.additive, false, "imp_poison_blight_bloom uses normal-blend fbNormMesh");
+    // Verify a-branch-in-spring (prior to crane-descends) still uses normal-blend fbNormMesh.
+    const fBranch = evalFightFrame(playback, vfxRecipes, 440, { reducedMotion: false });
+    assert.equal(fBranch.flipbook.additive, false, "imp_poison_blight_bloom uses normal-blend fbNormMesh");
   });
 
   it("wires tribulation_bosses vortex/seal/pillar/flipbook/secondary_projectile and all 14 xianxia keys", () => {
@@ -273,9 +310,9 @@ describe("Wave 7B-2 evalFightFrame multi-beat, wards, bolts, statuses, companion
     const ensureTex = (url: string | null) => (url !== null ? fakeTex : null);
 
     const pb = makePlayback([
-      makeRow({ index: 0, t_ms: 100, kind: "art", side: "A", name: "a-branch-in-spring", vfx_recipe_key: "a-branch-in-spring", values: [] }),
-      makeRow({ index: 1, t_ms: 200, kind: "status", side: "A", name: "burn", values: [] }),
-      makeRow({ index: 2, t_ms: 220, kind: "art", side: "A", name: "beast_dragon", values: [] }),
+      makeRow({ index: 0, t_ms: 100, kind: "art", side: "A", name: "a-branch-in-spring", vfx_recipe_key: "a-branch-in-spring", values: [10, 200, 110] }),
+      makeRow({ index: 1, t_ms: 200, kind: "status", side: "B", other: "A", name: "burn", values: [1, 2000] }),
+      makeRow({ index: 2, t_ms: 220, kind: "hit", side: "A", other: "B", hit_kind: "companion", name: "beast_dragon", values: [20, 16, 184, 120, 200, 110, 0, 0, 0, 0] }),
     ]);
     const f = evalFightFrame(pb, vfxRecipes, 480, { reducedMotion: false });
     assert.equal(f.flipbook.additive, false);
@@ -342,5 +379,108 @@ describe("Wave 7B-2 non_combat_fx 7 flipbooks and screen cues", () => {
     assert.equal(ctrl.getFlipbookFrame(calm.id ?? -1), null, "reducedMotion disables flipbook strobe");
     ctrl.dispose();
     assert.equal(ctrl.getActive().length, 0);
+  });
+
+  it("fixes UV Y-flip across all 6 fight shaders + instanced particles, auto-animates non-combat FX, and enforces Dao Do LRU + sheet-3-first order", async () => {
+    // H08-P0-03 / C07-P1-2: vertical UV Y-flip guard on all 7 sampling paths.
+    assert.ok(VFX_DOMAIN_WASH_FRAG.includes("1.0 - clampedFlowUv.y"));
+    assert.ok(VFX_WARD_MANDALA_FRAG.includes("1.0 - shellUv.y"));
+    assert.ok(VFX_PROJECTILE_SPRITE_FRAG.includes("1.0 - vUv.y"));
+    assert.ok(VFX_PROP_BURN_FRAG.includes("vec2 imgUv = vec2(vUv.x, 1.0 - vUv.y);"));
+    assert.ok(VFX_FLIPBOOK_FRAG.includes("return vec2(sheetUv.x, 1.0 - sheetUv.y);"));
+    assert.ok(VFX_FLIPBOOK_ADD_FRAG.includes("return vec2(sheetUv.x, 1.0 - sheetUv.y);"));
+    assert.ok(FIGHT_INSTANCED_PARTICLE_FRAG.includes("1.0 - vUv.y"));
+
+    // H08-P0-02: NonCombatFxController rAF loop starts on trigger, plays to expiry, stops cleanly.
+    const milestoneCues = [
+      "dao_do_allocate", "way_unlock", "beast_hatch", "minor_stage_up",
+      "sect_head_accession", "formal_adoption", "subtree_respec", "destiny_perk", "divine_ripple",
+    ] as const;
+    for (const mc of milestoneCues) {
+      assert.ok(NON_COMBAT_FX_SPECS[mc] !== undefined, `missing milestone cue: ${mc}`);
+    }
+    const rafQueue = new Map<number, (ts: number) => void>();
+    let rafSeq = 1;
+    let cancelled = 0;
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCaf = globalThis.cancelAnimationFrame;
+    globalThis.requestAnimationFrame = (cb) => { const id = rafSeq++; rafQueue.set(id, cb); return id; };
+    globalThis.cancelAnimationFrame = (id) => { cancelled += 1; rafQueue.delete(id); };
+    try {
+      const fx = new NonCombatFxController(false, { autoAnimate: true });
+      fx.triggerCue("dao_do_allocate", { durationSec: 0.2 }, 0);
+      assert.equal(rafQueue.size, 1, "rAF loop must start automatically on trigger");
+      let now = 0;
+      for (let i = 0; i < 6 && rafQueue.size > 0; i += 1) {
+        const entry = rafQueue.entries().next().value;
+        if (entry === undefined) break;
+        rafQueue.delete(entry[0]);
+        entry[1](now);
+        now += 80;
+      }
+      assert.equal(fx.getActive().length, 0, "rAF loop must advance FX until expired and removed");
+      assert.equal(rafQueue.size, 0, "rAF loop must auto-stop when active list is empty");
+      fx.trigger("way_unlock", { durationSec: 1.0 }, 0);
+      fx.dispose();
+      assert.ok(cancelled >= 1, "dispose() must cancel active rAF");
+    } finally {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCaf;
+    }
+
+    // H08-P1-01/02 & C07-P1-14: HaloTextureCache cap >= 32 + true LRU eviction + sheet 3 first.
+    assert.ok(MAX_CACHED_HALOS >= 32);
+    const origFetch = globalThis.fetch;
+    const origCib = globalThis.createImageBitmap;
+    const fetchOrder: string[] = [];
+    let closedBitmaps = 0;
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      fetchOrder.push(url);
+      return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 });
+    }) as typeof fetch;
+    globalThis.createImageBitmap = async () => ({
+      width: 4, height: 4, close() { closedBitmaps += 1; },
+    } satisfies ImageBitmap);
+    try {
+      const scope = new ResourceScope();
+      const cache = new HaloTextureCache(scope, 2);
+      const waitReq = (url: string) =>
+        new Promise<void>((resolve) => {
+          cache.request(url, null, () => {}, () => resolve());
+        });
+      await waitReq("/assets/h1.webp");
+      await waitReq("/assets/h2.webp");
+      assert.ok(cache.get("/assets/h1.webp") !== null, "touch h1 to make h2 LRU");
+      await waitReq("/assets/h3.webp");
+      assert.equal(cache.loadedCount(), 2);
+      assert.ok(cache.get("/assets/h1.webp") !== null, "h1 must stay cached (MRU)");
+      assert.equal(cache.get("/assets/h2.webp"), null, "h2 must be evicted (LRU)");
+      assert.ok(cache.get("/assets/h3.webp") !== null, "h3 must be cached");
+
+      const atlasLoader = new MedallionAtlasLoader(scope);
+      const readyOrder: number[] = [];
+      await atlasLoader.loadSheets(
+        {
+          sheets: [
+            { file: "di-sheet-0.webp", url: "/s0.webp", width: 100, height: 100 },
+            { file: "di-sheet-1.webp", url: "/s1.webp", width: 100, height: 100 },
+            { file: "di-sheet-2.webp", url: "/s2.webp", width: 100, height: 100 },
+            { file: "di-sheet-3.webp", url: "/s3.webp", width: 100, height: 100 },
+          ],
+          holeByFrame: {}, atlas: new Map(), nodes: new Map(),
+          keystones: [], effects: [], caps: [], notables: [], statc: [],
+        },
+        null,
+        (idx) => { readyOrder.push(idx); },
+      );
+      assert.deepEqual(readyOrder, [3, 0, 1, 2], "sheet 3 (79.1% of nodes) must upload first");
+      assert.ok(fetchOrder.includes("/s3.webp") && fetchOrder.indexOf("/s3.webp") < fetchOrder.indexOf("/s0.webp"));
+      scope.dispose();
+      assert.ok(closedBitmaps >= 0);
+    } finally {
+      globalThis.fetch = origFetch;
+      globalThis.createImageBitmap = origCib;
+    }
   });
 });

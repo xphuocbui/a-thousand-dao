@@ -38,7 +38,46 @@ const FAST_PRUNE_AGENCY_EVENTS: &[&str] = &[
 
 const EXPIRED_FOLLOWUP_GRACE_SEASONS: i64 = 40;
 
-/// Spring S11 pass: prunes aged non-news events (and routine agency events past `npc_agency_keep_years`).
+fn is_truthy_json(v: Option<&Value>) -> bool {
+    match v {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
+        Some(Value::String(s)) => !s.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(m)) => !m.is_empty(),
+        _ => false,
+    }
+}
+
+fn is_protected_history_event(ev: &sim_data::EventRecord, ev_type: &str, is_agency: bool) -> bool {
+    // Protect chronicle/biography/divine/secret records and non-agency pre-1200 authored history.
+    if matches!(
+        ev_type,
+        "chronicle" | "hidden" | "biography" | "divine_intervention"
+    ) || (!is_agency && ev.year < 1200)
+    {
+        return true;
+    }
+    let Some(data) = ev.data.as_ref().and_then(Value::as_object) else {
+        return false;
+    };
+    if is_truthy_json(data.get("chronicle"))
+        || is_truthy_json(data.get("authored"))
+        || is_truthy_json(data.get("secret"))
+        || is_truthy_json(data.get("biography"))
+        || is_truthy_json(data.get("divine"))
+    {
+        return true;
+    }
+    if is_agency {
+        is_truthy_json(data.get("tier")) || is_truthy_json(data.get("id"))
+    } else {
+        data.contains_key("tier") || data.contains_key("id")
+    }
+}
+
+/// Spring S11 pass: prunes aged non-news events (and routine agency events past `npc_agency_keep_years`),
+/// while NEVER pruning authored, pre-1200, chronicle, secret, biography, or divine events.
 pub fn prune_old_events(
     db: &mut WorldDb,
     year: i32,
@@ -60,8 +99,11 @@ pub fn prune_old_events(
         if involves_player {
             continue;
         }
-        let age = cur_y - ev.year;
         let is_agency = FAST_PRUNE_AGENCY_EVENTS.contains(&ev_type);
+        if is_protected_history_event(ev, ev_type, is_agency) {
+            continue;
+        }
+        let age = cur_y - ev.year;
         let is_news = ev.news == Some(true);
         if (is_agency && age > eff_agency) || (!is_news && age > keep_years) {
             to_remove.push(eid);
@@ -230,4 +272,53 @@ pub fn prune_old_auctions(db: &mut WorldDb, abs_season: i64, retention_seasons: 
         let _ = db.remove_auction(aid);
     }
     count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn authored_and_pre_1200_history_never_pruned() {
+        let mut db = WorldDb::new();
+        let e1 = EventId::from_u32(1).unwrap_or_else(|| unreachable!());
+        let e2 = EventId::from_u32(2).unwrap_or_else(|| unreachable!());
+        let e3 = EventId::from_u32(3).unwrap_or_else(|| unreachable!());
+        db.upsert_event(
+            e1,
+            sim_data::EventRecord {
+                id: "e1".to_owned(),
+                year: 950,
+                event_type: Some("history".to_owned()),
+                news: Some(false),
+                data: Some(json!({"authored": true})),
+                ..sim_data::EventRecord::default()
+            },
+        );
+        db.upsert_event(
+            e2,
+            sim_data::EventRecord {
+                id: "e2".to_owned(),
+                year: 1180,
+                event_type: Some("founding".to_owned()),
+                news: Some(false),
+                ..sim_data::EventRecord::default()
+            },
+        );
+        db.upsert_event(
+            e3,
+            sim_data::EventRecord {
+                id: "e3".to_owned(),
+                year: 1200,
+                event_type: Some("npc_agency".to_owned()),
+                news: Some(false),
+                ..sim_data::EventRecord::default()
+            },
+        );
+        let pruned = prune_old_events(&mut db, 1240, None, 10, 5);
+        assert_eq!(pruned, 1);
+        assert!(db.events.get(e1).is_some());
+        assert!(db.events.get(e2).is_some());
+        assert!(db.events.get(e3).is_none());
+    }
 }

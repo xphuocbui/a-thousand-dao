@@ -367,14 +367,14 @@ fn count_snapshot(db: &WorldDb) -> StepCounts {
         .world
         .w_npc_arcs
         .as_ref()
-        .and_then(|m| m.get(&"arcs".to_owned()))
+        .and_then(|m| m.get("arcs"))
         .and_then(|v| v.as_array().map(Vec::len))
         .unwrap_or(0);
     let wr = db
         .world
         .w_wars
         .as_ref()
-        .and_then(|m| m.get(&"wars".to_owned()))
+        .and_then(|m| m.get("wars"))
         .and_then(|v| v.as_array().map(Vec::len))
         .unwrap_or(0);
     StepCounts {

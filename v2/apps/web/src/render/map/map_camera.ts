@@ -12,12 +12,16 @@ export const DRAG_THRESHOLD_PX = 10;
 
 const CAMERA_FOV_DEG = 45;
 const TAN_HALF_FOV = Math.tan((CAMERA_FOV_DEG * Math.PI) / 360);
-const MIN_ZOOM_PX = 1.2;
-const MAX_ZOOM_PX = 36.0;
+const MAX_ZOOM_PX = 40.0;
 
 export interface MapCameraSnapshot {
   readonly centerTileX: number;
   readonly centerTileY: number;
+  readonly viewTileX: number;
+  readonly viewTileY: number;
+  readonly safeCenterX: number;
+  readonly safeCenterY: number;
+  readonly fitZoomPx: number;
   readonly pxPerTile: number;
   readonly viewportWidth: number;
   readonly viewportHeight: number;
@@ -42,20 +46,34 @@ export function worldToTile(worldX: number, worldY: number): readonly [number, n
   ];
 }
 
-/** Manages clamped pan, cursor-centered wheel zoom, and fit-to-viewport reset. */
+/** Manages clamped pan, cursor-centered wheel zoom, and HUD-safe fit-to-viewport reset. */
 export class MapCameraController {
   private centerTileX = MAP_GRID_WIDTH * 0.5;
   private centerTileY = MAP_GRID_HEIGHT * 0.5;
-  private pxPerTile = 2.4;
+  private pxPerTile = 1.55;
   private viewportWidth = 1280;
   private viewportHeight = 720;
 
-  /** Computes the zoom level where the continent landmass fills the viewport boldly. */
+  /** Computes v1's HUD-safe area (`l=16, t=90, r=131, b=72`) giving ~1.55 px/tile at 720p & ~2.55 at 1080p. */
+  private safe(): {
+    readonly w: number;
+    readonly h: number;
+    readonly cx: number;
+    readonly cy: number;
+  } {
+    const l = 16;
+    const t = 90;
+    const b = 72;
+    const r = 131;
+    const w = Math.max(64, this.viewportWidth - l - r);
+    const h = Math.max(64, this.viewportHeight - t - b);
+    return { w, h, cx: l + w * 0.5, cy: t + h * 0.5 };
+  }
+
+  /** Computes the zoom level where the full 540x360 continent fits inside HUD safe margins. */
   fitZoomPx(): number {
-    // Landmass spans ~490x315 inside the 540x360 grid, leaving clean margin for HUD chrome.
-    const zx = (this.viewportWidth * 1.04) / MAP_GRID_WIDTH;
-    const zy = (this.viewportHeight * 1.04) / MAP_GRID_HEIGHT;
-    return Math.max(MIN_ZOOM_PX, Math.min(zx, zy));
+    const s = this.safe();
+    return Math.min(s.w / MAP_GRID_WIDTH, s.h / MAP_GRID_HEIGHT);
   }
 
   /** Syncs viewport dimensions and preserves zoom floor when resizing. */
@@ -69,12 +87,11 @@ export class MapCameraController {
     }
   }
 
-  /** Resets view to frame the continent boldly between top launchers and bottom turn dock. */
+  /** Resets view to center the continent squarely inside the HUD-safe frame (v1 `01_map.png`). */
   reset(): void {
     this.pxPerTile = this.fitZoomPx();
-    this.centerTileX = MAP_GRID_WIDTH * 0.49;
-    // Slight vertical shift frames all 7 Great Sects & surrounding archipelago clearly.
-    this.centerTileY = MAP_GRID_HEIGHT * 0.475;
+    this.centerTileX = MAP_GRID_WIDTH * 0.5;
+    this.centerTileY = MAP_GRID_HEIGHT * 0.5;
     this.clamp();
   }
 
@@ -96,55 +113,62 @@ export class MapCameraController {
   /** Zooms multiplicatively while holding the tile under `(screenX, screenY)` stationary. */
   zoomAtScreen(screenX: number, screenY: number, factor: number): void {
     const [beforeX, beforeY] = this.screenToTile(screenX, screenY);
-    const minZ = Math.min(MIN_ZOOM_PX, this.fitZoomPx() * 0.9);
+    const minZ = this.fitZoomPx();
     const nextZoom = Math.min(MAX_ZOOM_PX, Math.max(minZ, this.pxPerTile * factor));
     this.pxPerTile = nextZoom;
 
-    const offsetX = screenX - this.viewportWidth * 0.5;
-    const offsetY = screenY - this.viewportHeight * 0.5;
-    this.centerTileX = beforeX - offsetX / nextZoom;
-    this.centerTileY = beforeY - offsetY / nextZoom;
+    const s = this.safe();
+    this.centerTileX = beforeX - (screenX - s.cx) / nextZoom;
+    this.centerTileY = beforeY - (screenY - s.cy) / nextZoom;
     this.clamp();
   }
 
-  /** Smoothly centers the camera on a specific continent tile. */
+  /** Smoothly centers the safe-area focal point on a specific continent tile. */
   focusTile(tileX: number, tileY: number, targetZoomPx?: number): void {
     if (targetZoomPx !== undefined) {
-      const minZ = Math.min(MIN_ZOOM_PX, this.fitZoomPx() * 0.9);
-      this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(minZ, targetZoomPx));
+      this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(this.fitZoomPx(), targetZoomPx));
     }
     this.centerTileX = tileX;
     this.centerTileY = tileY;
     this.clamp();
   }
 
-  /** Converts canvas-local screen CSS pixels to tile coordinates. */
+  /** Converts canvas-local screen CSS pixels to tile coordinates relative to safe-area center. */
   screenToTile(screenX: number, screenY: number): readonly [number, number] {
-    const dx = screenX - this.viewportWidth * 0.5;
-    const dy = screenY - this.viewportHeight * 0.5;
+    const s = this.safe();
     return [
-      this.centerTileX + dx / Math.max(this.pxPerTile, 0.01),
-      this.centerTileY + dy / Math.max(this.pxPerTile, 0.01),
+      this.centerTileX + (screenX - s.cx) / Math.max(this.pxPerTile, 0.01),
+      this.centerTileY + (screenY - s.cy) / Math.max(this.pxPerTile, 0.01),
     ];
   }
 
-  /** Converts tile coordinates back to canvas-local screen CSS pixels. */
+  /** Converts tile coordinates back to canvas-local screen CSS pixels relative to safe-area center. */
   tileToScreen(tileX: number, tileY: number): readonly [number, number] {
+    const s = this.safe();
     return [
-      (tileX - this.centerTileX) * this.pxPerTile + this.viewportWidth * 0.5,
-      (tileY - this.centerTileY) * this.pxPerTile + this.viewportHeight * 0.5,
+      (tileX - this.centerTileX) * this.pxPerTile + s.cx,
+      (tileY - this.centerTileY) * this.pxPerTile + s.cy,
     ];
   }
 
   /** Returns camera transform and metric snapshot for shader uniforms & HUD. */
   snapshot(): MapCameraSnapshot {
-    const visibleHeightTiles = this.viewportHeight / Math.max(this.pxPerTile, 0.01);
+    const s = this.safe();
+    const safeZoom = Math.max(this.pxPerTile, 0.01);
+    const viewTileX = this.centerTileX + (this.viewportWidth * 0.5 - s.cx) / safeZoom;
+    const viewTileY = this.centerTileY + (this.viewportHeight * 0.5 - s.cy) / safeZoom;
+    const visibleHeightTiles = this.viewportHeight / safeZoom;
     const visibleHeightWorld = visibleHeightTiles * MAP_WORLD_SCALE;
     const cameraZ = visibleHeightWorld / (2 * TAN_HALF_FOV);
-    const [cameraX, cameraY] = tileToWorld(this.centerTileX, this.centerTileY);
+    const [cameraX, cameraY] = tileToWorld(viewTileX, viewTileY);
     return {
       centerTileX: this.centerTileX,
       centerTileY: this.centerTileY,
+      viewTileX,
+      viewTileY,
+      safeCenterX: s.cx,
+      safeCenterY: s.cy,
+      fitZoomPx: this.fitZoomPx(),
       pxPerTile: this.pxPerTile,
       viewportWidth: this.viewportWidth,
       viewportHeight: this.viewportHeight,
@@ -155,7 +179,7 @@ export class MapCameraController {
   }
 
   private clamp(): void {
-    const minZ = Math.min(MIN_ZOOM_PX, this.fitZoomPx() * 0.9);
+    const minZ = this.fitZoomPx();
     this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(minZ, this.pxPerTile));
     const marginX = MAP_GRID_WIDTH * 0.12;
     const marginY = MAP_GRID_HEIGHT * 0.12;

@@ -160,7 +160,7 @@ pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCaptur
         .world
         .w_observer_state
         .get_or_insert_with(Default::default);
-    let mut list = match obs.get(&"replay_descriptors".to_owned()) {
+    let mut list = match obs.get("replay_descriptors") {
         Some(Value::Array(arr)) => arr.clone(),
         _ => Vec::new(),
     };

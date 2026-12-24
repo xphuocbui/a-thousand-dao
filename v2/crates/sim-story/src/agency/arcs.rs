@@ -10,7 +10,7 @@ use sim_core::{EventId, GodotPcg32, OrdMap, PersonId};
 use sim_data::EventRecord;
 use sim_state::WorldDb;
 use sim_world::{
-    demographics::kill_npc,
+    demographics::{DeathRequest, npc_death},
     memories::record_memory,
     tick_ctx::{ActorClaims, NewsEntry, TickCtx},
 };
@@ -132,19 +132,66 @@ impl NpcArcEngine {
         claims: &mut ActorClaims,
         ctx: &mut TickCtx,
     ) -> ArcTickResult {
-        let mut res = ArcTickResult::default();
-        let mut arcs = load_arcs(db);
-        arcs.sort_by(|a, b| a.id.cmp(&b.id));
+        let living: Vec<PersonId> = db.living().to_vec();
+        self.tick_season_for(db, &living, claims, ctx)
+    }
 
-        for arc in &mut arcs {
-            if arc.state != "SEEDED" && arc.state != "STAGE_ACTIVE" {
+    /// Variant of [`Self::tick_season`] reusing a caller-provided `living` slice.
+    pub fn tick_season_for(
+        &mut self,
+        db: &mut WorldDb,
+        living: &[PersonId],
+        claims: &mut ActorClaims,
+        ctx: &mut TickCtx,
+    ) -> ArcTickResult {
+        let mut forced_requests: Vec<(PersonId, String)> = Vec::new();
+        let mut eligible_pool: Vec<PersonId> = Vec::with_capacity(256);
+        for &pid in living {
+            let Some(p) = db.people.get(pid) else {
+                continue;
+            };
+            if !p.alive || p.is_beast || p.is_player {
                 continue;
             }
+            if !p.extras.is_empty()
+                && let Some(fam) = p
+                    .extras
+                    .get("forced_arc_family")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            {
+                forced_requests.push((pid, fam.to_owned()));
+            }
+            if !claims.is_claimed(pid, None) {
+                eligible_pool.push(pid);
+            }
+        }
+        self.tick_season_precollected(db, forced_requests, &mut eligible_pool, claims, ctx)
+    }
+
+    pub(crate) fn tick_season_precollected(
+        &mut self,
+        db: &mut WorldDb,
+        forced_requests: Vec<(PersonId, String)>,
+        eligible_pool: &mut [PersonId],
+        claims: &mut ActorClaims,
+        ctx: &mut TickCtx,
+    ) -> ArcTickResult {
+        let mut res = ArcTickResult::default();
+        // Only parse active arcs (`SEEDED` / `STAGE_ACTIVE`); leave resolved archive rows untouched.
+        let mut active_arcs: Vec<(usize, ArcRecord)> = load_active_arcs(db);
+        let initial_active_len = active_arcs.len();
+        active_arcs.sort_by(|a, b| a.1.id.cmp(&b.1.id));
+        let mut dirty_updates: Vec<(usize, ArcRecord)> = Vec::new();
+        let mut new_arcs: Vec<ArcRecord> = Vec::new();
+
+        for (raw_idx, mut arc) in active_arcs {
             let (Ok(pa), Ok(pb)) = (
                 arc.lead_a.parse::<PersonId>(),
                 arc.lead_b.parse::<PersonId>(),
             ) else {
                 arc.state = "FALLBACK_RESOLVED".to_owned();
+                dirty_updates.push((raw_idx, arc));
                 continue;
             };
             let both_alive = db.people.get(pa).is_some_and(|p| p.alive && !p.is_player)
@@ -153,12 +200,14 @@ impl NpcArcEngine {
                 arc.state = "FALLBACK_RESOLVED".to_owned();
                 claims.release(pa, Some(&arc.id));
                 claims.release(pb, Some(&arc.id));
+                dirty_updates.push((raw_idx, arc));
                 continue;
             }
             if (ctx.abs_season - arc.stage_started_season) >= 16 {
                 arc.state = "FALLBACK_RESOLVED".to_owned();
                 claims.release(pa, Some(&arc.id));
                 claims.release(pb, Some(&arc.id));
+                dirty_updates.push((raw_idx, arc));
                 continue;
             }
 
@@ -255,41 +304,22 @@ impl NpcArcEngine {
                 claims.release(pa, Some(&arc.id));
                 claims.release(pb, Some(&arc.id));
             }
+            dirty_updates.push((raw_idx, arc));
         }
 
-        // Honor God Mode `extras["forced_arc_family"]` on living people immediately.
-        let forced_requests: Vec<(PersonId, String)> = db
-            .living()
-            .iter()
-            .copied()
-            .filter_map(|pid| {
-                let p = db.people.get(pid)?;
-                let fam = p
-                    .extras
-                    .get(&"forced_arc_family".to_owned())
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())?
-                    .to_owned();
-                Some((pid, fam))
-            })
-            .collect();
         for (pa, fam) in forced_requests {
             if let Some(p) = db.people.get_mut(pa) {
-                p.extras.shift_remove(&"forced_arc_family".to_owned());
+                p.extras.shift_remove("forced_arc_family");
             }
-            let partner = db.living().iter().copied().find(|&pid| {
-                pid != pa
-                    && db
-                        .people
-                        .get(pid)
-                        .is_some_and(|p| p.alive && !p.is_beast && !p.is_player)
-                    && !is_protected_sworn_sibling_pair(db, pa, pid)
-            });
+            let partner = eligible_pool
+                .iter()
+                .copied()
+                .find(|&pid| pid != pa && !is_protected_sworn_sibling_pair(db, pa, pid));
             if let Some(pb) = partner {
                 let arc_id = format!("arc_forced_{}_{}", ctx.abs_season, pa.as_u32());
                 let _ = claims.try_claim(pa, &arc_id, ctx.abs_season + 16);
                 let _ = claims.try_claim(pb, &arc_id, ctx.abs_season + 16);
-                arcs.push(ArcRecord {
+                new_arcs.push(ArcRecord {
                     id: arc_id,
                     family: fam,
                     state: "SEEDED".to_owned(),
@@ -303,17 +333,18 @@ impl NpcArcEngine {
         }
 
         // Seed at most 1 new arc per season if under `arc_hard_max`.
-        let active_n = arcs
+        let closed_this_season = dirty_updates
             .iter()
-            .filter(|a| a.state == "SEEDED" || a.state == "STAGE_ACTIVE")
+            .filter(|(_, a)| a.state != "SEEDED" && a.state != "STAGE_ACTIVE")
             .count();
-        if active_n < self.arc_hard_max
-            && let Some((pa, pb, fam)) = pick_new_arc_pair(db, claims, ctx)
+        let active_total = initial_active_len.saturating_sub(closed_this_season) + new_arcs.len();
+        if active_total < self.arc_hard_max
+            && let Some((pa, pb, fam)) = pick_new_arc_pair_from_pool(db, eligible_pool, ctx)
         {
             let arc_id = format!("arc_{}_{}", ctx.abs_season, pa.as_u32());
             let _ = claims.try_claim(pa, &arc_id, ctx.abs_season + 16);
             let _ = claims.try_claim(pb, &arc_id, ctx.abs_season + 16);
-            arcs.push(ArcRecord {
+            new_arcs.push(ArcRecord {
                 id: arc_id,
                 family: fam.to_owned(),
                 state: "SEEDED".to_owned(),
@@ -325,7 +356,9 @@ impl NpcArcEngine {
             res.seeded += 1;
         }
 
-        save_arcs(db, &arcs);
+        if !dirty_updates.is_empty() || !new_arcs.is_empty() {
+            apply_arc_updates(db, dirty_updates, new_arcs);
+        }
         res
     }
 }
@@ -394,7 +427,19 @@ pub fn resolve_arc_duel(db: &mut WorldDb, req: &ArcDuelRequest) -> ArcDuelOutcom
     };
 
     if lethal {
-        let _ = kill_npc(db, loser, req.year, "arc_duel");
+        let _ = npc_death(
+            db,
+            &DeathRequest {
+                person_id: loser,
+                year: req.year,
+                season: req.season,
+                cause: "arc_duel",
+                cause_key: "arc_duel",
+                killer: Some(winner),
+                heir: None,
+                next_player_id: None,
+            },
+        );
     }
     record_memory(
         db,
@@ -465,27 +510,17 @@ fn has_pending_ket_nghia_tie(db: &WorldDb, pid_a: PersonId, pid_b: PersonId) -> 
     false
 }
 
-fn pick_new_arc_pair(
+fn pick_new_arc_pair_from_pool(
     db: &WorldDb,
-    claims: &ActorClaims,
+    pool: &mut [PersonId],
     ctx: &TickCtx,
 ) -> Option<(PersonId, PersonId, &'static str)> {
-    let mut pool: Vec<PersonId> = db
-        .living()
-        .iter()
-        .copied()
-        .filter(|&pid| {
-            !claims.is_claimed(pid, None)
-                && db
-                    .people
-                    .get(pid)
-                    .is_some_and(|p| p.alive && !p.is_beast && !p.is_player)
-        })
-        .collect();
     if pool.len() < 2 {
         return None;
     }
-    pool.sort_by(|a, b| a.cmp_numeric(*b));
+    if !pool.is_sorted_by(|a, b| a.cmp_numeric(*b).is_le()) {
+        pool.sort_by(|a, b| a.cmp_numeric(*b));
+    }
     let mut lrng = GodotPcg32::keyed(ctx.seed, &format!("arc_seed:{}:{}", ctx.year, ctx.season));
     let fam = ARC_FAMILIES[lrng.rand_bounded(ARC_FAMILIES.len() as u32) as usize];
     for _ in 0..8 {
@@ -495,12 +530,8 @@ fn pick_new_arc_pair(
             continue;
         }
         let (a, b) = (pool[i], pool[j]);
-        // Exclude sworn siblings (`ket_nghia`) from hostile/spouse arc seeding (`1fc51d585`).
-        if matches!(
-            fam,
-            "blood_vendetta" | "forbidden_bond" | "mentor_betrayal" | "prodigy_rivalry"
-        ) && is_protected_sworn_sibling_pair(db, a, b)
-        {
+        // Exclude sworn siblings (`ket_nghia`) consistently across all arc families (`1fc51d585`).
+        if is_protected_sworn_sibling_pair(db, a, b) {
             continue;
         }
         return Some((a, b, fam));
@@ -508,38 +539,63 @@ fn pick_new_arc_pair(
     None
 }
 
-fn load_arcs(db: &WorldDb) -> Vec<ArcRecord> {
+fn load_active_arcs(db: &WorldDb) -> Vec<(usize, ArcRecord)> {
     let Some(map) = db.world.w_npc_arcs.as_ref() else {
         return Vec::new();
     };
-    let Some(arr) = map.get(&"arcs".to_owned()).and_then(Value::as_array) else {
+    let Some(arr) = map.get("arcs").and_then(Value::as_array) else {
         return Vec::new();
     };
-    let mut out = Vec::with_capacity(arr.len());
-    for val in arr {
+    let mut out = Vec::new();
+    for (idx, val) in arr.iter().enumerate() {
         let Some(obj) = val.as_object() else {
             continue;
         };
+        let state = obj.get("state").and_then(Value::as_str).unwrap_or("");
+        if state != "SEEDED" && state != "STAGE_ACTIVE" {
+            continue;
+        }
         let s = |k: &str| obj.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-        out.push(ArcRecord {
-            id: s("id"),
-            family: s("family"),
-            state: s("state"),
-            lead_a: s("lead_a"),
-            lead_b: s("lead_b"),
-            stage: obj.get("stage").and_then(Value::as_u64).unwrap_or(0) as u32,
-            stage_started_season: obj
-                .get("stage_started_season")
-                .and_then(Value::as_i64)
-                .unwrap_or(0),
-        });
+        out.push((
+            idx,
+            ArcRecord {
+                id: s("id"),
+                family: s("family"),
+                state: state.to_owned(),
+                lead_a: s("lead_a"),
+                lead_b: s("lead_b"),
+                stage: obj.get("stage").and_then(Value::as_u64).unwrap_or(0) as u32,
+                stage_started_season: obj
+                    .get("stage_started_season")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0),
+            },
+        ));
     }
     out
 }
 
-fn save_arcs(db: &mut WorldDb, arcs: &[ArcRecord]) {
+fn apply_arc_updates(
+    db: &mut WorldDb,
+    dirty_updates: Vec<(usize, ArcRecord)>,
+    new_arcs: Vec<ArcRecord>,
+) {
     let map = db.world.w_npc_arcs.get_or_insert_with(OrdMap::new);
-    if let Ok(val) = serde_json::to_value(arcs) {
-        map.insert("arcs".to_owned(), val);
+    if !map.get("arcs").is_some_and(Value::is_array) {
+        map.insert("arcs".to_owned(), Value::Array(Vec::new()));
+    }
+    if let Some(Value::Array(arr)) = map.get_mut("arcs") {
+        for (idx, arc) in dirty_updates {
+            if let Ok(val) = serde_json::to_value(&arc)
+                && idx < arr.len()
+            {
+                arr[idx] = val;
+            }
+        }
+        for arc in new_arcs {
+            if let Ok(val) = serde_json::to_value(&arc) {
+                arr.push(val);
+            }
+        }
     }
 }

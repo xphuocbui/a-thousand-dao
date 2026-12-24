@@ -2,6 +2,7 @@
  * Named Forge (Danh Bảo) & Multi-Step Kiln Control tab for Refining (`refining/`).
  */
 
+import { useState } from "react";
 import type { RefiningDetailView } from "@ttd/bridge-types";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
@@ -17,7 +18,12 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { REFINING_DIAGRAM_ICON, REFINING_SOCKET_STYLE } from "./refining_helpers.js";
+import {
+  MULTI_JOB_KINDS,
+  REFINING_DIAGRAM_ICON,
+  REFINING_SOCKET_STYLE,
+  VALID_ARTIFACT_BASES,
+} from "./refining_helpers.js";
 
 export interface RefiningKilnAndNamedTabProps {
   readonly data: RefiningDetailView;
@@ -47,6 +53,11 @@ export function RefiningKilnAndNamedTab({
   lang,
   onRunAction,
 }: RefiningKilnAndNamedTabProps) {
+  const [selectedBase, setSelectedBase] = useState<string>(VALID_ARTIFACT_BASES[0] ?? "phi_kiem");
+  const [selectedTier, setSelectedTier] = useState<number>(1);
+  const [jobKind, setJobKind] = useState<string>(MULTI_JOB_KINDS[0] ?? "seal_phu_bao");
+  const cleanNamed = customName.trim();
+
   return (
     <section style={SECTION_STYLE} data-testid="refining-kiln-panel">
       <h3 style={SECTION_TITLE_STYLE}>
@@ -90,6 +101,33 @@ export function RefiningKilnAndNamedTab({
             onCommit={onCustomNameCommit}
           />
           <div style={FILTER_ROW_STYLE}>
+            <select
+              className="ttd-input"
+              style={{ flex: "none", width: 132 }}
+              value={selectedBase}
+              aria-label={uiText(lang, "Artifact base design", "Mẫu pháp bảo gốc")}
+              data-testid="refining-kiln-base-select"
+              onChange={(ev) => setSelectedBase(ev.target.value)}
+            >
+              {VALID_ARTIFACT_BASES.map((baseId) => (
+                <option key={baseId} value={baseId}>
+                  {humanizeSlug(baseId)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="ttd-input"
+              style={{ flex: "none", width: 64 }}
+              value={selectedTier}
+              aria-label={uiText(lang, "Forge tier", "Bậc rèn")}
+              onChange={(ev) => setSelectedTier(Math.max(1, Math.min(5, Number(ev.target.value) || 1)))}
+            >
+              {[1, 2, 3, 4, 5].map((t) => (
+                <option key={t} value={t}>
+                  T{t}
+                </option>
+              ))}
+            </select>
             <button type="button" className="ttd-btn ttd-btn-compact" onClick={onPickMaterial}>
               {uiText(
                 lang,
@@ -106,19 +144,19 @@ export function RefiningKilnAndNamedTab({
                   () =>
                     dispatchWindowCommand({
                       kind: "refining_op",
-                      op: customName.length > 0 ? "named_forge" : "custom_forge",
+                      op: cleanNamed.length > 0 ? "named_forge" : "custom_forge",
                       item_id: null,
-                      recipe_id: data.recipes[0]?.recipe_id ?? null,
-                      tier: data.recipes[0]?.tier ?? 1,
+                      recipe_id: cleanNamed.length > 0 ? cleanNamed : selectedBase,
+                      tier: selectedTier,
                       material_ids: [...selectedMaterials],
-                      extra_key: customName.length > 0 ? customName : null,
+                      extra_key: cleanNamed.length > 0 ? cleanNamed : null,
                     }),
                   "craft_masterwork",
                   "craft_forge",
                 )
               }
             >
-              {customName.length > 0
+              {cleanNamed.length > 0
                 ? uiText(lang, "Inscribe Named Forge", "Khai Lò Danh Bảo")
                 : uiText(lang, "Run Custom Forge", "Rèn Tùy Biến")}
             </button>
@@ -145,6 +183,24 @@ export function RefiningKilnAndNamedTab({
       )}
 
       <div style={FILTER_ROW_STYLE}>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
+          <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Job Kind:", "Loại lò:")}</span>
+          <select
+            className="ttd-input"
+            style={{ flex: "none", width: 148 }}
+            value={jobKind}
+            data-testid="refining-multi-job-kind"
+            onChange={(ev) => setJobKind(ev.target.value)}
+          >
+            {MULTI_JOB_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {kind === "seal_phu_bao"
+                  ? uiText(lang, "Seal Phù Bảo", "Phong Ấn Phù Bảo")
+                  : humanizeSlug(kind)}
+              </option>
+            ))}
+          </select>
+        </label>
         {(["multi_begin", "multi_step", "multi_continue", "multi_end"] as const).map((op) => (
           <button
             key={op}
@@ -159,8 +215,8 @@ export function RefiningKilnAndNamedTab({
                     kind: "refining_op",
                     op,
                     item_id: null,
-                    recipe_id: data.recipes[0]?.recipe_id ?? null,
-                    tier: data.recipes[0]?.tier ?? 1,
+                    recipe_id: op === "multi_begin" ? jobKind : null,
+                    tier: selectedTier,
                     material_ids: [...selectedMaterials],
                     extra_key: null,
                   }),

@@ -162,12 +162,14 @@ export class MapAliveLayer {
     const lutTex = scope.createTexture();
     lutTex.image = buildElementLutCanvas(); lutTex.colorSpace = THREE.SRGBColorSpace;
     lutTex.minFilter = THREE.LinearFilter; lutTex.magFilter = THREE.LinearFilter;
-    lutTex.wrapS = THREE.ClampToEdgeWrapping; lutTex.wrapT = THREE.ClampToEdgeWrapping; lutTex.needsUpdate = true;
+    lutTex.wrapS = THREE.ClampToEdgeWrapping; lutTex.wrapT = THREE.ClampToEdgeWrapping;
+    lutTex.flipY = false; lutTex.needsUpdate = true;
 
     this.weaveGeom = scope.createBufferGeometry();
     this.weaveMat = scope.createShaderMaterial({
-      vertexShader: ESSENCE_WEAVE_VERT, fragmentShader: ESSENCE_WEAVE_FRAG, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-      uniforms: { uFilamentTex: { value: placeholder }, uElementLut: { value: lutTex }, uWaveTime: { value: 0 }, uFlowSpeed: { value: 0.34 }, uWarpAmp: { value: 0.11 }, uGlobalOpacity: { value: 0.28 } },
+      vertexShader: ESSENCE_WEAVE_VERT, fragmentShader: ESSENCE_WEAVE_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+      uniforms: { uFilamentTex: { value: placeholder }, uElementLut: { value: lutTex }, uWaveTime: { value: 0 }, uFlowSpeed: { value: 0.42 }, uWarpAmp: { value: 0.12 }, uGlobalOpacity: { value: 0.50 } },
     });
     this.weaveMesh = new THREE.Mesh(this.weaveGeom, this.weaveMat);
     this.weaveMesh.position.z = 0.018; this.weaveMesh.frustumCulled = false; this.weaveMesh.renderOrder = 2; this.weaveMesh.visible = false;
@@ -236,11 +238,11 @@ export class MapAliveLayer {
   setWeaveIntensity(intensity: number): void {
     this.weaveIntensity = Math.max(0, Math.min(1.5, intensity));
     const uWeave = this.weaveMat.uniforms["uGlobalOpacity"];
-    if (uWeave !== undefined) uWeave.value = this.weaveIntensity * 0.56;
+    if (uWeave !== undefined) uWeave.value = Math.min(0.95, this.weaveIntensity * 0.78);
     const uElem = this.elemMat.uniforms["uIntensity"];
-    if (uElem !== undefined) uElem.value = Math.min(1, 0.20 + this.weaveIntensity * 0.62);
+    if (uElem !== undefined) uElem.value = Math.min(1, 0.24 + this.weaveIntensity * 0.64);
     const uSpark = this.sparkleMat.uniforms["uOpacity"];
-    if (uSpark !== undefined) uSpark.value = Math.min(0.65, 0.14 + this.weaveIntensity * 0.42);
+    if (uSpark !== undefined) uSpark.value = Math.min(0.72, 0.18 + this.weaveIntensity * 0.45);
   }
 
   setReducedMotion(flag: boolean): void {
@@ -448,11 +450,11 @@ export class MapAliveLayer {
       for (let s = 0; s < RIBBON_SEGMENTS; s += 1) {
         const b0 = base + s * 2;
         indices[ic++] = b0;
-        indices[ic++] = b0 + 2;
-        indices[ic++] = b0 + 1;
         indices[ic++] = b0 + 1;
         indices[ic++] = b0 + 2;
+        indices[ic++] = b0 + 1;
         indices[ic++] = b0 + 3;
+        indices[ic++] = b0 + 2;
       }
     }
 

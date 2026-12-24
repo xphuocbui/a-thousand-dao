@@ -74,7 +74,7 @@ pub fn observer_pin_replay(replay_id: &str, pinned: bool, ctx: &mut ActionCtx<'_
             .world
             .w_world_ledgers
             .as_ref()
-            .and_then(|l| l.get(&"replays".to_owned()))
+            .and_then(|l| l.get("replays"))
             .and_then(Value::as_array)
             .is_some_and(|arr| {
                 arr.iter()
@@ -110,7 +110,21 @@ pub fn set_storyteller_rules(
         );
     }
     *ctx.storyteller_preset = preset.to_owned();
-    *ctx.storyteller_overrides = overrides;
+    *ctx.storyteller_overrides = overrides.clone();
+    let ledgers = ctx
+        .db
+        .world
+        .w_world_ledgers
+        .get_or_insert_with(Default::default);
+    ledgers.insert(
+        "storyteller_preset".to_owned(),
+        Value::String(preset.to_owned()),
+    );
+    let ov_map: serde_json::Map<String, Value> = overrides
+        .into_iter()
+        .map(|(k, v)| (k, Value::String(v)))
+        .collect();
+    ledgers.insert("storyteller_overrides".to_owned(), Value::Object(ov_map));
     ack("set_storyteller_rules", format!("preset={preset}"))
 }
 
@@ -158,36 +172,43 @@ pub fn place_diagram_art(
     condition: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    if let Some(aid) = art_id
-        && let Some(gd) = ctx.game_data
+    let Some(gd) = ctx.game_data else {
+        return err("no_data", "game data not loaded");
+    };
+    let aid_clean = art_id.map(str::trim).filter(|s| !s.is_empty());
+    if let Some(aid) = aid_clean
         && gd.combat_arts.get_by_key(aid).is_none()
     {
         return err("unknown_art", "You have no such art in your slots.");
     }
-    if let Some(pid) = resolve_person_id(None, ctx.session, ctx.db)
-        && let Some(gd) = ctx.game_data
-        && let Some(diag_id) = ctx.db.people.get(pid).and_then(|p| {
-            let d = match preset_slot {
-                "foreseen" => p.diagram_preset_foreseen.as_ref(),
-                "ambush" => p.diagram_preset_ambush.as_ref(),
-                _ => p.diagram.as_ref(),
-            }?;
-            d.diagram_id.as_deref()
-        })
-        && let Some(ddef) = gd.crafting_diagrams.diagrams.get_by_key(diag_id)
-    {
-        let base_nodes = ddef
-            .fields
-            .get(&"nodes".to_owned())
-            .and_then(sim_data::DataVal::as_list)
-            .map_or(4, <[sim_data::DataVal]>::len);
-        let max_slots = base_nodes.max(1);
-        if slot_index as usize >= max_slots {
-            return err(
-                "invalid_slot",
-                format!("Diagram '{diag_id}' only has {max_slots} slot(s)."),
-            );
-        }
+    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+        return err("no_player", "no active character");
+    };
+    let diag_id_opt = ctx.db.people.get(pid).and_then(|p| {
+        let d = match preset_slot {
+            "foreseen" => p.diagram_preset_foreseen.as_ref(),
+            "ambush" => p.diagram_preset_ambush.as_ref(),
+            _ => p.diagram.as_ref(),
+        }?;
+        d.diagram_id.clone()
+    });
+    let Some(diag_id) = diag_id_opt else {
+        return err("no_diagram", "Set a formation diagram first.");
+    };
+    let Some(ddef) = gd.crafting_diagrams.diagrams.get_by_key(&diag_id) else {
+        return err("unknown_diagram", format!("Unknown diagram '{diag_id}'."));
+    };
+    let base_nodes = ddef
+        .fields
+        .get("nodes")
+        .and_then(sim_data::DataVal::as_list)
+        .map_or(4, <[sim_data::DataVal]>::len);
+    let max_slots = base_nodes.max(1);
+    if slot_index as usize >= max_slots {
+        return err(
+            "invalid_slot",
+            format!("Diagram '{diag_id}' only has {max_slots} slot(s)."),
+        );
     }
     update_diagram_field(ctx, preset_slot, |diag| {
         let idx = slot_index as usize;
@@ -198,19 +219,21 @@ pub fn place_diagram_art(
             );
         }
         diag.slots[idx] = sim_data::records_entities::DiagramSlotRecord {
-            art_id: art_id.map(str::to_owned),
+            art_id: aid_clean.map(str::to_owned),
             condition: condition.map(str::to_owned),
         };
     })
 }
 
 pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    if let Some(gd) = ctx.game_data
-        && gd
-            .crafting_diagrams
-            .diagrams
-            .get_by_key(diagram_id)
-            .is_none()
+    let Some(gd) = ctx.game_data else {
+        return err("no_data", "game data not loaded");
+    };
+    if gd
+        .crafting_diagrams
+        .diagrams
+        .get_by_key(diagram_id)
+        .is_none()
     {
         return err("unknown_diagram", "You do not know that formation.");
     }
@@ -229,10 +252,22 @@ pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         .db
         .people
         .get(pid)
-        .and_then(|p| p.extras.get(&"diagram_levels".to_owned()))
+        .and_then(|p| p.extras.get("diagram_levels"))
         .and_then(|m| m.get(diagram_id))
         .and_then(Value::as_i64)
         .unwrap_or(1);
+    let max_lv = ctx
+        .db
+        .people
+        .get(pid)
+        .map_or(1, |p| p.realm_index + 2)
+        .min(6);
+    if cur_lv >= max_lv {
+        return err(
+            "max_level",
+            format!("Diagram '{diagram_id}' is already at max level {max_lv}."),
+        );
+    }
     let holder = ctx.holder_of(pid);
     let cost = 50.0 * (cur_lv as f64);
     if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
@@ -250,13 +285,24 @@ pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut levels = p
             .extras
-            .get(&"diagram_levels".to_owned())
+            .get("diagram_levels")
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
         levels.insert(diagram_id.to_owned(), Value::Number(next_lv.into()));
         p.extras
             .insert("diagram_levels".to_owned(), Value::Object(levels));
+        for diag_opt in [
+            &mut p.diagram,
+            &mut p.diagram_preset_foreseen,
+            &mut p.diagram_preset_ambush,
+        ] {
+            if let Some(d) = diag_opt.as_mut()
+                && d.diagram_id.as_deref() == Some(diagram_id)
+            {
+                d.level = next_lv;
+            }
+        }
     }
     ack(
         "raise_diagram",

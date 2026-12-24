@@ -84,6 +84,19 @@ export class AudioBufferLruCache<T extends SfxBufferLike = SfxBufferLike> {
     this.bytesUsed = 0;
   }
 
+  /** Evicts cached entries matching `predicate` and returns the number removed. */
+  deleteMatching(predicate: (key: string) => boolean): number {
+    let removed = 0;
+    for (const [key, entry] of [...this.entries.entries()]) {
+      if (predicate(key)) {
+        this.entries.delete(key);
+        this.bytesUsed -= entry.bytes;
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
   getCapacityBytes(): number {
     return this.maxBytes;
   }

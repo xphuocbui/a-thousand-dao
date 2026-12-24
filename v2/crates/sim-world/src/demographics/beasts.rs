@@ -51,7 +51,7 @@ pub fn run_s4b_beasts_with_data(
         .world
         .w_meta
         .as_ref()
-        .and_then(|m| m.get(&"wild_beasts_dirty".to_owned()))
+        .and_then(|m| m.get("wild_beasts_dirty"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let living_wild: usize = db
@@ -68,7 +68,7 @@ pub fn run_s4b_beasts_with_data(
         .world
         .w_meta
         .as_ref()
-        .and_then(|m| m.get(&"beast_tide_pressure".to_owned()))
+        .and_then(|m| m.get("beast_tide_pressure"))
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
     // Gentle ecological beast-tide pressure proportional to wild population density.
@@ -214,11 +214,7 @@ fn beast_spawn_tables(gd: Option<&GameData>) -> BeastTables {
         "Giao".to_owned(),
     ];
     if let Some(data) = gd {
-        if let Some(DataVal::Map(fams)) = data
-            .creatures_linh_thu
-            .config
-            .get(&"beast_families".to_owned())
-        {
+        if let Some(DataVal::Map(fams)) = data.creatures_linh_thu.config.get("beast_families") {
             for (k, v) in fams.iter() {
                 fam_ids.push(k.clone());
                 let tags = v
@@ -238,7 +234,7 @@ fn beast_spawn_tables(gd: Option<&GameData>) -> BeastTables {
         if let Some(ls) = data
             .creatures_linh_thu
             .config
-            .get(&"beast_lifespan".to_owned())
+            .get("beast_lifespan")
             .and_then(DataVal::as_list)
         {
             let parsed: Vec<f64> = ls.iter().filter_map(DataVal::as_f64).collect();
@@ -249,7 +245,7 @@ fn beast_spawn_tables(gd: Option<&GameData>) -> BeastTables {
         if let Some(ps) = data
             .combat_rules
             .beast
-            .get(&"name_prefixes".to_owned())
+            .get("name_prefixes")
             .and_then(DataVal::as_list)
         {
             let parsed: Vec<String> = ps
@@ -264,7 +260,7 @@ fn beast_spawn_tables(gd: Option<&GameData>) -> BeastTables {
         if let Some(bs) = data
             .combat_rules
             .beast
-            .get(&"name_bases".to_owned())
+            .get("name_bases")
             .and_then(DataVal::as_list)
         {
             let parsed: Vec<String> = bs
@@ -326,6 +322,12 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
             res.beasts_orphaned += 1;
             continue;
         }
+        if !hatched || loyalty < 20.0 {
+            if let Some(b) = db.people.get_mut(bid) {
+                b.bond_years = Some(b.bond_years.unwrap_or(0.0) + 0.25);
+            }
+            continue;
+        }
         let view = BeastRecordView {
             id: bid.to_string(),
             name: String::new(),
@@ -371,20 +373,46 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
                 };
                 res.colonies_ticked += 1;
                 let cv = colony_view(obj);
+                let heirloom_locked = obj
+                    .get("heirloom_locked")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 if cv.dormant {
                     let next_ds = cv.dormant_seasons.saturating_add(1);
                     obj.insert("dormant_seasons".to_owned(), Value::from(next_ds));
-                    if !colony_dormancy_protected(gd, has_pen, next_ds) && cv.population > 0 {
-                        let decay = (cv.population / 20).max(1);
+                    if !heirloom_locked
+                        && !colony_dormancy_protected(gd, has_pen, next_ds)
+                        && cv.population > 0
+                    {
+                        let decay_frac = gd
+                            .creatures_linh_trung
+                            .config
+                            .get("dormant_decay_frac")
+                            .and_then(DataVal::as_f64)
+                            .unwrap_or(0.05)
+                            .clamp(0.0, 1.0);
+                        let decay = ((cv.population as f64) * decay_frac).ceil().max(1.0) as u32;
                         let next_pop = cv.population.saturating_sub(decay);
                         obj.insert("population".to_owned(), Value::from(next_pop));
-                        if obj.contains_key("count") {
-                            obj.insert("count".to_owned(), Value::from(next_pop));
-                        }
+                        obj.insert("count".to_owned(), Value::from(next_pop));
+                        obj.insert("mode".to_owned(), Value::String("dormant".to_owned()));
                         res.colonies_decayed += 1;
                     }
                 } else {
                     obj.insert("dormant_seasons".to_owned(), Value::from(0_u32));
+                    let mode = obj
+                        .get("mode")
+                        .and_then(Value::as_str)
+                        .unwrap_or("maintain");
+                    if mode == "breed" && cv.population > 0 {
+                        let next_pop = cv.population.saturating_add((cv.population / 10).max(1));
+                        obj.insert("population".to_owned(), Value::from(next_pop));
+                        obj.insert("count".to_owned(), Value::from(next_pop));
+                    } else if obj.get("population").is_none() {
+                        obj.insert("population".to_owned(), Value::from(cv.population));
+                    } else if obj.get("count").is_none() {
+                        obj.insert("count".to_owned(), Value::from(cv.population));
+                    }
                 }
             }
         }

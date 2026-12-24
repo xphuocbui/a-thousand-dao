@@ -7,16 +7,23 @@ use sim_api::{
     DaoWayOfferDto, DaoWaySummaryDto,
 };
 use sim_core::{OrdMap, gmath};
-use sim_data::GameData;
+use sim_data::{GameData, PersonRecord};
 use sim_rules::dao::mastery::MasteryIndex;
+use sim_rules::dao::side_tree::{
+    ItemEntryView, TechEntryView, resolve_item_template_id, resolve_tech_template_id,
+};
 use sim_rules::dao::tree::{DaoDoGraph, NODE_FLAG_GATED, NODE_FLAG_HAS_CAP, NodeKind};
-use sim_rules::dao::way::DaoWayCatalog;
+use sim_rules::dao::way::{
+    BuildSignals, DaoWayCatalog, WayCharState, glimpse_offers as way_glimpse_offers,
+    node_cost as way_node_cost,
+};
+use sim_rules::dao::way_tables::{art_tag_category, item_base_signal, mastery_group_signal};
 use sim_rules::dao::{DaoPointBudget, VariantMeta};
 use sim_state::{SessionState, WorldDb};
 
 use super::{
-    extract_masteries, extract_open_tree_nodes, extract_root_state, extract_unlocked_ways,
-    extract_way_nodes_open, len_u32, resolve_person_id,
+    equipped_slot_map, extract_masteries, extract_open_tree_nodes, extract_root_state,
+    extract_unlocked_ways, extract_way_nodes_open, len_u32, resolve_person_id,
 };
 
 /// Builds columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.
@@ -166,6 +173,7 @@ pub fn build_dao_do_state(
 
     let mut side_spent = 0_u32;
     let mut side_trees = Vec::new();
+    let (tech_views, item_views) = build_side_tree_inputs(person, db);
     if let Some(obj) = person.side_tree_ranks.as_ref().and_then(Value::as_object) {
         for (tree_id, val) in obj {
             let Some(ranks_obj) = val.as_object() else {
@@ -183,12 +191,29 @@ pub fn build_dao_do_state(
             }
             let shared = total_ranks.saturating_sub(free_spent);
             side_spent = side_spent.saturating_add(shared);
-            let tpl_id = tree_id
-                .split(':')
-                .nth(1)
-                .unwrap_or(tree_id.as_str())
-                .to_owned();
-            let tpl = game_data.and_then(|gd| gd.dao_do_side_trees.templates.get(&tpl_id));
+            let is_item = tree_id.starts_with("item:");
+            let source_id = tree_id.split(':').nth(1).unwrap_or(tree_id.as_str());
+            let resolved_tpl_id = game_data.and_then(|gd| {
+                if is_item {
+                    item_views
+                        .iter()
+                        .find(|it| it.id == source_id)
+                        .and_then(|it| resolve_item_template_id(gd, it))
+                } else {
+                    tech_views
+                        .iter()
+                        .find(|t| t.key == source_id || t.tech_id == source_id)
+                        .and_then(|t| resolve_tech_template_id(gd, t))
+                }
+            });
+            let tpl = resolved_tpl_id
+                .and_then(|tid| {
+                    game_data.and_then(|gd| gd.dao_do_side_trees.templates.get(&tid.to_owned()))
+                })
+                .or_else(|| {
+                    game_data
+                        .and_then(|gd| gd.dao_do_side_trees.templates.get(&source_id.to_owned()))
+                });
             let nodes = tpl.map_or_else(Vec::new, |t| {
                 t.nodes
                     .iter()
@@ -207,12 +232,15 @@ pub fn build_dao_do_state(
             });
             side_trees.push(DaoSideTreeDto {
                 tree_id: tree_id.clone(),
-                kind: if tree_id.starts_with("item:") {
+                kind: if is_item {
                     "item".to_owned()
                 } else {
                     "technique".to_owned()
                 },
-                template_id: tpl.map_or_else(|| tpl_id.clone(), |t| t.id.clone()),
+                template_id: tpl.map_or_else(
+                    || resolved_tpl_id.unwrap_or(source_id).to_owned(),
+                    |t| t.id.clone(),
+                ),
                 title: tpl.map_or_else(|| tree_id.clone(), |t| t.title.clone()),
                 points_spent: total_ranks,
                 free_spent,
@@ -223,12 +251,13 @@ pub fn build_dao_do_state(
 
     let mut way_spent = 0_u32;
     let mut unlocked_ways = Vec::new();
+    let w_cost = game_data.map_or(2, way_node_cost);
     for wid in &way_ids {
         let opened = way_open.get(wid).cloned().unwrap_or_default();
         let def = game_data.and_then(|gd| gd.dao_ways.get_by_key(wid));
         let start_node = def.map_or(0, |d| d.start_id);
         let non_start = opened.iter().filter(|&&id| id != start_node).count() as u32;
-        way_spent = way_spent.saturating_add(non_start);
+        way_spent = way_spent.saturating_add(non_start.saturating_mul(w_cost));
         unlocked_ways.push(DaoWaySummaryDto {
             way_id: wid.clone(),
             name: def.map_or_else(|| wid.clone(), |d| d.name.clone()),
@@ -256,8 +285,8 @@ pub fn build_dao_do_state(
         _ => false,
     };
 
-    let build_deltas = compute_build_deltas(&open_nodes, dao_graph);
-    let glimpse_offers = build_glimpse_offers(game_data, &way_ids);
+    let build_deltas = compute_build_deltas(&open_nodes, &root, game_data, dao_graph);
+    let glimpse_offers = build_glimpse_offers(person, session, db, game_data, mastery_idx);
 
     Some(DaoDoView {
         person_id: person.id.clone(),
@@ -384,19 +413,28 @@ fn build_mastery_slots(
 
 fn compute_build_deltas(
     open_nodes: &[u32],
+    root: &sim_rules::dao::RootState,
+    game_data: Option<&GameData>,
     dao_graph: Option<&DaoDoGraph>,
 ) -> Vec<DaoBuildDeltaDto> {
     let Some(g) = dao_graph else {
         return Vec::new();
     };
     let mut sums: OrdMap<String, f64> = OrdMap::new();
-    for &raw in open_nodes {
-        let Some(ix) = g.to_dense(raw) else {
-            continue;
-        };
-        for m in &g.nodes[ix.0 as usize].mods {
+    if let Some(gd) = game_data {
+        for m in g.collect_mods(open_nodes, root, gd) {
             let prev = sums.get(&m.stat).copied().unwrap_or(0.0);
-            sums.insert(m.stat.clone(), prev + m.value);
+            sums.insert(m.stat, prev + m.value);
+        }
+    } else {
+        for &raw in open_nodes {
+            let Some(ix) = g.to_dense(raw) else {
+                continue;
+            };
+            for m in &g.nodes[ix.0 as usize].mods {
+                let prev = sums.get(&m.stat).copied().unwrap_or(0.0);
+                sums.insert(m.stat.clone(), prev + m.value);
+            }
         }
     }
     let mut out: Vec<DaoBuildDeltaDto> = sums
@@ -411,31 +449,284 @@ fn compute_build_deltas(
     out
 }
 
-fn build_glimpse_offers(gd: Option<&GameData>, unlocked: &[String]) -> Vec<DaoWayOfferDto> {
+fn build_glimpse_offers(
+    person: &PersonRecord,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    mastery_idx: Option<&MasteryIndex>,
+) -> Vec<DaoWayOfferDto> {
     let Some(data) = gd else {
         return Vec::new();
     };
+    let offer_ids: Vec<String> = if let Some(arr) = session
+        .pending_way_glimpse
+        .get("offers")
+        .and_then(Value::as_array)
+        && !arr.is_empty()
+    {
+        arr.iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    } else {
+        let cat = DaoWayCatalog::from_game_data_unchecked(data);
+        let state = way_state_from_person(person, db);
+        let signals = build_signals_from_person(person, db, Some(data), mastery_idx);
+        way_glimpse_offers(
+            &cat,
+            &state,
+            &signals,
+            data,
+            &session.seed.to_string(),
+            0,
+            "",
+        )
+    };
     let mut offers = Vec::new();
-    for (_, wid, def) in data.dao_ways.iter() {
-        if unlocked.iter().any(|u| u == wid) {
+    for (idx, wid) in offer_ids.into_iter().enumerate() {
+        let Some(def) = data.dao_ways.get_by_key(&wid) else {
             continue;
-        }
-        let idx = len_u32(offers.len());
+        };
+        let source = match idx {
+            0 => "dynamic_affinity",
+            1 => "root_affinity",
+            2 => "sect_signature",
+            _ => "wildcard",
+        };
         offers.push(DaoWayOfferDto {
-            slot_index: idx,
+            slot_index: len_u32(idx),
             way_id: def.id.clone(),
             name: def.name.clone(),
             category: def.category.clone(),
-            source: if idx == 0 {
-                "sect_signature".to_owned()
-            } else {
-                "build_affinity".to_owned()
-            },
+            source: source.to_owned(),
             summary: def.summary.clone(),
         });
-        if offers.len() >= 3 {
-            break;
-        }
     }
     offers
+}
+
+/// Shared builder converting a character's techniques and owned items into side-tree inputs.
+#[must_use]
+pub(crate) fn build_side_tree_inputs(
+    person: &PersonRecord,
+    db: &WorldDb,
+) -> (Vec<TechEntryView>, Vec<ItemEntryView>) {
+    let techs = person
+        .techniques
+        .iter()
+        .map(|(k, entry)| {
+            let def = entry.def.as_deref();
+            TechEntryView {
+                key: k.clone(),
+                tech_id: def.map_or_else(|| k.clone(), |d| d.tech_id.clone()),
+                tech_kind: def.map_or_else(String::new, |d| d.tech_kind.clone()),
+                name: def.map_or_else(|| k.clone(), |d| d.name.clone()),
+                layer: entry.layer.unwrap_or(entry.level.unwrap_or(1)).max(0) as u32,
+                names: def.map_or_else(Vec::new, |d| d.names.clone()),
+                side_tree_template: None,
+            }
+        })
+        .collect();
+    let items = db
+        .items_by_owner(&person.id)
+        .iter()
+        .filter_map(|&iid| db.items.get(iid))
+        .map(|it| ItemEntryView {
+            id: it.id.clone(),
+            name: it.name.clone().unwrap_or_default(),
+            kind: it.kind.clone().unwrap_or_default(),
+            named: it.named.clone(),
+            base: it.base.clone().unwrap_or_default(),
+            family: it.family_id.clone().unwrap_or_default(),
+            grade: it.grade.unwrap_or(0).max(0) as u32,
+            side_tree_template: None,
+            destroyed: it
+                .extras
+                .get("destroyed_year")
+                .is_some_and(|v| !v.is_null()),
+            owner_id: it.owner_id.clone().unwrap_or_default(),
+            consignor_id: it.consignor_id.clone(),
+        })
+        .collect();
+    (techs, items)
+}
+
+/// Shared builder constructing [`WayCharState`] (including persisted `avatar_way_id`).
+#[must_use]
+pub(crate) fn way_state_from_person(person: &PersonRecord, db: &WorldDb) -> WayCharState {
+    let sect_key = person
+        .sect_id
+        .as_deref()
+        .and_then(|s| s.parse::<sim_core::SectId>().ok())
+        .and_then(|sid| db.sects.get(sid))
+        .map(|s| s.key.clone())
+        .unwrap_or_default();
+    let mut glimpses = OrdMap::new();
+    for (k, v) in person.extras.iter() {
+        if let Some(sk) = k.strip_prefix("way_glimpse_used:")
+            && v.as_bool() == Some(true)
+        {
+            glimpses.insert(sk.to_owned(), true);
+        }
+    }
+    let avatar_way_id = person
+        .extras
+        .get("avatar_way_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    WayCharState {
+        id: person.id.clone(),
+        realm_index: person.realm_index.max(0) as u32,
+        sect_key,
+        ways_unlocked: extract_unlocked_ways(person),
+        way_nodes_open: extract_way_nodes_open(person),
+        way_glimpses_used: glimpses,
+        avatar_way_id,
+        tree_points: person.tree_points.unwrap_or(0).max(0) as u32,
+        root: extract_root_state(person),
+    }
+}
+
+/// Shared builder populating 301-Way dynamic glimpse affinity signals from roots, items,
+/// active Cluster Masteries, and slotted technique/art tags.
+#[must_use]
+pub(crate) fn build_signals_from_person(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    mastery_idx: Option<&MasteryIndex>,
+) -> BuildSignals {
+    let mut sig = BuildSignals::default();
+    let bump = |map: &mut OrdMap<String, f64>, k: &str, v: f64| {
+        if !k.is_empty() && v != 0.0 {
+            let key = k.to_owned();
+            let prev = map.get(&key).copied().unwrap_or(0.0);
+            map.insert(key, prev + v);
+        }
+    };
+    let root = extract_root_state(person);
+    for (el, val) in root.elements.iter().chain(root.variants.iter()) {
+        bump(&mut sig.elems, el, (*val / 50.0).max(0.2));
+    }
+    let eq = equipped_slot_map(person);
+    for item_id in eq.values() {
+        let Some(iid) = item_id.parse::<sim_core::ItemId>().ok() else {
+            continue;
+        };
+        let Some(it) = db.items.get(iid) else {
+            continue;
+        };
+        if it
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
+        {
+            continue;
+        }
+        if let Some(base) = it.base.as_deref()
+            && let Some((scope, cat)) = item_base_signal(base)
+        {
+            bump(&mut sig.scopes, scope, 1.0);
+            bump(&mut sig.tags, scope, 1.0);
+            bump(&mut sig.categories, cat, 1.0);
+        }
+        if let Some(el) = it.element.as_deref() {
+            bump(&mut sig.elems, el, 0.5);
+        }
+    }
+    let active_masteries = extract_masteries(person);
+    if let Some(mi) = mastery_idx {
+        for (&cid, _) in active_masteries.iter() {
+            if let Some(gid) = mi.cluster_group(cid)
+                && let Some(ms) = mastery_group_signal(gid)
+            {
+                bump(&mut sig.categories, ms.category, 1.5);
+                for st in ms.stats {
+                    bump(&mut sig.stats, st, 1.0);
+                }
+                for sc in ms.scopes {
+                    bump(&mut sig.scopes, sc, 1.0);
+                    bump(&mut sig.tags, sc, 1.0);
+                }
+            }
+        }
+    }
+    if let Some(data) = gd {
+        let mut slotted_tids: Vec<&str> = Vec::new();
+        if let Some(m) = person.main_tech.as_deref()
+            && !m.is_empty()
+        {
+            slotted_tids.push(m);
+        }
+        if let Some(s) = person.second_tech.as_deref()
+            && !s.is_empty()
+        {
+            slotted_tids.push(s);
+        }
+        for a in &person.aux_tech {
+            if !a.is_empty() {
+                slotted_tids.push(a.as_str());
+            }
+        }
+        for key in slotted_tids {
+            let Some(te) = person.techniques.get(&key.to_owned()) else {
+                continue;
+            };
+            let Some(def) = te.def.as_deref() else {
+                continue;
+            };
+            for el in &def.names {
+                bump(&mut sig.elems, el, 0.4);
+            }
+            for ab in &def.abilities {
+                if let Some(adef) = data.combat_arts.get_by_key(&ab.ability_id) {
+                    for tag in &adef.tags {
+                        bump(&mut sig.tags, tag, 0.6);
+                        if let Some(cat) = art_tag_category(tag) {
+                            bump(&mut sig.categories, cat, 0.6);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    sig
+}
+
+/// Applies road-purity deltas (positive grant or negative reversal) to `person.linh_can["road"]`,
+/// erases entries `< 1e-6`, and recomputes derived variant purities when variants exist.
+pub(crate) fn apply_road_delta_to_person(
+    person: &mut PersonRecord,
+    deltas: &OrdMap<String, f64>,
+    meta: &VariantMeta,
+) {
+    if deltas.is_empty() {
+        return;
+    }
+    let mut root = extract_root_state(person);
+    for (el, &d) in deltas.iter() {
+        let next = root.road.get(el).copied().unwrap_or(0.0) + d;
+        if next < 1e-6 {
+            root.road.shift_remove(el);
+        } else {
+            root.road.insert(el.clone(), next);
+        }
+    }
+    if !root.variants.is_empty() {
+        root.recompute_derived(meta);
+    }
+    let slot = person
+        .linh_can
+        .get_or_insert_with(|| serde_json::json!({ "elements": {}, "variants": {}, "road": {} }));
+    if let Some(obj) = slot.as_object_mut() {
+        let mut road_obj = serde_json::Map::new();
+        for (k, &v) in root.road.iter() {
+            if v >= 1e-6 {
+                road_obj.insert(k.clone(), serde_json::json!(v));
+            }
+        }
+        obj.insert("road".to_owned(), Value::Object(road_obj));
+    }
 }

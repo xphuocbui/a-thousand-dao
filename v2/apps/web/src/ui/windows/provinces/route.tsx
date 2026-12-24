@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import type { ProvinceDetailView, ProvincePlaceDto } from "@ttd/bridge-types";
+import type { CharacterView, ProvinceDetailView, ProvincePlaceDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
@@ -76,8 +76,23 @@ function ProvincesPanel({ subject }: WindowRouteProps) {
     `province_detail:${resolvedProvinceId}`,
     { kind: "province_detail", province_id: resolvedProvinceId },
   );
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    "provinces_player_state",
+    { kind: "character_detail", person_id: null },
+  );
 
   const data = query.data;
+  const playerLoc = playerQuery.data?.location_id ?? null;
+  const playerInProvince =
+    data !== null && playerLoc !== null && data.places.some((p) => p.id === playerLoc);
+  const playerHasSect =
+    playerQuery.data !== null && (playerQuery.data.sect_id ?? "").length > 0;
+  const canFundBuilding = playerInProvince && playerHasSect;
+  const fundBlockReason = !playerHasSect
+    ? uiText(lang, "Join a sect to fund province buildings.", "Cần gia nhập tông môn để góp vốn kiến trúc châu.")
+    : !playerInProvince
+      ? uiText(lang, "Travel to this province first — host funds buildings at your current location.", "Hãy di chuyển tới châu này trước khi góp vốn kiến trúc.")
+      : null;
 
   const handleJump = (tile: readonly [number, number], label: string): void => {
     const ok = jumpToProvinceTile(tile, 8);
@@ -313,6 +328,8 @@ function ProvincesPanel({ subject }: WindowRouteProps) {
               province={data}
               lang={lang}
               busy={busy}
+              canFund={canFundBuilding}
+              fundDisabledReason={fundBlockReason}
               onFundBuilding={(buildingId) =>
                 void runCmd(() =>
                   dispatchWindowCommand({

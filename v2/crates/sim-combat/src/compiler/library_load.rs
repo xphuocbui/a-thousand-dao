@@ -210,12 +210,8 @@ pub(super) fn load_effects(
             continue;
         }
         let mut body = LibEffectBody {
-            pool_more_body: ef
-                .pool_more
-                .get(&"n_body".to_owned())
-                .copied()
-                .unwrap_or(1.0),
-            pool_more_qi: ef.pool_more.get(&"n_qi".to_owned()).copied().unwrap_or(1.0),
+            pool_more_body: ef.pool_more.get("n_body").copied().unwrap_or(1.0),
+            pool_more_qi: ef.pool_more.get("n_qi").copied().unwrap_or(1.0),
             no_ward: ef.no_ward,
             diagram_always: ef.diagram_always,
             only_tag: ef

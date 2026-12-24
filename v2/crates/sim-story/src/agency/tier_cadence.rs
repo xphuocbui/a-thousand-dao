@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use serde_json::{Map, Value};
-use sim_core::{PersonId, fnv1a_32_str, gmath, rng::fnv1a_32_continue};
+use sim_core::{PersonId, gmath, rng::fnv1a_32_continue};
 use sim_data::PersonRecord;
 use sim_state::WorldDb;
 
@@ -39,11 +39,22 @@ const SENIOR_RANKS: &[&str] = &[
 
 const DAO_BOND_MARITAL_BLOCKS: &[&str] = &["vowed_widow", "vowed", "solitary"];
 
+const fn const_fnv1a_32(bytes: &[u8]) -> u32 {
+    let mut h: u32 = 2_166_136_261;
+    let mut i = 0;
+    while i < bytes.len() {
+        h = (h ^ (bytes[i] as u32)).wrapping_mul(16_777_619);
+        i += 1;
+    }
+    h
+}
+
+const AGENCY_PHASE_PREFIX: u32 = const_fnv1a_32(b"agency_phase:");
+
 /// Immutable Formula A FNV-1a cadence phase matching `NpcAgencyEngine.agent_phase_id`.
 #[must_use]
 pub fn agent_phase_id(pid: &str) -> u32 {
-    let prefix = fnv1a_32_str("agency_phase:");
-    fnv1a_32_continue(prefix, pid.as_bytes()) & 0x7fff_ffff
+    fnv1a_32_continue(AGENCY_PHASE_PREFIX, pid.as_bytes()) & 0x7fff_ffff
 }
 
 /// Formula A: returns `true` when `person` at `tier` is due on `abs_season`,
@@ -125,7 +136,7 @@ pub fn is_dao_bond_blocked(person: &PersonRecord) -> bool {
     }
     person
         .extras
-        .get(&"vowed_widow".to_owned())
+        .get("vowed_widow")
         .and_then(Value::as_bool)
         .unwrap_or(false)
 }
@@ -187,16 +198,17 @@ fn derived_floor_no_items(person: &PersonRecord) -> Option<i32> {
     if in_arc {
         return Some(0);
     }
-    if person
-        .extras
-        .get(&"prior_player".to_owned())
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-        || person
+    if !person.extras.is_empty()
+        && (person
             .extras
-            .get(&"evergreen_prodigy".to_owned())
+            .get("prior_player")
             .and_then(Value::as_bool)
             .unwrap_or(false)
+            || person
+                .extras
+                .get("evergreen_prodigy")
+                .and_then(Value::as_bool)
+                .unwrap_or(false))
     {
         return Some(0);
     }

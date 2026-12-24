@@ -1,17 +1,22 @@
 /**
- * Market window warm-parchment helpers, verified v1 painted icon resolver,
- * arbitrage calculations, and price-delta badge formatting (`06_market.png` parity).
+ * Market window warm-parchment helpers, exact Rust `market_ops` class mapping,
+ * verified v1 painted icon resolver, real cross-market arbitrage counts, and
+ * localized price-delta formatting (`06_market.png` parity).
  *
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
 import type { CSSProperties } from "react";
-import type { MarketPriceDto, MarketShowcaseLotDto } from "@ttd/bridge-types";
-import type { UiLang } from "../../components/index.js";
+import type { EconomySpreadDto, ItemCardDto, MarketPriceDto, MarketShowcaseLotDto } from "@ttd/bridge-types";
+import { trUiText } from "../../../l10n/ui_text.js";
+import { getWindowL10n, type UiLang } from "../../components/index.js";
 
 export type MarketTabId = "buy" | "sell" | "pavilion" | "auctions" | "shadow_desk";
 export type MarketCategoryFilter = "all" | "gear" | "herb" | "ore" | "beast" | "special" | "art" | "pill";
 export type MarketSortMode = "default" | "price_asc" | "price_desc" | "delta_desc" | "stock_desc";
+
+/** Default satchel carry weight cap matching v1 `06_market.png` (`wt`). */
+export const MARKET_CARRY_CAP_WT = 30;
 
 /** Unified selectable listing rendered in the Market left list + right SELECTED pane. */
 export interface MarketListing {
@@ -28,9 +33,75 @@ export interface MarketListing {
   readonly grade: number;
   readonly unitWeight: number;
   readonly goodId?: string;
+  readonly classId?: string;
   readonly itemId?: string;
   readonly kind?: string;
 }
+
+/** Exact mapping of Y200 bulk good IDs -> Rust `markets.classes` keys accepted by `economy.rs:market_trade`. */
+export const GOOD_TO_MARKET_CLASS: Readonly<Record<string, string>> = {
+  // herb1
+  bach_kim_hoa: "herb1",
+  hoa_linh_chi: "herb1",
+  hoang_tinh_sam: "herb1",
+  ngung_khi_thao: "herb1",
+  thanh_lo_truc: "herb1",
+  thanh_tam_lien: "herb1",
+  thiet_tuyen_thao: "herb1",
+  // herb2
+  bang_tam_thao: "herb2",
+  dia_nhu_sam: "herb2",
+  han_suong_lien: "herb2",
+  hau_tho_linh_sam: "herb2",
+  huyet_ngoc_qua: "herb2",
+  kim_tuy_qua: "herb2",
+  ngoc_tuy_chi: "herb2",
+  thanh_phong_diep: "herb2",
+  thuy_nguyet_lan: "herb2",
+  tu_loi_truc: "herb2",
+  u_minh_chi: "herb2",
+  xich_huyet_dang: "herb2",
+  // herb3
+  anh_tam_lien: "herb3",
+  hoa_than_qua: "herb3",
+  hon_nguyen_dao_chi: "herb3",
+  hu_khong_hoa: "herb3",
+  huyen_hoang_qua: "herb3",
+  thai_duong_qua: "herb3",
+  thien_ha_ngoc_lien: "herb3",
+  van_nien_moc_linh: "herb3",
+  xich_tinh_linh_chi: "herb3",
+  // ore1 / ore2
+  han_ngoc: "ore1",
+  huyen_thiet: "ore1",
+  linh_thach_khoang: "ore1",
+  tinh_thiet: "ore1",
+  xich_dong: "ore1",
+  cuu_u_hoang_thach: "ore2",
+  han_thiet: "ore2",
+  huyen_bang_thach: "ore2",
+  huyen_hoang_thach: "ore2",
+  // beast1 / beast2
+  yeu_cot: "beast1",
+  yeu_dan: "beast1",
+  yeu_thu_bi: "beast1",
+  hoa_hinh_yeu_dan: "beast2",
+  yeu_dan_kim: "beast2",
+  yeu_hon_tinh: "beast2",
+  yeu_vuong_cot: "beast2",
+  // special1 / special2
+  linh_moc_tam: "special1",
+  linh_tuyen_thuy: "special1",
+  dia_hoa_tinh: "special2",
+  hau_tho_tinh: "special2",
+  huyen_bang_tinh: "special2",
+  loi_kich_moc: "special2",
+  thien_hoa_tinh: "special2",
+  thien_thuy_ngoc: "special2",
+  tu_kim_sa: "special2",
+};
+
+const KNOWN_CLASS_KEY_RE = /^(?:herb|ore|beast|special|pill|talisman|artifact)\d+$/i;
 
 /** Exact verified set of `assets/icons/trade_goods/*.png` basenames (zero 404 guarantee). */
 const TRADE_GOOD_ICON_SET: ReadonlySet<string> = new Set([
@@ -49,6 +120,68 @@ const TRADE_GOOD_ICON_SET: ReadonlySet<string> = new Set([
   "yeu_dan_kim", "yeu_hon_tinh", "yeu_thu_bi", "yeu_vuong_cot",
 ]);
 
+/** Locale-aware Market UI copy helper supporting `en`, `vi`, and `zh_CN`. */
+export function trMarket(lang: UiLang, en: string, vi: string, zh?: string): string {
+  return trUiText(lang, en, vi, zh, getWindowL10n());
+}
+
+/** Resolves the exact Rust `markets.classes` pool key accepted by `market_trade`. */
+export function resolveMarketClassId(goodOrTemplateId: string, kind = "", grade = 0): string {
+  const norm = goodOrTemplateId.trim().toLowerCase();
+  if (KNOWN_CLASS_KEY_RE.test(norm)) {
+    return norm;
+  }
+  const mapped = GOOD_TO_MARKET_CLASS[norm];
+  if (mapped !== undefined) {
+    return mapped;
+  }
+  const cat = inferGoodCategory(norm || kind);
+  const k = kind.toLowerCase();
+  const tier = grade >= 3 ? 3 : grade >= 2 ? 2 : 1;
+  if (k.includes("herb") || cat === "herb") return `herb${Math.min(3, tier)}`;
+  if (k.includes("ore") || k.includes("material") || cat === "ore") return `ore${Math.min(2, tier)}`;
+  if (k.includes("beast") || cat === "beast") return `beast${Math.min(2, tier)}`;
+  return `special${Math.min(2, tier)}`;
+}
+
+/** Computes total carried satchel weight from live inventory items. */
+export function computeCarryWeight(items: readonly ItemCardDto[]): number {
+  let total = 0;
+  for (const it of items) {
+    const qty = Math.max(0, Number.isFinite(it.qty) ? it.qty : 1);
+    const unit = it.kind === "herb" || it.kind === "material" || it.kind === "pill" ? 0.5 : 1.0;
+    total += qty * unit;
+  }
+  return Math.round(total * 10) / 10;
+}
+
+/**
+ * Computes real cross-market arbitrage opportunities across live regional spreads
+ * (pairs where `hi.price_index - lo.price_index >= 0.08`), distinguishing ready
+ * routes from liquidity-blocked pools.
+ */
+export function computeArbitrageSummary(spreads: readonly EconomySpreadDto[]): {
+  readonly readyRoutes: number;
+  readonly blockedRoutes: number;
+} {
+  let readyRoutes = 0;
+  let blockedRoutes = 0;
+  for (let i = 0; i < spreads.length; i += 1) {
+    const a = spreads[i];
+    if (a === undefined) continue;
+    for (let j = i + 1; j < spreads.length; j += 1) {
+      const b = spreads[j];
+      if (b === undefined) continue;
+      const diff = Math.abs(a.price_index - b.price_index);
+      if (diff >= 0.08) {
+        if (a.pool_balance_lt >= 200 && b.pool_balance_lt >= 200) readyRoutes += 1;
+        else blockedRoutes += 1;
+      }
+    }
+  }
+  return { readyRoutes, blockedRoutes };
+}
+
 /** Extracts the sect ID from a market ID such as `mk:s1` -> `s1`. */
 export function extractMarketSectId(marketId: string): string | null {
   const m = /^mk:(s\d+)$/i.exec(marketId.trim());
@@ -63,20 +196,18 @@ export function formatMarketTitle(
   lang: UiLang,
 ): string {
   const cleanName = rawName.trim();
-  if (cleanName.length > 0 && !/^mk:/i.test(cleanName)) {
-    return cleanName;
-  }
-  const suffix = lang === "vi" ? "Phường Thị" : "Market";
+  if (cleanName.length > 0 && !/^mk:/i.test(cleanName)) return cleanName;
+  const suffix = trMarket(lang, "Market", "Phường Thị", "坊市");
   if (resolvedSectName !== null && resolvedSectName.trim().length > 0) {
     return `${resolvedSectName.trim()} · ${suffix}`;
   }
   const sectMatch = /^mk:s(\d+)$/i.exec(marketId.trim());
   if (sectMatch !== null) {
     const num = sectMatch[1] ?? "1";
-    return lang === "vi" ? `Phường Thị Tông ${num}` : `Great Seat #${num} Market`;
+    return trMarket(lang, `Great Seat #${num} Market`, `Phường Thị Tông ${num}`, `宗门${num}坊市`);
   }
   if (/^mk:default$/i.test(marketId.trim()) || marketId.trim().length === 0) {
-    return lang === "vi" ? "Phường Thị Khu Vực" : "Regional Market";
+    return trMarket(lang, "Regional Market", "Phường Thị Khu Vực", "区域坊市");
   }
   return marketId
     .replace(/^mk:/i, "")
@@ -104,12 +235,24 @@ export function inferGoodCategory(goodId: string): "herb" | "ore" | "beast" | "s
   return "herb";
 }
 
+/** Formats an item kind token cleanly with Vietnamese diacritics when applicable. */
+export function formatMarketItemKind(kind: string, lang: UiLang): string {
+  const k = kind.trim().toLowerCase();
+  if (k === "cong_phap" || k === "manual") return trMarket(lang, "Manual", "Công pháp", "功法");
+  if (k === "diagram" || k === "formation") return trMarket(lang, "Formation", "Trận đồ", "阵图");
+  if (k === "artifact") return trMarket(lang, "Artifact", "Pháp bảo", "法宝");
+  if (k === "pill") return trMarket(lang, "Pill", "Đan dược", "丹药");
+  if (k === "herb") return trMarket(lang, "Herb", "Linh thảo", "灵草");
+  if (k === "talisman") return trMarket(lang, "Talisman", "Phù lục", "符箓");
+  if (k === "material") return trMarket(lang, "Material", "Linh tài", "灵材");
+  if (k === "storage") return trMarket(lang, "Storage", "Trữ vật", "储物");
+  return kind.replace(/_/g, " ");
+}
+
 /** Resolves a verified painted PNG icon URL for any bulk commodity ID (zero 404s). */
 export function resolveGoodIconUrl(goodId: string): string {
   const norm = goodId.trim().toLowerCase();
-  if (TRADE_GOOD_ICON_SET.has(norm)) {
-    return `/assets/icons/trade_goods/${norm}.png`;
-  }
+  if (TRADE_GOOD_ICON_SET.has(norm)) return `/assets/icons/trade_goods/${norm}.png`;
   const cat = inferGoodCategory(norm);
   if (cat === "ore") return "/assets/icons/trade_goods/class_ore1.png";
   if (cat === "beast") return "/assets/icons/trade_goods/class_beast1.png";
@@ -121,21 +264,13 @@ export function resolveGoodIconUrl(goodId: string): string {
 export function resolveItemIconUrl(kind: string, name: string): string {
   const k = kind.toLowerCase();
   const n = name.toLowerCase();
-  if (k.includes("cong_phap") || k.includes("manual") || k.includes("art")) {
-    return "/assets/icons/items/cong_phap_kim.png";
-  }
-  if (k.includes("diagram") || k.includes("formation")) {
-    return "/assets/icons/items/diagram_manual.png";
-  }
+  if (k.includes("cong_phap") || k.includes("manual") || k.includes("art")) return "/assets/icons/items/cong_phap_kim.png";
+  if (k.includes("diagram") || k.includes("formation")) return "/assets/icons/items/diagram_manual.png";
   if (k.includes("pill") || k.includes("dan")) {
     return n.includes("truc") ? "/assets/icons/items/pill_truc_co_dan.png" : "/assets/icons/items/pill_hoi_xuan_dan.png";
   }
-  if (k.includes("talisman") || k.includes("phu")) {
-    return "/assets/icons/items/talisman_pha_canh.png";
-  }
-  if (k.includes("robe") || n.includes("bào") || n.includes("bao") || n.includes("robe")) {
-    return "/assets/icons/items/artifact_dao_bao.png";
-  }
+  if (k.includes("talisman") || k.includes("phu")) return "/assets/icons/items/talisman_pha_canh.png";
+  if (k.includes("robe") || n.includes("bào") || n.includes("bao") || n.includes("robe")) return "/assets/icons/items/artifact_dao_bao.png";
   if (k.includes("herb")) return "/assets/icons/items/herb_ngung_khi_thao.png";
   if (k.includes("material")) return "/assets/icons/items/material_tinh_thiet.png";
   if (n.includes("tiêu") || n.includes("flute")) return "/assets/icons/items/artifact_tien_tieu.png";
@@ -167,7 +302,7 @@ export function buildMarketListings(
       section: isArt ? "arts" : "gear",
       category: cat,
       name: lot.name,
-      subtitle: `${lot.kind.replace(/_/g, " ")} · T${lot.grade}`,
+      subtitle: `${formatMarketItemKind(lot.kind, lang)} · T${lot.grade}`,
       iconUrl: resolveItemIconUrl(lot.kind, lot.name),
       priceLt: lot.price_lt,
       priceIndex: 1.0,
@@ -181,29 +316,32 @@ export function buildMarketListings(
 
   for (const quote of prices) {
     const cat = inferGoodCategory(quote.good_id);
-    const tierHint = quote.price_lt >= 150 ? "T2" : quote.price_lt >= 45 ? "T1" : "T0";
+    const classId = resolveMarketClassId(quote.good_id, cat, 0);
+    const tierDigit = Number(classId.replace(/\D/g, "")) || 1;
+    const tierIdx = Math.max(0, tierDigit - 1);
     const catLabel =
       cat === "herb"
-        ? lang === "vi" ? "Linh thảo" : "Herb"
+        ? trMarket(lang, "Herb", "Linh thảo", "灵草")
         : cat === "ore"
-          ? lang === "vi" ? "Linh khoáng" : "Ore"
+          ? trMarket(lang, "Ore", "Linh khoáng", "灵矿")
           : cat === "beast"
-            ? lang === "vi" ? "Yêu tài" : "Beast"
-            : lang === "vi" ? "Kỳ vật" : "Special";
+            ? trMarket(lang, "Beast", "Yêu tài", "妖材")
+            : trMarket(lang, "Special", "Kỳ vật", "奇物");
     out.push({
       id: `bulk:${quote.good_id}`,
       source: "bulk",
       section: "bulk",
       category: cat,
       name: quote.name,
-      subtitle: `${catLabel} · ${tierHint}`,
+      subtitle: `${catLabel} · T${tierIdx}`,
       iconUrl: resolveGoodIconUrl(quote.good_id),
       priceLt: quote.price_lt,
       priceIndex: quote.price_index,
       stock: quote.stock,
-      grade: tierHint === "T2" ? 2 : tierHint === "T1" ? 1 : 0,
+      grade: tierIdx,
       unitWeight: 0.5,
       goodId: quote.good_id,
+      classId,
     });
   }
 

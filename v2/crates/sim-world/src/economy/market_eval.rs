@@ -29,7 +29,7 @@ pub fn is_non_fungible(item: &ItemRecord) -> bool {
                 || item.origin.as_ref().and_then(Value::as_str) == Some("authored")
                 || item
                     .extras
-                    .get(&"sect_owner_id".to_owned())
+                    .get("sect_owner_id")
                     .and_then(Value::as_str)
                     .is_some_and(|s| !s.is_empty())
         }
@@ -39,7 +39,7 @@ pub fn is_non_fungible(item: &ItemRecord) -> bool {
         "insect_brood" => item.tier.unwrap_or(0) >= 1,
         "pill" => item
             .extras
-            .get(&"max_uses".to_owned())
+            .get("max_uses")
             .and_then(Value::as_i64)
             .is_some_and(|m| m > 0),
         "treasure" => item_rarity_of(item) >= 3,
@@ -81,7 +81,7 @@ pub fn v_appraised(item: &ItemRecord) -> i64 {
             let class_mult = app.tier2_class_mult.get(class_idx).copied().unwrap_or(1.0);
             let set_mult = if item
                 .extras
-                .get(&"set_id".to_owned())
+                .get("set_id")
                 .and_then(Value::as_str)
                 .is_some_and(|s| !s.is_empty())
             {
@@ -124,7 +124,7 @@ pub fn pawn_offer_raw(item: &ItemRecord, is_forbidden_outside: bool) -> i64 {
     let app = &economy_config().appraisal;
     let shelf_origin = item
         .extras
-        .get(&"shelf_origin".to_owned())
+        .get("shelf_origin")
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let mut rate = app.pawn_rate;
@@ -212,11 +212,7 @@ pub fn cargo_weight(db: &WorldDb, person_id: PersonId) -> i64 {
     db.items_by_owner(&owner_key)
         .iter()
         .filter_map(|&iid| db.items.get(iid))
-        .filter(|it| {
-            it.extras
-                .get(&"destroyed_year".to_owned())
-                .is_none_or(Value::is_null)
-        })
+        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
         .map(|it| item_weight_unit(it) * (gmath::floori(it.qty.unwrap_or(1.0)).max(1)))
         .sum()
 }

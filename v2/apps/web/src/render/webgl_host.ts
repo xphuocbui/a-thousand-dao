@@ -59,14 +59,19 @@ export class WebGLHost {
     this.canvas.className = "ttd-webgl-canvas";
     this.canvas.dataset["renderer"] = "webgl";
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      // On HiDPI (>=1.5x) supersampling already smooths edges while avoiding 4x MSAA
+      // backing-store bloat (~60-80 MiB on D3D11); keep MSAA on at 1x displays.
+      antialias: dpr < 1.5,
       alpha: false,
+      stencil: false,
       powerPreference: "high-performance",
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Match HiDPI displays crisply up to 2x (map/DaoDo/fight art stays razor-sharp).
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height, false);
     this.renderer.setClearColor(0x2a1a12, 1);
 

@@ -17,9 +17,57 @@ export interface GodOpDef {
   readonly needsText?: boolean;
   readonly destructive?: boolean;
   readonly pickerMode?: "companion" | "item" | "material";
+  readonly secondaryPickerMode?: "companion" | "item" | "material" | null;
+  readonly tokenChoices?: readonly string[];
   readonly hintEn: string;
   readonly hintVi: string;
 }
+
+export const GOD_TIE_KINDS: readonly string[] = [
+  "dao_lu",
+  "ket_nghia",
+  "su_do",
+  "feud",
+  "enmity",
+  "rival",
+  "friend",
+  "clear",
+];
+
+export const GOD_WORLD_CYCLE_IDS: readonly string[] = [
+  "secret_realm",
+  "beast_tide",
+  "demonic_incursion",
+  "grand_gathering",
+  "grand_auction",
+  "sect_tournament",
+  "prodigy_wave",
+];
+
+export const GOD_SECT_POLITICS_ACTIONS: readonly string[] = [
+  "set_relation",
+  "force_succession",
+  "force_rebellion",
+  "set_vassal_loyalty",
+];
+
+export const GOD_SECT_RELATIONS: readonly string[] = [
+  "war",
+  "peace",
+  "pact",
+  "feud",
+  "truce",
+];
+
+export const GOD_STORYTELLER_PRESETS: readonly string[] = [
+  "classic",
+  "story",
+  "peaceful",
+  "turbulent_jianghu",
+  "turbulent",
+  "chaotic",
+  "sandbox",
+];
 
 export interface GodTabDef {
   readonly id: GodTabId;
@@ -75,9 +123,10 @@ export const GOD_TABS: readonly GodTabDef[] = [
         vi: "Chuyển Bảo Vật",
         icon: "/assets/icons/ui/medallion_relic_spark.png",
         needsSecondary: true,
-        pickerMode: "item",
-        hintEn: "Move item ID to secondary target",
-        hintVi: "Chuyển bảo vật sang người nhận phụ",
+        pickerMode: "companion",
+        secondaryPickerMode: "item",
+        hintEn: "Target = receiver NPC (p*), Secondary = item ID (i*)",
+        hintVi: "Mục tiêu = người nhận (p*), Phụ = mã vật phẩm (i*)",
       },
       {
         op: "advance_realm",
@@ -172,9 +221,12 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/ties/ket_nghia.png",
         needsSecondary: true,
         needsAmount: true,
+        needsText: true,
         pickerMode: "companion",
-        hintEn: "Adjust bond score between target & secondary",
-        hintVi: "Thay đổi hảo cảm giữa hai tu sĩ",
+        secondaryPickerMode: "companion",
+        tokenChoices: GOD_TIE_KINDS,
+        hintEn: "Text = tie kind (dao_lu, ket_nghia, su_do, feud, enmity, rival, friend, clear)",
+        hintVi: "Chuỗi = loại quan hệ (dao_lu, ket_nghia, su_do, feud, enmity, rival, friend, clear)",
       },
       {
         op: "relocate_npc",
@@ -183,8 +235,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/symbols/sym_travel.png",
         needsSecondary: true,
         pickerMode: "companion",
-        hintEn: "Move target NPC to place ID",
-        hintVi: "Dịch chuyển mục tiêu tới địa điểm phụ",
+        secondaryPickerMode: null,
+        hintEn: "Target = NPC (p*), Secondary = destination place ID (l*)",
+        hintVi: "Mục tiêu = tu sĩ (p*), Phụ = mã địa điểm đích (l*)",
       },
       {
         op: "force_duel",
@@ -194,8 +247,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         needsSecondary: true,
         destructive: true,
         pickerMode: "companion",
-        hintEn: "Pit target against secondary immediately",
-        hintVi: "Ép hai tu sĩ quyết đấu trực tiếp",
+        secondaryPickerMode: "companion",
+        hintEn: "Target = fighter A (p*), Secondary = fighter B (p*)",
+        hintVi: "Mục tiêu = tu sĩ A (p*), Phụ = tu sĩ B (p*)",
       },
     ],
   },
@@ -211,8 +265,10 @@ export const GOD_TABS: readonly GodTabDef[] = [
         en: "Trigger World Cycle",
         vi: "Kích Chu Kỳ Thế Giới",
         icon: "/assets/icons/ui/badge_cat_era.png",
-        hintEn: "Advance macro era cycle pulse",
-        hintVi: "Thúc đẩy chu kỳ đại cục thiên hạ",
+        needsText: true,
+        tokenChoices: GOD_WORLD_CYCLE_IDS,
+        hintEn: "Text = cycle ID (secret_realm, beast_tide, grand_auction, ...)",
+        hintVi: "Chuỗi = mã chu kỳ (secret_realm, beast_tide, grand_auction, ...)",
       },
       {
         op: "shift_land_qi",
@@ -220,8 +276,8 @@ export const GOD_TABS: readonly GodTabDef[] = [
         vi: "Đổi Linh Khí Đất",
         icon: "/assets/icons/ui/prov_dev.png",
         needsAmount: true,
-        hintEn: "Adjust ambient qi density at place ID",
-        hintVi: "Tăng giảm mật độ linh khí tại linh địa",
+        hintEn: "Target = place (l*), Amount = multiplier (use Reset toggle for 1.0)",
+        hintVi: "Mục tiêu = địa điểm (l*), Số lượng = hệ số nhân (bật Đặt Lại để về 1.0)",
       },
       {
         op: "edit_sect_politics",
@@ -230,8 +286,10 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/ui/medallion_sect_politics.png",
         needsSecondary: true,
         needsText: true,
-        hintEn: "Update diplomacy or rank for sect ID",
-        hintVi: "Điều chỉnh quan hệ ngoại giao hoặc địa vị",
+        secondaryPickerMode: null,
+        tokenChoices: GOD_SECT_POLITICS_ACTIONS,
+        hintEn: "Target = sect (s*), Secondary = sect (s*), Text = action token",
+        hintVi: "Mục tiêu = tông (s*), Phụ = tông (s*), Chuỗi = thao tác chính trị",
       },
       {
         op: "edit_sect_treasury",
@@ -257,8 +315,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         vi: "Luật Kể Chuyện",
         icon: "/assets/icons/ui/badge_auto_pause_gear.png",
         needsText: true,
-        hintEn: "Apply storyteller preset slug from text",
-        hintVi: "Áp dụng bộ luật kể chuyện theo chuỗi",
+        tokenChoices: GOD_STORYTELLER_PRESETS,
+        hintEn: "Text = preset slug (classic, story, peaceful, turbulent_jianghu, ...)",
+        hintVi: "Chuỗi = mã thiết lập (classic, story, peaceful, turbulent_jianghu, ...)",
       },
       {
         op: "create_cultivator",

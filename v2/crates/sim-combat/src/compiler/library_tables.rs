@@ -91,7 +91,7 @@ pub(crate) fn load_sets(
             };
             let mv = b
                 .fields
-                .get(&"modifiers".to_owned())
+                .get("modifiers")
                 .map(data_val_to_json)
                 .unwrap_or_else(|| {
                     Value::Array(b.mods.iter().map(|m| {
@@ -105,7 +105,7 @@ pub(crate) fn load_sets(
             }
             if let Some(rec) = b
                 .fields
-                .get(&"record".to_owned())
+                .get("record")
                 .map(data_val_to_json)
                 .filter(Value::is_object)
             {
@@ -123,7 +123,7 @@ pub(crate) fn load_sets(
                     def.id_hash = fnv1a_64_nz(&def.id);
                     sb.inline_record = Some(def);
                 }
-            } else if let Some(ef) = b.fields.get(&"effect".to_owned()).and_then(DataVal::as_str) {
+            } else if let Some(ef) = b.fields.get("effect").and_then(DataVal::as_str) {
                 sb.effect_short = Some(split_effect_short(ef).to_owned());
             }
             bonuses.push(sb);

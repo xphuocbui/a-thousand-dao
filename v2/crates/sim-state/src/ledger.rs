@@ -630,6 +630,44 @@ impl MoneyLedger {
         cause: &MoneyCause,
     ) -> SimResult<f64> {
         let mut total = 0.0;
+        let from_is_player = self.is_player_holder(from);
+        if !from_is_player {
+            let mut avail = self.balance(from);
+            let mut fast_moved = 0.0;
+            for &(pid, amount) in payouts {
+                if !amount.is_finite() || amount <= 0.0 {
+                    continue;
+                }
+                let actual = amount.min(avail);
+                if actual <= 0.0 {
+                    break;
+                }
+                if self.player_id == Some(pid) {
+                    if fast_moved > 0.0 {
+                        self.seed_balance(from, avail);
+                        add_counter(&mut self.moved, cause.as_key(), fast_moved);
+                        fast_moved = 0.0;
+                    }
+                    let got = self.transfer(from, &Holder::Npc(pid), actual, cause)?;
+                    avail = self.balance(from);
+                    total += got;
+                } else {
+                    let idx = pid.get() as usize;
+                    if self.npc_balances.len() <= idx {
+                        self.npc_balances.resize(idx + 1, 0.0);
+                    }
+                    self.npc_balances[idx] += actual;
+                    avail = (avail - actual).max(0.0);
+                    fast_moved += actual;
+                    total += actual;
+                }
+            }
+            if fast_moved > 0.0 {
+                self.seed_balance(from, avail);
+                add_counter(&mut self.moved, cause.as_key(), fast_moved);
+            }
+            return Ok(total);
+        }
         for &(pid, amount) in payouts {
             if !amount.is_finite() || amount <= 0.0 {
                 continue;
@@ -642,6 +680,110 @@ impl MoneyLedger {
             total += self.transfer(from, &Holder::Npc(pid), actual, cause)?;
         }
         Ok(total)
+    }
+
+    /// Atomically settles Stage-4 NPC living baskets into market pools and burns cultivation stones.
+    ///
+    /// Books `moved["basket"]`, `burned["stones"]`, and `pool_balances` once per batch/market
+    /// instead of once per NPC, while delegating any active player holder to `transfer`/`burn`.
+    pub fn settle_npc_baskets_and_stones_batch<F>(
+        &mut self,
+        pool_keys: &[MarketKey],
+        count: usize,
+        mut params_at: F,
+        mut on_settled: impl FnMut(usize, f64, f64),
+    ) -> (f64, f64, Vec<f64>)
+    where
+        F: FnMut(usize) -> (PersonId, usize, f64, f64, f64, f64),
+    {
+        let mut pool_deltas = vec![0.0_f64; pool_keys.len()];
+        let mut total_baskets = 0.0_f64;
+        let mut total_stones = 0.0_f64;
+        let mut fast_baskets = 0.0_f64;
+        let mut fast_stones = 0.0_f64;
+        for i in 0..count {
+            let (pid, ms_idx, cost, res_floor, eff_s_spend, cap_lt) = params_at(i);
+            if self.player_id == Some(pid) {
+                let holder = Holder::Npc(pid);
+                let purse = self.balance(&holder);
+                let excess = (purse - res_floor).max(0.0);
+                let spend = cost.min(excess);
+                let paid = spend.min(purse);
+                let moved = if paid > 0.0 {
+                    self.transfer(
+                        &holder,
+                        &Holder::Pool(pool_keys[ms_idx].clone()),
+                        paid,
+                        &MoneyCause::Moved("basket".to_owned()),
+                    )
+                    .unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                let rem = self.balance(&holder);
+                let burned_want = (eff_s_spend * (excess - spend).max(0.0))
+                    .min(cap_lt)
+                    .min(rem);
+                let burned = if burned_want > 0.0 {
+                    self.burn(&holder, burned_want, &MoneyCause::Stones)
+                        .unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                total_baskets += moved;
+                total_stones += burned;
+                on_settled(i, moved, burned);
+                continue;
+            }
+            let idx = pid.get() as usize;
+            let purse = self.npc_balances.get(idx).copied().unwrap_or(0.0);
+            let excess = (purse - res_floor).max(0.0);
+            let spend = cost.min(excess);
+            let paid = if spend > 0.0 && spend.is_finite() {
+                spend.min(purse)
+            } else {
+                0.0
+            };
+            let mut rem = purse;
+            if paid > 0.0 {
+                rem = (purse - paid).max(0.0);
+                pool_deltas[ms_idx] += paid;
+                fast_baskets += paid;
+                total_baskets += paid;
+            }
+            let burned_want = (eff_s_spend * (excess - spend).max(0.0))
+                .min(cap_lt)
+                .min(rem);
+            let burned = if burned_want > 0.0 && burned_want.is_finite() {
+                rem = (rem - burned_want).max(0.0);
+                fast_stones += burned_want;
+                total_stones += burned_want;
+                burned_want
+            } else {
+                0.0
+            };
+            if paid > 0.0 || burned > 0.0 {
+                if self.npc_balances.len() <= idx {
+                    self.npc_balances.resize(idx + 1, 0.0);
+                }
+                self.npc_balances[idx] = rem;
+            }
+            on_settled(i, paid, burned);
+        }
+        for (ms_idx, key) in pool_keys.iter().enumerate() {
+            let d = pool_deltas[ms_idx];
+            if d > 0.0 {
+                let new_bal = self.pool_balances.get(key).copied().unwrap_or(0.0) + d;
+                self.pool_balances.insert(key.clone(), new_bal);
+            }
+        }
+        if fast_baskets > 0.0 {
+            add_counter(&mut self.moved, "basket", fast_baskets);
+        }
+        if fast_stones > 0.0 {
+            add_counter(&mut self.burned, "stones", fast_stones);
+        }
+        (total_baskets, total_stones, pool_deltas)
     }
 
     /// Collects stones from a batch of NPCs into `to`, capped by each NPC's balance.
@@ -761,9 +903,11 @@ impl MoneyLedger {
 }
 
 fn add_counter(map: &mut OrdMap<String, f64>, key: &str, delta: f64) {
-    let owned = key.to_owned();
-    let prev = map.get(&owned).copied().unwrap_or(0.0);
-    map.insert(owned, prev + delta);
+    if let Some(entry) = map.get_mut(key) {
+        *entry += delta;
+    } else {
+        map.insert(key.to_owned(), delta);
+    }
 }
 
 fn holder_token(holder: &Holder) -> String {

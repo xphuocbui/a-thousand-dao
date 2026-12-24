@@ -209,6 +209,27 @@ pub(crate) struct NodeAllocMeta {
     pub(crate) ks_req_tag: u32,
 }
 
+#[derive(Debug, Default)]
+pub(crate) struct CachedAllocMeta(std::sync::OnceLock<std::sync::Arc<Vec<NodeAllocMeta>>>);
+
+impl Clone for CachedAllocMeta {
+    fn clone(&self) -> Self {
+        let cell = std::sync::OnceLock::new();
+        if let Some(v) = self.0.get() {
+            let _ = cell.set(std::sync::Arc::clone(v));
+        }
+        Self(cell)
+    }
+}
+
+impl CachedAllocMeta {
+    pub(crate) fn get_or_build(&self, graph: &DaoDoGraph) -> &[NodeAllocMeta] {
+        self.0
+            .get_or_init(|| std::sync::Arc::new(build_node_alloc_meta(graph)))
+            .as_slice()
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 struct HeapItem {
     score: f64,
@@ -256,7 +277,7 @@ pub fn allocate_npc(
 ) -> AllocPlan {
     let op_cap = input.op_cap_override.unwrap_or(cfg.op_cap);
     let n = graph.nodes.len();
-    let meta_table = build_node_alloc_meta(graph);
+    let meta_table = graph.alloc_meta.get_or_build(graph);
     let mut root = input.root.clone();
     let mut road_delta: OrdMap<String, f64> = OrdMap::new();
     let mut seen = vec![false; n];

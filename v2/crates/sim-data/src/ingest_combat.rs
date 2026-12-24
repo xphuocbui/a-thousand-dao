@@ -12,6 +12,7 @@ use crate::defs::{
     EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
 };
 use crate::defs_combat::EffectCountDef;
+use crate::ingest_util::opt_str_or_vec_non_empty;
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_object};
 
@@ -36,6 +37,8 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
         let (approx, approx_note) = parse_flag_or_note(v.get("approx"));
         let static_mods = parse_effect_lines(v.get("static"));
         let hosts = opt_str_vec(v, "hosts");
+        let host_dao_list = opt_str_or_vec_non_empty(v, "host_dao");
+        let host_dao = host_dao_list.first().cloned();
         data.combat_effects.intern(
             k.clone(),
             CombatEffectDef {
@@ -44,7 +47,8 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
                 source: opt_str(v, "source"),
                 hosts,
                 host: opt_string(v, "host"),
-                host_dao: opt_string(v, "host_dao"),
+                host_dao,
+                host_dao_list,
                 not_run,
                 not_run_reason,
                 pending,
@@ -170,13 +174,22 @@ pub fn ingest_combat_library(data: &mut GameData, value: &Value) -> SimResult<()
     if let Some(bases) = value.get("bases").and_then(Value::as_object) {
         data.combat_bases = Interner::with_capacity(bases.len());
         for (k, v) in bases {
+            let (common_ward, common_ward_obj) = match v.get("common_ward") {
+                Some(Value::String(s)) => (Some(s.clone()), None),
+                Some(obj @ Value::Object(_)) => (
+                    obj.get("id").and_then(Value::as_str).map(str::to_owned),
+                    Some(DataVal::from_json(obj)),
+                ),
+                _ => (None, None),
+            };
             data.combat_bases.intern(
                 k.clone(),
                 CombatBaseDef {
                     id: k.clone(),
                     roles: opt_str_vec(v, "roles"),
                     common_art: opt_string(v, "common_art"),
-                    common_ward: opt_string(v, "common_ward"),
+                    common_ward,
+                    common_ward_obj,
                 },
             );
         }

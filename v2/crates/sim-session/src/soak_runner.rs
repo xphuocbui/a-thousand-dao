@@ -4,8 +4,15 @@
 //! UTF-8 JSON & `TTD2` byte measurements, real 50-year auto-pause windows, real cast beat pacing
 //! (`p50`/`p95`), and zero fabricated `2.06` pool-cover fallbacks.
 
+#[path = "soak_runner_eval.rs"]
+mod soak_runner_eval;
 #[path = "soak_runner_ratings.rs"]
 mod soak_runner_ratings;
+
+use soak_runner_eval::measure_ttd2_decode_s;
+pub use soak_runner_eval::{
+    aggregate_soak_reports, apply_checkpoint_load_timing, evaluate_35_checks,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -25,8 +32,7 @@ use crate::soak_runner_metrics::{
     compute_arc_timeout_pct, compute_cast_memory_stats, compute_cast_pacing_stats,
     compute_headline_stats, count_great_sects, count_permanent_ruins,
     count_relationship_violations, great_sect_set, living_realm_counts, living_realm_ids,
-    localize_category_vi, measure_annual_series_bytes, measure_save_utf8_bytes,
-    min_pool_cover_seasons, read_active_era,
+    measure_annual_series_bytes, measure_save_utf8_bytes, min_pool_cover_seasons, read_active_era,
 };
 use crate::worldgen::{WORLD_START_YEAR, WorldGenOptions, generate_world};
 
@@ -128,8 +134,14 @@ pub struct SeedSoakReport {
     pub audit_violations: usize,
     /// Number of mutual-exclusion tie violations observed.
     pub relationship_violations: usize,
-    /// Minimum pool cover ratio (`pool_total / last_comm_paid`, `0.0` if never paid).
+    /// Minimum pool cover ratio (`pool_total / last_comm_paid`, `0.0` if bankrupt or never paid).
     pub pool_min_cover_seasons: f64,
+    /// Number of seasons where any paying market pool dropped below 2.0 seasons cover (or went bankrupt).
+    #[serde(default)]
+    pub pool_below_2s_dips: usize,
+    /// True if at least one market paid commons commission during the run.
+    #[serde(default)]
+    pub pool_cover_sampled: bool,
     /// Distinct Hoa Than deaths + ascensions observed.
     pub ht_turnover: usize,
     /// Total era transitions recorded.
@@ -138,18 +150,36 @@ pub struct SeedSoakReport {
     pub dynamic_eras_distinct: usize,
     /// Era transitions occurring in year >= 1350.
     pub dynamic_eras_post_1350: usize,
+    /// Number of completed eras shorter than 30 years.
+    #[serde(default)]
+    pub era_short_lt_30y: usize,
+    /// Number of completed eras longer than 75 years.
+    #[serde(default)]
+    pub era_over_75y: usize,
     /// Great power promotion/demotion events observed.
     pub great_power_shifts: usize,
     /// Maximum simultaneous active Great Sects observed.
     pub max_great_sects: usize,
     /// Permanent ruins count at end of run.
     pub permanent_ruins: usize,
-    /// Compressed `annual_series` size in bytes.
+    /// Compressed `annual_series` size in bytes (`lz4_flex`; see `soak_runner_metrics`).
     pub annual_series_compressed_bytes: usize,
+    /// Number of annual series data points recorded.
+    #[serde(default)]
+    pub annual_series_points: usize,
     /// Share of arcs that timed out (percentage `0..=100`).
     pub arc_timeout_pct: f64,
+    /// Total arcs observed when computing `arc_timeout_pct`.
+    #[serde(default)]
+    pub arc_count_seen: usize,
+    /// Median distinct event/memory kinds across tracked cast.
+    #[serde(default)]
+    pub cast_distinct_kinds_p50: f64,
     /// Mean distinct event/memory kinds across tracked cast.
     pub cast_distinct_kinds_mean: f64,
+    /// Median memories count across tracked cast.
+    #[serde(default)]
+    pub memories_p50: f64,
     /// Mean memories count across tracked cast.
     pub memories_mean: f64,
     /// All-cast p50/p95 inter-beat spacing (years).
@@ -188,12 +218,21 @@ pub struct SeedSoakReport {
     pub save_ttd2_mib: f64,
     /// Conservative real upper bound for gzip size (`save_ttd2_mib`, no `0.90` discount).
     pub save_gzip_est_mib: f64,
-    /// Final checkpoint decode latency in seconds (populated by host/CLI).
+    /// Final checkpoint decode latency in seconds (`f64::INFINITY` if unmeasured).
     pub save_load_s: f64,
     /// Total ratings batch executions completed.
     pub ratings_batches_run: usize,
     /// Number of real `WorldDb` fighters rated across batches.
     pub ratings_fighters_rated: usize,
+    /// Number of ratings batch compilation/execution errors observed.
+    #[serde(default)]
+    pub ratings_errors: usize,
+    /// Distinct EN headline stems observed.
+    #[serde(default)]
+    pub headline_distinct_stems_en: usize,
+    /// Distinct VI headline stems observed.
+    #[serde(default)]
+    pub headline_distinct_stems_vi: usize,
     /// Combined SHA-256 digest fragment from executed ratings batches.
     pub ratings_digest: String,
     /// Raw final `TTD2` archive byte length.
@@ -255,12 +294,17 @@ pub fn run_seed_soak(
     let mut audit_violations = 0usize;
     let mut relationship_violations = count_relationship_violations(host.db());
     let mut pool_min_cover = f64::MAX;
+    let mut pool_below_2s_dips = 0usize;
+    let mut pool_cover_sampled = false;
     let mut max_great_sects = count_great_sects(host.db());
     let mut prev_ht: BTreeSet<u32> = living_realm_ids(host.db(), 4);
     let mut ht_turnover = 0usize;
     let mut era_seen: BTreeSet<String> = BTreeSet::new();
     let mut era_transitions = 0usize;
     let mut era_post_1350 = 0usize;
+    let mut era_short_lt_30y = 0usize;
+    let mut era_over_75y = 0usize;
+    let mut era_start_year = WORLD_START_YEAR;
     let mut prev_era = read_active_era(host.db());
     if !prev_era.is_empty() {
         era_seen.insert(prev_era.clone());
@@ -293,13 +337,15 @@ pub fn run_seed_soak(
 
     let ratings_mode = cfg.ratings_mode.as_str();
     let ratings_stride = if ratings_mode == "full" { 20 } else { 40 };
+    // Scale sample cap honestly with requested `ratings_budget` (no hardcoded `.min(240)`).
     let ratings_sample_cap = if ratings_mode == "full" {
-        (cfg.ratings_budget as usize).min(240)
+        cfg.ratings_budget.max(1) as usize
     } else {
-        64
+        (cfg.ratings_budget as usize).clamp(64, 240)
     };
     let mut ratings_batches_run = 0usize;
     let mut ratings_fighters_rated = 0usize;
+    let mut ratings_errors = 0usize;
     let mut ratings_digest = String::new();
     let mut max_checkpoint_utf8_mib = 0.0_f64;
 
@@ -311,9 +357,6 @@ pub fn run_seed_soak(
         cfg.seasons.max(1)
     };
 
-    // Seed initial authored VI/EN chronicle headlines if present in WorldDb.
-    collect_vi_en_events(host.db(), 0, seen_event_id, &mut bufs);
-
     for step in 0..cfg.seasons {
         let out = host.step_with_observer(true, "observer", None);
         seasons_run += 1;
@@ -323,16 +366,20 @@ pub fn run_seed_soak(
         if gap_abs > max_abs_gap {
             max_abs_gap = gap_abs;
         }
-        if step % 20 == 0 || step + 1 == cfg.seasons {
-            if host.db().audit().is_err() {
-                audit_violations += 1;
-            }
-            relationship_violations += count_relationship_violations(host.db());
+        // Audit invariants EVERY season so transient violations cannot hide between checkpoints.
+        if host.db().audit().is_err() {
+            audit_violations += 1;
         }
+        relationship_violations += count_relationship_violations(host.db());
 
-        let cover = min_pool_cover_seasons(host.db());
-        if cover > 0.0 && cover < pool_min_cover {
-            pool_min_cover = cover;
+        if let Some(cover) = min_pool_cover_seasons(host.db()) {
+            pool_cover_sampled = true;
+            if cover < pool_min_cover {
+                pool_min_cover = cover;
+            }
+            if cover + 1e-6 < 2.0 {
+                pool_below_2s_dips += 1;
+            }
         }
 
         let gs = great_sect_set(host.db());
@@ -349,6 +396,13 @@ pub fn run_seed_soak(
 
         let cur_era = read_active_era(host.db());
         if !cur_era.is_empty() && cur_era != prev_era {
+            let dur = out.year - era_start_year;
+            if dur < 30 {
+                era_short_lt_30y += 1;
+            } else if dur > 75 {
+                era_over_75y += 1;
+            }
+            era_start_year = out.year;
             era_transitions += 1;
             auto_pause_total += 1;
             *auto_pause_by_window.entry(win_idx).or_insert(0) += 1;
@@ -361,87 +415,56 @@ pub fn run_seed_soak(
 
         if step % 4 == 3 || step + 1 == cfg.seasons {
             let cur_ht = living_realm_ids(host.db(), 4);
-            let turn = cur_ht.symmetric_difference(&prev_ht).count();
+            let died_n = prev_ht.difference(&cur_ht).count();
+            let ascended_n = cur_ht.difference(&prev_ht).count();
+            let turn = died_n + ascended_n;
+            // Count HT turnover transitions once per event pair max (replacement = 1 pause, not 2).
+            let pause_n = died_n.max(ascended_n);
             ht_turnover += turn;
-            if turn > 0 {
-                auto_pause_total += turn;
-                *auto_pause_by_window.entry(win_idx).or_insert(0) += turn;
+            if pause_n > 0 {
+                auto_pause_total += pause_n;
+                *auto_pause_by_window.entry(win_idx).or_insert(0) += pause_n;
             }
             prev_ht = cur_ht;
         }
 
-        for row in &out.highlights {
-            let line = row.text_markup.trim();
-            if line.is_empty() {
-                continue;
-            }
-            // Skip rows sourced from `db.events` (`run_s10_news`), which `collect_vi_en_events` collects directly (zero double-counting).
-            if matches!(
-                row.category.as_str(),
-                "province_blight"
-                    | "province_raid"
-                    | "province_beast_tide"
-                    | "war_declared"
-                    | "war_ended"
-                    | "dynamic_era_shift"
-                    | "great_power_shift"
-                    | "sect_fallen"
-                    | "ruin_formed"
-                    | "milestone_outcome"
-                    | "arc_climax"
-                    | "realm_opened"
-                    | "realm_closed"
-            ) {
-                continue;
-            }
-            if row.category == "auction"
-                || row.category == "realm_rumour"
-                || row.category == "territory_change"
-            {
-                bufs.en.push(line.to_owned());
-                bufs.vi.push(localize_category_vi(
-                    &row.category,
-                    out.year,
-                    out.season,
-                    line,
-                ));
-            }
-        }
         let next_ev_id = host.db().events.next_id();
         if next_ev_id > seen_event_id {
-            let pauses_delta =
-                collect_vi_en_events(host.db(), seen_event_id, next_ev_id, &mut bufs);
-            if pauses_delta > 0 {
-                auto_pause_total += pauses_delta;
-                *auto_pause_by_window.entry(win_idx).or_insert(0) += pauses_delta;
+            let war_pauses = collect_vi_en_events(host.db(), seen_event_id, next_ev_id, &mut bufs);
+            if war_pauses > 0 {
+                auto_pause_total += war_pauses;
+                *auto_pause_by_window.entry(win_idx).or_insert(0) += war_pauses;
             }
             seen_event_id = next_ev_id;
         }
 
-        // Rate REAL living `WorldDb` fighters (never 5 hardcoded synthetic realm profiles!).
-        if ratings_mode != "off"
-            && !gd.realms.is_empty()
-            && step % ratings_stride == 0
-            && let Ok((mut batch, _)) = soak_runner_ratings::build_ratings_batch_from_db(
+        // Rate REAL living `WorldDb` fighters compiled via `compile_person_profile_with_env`.
+        if ratings_mode != "off" && !gd.realms.is_empty() && step % ratings_stride == 0 {
+            match soak_runner_ratings::build_ratings_batch_from_db(
                 host.db(),
                 &gd,
                 ref_fighters_json,
                 rankings_json,
                 cfg.ratings_budget,
                 ratings_sample_cap,
-            )
-        {
-            batch.season = i64::from(step + 1);
-            batch.game_seed = seed as i64;
-            let rated_n = batch.panel_jobs.len();
-            let res = run_season_batch(&batch);
-            ratings_batches_run += 1;
-            ratings_fighters_rated += rated_n;
-            ratings_digest = res.digest_hex;
+            ) {
+                Ok((mut batch, _)) => {
+                    batch.season = i64::from(step + 1);
+                    batch.game_seed = seed as i64;
+                    let rated_n = batch.panel_jobs.len();
+                    let res = run_season_batch(&batch);
+                    ratings_batches_run += 1;
+                    ratings_fighters_rated += rated_n;
+                    ratings_digest = res.digest_hex;
+                }
+                Err(_) => {
+                    ratings_errors += 1;
+                }
+            }
         }
 
         if (step + 1) % check_interval == 0 || step + 1 == cfg.seasons {
-            let utf8_bytes = measure_save_utf8_bytes(host.db());
+            let utf8_bytes = measure_save_utf8_bytes(host.db(), host.session());
             let mib = (utf8_bytes as f64) / (1024.0 * 1024.0);
             if mib > max_checkpoint_utf8_mib {
                 max_checkpoint_utf8_mib = mib;
@@ -474,12 +497,14 @@ pub fn run_seed_soak(
     )?;
     let last_ttd2_bytes = archive.len();
     let save_ttd2_mib = (last_ttd2_bytes as f64) / (1024.0 * 1024.0);
-    // Conservative REAL compressed upper bound (no 0.90 discount!).
+    // Conservative REAL compressed upper bound (`lz4_flex`, no 0.90 discount).
     let save_gzip_est_mib = save_ttd2_mib;
-    let final_utf8_mib = (measure_save_utf8_bytes(host.db()) as f64) / (1024.0 * 1024.0);
+    let final_utf8_mib =
+        (measure_save_utf8_bytes(host.db(), host.session()) as f64) / (1024.0 * 1024.0);
     if final_utf8_mib > max_checkpoint_utf8_mib {
         max_checkpoint_utf8_mib = final_utf8_mib;
     }
+    let save_load_s = measure_ttd2_decode_s(&archive);
 
     let full_windows = seasons_run / 200;
     let auto_pause_windows: Vec<usize> = (0..full_windows)
@@ -487,24 +512,28 @@ pub fn run_seed_soak(
         .collect();
 
     let permanent_ruins = count_permanent_ruins(host.db());
-    let annual_series_compressed_bytes = measure_annual_series_bytes(host.db());
-    let arc_timeout_pct = compute_arc_timeout_pct(host.db());
-    let (memories_mean, cast_distinct_kinds_mean) = compute_cast_memory_stats(host.db(), &cast_ids);
+    let (annual_series_compressed_bytes, annual_series_points) =
+        measure_annual_series_bytes(host.db());
+    let (arc_timeout_pct_opt, arc_count_seen) = compute_arc_timeout_pct(host.db());
+    let arc_timeout_pct = arc_timeout_pct_opt.unwrap_or(100.0);
+    let (memories_p50, memories_mean, cast_distinct_kinds_p50, cast_distinct_kinds_mean) =
+        compute_cast_memory_stats(host.db(), &cast_ids);
     let end_year = host.year();
     let (all_cast_p50_yr, all_cast_p95_yr) =
         compute_cast_pacing_stats(host.db(), &cast_ids, end_year);
     let (watched_cast_p50_yr, watched_cast_p95_yr) =
         compute_cast_pacing_stats(host.db(), &watched_ids, end_year);
-    let (headline_entropy, exact_dup_ratio, top10_stem_ratio) = compute_headline_stats(&bufs.en);
-    let (headline_entropy_vi, exact_dup_ratio_vi, top10_stem_ratio_vi) =
+    let (headline_entropy, exact_dup_ratio, top10_stem_ratio, headline_distinct_stems_en) =
+        compute_headline_stats(&bufs.en);
+    let (headline_entropy_vi, exact_dup_ratio_vi, top10_stem_ratio_vi, headline_distinct_stems_vi) =
         compute_headline_stats(&bufs.vi);
-    let war_decl_repeat_max = bufs.war_decls.values().copied().max().unwrap_or(0);
+    let (war_ended_in_top50, war_decl_repeat_max) = bufs.top50_war_stats(end_year, seasons_run);
     let living_by_realm_end = living_realm_counts(host.db());
     let living_end = host.db().living().len();
     let living_ht_end = living_by_realm_end[4];
     let living_na_end = living_by_realm_end[3];
     let prose_en = check_prose_hygiene_en(&bufs.en);
-    let prose_vi = check_prose_hygiene_vi(&bufs.vi, &bufs.en);
+    let prose_vi = check_prose_hygiene_vi(&bufs.vi, &bufs.en, bufs.missing_vi_count);
 
     let mut report = SeedSoakReport {
         seed,
@@ -517,16 +546,24 @@ pub fn run_seed_soak(
         audit_violations,
         relationship_violations,
         pool_min_cover_seasons: pool_min_cover,
+        pool_below_2s_dips,
+        pool_cover_sampled,
         ht_turnover,
         dynamic_eras_total: era_transitions,
         dynamic_eras_distinct: era_seen.len(),
         dynamic_eras_post_1350: era_post_1350,
+        era_short_lt_30y,
+        era_over_75y,
         great_power_shifts,
         max_great_sects,
         permanent_ruins,
         annual_series_compressed_bytes,
+        annual_series_points,
         arc_timeout_pct,
+        arc_count_seen,
+        cast_distinct_kinds_p50,
         cast_distinct_kinds_mean,
+        memories_p50,
         memories_mean,
         all_cast_p50_yr,
         all_cast_p95_yr,
@@ -542,14 +579,17 @@ pub fn run_seed_soak(
         top10_stem_ratio_vi,
         macro_headline_count: bufs.macro_count,
         war_decl_repeat_max,
-        war_ended_in_top50: bufs.war_ended_in_top50,
+        war_ended_in_top50,
         save_utf8_mib: final_utf8_mib,
         max_checkpoint_utf8_mib,
         save_ttd2_mib,
         save_gzip_est_mib,
-        save_load_s: 0.0,
+        save_load_s,
         ratings_batches_run,
         ratings_fighters_rated,
+        ratings_errors,
+        headline_distinct_stems_en,
+        headline_distinct_stems_vi,
         ratings_digest,
         last_ttd2_bytes,
         checks: BTreeMap::new(),
@@ -557,176 +597,4 @@ pub fn run_seed_soak(
     };
     report.checks = evaluate_35_checks(&report, prose_en, prose_vi);
     Ok((report, archive))
-}
-
-/// Records measured checkpoint decode latency (in seconds) and updates `pass_load_le_2s`.
-pub fn apply_checkpoint_load_timing(report: &mut SeedSoakReport, load_s: f64) {
-    report.save_load_s = load_s;
-    report
-        .checks
-        .insert("pass_load_le_2s".to_owned(), load_s <= 2.0);
-}
-
-/// Evaluates all 35 honest `pass_*` checks matching `soak_envelope.json` & v1 `phase4_gate2_soak.gd`.
-#[must_use]
-pub fn evaluate_35_checks(
-    r: &SeedSoakReport,
-    prose_en: bool,
-    prose_vi: bool,
-) -> BTreeMap<String, bool> {
-    let mut c = BTreeMap::new();
-    let pass_dynamic_eras_ge_3 = r.dynamic_eras_total >= 3;
-    let pass_dynamic_eras_distinct_ge_3 = r.dynamic_eras_distinct >= 3;
-    let pass_dynamic_eras_post_1350_ge_1 = r.dynamic_eras_post_1350 >= 1;
-    let pass_dynamic_eras_cadence =
-        r.seasons < 240 || r.dynamic_eras_total >= ((r.seasons as usize) / 260).max(1);
-    let pass_great_power_shifts_ge_2 = r.great_power_shifts >= 2;
-    let pass_great_sect_cap_le_9 = r.max_great_sects <= 9;
-    let pass_permanent_ruins_ge_2 = r.permanent_ruins >= 2;
-    let pass_annual_series_gz_lt_25600 = r.annual_series_compressed_bytes < 25_600;
-    let pass_all_phase2_gates = pass_dynamic_eras_ge_3
-        && pass_dynamic_eras_distinct_ge_3
-        && pass_dynamic_eras_post_1350_ge_1
-        && pass_dynamic_eras_cadence
-        && pass_great_power_shifts_ge_2
-        && pass_great_sect_cap_le_9
-        && pass_permanent_ruins_ge_2
-        && pass_annual_series_gz_lt_25600;
-
-    // Exact v1 cast pacing rules (`phase4_gate2_soak.gd:8233-8242`).
-    let pass_watched_pacing =
-        (3.0..=6.0).contains(&r.watched_cast_p50_yr) && r.watched_cast_p95_yr <= 14.0;
-    let pass_all_pacing = (3.0..=6.0).contains(&r.all_cast_p50_yr) && r.all_cast_p95_yr <= 14.0;
-
-    // Exact v1 auto-pause 50y window rules (`phase4_gate2_soak.gd:8328-8366`).
-    let windows_ok = !r.auto_pause_windows.is_empty()
-        && r.auto_pause_windows.iter().all(|&w| (12..=28).contains(&w));
-    let pass_per_50y = windows_ok;
-    let pass_target_band = windows_ok;
-    // Exact v1 census realm band (`ac_og_30_bands` / living realm population health).
-    let pass_band = windows_ok
-        && (1_500..=10_000).contains(&r.living_end)
-        && (1..=12).contains(&r.living_ht_end)
-        && (10..=80).contains(&r.living_na_end);
-
-    c.insert("pass_all_cast_pacing".to_owned(), pass_all_pacing);
-    c.insert(
-        "pass_all_checkpoints_utf8_le_45mib".to_owned(),
-        r.max_checkpoint_utf8_mib <= 45.0,
-    );
-    c.insert("pass_all_phase2_gates".to_owned(), pass_all_phase2_gates);
-    c.insert(
-        "pass_annual_series_gz_lt_25600".to_owned(),
-        pass_annual_series_gz_lt_25600,
-    );
-    c.insert(
-        "pass_arc_timeout_lt_10pct".to_owned(),
-        r.arc_timeout_pct < 10.0,
-    );
-    c.insert("pass_band".to_owned(), pass_band);
-    c.insert(
-        "pass_distinct_kinds_ge_6".to_owned(),
-        r.cast_distinct_kinds_mean >= 6.0,
-    );
-    c.insert(
-        "pass_dynamic_eras_cadence".to_owned(),
-        pass_dynamic_eras_cadence,
-    );
-    c.insert(
-        "pass_dynamic_eras_distinct_ge_3".to_owned(),
-        pass_dynamic_eras_distinct_ge_3,
-    );
-    c.insert("pass_dynamic_eras_ge_3".to_owned(), pass_dynamic_eras_ge_3);
-    c.insert(
-        "pass_dynamic_eras_post_1350_ge_1".to_owned(),
-        pass_dynamic_eras_post_1350_ge_1,
-    );
-    c.insert(
-        "pass_entropy_ge_0_85".to_owned(),
-        r.headline_entropy >= 0.85 && r.headline_entropy_vi >= 0.85,
-    );
-    c.insert(
-        "pass_exact_dup_le_0_015".to_owned(),
-        r.exact_dup_ratio <= 0.015 && r.exact_dup_ratio_vi <= 0.015,
-    );
-    c.insert(
-        "pass_great_power_shifts_ge_2".to_owned(),
-        pass_great_power_shifts_ge_2,
-    );
-    c.insert(
-        "pass_great_sect_cap_le_9".to_owned(),
-        pass_great_sect_cap_le_9,
-    );
-    c.insert("pass_gzip_le_12mib".to_owned(), r.save_gzip_est_mib <= 12.0);
-    c.insert("pass_ht_turnover_ge_2".to_owned(), r.ht_turnover >= 2);
-    c.insert("pass_load_le_2s".to_owned(), r.save_load_s <= 2.0);
-    c.insert(
-        "pass_macro_floor".to_owned(),
-        r.macro_headline_count > 0 || r.seasons < 20,
-    );
-    c.insert("pass_memories_ge_6".to_owned(), r.memories_mean >= 6.0);
-    c.insert("pass_per_50y_band_12_28".to_owned(), pass_per_50y);
-    c.insert(
-        "pass_permanent_ruins_ge_2".to_owned(),
-        pass_permanent_ruins_ge_2,
-    );
-    c.insert(
-        "pass_pool_cover_ge_2s".to_owned(),
-        r.pool_min_cover_seasons >= 2.0,
-    );
-    c.insert("pass_prose_en".to_owned(), prose_en);
-    c.insert("pass_prose_vi".to_owned(), prose_vi);
-    c.insert("pass_target_band".to_owned(), pass_target_band);
-    c.insert(
-        "pass_top10_stem_le_0_08".to_owned(),
-        r.top10_stem_ratio <= 0.08 && r.top10_stem_ratio_vi <= 0.08,
-    );
-    c.insert(
-        "pass_ttdb_stored_le_25mib".to_owned(),
-        r.save_ttd2_mib <= 25.0,
-    );
-    c.insert("pass_utf8_le_25mib".to_owned(), r.save_utf8_mib <= 25.0);
-    c.insert("pass_utf8_le_45mib".to_owned(), r.save_utf8_mib <= 45.0);
-    c.insert(
-        "pass_war_decl_repeat_le_1".to_owned(),
-        r.war_decl_repeat_max <= 1,
-    );
-    c.insert("pass_war_ended_in_top50".to_owned(), r.war_ended_in_top50);
-    c.insert("pass_watched_cast_pacing".to_owned(), pass_watched_pacing);
-    c.insert(
-        "pass_zero_relationship_violations".to_owned(),
-        r.relationship_violations == 0,
-    );
-    c.insert(
-        "pass_zero_violations".to_owned(),
-        r.audit_violations == 0 && r.max_abs_ledger_gap < 1e-5,
-    );
-    c
-}
-
-/// Aggregates per-seed soak reports into one 35-check [`SoakEnvelopeReport`].
-#[must_use]
-pub fn aggregate_soak_reports(reports: &[SeedSoakReport], cfg: &SoakConfig) -> SoakEnvelopeReport {
-    let mut checks = BTreeMap::new();
-    let mut passed = 0u32;
-    for &key in &SOAK_PASS_CHECK_NAMES {
-        let all_ok = !reports.is_empty()
-            && reports
-                .iter()
-                .all(|r| r.checks.get(key).copied().unwrap_or(false));
-        if all_ok {
-            passed += 1;
-        }
-        checks.insert(key.to_owned(), all_ok);
-    }
-    SoakEnvelopeReport {
-        seeds: reports.len(),
-        seasons: cfg.seasons,
-        ratings_mode: cfg.ratings_mode.clone(),
-        ratings_budget: cfg.ratings_budget,
-        passed_checks: passed,
-        total_checks: SOAK_PASS_CHECK_NAMES.len() as u32,
-        checks,
-        seed_reports: reports.to_vec(),
-    }
 }

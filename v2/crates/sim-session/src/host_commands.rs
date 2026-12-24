@@ -6,7 +6,7 @@ use std::sync::Arc;
 use sim_api::{Command, Reply, TurnVerb, U64Str, WireError};
 use sim_core::{GodotPcg32, PersonId, PlaceId};
 use sim_data::{GameData, MemoryAssetSource};
-use sim_state::{import_godot_json_save, parse_prefixed_id};
+use sim_state::parse_prefixed_id;
 
 use crate::ticker::turn_verbs::{
     exec_draw_talisman_turn_verb, exec_explore_turn_verb, exec_mission_turn_verb,
@@ -16,7 +16,7 @@ use crate::ticker::turn_verbs::{
 use crate::actions::{ActionCtx, handle_wave3_command};
 use crate::god_mode;
 use crate::host::{SimHost, WIRE_PROTOCOL_VERSION};
-use crate::host_frontend::{frontend_block_to_state, frontend_state_to_block};
+use crate::host_frontend::frontend_block_to_state;
 use crate::lifecycle;
 use crate::save::{SaveMeta, decode_base64, encode_base64};
 use crate::save_world::{WorldSaveInput, decode_world_ttd2, encode_world_ttd2};
@@ -119,10 +119,22 @@ impl SimHost {
     }
 
     fn dispatch_domain_command(&mut self, command: Command) -> Reply {
+        if matches!(
+            command,
+            Command::WayGlimpse { .. } | Command::WayApply { .. } | Command::WayUnallocate { .. }
+        ) && self.cached_way_catalog.is_none()
+            && let Some(gd) = self.game_data.as_deref()
+            && !gd.dao_ways.is_empty()
+        {
+            self.cached_way_catalog = Some(Arc::new(
+                sim_rules::dao::way::DaoWayCatalog::from_game_data_unchecked(gd),
+            ));
+        }
         let gd_arc = self.game_data.clone();
         let dao_arc = self.cached_dao_graph.clone();
         let mi_arc = self.cached_mastery_index.clone();
         let way_arc = self.cached_way_catalog.clone();
+        let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
         let mut ctx = ActionCtx {
             year: self.year,
             season: self.season,
@@ -132,6 +144,7 @@ impl SimHost {
             session: &mut self.session,
             db: &mut self.db,
             game_data: gd_arc.as_deref(),
+            template_lib,
             dao_graph: dao_arc.as_deref(),
             mastery_idx: mi_arc.as_deref(),
             way_catalog: way_arc.as_deref(),
@@ -165,24 +178,38 @@ impl SimHost {
         let mode = match verb {
             TurnVerb::Cultivate => "cultivate",
             TurnVerb::ClosedDoor => "closed_door",
-            TurnVerb::Explore => {
-                exec_explore_turn_verb(self);
-                "explore"
-            }
+            TurnVerb::Explore => "explore",
             TurnVerb::Mission => {
-                let in_sect = self
+                let at_hq_or_bounty = self
                     .session
                     .player_id
                     .parse::<PersonId>()
                     .ok()
                     .and_then(|pid| self.db.people.get(pid))
-                    .and_then(|p| p.parsed_sect_id())
-                    .is_some();
-                if !in_sect {
-                    return err("no_sect", "No work here: go to your sect's headquarters.");
+                    .and_then(|p| {
+                        let sid = p.parsed_sect_id()?;
+                        let sect = self.db.sects.get(sid)?;
+                        let loc = p.location_id.as_deref().unwrap_or("");
+                        let at_hq = sect.hq_place_id.as_deref() == Some(loc);
+                        let has_bounty_or_hall = parse_prefixed_id::<PlaceId>("l", loc)
+                            .and_then(|lid| self.db.places.get(lid))
+                            .is_some_and(|pl| {
+                                pl.bounties == Some(true)
+                                    || pl.hall_of.as_ref().and_then(serde_json::Value::as_str)
+                                        == Some(sect.key.as_str())
+                            });
+                        Some(at_hq || has_bounty_or_hall)
+                    });
+                match at_hq_or_bounty {
+                    None => return err("no_sect", "No work here: go to your sect's headquarters."),
+                    Some(false) => {
+                        return err(
+                            "not_at_mission_site",
+                            "No work here: go to your sect's headquarters or a bounty board.",
+                        );
+                    }
+                    Some(true) => "mission",
                 }
-                exec_mission_turn_verb(self);
-                "mission"
             }
             TurnVerb::Travel => {
                 let Some(dest) = target_id.filter(|s| !s.trim().is_empty()) else {
@@ -225,7 +252,7 @@ impl SimHost {
                     .parse::<PersonId>()
                     .ok()
                     .and_then(|pid| self.db.people.get(pid))
-                    .and_then(|p| p.extras.get(&"retreat_max_seasons".to_owned()))
+                    .and_then(|p| p.extras.get("retreat_max_seasons"))
                     .and_then(serde_json::Value::as_u64)
                     .map_or(40, |v| (v as u32).clamp(1, 200));
                 max_steps = max_steps.max(cap);
@@ -233,20 +260,36 @@ impl SimHost {
             }
         };
 
-        let mut last = self.step_with_observer(false, mode, None);
-        for _ in 1..max_steps {
-            if last.blocker.is_some() || last.died {
+        // Run per-season work INSIDE the loop so `count > 1` executes every season.
+        let mut last = None;
+        for step_idx in 0..max_steps {
+            match verb {
+                TurnVerb::Explore => exec_explore_turn_verb(self),
+                TurnVerb::Mission => exec_mission_turn_verb(self),
+                TurnVerb::DrawTalisman if step_idx > 0 => {
+                    if let Some(tpl) = target_id.filter(|s| !s.trim().is_empty())
+                        && exec_draw_talisman_turn_verb(self, tpl).is_err()
+                    {
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            let out = self.step_with_observer(false, mode, None);
+            let done = out.blocker.is_some()
+                || out.died
+                || (matches!(verb, TurnVerb::RetreatUntilRipe)
+                    && player_has_ripe_herb(self, target_id))
+                || (matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self));
+            last = Some(out);
+            if done {
                 break;
             }
-            if matches!(verb, TurnVerb::RetreatUntilRipe) && player_has_ripe_herb(self) {
-                break;
-            }
-            if matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self) {
-                break;
-            }
-            last = self.step_with_observer(false, mode, None);
         }
-        self.outcome_to_season_report(last)
+        match last {
+            Some(out) => self.outcome_to_season_report(out),
+            None => err("no_step", "no season executed"),
+        }
     }
 
     fn outcome_to_season_report(&self, out: SeasonOutcome) -> Reply {
@@ -342,48 +385,18 @@ impl SimHost {
     }
 
     fn handle_import_godot_json(&mut self, json: &str) -> Reply {
-        let imported = match import_godot_json_save(json.as_bytes()) {
-            Ok(data) => data,
-            Err(e) => return err("import_failed", e.to_string()),
-        };
-
-        let seed = imported
-            .session
-            .seed
-            .parse::<u64>()
-            .or_else(|_| imported.session.rng_seed.parse::<u64>())
-            .unwrap_or(self.seed);
-        let year = i32::try_from(imported.session.year).unwrap_or(0);
-        let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
-        let default_inc = GodotPcg32::from_seed(0).inc();
-        let rng = match imported.session.rng_state.parse::<u64>() {
-            Ok(state) => GodotPcg32::from_raw(state, default_inc),
-            Err(_) => GodotPcg32::from_seed(seed),
-        };
-        let frontend = frontend_state_to_block(&imported.session.frontend);
-
-        self.seed = seed;
-        self.year = year;
-        self.season = season;
-        self.rng = rng;
-        self.frontend = frontend;
-        self.observer_mode = imported.session.playthrough_mode == "observer";
-        self.session = imported.session;
-        self.db = imported.db;
-        self.recompute_sim_hash();
-
-        Reply::WorldSummary(self.world_summary())
+        match self.import_godot_json_bytes(json.as_bytes()) {
+            Ok(summary) => Reply::WorldSummary(summary),
+            Err(msg) => err("import_failed", msg),
+        }
     }
 
-    fn handle_load_ttd2(&mut self, base64_bytes: &str) -> Reply {
-        let archive = match decode_base64(base64_bytes) {
-            Ok(bytes) => bytes,
-            Err(e) => return err("load_failed", e.to_string()),
-        };
-        let (_meta, loaded) = match decode_world_ttd2(&archive) {
-            Ok(res) => res,
-            Err(e) => return err("load_failed", e.to_string()),
-        };
+    /// Decodes and restores a raw binary `TTD2` world archive directly without base64 overhead.
+    ///
+    /// # Errors
+    /// Returns an error message if verification or decoding fails.
+    pub fn load_ttd2_bytes(&mut self, archive: &[u8]) -> Result<sim_api::WorldSummaryView, String> {
+        let (_meta, loaded) = decode_world_ttd2(archive).map_err(|e| e.to_string())?;
 
         let default_inc = GodotPcg32::from_seed(0).inc();
         self.year = loaded.year;
@@ -392,11 +405,44 @@ impl SimHost {
         self.rng = GodotPcg32::from_raw(loaded.rng_state, default_inc);
         self.frontend = loaded.frontend;
         self.observer_mode = loaded.session.playthrough_mode == "observer";
+        self.storyteller_preset = loaded
+            .db
+            .world
+            .w_world_ledgers
+            .as_ref()
+            .and_then(|l| l.get("storyteller_preset"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("story")
+            .to_owned();
+        self.storyteller_overrides = loaded
+            .db
+            .world
+            .w_world_ledgers
+            .as_ref()
+            .and_then(|l| l.get("storyteller_overrides"))
+            .and_then(serde_json::Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
+                    .collect()
+            })
+            .unwrap_or_default();
         self.session = loaded.session;
         self.db = loaded.db;
         self.recompute_sim_hash();
 
-        Reply::WorldSummary(self.world_summary())
+        Ok(self.world_summary())
+    }
+
+    fn handle_load_ttd2(&mut self, base64_bytes: &str) -> Reply {
+        let archive = match decode_base64(base64_bytes) {
+            Ok(bytes) => bytes,
+            Err(e) => return err("load_failed", e.to_string()),
+        };
+        match self.load_ttd2_bytes(&archive) {
+            Ok(summary) => Reply::WorldSummary(summary),
+            Err(msg) => err("load_failed", msg),
+        }
     }
 }
 

@@ -157,8 +157,9 @@ export class AsyncSfxLoader {
     | ((url: string) => Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer> }>)
     | undefined;
   private readonly inFlight = new Map<string, Promise<SfxBufferLike | null>>();
-  private readonly failed = new Set<string>();
+  private readonly failedUntilMs = new Map<string, number>();
   private readonly readyCallbacks = new Map<string, Array<(buf: SfxBufferLike) => void>>();
+  private static readonly FAILURE_RETRY_TTL_MS = 15_000;
 
   constructor(options: AsyncSfxLoaderOptions) {
     this.engine = options.engine;
@@ -186,7 +187,7 @@ export class AsyncSfxLoader {
     if (cached !== null) {
       return cached;
     }
-    if (onReady !== undefined && !this.failed.has(clean)) {
+    if (onReady !== undefined && !this.isFailed(clean)) {
       const list = this.readyCallbacks.get(clean) ?? [];
       list.push(onReady);
       this.readyCallbacks.set(clean, list);
@@ -198,7 +199,7 @@ export class AsyncSfxLoader {
   /** Fetches and decodes one stem into the shared LRU cache (deduplicated). */
   loadAsync(stem: string): Promise<SfxBufferLike | null> {
     const clean = stem.trim();
-    if (clean.length === 0 || this.failed.has(clean)) {
+    if (clean.length === 0 || this.isFailed(clean)) {
       return Promise.resolve(null);
     }
     const cached = this.cache.get(clean);
@@ -215,18 +216,20 @@ export class AsyncSfxLoader {
     }
     const url = this.resolveUrl(clean);
     if (url.length === 0) {
-      this.failed.add(clean);
+      this.markFailed(clean);
       return Promise.resolve(null);
     }
 
     const promise = this.fetchFn(url)
       .then(async (res) => {
         if (!res.ok) {
-          this.failed.add(clean);
+          this.markFailed(clean);
+          this.readyCallbacks.delete(clean);
           return null;
         }
         const bytes = await res.arrayBuffer();
         const decoded = await ctx.decodeAudioData(bytes);
+        this.failedUntilMs.delete(clean);
         this.cache.set(clean, decoded);
         const cbs = this.readyCallbacks.get(clean);
         this.readyCallbacks.delete(clean);
@@ -264,6 +267,20 @@ export class AsyncSfxLoader {
 
   /** Clears failed-stem memoization (e.g., on manual rescan or tests). */
   clearFailures(): void {
-    this.failed.clear();
+    this.failedUntilMs.clear();
+  }
+
+  private isFailed(stem: string): boolean {
+    const until = this.failedUntilMs.get(stem);
+    if (until === undefined) return false;
+    if (Date.now() >= until) {
+      this.failedUntilMs.delete(stem);
+      return false;
+    }
+    return true;
+  }
+
+  private markFailed(stem: string): void {
+    this.failedUntilMs.set(stem, Date.now() + AsyncSfxLoader.FAILURE_RETRY_TTL_MS);
   }
 }

@@ -98,8 +98,14 @@ const DAO_LU_MARITAL_BLOCKS: &[&str] = &["married", "vowed_widow", "vowed", "sol
 pub struct FollowupSpec {
     /// Target event template ID.
     pub event_id: String,
-    /// Seasons after current season before the follow-up becomes due.
+    /// Minimum seasons after current season before the follow-up becomes due.
     pub delay_seasons: i64,
+    /// Maximum delay seasons when authored as a `[lo, hi]` list (`0` falls back to `delay_seasons`).
+    #[serde(default)]
+    pub delay_max_seasons: i64,
+    /// Optional target root scope (`"other"` binds follow-up root to the counterpart NPC).
+    #[serde(default)]
+    pub target_root: String,
     /// Wait window before expiring un-triggered follow-ups.
     pub wait_seasons: i64,
     /// Optional hook name (`""` for timed season-start follow-up).
@@ -210,6 +216,9 @@ pub struct ChoiceOutcome {
 /// Single player- or NPC-selectable choice inside an [`EventTemplate`].
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EventChoice {
+    /// Stable choice ID (`"choice_0"`, `"choice_1"`, ...).
+    #[serde(default)]
+    pub id: String,
     /// Label shown to player or logged for NPC.
     pub label: String,
     /// Original index inside the authored template before filtering.
@@ -260,6 +269,18 @@ pub struct EventTemplate {
     pub allow_dead_other: bool,
     /// True when event proposes a Dao Companion oath at the template level.
     pub offers_dao_lu: bool,
+    /// Whether NPCs may roll this event (`events_templates` / `events_hooks`).
+    #[serde(default)]
+    pub npc_capable: bool,
+    /// Minimum cooldown in seasons before repeating for the same actor.
+    #[serde(default)]
+    pub cooldown_seasons: i64,
+    /// True when this template can fire at most once per character life.
+    #[serde(default)]
+    pub once_per_life: bool,
+    /// True when this template can fire at most once per world.
+    #[serde(default)]
+    pub once_per_world: bool,
     /// Optional gating condition tree.
     pub conditions: Condition,
     /// Selectable choices.
@@ -472,17 +493,22 @@ pub fn build_env<'a>(
 ) -> ConditionEnv<'a> {
     let root_pid = root_id.parse::<PersonId>().ok();
     let other_pid = other_id.parse::<PersonId>().ok();
+    let other_rec = other_pid.and_then(|id| db.people.get(id));
+    let attitude = other_rec
+        .and_then(|p| p.attitude.as_ref())
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0);
     ConditionEnv {
         root_id: root_id.to_owned(),
         root: root_pid.and_then(|id| db.people.get(id)),
         other_id: (!other_id.is_empty()).then(|| other_id.to_owned()),
-        other: other_pid.and_then(|id| db.people.get(id)),
+        other: other_rec,
         story_instance_id: story_instance_id.map(str::to_owned),
         root_stones: root_pid.map_or(0.0, |id| db.ledger.person_balance(id)),
         year,
         season,
         abs_season,
-        attitude: 0,
+        attitude,
         vars: OrdMap::new(),
     }
 }
@@ -533,18 +559,71 @@ pub fn materialize_event(
     let mut subs = OrdMap::new();
     let root_name = root.map_or("", |p| p.name.as_str()).to_owned();
     let other_name = other.map_or("", |p| p.name.as_str()).to_owned();
+    let place_id = root.and_then(|p| p.location_id.clone()).unwrap_or_default();
+    let place_rec = sim_state::parse_prefixed_id("l", &place_id).and_then(|pl| db.places.get(pl));
+    let place_name = place_rec.map_or("", |p| p.name.as_str()).to_owned();
+    let region_name = place_rec
+        .and_then(|p| p.region_id.as_deref())
+        .and_then(|rid| db.regions.iter().find(|(_, r)| r.id == rid))
+        .map_or("", |(_, r)| r.name.as_str())
+        .to_owned();
+    let sect_id = root.and_then(|p| p.sect_id.clone()).unwrap_or_default();
+    let sect_name = root
+        .and_then(PersonRecord::parsed_sect_id)
+        .and_then(|sid| db.sects.get(sid))
+        .map_or("", |s| s.name.as_str())
+        .to_owned();
     subs.insert("root".to_owned(), root_name.clone());
     subs.insert("player".to_owned(), root_name);
     subs.insert("other".to_owned(), other_name.clone());
     subs.insert("npc".to_owned(), other_name);
+    subs.insert("place".to_owned(), place_name);
+    subs.insert("region".to_owned(), region_name);
+    subs.insert("sect".to_owned(), sect_name);
+    let clock_year = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("year"))
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(1200);
+    let clock_season = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("season"))
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0);
+    let abs_season = clock_year * 4 + clock_season;
+    let env = build_env(
+        db,
+        root_id,
+        npc_id,
+        (!story_instance_id.is_empty()).then_some(story_instance_id),
+        clock_year as i32,
+        clock_season.max(0) as u32,
+        abs_season,
+    );
+    let mut choices = tpl.choices.clone();
+    for (idx, ch) in choices.iter_mut().enumerate() {
+        if ch.id.is_empty() {
+            ch.id = format!("choice_{idx}");
+        }
+        ch.label = render_text(&ch.label, &subs);
+        if !matches!(ch.show_conditions, Condition::Always)
+            && !crate::events::conditions::evaluate_condition(&ch.show_conditions, &env, db)
+        {
+            ch.locked = true;
+        }
+    }
     LiveEvent {
         template_id: tpl.id.clone(),
         source: source.to_owned(),
         source_domain: tpl.source_domain.clone(),
         root_id: root_id.to_owned(),
         npc_id: npc_id.to_owned(),
-        place_id: root.and_then(|p| p.location_id.clone()).unwrap_or_default(),
-        sect_id: root.and_then(|p| p.sect_id.clone()).unwrap_or_default(),
+        place_id,
+        sect_id,
         story_instance_id: story_instance_id.to_owned(),
         story_id: tpl.story_id.clone(),
         story_stage: story_stage.to_owned(),
@@ -558,7 +637,7 @@ pub fn materialize_event(
         },
         offers_dao_lu: template_offers_dao_lu(tpl),
         subs,
-        choices: tpl.choices.clone(),
+        choices,
     }
 }
 

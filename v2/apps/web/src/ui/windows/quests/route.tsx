@@ -7,7 +7,7 @@
  */
 
 import { useMemo, useState } from "react";
-import type { QuestsView } from "@ttd/bridge-types";
+import type { CharacterFinderView, CharacterView, QuestsView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import {
@@ -49,6 +49,7 @@ function isCompletedStatus(status: string): boolean {
 function QuestsPanel(_props: WindowRouteProps) {
   const lang = useWindowLocale();
   const [activeTab, setActiveTab] = useState<QuestTabId>("active");
+  const [selectedIssuerId, setSelectedIssuerId] = useState<string>("");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -56,6 +57,27 @@ function QuestsPanel(_props: WindowRouteProps) {
     "quests_state",
     { kind: "quests_state" },
   );
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    "quests_player_loc",
+    { kind: "character_detail", person_id: null },
+  );
+  const npcQuery = useWindowQuery<CharacterFinderView & { readonly kind: "character_finder" }>(
+    "quests_work_issuers",
+    { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 60 },
+  );
+
+  const playerLoc = playerQuery.data?.location_id ?? null;
+  const playerId = playerQuery.data?.person_id ?? null;
+  const issuerCandidates = useMemo(() => {
+    const rows = (npcQuery.data?.rows ?? []).filter((r) => r.person_id !== playerId);
+    if (playerLoc === null) return rows;
+    const local = rows.filter((r) => r.location_id === playerLoc);
+    return local.length > 0 ? local : rows;
+  }, [npcQuery.data?.rows, playerId, playerLoc]);
+  const activeIssuerId =
+    selectedIssuerId.length > 0 && issuerCandidates.some((c) => c.person_id === selectedIssuerId)
+      ? selectedIssuerId
+      : (issuerCandidates[0]?.person_id ?? "");
 
   const runQuestAction = async (
     questId: string,
@@ -71,12 +93,21 @@ function QuestsPanel(_props: WindowRouteProps) {
   };
 
   const askForWork = async (): Promise<void> => {
+    if (activeIssuerId.length === 0) {
+      setCmdStatus({
+        ok: false,
+        message: uiText(lang, "No living cultivator available to ask for work.", "Chưa có tu sĩ nào để hỏi việc."),
+        errorCode: "person_not_found",
+      });
+      playUiCue("refusal");
+      return;
+    }
     setBusyId("__ask_work__");
     setCmdStatus(null);
     const res = await dispatchWindowCommand({
       kind: "world_misc_op",
       op: "quest_ask_work",
-      target_id: null,
+      target_id: activeIssuerId,
       aux_id: null,
       flag: null,
     });
@@ -115,16 +146,34 @@ function QuestsPanel(_props: WindowRouteProps) {
             {uiText(lang, "Active oaths, local commission boards & chronicle deeds", "Lời hứa, bảng ủy thác và công trạng")}
           </div>
         </div>
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-          disabled={busyId === "__ask_work__"}
-          data-testid="btn-quest-ask-work"
-          onClick={() => void askForWork()}
-        >
-          <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
-          {uiText(lang, "Ask for Work", "Hỏi việc")}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          {issuerCandidates.length > 0 && (
+            <select
+              className="ttd-input"
+              style={{ flex: "none", maxWidth: 140 }}
+              value={activeIssuerId}
+              aria-label={uiText(lang, "NPC to ask for work", "Người hỏi việc")}
+              data-testid="quest-issuer-select"
+              onChange={(ev) => setSelectedIssuerId(ev.target.value)}
+            >
+              {issuerCandidates.map((c) => (
+                <option key={c.person_id} value={c.person_id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            disabled={busyId === "__ask_work__" || activeIssuerId.length === 0}
+            data-testid="btn-quest-ask-work"
+            onClick={() => void askForWork()}
+          >
+            <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
+            {uiText(lang, "Ask for Work", "Hỏi việc")}
+          </button>
+        </div>
       </header>
 
       {cmdStatus !== null && (

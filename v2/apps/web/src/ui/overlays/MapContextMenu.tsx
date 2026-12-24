@@ -118,14 +118,45 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
     }
   };
 
-  const handleTravelBlink = async (): Promise<void> => {
+  const handleTravel = async (): Promise<void> => {
+    if (!placeId.startsWith("l")) {
+      playUiCue("refusal");
+      setStatus({
+        ok: false,
+        message: uiText(lang, "Select a specific place site (l*) to travel.", "Hãy chọn một địa điểm cụ thể (l*) để di chuyển."),
+        errorCode: "invalid_place",
+      });
+      return;
+    }
     setBusy(true);
     setStatus(null);
-    const target = placeId.length > 0 ? placeId : provinceId;
+    const res = await dispatchWindowCommand({
+      kind: "run_turn_verb",
+      verb: { kind: "travel" },
+      count: 1,
+      target_id: placeId,
+    });
+    setBusy(false);
+    setStatus(res);
+    playUiCue(res.ok ? "button_click" : "refusal");
+  };
+
+  const handleBlink = async (): Promise<void> => {
+    if (!placeId.startsWith("l")) {
+      playUiCue("refusal");
+      setStatus({
+        ok: false,
+        message: uiText(lang, "Blink requires a specific place site (l*).", "Độn ảnh cần một địa điểm cụ thể (l*)."),
+        errorCode: "invalid_place",
+      });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
     const res = await dispatchWindowCommand({
       kind: "world_misc_op",
       op: "blink",
-      target_id: target,
+      target_id: placeId,
       aux_id: null,
       flag: null,
     });
@@ -172,9 +203,30 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
 
       <img src="/assets/ui/ornaments/divider_brass_filigree.png" alt="" aria-hidden="true" style={{ width: "100%", height: 6, objectFit: "contain", opacity: 0.7 }} />
 
-      <button type="button" className="ttd-btn ttd-btn-compact" style={ROW_BTN_STYLE} disabled={busy} data-testid="map-ctx-travel" onClick={() => void handleTravelBlink()}>
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact"
+        style={ROW_BTN_STYLE}
+        disabled={busy || !placeId.startsWith("l")}
+        title={!placeId.startsWith("l") ? uiText(lang, "No specific place site at cursor.", "Không có địa điểm cụ thể tại đây.") : undefined}
+        data-testid="map-ctx-travel"
+        onClick={() => void handleTravel()}
+      >
         <img src="/assets/icons/symbols/sym_travel.png" alt="" width={15} height={15} />
-        <span>{uiText(lang, "Travel / Blink", "Di Chuyển / Độn")}</span>
+        <span>{uiText(lang, "Travel Here", "Di Chuyển")}</span>
+      </button>
+
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact"
+        style={ROW_BTN_STYLE}
+        disabled={busy || !placeId.startsWith("l")}
+        title={uiText(lang, "Requires holding a Blink Mark.", "Cần sở hữu Độn Ảnh Ấn.")}
+        data-testid="map-ctx-blink"
+        onClick={() => void handleBlink()}
+      >
+        <img src="/assets/icons/symbols/sym_travel.png" alt="" width={15} height={15} />
+        <span>{uiText(lang, "Blink (Mark)", "Độn Ảnh (Ấn)")}</span>
       </button>
 
       <button
@@ -200,7 +252,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
         data-testid="map-ctx-market"
         onClick={() => {
           playUiCue("button_click");
-          navigateToWindow("market", placeId || provinceId);
+          navigateToWindow("market", "");
           onClose();
         }}
       >
@@ -208,20 +260,22 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
         <span>{uiText(lang, "Open Market", "Mở Phường Thị")}</span>
       </button>
 
-      <button
-        type="button"
-        className="ttd-btn ttd-btn-compact"
-        style={ROW_BTN_STYLE}
-        data-testid="map-ctx-sect"
-        onClick={() => {
-          playUiCue("button_click");
-          navigateToWindow("sect", sectId || provinceId);
-          onClose();
-        }}
-      >
-        <img src="/assets/icons/ui/win_sect.png" alt="" width={15} height={15} />
-        <span>{uiText(lang, "Open Sect", "Mở Tông Môn")}</span>
-      </button>
+      {sectId.startsWith("s") && (
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          style={ROW_BTN_STYLE}
+          data-testid="map-ctx-sect"
+          onClick={() => {
+            playUiCue("button_click");
+            navigateToWindow("sect", sectId);
+            onClose();
+          }}
+        >
+          <img src="/assets/icons/ui/win_sect.png" alt="" width={15} height={15} />
+          <span>{uiText(lang, "Open Sect", "Mở Tông Môn")}</span>
+        </button>
+      )}
 
       <button
         type="button"

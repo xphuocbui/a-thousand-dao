@@ -120,7 +120,9 @@ export function HudOverlaysMount({
   const [pausePreset, setPausePreset] = useState<"quiet" | "story" | "everything">("story");
   const [observerData, setObserverData] = useState<ObserverDashboardView | null>(null);
   const [pendingModal, setPendingModal] = useState<PendingModalView | null>(null);
+  const [clockTenXSelected, setClockTenXSelected] = useState(false);
   const toastSeqRef = useRef(0);
+  const hasWorld = summary !== null && summary.living_count > 0;
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -129,20 +131,27 @@ export function HudOverlaysMount({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Poll lightweight live state on revision changes without blocking render.
+  // Poll lightweight live state on revision changes only once a world is loaded.
+  // Passing `{ autoImportWorld: false }` ensures passive HUD polling never auto-imports Y200.
   useEffect(() => {
-    if (summary === null) return undefined;
+    if (!hasWorld) {
+      setObserverData(null);
+      setPendingModal(null);
+      return undefined;
+    }
     let cancelled = false;
-    void fetchWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>({
-      kind: "observer_dashboard",
-    })
+    void fetchWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
+      { kind: "observer_dashboard" },
+      { autoImportWorld: false },
+    )
       .then((res) => {
         if (!cancelled) setObserverData(res);
       })
       .catch(() => undefined);
-    void fetchWindowView<PendingModalView & { readonly kind: "pending_modal" }>({
-      kind: "pending_modal",
-    })
+    void fetchWindowView<PendingModalView & { readonly kind: "pending_modal" }>(
+      { kind: "pending_modal" },
+      { autoImportWorld: false },
+    )
       .then((res) => {
         if (!cancelled) setPendingModal(res);
       })
@@ -150,7 +159,7 @@ export function HudOverlaysMount({
     return () => {
       cancelled = true;
     };
-  }, [revision, summary !== null]);
+  }, [revision, hasWorld]);
 
   // Listen for decoupled DOM CustomEvents emitted by overlays/windows (`ttd:toast`, `ttd:season-pause`).
   useEffect(() => {
@@ -277,13 +286,20 @@ export function HudOverlaysMount({
       ? `Y${summary.year} · ${formatSeason(summary.season, lang)}`
       : uiText(lang, "No World", "Chưa tải");
 
+  // Reset local 10x indicator whenever shell speed leaves 4x (the fastest supported shell step).
+  useEffect(() => {
+    if (activeSpeed !== "4x" && clockTenXSelected) {
+      setClockTenXSelected(false);
+    }
+  }, [activeSpeed, clockTenXSelected]);
+
   const clockSpeed: ObserverClockSpeed = !observerRunning
     ? "pause"
     : activeSpeed === "4x"
-      ? "4x"
-      : activeSpeed === "2x"
-        ? "4x"
-        : "1x";
+      ? clockTenXSelected
+        ? "10x"
+        : "4x"
+      : "1x";
 
   const spotlightEntries = useMemo<SpotlightEntry[]>(() => {
     return (observerData?.watched ?? [])
@@ -412,7 +428,8 @@ export function HudOverlaysMount({
                 if (sp === "pause") {
                   onSetObserverRunning(false);
                 } else {
-                  onSelectSpeed(sp === "1x" ? "1x" : sp === "4x" ? "2x" : "4x");
+                  setClockTenXSelected(sp === "10x");
+                  onSelectSpeed(sp === "1x" ? "1x" : "4x");
                   onSetObserverRunning(true);
                 }
               }}

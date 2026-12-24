@@ -96,7 +96,7 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
 
   const provListQuery = useWindowQuery<ProvinceListView & { readonly kind: "province_list" }>(
     "places_atlas_provinces",
-    { kind: "province_list", offset: 0, limit: 40 },
+    { kind: "province_list", offset: 0, limit: 200 },
   );
 
   useEffect(() => {
@@ -396,13 +396,13 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
                       onDebouncedChange={(raw) => setFundAmountText(raw.trim())}
                       onCommit={(v) => setFundAmountText(v.trim())}
                     />
-                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd} data-testid="btn-great-project-pledge" onClick={() => void runProjectAction("pledge")}>
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd || data.great_project_id === null} data-testid="btn-great-project-pledge" onClick={() => void runProjectAction("pledge")}>
                       {uiText(lang, "Pledge", "Cam kết")}
                     </button>
-                    <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busyCmd} data-testid="btn-great-project-fund" onClick={() => void runProjectAction("fund")}>
+                    <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busyCmd || data.great_project_id === null} data-testid="btn-great-project-fund" onClick={() => void runProjectAction("fund")}>
                       {uiText(lang, "Fund", "Đóng góp")}
                     </button>
-                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd} data-testid="btn-great-project-repair" onClick={() => void runProjectAction("repair")}>
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd || data.great_project_id === null} data-testid="btn-great-project-repair" onClick={() => void runProjectAction("repair")}>
                       {uiText(lang, "Repair", "Tu sửa")}
                     </button>
                   </div>

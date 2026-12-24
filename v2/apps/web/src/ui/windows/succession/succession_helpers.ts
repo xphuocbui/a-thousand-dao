@@ -15,19 +15,6 @@ export const SUCCESSION_SEAL_JADE = "/assets/ui/ornaments/seal_jade.png";
 export const SUCCESSION_MEMORIAL_ICON = "/assets/icons/ui/badge_memorial_tablet.png";
 export const SUCCESSION_BANNER_ID = "thien_dao_header";
 
-/** Verified heirloom & Dao legacy inheritance preview items. */
-export const HEIRLOOM_LEGACY_ITEMS: ReadonlyArray<{
-  readonly id: string;
-  readonly en: string;
-  readonly vi: string;
-  readonly kind: string;
-}> = [
-  { id: "treasure_dao_an", en: "Ancestral Dao Seal", vi: "Đạo Ấn Tổ Truyền", kind: "treasure" },
-  { id: "artifact_ngoc_boi", en: "Lineage Jade Pendant", vi: "Ngọc Bội Huyết Mạch", kind: "artifact" },
-  { id: "cong_phap_kim", en: "Core Cultivation Canon", vi: "Chính Pháp Tâm Kinh", kind: "manual" },
-  { id: "pill_dien_tho_dan", en: "Longevity Reserve Pill", vi: "Diên Thọ Đan Dự Phòng", kind: "pill" },
-];
-
 /** Builds realm-frame ornament URL (`0..4`) verified on disk. */
 export function resolveRealmRingFrame(realmIndex: number): string {
   const clamped = Math.max(0, Math.min(4, Math.trunc(realmIndex)));

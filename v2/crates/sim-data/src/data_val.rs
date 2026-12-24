@@ -24,7 +24,7 @@ pub enum DataVal {
     /// JSON array preserving element order.
     List(Vec<DataVal>),
     /// JSON object preserving insertion order via [`OrdMap`].
-    Map(OrdMap<String, DataVal>),
+    Map(Box<OrdMap<String, DataVal>>),
 }
 
 impl DataVal {
@@ -44,13 +44,19 @@ impl DataVal {
                 }
             }
             Value::String(s) => Self::Str(s.clone()),
-            Value::Array(arr) => Self::List(arr.iter().map(Self::from_json).collect()),
+            Value::Array(arr) => {
+                let mut list = Vec::with_capacity(arr.len());
+                for item in arr {
+                    list.push(Self::from_json(item));
+                }
+                Self::List(list)
+            }
             Value::Object(obj) => {
-                let mut map = OrdMap::new();
+                let mut map = OrdMap::with_capacity(obj.len());
                 for (k, v) in obj {
                     map.insert(k.clone(), Self::from_json(v));
                 }
-                Self::Map(map)
+                Self::Map(Box::new(map))
             }
         }
     }
@@ -103,9 +109,9 @@ impl DataVal {
 
     /// Returns the map reference payload if `self` is [`DataVal::Map`].
     #[must_use]
-    pub const fn as_map(&self) -> Option<&OrdMap<String, DataVal>> {
+    pub fn as_map(&self) -> Option<&OrdMap<String, DataVal>> {
         match self {
-            Self::Map(map) => Some(map),
+            Self::Map(map) => Some(map.as_ref()),
             _ => None,
         }
     }

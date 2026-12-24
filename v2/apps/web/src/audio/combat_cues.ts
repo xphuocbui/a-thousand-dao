@@ -8,6 +8,15 @@
 
 import type { FightPlaybackView, LogRowDto } from "@ttd/bridge-types";
 import type { SfxRecipes, WardSfxRecipe } from "./audio_types.js";
+import {
+  CombatRowTracker,
+  isCompanionHitRow,
+  isCritRow,
+  isPhuBaoHitRow,
+  isRefusedDeathRow,
+  postMitigationDamage,
+  type SimLogKind,
+} from "./combat_row_state.js";
 import type { GameSfxCueKey } from "./ui_cues.js";
 
 export type WardEventKind = "raise" | "absorb" | "shatter";
@@ -309,17 +318,42 @@ export interface CombatAudioSink {
   playPbInterrupt(artId?: string): unknown;
 }
 
+const trackerBySink = new WeakMap<CombatAudioSink, CombatRowTracker>();
+
+function getTrackerForSink(sink: CombatAudioSink, playback: FightPlaybackView): CombatRowTracker {
+  let tr = trackerBySink.get(sink);
+  if (tr === undefined) {
+    tr = new CombatRowTracker();
+    trackerBySink.set(sink, tr);
+  }
+  tr.ensureInitialized(playback);
+  return tr;
+}
+
+/** Resets tracked ward/HP/climax audio state for a sink (call on scrub or new duel). */
+export function resetCombatAudioState(sink: CombatAudioSink, playback?: FightPlaybackView): void {
+  const tr = trackerBySink.get(sink);
+  if (tr !== undefined) {
+    tr.reset(playback);
+  } else if (playback !== undefined) {
+    const fresh = new CombatRowTracker();
+    fresh.reset(playback);
+    trackerBySink.set(sink, fresh);
+  }
+}
+
 /**
  * Collects all SFX stems referenced by a fight playback payload so the live
  * `AsyncSfxLoader` can warm hero clips, layers, cinema, and tribulation cues.
+ * Uses `sfx/<cue>` keys to match `AudioCueRouter` lookup (zero double-fetch).
  */
 export function collectFightPreloadStems(
   playback: FightPlaybackView,
   recipes: SfxRecipes,
 ): string[] {
   const out = new Set<string>([
-    "combat_start", "combat_hit", "combat_crit", "combat_win", "combat_loss",
-    "tribulation_start", "tribulation_wave", "tribulation_pass", "tribulation_fail",
+    "sfx/combat_start", "sfx/combat_hit", "sfx/combat_crit", "sfx/combat_win", "sfx/combat_loss",
+    "sfx/tribulation_start", "sfx/tribulation_wave", "sfx/tribulation_pass", "sfx/tribulation_fail",
     ...Object.values(CINEMA_CUE_SPECS).map((s) => s.stem),
     ...Object.values(MECHANIC_CUE_SPECS).map((s) => s.stem),
     ...TRIBULATION_TRANSITION_STEMS,
@@ -337,7 +371,7 @@ export function collectFightPreloadStems(
       if (rec.heroClip.length > 0) out.add(rec.heroClip);
       for (const l of rec.layers) if (l.stem.length > 0) out.add(l.stem);
     }
-    if (row.kind === "tal_ward") {
+    if (row.kind === "tal_ward" || (row.kind === "effect" && row.name.toLowerCase().startsWith("ward_raise"))) {
       out.add(resolveWardEventSpec(row.name, "raise", recipes).stem);
       out.add(resolveWardEventSpec(row.name, "absorb", recipes).stem);
       out.add(resolveWardEventSpec(row.name, "shatter", recipes).stem);
@@ -346,9 +380,24 @@ export function collectFightPreloadStems(
   return [...out];
 }
 
+function dispatchWardFromHit(
+  mixer: CombatAudioSink,
+  tracker: CombatRowTracker,
+  targetSide: "A" | "B",
+  row: LogRowDto,
+): void {
+  const outcome = tracker.consumeHitWard(targetSide, row);
+  if (outcome.event === "shatter") {
+    mixer.playWardEvent(outcome.wardId || row.name, "shatter");
+  } else if (outcome.event === "absorb") {
+    mixer.playWardEvent(outcome.wardId || row.name, "absorb");
+  }
+}
+
 /**
- * Dispatches real layered combat audio for any `LogRowDto`, reading authentic
- * recipe `tier`, `element`, `hit_kind`, wards, evades, statuses, KOs, and tribulations.
+ * Dispatches real layered combat audio for any canonical Rust `sim-combat` `LogRowDto`.
+ * Uses post-mitigation damage, `values[6]` crit flag, `hit_kind` companion/phu_bao,
+ * tracked ward raise/absorb/shatter, refused-death distinction, and silent `status`.
  */
 export function dispatchCombatRowAudio(
   mixer: CombatAudioSink,
@@ -356,96 +405,159 @@ export function dispatchCombatRowAudio(
   playback: FightPlaybackView,
   onGameSfx?: (cue: GameSfxCueKey | string, opts?: { pitchMult?: number; volumeOffsetDb?: number }) => void,
 ): void {
-  const actor = row.side === "B" ? playback.side_b : playback.side_a;
-  const target = (row.other ?? (row.side === "A" ? "B" : "A")) === "B" ? playback.side_b : playback.side_a;
+  const tracker = getTrackerForSink(mixer, playback);
+  const actorSide: "A" | "B" = row.side === "B" ? "B" : "A";
+  const targetSide: "A" | "B" = row.other === "A" || row.other === "B" ? row.other : actorSide === "A" ? "B" : "A";
+  const actor = actorSide === "B" ? playback.side_b : playback.side_a;
+  const target = targetSide === "B" ? playback.side_b : playback.side_a;
   const rowKey = (row.vfx_recipe_key ?? row.sfx_cue_key ?? row.name).trim();
-  const hitKind = row.hit_kind.trim().toLowerCase();
   const nameLow = row.name.trim().toLowerCase();
-  const kind = row.kind.trim().toLowerCase();
-  const dmg = row.values[0] ?? 0;
+  const kind = row.kind.trim().toLowerCase() as SimLogKind;
+  const dmg = postMitigationDamage(row);
 
-  if (kind === "pb_start") { mixer.playPbStart(rowKey); return; }
-  if (kind === "pb_interrupt") { mixer.playPbInterrupt(rowKey); return; }
-  if (kind === "trib_phase2" || nameLow.includes("phase2")) {
-    mixer.playTribulationTransition("trib_phase2_manifest");
-    onGameSfx?.("tribulation_wave");
-    return;
-  }
-  if (kind === "trib_wave" || nameLow.includes("wave_reveal")) {
-    mixer.playTribulationTransition("trib_wave_reveal");
-    onGameSfx?.("tribulation_wave");
-    return;
-  }
-  if (kind === "tribulation" || nameLow.includes("tribulation_strike") || rowKey === "tribulation_strike") {
-    mixer.playTribulationStrike(row.name.startsWith("tk_") ? row.name : "");
-    onGameSfx?.("tribulation_start");
-    return;
-  }
-  if (kind === "art") {
-    if (nameLow.startsWith("beast:") || nameLow.startsWith("colony:") || nameLow.includes("swarm") || nameLow.includes("beast")) {
-      mixer.playCompanionStrike(row.name, nameLow.includes("swarm") || nameLow.includes("colony"));
-      return;
+  switch (kind) {
+    case "pb_start":
+      mixer.playPbStart(rowKey);
+      break;
+    case "pb_interrupt":
+      mixer.playPbInterrupt(rowKey);
+      break;
+    case "art": {
+      if (nameLow.startsWith("tk_")) {
+        mixer.playTribulationBossCue(row.name);
+        break;
+      }
+      if (row.name === "tribulation_strike" || rowKey === "tribulation_strike") {
+        mixer.playTribulationStrike(nameLow.startsWith("tk_") ? row.name : "");
+        onGameSfx?.("tribulation_start");
+        break;
+      }
+      const recipe = mixer.recipeFor(rowKey) ?? mixer.recipeFor(row.name);
+      const tier = recipe?.tier ?? 1;
+      const element = recipe?.element || normalizeAudioElement(actor.element);
+      const chosenKey = recipe !== null ? (mixer.recipeFor(rowKey) !== null ? rowKey : row.name) : row.name;
+      mixer.playArt(chosenKey, { tier, element });
+      if (tier >= 3) mixer.playCinemaCue("t3_clash");
+      break;
     }
-    if (nameLow.startsWith("tk_")) {
-      mixer.playTribulationBossCue(row.name);
-      return;
+    case "hit": {
+      if (isCompanionHitRow(row)) {
+        mixer.playCompanionStrike(row.name, nameLow.includes("swarm") || nameLow.includes("colony"));
+        dispatchWardFromHit(mixer, tracker, targetSide, row);
+        break;
+      }
+      if (row.name === "tribulation_strike" || rowKey === "tribulation_strike" || nameLow.startsWith("tk_")) {
+        mixer.playTribulationStrike(nameLow.startsWith("tk_") ? row.name : "");
+        onGameSfx?.("tribulation_start");
+        dispatchWardFromHit(mixer, tracker, targetSide, row);
+        break;
+      }
+      const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
+      const crit = isCritRow(row);
+      if (isPhuBaoHitRow(row)) {
+        const pbKey = rowKey || "phu_bao";
+        const pbRec = mixer.recipeFor(pbKey);
+        mixer.playArt(pbKey, { tier: pbRec?.tier ?? 2, element: pbRec?.element || normalizeAudioElement(actor.element) });
+      }
+      if (crit) {
+        onGameSfx?.("combat_crit", { pitchMult: heavy ? 0.96 : 1.0, volumeOffsetDb: heavy ? 1.5 : 0 });
+      } else {
+        onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 });
+      }
+      if (heavy && !isPhuBaoHitRow(row)) {
+        mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: normalizeAudioElement(actor.element) });
+      }
+      dispatchWardFromHit(mixer, tracker, targetSide, row);
+      break;
     }
-    const recipe = mixer.recipeFor(rowKey) ?? mixer.recipeFor(row.name);
-    const tier = recipe?.tier ?? (hitKind.includes("t3") ? 3 : hitKind.includes("t2") ? 2 : 1);
-    const element = recipe?.element || normalizeAudioElement(actor.element);
-    mixer.playArt(recipe !== null ? (mixer.recipeFor(rowKey) !== null ? rowKey : row.name) : row.name, { tier, element });
-    if (tier >= 3) mixer.playCinemaCue("t3_clash");
-    return;
-  }
-  if (kind === "hit" || kind === "soul" || kind === "tick") {
-    if (hitKind === "evade" || hitKind === "dodge") { mixer.playMechanicCue("escape"); return; }
-    if (hitKind === "block" || hitKind === "blocked" || hitKind === "ward") {
-      mixer.playWardEvent(row.name, "absorb");
-      return;
-    }
-    const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
-    if (hitKind === "crit") {
-      onGameSfx?.("combat_crit", { pitchMult: heavy ? 0.96 : 1.0, volumeOffsetDb: heavy ? 1.5 : 0 });
-    } else if (kind !== "tick") {
+    case "soul": {
+      const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
       onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 });
+      if (heavy) {
+        mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: "soul" });
+      }
+      break;
     }
-    if (heavy) mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: normalizeAudioElement(actor.element) });
-    return;
+    case "tick": {
+      const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
+      if (heavy) {
+        mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: normalizeAudioElement(actor.element) });
+      }
+      break;
+    }
+    case "tal_ward": {
+      tracker.applyTalWard(actorSide, row.name, row.values[0] ?? 0);
+      mixer.playWardEvent(row.name, "raise");
+      break;
+    }
+    case "effect": {
+      if (nameLow === "ward_raise" || nameLow.startsWith("ward_raise:")) {
+        const res = tracker.applyWardRaise(actorSide, row);
+        if (res.freshRaise) {
+          mixer.playWardEvent(res.wardId || row.name, "raise");
+        }
+      } else if (nameLow.startsWith("combat_belt:")) {
+        mixer.playMechanicCue("belt_pill");
+      }
+      break;
+    }
+    case "pulse": {
+      if (tracker.applyPulseAndCheckHeal(actorSide, row)) {
+        mixer.playMechanicCue("heal");
+      }
+      break;
+    }
+    case "step":
+      mixer.playMechanicCue("combo_step");
+      break;
+    case "empower":
+      mixer.playMechanicCue("empower");
+      break;
+    case "escape":
+      mixer.playMechanicCue(nameLow === "failed" ? "reflect" : "escape");
+      break;
+    case "evade":
+      mixer.playMechanicCue("escape");
+      break;
+    case "cleanse":
+      mixer.playMechanicCue("cleanse");
+      break;
+    case "reflect":
+    case "return":
+      mixer.playMechanicCue("reflect");
+      break;
+    case "cull":
+      mixer.playMechanicCue("cull");
+      mixer.playCinemaCue("ko_finisher");
+      break;
+    case "down":
+      if (isRefusedDeathRow(row)) {
+        mixer.playMechanicCue("death_refusal_trigger");
+      } else if (nameLow === "down") {
+        mixer.playCinemaCue("ko_finisher");
+      }
+      break;
+    case "status":
+    case "qi_tick":
+    case "stacks":
+    case "bank":
+    case "movement":
+    case "meter":
+    case "feed":
+    case "fatigue":
+    case "rhythm":
+    case "miss":
+      // Explicitly silent rows matching v1 `fight_screen.gd`.
+      break;
+    default: {
+      const _exhaustive: never = kind;
+      void _exhaustive;
+      break;
+    }
   }
-  if (kind === "tal_ward" || kind === "ward") {
-    const evKind: WardEventKind =
-      hitKind.includes("shatter") || hitKind.includes("break")
-        ? "shatter"
-        : hitKind.includes("absorb") || hitKind.includes("block")
-          ? "absorb"
-          : "raise";
-    mixer.playWardEvent(row.name, evKind);
-    return;
-  }
-  if (kind === "evade" || kind === "dash") { mixer.playMechanicCue("escape"); return; }
-  if (kind === "cleanse") { mixer.playMechanicCue("cleanse"); return; }
-  if (kind === "reflect") { mixer.playMechanicCue("reflect"); return; }
-  if (kind === "combo") { mixer.playMechanicCue("combo_step"); return; }
-  if (kind === "death_refusal") { mixer.playMechanicCue("death_refusal_trigger"); return; }
-  if (kind === "heal") { mixer.playMechanicCue("heal"); return; }
-  if (kind === "pill") { mixer.playMechanicCue("belt_pill"); return; }
-  if (kind === "talisman" || kind === "item") {
-    mixer.playArt(rowKey || row.name, { tier: 1, element: normalizeAudioElement(actor.element) });
-    return;
-  }
-  if (kind === "status" || kind === "buff") {
-    if (nameLow.includes("heal") || nameLow.includes("regen")) mixer.playMechanicCue("heal");
-    else if (nameLow.includes("cleanse")) mixer.playMechanicCue("cleanse");
-    else if (nameLow.includes("ward") || nameLow.includes("shield")) mixer.playWardEvent(row.name, "raise");
-    else mixer.playMechanicCue("empower");
-    return;
-  }
-  if (kind === "cull") {
-    mixer.playMechanicCue("cull");
-    mixer.playCinemaCue("ko_finisher");
-    return;
-  }
-  if (kind === "down") {
-    mixer.playCinemaCue("ko_finisher");
+
+  tracker.updateHpQi(row);
+  if (kind !== "down" && kind !== "cull" && tracker.checkClimaxOnce()) {
+    mixer.playCinemaCue("climax_pulse");
   }
 }

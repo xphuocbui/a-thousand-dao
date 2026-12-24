@@ -251,6 +251,8 @@ pub struct DaoDoGraph {
     pub cap_node_count: usize,
     /// Road-purity-grant-bearing node count.
     pub grant_node_count: usize,
+    /// Lazily cached static allocator metadata across all nodes.
+    pub(crate) alloc_meta: crate::dao::allocator::CachedAllocMeta,
 }
 
 impl DaoDoGraph {
@@ -375,6 +377,7 @@ impl DaoDoGraph {
             effect_node_count,
             cap_node_count,
             grant_node_count,
+            alloc_meta: Default::default(),
         })
     }
 

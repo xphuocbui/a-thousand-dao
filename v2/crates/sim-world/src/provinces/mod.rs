@@ -151,7 +151,7 @@ pub fn item_rarity_of(item: &ItemRecord) -> i64 {
         }
         "talisman" => item
             .extras
-            .get(&"material_rarity".to_owned())
+            .get("material_rarity")
             .and_then(Value::as_i64)
             .unwrap_or(1),
         _ => item.rarity.unwrap_or(1),
@@ -302,7 +302,7 @@ pub fn person_root_factor(gd: &GameData, person: &PersonRecord) -> f64 {
     let n_cap = gd
         .character_attributes
         .sections
-        .get(&"linh_can".to_owned())
+        .get("linh_can")
         .and_then(|s| s.get("n_cap"))
         .and_then(DataVal::as_i64)
         .unwrap_or(5)
@@ -341,7 +341,7 @@ pub fn person_root_factor(gd: &GameData, person: &PersonRecord) -> f64 {
     };
     gd.character_attributes
         .sections
-        .get(&"element_count_curve".to_owned())
+        .get("element_count_curve")
         .and_then(|m| m.get(&n.to_string()))
         .and_then(|m| m.get(group))
         .and_then(DataVal::as_f64)
@@ -357,7 +357,7 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
     let n_cap = gd
         .character_attributes
         .sections
-        .get(&"linh_can".to_owned())
+        .get("linh_can")
         .and_then(|s| s.get("n_cap"))
         .and_then(DataVal::as_i64)
         .unwrap_or(5)
@@ -369,10 +369,7 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
         .filter(|v| v.get("origin").and_then(DataVal::as_str) == Some("innate"))
         .filter_map(|v| v.get("id").and_then(DataVal::as_str))
         .collect();
-    let curve_sec = gd
-        .character_attributes
-        .sections
-        .get(&"element_count_curve".to_owned());
+    let curve_sec = gd.character_attributes.sections.get("element_count_curve");
     let mut curve_tbl = [[1.0_f64; 4]; 6];
     if let Some(cs) = curve_sec {
         for (n, row) in curve_tbl.iter_mut().enumerate().skip(1) {
@@ -495,14 +492,8 @@ pub fn talent_mult(gd: &GameData, db: &WorldDb, person: &PersonRecord) -> f64 {
     let Some(wt) = db.world.w_talent.as_ref() else {
         return 1.0;
     };
-    let mean_raw = wt
-        .get(&"mean_raw".to_owned())
-        .and_then(Value::as_f64)
-        .unwrap_or(1.0);
-    let mean_s = wt
-        .get(&"mean_s".to_owned())
-        .and_then(Value::as_f64)
-        .unwrap_or(1.0);
+    let mean_raw = wt.get("mean_raw").and_then(Value::as_f64).unwrap_or(1.0);
+    let mean_s = wt.get("mean_s").and_then(Value::as_f64).unwrap_or(1.0);
     if mean_raw <= 0.0 || mean_s <= 0.0 {
         return 1.0;
     }

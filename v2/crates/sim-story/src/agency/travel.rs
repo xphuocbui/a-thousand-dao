@@ -105,10 +105,10 @@ pub fn launch_travel(
         }
         (p.location_id.clone().unwrap_or_default(), p.realm_index)
     };
-    let eta = matrix
-        .eta_seasons(&origin, dest_place_id, realm, max_seasons)
-        .unwrap_or(1)
-        .clamp(1, max_seasons.max(1));
+    let Some(eta) = matrix.eta_seasons(&origin, dest_place_id, realm, max_seasons) else {
+        return false;
+    };
+    let eta = eta.clamp(1, max_seasons.max(1));
 
     let Some(p) = db.people.get_mut(pid) else {
         return false;
@@ -141,10 +141,20 @@ pub fn step_travelers(
     _matrix: &TravelCostMatrix,
     abs_season: i64,
 ) -> TravelStepResult {
+    let living: Vec<PersonId> = db.living().to_vec();
+    step_travelers_for(db, &living, abs_season)
+}
+
+/// Variant of [`step_travelers`] reusing a caller-provided pre-collected `living` slice.
+pub fn step_travelers_for(
+    db: &mut WorldDb,
+    living: &[PersonId],
+    abs_season: i64,
+) -> TravelStepResult {
     let mut res = TravelStepResult::default();
     let mut arrivals: Vec<(PersonId, String)> = Vec::new();
 
-    for &pid in db.living() {
+    for &pid in living {
         let Some(p) = db.people.get(pid) else {
             continue;
         };

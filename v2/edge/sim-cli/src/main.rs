@@ -137,18 +137,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::ValidateData { data_dir } => {
             let report = run_validate_data(&data_dir)?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
         Commands::ExportSchemas { out: out_dir } => {
             let report = run_export_schemas(&out_dir)?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
         Commands::ImportSave { input, ttd2_bench } => {
             let report = run_import_save(&input, ttd2_bench)?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
         Commands::Soak {
             data_dir,
@@ -170,8 +188,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 seed,
                 random_seed,
             })?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
         Commands::RateCast {
             data_dir,
@@ -180,8 +204,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             workers,
         } => {
             let report = run_rate_cast_cmd(&data_dir, &out_path, check, workers)?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
         Commands::FightBatch {
             data_dir,
@@ -190,8 +220,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             parallel,
         } => {
             let report = run_fight_batch_cmd(&data_dir, &input, &out_path, parallel)?;
+            let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
             out.write_all(b"\n")?;
+            out.flush()?;
+            drop(out);
+            if !ok {
+                std::process::exit(1);
+            }
         }
     }
     Ok(())

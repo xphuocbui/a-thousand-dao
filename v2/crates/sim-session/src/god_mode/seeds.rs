@@ -282,20 +282,49 @@ pub(super) fn execute_story_seed(
             3
         }
         "heavenly_tribulation_storm" => {
-            run(
-                host,
-                "trigger_tribulation",
-                Some(&primary_npc),
-                None,
-                None,
-                None,
-                None,
-            )?;
-            if secondary_npc != primary_npc {
+            let mut trib_candidates: Vec<PersonId> = host
+                .db
+                .living()
+                .iter()
+                .copied()
+                .filter(|&pid| {
+                    host.db
+                        .people
+                        .get(pid)
+                        .is_some_and(|p| !p.is_beast && p.realm_index >= 1)
+                })
+                .collect();
+            trib_candidates.sort_by(|a, b| a.cmp_numeric(*b));
+            let mut picked: Vec<String> = Vec::with_capacity(2);
+            if let Ok(req_pid) = primary_npc.parse::<PersonId>()
+                && host
+                    .db
+                    .people
+                    .get(req_pid)
+                    .is_some_and(|p| p.alive && !p.is_beast && p.realm_index >= 1)
+            {
+                picked.push(primary_npc.clone());
+            }
+            for pid in trib_candidates {
+                if picked.len() >= 2 {
+                    break;
+                }
+                let s = pid.to_string();
+                if !picked.contains(&s) {
+                    picked.push(s);
+                }
+            }
+            if picked.is_empty() {
+                return Err((
+                    "no_tribulation_candidate",
+                    "No living cultivator at realm >= 1 for tribulation storm.".to_owned(),
+                ));
+            }
+            for target in &picked {
                 run(
                     host,
                     "trigger_tribulation",
-                    Some(&secondary_npc),
+                    Some(target),
                     None,
                     None,
                     None,
@@ -311,7 +340,7 @@ pub(super) fn execute_story_seed(
                 Some("demonic_incursion"),
                 None,
             )?;
-            3
+            picked.len() + 1
         }
         "spark_coalition" => {
             if sect_a != sect_b {

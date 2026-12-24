@@ -6,8 +6,15 @@ use sim_core::{IdKey, PersonId};
 use sim_state::MoneyCause;
 use sim_world::provinces::cave_abode::raise_abode;
 
-use crate::actions::{ActionCtx, ack, err, parse_item_id, parse_person_id};
+use crate::actions::{ActionCtx, ack, err};
 use crate::views::resolve_person_id;
+
+#[path = "beasts_colonies.rs"]
+mod beasts_colonies;
+use beasts_colonies::{
+    op_advance_beast, op_beast_mut, op_colony_mut, op_disband_colony, op_evolve_swarm,
+    op_feed_beast_core, op_hatch_egg, op_release_beast, op_reorder_colony, set_beast_flag,
+};
 
 const VALID_ABODE_WORKS: &[&str] = &[
     "spirit_grove",
@@ -57,7 +64,7 @@ pub fn handle_abode_op(
         "take_residence" => op_take_residence(pid, seasons.unwrap_or(0), ctx),
         "abode_sleep" => op_abode_sleep(pid, work_id, ctx),
         "build_work" => op_build_work(pid, work_id, ctx),
-        "fund_building" => op_fund_building(pid, work_id, ctx),
+        "fund_building" => op_fund_building(pid, place_id, work_id, ctx),
         "formation_build" => op_formation_build(pid, work_id, ctx),
         "apply_plant_plan" => op_apply_plant_plan(pid, herb_id.or(work_id), ctx),
         "harvest_and_replant" => op_harvest_and_replant(pid, plot_index.unwrap_or(0), herb_id, ctx),
@@ -217,62 +224,7 @@ pub fn handle_beast_colony_op(
     }
 }
 
-fn set_beast_flag(
-    pid: PersonId,
-    id: &str,
-    op: &str,
-    natal: bool,
-    val: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    op_beast_mut(
-        pid,
-        id,
-        op,
-        move |b| {
-            if natal {
-                b.is_natal = Some(val);
-            } else {
-                b.active_in_combat = Some(val);
-            }
-            format!("{op}={val}")
-        },
-        ctx,
-    )
-}
-
-fn op_reorder_colony(
-    pid: PersonId,
-    entity_id: &str,
-    target_pos: usize,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let Some(pos) = cols
-        .iter()
-        .position(|c| c.get("id").and_then(Value::as_str) == Some(entity_id))
-    else {
-        return err("not_found", "not_found");
-    };
-    let item = cols.remove(pos);
-    let dst = target_pos.min(cols.len());
-    cols.insert(dst, item);
-    p.insect_colonies = Some(Value::Array(cols));
-    ack(
-        "reorder_colony",
-        format!("reordered colony {entity_id} -> {dst}"),
-    )
-}
-
-fn try_burn_lt(
+pub(super) fn try_burn_lt(
     ctx: &mut ActionCtx<'_>,
     pid: PersonId,
     cost: f64,
@@ -295,20 +247,102 @@ fn op_open_abode(
     _grade: u32,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let raw = tile_str.map(str::trim).unwrap_or("0,0");
-    if raw == "0,0" || raw.is_empty() {
+    let raw = tile_str.map(str::trim).unwrap_or("");
+    let Some((tx_s, ty_s)) = raw.split_once(',') else {
         return err(
             "not_open_wilderness",
-            "Tile 0,0 is not open wilderness (water, or a place stands there).",
+            "Expected wilderness coordinates 'x,y'.",
+        );
+    };
+    let (Ok(tx), Ok(ty)) = (tx_s.trim().parse::<i32>(), ty_s.trim().parse::<i32>()) else {
+        return err(
+            "not_open_wilderness",
+            format!("Invalid tile coordinates '{raw}'."),
+        );
+    };
+    if tx <= 0 || ty <= 0 || (tx == 0 && ty == 0) {
+        return err(
+            "not_open_wilderness",
+            format!("Tile {raw} is not open wilderness."),
         );
     }
-    if let Some(r) = try_burn_lt(ctx, pid, 100.0, MoneyCause::Abode) {
+    let (gw, gh) = ctx.game_data.map_or((540, 360), |gd| {
+        (
+            gd.world_map_meta.grid[0].max(1) as i32,
+            gd.world_map_meta.grid[1].max(1) as i32,
+        )
+    });
+    if tx >= gw || ty >= gh {
+        return err(
+            "not_open_wilderness",
+            format!("Tile {raw} lies outside the continent."),
+        );
+    }
+    let occupied = ctx.db.places.iter().any(|(_, pl)| {
+        pl.tile.as_ref().and_then(Value::as_array).is_some_and(|a| {
+            a.first().and_then(Value::as_i64) == Some(i64::from(tx))
+                && a.get(1).and_then(Value::as_i64) == Some(i64::from(ty))
+        })
+    });
+    if occupied {
+        return err(
+            "not_open_wilderness",
+            format!("A place already stands at tile {raw}."),
+        );
+    }
+    let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
+    let cost = sim_world::provinces::cave_abode::grade_cost(1, realm_idx).max(100) as f64;
+    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
+        return r;
+    }
+    let Some(new_lid) = sim_core::PlaceId::from_raw(ctx.db.alloc_id("places")) else {
+        return err("alloc_failed", "abode place ID allocation failed");
+    };
+    let pid_s = format!("l{}", new_lid.get());
+    ctx.db.places.insert_with_id(
+        new_lid,
+        sim_data::PlaceRecord {
+            id: pid_s.clone(),
+            name: format!("Cave Abode ({tx},{ty})"),
+            kind: Some("cave_abode".to_owned()),
+            tile: Some(json!([tx, ty])),
+            density: Some(1.15),
+            ..sim_data::PlaceRecord::default()
+        },
+    );
+    let _ = ctx.db.set_person_location(pid, Some(new_lid));
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        p.home_id = Some(pid_s.clone());
+        p.abode_grade = Some(1);
+    }
+    ack(
+        "open_abode",
+        format!("opened cave abode {pid_s} at tile {raw} (paid {cost:.0} LT)"),
+    )
+}
+
+fn op_take_residence_inner(pid: PersonId, grade: u32, ctx: &mut ActionCtx<'_>) -> Reply {
+    if grade == 0 || grade > 4 {
+        return err(
+            "invalid_residence_grade",
+            "Residences at this settlement are grade 1 to 4.",
+        );
+    }
+    let Some(loc) = ctx.db.people.get(pid).and_then(|p| p.location_id.clone()) else {
+        return err("no_location", "You must be at a settlement.");
+    };
+    let cost = 50.0 * f64::from(grade);
+    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
         return r;
     }
     if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.abode_grade = Some(p.abode_grade.unwrap_or(1).max(1));
+        p.home_id = Some(loc.clone());
+        p.abode_grade = Some(i64::from(grade));
     }
-    ack("open_abode", format!("opened cave abode at tile {raw}"))
+    ack(
+        "take_residence",
+        format!("took grade-{grade} residence at {loc}"),
+    )
 }
 
 fn op_raise_abode(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
@@ -338,19 +372,7 @@ fn op_raise_abode(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
 }
 
 fn op_take_residence(pid: sim_core::PersonId, grade: u32, ctx: &mut ActionCtx<'_>) -> Reply {
-    if grade == 0 || grade > 4 {
-        return err(
-            "invalid_residence_grade",
-            "Residences at this settlement are grade 1 to 4.",
-        );
-    }
-    if let Some(r) = try_burn_lt(ctx, pid, 50.0 * f64::from(grade), MoneyCause::Abode) {
-        return r;
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.abode_grade = Some(i64::from(grade));
-    }
-    ack("take_residence", format!("took grade-{grade} residence"))
+    op_take_residence_inner(pid, grade, ctx)
 }
 
 fn op_abode_sleep(
@@ -364,7 +386,7 @@ fn op_abode_sleep(
     };
     let has_dormant = p
         .extras
-        .get(&"dormant_works".to_owned())
+        .get("dormant_works")
         .and_then(Value::as_array)
         .is_some_and(|a| !a.is_empty());
     if !has_dormant {
@@ -389,29 +411,76 @@ fn op_build_work(
     if !VALID_ABODE_WORKS.contains(&work_id) {
         return err("unknown_work", format!("No work '{work_id}'."));
     }
+    let Some((home_ok, grade, spent, cur_lv)) = ctx.db.people.get(pid).map(|p| {
+        let lv = p
+            .extras
+            .get("abode_work_levels")
+            .and_then(|m| m.get(work_id))
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        (
+            p.home_id.as_deref().is_some_and(|s| !s.is_empty()),
+            p.abode_grade.unwrap_or(0),
+            p.season_time_used.unwrap_or(0.0),
+            lv,
+        )
+    }) else {
+        return err("no_player", "character missing");
+    };
+    if !home_ok {
+        return err("no_abode", "Open or claim an abode first.");
+    }
+    if spent + 1e-9 >= 1.0 {
+        return err("season_spent", "Building abode work takes a season.");
+    }
+    let max_lv = grade.clamp(1, 5);
+    if cur_lv >= max_lv {
+        return err(
+            "max_level",
+            format!("Work '{work_id}' is already at max level {max_lv} for this abode grade."),
+        );
+    }
+    let next_lv = cur_lv + 1;
     let cost = ctx
         .game_data
-        .and_then(|gd| sim_world::provinces::cave_abode::work_cost_lt(gd, work_id, 1))
-        .unwrap_or(100.0);
+        .and_then(|gd| sim_world::provinces::cave_abode::work_cost_lt(gd, work_id, next_lv))
+        .unwrap_or(100.0 * next_lv as f64);
     if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
         return r;
     }
     if let Some(p) = ctx.db.people.get_mut(pid) {
+        let mut levels = p
+            .extras
+            .get("abode_work_levels")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        levels.insert(work_id.to_owned(), json!(next_lv));
+        p.extras
+            .insert("abode_work_levels".to_owned(), Value::Object(levels));
         let mut works = p
             .extras
-            .get(&"abode_works".to_owned())
+            .get("abode_works")
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        works.push(Value::String(work_id.to_owned()));
+        let entry = Value::String(work_id.to_owned());
+        if !works.contains(&entry) {
+            works.push(entry);
+        }
         p.extras
             .insert("abode_works".to_owned(), Value::Array(works));
+        p.season_time_used = Some((spent + 1.0).min(1.0));
     }
-    ack("build_work", format!("built abode work '{work_id}'"))
+    ack(
+        "build_work",
+        format!("built abode work '{work_id}' Lv.{next_lv} (paid {cost:.0} LT)"),
+    )
 }
 
 fn op_fund_building(
     pid: sim_core::PersonId,
+    place_opt: Option<&str>,
     building_opt: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
@@ -422,59 +491,72 @@ fn op_fund_building(
         );
     };
     let bid = building_opt.map(str::trim).unwrap_or("");
-    if bid.is_empty() || bid.starts_with("__") {
+    let cfg = sim_world::provinces::buildings::building_config();
+    if bid.is_empty() || !cfg.kinds.contains_key(&bid.to_owned()) {
         return err("unknown_building", format!("Unknown building '{bid}'."));
     }
-    let prov_id_opt = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.as_deref())
-        .and_then(|s| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s))
-        .and_then(|lid| ctx.db.places.get(lid))
-        .and_then(|pl| pl.province_id.clone());
-    let cost = sim_world::provinces::buildings::building_cost(bid, 1).max(50.0);
+    let prov_id_opt = place_opt
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| {
+            if s.starts_with('v') {
+                Some(s.to_owned())
+            } else {
+                sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s)
+                    .and_then(|lid| ctx.db.places.get(lid))
+                    .and_then(|pl| pl.province_id.clone())
+            }
+        })
+        .or_else(|| {
+            ctx.db
+                .people
+                .get(pid)
+                .and_then(|p| p.location_id.as_deref())
+                .and_then(|s| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s))
+                .and_then(|lid| ctx.db.places.get(lid))
+                .and_then(|pl| pl.province_id.clone())
+        });
+    let Some(prov_id_s) = prov_id_opt else {
+        return err("no_province", "No province found to fund this building.");
+    };
+    let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s) else {
+        return err("no_province", format!("Invalid province '{prov_id_s}'."));
+    };
+    let Some(next_lv) = ctx.db.provinces.get(prid).map(|prov| {
+        prov.buildings
+            .as_ref()
+            .and_then(|b| b.get(bid)?.get("level")?.as_i64())
+            .unwrap_or(0)
+            + 1
+    }) else {
+        return err(
+            "no_province",
+            format!("Province '{prov_id_s}' does not exist."),
+        );
+    };
+    let cost = sim_world::provinces::buildings::building_cost(bid, next_lv).max(50.0);
     if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
         return r;
     }
-    if let Some(prov_id_s) = prov_id_opt
-        && let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s)
-        && let Some(prov) = ctx.db.provinces.get_mut(prid)
-    {
+    if let Some(prov) = ctx.db.provinces.get_mut(prid) {
         let mut map = prov
             .buildings
             .as_ref()
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
-        let next_lv = map
-            .get(bid)
-            .and_then(|e| e.get("level"))
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            + 1;
-        let def_opt = sim_world::provinces::buildings::building_config()
-            .kinds
-            .get(&bid.to_owned());
-        map.insert(
-            bid.to_owned(),
-            json!({
-                "kind": bid,
-                "level": next_lv,
-                "ruined": false,
-                "unpaid": 0,
-                "infra": def_opt.map_or(0.0, |d| d.infra),
-                "cap_b": def_opt.map_or(0.0, |d| d.cap_b),
-                "funded_by_sect": sid.to_string(),
-            }),
-        );
+        let def_opt = cfg.kinds.get(&bid.to_owned());
+        map.insert(bid.to_owned(), json!({
+            "kind": bid, "level": next_lv, "ruined": false, "unpaid": 0,
+            "infra": def_opt.map_or(0.0, |d| d.infra), "cap_b": def_opt.map_or(0.0, |d| d.cap_b),
+            "funded_by_sect": sid.to_string(),
+        }));
         prov.buildings = Some(Value::Object(map));
-        return ack(
-            "fund_building",
-            format!("funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT)"),
-        );
     }
-    ack("fund_building", format!("funded building '{bid}'"))
+    ack(
+        "fund_building",
+        format!("funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT)"),
+    )
 }
 
 fn op_formation_build(
@@ -500,7 +582,7 @@ fn op_formation_build(
                 .formations
                 .get_by_key(fid)?
                 .fields
-                .get(&"cost_lt".to_owned())?
+                .get("cost_lt")?
                 .as_f64()
         })
         .unwrap_or(80.0);
@@ -510,7 +592,7 @@ fn op_formation_build(
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut forms = p
             .extras
-            .get(&"abode_formations".to_owned())
+            .get("abode_formations")
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
@@ -548,62 +630,166 @@ fn op_harvest_and_replant(
     herb_opt: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
+    let Some(gd) = ctx.game_data else {
+        return err("no_data", "game data not loaded");
     };
-    let mut plots = p
-        .extras
-        .get(&"herb_plots".to_owned())
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let idx = plot_index as usize;
-    let replant_herb = herb_opt
+    let requested_herb = herb_opt
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("ngung_khi_thao")
-        .to_owned();
-    let mature_age = ctx
-        .game_data
-        .and_then(|gd| gd.items_herbs.herbs.get_by_key(&replant_herb))
-        .map_or(4.0, |h| (h.mature_years * 4.0).max(1.0));
-    let mut harvested_herb: Option<String> = None;
-    if let Some(slot) = plots.get_mut(idx) {
-        let age = slot.get("age").and_then(Value::as_f64).unwrap_or(0.0);
-        let mature = slot
-            .get("mature_age")
-            .and_then(Value::as_f64)
-            .unwrap_or(4.0);
-        if age >= mature {
-            harvested_herb = slot
-                .get("herb_id")
-                .and_then(Value::as_str)
-                .map(str::to_owned);
+        .map(str::to_owned);
+    let idx = plot_index as usize;
+    let p_str = pid.to_string();
+
+    // Primary v1 path: planted herbs stored in `db.items` with `kind == "herb"` and `plot == plot_index`.
+    let item_plot_match = ctx
+        .db
+        .items_by_owner(&p_str)
+        .iter()
+        .copied()
+        .find_map(|iid| {
+            let it = ctx.db.items.get(iid)?;
+            if it.kind.as_deref() != Some("herb") {
+                return None;
+            }
+            let matches_plot = it.plot.as_ref().and_then(|v| {
+                v.as_u64()
+                    .or_else(|| v.as_i64().and_then(|n| u64::try_from(n).ok()))
+            }) == Some(u64::from(plot_index));
+            if !matches_plot {
+                return None;
+            }
+            let tpl = it
+                .template_id
+                .as_deref()
+                .or_else(|| it.template.as_ref().and_then(Value::as_str))
+                .unwrap_or("ngung_khi_thao")
+                .to_owned();
+            Some((iid, tpl, it.age.unwrap_or(0.0)))
+        });
+    if let Some((planted_iid, old_herb, age_years)) = item_plot_match {
+        let old_hdef = gd.items_herbs.herbs.get_by_key(&old_herb);
+        let mature_years = old_hdef.map_or(1.0, |h| h.mature_years.max(0.25));
+        if age_years + 1e-9 < mature_years {
+            return err(
+                "not_mature",
+                format!("Plot {idx} ({old_herb}) is not mature yet."),
+            );
         }
-        *slot =
-            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false});
-    } else {
-        plots.push(
-            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false}),
+        let replant_herb = requested_herb.unwrap_or_else(|| old_herb.clone());
+        let Some(hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
+            return err("unknown_herb", format!("Unknown herb '{replant_herb}'."));
+        };
+        let owned_seed_iid = ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
+            ctx.db.items.get(iid).is_some_and(|it| {
+                it.kind.as_deref() == Some("seed")
+                    && (it.template_id.as_deref() == Some(replant_herb.as_str())
+                        || it.template.as_ref().and_then(Value::as_str)
+                            == Some(replant_herb.as_str()))
+            })
+        });
+        if owned_seed_iid.is_none() {
+            let seed_cost = hdef.seed_price.max(0.0);
+            if seed_cost > 0.0
+                && let Some(r) = try_burn_lt(
+                    ctx,
+                    pid,
+                    seed_cost,
+                    MoneyCause::Custom("herb_seed".to_owned()),
+                )
+            {
+                return r;
+            }
+        }
+        if let Some(seed_iid) = owned_seed_iid {
+            let rem = ctx
+                .db
+                .items
+                .get(seed_iid)
+                .and_then(|it| it.qty)
+                .unwrap_or(1.0)
+                - 1.0;
+            if rem <= 1e-6 {
+                let _ = ctx.db.remove_item(seed_iid);
+            } else if let Some(it) = ctx.db.items.get_mut(seed_iid) {
+                it.qty = Some(rem);
+            }
+        }
+        if let Some(it) = ctx.db.items.get_mut(planted_iid) {
+            it.plot = None;
+        }
+        if let Some(new_iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items")) {
+            ctx.db.upsert_item(
+                new_iid,
+                sim_data::ItemRecord {
+                    id: new_iid.to_string(),
+                    template_id: Some(replant_herb.clone()),
+                    template: Some(Value::String(replant_herb.clone())),
+                    name: Some(hdef.name.clone()),
+                    kind: Some("herb".to_owned()),
+                    owner_id: Some(p_str),
+                    plot: Some(json!(plot_index)),
+                    age: Some(0.0),
+                    qty: Some(1.0),
+                    value: Some(hdef.base_value.max(1.0)),
+                    ..sim_data::ItemRecord::default()
+                },
+            );
+        }
+        return ack(
+            "harvest_and_replant",
+            format!("harvested & replanted plot {plot_index} with {replant_herb}"),
         );
     }
-    p.extras
-        .insert("herb_plots".to_owned(), Value::Array(plots));
-    if let Some(h_id) = harvested_herb
-        && let Some(iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items"))
+
+    let replant_herb = requested_herb.unwrap_or_else(|| "ngung_khi_thao".to_owned());
+    let Some(hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
+        return err("unknown_herb", format!("Unknown herb '{replant_herb}'."));
+    };
+    let (old_herb, age, mature) = {
+        let Some(p) = ctx.db.people.get(pid) else {
+            return err("no_player", "character missing");
+        };
+        let Some(plots) = p.extras.get("herb_plots").and_then(Value::as_array) else {
+            return err("invalid_plot", format!("Plot {idx} does not exist."));
+        };
+        let Some(slot) = plots.get(idx) else {
+            return err("invalid_plot", format!("Plot {idx} does not exist."));
+        };
+        (
+            slot.get("herb_id")
+                .and_then(Value::as_str)
+                .unwrap_or("ngung_khi_thao")
+                .to_owned(),
+            slot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
+            slot.get("mature_age")
+                .and_then(Value::as_f64)
+                .unwrap_or(4.0),
+        )
+    };
+    if age < mature {
+        return err(
+            "not_mature",
+            format!("Plot {idx} ({old_herb}) is not mature yet."),
+        );
+    }
+    let mature_age = (hdef.mature_years * 4.0).max(1.0);
+    if let Some(p) = ctx.db.people.get_mut(pid)
+        && let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots")
+        && idx < plots.len()
     {
-        let (hname, hval) = ctx
-            .game_data
-            .and_then(|gd| gd.items_herbs.herbs.get_by_key(&h_id))
-            .map_or_else(
-                || (h_id.clone(), 12.0),
-                |h| (h.name.clone(), h.base_value.max(1.0)),
-            );
+        plots[idx] =
+            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false});
+    }
+    if let Some(iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items")) {
+        let (hname, hval) = gd.items_herbs.herbs.get_by_key(&old_herb).map_or_else(
+            || (old_herb.clone(), 12.0),
+            |h| (h.name.clone(), h.base_value.max(1.0)),
+        );
         ctx.db.upsert_item(
             iid,
             sim_data::ItemRecord {
                 id: iid.to_string(),
-                template_id: Some(h_id),
+                template_id: Some(old_herb),
                 name: Some(hname),
                 kind: Some("herb".to_owned()),
                 owner_id: Some(pid.to_string()),
@@ -617,343 +803,4 @@ fn op_harvest_and_replant(
         "harvest_and_replant",
         format!("harvested & replanted plot {plot_index} with {replant_herb}"),
     )
-}
-
-fn op_hatch_egg(
-    pid: sim_core::PersonId,
-    egg_id: &str,
-    is_insect: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let err_code = if is_insect {
-        "invalid_brood"
-    } else {
-        "invalid_egg"
-    };
-    let Some(iid) = parse_item_id(egg_id) else {
-        return err(err_code, err_code);
-    };
-    let p_str = pid.to_string();
-    let expected_kind = if is_insect { "brood" } else { "egg" };
-    let valid = ctx.db.items.get(iid).is_some_and(|it| {
-        it.owner_id.as_deref() == Some(p_str.as_str())
-            && it
-                .kind
-                .as_deref()
-                .is_some_and(|k| k.contains(expected_kind))
-    });
-    if !valid {
-        return err(err_code, err_code);
-    }
-    let _ = ctx.db.remove_item(iid);
-    if is_insect {
-        let species_id = ctx
-            .game_data
-            .and_then(|gd| gd.creatures_linh_trung.config.get(&"species".to_owned()))
-            .and_then(sim_data::DataVal::as_list)
-            .and_then(|l| l.first())
-            .and_then(|s| s.get("id"))
-            .and_then(sim_data::DataVal::as_str)
-            .unwrap_or("spirit_insect")
-            .to_owned();
-        if let Some(p) = ctx.db.people.get_mut(pid) {
-            let mut cols = p
-                .insect_colonies
-                .as_ref()
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let cid = format!("col_{}", cols.len() + 1);
-            cols.push(json!({
-                "id": cid,
-                "species_id": species_id,
-                "realm_index": 0,
-                "population": 10,
-                "mode": "breed",
-                "active": false,
-                "dormant": false,
-                "dormant_seasons": 0,
-            }));
-            p.insect_colonies = Some(Value::Array(cols));
-        }
-        ack("hatch_insect", format!("hatched brood {egg_id}"))
-    } else {
-        let beast_name = ctx
-            .game_data
-            .and_then(|gd| gd.creatures_linh_thu.config.get(&"species".to_owned()))
-            .and_then(sim_data::DataVal::as_list)
-            .and_then(|l| l.first())
-            .and_then(|s| s.get("name"))
-            .and_then(sim_data::DataVal::as_str)
-            .unwrap_or("Spirit Beast")
-            .to_owned();
-        let raw_bid = ctx.db.alloc_id("people");
-        let Some(bid) = PersonId::from_raw(raw_bid) else {
-            return err("alloc_failed", "beast ID allocation failed");
-        };
-        let beast = sim_data::PersonRecord {
-            id: bid.to_string(),
-            name: beast_name,
-            alive: true,
-            is_beast: true,
-            owner_id: Some(p_str.clone()),
-            hatched: Some(true),
-            loyalty: Some(60.0),
-            ..sim_data::PersonRecord::default()
-        };
-        ctx.db.upsert_person(bid, beast);
-        if let Some(p) = ctx.db.people.get_mut(pid) {
-            p.beasts.push(Value::String(bid.to_string()));
-        }
-        ack("hatch_beast", format!("hatched beast {bid} from {egg_id}"))
-    }
-}
-
-fn require_owned_beast(
-    ctx: &ActionCtx<'_>,
-    pid: PersonId,
-    beast_id: &str,
-    err_code: &'static str,
-) -> Result<PersonId, Box<Reply>> {
-    let Some(bid) = parse_person_id(beast_id) else {
-        return Err(Box::new(err(err_code, err_code)));
-    };
-    let p_str = pid.to_string();
-    let owned = ctx
-        .db
-        .people
-        .get(bid)
-        .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p_str.as_str()));
-    if owned {
-        Ok(bid)
-    } else {
-        Err(Box::new(err(err_code, err_code)))
-    }
-}
-
-fn op_advance_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
-        Ok(b) => b,
-        Err(r) => return *r,
-    };
-    let (realm, stage, tu_vi) = ctx
-        .db
-        .people
-        .get(bid)
-        .map_or((0, 0, 0.0), |b| (b.realm_index, b.stage, b.tu_vi));
-    if realm >= 4 && stage >= 3 {
-        return err("max_realm", "beast is already at peak realm");
-    }
-    let need_tu_vi =
-        30.0 * f64::from((realm.max(0) + 1) as u32) * f64::from((stage.max(0) + 1) as u32);
-    let cost_lt = 40.0 * f64::from((realm.max(0) + 1) as u32);
-    if tu_vi + 1e-9 < need_tu_vi {
-        return err(
-            "insufficient_tu_vi",
-            format!("need {need_tu_vi:.0} beast tu_vi"),
-        );
-    }
-    if let Some(r) = try_burn_lt(
-        ctx,
-        pid,
-        cost_lt,
-        MoneyCause::Custom("advance_beast".to_owned()),
-    ) {
-        return r;
-    }
-    if let Some(b) = ctx.db.people.get_mut(bid) {
-        b.tu_vi = (b.tu_vi - need_tu_vi).max(0.0);
-        b.stage += 1;
-        if b.stage >= 3 {
-            b.stage = 0;
-            b.realm_index = (b.realm_index + 1).min(4);
-        }
-    }
-    ack(
-        "advance_beast",
-        format!("advanced beast {beast_id} (paid {cost_lt:.0} LT)"),
-    )
-}
-
-fn op_evolve_swarm(pid: PersonId, colony_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let cur = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.insect_colonies.as_ref()?.as_array())
-        .and_then(|cols| {
-            cols.iter()
-                .find(|c| c.get("id").and_then(Value::as_str) == Some(colony_id))
-        })
-        .map(|c| {
-            (
-                c.get("realm_index").and_then(Value::as_i64).unwrap_or(0),
-                c.get("population")
-                    .or_else(|| c.get("count"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-            )
-        });
-    let Some((realm, pop)) = cur else {
-        return err("not_found", "not_found");
-    };
-    if realm >= 4 {
-        return err("max_realm", "swarm is already at peak realm");
-    }
-    let min_pop = 10_u64 * (realm.max(0) as u64 + 1);
-    let cost_lt = 80.0 * f64::from((realm.max(0) + 1) as u32);
-    if pop < min_pop {
-        return err(
-            "insufficient_population",
-            format!("need {min_pop} insects to evolve"),
-        );
-    }
-    if let Some(r) = try_burn_lt(
-        ctx,
-        pid,
-        cost_lt,
-        MoneyCause::Custom("evolve_swarm".to_owned()),
-    ) {
-        return r;
-    }
-    op_colony_mut(
-        pid,
-        colony_id,
-        "evolve_swarm",
-        move |c, _, _| {
-            c.insert("realm_index".to_owned(), json!((realm + 1).min(4)));
-            c.insert(
-                "population".to_owned(),
-                json!(pop.saturating_sub(min_pop / 2).max(1)),
-            );
-            Ok(format!(
-                "evolved swarm to realm {} (paid {cost_lt:.0} LT)",
-                (realm + 1).min(4)
-            ))
-        },
-        ctx,
-    )
-}
-
-fn op_beast_mut(
-    pid: PersonId,
-    beast_id: &str,
-    action: &str,
-    mutate: impl FnOnce(&mut sim_data::PersonRecord) -> String,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
-        Ok(b) => b,
-        Err(r) => return *r,
-    };
-    let Some(b) = ctx.db.people.get_mut(bid) else {
-        return err("not_owned", "not_owned");
-    };
-    let msg = mutate(b);
-    ack(action, msg)
-}
-
-fn op_feed_beast_core(
-    pid: PersonId,
-    beast_id: &str,
-    item_opt: Option<&str>,
-    qty: i32,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let bid = match require_owned_beast(ctx, pid, beast_id, "invalid_beast") {
-        Ok(b) => b,
-        Err(r) => return *r,
-    };
-    let raw_item = item_opt.map(str::trim).unwrap_or("");
-    let Some(iid) = parse_item_id(raw_item) else {
-        return err("invalid_item", "invalid_item");
-    };
-    let p_str = pid.to_string();
-    if ctx
-        .db
-        .items
-        .get(iid)
-        .is_none_or(|it| it.owner_id.as_deref() != Some(p_str.as_str()))
-    {
-        return err("not_owned", "not_owned");
-    }
-    let _ = ctx.db.remove_item(iid);
-    if let Some(b) = ctx.db.people.get_mut(bid) {
-        b.tu_vi += 15.0 * f64::from(qty.max(1));
-        b.loyalty = Some((b.loyalty.unwrap_or(50.0) + 2.0).clamp(0.0, 100.0));
-    }
-    ack(
-        "feed_beast_core",
-        format!("fed {qty}x {raw_item} to {beast_id}"),
-    )
-}
-
-fn op_release_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
-        Ok(b) => b,
-        Err(r) => return *r,
-    };
-    if let Some(b) = ctx.db.people.get_mut(bid) {
-        b.owner_id = None;
-        b.is_natal = Some(false);
-        b.active_in_combat = Some(false);
-    }
-    ack("release_beast", format!("released beast {beast_id}"))
-}
-
-fn op_colony_mut(
-    pid: sim_core::PersonId,
-    colony_id: &str,
-    action: &str,
-    mutate: impl FnOnce(
-        &mut serde_json::Map<String, Value>,
-        usize,
-        usize,
-    ) -> Result<String, &'static str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let total = cols.len();
-    let Some(pos) = cols
-        .iter()
-        .position(|c| c.get("id").and_then(Value::as_str) == Some(colony_id))
-    else {
-        return err("not_found", "not_found");
-    };
-    let Some(obj) = cols[pos].as_object_mut() else {
-        return err("not_found", "not_found");
-    };
-    let msg = match mutate(obj, pos, total) {
-        Ok(m) => m,
-        Err(code) => return err(code, code),
-    };
-    p.insect_colonies = Some(Value::Array(cols));
-    ack(action, msg)
-}
-
-fn op_disband_colony(pid: sim_core::PersonId, colony_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let before = cols.len();
-    cols.retain(|c| c.get("id").and_then(Value::as_str) != Some(colony_id));
-    if cols.len() == before {
-        return err("not_found", "not_found");
-    }
-    p.insect_colonies = Some(Value::Array(cols));
-    ack("disband_colony", format!("disbanded colony {colony_id}"))
 }

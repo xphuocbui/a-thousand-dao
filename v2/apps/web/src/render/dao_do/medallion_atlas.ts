@@ -4,8 +4,9 @@
  * PoE halos (`daodo_halo_*.webp` + `dao_do_halos.json`).
  *
  * Guarantees:
- * - Decodes sheets sequentially at 0.5x (`~27.56 MiB` GPU total vs ~146 MiB full+mips).
- * - Decodes lazily loaded active halos at 256x256 (`0.25 MiB` GPU each, capped).
+ * - Fetches sheets 0..3 concurrently, prioritizing `di-sheet-3.webp` (79.1% of 8,066 nodes) first.
+ * - Decodes sheets sequentially at `SHEET_SCALE_FACTOR` (`0.28x`) to bound RSS during upload.
+ * - Decodes lazily loaded halos at `HALO_TARGET_SIZE` (`128x128`, true LRU cap `MAX_CACHED_HALOS = 32`).
  * - Closes every `ImageBitmap` immediately after `renderer.initTexture(tex)`.
  * - Registers every `THREE.Texture` strictly inside `ResourceScope` with abort guards.
  */
@@ -364,16 +365,21 @@ function uploadAndReleaseBitmap(
   return tex;
 }
 
-/** Sequential 0.5x medallion sheet loader owned strictly by a `ResourceScope`. */
+/** Sheet load priority order: sheet 3 holds 6,381 / 8,066 (79.1%) of all Dao Do nodes. */
+const SHEET_LOAD_ORDER: readonly number[] = [3, 0, 1, 2];
+
+/** Concurrent-fetch, priority-decoded medallion sheet loader owned strictly by a `ResourceScope`. */
 export class MedallionAtlasLoader {
   private readonly textures: Array<THREE.Texture | null> = [null, null, null, null];
   private readonly abortCtrl = new AbortController();
+  private readonly scope: ResourceScope;
   private disposed = false;
   private loading = false;
   private finished = false;
   private loadedCount = 0;
 
-  constructor(private readonly scope: ResourceScope) {
+  constructor(scope: ResourceScope) {
+    this.scope = scope;
     scope.onDispose(() => {
       this.disposed = true;
       this.abortCtrl.abort();
@@ -386,7 +392,7 @@ export class MedallionAtlasLoader {
   getLoadedCount(): number { return this.loadedCount; }
   isReady(): boolean { return this.loadedCount >= SHEET_COUNT || this.finished; }
 
-  /** Sequentially fetches, downscales (0.5x), uploads, and frees CPU bitmaps for sheets 0..3. */
+  /** Fetches sheets 0..3 concurrently and decodes/uploads sequentially starting with sheet 3. */
   async loadSheets(
     catalog: DaoIconsCatalog,
     renderer: THREE.WebGLRenderer | null,
@@ -395,22 +401,41 @@ export class MedallionAtlasLoader {
     if (this.loading || this.disposed || this.finished) return;
     this.loading = true;
     try {
+      const order: number[] = [];
+      for (const idx of SHEET_LOAD_ORDER) {
+        if (idx < catalog.sheets.length && idx < SHEET_COUNT && this.textures[idx] === null) {
+          order.push(idx);
+        }
+      }
       for (let i = 0; i < catalog.sheets.length && i < SHEET_COUNT; i += 1) {
-        if (this.disposed || this.textures[i] !== null) continue;
-        const meta = catalog.sheets[i];
+        if (!order.includes(i) && this.textures[i] === null) order.push(i);
+      }
+      const blobPromises = new Map<number, Promise<Blob | null>>();
+      for (const idx of order) {
+        const meta = catalog.sheets[idx];
         if (meta === undefined) continue;
-        const res = await fetch(meta.url, { signal: this.abortCtrl.signal });
-        if (!res.ok) continue;
-        const blob = await res.blob();
-        if (this.disposed) return;
+        blobPromises.set(
+          idx,
+          fetch(meta.url, { signal: this.abortCtrl.signal })
+            .then((res) => (res.ok ? res.blob() : null))
+            .catch(() => null),
+        );
+      }
+      for (const idx of order) {
+        if (this.disposed || this.textures[idx] !== null) continue;
+        const meta = catalog.sheets[idx];
+        const blobPromise = blobPromises.get(idx);
+        if (meta === undefined || blobPromise === undefined) continue;
+        const blob = await blobPromise;
+        if (this.disposed || blob === null) continue;
         const tw = Math.max(1, Math.round(meta.width * SHEET_SCALE_FACTOR));
         const th = Math.max(1, Math.round(meta.height * SHEET_SCALE_FACTOR));
         const bitmap = await decodeDownscaledBitmap(blob, tw, th);
         if (this.disposed) { bitmap.close(); return; }
         const tex = uploadAndReleaseBitmap(this.scope, renderer, bitmap);
-        this.textures[i] = tex;
+        this.textures[idx] = tex;
         this.loadedCount += 1;
-        onSheetReady(i, tex);
+        onSheetReady(idx, tex);
       }
     } catch (err: unknown) {
       if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
@@ -421,7 +446,7 @@ export class MedallionAtlasLoader {
   }
 }
 
-/** Lazy on-demand cache of 256x256 additive halo textures owned strictly by a `ResourceScope`. */
+/** Lazy on-demand true-LRU cache of `HALO_TARGET_SIZE` (`128x128`) additive halo textures. */
 interface HaloWaiter {
   readonly onReady: (url: string, texture: THREE.Texture) => void;
   readonly onSettled?: () => void;
@@ -431,9 +456,13 @@ export class HaloTextureCache {
   private readonly loaded = new Map<string, THREE.Texture>();
   private readonly inFlight = new Map<string, HaloWaiter[]>();
   private readonly abortCtrl = new AbortController();
+  private readonly scope: ResourceScope;
+  private readonly maxEntries: number;
   private disposed = false;
 
-  constructor(private readonly scope: ResourceScope) {
+  constructor(scope: ResourceScope, maxEntries: number = MAX_CACHED_HALOS) {
+    this.scope = scope;
+    this.maxEntries = Math.max(1, Math.floor(maxEntries));
     scope.onDispose(() => {
       this.disposed = true;
       this.abortCtrl.abort();
@@ -442,12 +471,20 @@ export class HaloTextureCache {
     });
   }
 
-  get(url: string): THREE.Texture | null { return this.loaded.get(url) ?? null; }
+  get(url: string): THREE.Texture | null {
+    const tex = this.loaded.get(url);
+    if (tex === undefined) return null;
+    // Refresh recency at the Map tail for true LRU eviction.
+    this.loaded.delete(url);
+    this.loaded.set(url, tex);
+    return tex;
+  }
+
   loadedCount(): number { return this.loaded.size; }
   pendingCount(): number { return this.inFlight.size; }
   loadedUrls(): string[] { return Array.from(this.loaded.keys()); }
 
-  /** Requests `url` lazily; invokes all queued `onReady` waiters once uploaded at 256x256. */
+  /** Requests `url` lazily; evicts & disposes least-recently-used textures when over cap. */
   request(
     url: string,
     renderer: THREE.WebGLRenderer | null,
@@ -455,8 +492,8 @@ export class HaloTextureCache {
     onSettled?: () => void,
   ): void {
     if (this.disposed || url.length === 0) return;
-    const existing = this.loaded.get(url);
-    if (existing !== undefined) { onReady(url, existing); return; }
+    const existing = this.get(url);
+    if (existing !== null) { onReady(url, existing); return; }
     const waiter: HaloWaiter = onSettled !== undefined ? { onReady, onSettled } : { onReady };
     const queued = this.inFlight.get(url);
     if (queued !== undefined) {
@@ -465,7 +502,7 @@ export class HaloTextureCache {
       }
       return;
     }
-    if (this.loaded.size + this.inFlight.size >= MAX_CACHED_HALOS) return;
+    this.evictIfNeeded(this.maxEntries - 1 - this.inFlight.size);
     this.inFlight.set(url, [waiter]);
     void (async () => {
       let uploaded: THREE.Texture | null = null;
@@ -478,6 +515,7 @@ export class HaloTextureCache {
         if (this.disposed) { bitmap.close(); return; }
         uploaded = uploadAndReleaseBitmap(this.scope, renderer, bitmap);
         this.loaded.set(url, uploaded);
+        this.evictIfNeeded(this.maxEntries);
       } catch (err: unknown) {
         if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
       } finally {
@@ -491,5 +529,16 @@ export class HaloTextureCache {
         }
       }
     })();
+  }
+
+  private evictIfNeeded(maxLoaded: number): void {
+    const target = Math.max(0, maxLoaded);
+    while (this.loaded.size > target) {
+      const oldestKey = this.loaded.keys().next().value;
+      if (oldestKey === undefined) break;
+      const tex = this.loaded.get(oldestKey);
+      this.loaded.delete(oldestKey);
+      tex?.dispose();
+    }
   }
 }

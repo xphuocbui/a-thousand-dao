@@ -5,10 +5,12 @@
 
 mod gd_bridge;
 mod helpers;
+mod helpers_cycles;
 pub(crate) mod turn_verbs;
 
 use gd_bridge::{
-    build_live_ratings_batch, cast_life_from_gd, run_s9_traits, run_s10_news, scripted_defs_from_gd,
+    build_live_ratings_batch, build_static_ratings_ladder, cast_life_from_gd, run_s9_traits,
+    run_s10_news, scripted_defs_from_gd, warm_combat_env,
 };
 use helpers::{
     PostTickArgs, abs_season, active_player_id, build_season_audio_cues, collect_new_event_ids,
@@ -22,12 +24,18 @@ use serde_json::{Value, json};
 use sim_api::{AudioCue, NewsRowDto, PendingBlockerDto};
 use sim_core::{EventId, GodotPcg32, PersonId};
 use sim_data::GameData;
+use sim_rules::character::traits::{TraitEffects, effects_from_game_data as trait_effects_from_gd};
+use sim_rules::cultivation::cong_phap::CongPhapConfig;
+use sim_rules::dao::mastery::MasteryIndex;
 use sim_rules::dao::tree::DaoDoGraph;
+use sim_rules::dao::way::DaoWayCatalog;
+use sim_rules::items::EquipConfig;
 use sim_state::SessionState;
 use sim_state::WorldDb;
 use sim_story::agency::{
-    AgencyConfig, DynamicAgesConfig, SeasonStatsInput, accumulate_season,
-    collect_season_stats_and_ht_falls, config_loader, tick_annual_spring, tick_s8_3_agency_cached,
+    AgencyConfig, DynamicAgesConfig, SeasonStatsInput, TravelCostMatrix, accumulate_season,
+    collect_season_stats_and_ht_falls, config_loader, tick_annual_spring,
+    tick_s8_3_agency_with_matrix,
 };
 use sim_story::cast_life::{
     CastArrivalDef, CourtshipArcDef, tick_s8_cast_life, tick_s8_living_era, tick_s8_marriages,
@@ -79,6 +87,18 @@ pub struct WorldTickerRuntime {
     pub cached_cast_arrivals: Vec<CastArrivalDef>,
     pub cached_cast_courtships: Vec<CourtshipArcDef>,
     pub cached_dao_graph: Option<Arc<DaoDoGraph>>,
+    pub cached_mastery_idx: Option<Arc<MasteryIndex>>,
+    pub cached_way_catalog: Option<Arc<DaoWayCatalog>>,
+    pub cached_equip_config: Option<Arc<EquipConfig>>,
+    pub cached_cong_phap_config: Option<Arc<CongPhapConfig>>,
+    pub cached_trait_effects: Option<Arc<TraitEffects>>,
+    pub cached_travel_matrix: Option<Arc<TravelCostMatrix>>,
+    pub cached_travel_matrix_sig: (u32, usize),
+    pub cached_combat_env: Option<(
+        Arc<sim_combat::types::Constants>,
+        Arc<sim_combat::compiler::LibraryData>,
+    )>,
+    pub cached_ratings_ladder: Option<Arc<sim_combat::ranking::LadderData>>,
     pub caches_initialized: bool,
 }
 
@@ -103,6 +123,15 @@ impl Default for WorldTickerRuntime {
             cached_cast_arrivals: Vec::new(),
             cached_cast_courtships: Vec::new(),
             cached_dao_graph: None,
+            cached_mastery_idx: None,
+            cached_way_catalog: None,
+            cached_equip_config: None,
+            cached_cong_phap_config: None,
+            cached_trait_effects: None,
+            cached_travel_matrix: None,
+            cached_travel_matrix_sig: (0, 0),
+            cached_combat_env: None,
+            cached_ratings_ladder: None,
             caches_initialized: false,
         }
     }
@@ -120,6 +149,8 @@ impl WorldTickerRuntime {
         }
         if !gd.scripted_events.is_empty() {
             self.cached_scripted_defs = scripted_defs_from_gd(gd);
+        } else if let Some(cached) = sim_story::data_cache::get_cached_story_data() {
+            self.cached_scripted_defs = cached.scripted_events.clone();
         }
         if !gd.cast_life_events.timed_arrivals.is_empty()
             || !gd.cast_life_events.courtship_arcs.is_empty()
@@ -127,17 +158,39 @@ impl WorldTickerRuntime {
             let (arr, court) = cast_life_from_gd(gd);
             self.cached_cast_arrivals = arr;
             self.cached_cast_courtships = court;
+        } else if let Some(cached) = sim_story::data_cache::get_cached_story_data() {
+            self.cached_cast_arrivals = cached.cast_arrivals.clone();
+            self.cached_cast_courtships = cached.courtship_arcs.clone();
         }
         if !gd.dao_do_map.nodes.is_empty()
             && let Ok(g) = DaoDoGraph::from_map(&gd.dao_do_map)
         {
+            self.cached_mastery_idx = Some(Arc::new(MasteryIndex::build(&g, &gd.dao_do_masteries)));
             self.cached_dao_graph = Some(Arc::new(g));
+        }
+        if !gd.dao_ways.is_empty() {
+            self.cached_way_catalog = Some(Arc::new(DaoWayCatalog::from_game_data_unchecked(gd)));
         }
         if !gd.npc_agency.ambitions.is_empty() || !gd.npc_agency.config.is_empty() {
             self.agency_cfg = config_loader::agency_config_from_game_data(gd);
         }
         if !gd.dynamic_ages.config.is_empty() {
             self.da_cfg = config_loader::dynamic_ages_config_from_game_data(gd);
+        }
+        if self.cached_equip_config.is_none() {
+            self.cached_equip_config = Some(Arc::new(EquipConfig::from_game_data(gd)));
+        }
+        if self.cached_cong_phap_config.is_none() {
+            self.cached_cong_phap_config = Some(Arc::new(CongPhapConfig::from_game_data(gd)));
+        }
+        if self.cached_trait_effects.is_none() && !gd.traits.is_empty() {
+            self.cached_trait_effects = Some(Arc::new(trait_effects_from_gd(gd)));
+        }
+        if self.cached_combat_env.is_none() {
+            self.cached_combat_env = warm_combat_env(gd);
+        }
+        if self.cached_ratings_ladder.is_none() {
+            self.cached_ratings_ladder = build_static_ratings_ladder(gd).map(Arc::new);
         }
         self.caches_initialized = true;
     }
@@ -290,8 +343,8 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         if let Some(ee) = req.runtime.event_engine.as_mut() {
             let _ = ee.on_season_start(req.db, &p_str, cur_year, cur_season, cur_abs);
         }
-        if year_rolled {
-            let _ = req.db.world.w_world_ledgers.as_ref();
+        if cur_season == 0 {
+            helpers::pay_player_sect_stipend(req.db, req.game_data, pid);
         }
         if hit_pinnacle
             && let Some(p) = req.db.people.get_mut(pid)
@@ -350,28 +403,49 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         &mut died,
     );
 
-    // 7. Record T+1 ratings panel IDs and trigger incremental T-1 lag ratings batch every 4 seasons.
-    let mut panel_ids: Vec<PersonId> = req
-        .db
-        .living()
-        .iter()
-        .copied()
-        .filter(|&pid| {
-            req.db
-                .people
-                .get(pid)
-                .is_some_and(|p| p.alive && !p.is_beast)
-        })
-        .collect();
-    panel_ids.sort_by(|a, b| a.cmp_numeric(*b));
-    panel_ids.truncate(req.runtime.rating_service.budget().live_budget);
-    req.runtime.last_panel_ids = panel_ids;
-    if cur_abs % 4 == 0
+    // 7. Record T+1 ratings panel IDs and trigger incremental T-1 lag ratings batch in Winter
+    //    (off Spring's annual pruning/production peak).
+    if cur_abs % 4 == 3
         && let Some(data) = req.game_data
-        && let Some(batch) =
-            build_live_ratings_batch(req.db, data, &req.runtime.last_panel_ids, req.seed, cur_abs)
     {
-        req.runtime.rating_service.start_ratings_batch(&batch);
+        let mut panel_ids: Vec<PersonId> = req
+            .db
+            .living()
+            .iter()
+            .copied()
+            .filter(|&pid| {
+                req.db
+                    .people
+                    .get(pid)
+                    .is_some_and(|p| p.alive && !p.is_beast)
+            })
+            .collect();
+        panel_ids.sort_by(|a, b| a.cmp_numeric(*b));
+        panel_ids.truncate(req.runtime.rating_service.budget().live_budget);
+        req.runtime.last_panel_ids = panel_ids;
+        if let Some(batch) = build_live_ratings_batch(
+            req.db,
+            data,
+            &req.runtime.last_panel_ids,
+            gd_bridge::CachedRatingsEnv {
+                combat_env: req
+                    .runtime
+                    .cached_combat_env
+                    .as_ref()
+                    .map(|(k, lib)| (k.as_ref(), lib.as_ref())),
+                ladder: req.runtime.cached_ratings_ladder.as_deref(),
+                dao_graph: req.runtime.cached_dao_graph.as_deref(),
+                mastery_idx: req.runtime.cached_mastery_idx.as_deref(),
+                way_catalog: req.runtime.cached_way_catalog.as_deref(),
+                equip_config: req.runtime.cached_equip_config.as_deref(),
+                cong_phap_config: req.runtime.cached_cong_phap_config.as_deref(),
+                trait_effects: req.runtime.cached_trait_effects.as_deref(),
+            },
+            req.seed,
+            cur_abs,
+        ) {
+            req.runtime.rating_service.start_ratings_batch(&batch);
+        }
     }
 
     // Update session RNG mirror.
@@ -446,7 +520,7 @@ fn run_world_ticker_steps(
     notify!(StepName::S2People);
 
     // #6 S3_sects
-    let s3_out = run_s3_sects(
+    let _s3_out = run_s3_sects(
         db,
         &rt.s3_cfg,
         &s2_out.sect_realm_counts,
@@ -455,7 +529,8 @@ fn run_world_ticker_steps(
         seed,
         rng,
     );
-    let war_deaths = s3_out.map_or(0, |o| o.wars_concluded as u64);
+    // `S3Outputs` does not yet track combat `war_deaths` separately from `wars_concluded`.
+    let war_deaths = 0_u64;
     notify!(StepName::S3Sects);
 
     // #7 S4_admission
@@ -564,7 +639,18 @@ fn run_world_ticker_steps(
     // #26 S8_3_agency (compile-time ZERO session.rng draws per ADR-0017!)
     let mut agency_deaths = 0_u64;
     if gd.is_some() {
-        let ag_res = tick_s8_3_agency_cached(db, &mut rt.claims, &rt.agency_cfg, ctx);
+        let sig = (db.places.next_id(), db.places.len());
+        if rt.cached_travel_matrix.is_none() || rt.cached_travel_matrix_sig != sig {
+            rt.cached_travel_matrix = Some(Arc::new(TravelCostMatrix::from_db(db)));
+            rt.cached_travel_matrix_sig = sig;
+        }
+        let ag_res = tick_s8_3_agency_with_matrix(
+            db,
+            &mut rt.claims,
+            &rt.agency_cfg,
+            rt.cached_travel_matrix.as_deref(),
+            ctx,
+        );
         agency_deaths = ag_res.deaths as u64;
     }
     notify!(StepName::S83Agency);
@@ -592,7 +678,7 @@ fn run_world_ticker_steps(
         &SeasonStatsInput {
             year,
             season,
-            births: 0,
+            births: s2_out.births as u64,
             war_deaths,
             agency_deaths,
             season_event_ids: &season_eids,
@@ -608,5 +694,5 @@ fn run_world_ticker_steps(
     let _ = s11_prune(db, year, season, cur_abs, player_id, &rt.prune_cfg);
     notify!(StepName::S11Prune);
 
-    (s8_event_ids, 0)
+    (s8_event_ids, s2_out.births as u64)
 }

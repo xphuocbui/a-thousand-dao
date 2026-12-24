@@ -6,13 +6,14 @@ use sim_data::{
     DataVal, EventFlagRecord, GameData, InteractionVerbDef, NpcDialogueLinesDef,
     NpcInteractionsDef, PersonRecord,
 };
-use sim_rules::interaction_rules::{band_rank, shares_su_do_relation};
 use sim_state::{Holder, MoneyCause, WorldDb};
-use sim_world::{memories::record_memory, ties::enqueue_tie_op};
+use sim_world::memories::record_memory;
 
+use crate::data_cache::enqueue_story_tie_op;
 use crate::interaction::dialogue_voice::{
     BilingualLineInput, npc_attitude_band, select_dialogue_line_bilingual,
 };
+use crate::interaction::reqs::check_requirements;
 use crate::interaction::service::InteractionOutcome;
 
 /// Normalizes external verb aliases onto canonical `npc_interactions.json` verb IDs (`36` verbs).
@@ -73,10 +74,18 @@ pub fn interact_npc_with_gd(
     verb_id: &str,
     meta: &InteractMeta<'_>,
 ) -> InteractionOutcome {
+    let cached = if gd.npc_dialogue_lines.lines.is_empty() {
+        crate::data_cache::get_cached_story_data()
+    } else {
+        None
+    };
+    let dialogue = cached
+        .as_deref()
+        .map_or(&gd.npc_dialogue_lines, |c| &c.npc_dialogue_lines);
     exec_verb_from_data(&mut VerbExecReq {
         db,
         interactions: &gd.npc_interactions,
-        dialogue: &gd.npc_dialogue_lines,
+        dialogue,
         actor_id,
         npc_id,
         verb_id,
@@ -116,7 +125,28 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         .and_then(Value::as_i64)
         .unwrap_or(0);
 
-    // 1. Check per-verb cooldown stored on `event_store`.
+    // 1. Check co-location, per-season limit (`2` per person unless `bypass_season_limit`), and per-verb cooldown.
+    if !actor_snap.location_id.is_none()
+        && !npc_snap.location_id.is_none()
+        && actor_snap.location_id != npc_snap.location_id
+    {
+        return refuse("not_same_place");
+    }
+    let talk_cnt_key = format!(
+        "flag:{}|talk_cnt_{}_{}",
+        req.actor_id, req.npc_id, req.abs_season
+    );
+    if !vdef.bypass_season_limit {
+        let cur_cnt = req
+            .db
+            .event_store
+            .get_flag(&talk_cnt_key)
+            .and_then(|r| r.value.as_u64())
+            .unwrap_or(0);
+        if cur_cnt >= 2 {
+            return refuse("season_interaction_limit");
+        }
+    }
     let cd_flag = format!("verb_cd_{}_{cid}", req.npc_id);
     let cd_key = format!("flag:{}|{cd_flag}", req.actor_id);
     if vdef.cooldown > 0
@@ -126,7 +156,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         return refuse("verb_on_cooldown");
     }
 
-    // 2. Check authored requirements (`met`, `band_min`, `not_hostile`, `romance_eligible`, etc.).
+    // 2. Check authored requirements (`met`, `band_min`, `not_hostile`, `romance_eligible`, + all 8 extended checks).
     let bond_ties = collect_pair_ties(req.db, req.actor_id, req.npc_id);
     if let Some(fail_code) =
         check_requirements(req.db, &actor_snap, &npc_snap, cur_att, &bond_ties, &vdef)
@@ -134,12 +164,16 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         return refuse(fail_code);
     }
 
-    // 3. Acceptance gate (`always_accept` or attitude-scaled acceptance check).
+    // 3. Acceptance gate (`always_accept` or attitude-scaled acceptance using `sub_b_v_map`).
     let band = npc_attitude_band(cur_att);
+    let sub_bonus = req
+        .param
+        .and_then(|p| vdef.sub_b_v_map.get(&p.to_owned()).copied())
+        .unwrap_or(vdef.sub_b_v);
     let accept_score = if vdef.always_accept {
         100.0
     } else {
-        (cur_att as f64) + vdef.b_v + vdef.sub_b_v
+        (cur_att as f64) + vdef.b_v + sub_bonus
     };
     let accepted = vdef.always_accept || accept_score >= -5.0;
     let result_key = if first_meeting && cid == "greet" {
@@ -169,6 +203,15 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         let Some(etype) = eff.get("type").and_then(DataVal::as_str) else {
             continue;
         };
+        if !accepted
+            && eff
+                .get("when_hostile_only")
+                .and_then(DataVal::as_bool)
+                .unwrap_or(false)
+            && band != "hostile"
+        {
+            continue;
+        }
         apply_interaction_effect(req, etype, eff, &mut eff_ctx);
     }
 
@@ -182,6 +225,24 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     }
 
     let new_att = (cur_att + delta_att).clamp(-100, 100);
+    if !vdef.bypass_season_limit {
+        let next_cnt = req
+            .db
+            .event_store
+            .get_flag(&talk_cnt_key)
+            .and_then(|r| r.value.as_u64())
+            .unwrap_or(0)
+            + 1;
+        req.db.event_store.set_flag(EventFlagRecord {
+            id: talk_cnt_key,
+            kind: "var".to_owned(),
+            scope_id: req.actor_id.to_string(),
+            name: format!("talk_cnt_{}_{}", req.npc_id, req.abs_season),
+            value: Value::Number(next_cnt.into()),
+            expires_season: Some(req.abs_season + 1),
+            ..EventFlagRecord::default()
+        });
+    }
     if let Some(npc_mut) = req.db.people.get_mut(req.npc_id) {
         npc_mut.attitude = Some(Value::Number(new_att.into()));
         npc_mut.last_talk_season = Some(req.abs_season);
@@ -247,56 +308,6 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     }
 }
 
-fn check_requirements(
-    _db: &WorldDb,
-    actor: &PersonRecord,
-    npc: &PersonRecord,
-    cur_att: i64,
-    bond_ties: &[String],
-    vdef: &InteractionVerbDef,
-) -> Option<&'static str> {
-    let cur_band = npc_attitude_band(cur_att);
-    for r in &vdef.requirements {
-        let Some(rt) = r.get("type").and_then(DataVal::as_str) else {
-            continue;
-        };
-        match rt {
-            "met" if !npc.met_player.unwrap_or(false) => return Some("not_met"),
-            "not_hostile" if cur_band == "hostile" => return Some("hostile"),
-            "band_min" => {
-                let want = r.get("band").and_then(DataVal::as_str).unwrap_or("neutral");
-                if band_rank(cur_band) < band_rank(want) {
-                    return Some("attitude_too_low");
-                }
-            }
-            "neither_has_dao_lu" => {
-                if actor.spouse_id.as_deref().is_some_and(|s| !s.is_empty())
-                    || npc.spouse_id.as_deref().is_some_and(|s| !s.is_empty())
-                    || bond_ties.iter().any(|t| t == "dao_lu")
-                {
-                    return Some("already_has_dao_lu");
-                }
-            }
-            "romance_eligible" | "dual_cultivation_eligible" => {
-                if actor.is_beast || npc.is_beast {
-                    return Some("ineligible_pair");
-                }
-                if shares_su_do_relation(&actor.id, actor, &npc.id, npc, false, None, None) {
-                    return Some("su_do_exclusion");
-                }
-            }
-            "realm_below_player" if npc.realm_index >= actor.realm_index => {
-                return Some("realm_too_high");
-            }
-            "realm_at_most_player" if npc.realm_index > actor.realm_index => {
-                return Some("realm_too_high");
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 struct EffCtx<'a> {
     vdef: &'a InteractionVerbDef,
     actor: &'a PersonRecord,
@@ -319,9 +330,17 @@ fn apply_interaction_effect(
     match etype {
         "attitude" => {
             let f = eff.get("formula").and_then(DataVal::as_str).unwrap_or("");
+            let tier = eff
+                .get("tier")
+                .and_then(DataVal::as_i64)
+                .unwrap_or(1)
+                .max(1);
             *delta_att += match f {
                 "greet" => 2,
                 "charm" => 6,
+                "charm_tier" => 4 + 3 * tier,
+                // `gift` formula gain is already applied directly inside `give_gift` (zero double-count).
+                "gift" => 0,
                 "tempt" => 4,
                 "exhort" => 3,
                 "tea" | "poetry" | "go" => 5,
@@ -354,18 +373,20 @@ fn apply_interaction_effect(
                 .get("bond")
                 .and_then(DataVal::as_str)
                 .unwrap_or("companion");
-            let (op, pk) = match bond {
-                "dao_lu" => ("pin_dao_lu", "dao_lu"),
-                "brotherhood" | "ket_nghia" => ("pin_ket_nghia", "ket_nghia"),
-                "disciple" | "su_do" => ("pin_su_do", "su_do"),
-                _ => ("soft_friend", "friend"),
+            let raw_op = match bond {
+                "dao_lu" => "pin_dao_lu",
+                "brotherhood" | "ket_nghia" => "pin_ket_nghia",
+                "disciple" | "su_do" => "pin_su_do",
+                _ => "soft_friend",
             };
-            enqueue_tie_op(
+            enqueue_story_tie_op(
                 req.db,
-                op,
+                raw_op,
                 req.actor_id,
                 req.npc_id,
-                json!({ "pk": pk, "season": req.abs_season }),
+                15,
+                req.abs_season,
+                "interaction_bond",
             );
             if bond == "dao_lu" {
                 let (a_s, n_s) = (req.actor_id.to_string(), req.npc_id.to_string());
@@ -382,12 +403,14 @@ fn apply_interaction_effect(
         }
         "declare_enmity" => {
             let strength = eff.get("strength").and_then(DataVal::as_i64).unwrap_or(30);
-            enqueue_tie_op(
+            enqueue_story_tie_op(
                 req.db,
                 "soft_enmity",
                 req.actor_id,
                 req.npc_id,
-                json!({ "s": strength, "season": req.abs_season }),
+                strength,
+                req.abs_season,
+                "interaction_enmity",
             );
             *delta_att -= 25;
         }
@@ -415,20 +438,244 @@ fn apply_interaction_effect(
                 .unwrap_or(-20);
         }
         "wager_stones" => {
+            let stake = eff.get("amount").and_then(DataVal::as_f64).unwrap_or(15.0);
+            let h = sim_core::fnv1a_32_str(&format!(
+                "wager:{}:{}:{}",
+                req.actor_id, req.npc_id, req.abs_season
+            ));
+            let actor_won = h.is_multiple_of(2);
+            let (from, to) = if actor_won {
+                (
+                    holder_for(req.db, req.npc_id),
+                    holder_for(req.db, req.actor_id),
+                )
+            } else {
+                (
+                    holder_for(req.db, req.actor_id),
+                    holder_for(req.db, req.npc_id),
+                )
+            };
+            let pay = stake.min(req.db.ledger.balance(&from).max(0.0));
+            if pay > 0.0
+                && let Ok(p) = req.db.ledger.transfer(
+                    &from,
+                    &to,
+                    pay,
+                    &MoneyCause::Moved("npc_wager".to_owned()),
+                )
+            {
+                *moved += p;
+            }
             *delta_att += eff.get("att_gain").and_then(DataVal::as_i64).unwrap_or(3);
         }
         "set_flag" => {
             if let Some(f) = eff.get("flag").and_then(DataVal::as_str) {
+                let ttl = eff
+                    .get("ttl_seasons")
+                    .or_else(|| eff.get("expires_seasons"))
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(8);
+                let scope = eff
+                    .get("scope")
+                    .and_then(DataVal::as_str)
+                    .unwrap_or(&req.actor_id.to_string())
+                    .to_owned();
+                let exp = if ttl >= 0 { req.abs_season + ttl } else { -1 };
                 req.db.event_store.set_flag(EventFlagRecord {
-                    id: format!("flag:{}|{f}_{}", req.actor_id, req.npc_id),
+                    id: format!("flag:{scope}|{f}_{}", req.npc_id),
                     kind: "flag".to_owned(),
-                    scope_id: req.actor_id.to_string(),
+                    scope_id: scope,
                     name: format!("{f}_{}", req.npc_id),
                     value: Value::Bool(true),
-                    expires_season: Some(req.abs_season + 8),
+                    expires_season: Some(exp),
                     ..EventFlagRecord::default()
                 });
             }
+        }
+        "log_deed" => {
+            let kind = eff
+                .get("kind")
+                .and_then(DataVal::as_str)
+                .unwrap_or(&vdef.id);
+            record_memory(
+                req.db,
+                req.actor_id,
+                json!({ "yr": req.year, "s": req.season, "kind": kind, "other_id": req.npc_id.to_string() }),
+            );
+        }
+        "grant_season_buff" => {
+            let bk = eff
+                .get("buff")
+                .and_then(DataVal::as_str)
+                .unwrap_or("season_buff");
+            let dur = eff
+                .get("seasons")
+                .and_then(DataVal::as_i64)
+                .unwrap_or(2)
+                .max(1);
+            req.db.event_store.set_flag(EventFlagRecord {
+                id: format!("flag:{}|buff_{bk}", req.actor_id),
+                kind: "flag".to_owned(),
+                scope_id: req.actor_id.to_string(),
+                name: format!("buff_{bk}"),
+                value: Value::Bool(true),
+                expires_season: Some(req.abs_season + dur),
+                ..EventFlagRecord::default()
+            });
+        }
+        "share_news" | "drink_rumour" | "describe_person" | "ask_history_lore" => {
+            record_memory(
+                req.db,
+                req.actor_id,
+                json!({ "yr": req.year, "kind": etype, "other_id": req.npc_id.to_string() }),
+            );
+            *delta_att += 1;
+        }
+        "guide_place" => {
+            if let Some(loc) = npc.location_id.as_deref()
+                && let Some(p) = req.db.people.get_mut(req.actor_id)
+            {
+                let mut rev = p
+                    .extras
+                    .get("revealed_places")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let lv = Value::String(loc.to_owned());
+                if !rev.contains(&lv) {
+                    rev.push(lv);
+                    p.extras
+                        .insert("revealed_places".to_owned(), Value::Array(rev));
+                }
+            }
+            *delta_att += 2;
+        }
+        "sect_intro" | "clan_invoke_bonus" => {
+            *delta_att += 4;
+            if let Some(sid) = npc.parsed_sect_id() {
+                let _ =
+                    sim_world::sects::members::change_standing(req.db, sid, req.actor_id, 5.0, 0.0);
+            }
+        }
+        "haggle_flag" => {
+            req.db.event_store.set_flag(EventFlagRecord {
+                id: format!("flag:{}|haggle_{}", req.actor_id, req.npc_id),
+                kind: "flag".to_owned(),
+                scope_id: req.actor_id.to_string(),
+                name: format!("haggle_{}", req.npc_id),
+                value: Value::Bool(true),
+                expires_season: Some(req.abs_season + 4),
+                ..EventFlagRecord::default()
+            });
+        }
+        "copy_manual" => {
+            if let Some((tk, tv)) = npc.techniques.iter().next()
+                && let Some(a) = req.db.people.get_mut(req.actor_id)
+                && !a.techniques.contains_key(tk)
+            {
+                a.techniques.insert(tk.clone(), tv.clone());
+            }
+        }
+        "loan_issue" | "trade_curio_debt" => {
+            let amt = eff
+                .get("amount")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(50.0)
+                .max(1.0);
+            let from = holder_for(req.db, req.npc_id);
+            let to = holder_for(req.db, req.actor_id);
+            let paid = req
+                .db
+                .ledger
+                .transfer(
+                    &from,
+                    &to,
+                    amt.min(req.db.ledger.balance(&from).max(0.0)),
+                    &MoneyCause::Moved("npc_loan".to_owned()),
+                )
+                .unwrap_or(0.0);
+            if paid > 0.0 {
+                *moved += paid;
+                enqueue_story_tie_op(
+                    req.db,
+                    "debt",
+                    req.actor_id,
+                    req.npc_id,
+                    (paid / 10.0).round() as i64,
+                    req.abs_season,
+                    etype,
+                );
+            }
+        }
+        "loan_repay" => {
+            let amt = eff
+                .get("amount")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(50.0)
+                .max(1.0);
+            let from = holder_for(req.db, req.actor_id);
+            let to = holder_for(req.db, req.npc_id);
+            if let Ok(paid) = req.db.ledger.transfer(
+                &from,
+                &to,
+                amt.min(req.db.ledger.balance(&from).max(0.0)),
+                &MoneyCause::Moved("loan_repay".to_owned()),
+            ) {
+                *moved += paid;
+                sim_world::ties::enqueue_tie_op(
+                    req.db,
+                    "repay",
+                    req.actor_id,
+                    req.npc_id,
+                    json!({ "debtor": req.actor_id.to_string(), "creditor": req.npc_id.to_string() }),
+                );
+                *delta_att += 6;
+            }
+        }
+        "ask_work" => {
+            if let Some(cached) = crate::data_cache::get_cached_story_data() {
+                let templates = &cached.quest_templates;
+                let loc = actor.location_id.as_deref().unwrap_or("");
+                if let Some(offer) = crate::quests::generate_offer(
+                    req.db,
+                    &crate::quests::QuestOfferParams {
+                        templates,
+                        source: "person",
+                        place_id: loc,
+                        issuer_id: &req.npc_id.to_string(),
+                        sect_id: npc.sect_id.as_deref().unwrap_or(""),
+                        applicant_realm: actor.realm_index,
+                        seed: u64::from(sim_core::fnv1a_32_str(&format!(
+                            "aw:{}:{}",
+                            req.actor_id, req.abs_season
+                        ))),
+                        abs_season: req.abs_season,
+                        offer_idx: req.db.quests.len() as i64,
+                        exclude_template_ids: &[],
+                    },
+                ) {
+                    req.db.event_store.set_flag(EventFlagRecord {
+                        id: format!("flag:{}|offered_quest_{}", req.actor_id, offer.id),
+                        kind: "flag".to_owned(),
+                        scope_id: req.actor_id.to_string(),
+                        name: format!("offered_quest_{}", offer.id),
+                        value: serde_json::to_value(&offer).unwrap_or(Value::Null),
+                        expires_season: Some(req.abs_season + 4),
+                        ..EventFlagRecord::default()
+                    });
+                }
+            }
+        }
+        "open_trade" | "open_provoke" => {
+            req.db.event_store.set_flag(EventFlagRecord {
+                id: format!("flag:{}|{etype}_{}", req.actor_id, req.npc_id),
+                kind: "flag".to_owned(),
+                scope_id: req.actor_id.to_string(),
+                name: format!("{etype}_{}", req.npc_id),
+                value: Value::Bool(true),
+                expires_season: Some(req.abs_season + 1),
+                ..EventFlagRecord::default()
+            });
         }
         _ => {
             let _ = (vdef, actor, npc);

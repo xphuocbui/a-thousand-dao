@@ -5,6 +5,14 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
+import { trUiText } from "../../../l10n/ui_text.js";
+import { getWindowL10n, type UiLang } from "../../components/index.js";
+
+/** Locale-aware Sect UI copy helper supporting `en`, `vi`, and `zh_CN`. */
+export function trSect(lang: UiLang, en: string, vi: string, zh?: string): string {
+  return trUiText(lang, en, vi, zh, getWindowL10n());
+}
+
 export interface SectVisualMeta {
   readonly hanzi: string;
   readonly sealGlyph: string;
@@ -22,13 +30,15 @@ export interface GreatSectCatalogEntry {
   readonly hanzi: string;
   readonly alignmentEn: string;
   readonly alignmentVi: string;
+  readonly alignmentZh: string;
   readonly specialtyEn: string;
   readonly specialtyVi: string;
+  readonly specialtyZh: string;
   readonly seatLabel: string;
   readonly bannerUrl: string;
 }
 
-/** The 7 canonical Great Sects in Y200 with verified painted banner imagery. */
+/** Fallback metadata for the 7 Great Sects (live stats/member counts come from `sect_detail`). */
 export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
   {
     sectId: "s1",
@@ -37,8 +47,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "天樞宗",
     alignmentEn: "Neutral",
     alignmentVi: "Trung Lập",
+    alignmentZh: "中立",
     specialtyEn: "Formation Master",
     specialtyVi: "Trận Sư",
+    specialtyZh: "阵修",
     seatLabel: "Thiên Xu Tông · Thiên Tuyền Nguyên",
     bannerUrl: "/assets/art/ui_banners/arena_sect_courtyard.png",
   },
@@ -49,8 +61,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "松濤宮",
     alignmentEn: "Righteous",
     alignmentVi: "Chính Đạo",
+    alignmentZh: "正道",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
+    specialtyZh: "法修",
     seatLabel: "Tùng Đào Cung · Thâm Tùng Hải",
     bannerUrl: "/assets/art/ui_banners/arena_pine_ridge.png",
   },
@@ -61,8 +75,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "落霞宗",
     alignmentEn: "Neutral",
     alignmentVi: "Trung Lập",
+    alignmentZh: "中立",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
+    specialtyZh: "法修",
     seatLabel: "Lạc Hà Tông · Lạc Hà Sơn",
     bannerUrl: "/assets/art/ui_banners/event_sect.png",
   },
@@ -73,8 +89,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "聽雨樓",
     alignmentEn: "Demonic",
     alignmentVi: "Ma Đạo",
+    alignmentZh: "魔道",
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
+    specialtyZh: "剑修",
     seatLabel: "Thính Vũ Lâu · Thính Vũ Lĩnh",
     bannerUrl: "/assets/art/ui_banners/arc_sect_schism.png",
   },
@@ -85,8 +103,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "冰心閣",
     alignmentEn: "Righteous",
     alignmentVi: "Chính Đạo",
+    alignmentZh: "正道",
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
+    specialtyZh: "剑修",
     seatLabel: "Băng Tâm Các · Hàn Băng Cốc",
     bannerUrl: "/assets/art/ui_banners/arena_tribulation_sky.png",
   },
@@ -97,8 +117,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "翠微宗",
     alignmentEn: "Righteous",
     alignmentVi: "Chính Đạo",
+    alignmentZh: "正道",
     specialtyEn: "Alchemist",
     specialtyVi: "Đan Sư",
+    specialtyZh: "丹修",
     seatLabel: "Thúy Vi Tông · Thúy Vi Phong",
     bannerUrl: "/assets/art/ui_banners/event_spirit_vein.png",
   },
@@ -109,8 +131,10 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     hanzi: "鳳鳴宮",
     alignmentEn: "Righteous",
     alignmentVi: "Chính Đạo",
+    alignmentZh: "正道",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
+    specialtyZh: "法修",
     seatLabel: "Phượng Minh Cung · Phượng Minh Cốc",
     bannerUrl: "/assets/art/ui_banners/event_hermitage.png",
   },

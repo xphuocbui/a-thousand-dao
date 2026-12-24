@@ -48,10 +48,12 @@ export class AudioCueRouter {
   private readonly onVoicePlay: ((ev: VoicePlayEvent) => void) | undefined;
   private readonly onStopAll: (() => void) | undefined;
   private readonly rng: () => number;
+  private readonly nowFn: (() => number) | undefined;
   readonly sfxVoices: VoicePool;
   readonly uiVoices: VoicePool;
   private readonly cooldownUntilSec = new Map<string, number>();
   private clockSec = 0;
+  private lastNowSec: number | null = null;
 
   constructor(
     cfg: AudioConfig,
@@ -61,6 +63,8 @@ export class AudioCueRouter {
       readonly onVoicePlay?: (ev: VoicePlayEvent) => void;
       readonly onStopAll?: () => void;
       readonly rng?: () => number;
+      /** Monotonic clock in seconds (defaults to `performance.now() / 1000`). */
+      readonly now?: () => number;
     } = {},
   ) {
     this.cfg = cfg;
@@ -69,6 +73,11 @@ export class AudioCueRouter {
     this.onVoicePlay = options.onVoicePlay;
     this.onStopAll = options.onStopAll;
     this.rng = options.rng ?? createPrivateRng(0x51a9c3d1);
+    this.nowFn =
+      options.now ??
+      (typeof performance !== "undefined" && typeof performance.now === "function"
+        ? () => performance.now() / 1000
+        : () => Date.now() / 1000);
     this.sfxVoices = new VoicePool(Math.min(SFX_VOICE_CAP, cfg.sfx.poolSize));
     this.uiVoices = new VoicePool(Math.min(UI_VOICE_CAP, cfg.ui.poolSize));
   }
@@ -104,6 +113,24 @@ export class AudioCueRouter {
     if (!Number.isFinite(deltaSec) || deltaSec <= 0) {
       return;
     }
+    this.advanceClock(deltaSec);
+    if (this.nowFn !== undefined) {
+      this.lastNowSec = this.nowFn();
+    }
+  }
+
+  private advanceFromWallClock(): void {
+    if (this.nowFn === undefined) {
+      return;
+    }
+    const cur = this.nowFn();
+    if (this.lastNowSec !== null && cur > this.lastNowSec) {
+      this.advanceClock(cur - this.lastNowSec);
+    }
+    this.lastNowSec = cur;
+  }
+
+  private advanceClock(deltaSec: number): void {
     this.clockSec += deltaSec;
     this.sfxVoices.step(deltaSec);
     this.uiVoices.step(deltaSec);
@@ -118,6 +145,9 @@ export class AudioCueRouter {
     this.sfxVoices.stopAll();
     this.uiVoices.stopAll();
     this.cooldownUntilSec.clear();
+    if (this.nowFn !== undefined) {
+      this.lastNowSec = this.nowFn();
+    }
     this.onStopAll?.();
   }
 
@@ -129,6 +159,7 @@ export class AudioCueRouter {
     pitchMult: number,
     volumeOffsetDb: number,
   ): CuePlayTelemetry {
+    this.advanceFromWallClock();
     const pool = bus === "SFX" ? this.sfxVoices : this.uiVoices;
     if (cue === undefined) {
       return {

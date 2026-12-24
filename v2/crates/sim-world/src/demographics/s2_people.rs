@@ -5,9 +5,12 @@
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, OrdMap, PersonId, ProvinceId, RegionId, SectId, gmath};
 use sim_data::{GameData, PersonRecord};
-use sim_state::{Holder, WorldDb, parse_prefixed_id};
+use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::demographics::old_age_death;
+use crate::demographics::s2_intake::{
+    MAX_INTAKE_PER_SEASON, TARGET_LIVING_CULTIVATORS, spawn_intake_cultivators,
+};
 
 /// Default season duration in years (`1 / 4`).
 pub const SEASON_YEARS: f64 = 0.25;
@@ -15,21 +18,6 @@ pub const SEASON_YEARS: f64 = 0.25;
 pub const DEFAULT_REALM_LIFESPANS: [f64; 5] = [100.0, 200.0, 500.0, 1000.0, 2500.0];
 /// Default max stage per realm (`0..=3` -> `3`).
 pub const DEFAULT_MAX_STAGES: [i64; 5] = [3, 3, 3, 3, 3];
-/// Target living cultivator floor for organic replacement spawns during multi-century runs.
-const REPLACEMENT_LIVING_FLOOR: usize = 4_200;
-/// Cap on replacement LK disciples spawned in a single season.
-const MAX_REPLACEMENTS_PER_SEASON: usize = 18;
-const REPL_SURNAMES: [&str; 12] = [
-    "Lâm", "Trần", "Lý", "Nguyễn", "Vương", "Trương", "Liễu", "Tô", "Diệp", "Hàn", "Cố", "Bạch",
-];
-const REPL_GIVEN_A: [&str; 12] = [
-    "Thanh", "Huyền", "Ngọc", "Vân", "Minh", "Lăng", "Tuyết", "Phong", "Tinh", "Nguyệt", "Đạo",
-    "Linh",
-];
-const REPL_GIVEN_B: [&str; 12] = [
-    "Tâm", "Trần", "Vũ", "Sơn", "Hải", "Dao", "Hành", "Dật", "Nhi", "Linh", "Tùng", "Kỳ",
-];
-const REPL_ELEMENTS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
 
 /// Configuration knobs for one `S2_people` pass.
 #[derive(Debug, Clone)]
@@ -87,6 +75,7 @@ impl S2Config {
 #[derive(Debug, Default, Clone)]
 pub struct S2Outputs {
     pub cultivators: usize,
+    pub births: usize,
     pub deaths: Vec<PersonId>,
     pub stage_ups: Vec<PersonId>,
     pub breakthroughs: Vec<PersonId>,
@@ -452,227 +441,221 @@ pub fn run_s2_people(
     let mut reg_pop = vec![0usize; db.regions.next_id() as usize + 1];
     let mut prov_pop = vec![0usize; db.provinces.next_id() as usize + 1];
     let mut sect_counts_dense = vec![[0usize; 5]; db.sects.next_id() as usize + 1];
+    let mut eligible_parents: Vec<PersonId> = if apply_live_macro {
+        Vec::with_capacity(living.len() / 2)
+    } else {
+        Vec::new()
+    };
 
     for pid in living {
-        let Some((is_alive, is_player, is_beast, owner_id_s, age, realm_raw, stage, life_bonus)) =
-            db.people.get(pid).map(|p| {
-                (
-                    p.alive,
-                    p.is_player,
-                    p.is_beast,
-                    p.owner_id
-                        .as_deref()
-                        .and_then(|s| s.parse::<PersonId>().ok()),
-                    p.age,
-                    p.realm_index,
-                    p.stage,
-                    p.lifespan_bonus,
-                )
-            })
-        else {
-            continue;
-        };
-        if !is_alive {
-            continue;
-        }
-        if is_player {
-            if !is_beast {
-                record_spatial_dense(db, pid, &place_reg_prov, &mut reg_pop, &mut prov_pop);
-            }
-            continue;
-        }
-        if is_beast
-            && let (Some(pl), Some(op)) = (player_id, owner_id_s)
-            && op == pl
+        let mut died_here = false;
+        let mut did_bt = false;
+        let mut sect_opt = None;
+        let mut loc_opt = None;
+        let mut final_r = 0usize;
+        let mut skip_rest = false;
+
+        // Single mutable borrow per living person per season.
         {
-            continue;
-        }
-
-        let realm_idx = realm_raw.clamp(0, 4) as usize;
-        let new_age = age + cfg.season_years;
-        let base_life = if is_beast {
-            cfg.beast_lifespans[realm_idx]
-        } else {
-            cfg.realm_lifespans[realm_idx]
-        };
-        let lifespan = (base_life + life_bonus).max(1.0);
-        let eff_lifespan = effective_lifespan_for_mortality(lifespan, cfg.mortality_mult);
-        let is_waning = (eff_lifespan - new_age) <= cfg.waning_share * eff_lifespan + 1e-6;
-
-        if let Some(p) = db.people.get_mut(pid) {
-            p.age = new_age;
-            if !is_beast && new_age >= 0.92 * base_life.max(1.0) {
-                p.aged_old = true;
+            let Some(p) = db.people.get_mut(pid) else {
+                continue;
+            };
+            if !p.alive {
+                continue;
             }
-        }
+            if p.is_player {
+                if !p.is_beast {
+                    loc_opt = p
+                        .location_id
+                        .as_deref()
+                        .and_then(|s| parse_prefixed_id::<sim_core::PlaceId>("l", s));
+                }
+                skip_rest = true;
+            } else if p.is_beast
+                && let Some(pl) = player_id
+                && p.owner_id
+                    .as_deref()
+                    .and_then(|s| s.parse::<PersonId>().ok())
+                    == Some(pl)
+            {
+                continue;
+            } else {
+                let is_beast = p.is_beast;
+                let realm_idx = p.realm_index.clamp(0, 4) as usize;
+                final_r = realm_idx;
+                let new_age = p.age + cfg.season_years;
+                let base_life = if is_beast {
+                    cfg.beast_lifespans[realm_idx]
+                } else {
+                    cfg.realm_lifespans[realm_idx]
+                };
+                let lifespan = (base_life + p.lifespan_bonus).max(1.0);
+                let eff_lifespan = effective_lifespan_for_mortality(lifespan, cfg.mortality_mult);
+                let is_waning = (eff_lifespan - new_age) <= cfg.waning_share * eff_lifespan + 1e-6;
+                p.age = new_age;
+                if !is_beast && !p.aged_old && new_age >= 0.92 * base_life.max(1.0) {
+                    p.aged_old = true;
+                }
 
-        let mut should_die = new_age >= eff_lifespan;
-        if !should_die && !is_beast && (cfg.mortality_mult > 1.0 || apply_live_macro) {
-            should_die = check_s2_mortality_hazard(
-                pid,
-                HazardInput {
-                    mort_mult: cfg.mortality_mult,
-                    is_waning,
-                    lifespan,
-                    new_age,
-                    eff_lifespan,
-                    realm_index: realm_idx,
-                    apply_live_macro_band: apply_live_macro,
-                    living_ht,
-                    living_kd,
-                    game_seed,
-                    abs_season,
-                },
-            );
-        }
-        if should_die {
-            if !is_beast {
-                living_np = living_np.saturating_sub(1);
-                match realm_idx {
-                    1 => living_tc = living_tc.saturating_sub(1),
-                    2 => living_kd = living_kd.saturating_sub(1),
-                    3 => living_na = living_na.saturating_sub(1),
-                    r if r >= 4 => living_ht = living_ht.saturating_sub(1),
-                    _ => {}
+                let mut should_die = new_age >= eff_lifespan;
+                if !should_die && !is_beast && (cfg.mortality_mult > 1.0 || apply_live_macro) {
+                    should_die = check_s2_mortality_hazard(
+                        pid,
+                        HazardInput {
+                            mort_mult: cfg.mortality_mult,
+                            is_waning,
+                            lifespan,
+                            new_age,
+                            eff_lifespan,
+                            realm_index: realm_idx,
+                            apply_live_macro_band: apply_live_macro,
+                            living_ht,
+                            living_kd,
+                            game_seed,
+                            abs_season,
+                        },
+                    );
+                }
+                if should_die {
+                    if !is_beast {
+                        living_np = living_np.saturating_sub(1);
+                        match realm_idx {
+                            1 => living_tc = living_tc.saturating_sub(1),
+                            2 => living_kd = living_kd.saturating_sub(1),
+                            3 => living_na = living_na.saturating_sub(1),
+                            r if r >= 4 => living_ht = living_ht.saturating_sub(1),
+                            _ => {}
+                        }
+                    }
+                    died_here = true;
+                } else if is_beast {
+                    out.npc_beasts.push(pid);
+                    continue;
+                } else {
+                    out.cultivators += 1;
+                    if apply_live_macro && new_age >= 32.0 && new_age < eff_lifespan * 0.88 {
+                        eligible_parents.push(pid);
+                    }
+                    let tie_pct: f64 = if p.tie_rows.is_empty() {
+                        0.0
+                    } else {
+                        p.tie_rows
+                            .iter()
+                            .filter(|r| r.stat == "cultivation_speed_pct")
+                            .map(|r| r.value)
+                            .sum()
+                    };
+                    let econ_mult =
+                        (1.0 + p.prov.unwrap_or(0.0)) * (1.0 + p.stone_boost.unwrap_or(0.0));
+                    let max_st = cfg.max_stages[realm_idx];
+                    if p.stage < max_st {
+                        let base_sc =
+                            (1.0 / cfg.stage_seasons_per_realm[realm_idx].max(1.0)) * cfg.cult_mult;
+                        if f64::from(rng.randf())
+                            < (base_sc * econ_mult * (1.0 + tie_pct * 0.01)).clamp(0.0, 1.0)
+                        {
+                            p.stage += 1;
+                            p.level += 1;
+                            p.level_peak = p.level_peak.max(p.level);
+                            maybe_stamp_life_memory(p, "stage_advancement", year, season);
+                            out.stage_ups.push(pid);
+                        }
+                    } else if realm_idx < 4 {
+                        let eff_bt = if apply_live_macro {
+                            match realm_idx {
+                                0 if living_tc >= 920 => 0.0,
+                                0 => (eff_fated * 0.015 * tc_thermostat_mult(living_tc))
+                                    .clamp(0.0, 1.0),
+                                1 => (eff_fated
+                                    * 0.012
+                                    * kd_thermostat_mult(living_kd)
+                                    * kd_fated_bt_mult(living_kd, abs_season))
+                                .clamp(0.0, 1.0),
+                                2 if living_na >= 58 => 0.0,
+                                2 => {
+                                    let taper = if living_na >= 48 {
+                                        ((58 - living_na) as f64) / 10.0
+                                    } else {
+                                        1.0
+                                    };
+                                    (eff_fated * 0.010 * na_thermostat_mult(living_na) * taper)
+                                        .clamp(0.0, 1.0)
+                                }
+                                3 if living_ht >= 9 => 0.0,
+                                3 => (eff_fated
+                                    * 0.08
+                                    * ht_breakthrough_dampener(
+                                        living_ht,
+                                        cfg.bypass_caps,
+                                        cfg.ht_damp_at_5,
+                                        cfg.ht_damp_at_6,
+                                    )
+                                    * ht_floor_bt_mult(living_ht))
+                                .clamp(0.0, 1.0),
+                                _ => eff_fated,
+                            }
+                        } else if realm_idx == 3 {
+                            (eff_fated
+                                * ht_breakthrough_dampener(
+                                    living_ht,
+                                    cfg.bypass_caps,
+                                    cfg.ht_damp_at_5,
+                                    cfg.ht_damp_at_6,
+                                ))
+                            .clamp(0.0, 1.0)
+                        } else {
+                            eff_fated
+                        };
+                        if f64::from(rng.randf()) < eff_bt {
+                            did_bt = true;
+                            final_r = realm_idx + 1;
+                            match realm_idx {
+                                0 => living_tc += 1,
+                                1 => {
+                                    living_tc = living_tc.saturating_sub(1);
+                                    living_kd += 1;
+                                }
+                                2 => {
+                                    living_kd = living_kd.saturating_sub(1);
+                                    living_na += 1;
+                                }
+                                3 => {
+                                    living_na = living_na.saturating_sub(1);
+                                    living_ht += 1;
+                                }
+                                _ => {}
+                            }
+                            p.realm_index = final_r as i64;
+                            p.stage = 0;
+                            p.level += 1;
+                            p.level_peak = p.level_peak.max(p.level);
+                            maybe_stamp_life_memory(p, "breakthrough", year, season);
+                            out.breakthroughs.push(pid);
+                        }
+                    }
+                    if apply_live_macro && realm_idx >= 2 {
+                        let age_frac = new_age / eff_lifespan.max(1.0);
+                        stamp_life_memories_batch(p, realm_idx, age_frac, season, year);
+                    }
+                    sect_opt = p.parsed_sect_id();
+                    loc_opt = p.location_id.as_deref().and_then(fast_parse_place_id);
                 }
             }
+        }
+
+        if skip_rest {
+            record_spatial_id(loc_opt, &place_reg_prov, &mut reg_pop, &mut prov_pop);
+            continue;
+        }
+        if died_here {
             let _ = old_age_death(db, pid, year, season, None, None);
             out.deaths.push(pid);
             continue;
         }
-
-        if is_beast {
-            out.npc_beasts.push(pid);
-            continue;
+        if did_bt {
+            db.mark_hook_dirty(pid);
         }
-        out.cultivators += 1;
-
-        let max_st = cfg.max_stages[realm_idx];
-        let (tie_pct, econ_mult) = db.people.get(pid).map_or((0.0, 1.0), |p| {
-            let tp: f64 = p
-                .tie_rows
-                .iter()
-                .filter(|r| r.stat == "cultivation_speed_pct")
-                .map(|r| r.value)
-                .sum();
-            let em = (1.0 + p.prov.unwrap_or(0.0)) * (1.0 + p.stone_boost.unwrap_or(0.0));
-            (tp, em)
-        });
-        if stage < max_st {
-            let base_sc = (1.0 / cfg.stage_seasons_per_realm[realm_idx].max(1.0)) * cfg.cult_mult;
-            if f64::from(rng.randf())
-                < (base_sc * econ_mult * (1.0 + tie_pct * 0.01)).clamp(0.0, 1.0)
-            {
-                if let Some(p) = db.people.get_mut(pid) {
-                    p.stage += 1;
-                    p.level += 1;
-                    p.level_peak = p.level_peak.max(p.level);
-                    maybe_stamp_life_memory(p, "stage_advancement", year, season);
-                }
-                out.stage_ups.push(pid);
-            }
-        } else if realm_idx < 4 {
-            let eff_bt = if apply_live_macro {
-                match realm_idx {
-                    0 if living_tc >= 920 => 0.0,
-                    0 => (eff_fated * 0.015 * tc_thermostat_mult(living_tc)).clamp(0.0, 1.0),
-                    1 => (eff_fated
-                        * 0.012
-                        * kd_thermostat_mult(living_kd)
-                        * kd_fated_bt_mult(living_kd, abs_season))
-                    .clamp(0.0, 1.0),
-                    2 if living_na >= 58 => 0.0,
-                    2 => {
-                        let taper = if living_na >= 48 {
-                            ((58 - living_na) as f64) / 10.0
-                        } else {
-                            1.0
-                        };
-                        (eff_fated * 0.010 * na_thermostat_mult(living_na) * taper).clamp(0.0, 1.0)
-                    }
-                    3 if living_ht >= 9 => 0.0,
-                    3 => (eff_fated
-                        * 0.08
-                        * ht_breakthrough_dampener(
-                            living_ht,
-                            cfg.bypass_caps,
-                            cfg.ht_damp_at_5,
-                            cfg.ht_damp_at_6,
-                        )
-                        * ht_floor_bt_mult(living_ht))
-                    .clamp(0.0, 1.0),
-                    _ => eff_fated,
-                }
-            } else if realm_idx == 3 {
-                (eff_fated
-                    * ht_breakthrough_dampener(
-                        living_ht,
-                        cfg.bypass_caps,
-                        cfg.ht_damp_at_5,
-                        cfg.ht_damp_at_6,
-                    ))
-                .clamp(0.0, 1.0)
-            } else {
-                eff_fated
-            };
-            if f64::from(rng.randf()) < eff_bt {
-                let new_r = realm_idx + 1;
-                match realm_idx {
-                    0 => living_tc += 1,
-                    1 => {
-                        living_tc = living_tc.saturating_sub(1);
-                        living_kd += 1;
-                    }
-                    2 => {
-                        living_kd = living_kd.saturating_sub(1);
-                        living_na += 1;
-                    }
-                    3 => {
-                        living_na = living_na.saturating_sub(1);
-                        living_ht += 1;
-                    }
-                    _ => {}
-                }
-                if let Some(p) = db.people.get_mut(pid) {
-                    p.realm_index = new_r as i64;
-                    p.stage = 0;
-                    p.level += 1;
-                    p.level_peak = p.level_peak.max(p.level);
-                    maybe_stamp_life_memory(p, "breakthrough", year, season);
-                }
-                db.mark_hook_dirty(pid);
-                out.breakthroughs.push(pid);
-            }
-        }
-
-        if apply_live_macro
-            && realm_idx >= 2
-            && let Some(p) = db.people.get_mut(pid)
-        {
-            let age_frac = new_age / eff_lifespan.max(1.0);
-            if age_frac >= 0.30 {
-                maybe_stamp_life_memory(p, "seclusion_insight", year, season);
-            }
-            if age_frac >= 0.45 {
-                maybe_stamp_life_memory(p, "dao_comprehension", year, season);
-            }
-            if age_frac >= 0.60 {
-                maybe_stamp_life_memory(p, "elder_vigil", year, season);
-            }
-            if season == 0 && year % 12 == 0 {
-                maybe_stamp_life_memory(p, "spirit_gathering", year, season);
-            }
-            if realm_idx >= 3 && season == 2 && year % 20 == 0 {
-                maybe_stamp_life_memory(p, "holy_pilgrimage", year, season);
-            }
-        }
-
-        let sect_opt = db.people.get(pid).and_then(|p| p.parsed_sect_id());
         if let Some(sid) = sect_opt {
-            let final_r = db
-                .people
-                .get(pid)
-                .map_or(realm_idx, |p| p.realm_index.clamp(0, 4) as usize);
             let s_idx = sid.as_u32() as usize;
             if s_idx < sect_counts_dense.len() {
                 sect_counts_dense[s_idx][final_r] += 1;
@@ -680,11 +663,19 @@ pub fn run_s2_people(
         } else {
             out.loose_people.push(pid);
         }
-        record_spatial_dense(db, pid, &place_reg_prov, &mut reg_pop, &mut prov_pop);
+        record_spatial_id(loc_opt, &place_reg_prov, &mut reg_pop, &mut prov_pop);
     }
-    if apply_live_macro && living_np < REPLACEMENT_LIVING_FLOOR {
-        let spawns = (REPLACEMENT_LIVING_FLOOR - living_np).min(MAX_REPLACEMENTS_PER_SEASON);
-        spawn_replacement_disciples(db, spawns, year, season, game_seed, abs_season);
+    if apply_live_macro && living_np < TARGET_LIVING_CULTIVATORS {
+        let spawns = (TARGET_LIVING_CULTIVATORS - living_np).min(MAX_INTAKE_PER_SEASON);
+        out.births = spawn_intake_cultivators(
+            db,
+            spawns,
+            &eligible_parents,
+            year,
+            season,
+            game_seed,
+            abs_season,
+        );
     }
     for (raw, arr) in sect_counts_dense.into_iter().enumerate() {
         if arr != [0; 5]
@@ -710,17 +701,13 @@ pub fn run_s2_people(
     out
 }
 
-fn record_spatial_dense(
-    db: &WorldDb,
-    pid: PersonId,
+fn record_spatial_id(
+    pl_opt: Option<sim_core::PlaceId>,
     place_reg_prov: &[(u32, u32)],
     reg_pop: &mut [usize],
     prov_pop: &mut [usize],
 ) {
-    let Some(loc_str) = db.people.get(pid).and_then(|p| p.location_id.as_deref()) else {
-        return;
-    };
-    let Some(pl_id) = parse_prefixed_id::<sim_core::PlaceId>("l", loc_str) else {
+    let Some(pl_id) = pl_opt else {
         return;
     };
     let Some(&(r, pr)) = place_reg_prov.get(pl_id.as_u32() as usize) else {
@@ -731,6 +718,95 @@ fn record_spatial_dense(
     }
     if pr > 0 && (pr as usize) < prov_pop.len() {
         prov_pop[pr as usize] += 1;
+    }
+}
+
+fn fast_parse_place_id(s: &str) -> Option<sim_core::PlaceId> {
+    let bytes = s.as_bytes();
+    let rest = if bytes.first() == Some(&b'l') {
+        &bytes[1..]
+    } else {
+        return parse_prefixed_id::<sim_core::PlaceId>("l", s);
+    };
+    if rest.is_empty() {
+        return None;
+    }
+    let mut n: u32 = 0;
+    for &b in rest {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return parse_prefixed_id::<sim_core::PlaceId>("l", s);
+        }
+        n = n.checked_mul(10)?.checked_add(u32::from(d))?;
+    }
+    sim_core::PlaceId::from_u32(n)
+}
+
+fn stamp_life_memories_batch(
+    p: &mut PersonRecord,
+    realm_idx: usize,
+    age_frac: f64,
+    season: u32,
+    year: i32,
+) {
+    if p.memories.len() >= 18 {
+        return;
+    }
+    let mut want = 0_u8;
+    if age_frac >= 0.30 {
+        want |= 1 << 0;
+    }
+    if age_frac >= 0.45 {
+        want |= 1 << 1;
+    }
+    if age_frac >= 0.60 {
+        want |= 1 << 2;
+    }
+    if season == 0 && year % 12 == 0 {
+        want |= 1 << 3;
+    }
+    if realm_idx >= 3 && season == 2 && year % 20 == 0 {
+        want |= 1 << 4;
+    }
+    if want == 0 {
+        return;
+    }
+    let mut seen = 0_u8;
+    for m in &p.memories {
+        if let Some(k) = m.get("kind").and_then(Value::as_str) {
+            match k {
+                "seclusion_insight" => seen |= 1 << 0,
+                "dao_comprehension" => seen |= 1 << 1,
+                "elder_vigil" => seen |= 1 << 2,
+                "spirit_gathering" => seen |= 1 << 3,
+                "holy_pilgrimage" => seen |= 1 << 4,
+                _ => {}
+            }
+        }
+    }
+    let mut missing = want & !seen;
+    if missing == 0 {
+        return;
+    }
+    const KINDS: [&str; 5] = [
+        "seclusion_insight",
+        "dao_comprehension",
+        "elder_vigil",
+        "spirit_gathering",
+        "holy_pilgrimage",
+    ];
+    for (i, &kind) in KINDS.iter().enumerate() {
+        if (missing & (1 << i)) != 0 {
+            if p.memories.len() >= 18 {
+                break;
+            }
+            p.memories
+                .push(json!({ "yr": year, "s": season, "kind": kind }));
+            missing &= !(1 << i);
+            if missing == 0 {
+                break;
+            }
+        }
     }
 }
 
@@ -745,78 +821,5 @@ fn maybe_stamp_life_memory(p: &mut PersonRecord, kind: &str, year: i32, season: 
     if !already {
         p.memories
             .push(json!({ "yr": year, "s": season, "kind": kind }));
-    }
-}
-
-fn spawn_replacement_disciples(
-    db: &mut WorldDb,
-    count: usize,
-    year: i32,
-    season: u32,
-    game_seed: u64,
-    abs_season: i64,
-) {
-    if count == 0 {
-        return;
-    }
-    let active_sects: Vec<(SectId, Option<String>)> = db
-        .sects
-        .iter()
-        .filter(|(_, s)| s.status.as_deref().unwrap_or("active") == "active")
-        .map(|(sid, s)| (sid, s.hq_place_id.clone()))
-        .collect();
-    let place_ids: Vec<String> = db
-        .places
-        .iter()
-        .take(64)
-        .map(|(_, p)| p.id.clone())
-        .collect();
-    let mut srng = GodotPcg32::keyed_str(&format!("s2_repl:{game_seed}:{abs_season}"));
-    for i in 0..count {
-        let Some(pid) = PersonId::from_u32(db.alloc_id("people")) else {
-            continue;
-        };
-        let sn = REPL_SURNAMES[srng.rand_bounded(REPL_SURNAMES.len() as u32) as usize];
-        let ga = REPL_GIVEN_A[srng.rand_bounded(REPL_GIVEN_A.len() as u32) as usize];
-        let gb = REPL_GIVEN_B[srng.rand_bounded(REPL_GIVEN_B.len() as u32) as usize];
-        let el = REPL_ELEMENTS[srng.rand_bounded(REPL_ELEMENTS.len() as u32) as usize];
-        let age = 16.0 + f64::from(srng.rand_bounded(7));
-        let (sect_opt, loc_opt) = if !active_sects.is_empty() && (i % 4) != 3 {
-            let (sid, hq) = &active_sects[srng.rand_bounded(active_sects.len() as u32) as usize];
-            (Some(sid.to_string()), hq.clone())
-        } else if !place_ids.is_empty() {
-            (
-                None,
-                Some(place_ids[srng.rand_bounded(place_ids.len() as u32) as usize].clone()),
-            )
-        } else {
-            (None, None)
-        };
-        let mut els = serde_json::Map::new();
-        els.insert(el.to_owned(), json!(50.0));
-        db.upsert_person(
-            pid,
-            PersonRecord {
-                id: pid.to_string(),
-                name: format!("{sn} {ga} {gb}"),
-                alive: true,
-                gender: Some(if i % 2 == 0 { "M" } else { "F" }.to_owned()),
-                age,
-                born_year: Some(i64::from(year) - (age as i64)),
-                level: 1,
-                level_peak: 1,
-                sect_id: sect_opt,
-                sect_rank: Some("ngoai_mon".to_owned()),
-                location_id: loc_opt.clone(),
-                home_id: loc_opt,
-                created_by: Some("worldgen".to_owned()),
-                power: Some(15.0),
-                vitality: 1.0,
-                linh_can: Some(json!({"elements": els, "variants": {}, "road": {}})),
-                memories: vec![json!({"yr": year, "s": season, "kind": "entered_dao"})],
-                ..PersonRecord::default()
-            },
-        );
-        db.ledger.seed_balance(&Holder::Npc(pid), 0.0);
     }
 }

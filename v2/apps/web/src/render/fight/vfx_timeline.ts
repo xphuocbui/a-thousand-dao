@@ -26,11 +26,8 @@ import {
   type ElementPalette,
 } from "./palette.js";
 import {
-  floatingAnchorFor,
   projectWorldToScreen01,
-  resolveCompanionUrl,
   resolveFighterStance,
-  resolveStatusAuraUrl,
   resolveWardShellUrl,
   type CompanionStrikeState,
   type FighterStance,
@@ -56,6 +53,8 @@ import {
   lookupWardRecipe,
   type VfxRecipesBundle,
 } from "./vfx_recipes_loader.js";
+import { scanFightTimeline } from "./vfx_timeline_scan.js";
+import { BOLT_POOL_SIZE } from "./fight_mesh_bank.js";
 
 /** World-space bounds of the Duel Scroll plane (`z = 0`). */
 export const DUEL_HALF_X = 6.6;
@@ -68,6 +67,12 @@ export interface EvalFrameOptions {
   readonly isTribulation?: boolean | undefined;
   readonly tribulationBossId?: string | null | undefined;
   readonly elapsedSeconds?: number | undefined;
+  readonly sideAX?: number | undefined;
+  readonly sideBX?: number | undefined;
+  readonly sideAY?: number | undefined;
+  readonly sideBY?: number | undefined;
+  readonly visibleHalfX?: number | undefined;
+  readonly visibleHalfY?: number | undefined;
 }
 
 export interface BoltVisualCmd {
@@ -99,6 +104,8 @@ export interface FightFrameState {
   readonly sideBQi: number;
   readonly sideAWard: WardVisualState;
   readonly sideBWard: WardVisualState;
+  readonly sideAScreenX01: number;
+  readonly sideBScreenX01: number;
   readonly sideAStance: FighterStance;
   readonly sideBStance: FighterStance;
   readonly poseA: Pose;
@@ -130,16 +137,6 @@ export interface FightFrameState {
   readonly floatingNumbers: readonly FloatingDamageNumber[];
 }
 
-const COMPANION_KEYWORDS = [
-  "beast", "companion", "swarm", "insect", "crane", "dragon",
-  "phoenix", "fox", "tiger", "tortoise", "wolf",
-] as const;
-
-function estimateDamage(row: LogRowDto): number {
-  const v0 = row.values[0];
-  return v0 !== undefined && Number.isFinite(v0) && v0 > 0 ? v0 : 0;
-}
-
 function isActionRow(row: LogRowDto): boolean {
   return (
     row.kind === "art" ||
@@ -151,14 +148,10 @@ function isActionRow(row: LogRowDto): boolean {
     row.kind === "down" ||
     row.kind === "cull" ||
     row.kind === "pb_start" ||
-    row.kind === "pb_interrupt"
+    row.kind === "pb_interrupt" ||
+    row.kind === "reflect" ||
+    row.kind === "return"
   );
-}
-
-function isCompanionRow(row: LogRowDto): boolean {
-  if (row.kind !== "art" && row.kind !== "status") return false;
-  const key = `${row.name} ${row.vfx_recipe_key ?? ""}`.toLowerCase();
-  return COMPANION_KEYWORDS.some((kw) => key.includes(kw));
 }
 
 function detectTribulationBossId(
@@ -172,22 +165,14 @@ function detectTribulationBossId(
   if (sideBId.startsWith("tk_")) return sideBId;
   const sideBName = playback?.side_b.name ?? "";
   if (sideBName.startsWith("tk_")) return sideBName;
-  const sideAPortrait = playback?.side_b.portrait_path ?? "";
-  const match = sideAPortrait.match(/(tk_[a-z0-9_]+)/i);
+  const sideBPortrait = playback?.side_b.portrait_path ?? "";
+  const match = sideBPortrait.match(/(tk_[a-z0-9_]+)/i);
   if (match?.[1] !== undefined) return match[1].toLowerCase().replace(/__p2$/, "");
   for (const row of playback?.log_rows ?? []) {
     if (row.name.startsWith("tk_")) return row.name;
     if (row.vfx_recipe_key?.startsWith("tk_")) return row.vfx_recipe_key;
   }
   return null;
-}
-
-function hasExplicitRecipe(recipes: VfxRecipesBundle | null, row: LogRowDto): boolean {
-  if (recipes === null) return false;
-  if (row.vfx_recipe_key !== null && row.vfx_recipe_key.length > 0) return true;
-  const k = row.name.trim();
-  if (k.length === 0) return false;
-  return k in recipes.arts || k in recipes.special || k in recipes.talismans;
 }
 
 /** Collects ordered beat timestamps for keyboard Step-Prev / Step-Next controls. */
@@ -222,141 +207,19 @@ export function evalFightFrame(
 
   const palA = resolveElementPalette(playback?.side_a.element ?? "metal");
   const palB = resolveElementPalette(playback?.side_b.element ?? "fire");
-  const hpMaxA = Math.max(playback?.side_a.hp_max ?? 100, 1);
-  const hpMaxB = Math.max(playback?.side_b.hp_max ?? 100, 1);
-  const qiMaxA = Math.max(playback?.side_a.qi_max ?? 100, 1);
-  const qiMaxB = Math.max(playback?.side_b.qi_max ?? 100, 1);
+  const baseA: Vec2 = { x: options.sideAX ?? SIDE_A_BASE.x, y: options.sideAY ?? SIDE_A_BASE.y };
+  const baseB: Vec2 = { x: options.sideBX ?? SIDE_B_BASE.x, y: options.sideBY ?? SIDE_B_BASE.y };
+  const halfX = options.visibleHalfX ?? DUEL_HALF_X;
+  const halfY = options.visibleHalfY ?? DUEL_HALF_Y;
 
-  let dmgToA = 0;
-  let dmgToB = 0;
-  let recentToA = 0;
-  let recentToB = 0;
-  let wardAbsorbA = 0;
-  let wardAbsorbB = 0;
-  let wardActiveA = (playback?.side_a.ward_paid ?? 0) > 0;
-  let wardActiveB = (playback?.side_b.ward_paid ?? 0) > 0;
-  let wardKeyA: string | null = null;
-  let wardKeyB: string | null = null;
-  let downA = false;
-  let downB = false;
-
-  const candidateFlashMs: number[] = [];
-  const floatingNumbers: FloatingDamageNumber[] = [];
-  const statuses: StatusAuraState[] = [];
-  const statusSeen = new Set<string>();
-  let activeRow: LogRowDto | null = null;
-  let activeRowIndex = -1;
-  let recipeRow: LogRowDto | null = null;
-  let companion: CompanionStrikeState | null = null;
-
-  for (const row of playback?.log_rows ?? []) {
-    if ((row.kind === "hit" || row.kind === "soul" || row.kind === "down" || row.kind === "cull") && estimateDamage(row) > 0) {
-      candidateFlashMs.push(row.t_ms);
-    }
-    if (row.t_ms > tMs) continue;
-    const dmg = estimateDamage(row);
-    if (row.kind === "hit" || row.kind === "soul" || row.kind === "tick") {
-      const target = row.other ?? (row.side === "A" ? "B" : "A");
-      if (target === "A") {
-        dmgToA += dmg;
-        if (tMs - row.t_ms <= 2600) recentToA += dmg;
-      } else {
-        dmgToB += dmg;
-        if (tMs - row.t_ms <= 2600) recentToB += dmg;
-      }
-    } else if (row.kind === "tal_ward") {
-      if (row.side === "A") {
-        wardActiveA = true;
-        wardAbsorbA = Math.min(1, wardAbsorbA + 0.18);
-        if (row.name.length > 0) wardKeyA = row.name;
-      } else {
-        wardActiveB = true;
-        wardAbsorbB = Math.min(1, wardAbsorbB + 0.18);
-        if (row.name.length > 0) wardKeyB = row.name;
-      }
-    } else if (row.kind === "status" && row.name.length > 0 && tMs - row.t_ms <= 5000) {
-      if (lookupWardRecipe(recipes, row.name) !== null) {
-        if (row.side === "A") wardKeyA = row.name;
-        else wardKeyB = row.name;
-      }
-      const skey = `${row.side}:${row.name}`;
-      if (!statusSeen.has(skey)) {
-        statusSeen.add(skey);
-        statuses.push({
-          side: row.side === "B" ? "B" : "A",
-          key: row.name,
-          textureUrl: resolveStatusAuraUrl(row.name),
-          intensity: Math.max(0.35, 1 - (tMs - row.t_ms) / 5000),
-        });
-      }
-    } else if (row.kind === "down" || row.kind === "cull") {
-      if (row.side === "A") downA = true;
-      else downB = true;
-    }
-
-    if (isActionRow(row) && tMs - row.t_ms <= 1250) {
-      if (!isCompanionRow(row) || hasExplicitRecipe(recipes, row) || activeRow === null) {
-        activeRow = row;
-        activeRowIndex = row.index;
-      }
-      if (hasExplicitRecipe(recipes, row)) {
-        recipeRow = row;
-      }
-    }
-
-    const age = tMs - row.t_ms;
-    if (age >= 0 && age <= 1100 && floatingNumbers.length < 10) {
-      const isHit = row.kind === "hit" || row.kind === "soul";
-      const isEvade = row.kind === "evade";
-      const isKo = row.kind === "down" || row.kind === "cull";
-      const isWard = row.kind === "tal_ward";
-      if (isHit || isEvade || isKo || isWard) {
-        const targetSide: "A" | "B" = isHit
-          ? row.other === "A" || (row.other === null && row.side === "B") ? "A" : "B"
-          : row.side === "B" ? "B" : "A";
-        const base = targetSide === "A" ? SIDE_A_BASE : SIDE_B_BASE;
-        const driftY = (age / 1100) * (options.reducedMotion ? 0.25 : 0.95);
-        const jitterX = ((row.index % 5) - 2) * 0.28;
-        const proj = projectWorldToScreen01(
-          { x: base.x + jitterX, y: base.y + (floatingAnchorFor(isKo ? "ko" : "damage") === "head" ? 1.15 : 0.45) + driftY },
-          DUEL_HALF_X,
-          DUEL_HALF_Y,
-        );
-        const amount = Math.round(dmg);
-        floatingNumbers.push({
-          id: row.index,
-          side: targetSide,
-          text: isKo ? "KO!" : isEvade ? "EVADE" : isWard ? "WARD" : row.hit_kind === "crit" ? `${amount}!` : `${amount}`,
-          kind: isKo ? "ko" : isEvade ? "evade" : isWard ? "ward" : row.hit_kind === "crit" ? "crit" : "damage",
-          screenX01: proj.x01,
-          screenY01: proj.y01,
-          opacity: Math.max(0, 1 - Math.pow(age / 1100, 1.8)),
-          scale: isKo ? 1.25 : row.hit_kind === "crit" ? 1.18 : 1.0,
-        });
-      }
-    }
-
-    if (isCompanionRow(row) && age >= 0 && age <= 750) {
-      const bp = age / 750;
-      const from = row.side === "A" ? SIDE_A_BASE : SIDE_B_BASE;
-      const to = row.side === "A" ? SIDE_B_BASE : SIDE_A_BASE;
-      companion = {
-        side: row.side === "B" ? "B" : "A",
-        companionKey: row.name,
-        textureUrl: resolveCompanionUrl(row.name),
-        progress: bp,
-        x: from.x + (to.x - from.x) * bp,
-        y: from.y + Math.sin(bp * Math.PI) * 1.15,
-      };
-    }
-  }
-
-  const endHpA = playback?.side_a.hp_end ?? hpMaxA;
-  const endHpB = playback?.side_b.hp_end ?? hpMaxB;
-  const sideAHp = Math.min(1, Math.max(0, dmgToA > 0 ? 1 - dmgToA / hpMaxA : 1 + (endHpA / hpMaxA - 1) * progress01));
-  const sideBHp = Math.min(1, Math.max(0, dmgToB > 0 ? 1 - dmgToB / hpMaxB : 1 + (endHpB / hpMaxB - 1) * progress01));
-  const sideAQi = Math.min(1, Math.max(0, 1 + ((playback?.side_a.qi_end ?? qiMaxA) / qiMaxA - 1) * progress01));
-  const sideBQi = Math.min(1, Math.max(0, 1 + ((playback?.side_b.qi_end ?? qiMaxB) / qiMaxB - 1) * progress01));
+  const scan = scanFightTimeline(playback, recipes, tMs, baseA, baseB, halfX, halfY, options.reducedMotion);
+  const {
+    sideAHp, sideAQi, sideBHp, sideBQi, recentToA, recentToB,
+    wardA, wardB, candidateFlashMs, floatingNumbers, statuses,
+    activeRow, activeRowIndex, recipeRow, companion,
+  } = scan;
+  let downA = scan.downA;
+  let downB = scan.downB;
   if (progress01 >= 0.985 && playback !== null) {
     if (playback.side_a.down) downA = true;
     if (playback.side_b.down) downB = true;
@@ -383,27 +246,20 @@ export function evalFightFrame(
       }
     : resolveElementPalette(recipe?.element ?? (activeSide === "A" ? playback?.side_a.element ?? "metal" : playback?.side_b.element ?? "fire"));
 
-  const fromPos = activeSide === "A" ? { x: SIDE_A_BASE.x + 1.1, y: SIDE_A_BASE.y + 0.1 } : { x: SIDE_B_BASE.x - 1.1, y: SIDE_B_BASE.y + 0.1 };
-  const toPos = activeSide === "A" ? { x: SIDE_B_BASE.x - 0.15, y: SIDE_B_BASE.y + 0.15 } : { x: SIDE_A_BASE.x + 0.15, y: SIDE_A_BASE.y + 0.15 };
+  const fromPos = activeSide === "A" ? { x: baseA.x + 1.1, y: baseA.y + 0.1 } : { x: baseB.x - 1.1, y: baseB.y + 0.1 };
+  const toPos = activeSide === "A" ? { x: baseB.x - 0.15, y: baseB.y + 0.15 } : { x: baseA.x + 0.15, y: baseA.y + 0.15 };
   const dir = activeSide === "A" ? 1 : -1;
   const isHit = activeRow?.kind === "hit" || activeRow?.kind === "soul" || beatMix.hasImpact;
   const koActive = downA || downB;
 
   const tribulation = resolveTribulationVfxState(
-    isTrib,
-    recipes,
-    detectedBossId,
-    sideBHp,
-    SIDE_B_BASE,
-    SIDE_A_BASE,
+    isTrib, recipes, detectedBossId, sideBHp, baseB, baseA,
     beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT,
-    elapsed,
-    beatPal,
-    options.reducedMotion,
+    elapsed, beatPal, options.reducedMotion,
   );
 
   const poseA: Pose = {
-    kind: downA ? "ko" : isActing && activeSide === "A" ? (isHit ? "lunge" : "cast") : isActing && isHit && activeSide === "B" ? "recoil" : wardActiveA && sideAHp < 0.6 ? "guard" : "idle",
+    kind: downA ? "ko" : isActing && activeSide === "A" ? (isHit ? "lunge" : "cast") : isActing && isHit && activeSide === "B" ? "recoil" : wardA.active && sideAHp < 0.6 ? "guard" : "idle",
     facing: 1, element: playback?.side_a.element ?? "metal",
     impactSide: isActing && isHit && activeSide === "B" ? 1 : 0,
     rimStrength: activeSide === "A" ? 0.92 : 0.44,
@@ -412,7 +268,7 @@ export function evalFightFrame(
     reducedMotion: options.reducedMotion, elapsedSeconds: elapsed,
   };
   const poseB: Pose = {
-    kind: downB ? "ko" : isActing && activeSide === "B" ? (isHit ? "lunge" : "cast") : isActing && isHit && activeSide === "A" ? "recoil" : wardActiveB && sideBHp < 0.6 ? "guard" : "idle",
+    kind: downB ? "ko" : isActing && activeSide === "B" ? (isHit ? "lunge" : "cast") : isActing && isHit && activeSide === "A" ? "recoil" : wardB.active && sideBHp < 0.6 ? "guard" : "idle",
     facing: -1, element: playback?.side_b.element ?? "fire",
     impactSide: isActing && isHit && activeSide === "A" ? -1 : 0,
     rimStrength: activeSide === "B" ? 0.92 : 0.44,
@@ -421,15 +277,15 @@ export function evalFightFrame(
     reducedMotion: options.reducedMotion, elapsedSeconds: elapsed,
   };
 
-  // All 4 signature volley bolts carry real sprite URLs (tribulation injects `secondary_projectile`).
+  // All pooled signature volley bolts carry real sprite URLs (`BOLT_POOL_SIZE = 7`).
   const sig = recipe?.signature;
-  const boltCount = Math.min(4, Math.max(1, sig?.projectile_count ?? arch.defaultCount));
+  const boltCount = Math.min(BOLT_POOL_SIZE, Math.max(1, sig?.projectile_count ?? arch.defaultCount));
   const boltMode = boltModeForHeadStyle(sig?.head_style, arch.boltMode);
   const primaryBoltSprite = normalizeVfxUrl(sig?.projectile_sprite);
   const secondaryBoltSprite = tribulation.active ? (tribulation.secondaryProjectileUrl ?? primaryBoltSprite) : primaryBoltSprite;
   const boltT = beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT;
   const bolts: BoltVisualCmd[] = [];
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < BOLT_POOL_SIZE; i += 1) {
     const [w0, w1] = volleyWindow(sig?.volley_pattern, i, boltCount);
     const bt = (boltT - w0) / Math.max(w1 - w0, 0.01);
     const showBolt = i < boltCount && bt >= 0 && bt <= 1 && (beatMix.hasTravelOrStrike || arch.style === "bolt" || arch.style === "drop" || arch.style === "swarm" || !isActing);
@@ -454,10 +310,9 @@ export function evalFightFrame(
   const rigSpec = resolveRigSpec(sig?.support_rig ?? (koActive ? "ward_shatter" : isTrib ? "tribulation_boss" : undefined));
   const particles: RigParticleSample[] = [];
   if (rigSpec !== null && (isActing || koActive)) {
-    const anchor = rigSpec.targetSelf ? (activeSide === "A" ? SIDE_A_BASE : SIDE_B_BASE) : (activeSide === "A" ? SIDE_B_BASE : SIDE_A_BASE);
+    const anchor = rigSpec.targetSelf ? (activeSide === "A" ? baseA : baseB) : (activeSide === "A" ? baseB : baseA);
     particles.push(...sampleRigParticles(rigSpec, anchor, localT, (activeRowIndex + 1) * 1.7, beatPal, options.reducedMotion, propId.length > 0 ? propId : undefined));
   } else if (isActing && propId.length > 0 && propId in PROP_TEXTURE_PATHS) {
-    // Emit recipe's painted prop texture particles even when `support_rig` is empty.
     const propUrl = PROP_TEXTURE_PATHS[propId] ?? null;
     for (let i = 0; i < 8; i += 1) {
       const f = i / 8;
@@ -488,8 +343,8 @@ export function evalFightFrame(
     });
   }
 
-  const wardRecA = lookupWardRecipe(recipes, wardKeyA ?? "porcelain");
-  const wardRecB = lookupWardRecipe(recipes, wardKeyB ?? (isTrib ? "obsidian" : "jade_lotus"));
+  const wardRecA = lookupWardRecipe(recipes, wardA.key ?? "porcelain");
+  const wardRecB = lookupWardRecipe(recipes, wardB.key ?? (isTrib ? "obsidian" : "jade_lotus"));
   const wardStyleA = wardRecA?.style ?? "porcelain";
   const wardStyleB = wardRecB?.style ?? (isTrib ? "obsidian" : "jade_lotus");
   const wardTexA = normalizeVfxUrl(wardRecA?.texture_path) ?? resolveWardShellUrl(wardStyleA);
@@ -507,18 +362,17 @@ export function evalFightFrame(
       : (sig?.heal_flipbook && sig.heal_flipbook.length > 0 ? sig.heal_flipbook : sig?.impact_flipbook);
   const flipUrl = normalizeVfxUrl(rawFlip);
   const flipAdditive = isAdditiveFlipbookUrl(flipUrl, isHealCast && !koActive);
+  const hasRecipeBeats = (recipe?.beats.length ?? 0) > 0;
+  const flipActive = koActive || (isActing && (beatMix.hasImpact || beatMix.hasAfterglow || (!hasRecipeBeats && localT >= 0.15)));
 
   const xianxiaAnchor = rigSpec?.targetSelf === false ? toPos : fromPos;
   const xianxiaRig = resolveXianxiaOverlay(
     isActing || beatMix.hasCastSigil || beatMix.hasCutin,
-    sig?.support_rig,
-    recipe?.element,
-    archName,
-    xianxiaAnchor,
-    beatMix.hasCastSigil ? beatMix.castProgress : localT,
-    beatPal,
-    options.reducedMotion,
+    sig?.support_rig, recipe?.element, archName, xianxiaAnchor,
+    beatMix.hasCastSigil ? beatMix.castProgress : localT, beatPal, options.reducedMotion,
   );
+  const sideAScreenX01 = projectWorldToScreen01(baseA, halfX, halfY).x01;
+  const sideBScreenX01 = projectWorldToScreen01(baseB, halfX, halfY).x01;
 
   return {
     tMs, durationMs, progress01, isTribulation: isTrib,
@@ -526,17 +380,18 @@ export function evalFightFrame(
     activeBeatKind: beatMix.activeBeats.length > 0 ? beatMix.primaryKind : (activeRow?.kind ?? "idle"),
     activeBeats: beatMix.activeBeats,
     activeRowIndex, activeSide, sideAHp, sideAQi, sideBHp, sideBQi,
+    sideAScreenX01, sideBScreenX01,
     sideAWard: {
-      side: "A", active: wardActiveA || sideAHp > 0.25, ratio: Math.max(0.15, 1 - wardAbsorbA * 0.6),
-      style: wardStyleA, textureUrl: wardTexA, crackLevel: Math.min(1, wardAbsorbA),
-      absorbPulse: activeSide === "B" && isHit ? Math.max(0, 1 - localT * 2.5) : 0,
-      shatterProgress: downA ? Math.min(1, localT * 1.4) : 0,
+      side: "A", active: wardA.active, ratio: wardA.ratio,
+      style: wardStyleA, textureUrl: wardTexA, crackLevel: wardA.crackLevel,
+      absorbPulse: wardA.absorbPulse, shatterProgress: wardA.shatterProgress,
+      hitUv: wardA.hitUv, rippleProgress: wardA.rippleProgress, rippleStrength: wardA.rippleStrength,
     },
     sideBWard: {
-      side: "B", active: wardActiveB || sideBHp > 0.25, ratio: Math.max(0.15, 1 - wardAbsorbB * 0.6),
-      style: wardStyleB, textureUrl: wardTexB, crackLevel: Math.min(1, wardAbsorbB),
-      absorbPulse: activeSide === "A" && isHit ? Math.max(0, 1 - localT * 2.5) : 0,
-      shatterProgress: downB ? Math.min(1, localT * 1.4) : 0,
+      side: "B", active: wardB.active, ratio: wardB.ratio,
+      style: wardStyleB, textureUrl: wardTexB, crackLevel: wardB.crackLevel,
+      absorbPulse: wardB.absorbPulse, shatterProgress: wardB.shatterProgress,
+      hitUv: wardB.hitUv, rippleProgress: wardB.rippleProgress, rippleStrength: wardB.rippleStrength,
     },
     sideAStance: resolveFighterStance(sideAHp, sideAQi, recentToB, recentToA),
     sideBStance: resolveFighterStance(sideBHp, sideBQi, recentToA, recentToB),
@@ -550,8 +405,8 @@ export function evalFightFrame(
     },
     daoArray: {
       active: true,
-      x: isActing ? (activeSide === "A" ? SIDE_A_BASE.x : SIDE_B_BASE.x) : 0,
-      y: isActing ? -0.15 : -0.1,
+      x: isActing ? (activeSide === "A" ? baseA.x : baseB.x) : 0,
+      y: isActing ? baseA.y : -0.1,
       scale: (isActing ? 4.3 : 5.4) * (beatMix.hasCastSigil ? Math.max(0.85, beatMix.castScale) : 1),
       progress: beatMix.hasCastSigil ? Math.max(0.22, beatMix.castProgress) : isActing ? Math.max(0.22, localT) : 0.45,
       motif: mandala?.inner_motif ?? arch.daoMotif, outerBand: mandala?.outer_band_style ?? arch.outerBand,
@@ -572,8 +427,8 @@ export function evalFightFrame(
     inkRibbon: { active: isActing && (recipe?.ribbon === true || arch.style === "slash" || arch.style === "bolt" || beatMix.strikeStyle === "qi_arc" || beatMix.strikeStyle === "qi_thread"), x: (fromPos.x + toPos.x) * 0.5, y: (fromPos.y + toPos.y) * 0.5, angle: Math.atan2(toPos.y - fromPos.y, toPos.x - fromPos.x), scale: 5.4, headT: Math.min(1.25, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.65), tailT: Math.max(-0.2, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.2 - 0.55), palette: beatPal },
     fissure: { active: isActing && (arch.useFissure || isHit || beatMix.hasImpact), x: toPos.x, y: toPos.y - 1.15, scale: 3.1, progress: beatMix.hasImpact ? beatMix.impactProgress : localT, palette: beatPal },
     bloom: { active: isActing && (isHit || beatMix.hasQiSpark || beatMix.hasImpact || localT > 0.35), x: isHit || beatMix.hasImpact ? toPos.x : fromPos.x, y: isHit || beatMix.hasImpact ? toPos.y : fromPos.y, mode: isHit || beatMix.hasImpact ? 0 : 1, scale: isHit || beatMix.hasImpact ? 3.2 : 2.4, progress: beatMix.hasImpact ? beatMix.impactProgress : beatMix.hasQiSpark ? beatMix.sparkProgress : localT, palette: beatPal },
-    flipbook: { active: (isActing && (beatMix.hasImpact || beatMix.hasAfterglow || localT >= 0.15)) || koActive, additive: flipAdditive, x: isHealCast && !koActive ? fromPos.x : toPos.x, y: isHealCast && !koActive ? fromPos.y : toPos.y, scale: koActive ? 5.2 : 3.2, progress: beatMix.hasImpact ? beatMix.impactProgress : localT, url: flipUrl, palette: beatPal },
-    propBurn: { active: isActing && propId.length > 0, x: fromPos.x + dir * 0.7, y: fromPos.y + 0.5, scale: 1.05, dissolve: beatMix.hasAfterglow ? beatMix.afterglowProgress : Math.max(0, (localT - 0.45) / 0.55), url: normalizeVfxUrl(propId.length > 0 ? `/assets/vfx/props/${propId}.webp` : undefined), palette: beatPal },
+    flipbook: { active: flipActive, additive: flipAdditive, x: isHealCast && !koActive ? fromPos.x : toPos.x, y: isHealCast && !koActive ? fromPos.y : toPos.y, scale: koActive ? 5.2 : 3.2, progress: beatMix.hasImpact ? beatMix.impactProgress : localT, url: flipUrl, palette: beatPal },
+    propBurn: { active: isActing && propId.length > 0, x: fromPos.x + dir * 0.35, y: fromPos.y + 0.5, scale: 1.05, dissolve: beatMix.hasAfterglow ? beatMix.afterglowProgress : Math.max(0, (localT - 0.45) / 0.55), url: normalizeVfxUrl(propId.length > 0 ? `/assets/vfx/props/${propId}.webp` : undefined), palette: beatPal },
     xianxiaRig, tribulation, particles, statuses, companion, floatingNumbers,
   };
 }

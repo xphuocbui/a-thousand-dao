@@ -124,12 +124,12 @@ pub fn resolve_address(
     };
     if let Some(row) = dl.address_table.get(&key.to_owned()) {
         let you = row
-            .get(&"you".to_owned())
+            .get("you")
             .filter(|s| !s.is_empty())
             .cloned()
             .unwrap_or_else(|| "đạo hữu".to_owned());
         let me = row
-            .get(&"self".to_owned())
+            .get("self")
             .filter(|s| !s.is_empty())
             .cloned()
             .unwrap_or_else(|| "tại hạ".to_owned());
@@ -144,6 +144,23 @@ pub fn resolve_address(
     }
 }
 
+/// Optional dynamic token values and partner filter passed to [`render_dialogue_with_overlay`].
+#[derive(Debug, Default, Clone)]
+pub struct DialogueExtras<'a> {
+    /// Target NPC's `cast_key` when matching `bond_lines`.
+    pub target_cast_key: &'a str,
+    /// Speaker's living spouse display name.
+    pub spouse_name: &'a str,
+    /// Speaker's late spouse display name.
+    pub late_spouse_name: &'a str,
+    /// Item name referenced by `{item}`.
+    pub item_name: &'a str,
+    /// Lesson summary referenced by `{lesson}`.
+    pub lesson_text: &'a str,
+    /// Historical line referenced by `{history}`.
+    pub history_text: &'a str,
+}
+
 /// Renders a bilingual interaction reply drawing from ALL `npc_dialogue_lines.json` tables
 /// (`person_lines`, `bond_lines`, `world_flag_lines`, `lines`, `regional_rumours`, `tone_by_trait`,
 /// `address_table`).
@@ -153,8 +170,22 @@ pub fn render_dialogue_bilingual(
     req: &DialogueRenderReq<'_>,
     locale: &str,
 ) -> RenderedDialogue {
-    let tone = resolve_dialogue_tone(dl, req.traits);
-    let (you_vi, self_vi) = resolve_address(dl, req.band, req.seniority, req.bond_ties);
+    render_dialogue_with_overlay(dl, None, None, &DialogueExtras::default(), req, locale)
+}
+
+/// Renders a localized interaction reply preferring authored `en`/`zh_CN` overlays when supplied,
+/// keeping Vietnamese and English strictly isolated (zero cross-locale leaks).
+#[must_use]
+pub fn render_dialogue_with_overlay(
+    dl_vi: &NpcDialogueLinesDef,
+    dl_en: Option<&NpcDialogueLinesDef>,
+    dl_zh: Option<&NpcDialogueLinesDef>,
+    extras: &DialogueExtras<'_>,
+    req: &DialogueRenderReq<'_>,
+    locale: &str,
+) -> RenderedDialogue {
+    let tone = resolve_dialogue_tone(dl_vi, req.traits);
+    let (you_vi, self_vi) = resolve_address(dl_vi, req.band, req.seniority, req.bond_ties);
     let vocative_lead = if req.band == "hostile" {
         String::new()
     } else {
@@ -162,77 +193,73 @@ pub fn render_dialogue_bilingual(
         format!("{cap}, ")
     };
 
-    let rumour_vi = pick_regional_rumour(dl, req).unwrap_or_default();
-    let mut tokens_vi = OrdMap::new();
-    tokens_vi.insert("npc".to_owned(), req.npc_name.to_owned());
-    tokens_vi.insert("player".to_owned(), req.player_name.to_owned());
-    tokens_vi.insert(
-        "place".to_owned(),
-        if req.place_name.is_empty() {
-            "nơi này".to_owned()
-        } else {
-            req.place_name.to_owned()
-        },
-    );
-    tokens_vi.insert(
-        "sect".to_owned(),
-        if req.speaker_sect.is_empty() {
-            "tán tu".to_owned()
-        } else {
-            req.speaker_sect.to_owned()
-        },
-    );
-    tokens_vi.insert(
-        "realm".to_owned(),
-        realm_label(req.realm_index, true).to_owned(),
-    );
-    tokens_vi.insert("you".to_owned(), you_vi);
-    tokens_vi.insert("self".to_owned(), self_vi);
-    tokens_vi.insert(
-        "vocative".to_owned(),
-        vocative_lead.trim_end_matches(", ").to_owned(),
-    );
-    tokens_vi.insert("vocative_lead".to_owned(), vocative_lead);
-    tokens_vi.insert(
-        "rumour".to_owned(),
-        if rumour_vi.is_empty() {
-            "vài chuyện phong thanh quanh vùng".to_owned()
-        } else {
-            rumour_vi.clone()
-        },
-    );
-    tokens_vi.insert(
-        "target".to_owned(),
-        if req.param_text.is_empty() {
-            "người ấy".to_owned()
-        } else {
-            req.param_text.to_owned()
-        },
-    );
-    tokens_vi.insert(
-        "amount".to_owned(),
-        if req.param_text.is_empty() {
-            "0".to_owned()
-        } else {
-            req.param_text.to_owned()
-        },
-    );
-    tokens_vi.insert("item".to_owned(), "món đồ này".to_owned());
-    tokens_vi.insert("history".to_owned(), "bế quan tu luyện".to_owned());
-    tokens_vi.insert("lesson".to_owned(), "một đoạn tâm đắc".to_owned());
-    tokens_vi.insert("spouse".to_owned(), "bạn đời".to_owned());
-    tokens_vi.insert("late_spouse".to_owned(), "cố nhân".to_owned());
+    let needs_rumour = matches!(req.verb, "news" | "drink_with" | "drink_rumour");
+    let mut rumour_vi = if needs_rumour {
+        pick_regional_rumour(dl_vi, req).unwrap_or_default()
+    } else {
+        String::new()
+    };
 
-    let (raw_vi, source_tier) = pick_vi_template(dl, req, &tone);
+    let (raw_vi, source_tier) = pick_template_for_locale(dl_vi, req, &tone, extras);
+    if rumour_vi.is_empty()
+        && raw_vi
+            .as_deref()
+            .is_some_and(|tpl| tpl.contains("{rumour}"))
+    {
+        rumour_vi = pick_regional_rumour(dl_vi, req).unwrap_or_default();
+    }
+
+    let tokens_vi = build_tokens(
+        req,
+        extras,
+        &you_vi,
+        &self_vi,
+        &vocative_lead,
+        &rumour_vi,
+        true,
+    );
     let text_vi = if let Some(tpl) = raw_vi {
-        let filled = substitute_tokens(&tpl, &tokens_vi);
-        capitalize_first(&filled)
+        capitalize_first(&substitute_tokens(&tpl, &tokens_vi))
     } else {
         compose_fallback_vi(req, &tone, &rumour_vi)
     };
-    let text_en = compose_dialogue_en(req, &tone, &source_tier, !rumour_vi.is_empty());
+
+    let text_en = if let Some(en_tbl) = dl_en
+        && let (Some(tpl_en), _) = pick_template_for_locale(en_tbl, req, &tone, extras)
+    {
+        let rumour_en = if needs_rumour || tpl_en.contains("{rumour}") {
+            pick_regional_rumour(en_tbl, req).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let (you_en, self_en) = ("fellow cultivator".to_owned(), "I".to_owned());
+        let voc_en = if req.band == "hostile" {
+            String::new()
+        } else {
+            "Fellow cultivator, ".to_owned()
+        };
+        let tokens_en = build_tokens(req, extras, &you_en, &self_en, &voc_en, &rumour_en, false);
+        capitalize_first(&substitute_tokens(&tpl_en, &tokens_en))
+    } else {
+        compose_dialogue_en(req, &tone, &source_tier, !rumour_vi.is_empty())
+    };
+
     let text = if locale.starts_with("vi") {
         text_vi.clone()
+    } else if locale.starts_with("zh") {
+        if let Some(zh_tbl) = dl_zh
+            && let (Some(tpl_zh), _) = pick_template_for_locale(zh_tbl, req, &tone, extras)
+        {
+            let rumour_zh = if needs_rumour || tpl_zh.contains("{rumour}") {
+                pick_regional_rumour(zh_tbl, req).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let tokens_zh = build_tokens(req, extras, "道友", "在下", "道友，", &rumour_zh, false);
+            substitute_tokens(&tpl_zh, &tokens_zh)
+        } else {
+            text_en.clone()
+        }
     } else {
         text_en.clone()
     };
@@ -247,10 +274,135 @@ pub fn render_dialogue_bilingual(
     }
 }
 
-fn pick_vi_template(
+fn build_tokens(
+    req: &DialogueRenderReq<'_>,
+    extras: &DialogueExtras<'_>,
+    you: &str,
+    me: &str,
+    vocative_lead: &str,
+    rumour: &str,
+    is_vi: bool,
+) -> OrdMap<String, String> {
+    let mut t = OrdMap::new();
+    t.insert("npc".to_owned(), req.npc_name.to_owned());
+    t.insert("player".to_owned(), req.player_name.to_owned());
+    t.insert(
+        "place".to_owned(),
+        if !req.place_name.is_empty() {
+            req.place_name.to_owned()
+        } else if is_vi {
+            "nơi này".to_owned()
+        } else {
+            "this place".to_owned()
+        },
+    );
+    t.insert(
+        "sect".to_owned(),
+        if !req.speaker_sect.is_empty() {
+            req.speaker_sect.to_owned()
+        } else if is_vi {
+            "tán tu".to_owned()
+        } else {
+            "independent cultivators".to_owned()
+        },
+    );
+    t.insert(
+        "realm".to_owned(),
+        realm_label(req.realm_index, is_vi).to_owned(),
+    );
+    t.insert("you".to_owned(), you.to_owned());
+    t.insert("self".to_owned(), me.to_owned());
+    t.insert(
+        "vocative".to_owned(),
+        vocative_lead.trim_end_matches([',', ' ', '，']).to_owned(),
+    );
+    t.insert("vocative_lead".to_owned(), vocative_lead.to_owned());
+    t.insert(
+        "rumour".to_owned(),
+        if !rumour.is_empty() {
+            rumour.to_owned()
+        } else if is_vi {
+            "vài chuyện phong thanh quanh vùng".to_owned()
+        } else {
+            "recent tidings drifting through the region".to_owned()
+        },
+    );
+    t.insert(
+        "target".to_owned(),
+        if !req.param_text.is_empty() {
+            req.param_text.to_owned()
+        } else if is_vi {
+            "người ấy".to_owned()
+        } else {
+            "that cultivator".to_owned()
+        },
+    );
+    t.insert(
+        "amount".to_owned(),
+        if req.param_text.is_empty() {
+            "0".to_owned()
+        } else {
+            req.param_text.to_owned()
+        },
+    );
+    t.insert(
+        "item".to_owned(),
+        if !extras.item_name.is_empty() {
+            extras.item_name.to_owned()
+        } else if is_vi {
+            "món đồ này".to_owned()
+        } else {
+            "this item".to_owned()
+        },
+    );
+    t.insert(
+        "history".to_owned(),
+        if !extras.history_text.is_empty() {
+            extras.history_text.to_owned()
+        } else if is_vi {
+            "bế quan tu luyện".to_owned()
+        } else {
+            "quiet seclusion".to_owned()
+        },
+    );
+    t.insert(
+        "lesson".to_owned(),
+        if !extras.lesson_text.is_empty() {
+            extras.lesson_text.to_owned()
+        } else if is_vi {
+            "một đoạn tâm đắc".to_owned()
+        } else {
+            "a quiet lesson".to_owned()
+        },
+    );
+    t.insert(
+        "spouse".to_owned(),
+        if !extras.spouse_name.is_empty() {
+            extras.spouse_name.to_owned()
+        } else if is_vi {
+            "bạn đời".to_owned()
+        } else {
+            "spouse".to_owned()
+        },
+    );
+    t.insert(
+        "late_spouse".to_owned(),
+        if !extras.late_spouse_name.is_empty() {
+            extras.late_spouse_name.to_owned()
+        } else if is_vi {
+            "cố nhân".to_owned()
+        } else {
+            "late spouse".to_owned()
+        },
+    );
+    t
+}
+
+fn pick_template_for_locale(
     dl: &NpcDialogueLinesDef,
     req: &DialogueRenderReq<'_>,
     tone: &str,
+    extras: &DialogueExtras<'_>,
 ) -> (Option<String>, String) {
     let salt = format!("dlg:{}:{}:{}:{}", req.seed_key, req.verb, req.result, tone);
 
@@ -268,13 +420,17 @@ fn pick_vi_template(
         }
     }
 
-    // 2. Bond-specific reactive lines (200 entries).
+    // 2. Bond-specific reactive lines (200 entries), enforcing `target_cast_key` when set.
     if !req.bond_ties.is_empty() {
         let matches: Vec<&str> = dl
             .bond_lines
             .iter()
             .filter(|b| {
-                (b.verbs.is_empty() || b.verbs.iter().any(|v| v == req.verb))
+                (b.target_cast_key.is_empty()
+                    || (!extras.target_cast_key.is_empty()
+                        && b.target_cast_key == extras.target_cast_key)
+                    || (!req.cast_key.is_empty() && b.target_cast_key == req.cast_key))
+                    && (b.verbs.is_empty() || b.verbs.iter().any(|v| v == req.verb))
                     && (b.results.is_empty() || b.results.iter().any(|r| r == req.result))
                     && (b.tie_kinds.is_empty()
                         || b.tie_kinds
@@ -522,202 +678,6 @@ fn compose_dialogue_en(
     format!("{prefix} {body}")
 }
 
-/// Composes genuine VI & EN Living Era chronicle text (`era_dao_congress`, etc.).
-#[must_use]
-pub fn compose_living_era(
-    event_id: &str,
-    era_kind: &str,
-    subject: &str,
-    year: i32,
-) -> (String, String) {
-    let idx = keyed_index(&format!("era:{event_id}:{era_kind}:{year}"), 3).unwrap_or(0);
-    match era_kind {
-        "era_dao_congress" => {
-            let vi = match idx {
-                0 => format!("{subject} triệu tập quần hùng khai mở Đại Hội Đạo Luận năm {year}."),
-                1 => format!("Năm {year}, chư tông tụ hội về {subject} bàn luận kinh điển cổ."),
-                _ => format!("Dưới cờ {subject}, hội luận đạo lớn nhất thập kỷ mở màn năm {year}."),
-            };
-            let en = match idx {
-                0 => format!(
-                    "{subject} convened envoys across the realm for the {year} Dao Congress."
-                ),
-                1 => format!("{year} saw elders gather at {subject} to debate ancient scripture."),
-                _ => format!("Under {subject}'s banner, a grand convocation opened in {year}."),
-            };
-            (vi, en)
-        }
-        "era_apex_cultivator" => {
-            let vi = match idx {
-                0 => format!("{subject} được thiên hạ tôn xưng là đệ nhất tu sĩ năm {year}."),
-                1 => format!("Sử quan năm {year} ghi danh {subject} đứng đầu quần hùng."),
-                _ => format!("Danh tiếng vô song của {subject} vang vọng khắp đại lục năm {year}."),
-            };
-            let en = match idx {
-                0 => format!("{subject} was hailed foremost among cultivators in {year}."),
-                1 => format!("{year} chroniclers named {subject} peerless beneath heaven."),
-                _ => format!("Songs honoring {subject}'s unmatched Dao echoed through {year}."),
-            };
-            (vi, en)
-        }
-        "era_spirit_vein_surge" => {
-            let vi = match idx {
-                0 => format!("Linh mạch dưới chân {subject} bùng phát mãnh liệt trong năm {year}."),
-                1 => format!(
-                    "Sương linh khí phủ kín {subject}, thu hút tán tu bốn phương năm {year}."
-                ),
-                _ => format!("Năm {year}, địa mạch cổ tại {subject} thức tỉnh tuôn tràn tinh khí."),
-            };
-            let en = match idx {
-                0 => format!("{subject} felt spiritual veins surge beneath its peaks in {year}."),
-                1 => format!("{subject} glowed with mist as fresh qi welled up ({year})."),
-                _ => format!("{subject} awakened deep meridians, calling seekers in {year}."),
-            };
-            (vi, en)
-        }
-        _ => {
-            let vi = match idx {
-                0 => format!("Bầu trời biên giới {subject} đỏ rực mây lạ trong năm {year}."),
-                1 => format!("Chiêm tinh gia tại {subject} báo điềm dị tượng năm {year}."),
-                _ => format!("Chuông cổ dọc biên cương {subject} tự ngân vang trong năm {year}."),
-            };
-            let en = match idx {
-                0 => format!("{subject} frontier skies burned with crimson clouds in {year}."),
-                1 => format!("{subject} star-readers traced strange omens overhead ({year})."),
-                _ => format!("{subject} ancient bells rang unbidden along the marches ({year})."),
-            };
-            (vi, en)
-        }
-    }
-}
-
-/// Composes genuine VI & EN marriage chronicle text.
-#[must_use]
-pub fn compose_marriage(event_id: &str, a_name: &str, b_name: &str, year: i32) -> (String, String) {
-    let idx = keyed_index(&format!("mar:{event_id}:{year}"), 3).unwrap_or(0);
-    let vi = match idx {
-        0 => format!("{a_name} cùng {b_name} kết ước đạo lữ trong năm {year}."),
-        1 => format!("{a_name} nâng chén ngọc hợp cẩn cùng {b_name} ({year})."),
-        _ => format!("{b_name} thề nguyền đồng hành đại đạo suốt kiếp bên {a_name} năm {year}."),
-    };
-    let en = match idx {
-        0 => format!("{a_name} and {b_name} bound their Dao vows in {year}."),
-        1 => format!("{a_name} shared jade cups to wed {b_name} ({year})."),
-        _ => format!("{b_name} pledged lifelong Dao companionship to {a_name} in {year}."),
-    };
-    (vi, en)
-}
-
-/// Composes genuine VI & EN evergreen cycle chronicle text.
-#[must_use]
-pub fn compose_evergreen(
-    event_id: &str,
-    cycle_kind: &str,
-    subject: &str,
-    year: i32,
-) -> (String, String) {
-    let idx = keyed_index(&format!("evg:{event_id}:{cycle_kind}:{year}"), 3).unwrap_or(0);
-    match cycle_kind {
-        "secret_realm" => (
-            format!("{subject} khai mở bí cảnh năm {year}, vạn tu tranh nhau tiến nhập."),
-            format!("{subject} unsealed a secret realm in {year}, drawing seekers from afar."),
-        ),
-        "beast_tide" => (
-            format!("{subject} hứng chịu thú triều năm {year}, các tông phái khẩn cấp phòng thủ."),
-            format!(
-                "{subject} faced a sweeping beast tide in {year} as frontier defenses rallied."
-            ),
-        ),
-        "sect_tournament" => (
-            format!("{subject} đăng quang đại hội tông môn năm {year}."),
-            format!("{subject} claimed the Grand Sect Tournament crown in {year}."),
-        ),
-        "grand_auction" => (
-            format!("{subject} mở hội đấu giá toàn lục trong năm {year}."),
-            format!("{subject} hosted a Continental Grand Auction in {year}."),
-        ),
-        _ => match idx {
-            0 => (
-                format!("Năm {year}, làn sóng kỳ tài nâng bước {subject} tân tinh ra ánh sáng."),
-                format!("{year} elevated {subject} rising talents across the continent."),
-            ),
-            1 => (
-                format!("{subject} tân tinh tỏa sáng khắp châu lục trong năm {year}."),
-                format!("{subject} prodigies reshaped sect rankings in {year}."),
-            ),
-            _ => (
-                format!("Thiên kiêu {subject} tụ hội khắp cõi năm {year}."),
-                format!("{subject} newcomers gathered attention across every province in {year}."),
-            ),
-        },
-    }
-}
-
-/// Composes genuine VI & EN emergent arc climax text for all 8 arc families.
-#[must_use]
-pub fn compose_arc_beat(
-    arc_id: &str,
-    family: &str,
-    winner_name: &str,
-    loser_name: &str,
-    lethal: bool,
-) -> (String, String) {
-    let idx = keyed_index(&format!("arc:{arc_id}:{family}"), 4).unwrap_or(0);
-    let (vi_fam, en_fam) = match family {
-        "blood_vendetta" => ("huyết thù", "blood vendetta"),
-        "forbidden_bond" => ("duyên cấm kỵ", "forbidden bond"),
-        "relic_scramble" => ("tranh đoạt cổ bảo", "relic scramble"),
-        "mentor_betrayal" => ("phản sư", "mentor betrayal"),
-        "prodigy_rivalry" => ("tranh phong thiên kiêu", "prodigy rivalry"),
-        "sect_schism" => ("nội loạn tông môn", "sect schism"),
-        "fallen_sect_revival" => ("phục hưng cựu tông", "fallen-sect revival"),
-        _ => ("di sản ẩn sĩ", "hermit inheritance"),
-    };
-    if lethal {
-        let vi = match idx {
-            0 => format!("{winner_name} chém hạ {loser_name}, khép lại biến cố {vi_fam} đẫm máu."),
-            1 => format!("{winner_name} định đoạt {vi_fam}, khiến {loser_name} bỏ mạng dưới kiếm."),
-            2 => format!("{loser_name} ngã xuống trước {winner_name} giữa vòng xoáy {vi_fam}."),
-            _ => format!("{winner_name} dứt điểm {loser_name}, chấm dứt ân oán {vi_fam}."),
-        };
-        let en = match idx {
-            0 => format!("{winner_name} struck down {loser_name} to end a bloody {en_fam}."),
-            1 => {
-                format!("{winner_name} settled a fierce {en_fam} over {loser_name}'s fallen body.")
-            }
-            2 => format!("{loser_name} fell to {winner_name} at the climax of a {en_fam}."),
-            _ => format!("{winner_name} closed a bitter {en_fam} by slaying {loser_name}."),
-        };
-        (vi, en)
-    } else {
-        let vi = match idx {
-            0 => format!(
-                "{winner_name} áp đảo {loser_name} trong biến cố {vi_fam} nhưng giữ mạng đối thủ."
-            ),
-            1 => format!("{winner_name} thu tay trước {loser_name}, tạm khép lại {vi_fam}."),
-            2 => format!(
-                "{loser_name} lui bước trước {winner_name} khi {vi_fam} phân định thắng bại."
-            ),
-            _ => format!(
-                "{winner_name} thắng thế trước {loser_name} trong cuộc tranh chấp {vi_fam}."
-            ),
-        };
-        let en = match idx {
-            0 => format!(
-                "{winner_name} prevailed over {loser_name} in a {en_fam} without a killing blow."
-            ),
-            1 => format!(
-                "{winner_name} bested {loser_name} as their {en_fam} reached an uneasy truce."
-            ),
-            2 => {
-                format!("{loser_name} yielded to {winner_name}, ending the {en_fam} without death.")
-            }
-            _ => format!("{winner_name} broke {loser_name}'s stand in a tense {en_fam}."),
-        };
-        (vi, en)
-    }
-}
-
 impl ProseComposer {
     /// Renders a bilingual dialogue line backed by `npc_dialogue_lines.json`.
     #[must_use]
@@ -727,51 +687,6 @@ impl ProseComposer {
         locale: &str,
     ) -> RenderedDialogue {
         render_dialogue_bilingual(dl, req, locale)
-    }
-
-    /// Composes genuine VI & EN Living Era chronicle text.
-    #[must_use]
-    pub fn compose_living_era(
-        event_id: &str,
-        era_kind: &str,
-        subject: &str,
-        year: i32,
-    ) -> (String, String) {
-        compose_living_era(event_id, era_kind, subject, year)
-    }
-
-    /// Composes genuine VI & EN marriage chronicle text.
-    #[must_use]
-    pub fn compose_marriage(
-        event_id: &str,
-        a_name: &str,
-        b_name: &str,
-        year: i32,
-    ) -> (String, String) {
-        compose_marriage(event_id, a_name, b_name, year)
-    }
-
-    /// Composes genuine VI & EN evergreen cycle chronicle text.
-    #[must_use]
-    pub fn compose_evergreen(
-        event_id: &str,
-        cycle_kind: &str,
-        subject: &str,
-        year: i32,
-    ) -> (String, String) {
-        compose_evergreen(event_id, cycle_kind, subject, year)
-    }
-
-    /// Composes genuine VI & EN emergent arc climax text.
-    #[must_use]
-    pub fn compose_arc_beat(
-        arc_id: &str,
-        family: &str,
-        winner_name: &str,
-        loser_name: &str,
-        lethal: bool,
-    ) -> (String, String) {
-        compose_arc_beat(arc_id, family, winner_name, loser_name, lethal)
     }
 }
 

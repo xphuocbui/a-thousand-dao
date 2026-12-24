@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console */
+/* global process, console, Buffer, TextDecoder, TextEncoder */
 /**
  * Deterministic unpacked Electron production packager (`dir` target) with `@electron/fuses`.
  *
@@ -29,6 +29,7 @@ const repoRoot = path.resolve(v2Root, "..");
 const webDistDir = path.join(v2Root, "apps", "web", "dist");
 const nativeSrcDir = path.join(desktopRoot, "native");
 const repoAssetsDir = path.join(repoRoot, "assets");
+const y200FixtureSrc = path.join(v2Root, "tests", "sim-oracle-tests", "fixtures", "y200_prestate.json");
 const packedBaseDir = path.join(desktopRoot, "dist", "packed");
 const outDir = path.join(
   packedBaseDir,
@@ -248,6 +249,42 @@ async function main() {
     assetStats = copyFilteredAssets(repoAssetsDir, path.join(resourcesDir, "assets"));
   }
 
+  // 4b. Stage resources/fixtures/y200_prestate.json + pre-encoded y200_prestate.ttd2 (skips 180 MiB JSON DOM at runtime).
+  const fixturesDestDir = path.join(resourcesDir, "fixtures");
+  let fixtureInfo = { staged: false, file: "fixtures/y200_prestate.json", bytes: 0 };
+  if (fs.existsSync(y200FixtureSrc)) {
+    fs.mkdirSync(fixturesDestDir, { recursive: true });
+    const fixtureDest = path.join(fixturesDestDir, "y200_prestate.json");
+    fs.copyFileSync(y200FixtureSrc, fixtureDest);
+    fixtureInfo = {
+      staged: true,
+      file: "fixtures/y200_prestate.json",
+      bytes: fs.statSync(fixtureDest).size,
+    };
+    try {
+      const addon = createRequire(import.meta.url)(path.join(nativeDestDir, "napi-sim.node"));
+      const sim = new addon.SimAddon("11");
+      const rawJson = fs.readFileSync(y200FixtureSrc);
+      const impRes = JSON.parse(new TextDecoder().decode(sim.importGodotJsonBytes(rawJson)));
+      if (impRes && impRes.ok === true) {
+        const enc = new TextEncoder();
+        const snapRaw = sim.post(enc.encode(JSON.stringify({ kind: "command", command: { kind: "save_snapshot" }, locale: "en" })));
+        const snap = JSON.parse(new TextDecoder().decode(snapRaw));
+        if (snap && snap.kind === "save_snapshot" && typeof snap.ttd2_base64 === "string") {
+          const rawTtd2 = Buffer.from(snap.ttd2_base64, "base64");
+          const ttd2Dest = path.join(fixturesDestDir, "y200_prestate.ttd2");
+          fs.writeFileSync(ttd2Dest, rawTtd2);
+          fixtureInfo.ttd2File = "fixtures/y200_prestate.ttd2";
+          fixtureInfo.ttd2Bytes = rawTtd2.length;
+        }
+      }
+    } catch (err) {
+      console.warn(`[pack-dir] WARN: skipped y200_prestate.ttd2.b64 pre-encoding: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  } else {
+    console.warn(`[pack-dir] WARN: Y200 fixture not found at ${y200FixtureSrc}; skipping resources/fixtures/ staging`);
+  }
+
   // 5. Apply production Electron fuses.
   await applyProductionFuses(exePath);
 
@@ -271,6 +308,7 @@ async function main() {
       bytes: fs.statSync(path.join(nativeDestDir, f)).size,
     })),
     assets: assetStats,
+    fixture: fixtureInfo,
     fuses: {
       runAsNode: false,
       enableNodeCliInspectArguments: false,

@@ -7,8 +7,22 @@ use sim_state::WorldDb;
 
 use crate::quests::generator::{QuestOffer, QuestOfferParams, QuestTemplate, generate_offer};
 
-/// Default board capacity per settlement/sect hall.
+/// Default board capacity per settlement/sect hall (`quest_rules.json`).
 const DEFAULT_BOARD_SIZE: usize = 3;
+/// Default board rotation interval in seasons (`quest_rules.json: offer_seasons = 4`).
+const DEFAULT_OFFER_SEASONS: i64 = 4;
+
+fn offer_seasons_rule() -> i64 {
+    crate::data_cache::get_cached_story_data()
+        .and_then(|c| {
+            c.quest_rules
+                .config
+                .get("offer_seasons")
+                .and_then(sim_data::DataVal::as_i64)
+        })
+        .filter(|&v| v > 0)
+        .unwrap_or(DEFAULT_OFFER_SEASONS)
+}
 
 /// Returns `true` when `place_id` hosts a standing quest board.
 #[must_use]
@@ -28,9 +42,22 @@ pub fn has_board(db: &WorldDb, place_id: &str) -> bool {
     {
         return true;
     }
+    let pk = place.kind.as_deref().or(place.place_type.as_deref());
     matches!(
-        place.kind.as_deref().or(place.place_type.as_deref()),
-        Some("city" | "town" | "sect_hall" | "market" | "fortress" | "hub")
+        pk,
+        Some(
+            "city"
+                | "town"
+                | "sect_hall"
+                | "market"
+                | "fortress"
+                | "hub"
+                | "great_seat"
+                | "minor_seat"
+                | "thanh"
+                | "tran"
+                | "phuong_thi"
+        )
     )
 }
 
@@ -95,7 +122,10 @@ pub fn refresh_place_board(
         .filter(|q| offer_still_valid(db, q, abs_season))
         .collect();
 
-    if rec.last_refresh_season >= 0 && abs_season > rec.last_refresh_season && offers.len() >= cap {
+    let offer_seasons = offer_seasons_rule();
+    let should_rotate =
+        rec.last_refresh_season >= 0 && (abs_season - rec.last_refresh_season) >= offer_seasons;
+    if should_rotate && offers.len() >= cap {
         offers.remove(0);
     }
 
@@ -121,7 +151,25 @@ pub fn refresh_place_board(
         offers.push(offer);
     }
 
-    rec.last_refresh_season = abs_season;
+    if rec.rumor_leads.is_empty() {
+        let mut leads = Vec::new();
+        let all_evs: Vec<_> = db.events.iter().collect();
+        for (_, ev) in all_evs.into_iter().rev().take(4) {
+            if ev.news.unwrap_or(false) && !ev.text.is_empty() {
+                leads.push(serde_json::json!({
+                    "event_id": ev.id,
+                    "title": ev.text,
+                    "year": ev.year,
+                    "season": ev.season,
+                }));
+            }
+        }
+        rec.rumor_leads = leads;
+    }
+
+    if rec.last_refresh_season < 0 || should_rotate {
+        rec.last_refresh_season = abs_season;
+    }
     rec.slots = offers
         .iter()
         .filter_map(|q| serde_json::to_value(q).ok())

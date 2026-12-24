@@ -50,6 +50,91 @@ pub struct CongPhapConfig {
     pub count_gain_qr_5: f64,
 }
 
+impl CongPhapConfig {
+    /// Builds a [`CongPhapConfig`] from live [`GameData`] (`items_cong_phap.json`).
+    #[must_use]
+    pub fn from_game_data(gd: &GameData) -> Self {
+        let icp = &gd.items_cong_phap;
+        if icp.config.is_empty() && icp.tiers.is_empty() {
+            return Self::default();
+        }
+        let d = Self::default();
+        let cfg_f = |k: &str, fb: f64| -> f64 {
+            icp.config
+                .get(&k.to_owned())
+                .and_then(DataVal::as_f64)
+                .unwrap_or(fb)
+        };
+        let mut tier_power_mult = Vec::new();
+        let mut tier_speed_mult = Vec::new();
+        let mut tier_max_realm = Vec::new();
+        for t in &icp.tiers {
+            tier_power_mult.push(t.get("power_mult").and_then(DataVal::as_f64).unwrap_or(1.0));
+            tier_speed_mult.push(t.get("speed_mult").and_then(DataVal::as_f64).unwrap_or(1.0));
+            let mr = match t.get("max_realm") {
+                Some(DataVal::Int(n)) => *n,
+                Some(DataVal::Str(slug)) => gd
+                    .realms
+                    .iter()
+                    .position(|(_, id, _)| id == slug)
+                    .map_or(0, |i| i as i64),
+                _ => 0,
+            };
+            tier_max_realm.push(mr);
+        }
+        if tier_power_mult.is_empty() {
+            tier_power_mult = d.tier_power_mult.clone();
+            tier_speed_mult = d.tier_speed_mult.clone();
+            tier_max_realm = d.tier_max_realm.clone();
+        }
+        let mut count_gain = d.count_gain;
+        if let Some(list) = icp.config.get("count_gain").and_then(DataVal::as_list) {
+            for (i, v) in list.iter().take(5).enumerate() {
+                if let Some(f) = v.as_f64() {
+                    count_gain[i] = f;
+                }
+            }
+        }
+        let harmony_neutral = icp
+            .harmony
+            .get("neutral")
+            .copied()
+            .unwrap_or(d.harmony_neutral);
+        let harmony_main_generates = icp
+            .harmony
+            .get("main_generates")
+            .copied()
+            .unwrap_or(d.harmony_main_generates);
+        let harmony_overcoming = icp
+            .harmony
+            .get("overcoming")
+            .copied()
+            .unwrap_or(d.harmony_overcoming);
+        Self {
+            strength_comp_mean: cfg_f("strength_comp_mean", d.strength_comp_mean),
+            strength_comp_divisor: cfg_f("strength_comp_divisor", d.strength_comp_divisor),
+            strength_comp_body_share: cfg_f("strength_comp_body_share", d.strength_comp_body_share),
+            bonus_layer_floor: cfg_f("bonus_layer_floor", d.bonus_layer_floor),
+            body_factor_cap: cfg_f("body_factor_cap", d.body_factor_cap),
+            no_tech_power: cfg_f("no_tech_power", d.no_tech_power),
+            power_layer_floor: cfg_f("power_layer_floor", d.power_layer_floor),
+            second_main_mult: cfg_f("second_main_mult", d.second_main_mult),
+            harmony_neutral,
+            harmony_main_generates,
+            harmony_overcoming,
+            tier_power_mult,
+            tier_speed_mult,
+            tier_max_realm,
+            tech_norm: cfg_f("tech_norm", d.tech_norm),
+            layer_speed_penalty: cfg_f("layer_speed_penalty", d.layer_speed_penalty),
+            layer_speed_floor: cfg_f("layer_speed_floor", d.layer_speed_floor),
+            beyond_realm_mult: cfg_f("beyond_realm_mult", d.beyond_realm_mult),
+            count_gain,
+            count_gain_qr_5: cfg_f("count_gain_qr_5", d.count_gain_qr_5),
+        }
+    }
+}
+
 impl Default for CongPhapConfig {
     fn default() -> Self {
         Self {

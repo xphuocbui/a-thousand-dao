@@ -26,6 +26,7 @@ import {
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   WATERMARK_BAGUA_URL,
+  closeActiveWindowPanel,
   formatSeason,
   resolveBannerArt,
   resolveElementIcon,
@@ -133,7 +134,20 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
   const handleStartNewGame = async (): Promise<void> => {
     const cleanName = (nameRef.current?.value ?? "").normalize("NFC").trim();
     const rawSeed = (seedRef.current?.value ?? "").trim();
-    const seed = /^\d+$/.test(rawSeed) ? rawSeed : (data?.current_seed ?? "7");
+    if (rawSeed.length > 0 && !/^\d+$/.test(rawSeed)) {
+      playUiCue("refusal");
+      setStatus({
+        ok: false,
+        message: uiText(
+          lang,
+          "World seed must contain digits only (non-negative integer).",
+          "Hạt giống thế giới chỉ được chứa chữ số (số nguyên không âm).",
+        ),
+        errorCode: "invalid_seed",
+      });
+      return;
+    }
+    const seed = rawSeed.length > 0 ? rawSeed : (data?.current_seed ?? "7");
 
     setBusy(true);
     setStatus(null);
@@ -149,16 +163,9 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
       });
       if (reply.kind === "world_summary") {
         playUiCue("save_ok");
+        closeActiveWindowPanel();
         bumpRevision();
-        setStatus({
-          ok: true,
-          message: uiText(
-            lang,
-            `Started new chronicle (${reply.living_count} living, seed ${seed}).`,
-            `Đã khởi tạo thế giới mới (${reply.living_count} tu sĩ, hạt giống ${seed}).`,
-          ),
-          errorCode: null,
-        });
+        onClose();
       } else if (reply.kind === "error") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
@@ -279,7 +286,7 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
                       id="title-name-input"
                       inputRef={nameRef}
                       className="ttd-input"
-                      defaultValue={data.active_player_name ?? ""}
+                      defaultValue=""
                       ariaLabel={uiText(lang, "Protagonist name", "Tên nhân vật")}
                       placeholder={uiText(lang, "e.g. Nguyễn Thanh Vân", "VD: Nguyễn Thanh Vân")}
                     />

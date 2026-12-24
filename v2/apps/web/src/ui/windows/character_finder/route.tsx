@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CharacterFinderRowDto, CharacterFinderView } from "@ttd/bridge-types";
+import type { CharacterFinderRowDto, CharacterFinderView, ObserverDashboardView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
@@ -58,6 +58,7 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [sortMode, setSortMode] = useState<FinderSortMode>("rating");
   const [watchedIds, setWatchedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [watchError, setWatchError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +67,24 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
 
   useEffect(() => {
     void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
+    let cancelled = false;
+    void fetchWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>({
+      kind: "observer_dashboard",
+    })
+      .then((obs) => {
+        if (cancelled) return;
+        const hydrated = new Set<string>();
+        for (const entry of obs.watched) {
+          if (entry.target_kind === "person" || entry.target_kind === "npc") {
+            hydrated.add(entry.target_id);
+          }
+        }
+        setWatchedIds(hydrated);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const filterKey = `${foldedQuery}::${realmFilter ?? "all"}::${sectFilter}::${aliveOnly ? "1" : "0"}`;
@@ -132,21 +151,34 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
   }, [fetchPage, filterKey]);
 
   const toggleWatch = useCallback((personId: string): void => {
+    setWatchError(null);
+    const willWatch = !watchedIds.has(personId);
     setWatchedIds((prev) => {
       const next = new Set(prev);
-      const willWatch = !next.has(personId);
       if (willWatch) next.add(personId);
       else next.delete(personId);
-      void dispatchWindowCommand({
-        kind: "observer_watch",
-        watch_kind: "person",
-        target_id: personId,
-        watched: willWatch,
-      });
-      playUiCue("button_click");
       return next;
     });
-  }, []);
+    void dispatchWindowCommand({
+      kind: "observer_watch",
+      watch_kind: "person",
+      target_id: personId,
+      watched: willWatch,
+    }).then((res) => {
+      if (res.ok) {
+        playUiCue("button_click");
+        return;
+      }
+      setWatchedIds((prev) => {
+        const reverted = new Set(prev);
+        if (willWatch) reverted.delete(personId);
+        else reverted.add(personId);
+        return reverted;
+      });
+      setWatchError(`${res.errorCode ?? "watch_failed"}: ${res.message}`);
+      playUiCue("refusal");
+    });
+  }, [watchedIds]);
 
   const sectOptions = useMemo(() => {
     void pageVersion;
@@ -322,6 +354,18 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
           {uiText(lang, "Virtualized WorldDb roster — click row to inspect", "Danh bạ ảo hóa trực tiếp — nhấp dòng để xem nhân vật")}
         </span>
       </section>
+
+      {watchError !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{watchError}</div>}
+
+      {useLoadedSortView && rowsRef.current.size < total && (
+        <div style={NOTICE_STYLE} role="status" data-testid="character-finder-partial-note">
+          {uiText(
+            lang,
+            `Filtering/sorting ${rowsRef.current.size} loaded of ${total} cultivators. Scroll the default Power view to load more pages.`,
+            `Đang lọc/sắp xếp ${rowsRef.current.size} trên ${total} tu sĩ đã tải. Cuộn danh sách mặc định để tải thêm trang.`,
+          )}
+        </div>
+      )}
 
       {loading && total === 0 && (
         <div style={NOTICE_STYLE}>{uiText(lang, "Scanning living continent roster...", "Đang quét danh bạ tu sĩ...")}</div>

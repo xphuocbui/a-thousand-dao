@@ -1,144 +1,29 @@
 //! `GameData`-to-runtime converters and live `S9_traits` / `S10_news` hooks for `WorldTicker`.
 
 use serde_json::{Value, json};
-use sim_combat::compiler::constants_from_game_data;
 use sim_combat::ranking::{PanelJobIn, PanelKnobs, build_ladder_data};
 use sim_combat::types::Profile;
 use sim_core::{EventId, PersonId};
-use sim_data::{DataVal, GameData};
+use sim_data::GameData;
 use sim_state::WorldDb;
-use sim_story::cast_life::{CastArrivalDef, CourtshipArcDef};
+use sim_story::cast_life::{CastArrivalDef, CourtshipArcDef, convert_cast_life};
 use sim_story::quests::QuestTemplate;
-use sim_story::scripted::{ScriptedBranch, ScriptedEventDef};
+use sim_story::scripted::{ScriptedEventDef, convert_scripted_events};
 use sim_world::NewsEntry;
 use sim_world::rating_bg_compile::{PairJob, RatingBudgetConfig, SeasonBatchInput};
 
-/// Converts loaded `gd.scripted_events` into `sim_story::scripted::ScriptedEventDef`.
+use crate::views::fight::fight_compile::{
+    CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env_arc,
+};
+
+/// Converts loaded `gd.scripted_events` preserving FULL mutations, VI/EN text, and flags.
 pub(super) fn scripted_defs_from_gd(gd: &GameData) -> Vec<ScriptedEventDef> {
-    gd.scripted_events
-        .iter()
-        .map(|(_, _, sd)| {
-            let mut required_cast = sd.requires_alive.clone();
-            if required_cast.is_empty() && !sd.cast_key.is_empty() {
-                required_cast.push(sd.cast_key.clone());
-            }
-            let branches = if sd.branches.is_empty() {
-                vec![ScriptedBranch {
-                    branch_id: "default".to_owned(),
-                    text: if !sd.legacy_title_en.is_empty() {
-                        sd.legacy_title_en.clone()
-                    } else {
-                        sd.id.clone()
-                    },
-                    sect_id: (!sd.sect.is_empty()).then(|| sd.sect.clone()),
-                    ..ScriptedBranch::default()
-                }]
-            } else {
-                sd.branches
-                    .iter()
-                    .map(|b| ScriptedBranch {
-                        branch_id: b.branch_id.clone(),
-                        required_world_flag: b.requires_flags.first().cloned(),
-                        forbidden_world_flag: b.forbidden_flags.first().cloned(),
-                        text: if !b.headline_en.is_empty() {
-                            b.headline_en.clone()
-                        } else if !b.headline_vi.is_empty() {
-                            b.headline_vi.clone()
-                        } else {
-                            sd.id.clone()
-                        },
-                        sect_id: (!sd.sect.is_empty()).then(|| sd.sect.clone()),
-                        sect_treasury_delta: b
-                            .mutations
-                            .get(&"sect_treasury_delta".to_owned())
-                            .and_then(DataVal::as_f64)
-                            .unwrap_or(0.0),
-                        sect_loyalty_delta: b
-                            .mutations
-                            .get(&"sect_loyalty_delta".to_owned())
-                            .and_then(DataVal::as_f64)
-                            .unwrap_or(0.0),
-                        set_world_flags: b
-                            .mutations
-                            .get(&"set_world_flags".to_owned())
-                            .and_then(DataVal::as_list)
-                            .map(|l| {
-                                l.iter()
-                                    .filter_map(DataVal::as_str)
-                                    .map(str::to_owned)
-                                    .collect()
-                            })
-                            .unwrap_or_default(),
-                        ..ScriptedBranch::default()
-                    })
-                    .collect()
-            };
-            ScriptedEventDef {
-                id: sd.id.clone(),
-                year: sd.year,
-                season: sd.season,
-                required_cast,
-                branches,
-            }
-        })
-        .collect()
+    convert_scripted_events(gd)
 }
 
 /// Converts loaded `gd.cast_life_events` into `(arrivals, courtships)` for `S8_cast_life`.
 pub(super) fn cast_life_from_gd(gd: &GameData) -> (Vec<CastArrivalDef>, Vec<CourtshipArcDef>) {
-    let start_year = if gd.world_history.start_year > 0 {
-        gd.world_history.start_year
-    } else {
-        1200
-    };
-    let arrivals = gd
-        .cast_life_events
-        .timed_arrivals
-        .iter()
-        .map(|a| {
-            let realm_index = gd
-                .realms
-                .iter()
-                .find(|(_, _, r)| r.id == a.realm)
-                .map_or(0, |(i, _, _)| i.index() as i64);
-            let trig_year = a
-                .fields
-                .get(&"trigger".to_owned())
-                .and_then(|t| t.get("year"))
-                .and_then(DataVal::as_i64)
-                .map_or(start_year + 2, |y| y as i32);
-            CastArrivalDef {
-                cast_key: a.cast_key.clone(),
-                name: if !a.name_en.is_empty() {
-                    a.name_en.clone()
-                } else {
-                    a.name.clone()
-                },
-                year: trig_year,
-                season: 0,
-                realm_index,
-                sect_id: (!a.sect.is_empty()).then(|| a.sect.clone()),
-                location_id: a.home.as_i64().map(|id| format!("l{id}")),
-            }
-        })
-        .collect();
-    let courtships = gd
-        .cast_life_events
-        .courtship_arcs
-        .iter()
-        .map(|c| CourtshipArcDef {
-            id: c.id.clone(),
-            actor_a: c.actor_a.clone(),
-            actor_b: c.actor_b.clone(),
-            start_year: c
-                .stages
-                .first()
-                .and_then(|s| s.min_year)
-                .unwrap_or(start_year + 1),
-            total_stages: c.stages.len().max(1) as u32,
-        })
-        .collect();
-    (arrivals, courtships)
+    convert_cast_life(gd)
 }
 
 /// Converts loaded `gd.quest_templates` (225) into `sim_story::quests::QuestTemplate`.
@@ -179,52 +64,20 @@ pub(super) fn quest_templates_from_gd(gd: &GameData) -> Vec<QuestTemplate> {
         .collect()
 }
 
-/// Builds a lightweight live `T-1` ratings batch from actual living `WorldDb` fighters.
-pub(super) fn build_live_ratings_batch(
-    db: &WorldDb,
+/// Pre-warms the compiled combat library & constants once during `ensure_gd_caches`.
+pub(super) fn warm_combat_env(
     gd: &GameData,
-    panel_ids: &[PersonId],
-    seed: u64,
-    abs_s: i64,
-) -> Option<SeasonBatchInput> {
-    if panel_ids.is_empty() {
-        return None;
-    }
-    let k = constants_from_game_data(gd).ok()?;
-    let sample_cap = panel_ids.len().min(2);
-    let mut profiles = Vec::with_capacity(sample_cap);
-    let mut panel_jobs = Vec::with_capacity(sample_cap);
-    for &pid in panel_ids.iter().take(sample_cap) {
-        let Some(p) = db.people.get(pid) else {
-            continue;
-        };
-        let r = p.realm_index.clamp(0, 4) as usize;
-        let mult = f64::from((r + 1) as u32);
-        let prof = Profile {
-            realm: r,
-            m: 4.0 * mult * p.vitality.clamp(0.2, 1.0),
-            n_body: 1.5 * mult,
-            n_qi: 1.5 * mult,
-            ward_pts: 360.0 * mult,
-            drain: 0.8,
-            block: 16.0,
-            stage_mult: 1.0 + 0.12 * (p.stage.clamp(0, 3) as f64),
-            ..Profile::default()
-        };
-        panel_jobs.push(PanelJobIn {
-            profile: prof.clone(),
-            id: pid.to_string(),
-            realm: r,
-            warm: db.ratings.contains_key(&pid.to_string()),
-            start_k: 0,
-            coarse: true,
-            counts: Vec::new(),
-        });
-        profiles.push(prof);
-    }
-    if profiles.is_empty() {
-        return None;
-    }
+) -> Option<(
+    std::sync::Arc<sim_combat::types::Constants>,
+    std::sync::Arc<sim_combat::compiler::LibraryData>,
+)> {
+    get_or_compile_combat_env_arc(gd).ok()
+}
+
+/// Builds the static 5-realm ratings ladder once during `ensure_gd_caches` (zero per-tick rebuilds).
+pub(super) fn build_static_ratings_ladder(
+    gd: &GameData,
+) -> Option<sim_combat::ranking::LadderData> {
     let mut ladder_profs = Vec::with_capacity(5);
     let mut ladders = Vec::with_capacity(5);
     for r in 0..5usize {
@@ -249,7 +102,84 @@ pub(super) fn build_live_ratings_batch(
         ladders.push((-8..=8).map(|rk| anchor + f64::from(rk) * 120.0).collect());
     }
     let refs: Vec<&Profile> = ladder_profs.iter().collect();
-    let ladder = build_ladder_data(&refs, ladders, -8, 8, 16).ok()?;
+    build_ladder_data(&refs, ladders, -8, 8, 16).ok()
+}
+
+/// Pre-cached graphs, rule configs, combat env, and ratings ladder passed from `WorldTickerRuntime`.
+pub(super) struct CachedRatingsEnv<'a> {
+    pub(super) combat_env: Option<(
+        &'a sim_combat::types::Constants,
+        &'a sim_combat::compiler::LibraryData,
+    )>,
+    pub(super) ladder: Option<&'a sim_combat::ranking::LadderData>,
+    pub(super) dao_graph: Option<&'a sim_rules::dao::tree::DaoDoGraph>,
+    pub(super) mastery_idx: Option<&'a sim_rules::dao::mastery::MasteryIndex>,
+    pub(super) way_catalog: Option<&'a sim_rules::dao::way::DaoWayCatalog>,
+    pub(super) equip_config: Option<&'a sim_rules::items::EquipConfig>,
+    pub(super) cong_phap_config: Option<&'a sim_rules::cultivation::cong_phap::CongPhapConfig>,
+    pub(super) trait_effects: Option<&'a sim_rules::character::traits::TraitEffects>,
+}
+
+/// Builds an amortized live `T-1` ratings batch by compiling REAL living `WorldDb` fighters
+/// through `compile_person_profile_with_env` (zero synthetic dummy stats, zero `LibraryData` clone).
+pub(super) fn build_live_ratings_batch(
+    db: &WorldDb,
+    gd: &GameData,
+    panel_ids: &[PersonId],
+    cached: CachedRatingsEnv<'_>,
+    seed: u64,
+    abs_s: i64,
+) -> Option<SeasonBatchInput> {
+    if panel_ids.is_empty() {
+        return None;
+    }
+    let fallback_env;
+    let (k, lib) = match cached.combat_env {
+        Some(pair) => pair,
+        None => {
+            fallback_env = get_or_compile_combat_env_arc(gd).ok()?;
+            (fallback_env.0.as_ref(), fallback_env.1.as_ref())
+        }
+    };
+    let graphs = CompileGraphs {
+        dao_graph: cached.dao_graph,
+        mastery_idx: cached.mastery_idx,
+        way_catalog: cached.way_catalog,
+        equip_config: cached.equip_config,
+        cong_phap_config: cached.cong_phap_config,
+        trait_effects: cached.trait_effects,
+    };
+    let slice_len = panel_ids.len().min(1);
+    let offset = ((abs_s / 4).max(0) as usize * slice_len) % panel_ids.len();
+    let mut profiles = Vec::with_capacity(slice_len);
+    let mut panel_jobs = Vec::with_capacity(slice_len);
+    for i in 0..slice_len {
+        let pid = panel_ids[(offset + i) % panel_ids.len()];
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
+        let Ok(prof) = compile_person_profile_with_env(p, db, gd, k, lib, graphs) else {
+            continue;
+        };
+        let r = prof.realm.min(4);
+        panel_jobs.push(PanelJobIn {
+            profile: prof.clone(),
+            id: pid.to_string(),
+            realm: r,
+            warm: db.ratings.contains_key(&pid.to_string()),
+            start_k: 0,
+            coarse: true,
+            counts: Vec::new(),
+        });
+        profiles.push(prof);
+    }
+    if profiles.is_empty() {
+        return None;
+    }
+    let ladder = match cached.ladder {
+        Some(l) => l.clone(),
+        None => build_static_ratings_ladder(gd)?,
+    };
     let pair_jobs = if profiles.len() >= 2 {
         vec![PairJob {
             lo_id: panel_jobs[0].id.clone(),
@@ -265,7 +195,7 @@ pub(super) fn build_live_ratings_batch(
     Some(SeasonBatchInput {
         season: abs_s,
         game_seed: seed as i64,
-        constants: k,
+        constants: k.clone(),
         ladder,
         profiles,
         pair_jobs,

@@ -584,7 +584,8 @@ fn quests_interactions_scripted_evergreen_cast_life_and_markers() {
         4800,
     );
     assert!(acc.ok);
-    for _ in 0..first.total_stages {
+    for stage_idx in 0..first.total_stages {
+        sim_story::quests::mark_quest_stage_progress(&mut db, p1, &first.id, stage_idx);
         let adv = execute_quest_action(
             &mut db,
             p1,
@@ -733,6 +734,7 @@ fn quests_interactions_scripted_evergreen_cast_life_and_markers() {
             realm_index: 1,
             sect_id: None,
             location_id: Some("l1".to_owned()),
+            ..CastArrivalDef::default()
         }],
         &[CourtshipArcDef {
             id: "c_1".to_owned(),
@@ -740,6 +742,7 @@ fn quests_interactions_scripted_evergreen_cast_life_and_markers() {
             actor_b: "p3".to_owned(),
             start_year: 1200,
             total_stages: 2,
+            ..CourtshipArcDef::default()
         }],
         &mut claims,
         &mut ctx_y1200,

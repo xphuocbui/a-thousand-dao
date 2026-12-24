@@ -122,15 +122,16 @@ export function getLensShaderParams(lens: MapLensId): LensShaderParams {
       };
     case "sect_realms":
     default:
+      // Restore luminous flowing Linh Khi veins + silk ribbons on the opening atlas (v1 parity).
       return {
         washScale: 1.0,
-        qiEssenceStrength: 0.26,
-        reliefStrength: 0.22,
-        riverStrength: 0.46,
-        roadOverlay: 0.10,
+        qiEssenceStrength: 0.72,
+        reliefStrength: 0.14,
+        riverStrength: 0.35,
+        roadOverlay: 0.0,
         dangerOverlay: 0.0,
         elevTint: 0.0,
-        weaveIntensity: 0.26,
+        weaveIntensity: 0.68,
       };
   }
 }
@@ -177,30 +178,30 @@ export function normalizeLensId(lens: string): MapLensId {
   }
 }
 
-/** Luminous muted Song-ink 9-colour Great Sect pastel palette (`01_map.png` + `ui_hud.json`). */
+/** Exact v1 `assets/data/ui_hud.json` `sect_colours` in canonical `great_sect_keys` slot order (1..=7). */
 export const SECT_REALM_PALETTE: readonly RgbNorm[] = [
-  [0.775, 0.455, 0.405], // 1. Dusty Terracotta Rose (Phượng Minh)
-  [0.525, 0.625, 0.745], // 2. Pale Frost Slate Blue (Băng Tâm)
-  [0.805, 0.705, 0.345], // 3. Warm Imperial Ochre-Gold (Thiên Xu)
-  [0.640, 0.515, 0.675], // 4. Muted Wisteria Lavender (Thính Vũ)
-  [0.365, 0.615, 0.540], // 5. Celadon Seafoam Sage-Teal (Tùng Đào)
-  [0.835, 0.640, 0.400], // 6. Warm Sandy Apricot-Ochre (Lạc Hà)
-  [0.495, 0.675, 0.360], // 7. Soft Moss Sage Green (Thúy Vi)
-  [0.740, 0.485, 0.560], // 8. Soft Dusty Mulberry
-  [0.415, 0.690, 0.735], // 9. Pale Mist Cerulean
+  [0.722, 0.573, 0.227], // 1. thien_xu    #B8923A (Warm Imperial Ochre-Gold)
+  [0.184, 0.498, 0.525], // 2. tung_dao    #2F7F86 (Pine Teal-Jade)
+  [0.784, 0.518, 0.353], // 3. lac_ha      #C8845A (Sunset Terracotta-Amber)
+  [0.420, 0.290, 0.549], // 4. thinh_vu    #6B4A8C (Wisteria Plum)
+  [0.247, 0.373, 0.659], // 5. bang_tam    #3F5FA8 (Frost Cobalt-Indigo)
+  [0.373, 0.627, 0.255], // 6. thuy_vi     #5FA041 (Moss Sage Green)
+  [0.659, 0.180, 0.227], // 7. phuong_minh #A82E3A (Cinnabar Rose-Crimson)
+  [0.740, 0.485, 0.560], // 8. Extended slot 8
+  [0.415, 0.690, 0.735], // 9. Extended slot 9
 ];
 
-/** Colour-blind safe 9-colour pastel-balanced Great Sect palette preserving high CVD separation. */
+/** Exact v1 `assets/data/ui_hud.json` `sect_colours_cb` in canonical `great_sect_keys` slot order (1..=7). */
 export const SECT_REALM_PALETTE_CB: readonly RgbNorm[] = [
-  [0.240, 0.510, 0.800],
-  [0.880, 0.630, 0.220],
-  [0.945, 0.725, 0.808],
-  [0.360, 0.755, 0.905],
-  [0.620, 0.305, 0.245],
-  [0.220, 0.650, 0.530],
-  [0.955, 0.900, 0.480],
-  [0.365, 0.340, 0.640],
-  [0.655, 0.340, 0.460],
+  [0.941, 0.816, 0.188], // 1. thien_xu    #F0D030
+  [0.106, 0.310, 0.659], // 2. tung_dao    #1B4FA8
+  [0.722, 0.290, 0.078], // 3. lac_ha      #B84A14
+  [0.420, 0.580, 0.910], // 4. thinh_vu    #6B94E8
+  [0.471, 0.769, 0.961], // 5. bang_tam    #78C4F5
+  [0.902, 0.624, 0.000], // 6. thuy_vi     #E69F00
+  [0.306, 0.165, 0.361], // 7. phuong_minh #4E2A5C
+  [0.365, 0.340, 0.640], // 8. Extended slot 8
+  [0.655, 0.340, 0.460], // 9. Extended slot 9
 ];
 
 /** Extended 4-colour pastel mineral palette for minor/additional sects. */
@@ -304,15 +305,12 @@ export function resolveProvinceColor(
   const slot = cell.color_slot;
   if (slot >= 1 && slot <= 9) {
     const pal = colorblind ? SECT_REALM_PALETTE_CB : SECT_REALM_PALETTE;
-    return { rgb: pal[slot - 1] ?? MINOR_COLOR, alpha: colorblind ? 0.62 : 0.56 };
+    return { rgb: pal[slot - 1] ?? MINOR_COLOR, alpha: colorblind ? 0.50 : 0.35 };
   }
-  if (slot >= 10 && slot <= 13) {
-    const ext = colorblind ? SECT_EXT_PALETTE_CB : SECT_EXT_PALETTE;
-    return { rgb: ext[slot - 10] ?? MINOR_COLOR, alpha: colorblind ? 0.50 : 0.44 };
-  }
+  // Minor sects and unclaimed lands stay untinted in the default Terrain/political look (v1 parity).
   return {
     rgb: colorblind ? MINOR_COLOR_CB : MINOR_COLOR,
-    alpha: 0.22,
+    alpha: 0.0,
   };
 }
 
@@ -331,7 +329,7 @@ export function fillProvincePaletteBuffer(
   buffer.fill(0);
 
   const baseColor = colorblind ? MINOR_COLOR_CB : MINOR_COLOR;
-  const baseAlpha = Math.round(0.16 * shaderParams.washScale * 255);
+  const baseAlpha = normLens === "sect_realms" ? 0 : Math.round(0.16 * shaderParams.washScale * 255);
   for (let id = 1; id <= MAX_PROVINCE_ID; id += 1) {
     const off = id * 4;
     buffer[off] = Math.round(baseColor[0] * 255);

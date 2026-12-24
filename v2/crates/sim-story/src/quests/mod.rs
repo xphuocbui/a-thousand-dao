@@ -12,4 +12,5 @@ pub use generator::{
 pub use service::{
     QuestAction, QuestActionOutcome, QuestDeadlineReport, abandon_quest, accept_quest,
     advance_quest_stage, ask_work, check_quest_deadlines, deliver_quest, execute_quest_action,
+    mark_quest_stage_progress,
 };

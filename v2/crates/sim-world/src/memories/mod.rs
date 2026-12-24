@@ -10,6 +10,8 @@ use sim_state::WorldDb;
 
 /// Maximum structured memory tuples retained per NPC (`#51` Rule 9).
 pub const MAX_MEMORIES: usize = 16;
+/// Maximum legendary memories kept pinned ahead of ordinary entries so recent life beats stay visible.
+pub const MAX_LEGENDARY_MEMORIES: usize = 6;
 /// Maximum memories of the same kind against the exact same counterpart.
 pub const MAX_MEMORIES_PER_COUNTERPART: usize = 2;
 /// Maximum permanent compact life-ledger entries retained per Cast/Tier-0/1 NPC.
@@ -403,21 +405,29 @@ fn enforce_counterpart_cap(memories: &mut Vec<Value>, norm_kind: &str, counterpa
 
 fn trim_memories_in_place(memories: &mut Vec<Value>) {
     while memories.len() > MAX_MEMORIES {
-        let drop_pos = memories
-            .iter()
-            .position(|entry| {
-                let k = entry
-                    .get("kind")
-                    .or_else(|| entry.get("tag"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                !is_legendary_kind(k)
-                    && !entry
-                        .get("legendary")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false)
-            })
-            .unwrap_or(0);
+        let is_leg = |entry: &Value| {
+            let k = entry
+                .get("kind")
+                .or_else(|| entry.get("tag"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            is_legendary_kind(k)
+                || entry
+                    .get("legendary")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+        };
+        let leg_count = memories.iter().filter(|e| is_leg(e)).count();
+        let drop_pos = if leg_count > MAX_LEGENDARY_MEMORIES {
+            // Evict oldest legendary entry first once pinned legendary cap is exceeded
+            // so recent life beats are never starved by duplicated old legendary entries.
+            memories.iter().position(is_leg).unwrap_or(0)
+        } else {
+            memories
+                .iter()
+                .position(|entry| !is_leg(entry))
+                .unwrap_or(0)
+        };
         memories.remove(drop_pos);
     }
 }

@@ -91,10 +91,19 @@ pub fn owned_purity(person: &PersonRecord, id: &str) -> f64 {
 #[must_use]
 pub fn admits_outer(cfg: &AdmissionConfig, sect: &SectRecord, person: &PersonRecord) -> bool {
     let elems = elements_of(sect);
+    admits_outer_elems(cfg, sect, &elems, person)
+}
+
+fn admits_outer_elems(
+    cfg: &AdmissionConfig,
+    sect: &SectRecord,
+    elems: &[String],
+    person: &PersonRecord,
+) -> bool {
     if elems.is_empty() {
         return true;
     }
-    for id in &elems {
+    for id in elems {
         if BASE_ELEMENTS.contains(&id.as_str()) {
             if owned_purity(person, id) >= cfg.admit_min {
                 return true;
@@ -217,7 +226,17 @@ pub fn refusal_reason(
 /// Candidate quality score `q` (F21).
 #[must_use]
 pub fn candidate_q(cfg: &AdmissionConfig, sect: &SectRecord, person: &PersonRecord) -> f64 {
-    if is_no_lean(sect) {
+    let elems = elements_of(sect);
+    candidate_q_elems(cfg, sect, &elems, person)
+}
+
+fn candidate_q_elems(
+    cfg: &AdmissionConfig,
+    sect: &SectRecord,
+    elems: &[String],
+    person: &PersonRecord,
+) -> f64 {
+    if elems.is_empty() {
         let talent = sect
             .recruit_by
             .as_ref()
@@ -234,7 +253,6 @@ pub fn candidate_q(cfg: &AdmissionConfig, sect: &SectRecord, person: &PersonReco
             .and_then(|tp| tp.get(talent))
             .unwrap_or(0.0);
     }
-    let elems = elements_of(sect);
     let mut best_v = f64::MIN;
     let mut has_v = false;
     for e in elems.iter().chain(sect.accepted_variants.iter()) {
@@ -250,7 +268,7 @@ pub fn candidate_q(cfg: &AdmissionConfig, sect: &SectRecord, person: &PersonReco
         return cfg.variant_bonus + best_v;
     }
     let mut best_b = 0.0_f64;
-    for e in &elems {
+    for e in elems {
         if BASE_ELEMENTS.contains(&e.as_str()) {
             best_b = best_b.max(owned_purity(person, e));
         }
@@ -267,6 +285,7 @@ pub fn candidate_score(
     is_kin: bool,
     is_home: bool,
 ) -> f64 {
+    let elems = elements_of(sect);
     let rec_kin = sect
         .recruit_by
         .as_ref()
@@ -274,7 +293,19 @@ pub fn candidate_score(
         .and_then(|rb| rb.get("kin"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    candidate_q(cfg, sect, person)
+    candidate_score_elems(cfg, sect, &elems, rec_kin, person, is_kin, is_home)
+}
+
+fn candidate_score_elems(
+    cfg: &AdmissionConfig,
+    sect: &SectRecord,
+    elems: &[String],
+    rec_kin: bool,
+    person: &PersonRecord,
+    is_kin: bool,
+    is_home: bool,
+) -> f64 {
+    candidate_q_elems(cfg, sect, elems, person)
         + if is_kin && rec_kin {
             cfg.kin_bonus
         } else {
@@ -298,14 +329,22 @@ pub fn allocate_claims(
         let want = claims.get(&sid).copied().unwrap_or(0);
         let mut picked = Vec::new();
         if want > 0 {
+            let elems = elements_of(srec);
+            let rec_kin = srec
+                .recruit_by
+                .as_ref()
+                .and_then(Value::as_object)
+                .and_then(|rb| rb.get("kin"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             let mut ranked: Vec<(f64, PersonId, usize)> = Vec::new();
             for (idx, &(pid, prec)) in pool.iter().enumerate() {
-                if taken[idx] || !admits_outer(cfg, srec, prec) {
+                if taken[idx] || !admits_outer_elems(cfg, srec, &elems, prec) {
                     continue;
                 }
                 let is_home = srec.hq_place_id.is_some() && srec.hq_place_id == prec.home_id;
                 let is_kin = prec.parent_id.is_some();
-                let sc = candidate_score(cfg, srec, prec, is_kin, is_home);
+                let sc = candidate_score_elems(cfg, srec, &elems, rec_kin, prec, is_kin, is_home);
                 ranked.push((sc, pid, idx));
             }
             ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));

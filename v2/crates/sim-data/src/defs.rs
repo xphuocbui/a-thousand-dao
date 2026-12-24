@@ -21,9 +21,9 @@ pub use crate::defs_dao::{
 pub use crate::defs_domain::{
     CharacterAttributesDef, CharacterEdgesDef, CharacterElementsDef, CharacterStatLabelsDef,
     CraftingDiagramsDef, CraftingFormationsDef, CraftingRefiningDef, CraftingTalismansDef,
-    CreaturesConfigDef, CultivationRealmsMetaDef, DiagramDef, FormationDef, GlossaryTermDef,
-    ItemSetBonusDef, ItemSetDef, ItemSetsDef, MapFeatureDef, StatLabelDef, TalismanDef,
-    TribulationBossDef, TribulationRulesDef, WorldMapMetaDef,
+    CreaturesConfigDef, CultivationRealmsMetaDef, DiagramDef, FormationDef, GlossaryMetaDef,
+    GlossaryTermDef, ItemSetBonusDef, ItemSetDef, ItemSetsDef, MapFeatureDef, StatLabelDef,
+    TalismanDef, TribulationBossDef, TribulationRulesDef, WorldMapMetaDef,
 };
 pub use crate::defs_items::{
     CongPhapTemplateDef, HerbDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef,
@@ -336,6 +336,16 @@ pub struct RegionDef {
     pub tiles: u32,
     /// Landmass name.
     pub landmass: String,
+    /// Biome breakdown entries.
+    pub biomes: Vec<DataVal>,
+    /// Centre tile `[x, y]`.
+    pub centre_tile: [i32; 2],
+    /// Mean annual rainfall in millimetres.
+    pub mean_rain_mm: f64,
+    /// Mean annual temperature in degrees Celsius.
+    pub mean_temp_c: f64,
+    /// Adjacent region entries.
+    pub neighbours: Vec<DataVal>,
 }
 
 /// Static place definition from `world_continent.json` (`1,494` entries).
@@ -381,6 +391,30 @@ pub struct PlaceDef {
     pub density: f32,
     /// Danger rating.
     pub danger: f32,
+    /// Optional canonical slug key (`50` entries).
+    pub key: String,
+    /// Hanzi name (`1,481` entries).
+    pub name_han: String,
+    /// Owning static province key (`1,240` entries).
+    pub province: String,
+    /// Local spirit resource slug (`40` entries).
+    pub resource: String,
+    /// Ambient qi metadata (`1,494` entries).
+    pub qi: OrdMap<String, DataVal>,
+    /// Black market presence flag (`3` entries).
+    pub black_market: bool,
+    /// Black market patron sect key.
+    pub black_market_patron: String,
+    /// Black market display name.
+    pub black_market_name: String,
+    /// Black market Hanzi name.
+    pub black_market_name_han: String,
+    /// Black market English gloss.
+    pub black_market_gloss: String,
+    /// Black market lore prose.
+    pub black_market_lore: String,
+    /// Remaining optional fields (`former`, `founded`, `lived`, `no_site`, `note`, `seat_moved`, `site_grade`, `site_kind`, `v2_slot`).
+    pub extra: OrdMap<String, DataVal>,
 }
 
 /// Static story arc definition from `events_stories.json` (`342` entries).
@@ -474,6 +508,22 @@ pub struct RealmDef {
     pub base_rate: f64,
     /// Base combat power anchor.
     pub power_base: f64,
+    /// Optional bottleneck bar cost (`None` for the top realm).
+    pub bottleneck_bar: Option<f64>,
+    /// Per-stage climb growth multiplier.
+    pub climb_growth: f64,
+    /// Total cultivation needed to climb through this realm.
+    pub climb_total: f64,
+    /// Optional breakthrough entry requirement payload (`None` for realm 0).
+    pub entry_requirement: Option<DataVal>,
+    /// Health/vitality (`khí huyết`) multiplier.
+    pub khi_huyet_mult: f64,
+    /// Base spirit power (`linh lực`).
+    pub linh_luc_base: f64,
+    /// Stage curve group tokens (`4` stages per realm).
+    pub stage_curve_groups: Vec<String>,
+    /// Spirit sense (`thần thức`) multiplier.
+    pub than_thuc_mult: f64,
 }
 
 /// Static NPC trait definition from `traits.json`.
@@ -528,6 +578,10 @@ pub struct VfxRecipeDef {
     pub duration_ms: u32,
     /// Number of timeline beats.
     pub beat_count: u16,
+    /// Raw timeline beat payloads (`beats` array when present).
+    pub beats: Vec<DataVal>,
+    /// Full lossless recipe fields (visual params, icons, textures, shake, ribbon, mandala, etc.).
+    pub fields: OrdMap<String, DataVal>,
 }
 
 /// Static observer & god mode configuration from `observer_mode.json`.

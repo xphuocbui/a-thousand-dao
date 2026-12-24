@@ -2,9 +2,11 @@
 //!
 //! Mirrors `src/gameplay/sects/sect_economy.gd`.
 
+use std::sync::OnceLock;
+
 use serde_json::{Map, Value};
 use sim_core::{OrdMap, SectId, SimResult, gmath};
-use sim_data::SectRecord;
+use sim_data::{DataVal, GameData, SectRecord};
 use sim_state::{Holder, MoneyCause, WorldDb};
 
 /// Canonical development track names matching `SectEconomy.TRACKS`.
@@ -27,20 +29,60 @@ pub struct SectEconomyConfig {
 impl Default for SectEconomyConfig {
     fn default() -> Self {
         Self {
-            growth_g: 1.45,
-            c0: [200.0, 180.0, 220.0, 160.0],
+            growth_g: 1.4,
+            c0: [2000.0, 2500.0, 2000.0, 1500.0],
             vassal_weight: 0.5,
-            upkeep_rate: 0.02,
+            upkeep_rate: 0.01,
             tribute_frac: 0.15,
-            mix_military_base: 0.25,
-            mix_military_step: 0.08,
-            mix_military_min: 0.10,
-            mix_military_max: 0.55,
+            mix_military_base: 0.3,
+            mix_military_step: 0.1,
+            mix_military_min: 0.1,
+            mix_military_max: 0.5,
         }
     }
 }
 
+static SECT_ECO_CACHE: OnceLock<SectEconomyConfig> = OnceLock::new();
+
 impl SectEconomyConfig {
+    /// Loads sect economy tuning directly from `gd.sects_members.config["economy"]`.
+    #[must_use]
+    pub fn from_game_data(gd: &GameData) -> Self {
+        let mut cfg = Self::default();
+        let Some(eco) = gd.sects_members.config.get("economy") else {
+            return cfg;
+        };
+        if let Some(g) = eco.get("g").and_then(DataVal::as_f64) {
+            cfg.growth_g = g.max(1.01);
+        }
+        if let Some(c0_map) = eco.get("c0") {
+            for (idx, tr) in SECT_TRACKS.iter().enumerate() {
+                if let Some(v) = c0_map.get(tr).and_then(DataVal::as_f64) {
+                    cfg.c0[idx] = v.max(1.0);
+                }
+            }
+        }
+        if let Some(wv) = eco.get("w_v").and_then(DataVal::as_f64) {
+            cfg.vassal_weight = wv.clamp(0.0, 1.0);
+        }
+        if let Some(u) = eco.get("u").and_then(DataVal::as_f64) {
+            cfg.upkeep_rate = u.max(0.0);
+        }
+        if let Some(v) = eco.get("mix_military_base").and_then(DataVal::as_f64) {
+            cfg.mix_military_base = v;
+        }
+        if let Some(v) = eco.get("mix_military_step").and_then(DataVal::as_f64) {
+            cfg.mix_military_step = v;
+        }
+        if let Some(v) = eco.get("mix_military_min").and_then(DataVal::as_f64) {
+            cfg.mix_military_min = v;
+        }
+        if let Some(v) = eco.get("mix_military_max").and_then(DataVal::as_f64) {
+            cfg.mix_military_max = v;
+        }
+        cfg
+    }
+
     fn c0_of(&self, track: &str) -> f64 {
         match track {
             "holdings" => self.c0[0],
@@ -50,6 +92,22 @@ impl SectEconomyConfig {
             _ => self.c0[0],
         }
     }
+}
+
+/// Seeds the cached [`SectEconomyConfig`] from loaded [`GameData`].
+pub fn init_sect_economy_from_gd(gd: &GameData) {
+    if gd.sects_members.config.contains_key("economy") {
+        let _ = SECT_ECO_CACHE.set(SectEconomyConfig::from_game_data(gd));
+    }
+}
+
+/// Returns the cached [`SectEconomyConfig`] (falling back to JSON-aligned defaults).
+#[must_use]
+pub fn sect_economy_config() -> &'static SectEconomyConfig {
+    static FB: OnceLock<SectEconomyConfig> = OnceLock::new();
+    SECT_ECO_CACHE
+        .get()
+        .unwrap_or_else(|| FB.get_or_init(SectEconomyConfig::default))
 }
 
 /// F1: cost of level `level` of `track`.

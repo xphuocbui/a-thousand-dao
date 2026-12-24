@@ -26,6 +26,7 @@ export const DEFAULT_HANDSHAKE_TIMEOUT_MS = 10_000;
 export interface ElectronClientOptions {
   readonly handshakeTimeoutMs?: number;
   readonly requestTimeoutMs?: number;
+  readonly onReconnect?: () => void;
 }
 
 /** Returns true when executing inside Electron with the preload `ttdDesktop` bridge present. */
@@ -112,15 +113,61 @@ export function acquireElectronSimPort(
 /**
  * `GameClient` implementation communicating with Electron's `sim-process.js`
  * `utilityProcess` over a dedicated transferred `MessagePort`.
+ * Keeps a persistent `ttd:sim-port` listener so post-crash utility restarts
+ * cleanly rebind to the replacement `MessagePort`.
  */
 export class ElectronGameClient implements PortGameClient {
   readonly transport = "electron" as const;
-  private readonly rpc: PortRpcSession;
+  private rpc: PortRpcSession;
+  private readonly requestTimeoutMs: number;
+  private readonly listenForRebind: boolean;
+  private readonly onPortRebind: (event: MessageEvent<unknown>) => void;
+  private onReconnect: (() => void) | null;
+  private clientDisposed = false;
 
-  private constructor(port: MessagePort, requestTimeoutMs: number) {
+  private constructor(
+    port: MessagePort,
+    requestTimeoutMs: number,
+    listenForRebind: boolean,
+    onReconnect?: () => void,
+  ) {
+    this.requestTimeoutMs = requestTimeoutMs;
+    this.listenForRebind = listenForRebind && typeof window !== "undefined";
+    this.onReconnect = onReconnect ?? null;
+    // Electron 45 `MessagePort` -> `utilityProcess` `MessagePortMain` delivers
+    // `event.data === null` if an `ArrayBuffer` is listed in `transfer`.
+    // Keep `wireCmd.payloadJson = ""` deduplication in `PortRpcSession`, but disable transferables here.
     this.rpc = new PortRpcSession(port, {
       defaultTimeoutMs: requestTimeoutMs,
+      allowTransfer: false,
     });
+    this.onPortRebind = (event: MessageEvent<unknown>): void => {
+      if (event.source !== window || !isObjectRecord(event.data)) {
+        return;
+      }
+      if (event.data["type"] !== SIM_PORT_CHANNEL) {
+        return;
+      }
+      const nextPort = event.ports[0];
+      if (!(nextPort instanceof MessagePort)) {
+        return;
+      }
+      if (this.clientDisposed) {
+        nextPort.close();
+        return;
+      }
+      const previous = this.rpc;
+      this.rpc = new PortRpcSession(nextPort, {
+        defaultTimeoutMs: this.requestTimeoutMs,
+        allowTransfer: false,
+      });
+      previous.failAll("transport_closed", "simulation utility process restarted");
+      void previous.dispose();
+      this.onReconnect?.();
+    };
+    if (this.listenForRebind) {
+      window.addEventListener("message", this.onPortRebind);
+    }
   }
 
   /** Connects via Electron preload's `window.ttdDesktop.requestSimPort()` handshake. */
@@ -128,23 +175,45 @@ export class ElectronGameClient implements PortGameClient {
     const port = await acquireElectronSimPort(
       options?.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,
     );
-    return new ElectronGameClient(port, options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS);
+    return new ElectronGameClient(
+      port,
+      options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
+      true,
+      options?.onReconnect,
+    );
   }
 
   /** Wraps an already-acquired `MessagePort` (useful for unit tests and custom hosts). */
   static fromPort(port: MessagePort, options?: Pick<ElectronClientOptions, "requestTimeoutMs">): ElectronGameClient {
-    return new ElectronGameClient(port, options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS);
+    return new ElectronGameClient(port, options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS, false);
+  }
+
+  /** Registers or clears a callback invoked after a post-crash `MessagePort` rebind. */
+  setOnReconnect(cb: (() => void) | null): void {
+    this.onReconnect = cb;
   }
 
   get isDisposed(): boolean {
-    return this.rpc.isDisposed;
+    return this.clientDisposed || this.rpc.isDisposed;
   }
 
   post(cmd: CommandEnvelope, options?: PostOptions): Promise<Reply> {
+    if (this.clientDisposed) {
+      return Promise.resolve({
+        ok: false,
+        error: { code: "transport_closed", message: "simulation client is disposed" },
+      });
+    }
     return this.rpc.post(cmd, options);
   }
 
   step(options?: StepOptions): Promise<StepReply> {
+    if (this.clientDisposed) {
+      return Promise.resolve({
+        ok: false,
+        error: { code: "transport_closed", message: "simulation client is disposed" },
+      });
+    }
     return this.rpc.step(options);
   }
 
@@ -153,6 +222,10 @@ export class ElectronGameClient implements PortGameClient {
   }
 
   dispose(): Promise<void> {
+    this.clientDisposed = true;
+    if (this.listenForRebind) {
+      window.removeEventListener("message", this.onPortRebind);
+    }
     return this.rpc.dispose();
   }
 }

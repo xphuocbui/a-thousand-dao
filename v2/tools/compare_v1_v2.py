@@ -1066,24 +1066,35 @@ try {{
     console.log(`V2_SHOT ${{id}} -> ${{file}} (${{metrics.width}}x${{metrics.height}}, ${{buf.byteLength}} B, std=${{metrics.stdDevLum}})`);
   }};
 
+  const openRail = async (id) => {{
+    const btn = page.getByTestId(`btn-open-window-${{id}}`);
+    if (await btn.isVisible().catch(() => false)) {{
+      await btn.click();
+      return;
+    }}
+    await page.getByTestId("btn-rail-more").click();
+    await btn.waitFor({{ state: "visible", timeout: 5000 }});
+    await btn.click();
+  }};
+
   // 1. Map + Rosewood HUD
   await snap("map", {{ bootMs }});
 
   // 2. Character / StatSheet
-  await page.getByTestId("btn-open-window-character").click();
+  await openRail("character");
   await page.getByTestId("character-name").waitFor({{ state: "visible", timeout: 45000 }});
   await page.waitForTimeout(400);
   await snap("character");
 
   // 3. Sect Overview & Roster
-  await page.getByTestId("btn-open-window-sect").click();
+  await openRail("sect");
   await page.getByTestId("sect-name").waitFor({{ state: "visible", timeout: 25000 }});
   await page.waitForTimeout(400);
   const sectRows = Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0");
   await snap("sect", {{ rosterRows: sectRows }});
 
   // 4. Local Market
-  await page.getByTestId("btn-open-window-market").click();
+  await openRail("market");
   await page.getByTestId("market-name").waitFor({{ state: "visible", timeout: 25000 }});
   await page.waitForTimeout(400);
   await snap("market");
@@ -1092,16 +1103,16 @@ try {{
   await page.keyboard.press("F1");
   await page.waitForFunction(() => {{
     const el = document.querySelector('[data-testid="wiki-total"]');
-    return el && Number((el.textContent ?? "0").trim()) > 0;
+    return el && Number((el.textContent ?? "0").replace(/,/g, "").trim()) > 0;
   }}, {{ timeout: 25000 }});
   await page.waitForTimeout(400);
-  const wikiTotal = Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim());
+  const wikiTotal = Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim());
   await snap("wiki", {{ wikiTotal }});
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
 
   // 6. Dao Do (8,066-node constellation — default zoomed-in Start Vortex view matching v1 03_dao_do.png)
-  await page.getByTestId("btn-open-window-dao_do").click();
+  await openRail("dao_do");
   await page.getByTestId("dao-do-screen").waitFor({{ state: "visible", timeout: 20000 }});
   await page.waitForFunction(() => {{
     const fn = window.__ttdDaoDoStats;
@@ -1109,9 +1120,27 @@ try {{
     const s = fn();
     return s.mode === "main" && s.nodeCount === 8066 && s.render.mounted;
   }}, {{ timeout: 60000 }});
-  await page.waitForTimeout(450);
+  // Wait for painted medallion atlases & halos (sheets 0-3) to finish uploading (up to ~12s).
+  let daoAtlasReady = false;
+  try {{
+    await page.waitForFunction(() => {{
+      const s = window.__ttdDaoDoStats?.();
+      return Boolean(s && s.atlasReady === true);
+    }}, {{ timeout: 12000 }});
+    daoAtlasReady = true;
+  }} catch {{
+    daoAtlasReady = false;
+  }}
+  if (daoAtlasReady) {{
+    try {{
+      await page.getByTestId("dao-loading").waitFor({{ state: "detached", timeout: 3000 }});
+    }} catch {{
+      // Proceed even if non-blocking corner badge remains visible.
+    }}
+  }}
+  await page.waitForTimeout(300);
   const daoStats = await page.evaluate(() => window.__ttdDaoDoStats?.() ?? null);
-  await snap("dao_do", {{ nodeCount: daoStats?.nodeCount, edgeCount: daoStats?.edgeCount, clusterCount: daoStats?.clusterCount }});
+  await snap("dao_do", {{ nodeCount: daoStats?.nodeCount, edgeCount: daoStats?.edgeCount, clusterCount: daoStats?.clusterCount, atlasReady: daoStats?.atlasReady ?? daoAtlasReady }});
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
   const daoEscClosed = (await page.getByTestId("full-screen-host").count()) === 0;
@@ -1122,7 +1151,7 @@ try {{
   shots["dao_do"].escClosed = daoEscClosed;
 
   // 7. Combat / Fight P4a (captured last; also probes Esc & duplicate back-button overlap honestly)
-  await page.getByTestId("btn-open-window-fight").click();
+  await openRail("fight");
   await page.getByTestId("fight-screen").waitFor({{ state: "visible", timeout: 20000 }});
   await page.getByTestId("fight-loading").waitFor({{ state: "detached", timeout: 60000 }});
   const fightStats = await page.waitForFunction(() => {{

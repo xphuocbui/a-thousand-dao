@@ -583,6 +583,16 @@ pub fn compile_build_json(
             st.add_library_effect(lib, sh, &worn_ptrs, &empty_counts, true)?;
         }
     }
+    if let Some(arr) = d.get("tree_effects").and_then(Value::as_array) {
+        for ev in arr {
+            let sh = split_effect_short(ev.as_str().unwrap_or(""));
+            if let Some(CompiledEffect::Active(le)) = lib.effects.get(&sh.to_owned())
+                && le.disable_full_set
+            {
+                st.disable_full_set = true;
+            }
+        }
+    }
     apply_sets(lib, &worn_ids, &worn_ptrs, &empty_counts, &mut st)?;
     let counts = compute_build_counts(d, &worn_ptrs, &mut st, lib);
     if let Some(arr) = d.get("tree_effects").and_then(Value::as_array) {
@@ -611,6 +621,15 @@ pub fn compile_build_json(
     apply_art_tag_grants(k, &mut st);
     for req_tid in st.only_tags.clone() {
         st.arts.retain(|a| a.base.tags.contains(&req_tid));
+    }
+    if st.body_as_l3 && worn_ids.is_empty() && !lib.body_as_l3_pts.is_empty() {
+        let floor = BuildState::at_realm_d(&lib.body_as_l3_pts, st.realm);
+        if st.base_x[2] < floor {
+            st.base_x[2] = floor;
+        }
+        st.base_m = lib.offence_m(&st.base_x);
+    } else {
+        st.body_as_l3 = false;
     }
     let mut p = finalize_profile(k, lib, d, st, &counts)?;
     bind_all_indices(k, &mut p)?;

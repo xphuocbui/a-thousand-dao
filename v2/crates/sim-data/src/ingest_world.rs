@@ -224,6 +224,7 @@ pub fn ingest_world_history_full(data: &mut GameData, value: &Value) {
             if key.is_empty() {
                 continue;
             }
+            let (tier, tier_str) = parse_person_tier(p.get("tier"));
             wh.people.intern(
                 key.clone(),
                 HistoryPersonDef {
@@ -247,7 +248,8 @@ pub fn ingest_world_history_full(data: &mut GameData, value: &Value) {
                     master: opt_str(p, "master"),
                     vassal_of: opt_str(p, "vassal_of"),
                     marital_status: opt_str(p, "marital_status"),
-                    tier: opt_u32(p, "tier"),
+                    tier,
+                    tier_str,
                     traits: opt_dataval_map(p, "traits"),
                     extra: strip_doc_omit_map(p, P_OMIT),
                 },
@@ -322,18 +324,24 @@ fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) {
         ];
         wh.events = arr
             .iter()
-            .map(|e| HistoryEventDef {
-                id: opt_str(e, "id"),
-                tier: opt_u32(e, "tier"),
-                year: opt_i32(e, "year"),
-                kind: opt_str(e, "kind"),
-                people: opt_str_vec(e, "people"),
-                sects: opt_str_vec(e, "sects"),
-                text_vi: opt_str(e, "text_vi"),
-                text_en: opt_str(e, "text_en"),
-                place: opt_opt_u32(e, "place"),
-                famous: opt_bool(e, "famous"),
-                extra: strip_doc_omit_map(e, E_OMIT),
+            .map(|e| {
+                let (tier, tier_str) = parse_event_tier(e.get("tier"));
+                let (famous, famous_label) = parse_event_famous(e.get("famous"));
+                HistoryEventDef {
+                    id: opt_str(e, "id"),
+                    tier,
+                    tier_str,
+                    year: opt_i32(e, "year"),
+                    kind: opt_str(e, "kind"),
+                    people: opt_str_vec(e, "people"),
+                    sects: opt_str_vec(e, "sects"),
+                    text_vi: opt_str(e, "text_vi"),
+                    text_en: opt_str(e, "text_en"),
+                    place: opt_opt_u32(e, "place"),
+                    famous,
+                    famous_label,
+                    extra: strip_doc_omit_map(e, E_OMIT),
+                }
             })
             .collect();
     }
@@ -627,5 +635,51 @@ pub fn parse_provinces_rules(value: &Value) -> ProvincesRulesDef {
     ProvincesRulesDef {
         provinces_version: opt_u32(value, "provinces_version"),
         config: strip_doc_omit_map(value, &["schema_version", "provinces_version"]),
+    }
+}
+
+fn parse_person_tier(value: Option<&Value>) -> (u32, String) {
+    match value {
+        Some(Value::String(s)) => {
+            let rank = match s.as_str() {
+                "A" => 3,
+                "B" => 2,
+                "C" => 1,
+                _ => 0,
+            };
+            (rank, s.clone())
+        }
+        Some(Value::Number(n)) => {
+            let rank = n.as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
+            (rank, String::new())
+        }
+        _ => (0, String::new()),
+    }
+}
+
+fn parse_event_tier(value: Option<&Value>) -> (u32, String) {
+    match value {
+        Some(Value::String(s)) => {
+            let rank = match s.as_str() {
+                "landmark" => 3,
+                "annal" => 2,
+                "hidden" => 1,
+                _ => 0,
+            };
+            (rank, s.clone())
+        }
+        Some(Value::Number(n)) => {
+            let rank = n.as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
+            (rank, String::new())
+        }
+        _ => (0, String::new()),
+    }
+}
+
+fn parse_event_famous(value: Option<&Value>) -> (bool, Option<String>) {
+    match value {
+        Some(Value::Bool(b)) => (*b, None),
+        Some(Value::String(s)) if !s.is_empty() => (true, Some(s.clone())),
+        _ => (false, None),
     }
 }

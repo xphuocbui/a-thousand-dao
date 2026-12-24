@@ -132,6 +132,33 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
         .ok_or("no eligible founder NPC")?
         .to_string();
 
+    let (gd_tech_id, gd_event_id): (String, String) = {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
+        let gd = GameData::load(&FsAssetSource::new(dir, None))?;
+        let tech = gd
+            .items_cong_phap
+            .templates
+            .iter()
+            .next()
+            .map(|(_, k, _)| k.to_owned())
+            .or_else(|| gd.combat_arts.iter().next().map(|(_, k, _)| k.to_owned()))
+            .unwrap_or_else(|| "basic_qi".to_owned());
+        let ev = gd
+            .story_events
+            .iter()
+            .next()
+            .map(|(_, k, _)| k.to_owned())
+            .or_else(|| {
+                gd.events_templates
+                    .templates
+                    .iter()
+                    .next()
+                    .map(|(_, k, _)| k.to_owned())
+            })
+            .unwrap_or_else(|| "divine_omen".to_owned());
+        (tech, ev)
+    };
+
     let ops_cases: Vec<GodModeArgs<'_>> = vec![
         GodModeArgs {
             op: "grant_stones",
@@ -167,7 +194,7 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
         GodModeArgs {
             op: "grant_technique",
             target_id: Some("p1"),
-            text: Some("basic_qi"),
+            text: Some(&gd_tech_id),
             ..GodModeArgs::default()
         },
         GodModeArgs {
@@ -196,7 +223,7 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
         GodModeArgs {
             op: "trigger_event",
             target_id: Some("p1"),
-            text: Some("divine_omen"),
+            text: Some(&gd_event_id),
             ..GodModeArgs::default()
         },
         GodModeArgs {

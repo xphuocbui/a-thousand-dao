@@ -10,13 +10,14 @@
  * Uses strictly painted art and CSS theme variables.
  */
 
-import { useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import type {
   ObserverDashboardView,
   SaveSlotDto,
   SaveSlotsView,
   SettingsPatch,
   SettingsView,
+  WorldSummaryView,
 } from "@ttd/bridge-types";
 import { getAudioRuntime, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
@@ -47,6 +48,8 @@ import {
   downloadTtd2File,
   fileToBase64,
   getDesktopQuitFn,
+  listPersistedSlots,
+  nextFreeSlotId,
   readOpfsSlot,
   writeOpfsSlot,
 } from "./game_menu_storage.js";
@@ -129,52 +132,86 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const labelRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [slotCounter, setSlotCounter] = useState<number>(() => MEMORY_SLOT_STORE.size + 1);
   const quitDesktop = getDesktopQuitFn();
 
   const query = useWindowQuery<SaveSlotsView & { readonly kind: "save_slots" }>("save_slots", { kind: "save_slots" });
+  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>(
+    "menu_world_summary",
+    { kind: "world_summary" },
+  );
   const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>("menu_settings", { kind: "settings" });
   const obsQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
     "menu_observer_state",
     { kind: "observer_dashboard" },
   );
 
-  const refreshLocalList = (): void => {
-    setLocalSlots(Array.from(MEMORY_SLOT_STORE.values()).map((r) => r.slot));
+  const refreshLocalList = async (): Promise<void> => {
+    const persisted = await listPersistedSlots();
+    setLocalSlots(persisted);
   };
 
+  useEffect(() => {
+    let active = true;
+    void listPersistedSlots().then((persisted) => {
+      if (active) setLocalSlots(persisted);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSaveSlot = async (explicitSlotId?: string): Promise<void> => {
-    const slotId = explicitSlotId ?? `slot_${slotCounter}`;
+    const existingIds = new Set<string>();
+    for (const s of query.data?.slots ?? []) existingIds.add(s.slot_id);
+    for (const s of localSlots) existingIds.add(s.slot_id);
+    for (const k of MEMORY_SLOT_STORE.keys()) existingIds.add(k);
+    const slotId = explicitSlotId ?? nextFreeSlotId(existingIds);
     const rawLabel = labelRef.current?.value.trim() ?? "";
     const label = rawLabel.length > 0 ? rawLabel : slotId;
+    const currentYear = worldQuery.data?.year ?? 0;
+    const currentSeason = worldQuery.data?.season ?? 0;
     setBusy(true);
     setStatus(null);
     try {
       const reply = await postCommand({ kind: "save_to_slot", slot_id: slotId, label });
       if (reply.kind === "save_snapshot") {
-        await writeOpfsSlot(slotId, reply.ttd2_base64);
+        const meta: SaveSlotDto = {
+          slot_id: slotId,
+          label,
+          year: currentYear,
+          season: currentSeason,
+          seed: query.data?.active_seed ?? "0",
+          byte_len: reply.raw_len,
+          schema_version: 1,
+          is_autosave: slotId.startsWith("autosave_"),
+        };
+        const writeRes = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
         MEMORY_SLOT_STORE.set(slotId, {
           base64: reply.ttd2_base64,
-          slot: {
-            slot_id: slotId,
-            label,
-            year: query.data?.slots[0]?.year ?? 0,
-            season: query.data?.slots[0]?.season ?? 0,
-            seed: query.data?.active_seed ?? "0",
-            byte_len: reply.raw_len,
-            schema_version: 1,
-            is_autosave: false,
-          },
+          slot: meta,
         });
-        refreshLocalList();
-        if (explicitSlotId === undefined) setSlotCounter((n) => n + 1);
+        await refreshLocalList();
+        if (!writeRes.ok) {
+          playUiCue("refusal");
+          setStatus({
+            ok: false,
+            message: uiText(
+              lang,
+              `Failed to persist ${slotId} to disk (${writeRes.error ?? "storage error"}). Snapshot kept in memory only.`,
+              `Không thể lưu bền vững ${slotId} (${writeRes.error ?? "lỗi lưu trữ"}). Bản lưu chỉ tạm giữ trong bộ nhớ.`,
+            ),
+            errorCode: "persist_failed",
+          });
+          return;
+        }
         playUiCue("save_ok");
+        const whereLabel = writeRes.backend === "localStorage" ? " (localStorage)" : "";
         setStatus({
           ok: true,
           message: uiText(
             lang,
-            `Saved ${slotId} (${formatNum(reply.raw_len, 0)} B raw TTD2).`,
-            `Đã lưu ${slotId} (${formatNum(reply.raw_len, 0)} B TTD2).`,
+            `Saved ${slotId}${whereLabel} — Y${currentYear} ${formatSeason(currentSeason, lang)} (${formatNum(reply.raw_len, 0)} B TTD2).`,
+            `Đã lưu ${slotId}${whereLabel} — N${currentYear} ${formatSeason(currentSeason, lang)} (${formatNum(reply.raw_len, 0)} B TTD2).`,
           ),
           errorCode: null,
         });
@@ -246,7 +283,7 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
       await postCommand({ kind: "delete_save_slot", slot_id: slotId });
       MEMORY_SLOT_STORE.delete(slotId);
       await deleteOpfsSlot(slotId);
-      refreshLocalList();
+      await refreshLocalList();
       playUiCue("button_click");
       setStatus({ ok: true, message: uiText(lang, `Deleted ${slotId}.`, `Đã xóa ${slotId}.`), errorCode: null });
     } catch (err: unknown) {

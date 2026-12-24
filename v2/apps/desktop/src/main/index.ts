@@ -49,6 +49,8 @@ protocol.registerSchemesAsPrivileged([
 // Blueprint §3.3 startup order: Steam before whenReady(), then Chromium switches, then single-instance lock.
 const steam = initSteamBeforeReady(STEAM_APP_ID, IS_SPIKE_MODE);
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
+// Run audio in-process so a single-window desktop game doesn't pay ~88 MiB for a duplicate AudioService process.
+app.commandLine.appendSwitch("disable-features", "AudioServiceOutOfProcess");
 const explicitUserData = process.env["TTD_USER_DATA_DIR"];
 if (typeof explicitUserData === "string" && explicitUserData.length > 0) {
   app.setPath("userData", path.resolve(explicitUserData));
@@ -296,6 +298,11 @@ function registerAppProtocol(): void {
 let mainWindow: BrowserWindow | null = null;
 let simProcess: UtilityProcess | null = null;
 let simRestartCount = 0;
+let nextSimControlReqId = 1;
+const pendingImportY200 = new Map<
+  number,
+  (result: { ok: boolean; error?: string }) => void
+>();
 const simExitCodes: number[] = [];
 let simPortBrokered = false;
 let isQuitting = false;
@@ -323,6 +330,18 @@ function spawnSimProcess(): UtilityProcess {
         addonPath: typeof record["addonPath"] === "string" ? record["addonPath"] : null,
         error: typeof record["error"] === "string" ? record["error"] : null,
       };
+    } else if (record["type"] === "import-y200-reply") {
+      const reqId = typeof record["reqId"] === "number" ? record["reqId"] : 0;
+      const resolve = pendingImportY200.get(reqId);
+      if (resolve !== undefined) {
+        pendingImportY200.delete(reqId);
+        const res = record["result"] as { ok?: unknown; error?: unknown } | undefined;
+        resolve(
+          res?.ok === true
+            ? { ok: true }
+            : { ok: false, error: typeof res?.error === "string" ? res.error : "import failed" },
+        );
+      }
     }
   });
 
@@ -337,7 +356,7 @@ function spawnSimProcess(): UtilityProcess {
       console.error(`[sim] utilityProcess exited with code ${code}; restarting once`);
       simProcess = spawnSimProcess();
       if (mainWindow !== null && !mainWindow.isDestroyed()) {
-        brokerSimPortOnce(mainWindow);
+        brokerSimPort(mainWindow, true);
       }
     }
   });
@@ -345,14 +364,17 @@ function spawnSimProcess(): UtilityProcess {
   return child;
 }
 
-function brokerSimPortOnce(win: BrowserWindow): void {
-  if (simPortBrokered || simProcess === null || win.isDestroyed()) {
-    return;
+function brokerSimPort(win: BrowserWindow, force = false): boolean {
+  if ((!force && simPortBrokered) || simProcess === null || win.isDestroyed()) {
+    return simPortBrokered && simProcess !== null && !win.isDestroyed();
   }
   const { port1, port2 } = new MessageChannelMain();
-  simProcess.postMessage({ type: "init-port" }, [port1]);
+  const dataDir = path.join(resolveAssetsRoot(), "data");
+  const y200Path = resolveY200FixturePath();
+  simProcess.postMessage({ type: "init-port", dataDir, y200Path }, [port1]);
   win.webContents.postMessage("ttd:sim-port", null, [port2]);
   simPortBrokered = true;
+  return true;
 }
 
 function installCspHeaders(): void {
@@ -392,9 +414,35 @@ function registerIpcHandlers(): void {
     if (event.sender !== mainWindow.webContents) {
       return false;
     }
-    brokerSimPortOnce(mainWindow);
-    return simPortBrokered;
+    // Re-broker a fresh MessagePort outside spike mode so `<StrictMode>` remounts
+    // and renderer reloads never hang on a previously consumed port.
+    return brokerSimPort(mainWindow, !IS_SPIKE_MODE);
   });
+  ipcMain.handle(
+    "ttd:import-y200-fixture",
+    (event): Promise<{ ok: boolean; error?: string }> => {
+      if (mainWindow === null || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+        return Promise.resolve({ ok: false, error: "unauthorized caller" });
+      }
+      const proc = simProcess;
+      const y200Path = resolveY200FixturePath();
+      if (proc === null || y200Path === null) {
+        return Promise.resolve({ ok: false, error: "sim process or y200 fixture unavailable" });
+      }
+      const reqId = nextSimControlReqId++;
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          pendingImportY200.delete(reqId);
+          resolve({ ok: false, error: "import-y200 timed out" });
+        }, 60_000);
+        pendingImportY200.set(reqId, (res) => {
+          clearTimeout(timer);
+          resolve(res);
+        });
+        proc.postMessage({ type: "import-y200", reqId, filePath: y200Path });
+      });
+    },
+  );
   ipcMain.on("ttd:spike-result", (_event, payload: unknown): void => {
     if (!IS_SPIKE_MODE) {
       return;
@@ -629,7 +677,11 @@ function createMainWindow(): BrowserWindow {
   }
 
   win.webContents.once("did-finish-load", () => {
-    brokerSimPortOnce(win);
+    // Only broker eagerly for spike-runner (which listens before any await and never
+    // calls `requestSimPort()`). The React app requests its port after mount.
+    if (IS_SPIKE_MODE) {
+      brokerSimPort(win, false);
+    }
     if (IS_SMOKE_EXIT_MODE) {
       void runSmokeExitCheck(win);
     }

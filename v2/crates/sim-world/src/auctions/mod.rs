@@ -3,6 +3,7 @@
 //! Mirrors `market_auctions*.gd` with strict per-lot escrow release and reserve re-check at settle.
 
 pub mod bidding;
+mod bidding_lots;
 pub mod clearing;
 mod clearing_settle;
 pub mod pool;
@@ -155,16 +156,22 @@ pub fn consign_auction_item(
         return ConsignOutcome::fail("insufficient_stones");
     }
 
+    // Split strictly BEFORE calling `hold_fee` so split failure never locks consignor escrow!
+    let Some(lot_item_id) = split_single_unit(db, item_id) else {
+        return ConsignOutcome::fail("split_failed");
+    };
     let lot_num = next_seq + 1;
     let lot_id = format!("lot_{lot_num}");
     let fee_key = FeeLotKey(format!("{auction_id}:{lot_id}"));
     if db.ledger.hold_fee(fee_key, &payer, fee).is_err() {
+        if lot_item_id != item_id {
+            let _ = db.remove_item(lot_item_id);
+            if let Some(orig) = db.items.get_mut(item_id) {
+                orig.qty = Some(orig.qty.unwrap_or(1.0) + 1.0);
+            }
+        }
         return ConsignOutcome::fail("escrow_hold_failed");
     }
-
-    let Some(lot_item_id) = split_single_unit(db, item_id) else {
-        return ConsignOutcome::fail("split_failed");
-    };
     let lot_item_str = lot_item_id.to_string();
     if let Some(it) = db.items.get_mut(lot_item_id) {
         it.consigned = Some(true);
@@ -354,7 +361,7 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
                 let from_pawn = db
                     .items
                     .get(iid)
-                    .and_then(|it| it.extras.get(&"pavilion_source".to_owned()))
+                    .and_then(|it| it.extras.get("pavilion_source"))
                     .and_then(Value::as_str)
                     .is_some_and(|s| s == "pawn" || s == "pawned");
                 if from_pawn {
@@ -409,16 +416,7 @@ pub fn reconcile_player_refunds(db: &mut WorldDb, person_id: PersonId) -> i64 {
         .unwrap_or(0)
         .max(0);
     if delta > 0 {
-        let holder = if db.ledger.player_id() == Some(person_id) {
-            Holder::Player
-        } else {
-            Holder::Npc(person_id)
-        };
-        let _ = db.ledger.mint(
-            &holder,
-            delta as f64,
-            &sim_state::MoneyCause::Custom("auction_refund_reconcile".to_owned()),
-        );
+        return refund_person_deposit(db, person_id, delta);
     }
     delta
 }
@@ -431,11 +429,9 @@ pub fn claim_box_items(db: &WorldDb, place_id: &str, person_id: &str) -> Vec<Ite
         .iter()
         .copied()
         .filter(|&iid| {
-            db.items.get(iid).is_some_and(|it| {
-                it.extras
-                    .get(&"destroyed_year".to_owned())
-                    .is_none_or(Value::is_null)
-            })
+            db.items
+                .get(iid)
+                .is_some_and(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
         })
         .collect()
 }

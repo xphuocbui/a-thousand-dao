@@ -137,6 +137,10 @@ pub fn convert_story_event(e: &StoryEventDef) -> EventTemplate {
         requires_realm_min: 0,
         allow_dead_other: false,
         offers_dao_lu,
+        npc_capable: false,
+        cooldown_seasons: 0,
+        once_per_life: false,
+        once_per_world: false,
         conditions: Condition::Always,
         choices,
     }
@@ -158,15 +162,31 @@ pub fn convert_event_template(t: &EventTemplateDef, domain: &str) -> EventTempla
         .unwrap_or(0);
     let allow_dead_other = t
         .extra_requires
-        .get(&"allow_dead_other".to_owned())
+        .get("allow_dead_other")
         .and_then(DataVal::as_bool)
         .unwrap_or(false);
     let offers_dao_lu = t
         .extra_requires
-        .get(&"requires_dao_lu_eligible".to_owned())
+        .get("requires_dao_lu_eligible")
         .and_then(DataVal::as_bool)
         .unwrap_or(false)
         || choices.iter().any(choice_has_dao_lu);
+    let cooldown_seasons = t
+        .extra_requires
+        .get("cooldown_seasons")
+        .and_then(DataVal::as_i64)
+        .unwrap_or(0);
+    let once_per_life = t
+        .extra_requires
+        .get("once_per_life")
+        .or_else(|| t.extra_requires.get("once"))
+        .and_then(DataVal::as_bool)
+        .unwrap_or(false);
+    let once_per_world = t
+        .extra_requires
+        .get("once_per_world")
+        .and_then(DataVal::as_bool)
+        .unwrap_or(false);
     EventTemplate {
         id: t.id.clone(),
         kind: t.kind.clone(),
@@ -183,6 +203,10 @@ pub fn convert_event_template(t: &EventTemplateDef, domain: &str) -> EventTempla
         requires_realm_min,
         allow_dead_other,
         offers_dao_lu,
+        npc_capable: t.npc_capable,
+        cooldown_seasons,
+        once_per_life,
+        once_per_world,
         conditions: convert_condition(&t.conditions),
         choices,
     }
@@ -200,25 +224,32 @@ fn choice_has_dao_lu(ch: &EventChoice) -> bool {
 }
 
 fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
-    let always = ch.always.iter().filter_map(convert_effect).collect();
+    let mut stone_cost = 0.0;
+    let mut cost_idx = None;
+    for (ei, eff) in ch.always.iter().enumerate() {
+        let ty = eff.get("type").and_then(DataVal::as_str).unwrap_or("");
+        if ty == "linh_thach"
+            && let Some(amt) = eff.get("amount").and_then(DataVal::as_f64)
+            && amt < 0.0
+        {
+            stone_cost = -amt;
+            cost_idx = Some(ei);
+            break;
+        }
+    }
+    // Omit the extracted negative linh_thach entry from `always` so stones are never charged twice (C04 P1-19).
+    let always = ch
+        .always
+        .iter()
+        .enumerate()
+        .filter(|(ei, _)| Some(*ei) != cost_idx)
+        .filter_map(|(_, eff)| convert_effect(eff))
+        .collect();
     let on_success = convert_outcome(&ch.success);
     let on_failure = ch
         .failure
         .as_ref()
         .map_or_else(ChoiceOutcome::default, convert_outcome);
-    let stone_cost = ch
-        .always
-        .iter()
-        .find_map(|eff| {
-            let ty = eff.get("type").and_then(DataVal::as_str)?;
-            if ty == "linh_thach" {
-                let amt = eff.get("amount").and_then(DataVal::as_f64)?;
-                (amt < 0.0).then_some(-amt)
-            } else {
-                None
-            }
-        })
-        .unwrap_or(0.0);
     let offers_dao_lu = ch
         .always
         .iter()
@@ -226,6 +257,7 @@ fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
         .any(is_dao_lu_effect_val);
     let show_cond = convert_condition(&ch.show_conditions);
     EventChoice {
+        id: format!("choice_{idx}"),
         label: if ch.label.is_empty() {
             format!("choice_{idx}")
         } else {
@@ -259,14 +291,14 @@ fn convert_check(chk: &EventCheckDef) -> EventCheck {
         "combat" => {
             let enemy_id = chk
                 .extra
-                .get(&"enemy".to_owned())
-                .or_else(|| chk.extra.get(&"enemy_id".to_owned()))
+                .get("enemy")
+                .or_else(|| chk.extra.get("enemy_id"))
                 .and_then(DataVal::as_str)
                 .unwrap_or("")
                 .to_owned();
             let base_prob = chk
                 .extra
-                .get(&"base_prob".to_owned())
+                .get("base_prob")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(0.55);
             EventCheck::Combat {
@@ -302,32 +334,29 @@ pub fn convert_condition(dv: &DataVal) -> Condition {
     if map.is_empty() {
         return Condition::Always;
     }
-    let cond_type = map
-        .get(&"type".to_owned())
-        .and_then(DataVal::as_str)
-        .unwrap_or("");
+    let cond_type = map.get("type").and_then(DataVal::as_str).unwrap_or("");
     match cond_type {
         "" => Condition::Always,
         "all" => Condition::All {
             items: map
-                .get(&"conditions".to_owned())
-                .or_else(|| map.get(&"items".to_owned()))
+                .get("conditions")
+                .or_else(|| map.get("items"))
                 .and_then(DataVal::as_list)
                 .map(|arr| arr.iter().map(convert_condition).collect())
                 .unwrap_or_default(),
         },
         "any" => Condition::Any {
             items: map
-                .get(&"conditions".to_owned())
-                .or_else(|| map.get(&"items".to_owned()))
+                .get("conditions")
+                .or_else(|| map.get("items"))
                 .and_then(DataVal::as_list)
                 .map(|arr| arr.iter().map(convert_condition).collect())
                 .unwrap_or_default(),
         },
         "not" => {
             let inner = map
-                .get(&"condition".to_owned())
-                .or_else(|| map.get(&"item".to_owned()))
+                .get("condition")
+                .or_else(|| map.get("item"))
                 .map_or(Condition::Always, convert_condition);
             Condition::Not {
                 item: Box::new(inner),
@@ -335,15 +364,15 @@ pub fn convert_condition(dv: &DataVal) -> Condition {
         }
         "realm_min" => Condition::MinRealm {
             value: map
-                .get(&"value".to_owned())
-                .or_else(|| map.get(&"realm".to_owned()))
+                .get("value")
+                .or_else(|| map.get("realm"))
                 .and_then(DataVal::as_i64)
                 .unwrap_or(0),
         },
         "realm_max" => Condition::MaxRealm {
             value: map
-                .get(&"value".to_owned())
-                .or_else(|| map.get(&"realm".to_owned()))
+                .get("value")
+                .or_else(|| map.get("realm"))
                 .and_then(DataVal::as_i64)
                 .unwrap_or(4),
         },
@@ -361,25 +390,40 @@ pub fn convert_condition(dv: &DataVal) -> Condition {
         },
         "linh_thach_min" => Condition::MinStones {
             amount: map
-                .get(&"amount".to_owned())
-                .or_else(|| map.get(&"value".to_owned()))
+                .get("amount")
+                .or_else(|| map.get("value"))
                 .and_then(DataVal::as_f64)
                 .unwrap_or(0.0),
         },
         "age_min" => Condition::AgeRange {
             min: map
-                .get(&"value".to_owned())
-                .or_else(|| map.get(&"min".to_owned()))
+                .get("value")
+                .or_else(|| map.get("min"))
                 .and_then(DataVal::as_f64),
             max: None,
         },
-        "attitude_min" => Condition::MinAttitude {
-            value: map
-                .get(&"value".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(0),
-        },
-        "person_alive" => Condition::OtherAlive,
+        "attitude_min" => {
+            if map.contains_key("cast_key") {
+                Condition::Custom {
+                    cond_type: "attitude_min".to_owned(),
+                    payload: dataval_to_json(dv),
+                }
+            } else {
+                Condition::MinAttitude {
+                    value: map.get("value").and_then(DataVal::as_i64).unwrap_or(0),
+                }
+            }
+        }
+        "person_alive" => {
+            if map.contains_key("cast_key") || map.contains_key("value") {
+                Condition::Custom {
+                    cond_type: "person_alive".to_owned(),
+                    payload: dataval_to_json(dv),
+                }
+            } else {
+                Condition::OtherAlive
+            }
+        }
         other => Condition::Custom {
             cond_type: other.to_owned(),
             payload: dataval_to_json(dv),
@@ -391,16 +435,16 @@ pub fn convert_condition(dv: &DataVal) -> Condition {
 #[must_use]
 pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
     let map = dv.as_map()?;
-    let ty = map.get(&"type".to_owned()).and_then(DataVal::as_str)?;
+    let ty = map.get("type").and_then(DataVal::as_str)?;
     match ty {
         "linh_thach" => {
-            if let Some(amt) = map.get(&"amount".to_owned()).and_then(DataVal::as_f64) {
+            if let Some(amt) = map.get("amount").and_then(DataVal::as_f64) {
                 Some(EventEffect::StonesDelta {
                     amount: amt,
                     cause: str_field_or(map, "source", "event_reward"),
                 })
             } else {
-                let (lo, hi) = parse_frac_range(map.get(&"budget_frac".to_owned()));
+                let (lo, hi) = parse_frac_range(map.get("budget_frac"));
                 Some(EventEffect::Custom {
                     effect_type: "linh_thach_budget".to_owned(),
                     payload: serde_json::json!({
@@ -412,10 +456,10 @@ pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
             }
         }
         "tu_vi" => {
-            if let Some(amt) = map.get(&"amount".to_owned()).and_then(DataVal::as_f64) {
+            if let Some(amt) = map.get("amount").and_then(DataVal::as_f64) {
                 Some(EventEffect::TuViDelta { amount: amt })
             } else {
-                let (lo, hi) = parse_frac_range(map.get(&"budget_frac".to_owned()));
+                let (lo, hi) = parse_frac_range(map.get("budget_frac"));
                 Some(EventEffect::Custom {
                     effect_type: "tu_vi_budget".to_owned(),
                     payload: serde_json::json!({ "lo": lo, "hi": hi }),
@@ -423,21 +467,13 @@ pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
             }
         }
         "tam_ma" => Some(EventEffect::TamMaDelta {
-            amount: map
-                .get(&"amount".to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(0.0),
+            amount: map.get("amount").and_then(DataVal::as_f64).unwrap_or(0.0),
         }),
         "set_flag" => Some(EventEffect::SetFlag {
             scope: str_field_or(map, "scope", "root"),
             name: str_field(map, "flag"),
-            value: map
-                .get(&"value".to_owned())
-                .and_then(DataVal::as_bool)
-                .unwrap_or(true),
-            ttl_seasons: map
-                .get(&"expires_seasons".to_owned())
-                .and_then(DataVal::as_i64),
+            value: map.get("value").and_then(DataVal::as_bool).unwrap_or(true),
+            ttl_seasons: map.get("expires_seasons").and_then(DataVal::as_i64),
         }),
         "clear_flag" => Some(EventEffect::ClearFlag {
             scope: str_field_or(map, "scope", "root"),
@@ -446,10 +482,7 @@ pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
         "var_add" => Some(EventEffect::AddVar {
             scope: str_field_or(map, "scope", "story"),
             name: str_field(map, "var"),
-            delta: map
-                .get(&"amount".to_owned())
-                .and_then(DataVal::as_i64)
-                .unwrap_or(1),
+            delta: map.get("amount").and_then(DataVal::as_i64).unwrap_or(1),
             min: i64::MIN / 4,
             max: i64::MAX / 4,
         }),
@@ -462,43 +495,61 @@ pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
         "story_start" => Some(EventEffect::StartStory {
             story_id: str_field(map, "story_id"),
         }),
-        "schedule_followup" => Some(EventEffect::ScheduleFollowup {
-            spec: FollowupSpec {
-                event_id: str_field(map, "event_id"),
-                delay_seasons: map
-                    .get(&"delay_seasons".to_owned())
-                    .or_else(|| map.get(&"delay".to_owned()))
-                    .and_then(DataVal::as_i64)
-                    .unwrap_or(1),
-                wait_seasons: map
-                    .get(&"wait_seasons".to_owned())
-                    .and_then(DataVal::as_i64)
-                    .unwrap_or(4),
-                hook: str_field(map, "hook"),
-                hook_place_id: str_field(map, "hook_place_id"),
-                allow_dead_other: map
-                    .get(&"allow_dead_other".to_owned())
-                    .and_then(DataVal::as_bool)
-                    .unwrap_or(false),
-            },
-        }),
+        "schedule_followup" => {
+            let (delay_min, delay_max) = match map.get("delay_seasons").or_else(|| map.get("delay"))
+            {
+                Some(DataVal::List(list)) => {
+                    let lo = list.first().and_then(DataVal::as_i64).unwrap_or(1);
+                    let hi = list.get(1).and_then(DataVal::as_i64).unwrap_or(lo);
+                    (lo.max(0), hi.max(lo.max(0)))
+                }
+                Some(dv_int) => {
+                    let d = dv_int.as_i64().unwrap_or(1).max(0);
+                    (d, d)
+                }
+                None => (1, 1),
+            };
+            Some(EventEffect::ScheduleFollowup {
+                spec: FollowupSpec {
+                    event_id: str_field(map, "event_id"),
+                    delay_seasons: delay_min,
+                    delay_max_seasons: delay_max,
+                    target_root: str_field(map, "target_root"),
+                    wait_seasons: map
+                        .get("wait_seasons")
+                        .and_then(DataVal::as_i64)
+                        .unwrap_or(4),
+                    hook: str_field(map, "hook"),
+                    hook_place_id: str_field(map, "hook_place_id"),
+                    allow_dead_other: map
+                        .get("allow_dead_other")
+                        .and_then(DataVal::as_bool)
+                        .unwrap_or(false),
+                },
+            })
+        }
         "pin_dao_lu" | "add_dao_lu" | "marry" => Some(EventEffect::OfferDaoLu),
         "tie_add" | "tie_strengthen" => {
             let kind = str_field(map, "kind");
             if kind == "dao_lu" {
                 Some(EventEffect::OfferDaoLu)
             } else {
-                let op = if kind == "ket_nghia" {
-                    "pin_ket_nghia".to_owned()
-                } else {
-                    format!("soft_{kind}")
+                let op = match kind.as_str() {
+                    "ket_nghia" => "pin_ket_nghia".to_owned(),
+                    "su_do" => "pin_su_do".to_owned(),
+                    "debt" => "debt".to_owned(),
+                    other => format!("soft_{other}"),
                 };
+                let raw_npc = opt_str_field(map, "npc_id")
+                    .or_else(|| opt_str_field(map, "npc"))
+                    .or_else(|| opt_str_field(map, "other"))
+                    .filter(|s| s != "event_npc");
                 Some(EventEffect::TieOp {
                     op,
-                    other_id: opt_str_field(map, "npc_id"),
+                    other_id: raw_npc,
                     strength: map
-                        .get(&"delta".to_owned())
-                        .or_else(|| map.get(&"amount".to_owned()))
+                        .get("delta")
+                        .or_else(|| map.get("amount"))
                         .and_then(DataVal::as_i64)
                         .unwrap_or(10),
                 })

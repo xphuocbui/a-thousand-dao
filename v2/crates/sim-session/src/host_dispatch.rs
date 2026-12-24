@@ -173,9 +173,11 @@ impl SimHost {
                 Some(view) => Reply::DaoDoState(view),
                 None => not_found("no character available for DaoDoState"),
             },
-            ViewReq::DaoDoTopology => match self.cached_dao_topology.as_deref() {
-                Some(topo) => Reply::DaoDoTopology(topo.clone()),
-                None => err_reply(
+            ViewReq::DaoDoTopology => match self.game_data.as_deref() {
+                Some(gd) if !gd.dao_do_map.nodes.is_empty() => {
+                    Reply::DaoDoTopology(v_dao::build_dao_do_topology(gd))
+                }
+                _ => err_reply(
                     "game_data_not_loaded",
                     "DaoDoTopology requires loaded dao_do_map.json",
                 ),

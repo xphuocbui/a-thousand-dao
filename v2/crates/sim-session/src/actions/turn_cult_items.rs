@@ -1,13 +1,180 @@
 //! Real `items_recipes.json` pill and `items_treasures.json` treasure consumption helpers
-//! used by `turn_cult::use_item`.
+//! plus full tribulation reward materialization used by `turn_cult`.
 
 use serde_json::{Value, json};
-use sim_core::{IdKey, ItemId, PersonId};
-use sim_data::{DataVal, GameData, ItemRecord};
-use sim_rules::character::linh_can::LinhCan;
-use sim_rules::character::stat_sheet::{SheetContext, build_with_context};
+use sim_core::{PersonId, gmath};
+use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
+use sim_rules::character::linh_can::{LinhCan, weakest_element};
+use sim_rules::character::stat_sheet::{
+    ModKind, ModSource, SheetContext, StatSheet, build_with_context,
+};
+use sim_rules::character::traits::effects_from_game_data as trait_effects_from_gd;
+use sim_rules::cultivation::cong_phap::CongPhapConfig;
+use sim_rules::cultivation::rules::{pill_toxicity, tu_vi_step_plan};
+use sim_rules::dao::mastery::MasteryIndex;
+use sim_rules::dao::tree::DaoDoGraph;
+use sim_rules::dao::way::{
+    DaoWayCatalog, add_mods as way_add_mods, held_effects as way_held_effects,
+};
+use sim_rules::items::EquipConfig;
 
 use crate::actions::ActionCtx;
+use crate::views::dao::way_state_from_person;
+use crate::views::{
+    equipped_slot_map, extract_masteries, extract_open_tree_nodes, extract_root_state,
+};
+
+/// Builds a full [`StatSheet`] with Dao Do, Cluster Masteries, Dao Ways, traits, items,
+/// `EquipConfig::from_game_data`, and `CongPhapConfig::from_game_data`.
+pub(super) fn build_player_sheet(
+    person: &PersonRecord,
+    gd: &GameData,
+    owned_items: &[ItemRecord],
+    ctx: &ActionCtx<'_>,
+) -> StatSheet {
+    let eq_map = equipped_slot_map(person);
+    let equipped_ids: Vec<String> = eq_map.values().cloned().collect();
+    let root = extract_root_state(person);
+    let open_nodes = extract_open_tree_nodes(person);
+
+    let owned_graph = if ctx.dao_graph.is_none()
+        && (!open_nodes.is_empty() || person.dao_do_masteries.is_some())
+        && !gd.dao_do_map.nodes.is_empty()
+    {
+        DaoDoGraph::from_map(&gd.dao_do_map).ok()
+    } else {
+        None
+    };
+    let graph_ref = ctx.dao_graph.or(owned_graph.as_ref());
+    let owned_mi = if ctx.mastery_idx.is_none() && person.dao_do_masteries.is_some() {
+        graph_ref.map(|g| MasteryIndex::build(g, &gd.dao_do_masteries))
+    } else {
+        None
+    };
+    let mi_ref = ctx.mastery_idx.or(owned_mi.as_ref());
+    let owned_wc = if ctx.way_catalog.is_none()
+        && person.way_nodes_open.is_some()
+        && !gd.dao_ways.is_empty()
+    {
+        Some(DaoWayCatalog::from_game_data_unchecked(gd))
+    } else {
+        None
+    };
+    let wc_ref = ctx.way_catalog.or(owned_wc.as_ref());
+
+    let mut held_effects = Vec::new();
+    let mut dao_do_mods = Vec::new();
+    let mut mastery_mods = Vec::new();
+    if let Some(g) = graph_ref {
+        if !open_nodes.is_empty() {
+            dao_do_mods = g
+                .collect_mods(&open_nodes, &root, gd)
+                .into_iter()
+                .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
+                .collect();
+            held_effects.extend(g.held_effects(&open_nodes));
+        }
+        if let Some(mi) = mi_ref {
+            let active = extract_masteries(person);
+            if !active.is_empty() {
+                held_effects.extend(mi.held_effects(&active));
+                mastery_mods = mi
+                    .collect_mods(g, &open_nodes, &active, &root, gd)
+                    .into_iter()
+                    .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
+                    .collect();
+            }
+        }
+    }
+    let way_state = way_state_from_person(person, ctx.db);
+    let way_mods: Vec<ModSource> = wc_ref
+        .map(|wc| {
+            held_effects.extend(way_held_effects(wc, &way_state));
+            way_add_mods(wc, &way_state)
+                .into_iter()
+                .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Way, m.scope))
+                .collect()
+        })
+        .unwrap_or_default();
+    let trait_fx = (!gd.traits.is_empty()).then(|| trait_effects_from_gd(gd));
+    let eq_cfg = EquipConfig::from_game_data(gd);
+    let cp_cfg = CongPhapConfig::from_game_data(gd);
+    build_with_context(
+        gd,
+        person,
+        &SheetContext {
+            items: owned_items,
+            equipped_ids: &equipped_ids,
+            dao_do_mods: &dao_do_mods,
+            mastery_mods: &mastery_mods,
+            way_mods: &way_mods,
+            held_effects: &held_effects,
+            trait_effects: trait_fx.as_ref(),
+            equip_config: Some(&eq_cfg),
+            cong_phap_config: Some(&cp_cfg),
+            ..SheetContext::default()
+        },
+        &[],
+    )
+}
+
+pub(super) fn apply_tu_vi_gain(p: &mut PersonRecord, gd: &GameData, gain: f64) -> (i64, i64) {
+    let plan = tu_vi_step_plan(p, gd, gain);
+    p.level = plan.level;
+    p.stage = plan.stage;
+    p.tu_vi = plan.tu_vi;
+    p.level_peak = p.level_peak.max(plan.level);
+    if plan.tree_points_gained > 0 {
+        p.tree_points = Some(p.tree_points.unwrap_or(0) + plan.tree_points_gained);
+    }
+    (plan.levels_gained, plan.tree_points_gained)
+}
+
+pub(super) fn base_talent_of(p: &PersonRecord, stat: &str) -> f64 {
+    let Some(tp) = p.thien_phu.as_ref() else {
+        return 45.0;
+    };
+    match stat {
+        "ngo_tinh" => tp.ngo_tinh,
+        "can_cot" => tp.can_cot,
+        "than_hon" => tp.than_hon,
+        "khi_van" => tp.khi_van,
+        "dao_tam" => tp.dao_tam,
+        "mi_luc" => tp.mi_luc,
+        _ => 45.0,
+    }
+}
+
+pub(super) fn raise_base_talent(p: &mut PersonRecord, stat: &str, gain: f64) -> f64 {
+    let tp = p.thien_phu.get_or_insert_with(Default::default);
+    match stat {
+        "ngo_tinh" => {
+            tp.ngo_tinh = (tp.ngo_tinh + gain).clamp(1.0, 100.0);
+            tp.ngo_tinh
+        }
+        "can_cot" => {
+            tp.can_cot = (tp.can_cot + gain).clamp(1.0, 100.0);
+            tp.can_cot
+        }
+        "than_hon" => {
+            tp.than_hon = (tp.than_hon + gain).clamp(1.0, 100.0);
+            tp.than_hon
+        }
+        "khi_van" => {
+            tp.khi_van = (tp.khi_van + gain).clamp(1.0, 100.0);
+            tp.khi_van
+        }
+        "dao_tam" => {
+            tp.dao_tam = (tp.dao_tam + gain).clamp(1.0, 100.0);
+            tp.dao_tam
+        }
+        "mi_luc" => {
+            tp.mi_luc = (tp.mi_luc + gain).clamp(1.0, 100.0);
+            tp.mi_luc
+        }
+        _ => 0.0,
+    }
+}
 
 pub(super) fn apply_real_pill_effect(
     pid: PersonId,
@@ -23,10 +190,7 @@ pub(super) fn apply_real_pill_effect(
         ));
     };
     let fx = &recipe.effect;
-    let fx_type = fx
-        .get(&"type".to_owned())
-        .and_then(DataVal::as_str)
-        .unwrap_or("");
+    let fx_type = fx.get("type").and_then(DataVal::as_str).unwrap_or("");
     if fx_type == "breakthrough" {
         return Err((
             "use_breakthrough",
@@ -45,10 +209,7 @@ pub(super) fn apply_real_pill_effect(
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return Err(("no_player", "character missing".to_owned()));
     };
-    let max_uses = fx
-        .get(&"max_uses".to_owned())
-        .and_then(DataVal::as_i64)
-        .unwrap_or(0);
+    let max_uses = fx.get("max_uses").and_then(DataVal::as_i64).unwrap_or(0);
     let used_so_far = person
         .pill_uses
         .as_ref()
@@ -64,22 +225,81 @@ pub(super) fn apply_real_pill_effect(
             ),
         ));
     }
+
+    // Pre-consume refusal guards (never waste pills, dan_doc, or pill_uses for zero effect).
+    let lc_check = LinhCan::from_person(&person);
+    match fx_type {
+        "stat" => {
+            let st = fx.get("stat").and_then(DataVal::as_str).unwrap_or("");
+            if base_talent_of(&person, st) >= 100.0 {
+                return Err((
+                    "already_max",
+                    format!("{} can do nothing: {st} is already at 100.", recipe.name),
+                ));
+            }
+        }
+        "purity" => {
+            let all_max = !lc_check.elements.is_empty()
+                && lc_check
+                    .elements
+                    .keys()
+                    .all(|k| lc_check.purity(k) >= 100.0);
+            if all_max {
+                return Err((
+                    "already_max",
+                    format!(
+                        "{} can do nothing: every root is at full purity.",
+                        recipe.name
+                    ),
+                ));
+            }
+        }
+        "element_purity" => {
+            let target_el = fx.get("element").and_then(DataVal::as_str).unwrap_or("");
+            if target_el.is_empty() || !lc_check.elements.contains_key(&target_el.to_owned()) {
+                return Err((
+                    "missing_root",
+                    format!("{} requires a {target_el} spiritual root.", recipe.name),
+                ));
+            }
+            if lc_check.purity(target_el) >= 100.0 {
+                return Err((
+                    "already_max",
+                    format!(
+                        "{} can do nothing: {target_el} root is already at 100.",
+                        recipe.name
+                    ),
+                ));
+            }
+        }
+        "dual_cleanse" if person.dan_doc <= 0.0 && person.tam_ma <= 0.0 => {
+            return Err((
+                "nothing_to_cleanse",
+                format!(
+                    "{} can do nothing: đan độc and tâm ma are already clear.",
+                    recipe.name
+                ),
+            ));
+        }
+        "tu_vi" | "dan_doc" | "tam_ma" | "heal_pct" | "lifespan" | "dual_cleanse" => {}
+        _ => {
+            return Err((
+                "unknown_pill_effect",
+                format!("Unknown pill effect '{fx_type}' for {}.", recipe.name),
+            ));
+        }
+    }
+
     let owned_items: Vec<ItemRecord> = ctx
         .db
         .items_by_owner(&person.id)
         .iter()
-        .filter_map(|&id| ctx.db.items.get(id).cloned())
+        .filter_map(|&id| ctx.db.items.get(id))
+        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
+        .cloned()
         .collect();
-    let sheet = build_with_context(
-        gd,
-        &person,
-        &SheetContext {
-            items: &owned_items,
-            ..SheetContext::default()
-        },
-        &[],
-    );
-    let pill_cfg = gd.session_actions.sections.get(&"pill".to_owned());
+    let sheet = build_player_sheet(&person, gd, &owned_items, ctx);
+    let pill_cfg = gd.session_actions.sections.get("pill");
     let q_step = pill_cfg
         .and_then(|c| c.get("quality_effect_step"))
         .and_then(DataVal::as_f64)
@@ -93,6 +313,13 @@ pub(super) fn apply_real_pill_effect(
         .and_then(|c| c.get("realm_scale_penalty"))
         .and_then(DataVal::as_f64)
         .unwrap_or(0.25);
+    let cleanse_floor = gd
+        .character_attributes
+        .sections
+        .get("derived")
+        .and_then(|d| d.get("cleanse_potency_floor"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.25);
     let quality = item
         .quality
         .as_ref()
@@ -102,25 +329,25 @@ pub(super) fn apply_real_pill_effect(
     let mut m = 1.0 + quality * q_step;
     if person.dan_doc > 0.0 && !sheet.has_flag("dan_doc_no_penalty") {
         let floor_c = if matches!(fx_type, "dan_doc" | "tam_ma" | "dual_cleanse") {
-            0.35
+            cleanse_floor
         } else {
             0.0
         };
         m *= (1.0 - person.dan_doc / tox_div).max(floor_c);
     }
     m *= sheet.mult("pill_effect_pct");
-    if let Some(rs) = fx.get(&"realm_scale".to_owned()).and_then(DataVal::as_str)
+    if let Some(rs) = fx.get("realm_scale").and_then(DataVal::as_str)
         && let Some(r_idx) = sim_combat::tribulation_rules::realm_slug_index(gd, rs)
         && r_idx < person.realm_index
     {
         m *= realm_pen;
     }
-    let val = fx
-        .get(&"value".to_owned())
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.0);
-    let tox_resist = (1.0 - sheet.total("dan_doc_resist_pct") * 0.01).clamp(0.0, 2.0);
-    let tox_add = recipe.toxicity.max(0.0) * tox_resist;
+    let val = fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0);
+    let tox_add = pill_toxicity(
+        gd,
+        recipe.toxicity.max(0.0),
+        sheet.total("dan_doc_resist_pct"),
+    );
 
     let Some(p) = ctx.db.people.get_mut(pid) else {
         return Err(("no_player", "character missing".to_owned()));
@@ -128,9 +355,9 @@ pub(super) fn apply_real_pill_effect(
     let msg = match fx_type {
         "tu_vi" => {
             let gain = val * m;
-            p.tu_vi = (p.tu_vi + gain).max(0.0);
+            let (lvs, pts) = apply_tu_vi_gain(p, gd, gain);
             format!(
-                "consumed {}: +{gain:.1} tu_vi (x{m:.2}, dan_doc +{tox_add:.1})",
+                "consumed {}: +{gain:.1} tu_vi (x{m:.2}, +{lvs} lv, +{pts} pts, dan_doc +{tox_add:.1})",
                 recipe.name
             )
         }
@@ -159,22 +386,10 @@ pub(super) fn apply_real_pill_effect(
             )
         }
         "stat" => {
-            let st = fx
-                .get(&"stat".to_owned())
-                .and_then(DataVal::as_str)
-                .unwrap_or("");
-            let gain = (val * m).round().max(1.0);
-            let tp = p.thien_phu.get_or_insert_with(Default::default);
-            match st {
-                "ngo_tinh" => tp.ngo_tinh = (tp.ngo_tinh + gain).clamp(1.0, 100.0),
-                "can_cot" => tp.can_cot = (tp.can_cot + gain).clamp(1.0, 100.0),
-                "than_hon" => tp.than_hon = (tp.than_hon + gain).clamp(1.0, 100.0),
-                "khi_van" => tp.khi_van = (tp.khi_van + gain).clamp(1.0, 100.0),
-                "dao_tam" => tp.dao_tam = (tp.dao_tam + gain).clamp(1.0, 100.0),
-                "mi_luc" => tp.mi_luc = (tp.mi_luc + gain).clamp(1.0, 100.0),
-                _ => {}
-            }
-            format!("consumed {}: {st} +{gain:.0}", recipe.name)
+            let st = fx.get("stat").and_then(DataVal::as_str).unwrap_or("");
+            let gain = gmath::roundf(val * m).max(1.0);
+            let now = raise_base_talent(p, st, gain);
+            format!("consumed {}: {st} +{gain:.0} (now {now:.0})", recipe.name)
         }
         "lifespan" => {
             let gain = val * m;
@@ -182,23 +397,24 @@ pub(super) fn apply_real_pill_effect(
             format!("consumed {}: lifespan +{gain:.1} years", recipe.name)
         }
         "purity" | "element_purity" => {
-            let mut lc = LinhCan::from_person(p);
+            let lc = LinhCan::from_person(p);
             let el = if fx_type == "element_purity" {
-                fx.get(&"element".to_owned())
+                fx.get("element")
                     .and_then(DataVal::as_str)
                     .unwrap_or("")
                     .to_owned()
             } else {
-                lc.elements
-                    .keys()
-                    .next()
-                    .cloned()
-                    .unwrap_or_else(|| "moc".to_owned())
+                let Some(w) = weakest_element(&lc, gd) else {
+                    return Err((
+                        "no_elements",
+                        "No spiritual root elements found.".to_owned(),
+                    ));
+                };
+                w
             };
-            let gain = (val * m).round().max(1.0);
+            let gain = gmath::roundf(val * m).max(1.0);
             if let Some(cur) = lc.elements.get(&el).copied() {
                 let next_p = (cur + gain).clamp(0.0, 100.0);
-                lc.elements.insert(el.clone(), next_p);
                 if let Some(Value::Object(root)) = p.linh_can.as_mut()
                     && let Some(Value::Object(elems)) = root.get_mut("elements")
                 {
@@ -208,16 +424,8 @@ pub(super) fn apply_real_pill_effect(
             format!("consumed {}: {el} purity +{gain:.0}", recipe.name)
         }
         "dual_cleanse" => {
-            let dd = fx
-                .get(&"dan_doc".to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(0.0)
-                * m;
-            let tm = fx
-                .get(&"tam_ma".to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(0.0)
-                * m;
+            let dd = fx.get("dan_doc").and_then(DataVal::as_f64).unwrap_or(0.0) * m;
+            let tm = fx.get("tam_ma").and_then(DataVal::as_f64).unwrap_or(0.0) * m;
             p.dan_doc = (p.dan_doc + dd).max(0.0);
             p.tam_ma = (p.tam_ma + tm).max(0.0);
             format!(
@@ -225,7 +433,12 @@ pub(super) fn apply_real_pill_effect(
                 recipe.name, p.dan_doc, p.tam_ma
             )
         }
-        _ => format!("consumed {}", recipe.name),
+        _ => {
+            return Err((
+                "unknown_pill_effect",
+                format!("Unknown pill effect '{fx_type}'."),
+            ));
+        }
     };
     p.dan_doc = (p.dan_doc + tox_add).max(0.0);
     let uses = p.pill_uses.get_or_insert_with(|| json!({}));
@@ -233,156 +446,4 @@ pub(super) fn apply_real_pill_effect(
         map.insert(tpl_id.to_owned(), json!(used_so_far + 1));
     }
     Ok(msg)
-}
-
-pub(super) fn apply_real_treasure_effect(
-    pid: PersonId,
-    _item: &ItemRecord,
-    tpl_id: &str,
-    target_id: Option<&str>,
-    gd: &GameData,
-    ctx: &mut ActionCtx<'_>,
-) -> Result<String, (&'static str, String)> {
-    let Some(tdef) = gd.items_treasures.get_by_key(tpl_id) else {
-        return Err(("unknown_treasure", format!("Unknown treasure '{tpl_id}'.")));
-    };
-    let fx = &tdef.effect;
-    let fx_type = fx
-        .get(&"type".to_owned())
-        .and_then(DataVal::as_str)
-        .unwrap_or("");
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return Err(("no_player", "character missing".to_owned()));
-    };
-    let msg = match fx_type {
-        "dao_tea" => {
-            let tv = fx
-                .get(&"tu_vi".to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(40.0);
-            let tm = fx
-                .get(&"tam_ma".to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(-8.0);
-            p.tu_vi = (p.tu_vi + tv).max(0.0);
-            p.tam_ma = (p.tam_ma + tm).max(0.0);
-            format!("drank {}: +{tv:.0} tu_vi, tam_ma {tm:.0}", tdef.name)
-        }
-        "soul_longevity" => {
-            let yrs = fx
-                .get(&"years".to_owned())
-                .or_else(|| fx.get(&"value".to_owned()))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(20.0);
-            p.lifespan_bonus += yrs;
-            format!("absorbed {}: +{yrs:.0} lifespan years", tdef.name)
-        }
-        "targeted_purity" | "add_element" => {
-            let el = target_id
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .unwrap_or("moc");
-            let raise = fx
-                .get(&"raise".to_owned())
-                .or_else(|| fx.get(&"value".to_owned()))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(15.0);
-            let root = p.linh_can.get_or_insert_with(|| json!({"elements": {}}));
-            if let Some(elems) = root.get_mut("elements").and_then(Value::as_object_mut) {
-                let cur = elems.get(el).and_then(Value::as_f64).unwrap_or(20.0);
-                elems.insert(el.to_owned(), json!((cur + raise).clamp(0.0, 100.0)));
-            }
-            format!(
-                "consumed {}: raised {el} root purity +{raise:.0}",
-                tdef.name
-            )
-        }
-        "cleanse_tolerance" => {
-            p.dan_doc = (p.dan_doc - 25.0).max(0.0);
-            format!(
-                "consumed {}: cleansed dan_doc to {:.1}",
-                tdef.name, p.dan_doc
-            )
-        }
-        "dao_glimpse_slip" => {
-            p.tree_points = Some(p.tree_points.unwrap_or(0) + 1);
-            format!("studied {}: +1 Dao Do point", tdef.name)
-        }
-        _ => {
-            p.extras
-                .insert(format!("treasure_used:{tpl_id}"), Value::Bool(true));
-            format!("used treasure {}", tdef.name)
-        }
-    };
-    Ok(msg)
-}
-
-pub(super) fn materialize_tribulation_reward(
-    pid: PersonId,
-    reward_id: &str,
-    choice: &Value,
-    ctx: &mut ActionCtx<'_>,
-) -> (String, String, f64) {
-    let kind = choice
-        .get("kind")
-        .and_then(Value::as_str)
-        .unwrap_or("treasure");
-    let tpl = choice
-        .get("template")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(reward_id);
-    let qty = choice
-        .get("qty")
-        .and_then(Value::as_u64)
-        .unwrap_or(1)
-        .max(1) as f64;
-    let rarity = choice.get("rarity").and_then(Value::as_i64).unwrap_or(3);
-    let label = choice
-        .get("label")
-        .and_then(Value::as_str)
-        .unwrap_or(tpl)
-        .to_owned();
-    let (resolved_name, base_val) = ctx
-        .game_data
-        .map(|gd| match kind {
-            "treasure" => gd
-                .items_treasures
-                .get_by_key(tpl)
-                .map_or((label.clone(), 500.0), |t| (t.name.clone(), t.base_value)),
-            "herb" => gd
-                .items_herbs
-                .herbs
-                .get_by_key(tpl)
-                .map_or((label.clone(), 100.0), |h| (h.name.clone(), h.base_value)),
-            "pill" => gd
-                .items_recipes
-                .recipes
-                .get_by_key(tpl)
-                .map_or((label.clone(), 200.0), |r| (r.name.clone(), r.price)),
-            _ => gd
-                .named_items
-                .get_by_key(tpl)
-                .map_or((label.clone(), 400.0), |n| (n.name.clone(), 800.0)),
-        })
-        .unwrap_or((label.clone(), 300.0));
-
-    let raw_iid = ctx.db.alloc_id("items");
-    if let Some(iid) = ItemId::from_raw(raw_iid) {
-        ctx.db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                owner_id: Some(pid.to_string()),
-                kind: Some(kind.to_owned()),
-                name: Some(resolved_name.clone()),
-                template_id: Some(tpl.to_owned()),
-                qty: Some(qty),
-                rarity: Some(rarity),
-                value: Some(base_val),
-                ..ItemRecord::default()
-            },
-        );
-    }
-    (tpl.to_owned(), resolved_name, qty)
 }

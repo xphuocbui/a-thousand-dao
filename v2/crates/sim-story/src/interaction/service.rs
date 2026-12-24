@@ -9,9 +9,9 @@ use sim_state::{Holder, MoneyCause, WorldDb};
 use sim_world::{
     memories::record_memory,
     tick_ctx::{NewsEntry, TickCtx},
-    ties::enqueue_tie_op,
 };
 
+use crate::data_cache::enqueue_story_tie_op;
 use crate::interaction::dialogue_voice::{DialogueLine, npc_attitude_band, select_greeting_line};
 
 /// Default cooldown in seasons for calling a sworn sibling's aid.
@@ -99,8 +99,8 @@ pub fn tick_s8_interaction(db: &mut WorldDb, ctx: &mut TickCtx) -> S8Interaction
     if let Some(items) = db
         .world
         .extras
-        .get(&"w_loans".to_owned())
-        .and_then(|m| m.get(&"items".to_owned()))
+        .get("w_loans")
+        .and_then(|m| m.get("items"))
         .and_then(Value::as_array)
     {
         for (idx, loan) in items.iter().enumerate() {
@@ -123,8 +123,8 @@ pub fn tick_s8_interaction(db: &mut WorldDb, ctx: &mut TickCtx) -> S8Interaction
         && let Some(items) = db
             .world
             .extras
-            .get_mut(&"w_loans".to_owned())
-            .and_then(|m| m.get_mut(&"items".to_owned()))
+            .get_mut("w_loans")
+            .and_then(|m| m.get_mut("items"))
             .and_then(Value::as_array_mut)
     {
         for (idx, debtor, lender) in writeoff_indices {
@@ -137,8 +137,23 @@ pub fn tick_s8_interaction(db: &mut WorldDb, ctx: &mut TickCtx) -> S8Interaction
     }
 
     for (debtor, lender) in writeoff_events {
+        let d_name = debtor
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|id| db.people.get(id))
+            .map_or_else(|| debtor.clone(), |p| p.name.clone());
+        let l_name = lender
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|id| db.people.get(id))
+            .map_or_else(|| lender.clone(), |p| p.name.clone());
+        let (text_vi, text_en) =
+            sim_rules::text::ProseComposer::compose_loan_writeoff(&d_name, &l_name, ctx.year);
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
+            let mut tp = sim_core::OrdMap::new();
+            tp.insert("vi".to_owned(), Value::String(text_vi));
+            tp.insert("en".to_owned(), Value::String(text_en.clone()));
             db.upsert_event(
                 eid,
                 EventRecord {
@@ -146,7 +161,8 @@ pub fn tick_s8_interaction(db: &mut WorldDb, ctx: &mut TickCtx) -> S8Interaction
                     year: i64::from(ctx.year),
                     season: i64::from(ctx.season),
                     event_type: Some("loan_writeoff".to_owned()),
-                    text: format!("loan_writeoff:{debtor}:{lender}"),
+                    text: text_en.clone(),
+                    text_params: Some(tp),
                     people: vec![Value::String(debtor.clone()), Value::String(lender.clone())],
                     ..EventRecord::default()
                 },
@@ -154,7 +170,7 @@ pub fn tick_s8_interaction(db: &mut WorldDb, ctx: &mut TickCtx) -> S8Interaction
             res.event_ids.push(eid);
             ctx.news.push(NewsEntry {
                 category: "interaction".to_owned(),
-                text_markup: format!("loan_writeoff:{debtor}:{lender}"),
+                text_markup: text_en,
                 entity_ids: vec![debtor, lender],
             });
         }
@@ -188,6 +204,14 @@ pub fn interact_npc(
     let npc_str = npc_id.to_string();
     let actor_str = actor_id.to_string();
 
+    let active_locale = db
+        .world
+        .extras
+        .get("w_locale")
+        .and_then(|m| m.get("code"))
+        .and_then(Value::as_str)
+        .unwrap_or("en")
+        .to_owned();
     let (delta, moved, line, tie_op) = match verb {
         InteractionVerb::Named { verb_id, param } => {
             if let Some(cached) = crate::data_cache::get_cached_story_data()
@@ -205,7 +229,7 @@ pub fn interact_npc(
                         year,
                         season,
                         abs_season,
-                        locale: "en",
+                        locale: &active_locale,
                     },
                 );
             }
@@ -304,13 +328,7 @@ pub fn interact_npc(
         );
     }
     if let Some(op) = tie_op {
-        enqueue_tie_op(
-            db,
-            op,
-            actor_id,
-            npc_id,
-            json!({ "pk": "ket_nghia", "season": abs_season }),
-        );
+        enqueue_story_tie_op(db, op, actor_id, npc_id, 0, abs_season, "interaction");
     }
     record_memory(
         db,
@@ -370,15 +388,24 @@ pub fn co_reside_dao_lu(
         .and_then(|s| s.strip_prefix('l'))
         .and_then(|digits| digits.parse::<u32>().ok())
         .and_then(sim_core::PlaceId::from_u32);
+    let (actor_name, spouse_name) = (actor.name.clone(), spouse.name.clone());
+    let next_att = (att + 5).clamp(-100, 100);
     if let Some(pl) = target_loc {
         let _ = db.set_person_location(spouse_id, Some(pl));
     }
-    let next_att = (att + 5).clamp(-100, 100);
     if let Some(sp_mut) = db.people.get_mut(spouse_id) {
         sp_mut.attitude = Some(Value::Number(next_att.into()));
+        sp_mut
+            .extras
+            .insert("co_residing".to_owned(), Value::Bool(true));
     }
+    let (text_vi, text_en) =
+        sim_rules::text::ProseComposer::compose_co_reside(&actor_name, &spouse_name, year);
     let raw_eid = db.alloc_id("events");
     let eid_str = EventId::from_u32(raw_eid).map(|eid| {
+        let mut tp = sim_core::OrdMap::new();
+        tp.insert("vi".to_owned(), Value::String(text_vi));
+        tp.insert("en".to_owned(), Value::String(text_en.clone()));
         db.upsert_event(
             eid,
             EventRecord {
@@ -386,7 +413,8 @@ pub fn co_reside_dao_lu(
                 year: i64::from(year),
                 season: i64::from(season),
                 event_type: Some("co_reside_dao_lu".to_owned()),
-                text: format!("co_reside:{actor_str}:{spouse_str}"),
+                text: text_en,
+                text_params: Some(tp),
                 people: vec![
                     Value::String(actor_str.clone()),
                     Value::String(spouse_str.clone()),

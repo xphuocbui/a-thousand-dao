@@ -32,6 +32,7 @@ export interface DesktopSteamInputSnapshot {
 /** Typed desktop bridge exposed onto `window.ttdDesktop` under `contextIsolation: true`. */
 export interface DesktopBridge {
   requestSimPort(): Promise<boolean>;
+  importY200Fixture(): Promise<{ ok: boolean; error?: string }>;
   getSteamStatus(): Promise<SteamStatus>;
   getAppInfo(): Promise<AppInfo>;
   verifyCloudSaves(): Promise<DesktopCloudSyncReport>;
@@ -55,6 +56,9 @@ ipcRenderer.on(SIM_PORT_CHANNEL, (event: Electron.IpcRendererEvent): void => {
 const desktopBridge: DesktopBridge = {
   requestSimPort(): Promise<boolean> {
     return ipcRenderer.invoke("ttd:request-sim-port");
+  },
+  importY200Fixture(): Promise<{ ok: boolean; error?: string }> {
+    return ipcRenderer.invoke("ttd:import-y200-fixture");
   },
   getSteamStatus(): Promise<SteamStatus> {
     return ipcRenderer.invoke("ttd:steam-status");

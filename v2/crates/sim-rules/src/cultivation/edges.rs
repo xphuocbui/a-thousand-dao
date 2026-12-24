@@ -15,7 +15,7 @@ pub fn perk_mods(person: &PersonRecord, gd: &GameData) -> Vec<ModSource> {
     let Some(perks_list) = gd
         .character_edges
         .sections
-        .get(&"perks".to_owned())
+        .get("perks")
         .and_then(DataVal::as_list)
     else {
         return Vec::new();
@@ -56,7 +56,7 @@ pub fn protagonist_gate_bonus(gd: &GameData, realm_index: i64) -> f64 {
     }
     gd.character_edges
         .sections
-        .get(&"player".to_owned())
+        .get("player")
         .and_then(|p| p.get("breakthrough_bonus_by_gate"))
         .and_then(DataVal::as_list)
         .and_then(|list| list.get(realm_index as usize))
@@ -88,7 +88,7 @@ pub fn co_duyen_limit(gd: &GameData, realm_index: i64) -> i64 {
     }
     gd.character_edges
         .sections
-        .get(&"player".to_owned())
+        .get("player")
         .and_then(|p| p.get("co_duyen_per_realm"))
         .and_then(DataVal::as_list)
         .and_then(|list| list.get(realm_index as usize))
@@ -101,12 +101,12 @@ pub fn co_duyen_limit(gd: &GameData, realm_index: i64) -> i64 {
 pub fn npc_edge_score(person: &PersonRecord, gd: &GameData) -> Breakdown {
     let mut b = Breakdown::new("edge_score");
     b.base("no_edge", 0.0);
-    let Some(npc_cfg) = gd.character_edges.sections.get(&"npc".to_owned()) else {
+    let Some(npc_cfg) = gd.character_edges.sections.get("npc") else {
         return b;
     };
     let lc = LinhCan::from_person(person);
     if !lc.elements.is_empty() {
-        let sum: f64 = lc.elements.keys().map(|el| lc.purity(el)).sum();
+        let sum: f64 = lc.elements.values().copied().sum();
         let avg = sum / (lc.elements.len() as f64);
         if let Some(sr) = npc_cfg.get("strong_root") {
             let p_from = sr
@@ -162,10 +162,21 @@ pub fn npc_edge_score(person: &PersonRecord, gd: &GameData) -> Breakdown {
         .and_then(DataVal::as_f64)
         .unwrap_or(0.0);
     if blessing_w != 0.0 {
+        let known_perks = gd
+            .character_edges
+            .sections
+            .get("perks")
+            .and_then(DataVal::as_list);
         for raw_id in &person.perks {
             let val = DataVal::from_json(raw_id);
-            if val.as_str().is_some() {
-                b.add("blessing", blessing_w);
+            if let Some(pid) = val.as_str() {
+                let exists = known_perks.is_none_or(|list| {
+                    list.iter()
+                        .any(|p| p.get("id").and_then(DataVal::as_str) == Some(pid))
+                });
+                if exists {
+                    b.add("blessing", blessing_w);
+                }
             }
         }
     }

@@ -228,10 +228,12 @@ export function applyStatusAurasAndCompanion(
       const tex = st !== undefined ? ensureTexture(st.textureUrl) : null;
       mesh.visible = st !== undefined && tex !== null;
       if (st !== undefined && tex !== null) {
-        mat.map = tex;
+        if (mat.map !== tex) {
+          mat.map = tex;
+          mat.needsUpdate = true;
+        }
         const pulse = reducedMotion ? 1 : 1 + 0.05 * Math.sin(elapsedSeconds * 2.4 + i * 1.3);
         mat.opacity = Math.min(0.72, st.intensity * 0.62);
-        mat.needsUpdate = true;
         mesh.position.set(base.x, base.y + (i - 0.5) * 0.16, 0.36 + i * 0.01);
         mesh.rotation.z = reducedMotion ? 0 : (side === "A" ? 1 : -1) * elapsedSeconds * (0.22 + i * 0.08);
         mesh.scale.set(2.9 * cardScale * pulse, 3.6 * cardScale * pulse, 1);
@@ -243,9 +245,11 @@ export function applyStatusAurasAndCompanion(
   const compTex = comp !== null ? ensureTexture(comp.textureUrl) : null;
   bank.companionMesh.visible = comp !== null && compTex !== null;
   if (comp !== null && compTex !== null) {
-    bank.companionMat.map = compTex;
+    if (bank.companionMat.map !== compTex) {
+      bank.companionMat.map = compTex;
+      bank.companionMat.needsUpdate = true;
+    }
     bank.companionMat.opacity = Math.sin(Math.min(1, Math.max(0, comp.progress)) * Math.PI) * 0.92;
-    bank.companionMat.needsUpdate = true;
     bank.companionMesh.position.set(comp.x, comp.y, 1.68);
     bank.companionMesh.scale.setScalar(2.25);
     bank.companionMesh.rotation.z = comp.side === "A" ? -0.08 : 0.08;
@@ -262,10 +266,12 @@ export function applyXianxiaAndTribulation(
   const rigTex = rig.active ? ensureTexture(rig.textureUrl) : null;
   bank.xianxiaRigMesh.visible = rig.active && rigTex !== null;
   if (rig.active && rigTex !== null) {
-    bank.xianxiaRigMat.map = rigTex;
+    if (bank.xianxiaRigMat.map !== rigTex) {
+      bank.xianxiaRigMat.map = rigTex;
+      bank.xianxiaRigMat.needsUpdate = true;
+    }
     bank.xianxiaRigMat.opacity = rig.opacity;
     bank.xianxiaRigMat.color.setRGB(rig.palette.core[0], rig.palette.core[1], rig.palette.core[2]);
-    bank.xianxiaRigMat.needsUpdate = true;
     bank.xianxiaRigMesh.position.set(rig.x, rig.y, 1.62);
     bank.xianxiaRigMesh.rotation.z = rig.rotZ;
     bank.xianxiaRigMesh.scale.setScalar(rig.scale);
@@ -275,10 +281,12 @@ export function applyXianxiaAndTribulation(
   const vortexTex = trib.active ? ensureTexture(trib.vortexUrl) : null;
   bank.tribVortexMesh.visible = trib.active && vortexTex !== null;
   if (trib.active && vortexTex !== null) {
-    bank.tribVortexMat.map = vortexTex;
+    if (bank.tribVortexMat.map !== vortexTex) {
+      bank.tribVortexMat.map = vortexTex;
+      bank.tribVortexMat.needsUpdate = true;
+    }
     bank.tribVortexMat.opacity = trib.vortexOpacity;
     bank.tribVortexMat.color.setRGB(trib.primary[0], trib.primary[1], trib.primary[2]);
-    bank.tribVortexMat.needsUpdate = true;
     bank.tribVortexMesh.position.set(trib.vortexX, trib.vortexY, -0.8);
     bank.tribVortexMesh.rotation.z = trib.vortexAngle;
     bank.tribVortexMesh.scale.setScalar(trib.vortexScale);
@@ -287,10 +295,12 @@ export function applyXianxiaAndTribulation(
   const pillarTex = trib.active ? ensureTexture(trib.pillarUrl) : null;
   bank.tribPillarMesh.visible = trib.active && pillarTex !== null && trib.pillarOpacity > 0.01;
   if (bank.tribPillarMesh.visible && pillarTex !== null) {
-    bank.tribPillarMat.map = pillarTex;
+    if (bank.tribPillarMat.map !== pillarTex) {
+      bank.tribPillarMat.map = pillarTex;
+      bank.tribPillarMat.needsUpdate = true;
+    }
     bank.tribPillarMat.opacity = trib.pillarOpacity;
     bank.tribPillarMat.color.setRGB(trib.core[0], trib.core[1], trib.core[2]);
-    bank.tribPillarMat.needsUpdate = true;
     bank.tribPillarMesh.position.set(trib.pillarX, trib.pillarY, 1.78);
     bank.tribPillarMesh.scale.set(trib.pillarScaleX, trib.pillarScaleY, 1);
   }
@@ -298,10 +308,12 @@ export function applyXianxiaAndTribulation(
   const sealTex = trib.active ? ensureTexture(trib.sealUrl) : null;
   bank.tribSealMesh.visible = trib.active && sealTex !== null && trib.sealOpacity > 0.01;
   if (bank.tribSealMesh.visible && sealTex !== null) {
-    bank.tribSealMat.map = sealTex;
+    if (bank.tribSealMat.map !== sealTex) {
+      bank.tribSealMat.map = sealTex;
+      bank.tribSealMat.needsUpdate = true;
+    }
     bank.tribSealMat.opacity = trib.sealOpacity;
     bank.tribSealMat.color.setRGB(trib.primary[0], trib.primary[1], trib.primary[2]);
-    bank.tribSealMat.needsUpdate = true;
     bank.tribSealMesh.position.set(trib.sealX, trib.sealY, 1.80);
     bank.tribSealMesh.scale.setScalar(trib.sealScale);
   }

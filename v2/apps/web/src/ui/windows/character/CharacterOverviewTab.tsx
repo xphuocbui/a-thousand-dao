@@ -13,7 +13,6 @@ import {
   formatNum,
   isDocumentColorblind,
   resolveElementIcon,
-  uiText,
   type UiLang,
 } from "../../components/index.js";
 import {
@@ -22,115 +21,19 @@ import {
   PARCHMENT_TILE_STYLE,
   TALENT_SPECS,
   VITAL_ICON_URLS,
+  computeLevelCostFromSpec,
   findStatTotal,
+  formatCharRealm,
   formatStageLabel,
+  getCachedRealmLadderSpecs,
   iconSocketStyle,
+  loadRealmLadderSpecs,
   qualityGrade,
   realmIconUrl,
+  trChar,
+  type RealmLadderSpec,
 } from "./character_helpers.js";
-import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
-  realmFrameOrnamentUrl,
-  resolveCharacterPortraitUrl,
-  type PortraitManifest,
-} from "./portrait_resolver.js";
-
-function CharacterPortraitFrame({ data }: { readonly data: CharacterView }) {
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() =>
-    getCachedPortraitManifest(),
-  );
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => {
-      if (!cancelled && loaded !== null) setManifest(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [manifest]);
-
-  const portraitUrl = resolveCharacterPortraitUrl(data, manifest);
-  const showImg = portraitUrl !== null && portraitUrl !== failedUrl;
-  const monogram = (data.name.trim()[0] ?? "道").toUpperCase();
-
-  return (
-    <div
-      style={{
-        position: "relative",
-        width: "100%",
-        aspectRatio: "4 / 5",
-        maxHeight: 142,
-        borderRadius: 3,
-        overflow: "hidden",
-        border: "2px solid var(--ttd-sepia-line)",
-        backgroundColor: "var(--ttd-lacquer-deep)",
-        boxShadow: "0 3px 8px var(--ttd-shadow)",
-      }}
-      data-testid="character-portrait"
-    >
-      {showImg ? (
-        <img
-          src={portraitUrl}
-          alt={data.name}
-          onError={() => setFailedUrl(portraitUrl)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "50% 18%",
-            display: "block",
-          }}
-        />
-      ) : (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "var(--ttd-gold-text)",
-            fontFamily: "var(--ttd-font-heading)",
-            fontSize: 32,
-            fontWeight: 700,
-          }}
-          aria-hidden="true"
-        >
-          {monogram}
-        </div>
-      )}
-      <img
-        src={realmFrameOrnamentUrl(data.realm_index)}
-        alt=""
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          objectFit: "fill",
-          pointerEvents: "none",
-          opacity: 0.9,
-        }}
-      />
-    </div>
-  );
-}
-
-function BrassDivider() {
-  return (
-    <img
-      src="/assets/ui/ornaments/divider_brass_filigree.png"
-      alt=""
-      aria-hidden="true"
-      style={{ width: "100%", height: 6, objectFit: "contain", opacity: 0.72, display: "block" }}
-    />
-  );
-}
+import { BrassDivider, CharacterPortraitFrame } from "./CharacterPortraitFrame.js";
 
 export interface CharacterOverviewTabProps {
   readonly data: CharacterView;
@@ -139,20 +42,58 @@ export interface CharacterOverviewTabProps {
 
 /** Exact v1 `02_character.png` two-column Overview layout rendered on warm cream parchment. */
 export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) {
+  const [realmSpecs, setRealmSpecs] = useState<readonly RealmLadderSpec[] | null>(() =>
+    getCachedRealmLadderSpecs(),
+  );
+
+  useEffect(() => {
+    if (realmSpecs !== null) return undefined;
+    let cancelled = false;
+    void loadRealmLadderSpecs().then((loaded) => {
+      if (!cancelled) setRealmSpecs(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [realmSpecs]);
+
+  const realmLabel = formatCharRealm(data.realm_index, lang);
   const stageText = formatStageLabel(data.stage, lang);
   const cultSpeedBonus = findStatTotal(data, "cultivation_speed_pct") ?? 0;
-  const baseRate = Math.max(1.0, 6.0 * (1 + cultSpeedBonus / 100));
-  const layerReq = Math.max(39, Math.round(39 * Math.pow(1.45, Math.max(0, data.level - 1))));
-  const tuViPct = Math.max(0, Math.min(100, (data.tu_vi / layerReq) * 100));
-  const remaining = Math.max(0, layerReq - data.tu_vi);
-  const seasonsLeft = remaining <= 0 ? 0 : Math.ceil(remaining / baseRate);
 
-  const hpPct = findStatTotal(data, "khi_huyet_pct") ?? 0;
-  const estMaxHp = Math.round(400 * (1 + hpPct / 100) * (1 + data.realm_index * 0.75));
-  const linhLucPct = findStatTotal(data, "linh_luc_pct") ?? 0;
-  const estLinhLuc = Math.round(56 * (1 + linhLucPct / 100) * (1 + data.realm_index * 0.6));
-  const thanThucPct = findStatTotal(data, "than_thuc_pct") ?? 0;
-  const estThanThuc = Math.round(68 * (1 + thanThucPct / 100) * (1 + data.realm_index * 0.5));
+  // Prefer authoritative CharacterView stat rows when present; fall back to exact v1 ladder curve
+  // loaded from cultivation_realms.json — never fabricate 39 * 1.45^n or 400 / 56 / 68 guesses.
+  const viewLayerReq = findStatTotal(data, "tu_vi_req");
+  const viewRate = findStatTotal(data, "tu_vi_rate_season");
+  const ladderLayerReq = computeLevelCostFromSpec(realmSpecs, data.realm_index, data.level);
+  const layerReq = viewLayerReq !== null && viewLayerReq > 0 ? viewLayerReq : ladderLayerReq;
+  const specForRealm =
+    realmSpecs !== null && realmSpecs.length > 0
+      ? realmSpecs[Math.max(0, Math.min(realmSpecs.length - 1, Math.trunc(data.realm_index)))]
+      : undefined;
+  const seasonRate =
+    viewRate !== null && viewRate > 0
+      ? viewRate
+      : specForRealm !== undefined && specForRealm.base_rate > 0
+        ? specForRealm.base_rate * (1 + cultSpeedBonus / 100)
+        : null;
+  const tuViPct =
+    layerReq !== null && layerReq > 0 ? Math.max(0, Math.min(100, (data.tu_vi / layerReq) * 100)) : 0;
+  const remaining = layerReq !== null ? Math.max(0, layerReq - data.tu_vi) : null;
+  const seasonsLeft =
+    remaining !== null && seasonRate !== null && seasonRate > 0
+      ? remaining <= 0
+        ? 0
+        : Math.ceil(remaining / seasonRate)
+      : null;
+
+  const liveHpCur = findStatTotal(data, "hp_cur") ?? findStatTotal(data, "khi_huyet_cur");
+  const liveHpMax = findStatTotal(data, "khi_huyet_max") ?? findStatTotal(data, "hp_max");
+  const hpPctMod = findStatTotal(data, "khi_huyet_pct") ?? findStatTotal(data, "health_pct");
+  const liveLinhLuc = findStatTotal(data, "linh_luc_max") ?? findStatTotal(data, "linh_luc");
+  const linhLucPctMod = findStatTotal(data, "linh_luc_pct") ?? findStatTotal(data, "linh_luc_max_pct");
+  const liveThanThuc = findStatTotal(data, "than_thuc_max") ?? findStatTotal(data, "than_thuc");
+  const thanThucPctMod = findStatTotal(data, "than_thuc_pct");
   const vitalityPct =
     data.lifespan_max > 0
       ? Math.max(0, Math.min(100, Math.round(((data.lifespan_max - data.age) / data.lifespan_max) * 100)))
@@ -170,47 +111,65 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
     .join(" ")
     .toLowerCase();
 
+  const fmtModSub = (pct: number | null): string =>
+    pct !== null && Math.abs(pct) > 0.01 ? `${pct > 0 ? "+" : ""}${formatNum(pct, 1)}%` : "";
+
   const vitalCells = [
     {
       id: "health",
-      label: uiText(lang, "Health", "Khí huyết"),
-      value: `${formatNum(estMaxHp, 0)} / ${formatNum(estMaxHp, 0)}`,
-      sub: "",
+      label: trChar(lang, "Health", "Khí huyết", "气血"),
+      value:
+        liveHpMax !== null && liveHpMax > 0
+          ? liveHpCur !== null
+            ? `${formatNum(liveHpCur, 0)} / ${formatNum(liveHpMax, 0)}`
+            : formatNum(liveHpMax, 0)
+          : "—",
+      sub: liveHpMax !== null && liveHpMax > 0 ? fmtModSub(hpPctMod) : fmtModSub(hpPctMod) || trChar(lang, "Live sheet", "Theo chiến lực", "见战盘"),
       subColor: "var(--ttd-ink-muted)",
     },
     {
       id: "linh_luc",
-      label: uiText(lang, "Linh lực", "Linh lực"),
-      value: formatNum(estLinhLuc, 0),
-      sub: "",
+      label: trChar(lang, "Spiritual Power", "Linh lực", "灵力"),
+      value: liveLinhLuc !== null && liveLinhLuc > 0 ? formatNum(liveLinhLuc, 0) : "—",
+      sub: fmtModSub(linhLucPctMod),
       subColor: "var(--ttd-ink-muted)",
     },
     {
       id: "than_thuc",
-      label: uiText(lang, "Thần thức", "Thần thức"),
-      value: formatNum(estThanThuc, 0),
-      sub: "",
+      label: trChar(lang, "Divine Sense", "Thần thức", "神识"),
+      value: liveThanThuc !== null && liveThanThuc > 0 ? formatNum(liveThanThuc, 0) : "—",
+      sub: fmtModSub(thanThucPctMod),
       subColor: "var(--ttd-ink-muted)",
     },
     {
       id: "vitality",
-      label: uiText(lang, "Vitality", "Sinh lực"),
+      label: trChar(lang, "Vitality", "Sinh lực", "寿元余量"),
       value: `${vitalityPct}%`,
-      sub: "",
+      sub: trChar(lang, "lifespan left", "thọ nguyên", "余寿"),
       subColor: "var(--ttd-ink-muted)",
     },
     {
       id: "dan_doc",
-      label: uiText(lang, "Toxicity", "Đan độc"),
+      label: trChar(lang, "Toxicity", "Đan độc", "丹毒"),
       value: formatNum(data.dan_doc, 0),
-      sub: uiText(lang, `${Math.round(Math.min(100, data.dan_doc))}% penalty`, `${Math.round(Math.min(100, data.dan_doc))}% giảm đan`),
+      sub: trChar(
+        lang,
+        `${Math.round(Math.min(100, data.dan_doc))}% penalty`,
+        `${Math.round(Math.min(100, data.dan_doc))}% giảm đan`,
+        `药效-${Math.round(Math.min(100, data.dan_doc))}%`,
+      ),
       subColor: data.dan_doc > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
     },
     {
       id: "tam_ma",
-      label: uiText(lang, "Heart demon", "Tâm ma"),
+      label: trChar(lang, "Heart demon", "Tâm ma", "心魔"),
       value: formatNum(data.tam_ma, 0),
-      sub: uiText(lang, `backlash ${Math.round(Math.min(100, data.tam_ma))}%`, `phản phệ ${Math.round(Math.min(100, data.tam_ma))}%`),
+      sub: trChar(
+        lang,
+        `backlash ${Math.round(Math.min(100, data.tam_ma))}%`,
+        `phản phệ ${Math.round(Math.min(100, data.tam_ma))}%`,
+        `反噬${Math.round(Math.min(100, data.tam_ma))}%`,
+      ),
       subColor: data.tam_ma > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
     },
   ];
@@ -261,22 +220,24 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                 height={13}
                 style={{ objectFit: "contain" }}
               />
-              {uiText(lang, "THIÊN PHÚ", "THIÊN PHÚ")}
+              {trChar(lang, "THIÊN PHÚ", "THIÊN PHÚ", "天赋")}
             </span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 3 }}>
             {TALENT_SPECS.map((spec) => {
               const rawVal = findStatTotal(data, spec.key);
               const displayVal = rawVal !== null && rawVal > 0 ? Math.round(rawVal) : null;
-              const grade = displayVal !== null ? qualityGrade(displayVal) : null;
+              const grade = displayVal !== null ? qualityGrade(displayVal, lang) : null;
+              const specLabel =
+                lang === "vi" ? spec.viLabel : lang === "zh_CN" ? spec.zhLabel : spec.enLabel;
               return (
                 <div
                   key={spec.key}
                   style={{ ...PARCHMENT_TILE_STYLE, flexDirection: "column", gap: 1, padding: "2px 3px" }}
                   title={
                     displayVal !== null
-                      ? `${spec.viLabel}: ${displayVal} (${grade?.label ?? ""})`
-                      : uiText(lang, `${spec.viLabel}: awaiting full sheet sync`, `${spec.viLabel}: chờ đồng bộ chỉ số`)
+                      ? `${specLabel} (${spec.glossEn}): ${displayVal} (${grade?.label ?? ""})`
+                      : trChar(lang, `${spec.glossEn}: awaiting full sheet sync`, `${spec.viLabel}: chờ đồng bộ chỉ số`, `${spec.zhLabel}：等待数据同步`)
                   }
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 3, minWidth: 0 }}>
@@ -291,7 +252,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {lang === "vi" ? spec.viLabel : spec.enLabel}
+                      {specLabel}
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%", paddingLeft: 1 }}>
@@ -318,7 +279,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
           <div style={PARCHMENT_SUBHEAD_STYLE}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
               <img src="/assets/icons/hud/res_cultivation.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, "CULTIVATION", "TU LUYỆN")}
+              {trChar(lang, "CULTIVATION", "TU LUYỆN", "修炼")}
             </span>
             <span style={{ fontSize: 10, fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
               Lv.{data.level}
@@ -331,11 +292,11 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.2 }}>
-                {data.realm_name} · {stageText} · {uiText(lang, "Layer", "Tầng")} {Math.max(1, data.level)}
+                {realmLabel} · {stageText} · {trChar(lang, "Layer", "Tầng", "层")} {Math.max(1, data.level)}
               </div>
               <div style={{ fontSize: 11, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {data.sect_name ?? uiText(lang, "loose cultivator (tán tu)", "tán tu")} ·{" "}
-                {uiText(lang, "age", "tuổi")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}
+                {data.sect_name ?? trChar(lang, "Loose Cultivator", "Tán tu", "散修")} ·{" "}
+                {trChar(lang, "age", "tuổi", "岁")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}
                 {data.location_name !== null ? ` · ${data.location_name}` : ""}
               </div>
             </div>
@@ -368,16 +329,23 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, fontSize: 11, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
             <img src="/assets/icons/hud/res_cultivation.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
             <span>
-              <strong>Tu vi</strong> {formatNum(data.tu_vi, 1)} / {formatNum(layerReq, 0)} ({Math.round(tuViPct)}%)
+              <strong>{trChar(lang, "Tu vi", "Tu vi", "修为")}</strong>{" "}
+              {layerReq !== null
+                ? `${formatNum(data.tu_vi, 1)} / ${formatNum(layerReq, 1)} (${Math.round(tuViPct)}%)`
+                : formatNum(data.tu_vi, 1)}
             </span>
-            <span style={{ color: "var(--ttd-delta-pos)", fontWeight: 700 }}>
-              · +{formatNum(baseRate, 2)} {uiText(lang, "a season here", "mỗi mùa")}
-            </span>
-            <span style={{ color: "var(--ttd-ink-muted)" }}>
-              · {seasonsLeft === 0
-                ? uiText(lang, "ready for breakthrough", "sẵn sàng đột phá")
-                : uiText(lang, `next level in ~${seasonsLeft} seasons`, `còn ~${seasonsLeft} mùa`)}
-            </span>
+            {seasonRate !== null && (
+              <span style={{ color: "var(--ttd-delta-pos)", fontWeight: 700 }}>
+                · +{formatNum(seasonRate, 2)} {trChar(lang, "a season", "mỗi mùa", "每季")}
+              </span>
+            )}
+            {seasonsLeft !== null && (
+              <span style={{ color: "var(--ttd-ink-muted)" }}>
+                · {seasonsLeft === 0
+                  ? trChar(lang, "ready for breakthrough", "sẵn sàng đột phá", "可尝试突破")
+                  : trChar(lang, `next level in ~${seasonsLeft} seasons`, `còn ~${seasonsLeft} mùa`, `约 ${seasonsLeft} 季后进阶`)}
+              </span>
+            )}
           </div>
         </section>
 
@@ -385,11 +353,11 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
         <section style={{ ...PANEL_CARD_STYLE, padding: "5px 8px", flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", color: "var(--ttd-ink-dark)" }}>
             <img src="/assets/icons/ui/badge_star_dao.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-            {uiText(lang, "TRAITS", "ĐẶC TÍNH")}
+            {trChar(lang, "TRAITS", "ĐẶC TÍNH", "特质")}
           </span>
           {data.traits.length === 0 ? (
             <span style={{ fontSize: 10.5, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-              · {uiText(lang, "none yet: deeds and fate give traits as your life goes on", "chưa có: hành trạng và cơ duyên sẽ ban đặc tính theo thời gian")}
+              · {trChar(lang, "none yet: deeds and fate give traits as your life goes on", "chưa có: hành trạng và cơ duyên sẽ ban đặc tính theo thời gian", "暂无：历经红尘机缘后渐得特质")}
             </span>
           ) : (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -428,11 +396,11 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
             <div style={PARCHMENT_SUBHEAD_STYLE}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5 }}>
                 <img src={resolveElementIcon("kim", isDocumentColorblind())} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-                {uiText(lang, "LINH CĂN", "LINH CĂN")}
+                {trChar(lang, "LINH CĂN", "LINH CĂN", "灵根")}
               </span>
               {hasLiveRoots && activeRoots.length > 0 && (
                 <span style={{ fontSize: 10, fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
-                  {activeRoots.length} {uiText(lang, activeRoots.length === 1 ? "root" : "roots", "căn")}
+                  {activeRoots.length} {trChar(lang, activeRoots.length === 1 ? "root" : "roots", "căn", "灵根")}
                 </span>
               )}
             </div>
@@ -447,7 +415,8 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     activeElementText.includes(el.label.toLowerCase());
                 const displayPurity =
                   livePurity !== null && livePurity > 0 ? Math.round(livePurity) : null;
-                const rootGrade = displayPurity !== null ? qualityGrade(displayPurity) : null;
+                const rootGrade = displayPurity !== null ? qualityGrade(displayPurity, lang) : null;
+                const elLabel = lang === "zh_CN" ? el.zhLabel : el.label;
                 const affBonus = findStatTotal(data, "element_affinity_pct");
                 const fillPct =
                   displayPurity !== null
@@ -467,13 +436,13 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     }}
                     title={
                       displayPurity !== null
-                        ? `${el.label}: ${displayPurity} (${rootGrade?.label ?? ""})`
+                        ? `${elLabel}: ${displayPurity} (${rootGrade?.label ?? ""})`
                         : undefined
                     }
                   >
                     <img src={resolveElementIcon(el.key, isDocumentColorblind())} alt="" width={16} height={16} style={{ objectFit: "contain", opacity: matched ? 1 : 0.45 }} />
                     <span style={{ color: matched ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)", fontWeight: matched ? 700 : 500 }}>
-                      {el.label}
+                      {elLabel}
                     </span>
                     <div
                       style={{
@@ -511,7 +480,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                           </span>
                         </>
                       ) : matched ? (
-                        uiText(lang, "Att.", "Hợp")
+                        trChar(lang, "Att.", "Hợp", "合")
                       ) : (
                         "—"
                       )}
@@ -523,13 +492,14 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
             <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
               {hasLiveRoots
                 ? activeRoots.length > 0
-                  ? uiText(
+                  ? trChar(
                       lang,
-                      `Purity from innate root + Đạo Đồ roads.`,
-                      `Độ tinh thuần từ căn cơ & Đạo Đồ.`,
+                      "Purity from innate root + Đạo Đồ roads.",
+                      "Độ tinh thuần từ căn cơ & Đạo Đồ.",
+                      "纯度源自先天灵根与道图。",
                     )
-                  : uiText(lang, "No elemental spirit roots detected.", "Chưa phát hiện linh căn.")
-                : uiText(lang, "Cong Phap resonance highlights active roots.", "Cộng hưởng Công pháp làm sáng linh căn.")}
+                  : trChar(lang, "No elemental spirit roots detected.", "Chưa phát hiện linh căn.", "未检测到灵根。")
+                : trChar(lang, "Cong Phap resonance highlights active roots.", "Cộng hưởng Công pháp làm sáng linh căn.", "功法共鸣标示灵根。")}
             </div>
           </section>
 
@@ -538,7 +508,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
             <div style={PARCHMENT_SUBHEAD_STYLE}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5 }}>
                 <img src="/assets/icons/hud/res_lifespan.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-                {uiText(lang, "VITALS", "SINH MỆNH")}
+                {trChar(lang, "VITALS", "SINH MỆNH", "生命体征")}
               </span>
             </div>
             <BrassDivider />

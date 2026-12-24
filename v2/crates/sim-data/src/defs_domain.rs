@@ -38,6 +38,19 @@ pub struct ItemSetsDef {
     pub set_bonus_min_pieces: u32,
     /// Interned equipment sets.
     pub sets: Interner<ItemSetDef>,
+    /// Authored flavor story keyed by set ID (`173` sets).
+    /// Stored on `ItemSetsDef` to preserve backward compatibility with `ItemSetDef` literals.
+    pub stories: OrdMap<String, String>,
+}
+
+impl ItemSetsDef {
+    /// Returns the authored story prose for `set_id`, or `""` when absent.
+    #[must_use]
+    pub fn story_of(&self, set_id: &str) -> &str {
+        self.stories
+            .get(&set_id.to_owned())
+            .map_or("", String::as_str)
+    }
 }
 
 /// Complete `character_attributes.json` bundle.
@@ -270,12 +283,43 @@ pub struct WorldMapMetaDef {
     pub mu: OrdMap<String, f64>,
     /// Numeric biome ID -> biome slug.
     pub biome_ids: OrdMap<u32, String>,
-    /// Feature bit index -> feature slug.
+    /// Feature bit index -> feature slug (inverted from JSON for compatibility).
     pub feature_bits: OrdMap<u32, String>,
+    /// Exact JSON direction feature slug -> feature bitmask (`11` entries).
+    pub feature_bits_by_name: OrdMap<String, u32>,
     /// Great sect keys in canonical authored order (`7` entries).
     pub great_sect_keys: Vec<String>,
+    /// Full great sect definitions (`7` entries, all fields preserved).
+    pub great_sects: Vec<OrdMap<String, DataVal>>,
+    /// Full minor sect definitions (`43` entries).
+    pub minor_sects: Vec<OrdMap<String, DataVal>>,
+    /// Full continent route definitions (`670` entries).
+    pub routes: Vec<OrdMap<String, DataVal>>,
+    /// Array-protected place IDs (`7` entries).
+    pub arrays: Vec<u32>,
+    /// Origin setup definitions (`3` entries).
+    pub origins: OrdMap<String, DataVal>,
+    /// Origin starting home place IDs (`3` entries).
+    pub origin_homes: OrdMap<String, Vec<u32>>,
+    /// Binary terrain grid asset path.
+    pub grid_file: String,
+    /// Binary ambient qi grid asset path.
+    pub qi_file: String,
+    /// Source map directory identifier.
+    pub source: String,
     /// Named continent landmarks/features (`19` entries).
     pub features: Vec<MapFeatureDef>,
+}
+
+/// Top-level glossary metadata from `glossary.json`.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct GlossaryMetaDef {
+    /// Glossary tier rules (`6` entries).
+    pub tiers: OrdMap<String, DataVal>,
+    /// Terminology collision rules (`10` entries).
+    pub collision_rules: OrdMap<String, String>,
+    /// Rule exemptions (`5` entries).
+    pub exemptions: OrdMap<String, Vec<String>>,
 }
 
 /// Single glossary entry from `glossary.json` (`84` entries) for tooltips and l10n checks.
@@ -287,12 +331,30 @@ pub struct GlossaryTermDef {
     pub tier: String,
     /// English term.
     pub en: String,
+    /// English prose casing.
+    pub en_prose_case: String,
     /// Vietnamese term.
     pub vi: String,
     /// Simplified Chinese term.
     pub zh_cn: String,
+    /// Traditional Chinese term.
+    pub zh_tw: String,
+    /// Authoritative Hán tự form.
+    pub han_tu: String,
     /// Rich English format (`"Đạo Đồ (the skill tree)"`).
     pub en_rich_format: String,
     /// Concise contextual tooltip notes.
     pub context_notes: String,
+    /// Forbidden retired/colliding aliases.
+    pub forbidden_aliases: Vec<String>,
+    /// Whether this term has an enabled in-game wiki entry.
+    pub wiki_enabled: bool,
+    /// Short English wiki summary.
+    pub wiki_summary_en: String,
+    /// Short Vietnamese wiki summary.
+    pub wiki_summary_vi: String,
+    /// Full English wiki body.
+    pub wiki_body_en: String,
+    /// Full Vietnamese wiki body.
+    pub wiki_body_vi: String,
 }

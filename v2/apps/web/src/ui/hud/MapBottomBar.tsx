@@ -1,9 +1,11 @@
 /**
- * Bottom-center 3-row Rosewood map lens, filter, and camera bar matching v1 `01_map.png`.
+ * Bottom-center 3-row Rosewood map legend, lens mode, and camera bar matching v1 `01_map.png`.
  *
- * Row 1: Primary world lenses (`Sects | Terrain | Qi Density | Wealth`)
- * Row 2: Strategic overlay lenses (`Monuments | Danger | Trade | Influence | Lenses`)
- * Row 3: Slim utility bar (`Region view | - | + | ⌖ | Borders | Travelers | Names`)
+ * Row 1: `Terrain | Seats & Cities | Trade Hub | Wilds & Realms`
+ * Row 2: `Terrain | Dev | Goods | War | Lenses`
+ * Row 3: `Region view | - | + | [zoom_fit] | Borders | Travelers: Off | Names`
+ *
+ * Zero raw `#hex`, zero `three` imports. Preserves all existing `data-testid`s.
  */
 
 import type { CSSProperties } from "react";
@@ -48,6 +50,15 @@ const ROW_STYLE: CSSProperties = {
   pointerEvents: "auto",
 };
 
+const DIVIDER_STYLE: CSSProperties = {
+  width: 1,
+  height: 18,
+  margin: "0 2px",
+  backgroundColor: "var(--ttd-brass-bright)",
+  opacity: 0.65,
+  flexShrink: 0,
+};
+
 function iconStyle(size = 13): CSSProperties {
   return {
     width: size,
@@ -68,7 +79,7 @@ function travelerLabel(scope: TravelerScope, locale: string): string {
   return "Travelers: Off";
 }
 
-/** Authentic 3-row bottom-center map filter & 8-lens control dock. */
+/** Authentic v1 3-row bottom-center map legend, pinned lenses, and camera utility dock. */
 export function MapBottomBar({
   activeLens,
   travelerScope,
@@ -87,57 +98,57 @@ export function MapBottomBar({
   onZoomOut,
   onResetView,
 }: MapBottomBarProps) {
-  const row1 = [
+  const legendItems = [
     {
-      id: "sect_realms",
-      label: locale === "vi" ? "Thế lực" : "Sects",
-      hint: locale === "vi" ? "Lãnh địa tông môn và biên giới chính trị" : "Political sect realms and territory borders",
-      icon: "/assets/icons/ui/win_sect.png",
-    },
-    {
-      id: "geography",
+      key: "terrain",
       label: locale === "vi" ? "Địa hình" : "Terrain",
-      hint: locale === "vi" ? "Sơn xuyên, cao độ và sông ngòi bản địa" : "Geography, relief shading, and river network",
       icon: "/assets/icons/ui/win_places.png",
+      lensId: "sect_realms",
     },
     {
-      id: "qi_density",
-      label: locale === "vi" ? "Linh khí" : "Qi Density",
-      hint: locale === "vi" ? "Mật độ linh khí ngũ hành và long mạch" : "Spirit-vein density and flowing elemental qi",
-      icon: "/assets/icons/ui/bubble_explore.png",
+      key: "seats",
+      label: locale === "vi" ? "Tông & Thành" : "Seats & Cities",
+      icon: "/assets/icons/ui/win_sect.png",
+      lensId: "great_projects",
     },
     {
-      id: "tax_base",
-      label: locale === "vi" ? "Tài phú" : "Wealth",
-      hint: locale === "vi" ? "Sản lượng linh thạch và thịnh vượng kinh tế" : "Provincial wealth, tax base, and economic output",
-      icon: "/assets/icons/ui/medallion_prosperity.png",
+      key: "trade",
+      label: locale === "vi" ? "Thương trấn" : "Trade Hub",
+      icon: "/assets/icons/ui/medallion_trade_flow.png",
+      lensId: "trade_routes",
+    },
+    {
+      key: "wilds",
+      label: locale === "vi" ? "Hoang dã & Vực" : "Wilds & Realms",
+      icon: "/assets/icons/ui/badge_war_banner.png",
+      lensId: "danger_beasts",
     },
   ] as const;
 
-  const row2 = [
+  const pinnedModes = [
     {
-      id: "great_projects",
-      label: locale === "vi" ? "Kỳ quan" : "Monuments",
-      hint: locale === "vi" ? "Đại công trình và tổ đình danh thắng" : "Great projects, wonders, and grand sanctuaries",
+      id: "sect_realms",
+      label: locale === "vi" ? "Địa hình" : "Terrain",
+      hint: locale === "vi" ? "Lãnh địa tông môn trên bản đồ sơn thủy" : "Painted parchment terrain with Great Sect realms",
+      icon: "/assets/icons/ui/win_places.png",
+    },
+    {
+      id: "tax_base",
+      label: locale === "vi" ? "Phát triển" : "Dev",
+      hint: locale === "vi" ? "Sản lượng linh thạch và thịnh vượng" : "Development, tax base, and economic output",
       icon: "/assets/icons/ui/prov_dev.png",
     },
     {
-      id: "danger_beasts",
-      label: locale === "vi" ? "Hiểm nguy" : "Danger",
-      hint: locale === "vi" ? "Yêu thú, sát khí và vùng nguy hiểm" : "Beast territories, danger index, and conflict zones",
-      icon: "/assets/icons/ui/badge_war_banner.png",
-    },
-    {
       id: "trade_routes",
-      label: locale === "vi" ? "Thương lộ" : "Trade",
-      hint: locale === "vi" ? "Mạng lưới quan đạo và thương trấn" : "Silk trade roads, caravan arteries, and market hubs",
+      label: locale === "vi" ? "Hàng hóa" : "Goods",
+      hint: locale === "vi" ? "Mạng lưới quan đạo và thương lộ" : "Trade routes, goods, and caravan hubs",
       icon: "/assets/icons/ui/medallion_trade_flow.png",
     },
     {
-      id: "diplomatic",
-      label: locale === "vi" ? "Ảnh hưởng" : "Influence",
-      hint: locale === "vi" ? "Vòng ảnh hưởng ngoại giao và dân cư" : "Diplomatic spheres of influence and allegiance",
-      icon: "/assets/icons/ui/medallion_realm_power.png",
+      id: "danger_beasts",
+      label: locale === "vi" ? "Chiến tranh" : "War",
+      hint: locale === "vi" ? "Yêu thú, sát khí và vùng giao tranh" : "War zones, beast danger, and conflicts",
+      icon: "/assets/icons/ui/badge_war_banner.png",
     },
   ] as const;
 
@@ -148,18 +159,37 @@ export function MapBottomBar({
       aria-label={locale === "vi" ? "Thanh lọc bản đồ" : "Map Lenses and Filters"}
       data-testid="map-bottom-bar"
     >
-      {/* Row 1: Primary world lenses */}
-      <div style={ROW_STYLE}>
-        {row1.map((item) => (
+      {/* Row 1: Authentic v1 map legend bar */}
+      <div
+        style={{
+          ...ROW_STYLE,
+          padding: "2px 8px",
+          borderRadius: 4,
+          backgroundColor: "var(--ttd-lacquer-translucent)",
+          border: "1px solid var(--ttd-brass-line)",
+          gap: 10,
+        }}
+        data-testid="map-legend-row"
+      >
+        {legendItems.map((item) => (
           <button
-            key={item.id}
+            key={item.key}
             type="button"
             disabled={disabled}
-            title={item.hint}
-            aria-pressed={activeLens === item.id}
-            data-testid={`btn-lens-${item.id}`}
-            className={`ttd-map-pill ${activeLens === item.id ? "ttd-map-pill-active" : ""}`}
-            onClick={() => onSelectLens(item.id)}
+            onClick={() => onSelectLens(item.lensId)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              padding: "1px 2px",
+              background: "transparent",
+              border: "none",
+              color: "var(--ttd-gold-text)",
+              fontFamily: "var(--ttd-font-body)",
+              fontSize: 11,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
           >
             <img src={item.icon} alt="" style={iconStyle(13)} />
             <span>{item.label}</span>
@@ -167,9 +197,9 @@ export function MapBottomBar({
         ))}
       </div>
 
-      {/* Row 2: Strategic overlay lenses + Lenses popover trigger */}
+      {/* Row 2: v1 pinned modes + Lenses popover */}
       <div style={ROW_STYLE}>
-        {row2.map((item) => (
+        {pinnedModes.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -206,6 +236,8 @@ export function MapBottomBar({
         >
           <span>{locale === "vi" ? "Vùng" : "Region view"}</span>
         </button>
+
+        <span style={DIVIDER_STYLE} aria-hidden="true" />
 
         <button
           type="button"
@@ -253,8 +285,8 @@ export function MapBottomBar({
           data-testid="btn-toggle-borders"
           title={
             locale === "vi"
-              ? "Bật/tắt ranh giới tỉnh và tông môn"
-              : "Toggle province and sect borders"
+              ? "Bật/tắt ranh giới tỉnh và vùng"
+              : "Toggle region and province borders"
           }
         >
           <span>{locale === "vi" ? "Biên giới" : "Borders"}</span>

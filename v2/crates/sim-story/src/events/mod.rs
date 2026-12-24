@@ -8,6 +8,8 @@ pub mod conditions;
 pub mod convert;
 mod effects_apply;
 pub mod engine;
+pub mod mercy_perk;
+pub mod pulse;
 pub mod resolver;
 pub mod stories;
 pub mod validator;
@@ -20,10 +22,16 @@ pub use engine::{
     cleanup_stale_actor_claims, followup_other_id, is_followup_other_dead, tick_s8_claims_prepass,
     tick_s8_event_engine,
 };
-pub use resolver::{
-    MercyChoice, MercyOutcome, PerkOffer, PerkOutcome, ResolveOutcome, choose_mercy, commit_perk,
-    resolve_choice, resolve_choice_with_gd,
+pub use mercy_perk::{
+    MercyChoice, MercyOutcome, PerkOffer, PerkOutcome, apply_mercy_action, choose_mercy,
+    commit_perk,
 };
+pub use pulse::{
+    PENDING_EVENT_EXTRAS_KEY, has_pending_event_in_world, is_empty_pending_event,
+    live_event_to_pending_json, match_choice_index, raise_hook, roll_player_pulse,
+    store_pending_event,
+};
+pub use resolver::{ResolveOutcome, resolve_choice, resolve_choice_with_gd};
 pub use stories::{
     ChoiceOutcome, EventCheck, EventChoice, EventEffect, EventTemplate, FollowupSpec, LiveEvent,
     StoryStage, StoryTemplate, TemplateLibrary, choice_offers_dao_lu,

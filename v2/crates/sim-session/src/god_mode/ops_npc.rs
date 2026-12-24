@@ -111,6 +111,40 @@ fn op_spawn_item(
         ));
     }
     let qty = args.amount.unwrap_or(1.0).clamp(1.0, 99.0);
+    let catalog_hit = host.game_data.as_deref().and_then(|gd| {
+        if let Some(d) = gd.combat_items.get_by_key(template) {
+            Some((d.name.clone(), "artifact".to_owned(), 100.0))
+        } else if let Some(d) = gd.named_items.get_by_key(template) {
+            Some((
+                d.name.clone(),
+                "artifact".to_owned(),
+                250.0 * f64::from(d.grade.max(1)),
+            ))
+        } else if let Some(d) = gd.items_recipes.recipes.get_by_key(template) {
+            Some((d.name.clone(), "pill".to_owned(), d.price.max(20.0)))
+        } else if let Some(d) = gd.items_herbs.herbs.get_by_key(template) {
+            Some((d.name.clone(), "herb".to_owned(), d.base_value.max(5.0)))
+        } else if let Some(d) = gd.items_materials.get_by_key(template) {
+            Some((d.name.clone(), "material".to_owned(), d.base_value.max(5.0)))
+        } else if let Some(d) = gd.items_treasures.get_by_key(template) {
+            Some((d.name.clone(), "treasure".to_owned(), 150.0))
+        } else if let Some(d) = gd.crafting_talismans.talismans.get_by_key(template) {
+            Some((d.name_en.clone(), "talisman".to_owned(), 20.0))
+        } else if let Some(d) = gd.crafting_diagrams.diagrams.get_by_key(template) {
+            Some((d.name.clone(), "diagram_manual".to_owned(), 60.0))
+        } else {
+            gd.items_cong_phap
+                .templates
+                .get_by_key(template)
+                .map(|d| (d.name.clone(), "manual".to_owned(), 80.0))
+        }
+    });
+    let Some((item_name, kind, base_val)) = catalog_hit else {
+        return Err((
+            "unknown_template",
+            format!("Unknown item template '{template}'."),
+        ));
+    };
     if take_checkpoint {
         capture_divine_checkpoint(host, "spawn_item");
     }
@@ -118,14 +152,6 @@ fn op_spawn_item(
     let Some(iid) = ItemId::from_raw(raw_iid) else {
         return Err(("alloc_failed", "Item ID allocation failed.".to_owned()));
     };
-    let (item_name, kind, base_val) = host
-        .game_data
-        .as_deref()
-        .and_then(|gd| gd.combat_items.get_by_key(template))
-        .map_or_else(
-            || (template.to_owned(), "misc".to_owned(), 50.0),
-            |def| (def.name.clone(), "artifact".to_owned(), 100.0),
-        );
     let rec = ItemRecord {
         id: iid.to_string(),
         template_id: Some(template.to_owned()),
@@ -159,11 +185,28 @@ fn op_transfer_artifact(
     let Some(iid) = parse_prefixed_id::<ItemId>("i", raw_item) else {
         return Err(("unknown_item", format!("Unknown item '{raw_item}'.")));
     };
-    if host.db.items.get(iid).is_none() {
-        return Err(("unknown_item", format!("Unknown item '{raw_item}'.")));
-    }
+    let old_owner = match host.db.items.get(iid) {
+        Some(it) => {
+            if it.consigned == Some(true) || it.reserved == Some(true) {
+                return Err((
+                    "item_locked",
+                    format!("Item '{raw_item}' is consigned or reserved."),
+                ));
+            }
+            it.owner_id.clone()
+        }
+        None => return Err(("unknown_item", format!("Unknown item '{raw_item}'."))),
+    };
     if take_checkpoint {
         capture_divine_checkpoint(host, "transfer_artifact");
+    }
+    if let Some(old_s) = old_owner
+        && let Ok(old_pid) = old_s.parse::<sim_core::PersonId>()
+        && let Some(op) = host.db.people.get_mut(old_pid)
+        && let Some(Value::Object(eq)) = op.equipped.as_mut()
+    {
+        let iid_s = iid.to_string();
+        eq.retain(|_, v| v.as_str() != Some(iid_s.as_str()));
     }
     host.db
         .set_item_owner(iid, Some(pid.to_string()))
@@ -231,6 +274,16 @@ fn op_grant_technique(
         return Err((
             "missing_technique_id",
             "grant_technique requires technique_id.".to_owned(),
+        ));
+    }
+    let valid_tech = host.game_data.as_deref().is_some_and(|gd| {
+        gd.items_cong_phap.templates.get_by_key(tech_id).is_some()
+            || gd.combat_arts.get_by_key(tech_id).is_some()
+    });
+    if !valid_tech {
+        return Err((
+            "unknown_technique",
+            format!("Unknown technique '{tech_id}'."),
         ));
     }
     if take_checkpoint {
@@ -366,68 +419,138 @@ fn op_trigger_tribulation(
     take_checkpoint: bool,
 ) -> Result<String, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
+    let Some(gd) = host.game_data.clone() else {
+        return Err((
+            "no_data",
+            "GameData required to run tribulation.".to_owned(),
+        ));
+    };
+    let Some(person_snap) = host.db.people.get(pid).cloned() else {
+        return Err(("unknown_person", format!("Unknown person '{pid}'.")));
+    };
+    let realm_idx = person_snap.realm_index.max(0);
+    let Some(step) = sim_combat::tribulation_rules::step_for_realm(&gd, realm_idx).or_else(|| {
+        sim_combat::tribulation_rules::step_for_realm(&gd, realm_idx.saturating_sub(1))
+    }) else {
+        return Err((
+            "no_tribulation_step",
+            format!("No tribulation defined for realm {realm_idx}."),
+        ));
+    };
+    let (k, lib) = crate::views::fight::fight_compile::get_or_compile_combat_env(&gd)
+        .map_err(|e| ("compile_failed", e))?;
+    let player_prof = crate::views::fight::fight_compile::compile_person_profile_with_env(
+        &person_snap,
+        &host.db,
+        &gd,
+        &k,
+        &lib,
+        crate::views::fight::fight_compile::CompileGraphs::default(),
+    )
+    .map_err(|e| ("compile_failed", e))?;
+    let pool = sim_combat::tribulation_rules::bosses_for_step(&gd, &step.id);
+    if pool.is_empty() {
+        return Err((
+            "no_bosses",
+            format!("No tribulation bosses for step '{}'.", step.id),
+        ));
+    }
+    let trib_id = sim_combat::tribulation_rules::compute_tribulation_id(
+        host.seed as i64,
+        &pid.to_string(),
+        &step.id,
+        0,
+    );
+    let drawn =
+        sim_combat::tribulation_rules::draw_waves_for_step(&pool, step.wave_count.max(1), trib_id);
+    let mut waves_in = Vec::with_capacity(drawn.len());
+    for (wi, boss) in drawn.iter().enumerate() {
+        let (m_eff, _, _) = sim_combat::tribulation::effective_pool_mult(
+            boss.boss_pool_mult,
+            step.pool_ramp,
+            wi + 1,
+            step.m_cap,
+        );
+        let mut kb = k.clone();
+        let b_prof = sim_combat::tribulation_rules::compile_tribulation_boss(
+            boss,
+            step.to_realm_index.max(0) as usize,
+            m_eff,
+            &mut kb,
+            &lib,
+        )
+        .map_err(|e| ("boss_compile_failed", e))?;
+        waves_in.push(sim_combat::tribulation::TribulationBossWave {
+            boss_id: boss.id.clone(),
+            profile: b_prof,
+        });
+    }
     if take_checkpoint {
         capture_divine_checkpoint(host, "trigger_tribulation");
     }
-    let realm_idx = host
-        .db
-        .people
-        .get(pid)
-        .map_or(0, |p| p.realm_index.max(0) as usize);
-    let (boss_id, boss_name, waves) = host
-        .game_data
-        .as_deref()
-        .and_then(|gd| {
-            let boss = gd
-                .tribulation_bosses
-                .iter()
-                .nth(realm_idx.min(gd.tribulation_bosses.len().saturating_sub(1)))
-                .map(|(_, _, b)| (b.id.clone(), b.name.clone()))?;
-            let w = gd
-                .tribulation_rules
-                .config
-                .get(&"waves_base".to_owned())
-                .and_then(sim_data::DataVal::as_i64)
-                .unwrap_or(3)
-                + (realm_idx as i64);
-            Some((boss.0, boss.1, w))
-        })
-        .unwrap_or_else(|| {
-            (
-                "heaven_thunder".to_owned(),
-                "Heavenly Lightning".to_owned(),
-                3 + realm_idx as i64,
-            )
-        });
+    let params = sim_combat::tribulation::TribulationRunParams {
+        world_seed: host.seed as i64,
+        tribulation_id: trib_id,
+        start_vitality: person_snap.vitality.clamp(0.1, 1.0),
+        rest_pulses: step.rest_pulses,
+        ..sim_combat::tribulation::TribulationRunParams::default()
+    };
+    let run = sim_combat::tribulation::run_tribulation(&player_prof, &waves_in, &params, &k);
     let is_player = host.db.ledger.player_id() == Some(pid);
-    if is_player {
-        host.session.pending_tribulation_reward = json!({
-            "source": "god_mode",
-            "person_id": pid.to_string(),
-            "boss_id": boss_id,
-            "boss_name": boss_name,
-            "waves": waves,
-            "year": host.year,
-            "season": host.season,
-        });
+    if run.survived {
+        let choices = sim_combat::tribulation_rules::reward_choices_from_bosses(&drawn);
+        if is_player && !choices.is_empty() {
+            let c_json: Vec<Value> = choices
+                .iter()
+                .map(|c| {
+                    json!({
+                        "reward_id": c.reward_id,
+                        "kind": c.kind,
+                        "template": c.template,
+                        "qty": c.qty,
+                        "rarity": c.rarity,
+                        "label": c.label,
+                        "summary": c.summary,
+                    })
+                })
+                .collect();
+            host.session.pending_tribulation_reward = json!({
+                "source": "god_mode",
+                "person_id": pid.to_string(),
+                "step_id": step.id,
+                "waves_cleared": run.waves_cleared,
+                "choices": c_json,
+                "year": host.year,
+                "season": host.season,
+            });
+        }
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.vitality = (p.vitality - 0.15).clamp(0.1, 1.0);
+        }
+    } else if is_player {
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.vitality = (p.vitality - 0.55).clamp(0.05, 1.0);
+        }
+    } else {
+        let _ = host.db.set_person_alive(pid, false);
     }
-    if let Some(p) = host.db.people.get_mut(pid) {
-        p.extras
-            .insert("tribulation_queued".to_owned(), Value::Bool(true));
-        p.extras.insert(
-            "pending_tribulation_boss".to_owned(),
-            Value::String(boss_id.clone()),
-        );
-        p.tree_points = Some(p.tree_points.unwrap_or(0) + 1);
-    }
+    let outcome = if run.survived {
+        "survived"
+    } else {
+        "struck down"
+    };
     log_divine_event(
         host,
         "divine_trigger_tribulation",
         vec![pid.to_string()],
         format!(
-            "Heavenly tribulation ({boss_name}, {waves} waves) descended upon {pid} by divine decree."
+            "Heavenly tribulation ({}, {}/{} waves) descended upon {pid} and was {outcome}.",
+            step.name, run.waves_cleared, run.wave_count
         ),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("triggered tribulation ({boss_id}) on {pid}"))
+    Ok(format!(
+        "tribulation ({}) on {pid}: {outcome} ({}/{} waves)",
+        step.id, run.waves_cleared, run.wave_count
+    ))
 }

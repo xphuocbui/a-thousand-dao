@@ -87,9 +87,24 @@ pub fn build_tooltip_detail(
     }
 }
 
+/// Canonical Great Sect color slot order matching `world_continent.json` and `ui_hud.json`.
+const CANONICAL_GREAT_SECT_KEYS: [&str; 7] = [
+    "thien_xu",
+    "tung_dao",
+    "lac_ha",
+    "thinh_vu",
+    "bang_tam",
+    "thuy_vi",
+    "phuong_minh",
+];
+
 fn build_sect_color_slots(db: &WorldDb, game_data: Option<&GameData>) -> OrdMap<String, u8> {
     let mut slots: OrdMap<String, u8> = OrdMap::new();
     let mut next_primary: u8 = 1;
+    for gkey in CANONICAL_GREAT_SECT_KEYS {
+        slots.insert(gkey.to_owned(), next_primary);
+        next_primary = next_primary.saturating_add(1);
+    }
     if let Some(gd) = game_data {
         for gkey in &gd.world_map_meta.great_sect_keys {
             if next_primary > 9 {
@@ -168,11 +183,12 @@ fn build_province_cells(
                 .strip_prefix('r')
                 .and_then(|s| s.parse::<u32>().ok())
                 .unwrap_or(0);
+            let region_holder = region.and_then(|r| non_empty_value_str(r.holder.as_ref()));
             let owner_sect_id = seat_place
                 .and_then(|p| non_empty_value_str(p.holder.as_ref()))
                 .or_else(|| seat_place.and_then(|p| non_empty_value_str(p.territory.as_ref())))
                 .or_else(|| seat_place.and_then(|p| p.sect_id.as_deref().and_then(non_empty_str)))
-                .or_else(|| region.and_then(|r| non_empty_value_str(r.holder.as_ref())));
+                .or_else(|| region_holder.clone());
 
             let qi = seat_place
                 .and_then(|p| {
@@ -184,22 +200,19 @@ fn build_province_cells(
                 .unwrap_or(0.0);
             let pop = prov.population.unwrap_or(0.0);
             let tax = prov.production_total.unwrap_or(0.0);
+            // Realm tint & border color_slot strictly follow region holder (v1 _bake_politics parity),
+            // eliminating foreign enclave blotches inside Great Sect realms while keeping seat owner for tooltips.
+            let color_slot = region_holder
+                .as_deref()
+                .and_then(|sid| sect_slots.get(&sid.to_owned()).copied())
+                .unwrap_or(0);
             let metric = match lens {
                 "qi_density" => qi,
                 "population" => pop,
                 "tax_base" => tax,
-                _ => f64::from(
-                    owner_sect_id
-                        .as_deref()
-                        .and_then(|sid| sect_slots.get(&sid.to_owned()).copied())
-                        .unwrap_or(0),
-                ),
+                _ => f64::from(color_slot),
             };
             raw_metrics.push(metric.max(0.0));
-            let color_slot = owner_sect_id
-                .as_deref()
-                .and_then(|sid| sect_slots.get(&sid.to_owned()).copied())
-                .unwrap_or(0);
             intermediates.push((
                 pid.get(),
                 region_num,

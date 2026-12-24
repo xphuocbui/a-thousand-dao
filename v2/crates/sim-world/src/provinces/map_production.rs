@@ -233,12 +233,8 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
     let mut prov_own_values: Vec<Option<OrdMap<String, f64>>> = vec![None; max_prov];
     let mut reg_prod_values: Vec<Option<OrdMap<String, f64>>> = vec![None; max_rid];
 
-    let default_sw = cfg.settle_w.get(&"none".to_owned()).copied().unwrap_or(0.5);
-    let herb_recover = cfg
-        .recover_rate
-        .get(&"herb".to_owned())
-        .copied()
-        .unwrap_or(0.04);
+    let default_sw = cfg.settle_w.get("none").copied().unwrap_or(0.5);
+    let herb_recover = cfg.recover_rate.get("herb").copied().unwrap_or(0.04);
 
     let place_ids: Vec<PlaceId> = db.places.iter().map(|(id, _)| id).collect();
     for pl_id in place_ids {
@@ -366,9 +362,7 @@ pub fn s6_map_prod(db: &mut WorldDb, _is_spring: bool, advance: bool) -> MapProd
             let base_out = hs.base_output;
             let reserve = hs.reserve;
             let rmax = hs.reserve_max.max(1.0);
-            let pi = r_prices
-                .and_then(|m| m.get(&"herb".to_owned()).copied())
-                .unwrap_or(1.0);
+            let pi = r_prices.and_then(|m| m.get("herb").copied()).unwrap_or(1.0);
             let r_f = rf_raw(reserve / rmax, cfg.reserve_floor);
             let ow = if has_holder {
                 cfg.owner_w.worked

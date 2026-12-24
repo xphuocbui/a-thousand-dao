@@ -15,10 +15,10 @@ import { MAP_WORLD_SCALE, tileToWorld } from "./map_camera.js";
 import { SYMBOL_FRAG, SYMBOL_VERT } from "./map_shaders.js";
 
 const ATLAS_GRID = 9;
-const CELL_PX = 80;
-const CELL_PAD_PX = 2;
+const CELL_PX = 128;
+const CELL_PAD_PX = 4;
 const ATLAS_SIZE_PX = ATLAS_GRID * CELL_PX;
-const MAX_SYMBOL_INSTANCES = 520;
+const MAX_SYMBOL_INSTANCES = 900;
 
 /** All 18 top-level `assets/map/symbols/*.png` + all 63 `assets/map/symbols/places/*.png` = 81. */
 const PLACE_SYMBOL_IDS: readonly string[] = [
@@ -59,46 +59,6 @@ const PLACE_SLOT_OFFSET = TOP_SYMBOL_URLS.length;
 const BESPOKE_SLOT_BY_PLACE_ID: Readonly<Record<string, number>> = Object.fromEntries(
   PLACE_SYMBOL_IDS.map((id, idx) => [id, PLACE_SLOT_OFFSET + idx]),
 );
-
-const GREAT_SECT_SLOT_BY_KEY: Readonly<Record<string, number>> = {
-  prov_thuy_vi: BESPOKE_SLOT_BY_PLACE_ID["1"] ?? 0,
-  prov_tung_dao: BESPOKE_SLOT_BY_PLACE_ID["2"] ?? 0,
-  prov_bang_tam: BESPOKE_SLOT_BY_PLACE_ID["3"] ?? 0,
-  prov_lac_ha: BESPOKE_SLOT_BY_PLACE_ID["4"] ?? 0,
-  prov_thien_xu: BESPOKE_SLOT_BY_PLACE_ID["5"] ?? 0,
-  prov_phuong_minh: BESPOKE_SLOT_BY_PLACE_ID["6"] ?? 0,
-  prov_thinh_vu: BESPOKE_SLOT_BY_PLACE_ID["7"] ?? 0,
-};
-
-/** Verified monument coordinates from `assets/map/places/stages/manifest.json` (all 10 Great Projects). */
-const GREAT_PROJECT_MONUMENTS: ReadonlyArray<{
-  readonly tile: readonly [number, number];
-  readonly slot: number;
-  readonly farPx: number;
-  readonly nearPx: number;
-}> = [
-  { tile: [256, 72], slot: 8, farPx: 26, nearPx: 46 }, // gp_dan_lo
-  { tile: [382, 49], slot: 9, farPx: 28, nearPx: 48 }, // gp_hai_de (north archipelago)
-  { tile: [347, 127], slot: 9, farPx: 24, nearPx: 42 }, // gp_hai_de (eastern shore)
-  { tile: [281, 182], slot: 10, farPx: 28, nearPx: 48 }, // gp_ho_thanh_dai_tran
-  { tile: [198, 205], slot: 11, farPx: 26, nearPx: 44 }, // gp_linh_dien
-  { tile: [379, 234], slot: 12, farPx: 28, nearPx: 48 }, // gp_linh_mach_cu
-  { tile: [181, 161], slot: 13, farPx: 26, nearPx: 46 }, // gp_tang_kinh_cac
-  { tile: [245, 131], slot: 14, farPx: 28, nearPx: 48 }, // gp_thien_the
-  { tile: [243, 72], slot: 15, farPx: 24, nearPx: 44 }, // gp_thuong_hoi_quan
-  { tile: [370, 140], slot: 16, farPx: 26, nearPx: 44 }, // gp_tinh_that
-  { tile: [184, 278], slot: 17, farPx: 28, nearPx: 48 }, // gp_tu_linh_dai_tran
-];
-
-/** Verified mine & spirit vein anchor tiles from `assets/map/places/manifest.json`. */
-const MINE_TILES: ReadonlyArray<readonly [number, number]> = [
-  [148, 100], [137, 124], [218, 150], [429, 121], [228, 221],
-  [317, 173], [290, 175], [254, 186], [391, 167], [395, 174],
-];
-
-const SPIRIT_VEIN_TILES: ReadonlyArray<readonly [number, number]> = [
-  [378, 149], [242, 171], [219, 247], [333, 257], [419, 121], [33, 196], [375, 217],
-];
 
 let cachedAtlasPromise: Promise<HTMLCanvasElement | null> | null = null;
 
@@ -150,7 +110,23 @@ interface SymbolRecord {
   readonly isMonument: boolean;
 }
 
-function slotForKind(kind: string, hasMarket: boolean, placeId?: string): {
+function bespokeSlotFor(placeId: string | undefined, fallback: number): number {
+  if (placeId === undefined) return fallback;
+  const numMatch = /(\d+)$/.exec(placeId);
+  const bespoke = numMatch !== null ? BESPOKE_SLOT_BY_PLACE_ID[numMatch[1] ?? ""] : undefined;
+  return bespoke ?? fallback;
+}
+
+/**
+ * Resolves v1 `map_view.gd:_place_reveal_px` zoom gating and sprite sizing from `kind`.
+ * Bespoke art overrides only the atlas slot — never size or reveal threshold.
+ */
+function slotForKind(
+  kind: string,
+  hasMarket: boolean,
+  fitPx: number,
+  placeId?: string,
+): {
   readonly slot: number;
   readonly farPx: number;
   readonly nearPx: number;
@@ -158,49 +134,34 @@ function slotForKind(kind: string, hasMarket: boolean, placeId?: string): {
   readonly opacity: number;
   readonly priority: number;
 } | null {
-  if (placeId !== undefined) {
-    const numMatch = /(\d+)$/.exec(placeId);
-    const bespoke = numMatch !== null ? BESPOKE_SLOT_BY_PLACE_ID[numMatch[1] ?? ""] : undefined;
-    if (bespoke !== undefined) {
-      return { slot: bespoke, farPx: 28, nearPx: 50, minZoom: 1.5, opacity: 0.98, priority: 84 };
-    }
-  }
+  const midReveal = fitPx * 1.35;
+  const townReveal = Math.min(6.6, fitPx * 1.65);
   switch (kind) {
     case "great_seat":
-      return { slot: 0, farPx: 48, nearPx: 78, minZoom: 0.5, opacity: 1.0, priority: 100 };
+      return { slot: bespokeSlotFor(placeId, 0), farPx: 40, nearPx: 74, minZoom: 0, opacity: 1.0, priority: 100 };
     case "minor_seat":
-      return { slot: 1, farPx: 30, nearPx: 52, minZoom: 0.5, opacity: 0.98, priority: 80 };
+      return { slot: bespokeSlotFor(placeId, 1), farPx: 58, nearPx: 58, minZoom: midReveal, opacity: 0.98, priority: 80 };
     case "sect_hall":
-      return { slot: 2, farPx: 26, nearPx: 46, minZoom: 2.3, opacity: 0.96, priority: 68 };
+      return { slot: bespokeSlotFor(placeId, 2), farPx: 50, nearPx: 50, minZoom: midReveal, opacity: 0.96, priority: 68 };
     case "city":
-      return { slot: 3, farPx: 28, nearPx: 50, minZoom: 0.5, opacity: 0.98, priority: 74 };
+      return { slot: bespokeSlotFor(placeId, 3), farPx: 64, nearPx: 64, minZoom: midReveal, opacity: 0.98, priority: 74 };
     case "market":
-      return { slot: 4, farPx: 26, nearPx: 44, minZoom: 0.5, opacity: 0.96, priority: 64 };
+      return { slot: bespokeSlotFor(placeId, 4), farPx: 48, nearPx: 48, minZoom: townReveal, opacity: 0.96, priority: 64 };
     case "town":
-      return { slot: 5, farPx: 18, nearPx: 36, minZoom: 3.1, opacity: 0.92, priority: 44 };
+      return { slot: bespokeSlotFor(placeId, 5), farPx: 46, nearPx: 46, minZoom: townReveal, opacity: 0.92, priority: 44 };
     case "village":
-      return { slot: 6, farPx: 14, nearPx: 26, minZoom: 5.2, opacity: 0.85, priority: 20 };
+      return { slot: bespokeSlotFor(placeId, 6), farPx: 32, nearPx: 32, minZoom: 10.5, opacity: 0.85, priority: 20 };
     case "mine":
-      return { slot: 7, farPx: 18, nearPx: 32, minZoom: 3.6, opacity: 0.92, priority: 48 };
+      // v1 never draws a silhouette sprite for mines (revealed only as understated landmarks close up).
+      return null;
     case "spirit_vein":
-      return { slot: 12, farPx: 22, nearPx: 38, minZoom: 2.8, opacity: 0.94, priority: 58 };
+      return { slot: bespokeSlotFor(placeId, 12), farPx: 28, nearPx: 38, minZoom: 8.0, opacity: 0.94, priority: 58 };
     default:
       if (hasMarket) {
-        return { slot: 4, farPx: 20, nearPx: 38, minZoom: 2.2, opacity: 0.92, priority: 55 };
+        return { slot: bespokeSlotFor(placeId, 4), farPx: 48, nearPx: 48, minZoom: townReveal, opacity: 0.92, priority: 55 };
       }
       return null;
   }
-}
-
-function tooClose(placed: readonly SymbolRecord[], tx: number, ty: number, minTileDist: number): boolean {
-  const minSq = minTileDist * minTileDist;
-  for (let i = 0; i < placed.length; i += 1) {
-    const p = placed[i]!;
-    const dx = p.tileX - tx;
-    const dy = p.tileY - ty;
-    if (dx * dx + dy * dy < minSq) return true;
-  }
-  return false;
 }
 
 /** Owns the single instanced painted landmark mesh & 81-slot atlas texture inside `MapScene`. */
@@ -269,6 +230,7 @@ export class MapSymbolLayers {
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 4;
     tex.needsUpdate = true;
 
     const uTex = this.material.uniforms["uAtlasTex"];
@@ -286,118 +248,49 @@ export class MapSymbolLayers {
     this.emphasizeMonuments = flag;
   }
 
-  /** Rebuilds instance transforms & sprite slots from great seats, all 10 GPs, mines, veins & live pins. */
-  update(staticData: MapStaticData | null, livePlaces: readonly MapPlacePin[]): void {
+  /** Rebuilds instance transforms & sprite slots strictly from live place pins with v1 `fitPx` LOD gating. */
+  update(_staticData: MapStaticData | null, livePlaces: readonly MapPlacePin[], fitPx = 1.55): void {
     const placed: SymbolRecord[] = [];
     const boost = this.emphasizeMonuments ? 1.28 : 1.0;
 
-    if (staticData !== null) {
-      for (const prov of staticData.provinces) {
-        if (prov.kind !== "great_seat") continue;
-        placed.push({
-          tileX: prov.centre[0],
-          tileY: prov.centre[1],
-          slot: GREAT_SECT_SLOT_BY_KEY[prov.key] ?? 0,
-          farPx: 50 * boost,
-          nearPx: 78 * boost,
-          minZoom: 0.5,
-          opacity: 1.0,
-          priority: 100,
-          isMonument: true,
-        });
-      }
-    }
-
-    // All 10 Great Project monument symbols offset slightly if sharing a Great Sect tile.
-    for (const gp of GREAT_PROJECT_MONUMENTS) {
-      const offset = tooClose(placed, gp.tile[0], gp.tile[1], 4) ? 5 : 0;
+    // Pass 1: Place all 7 live Great Sect capitals at their TRUE coordinates & exact bespoke art (never stale provinces).
+    for (const p of livePlaces) {
+      if (p.kind !== "great_seat") continue;
       placed.push({
-        tileX: gp.tile[0] + offset,
-        tileY: gp.tile[1] + (offset > 0 ? 4 : 0),
-        slot: gp.slot,
-        farPx: gp.farPx * boost,
-        nearPx: gp.nearPx * boost,
-        minZoom: this.emphasizeMonuments ? 0.5 : 2.2,
-        opacity: 0.98,
-        priority: 92,
+        tileX: p.tile[0] + 0.5,
+        tileY: p.tile[1] + 0.5,
+        slot: bespokeSlotFor(String(p.id), 0),
+        farPx: 40 * boost,
+        nearPx: 74 * boost,
+        minZoom: 0,
+        opacity: 1.0,
+        priority: 100,
         isMonument: true,
       });
     }
 
-    for (const vein of SPIRIT_VEIN_TILES) {
-      if (!tooClose(placed, vein[0], vein[1], 9)) {
-        placed.push({
-          tileX: vein[0],
-          tileY: vein[1],
-          slot: 12,
-          farPx: 20,
-          nearPx: 36,
-          minZoom: 2.8,
-          opacity: 0.90,
-          priority: 62,
-          isMonument: true,
-        });
-      }
-    }
-
-    for (const mine of MINE_TILES) {
-      if (!tooClose(placed, mine[0], mine[1], 7)) {
-        placed.push({
-          tileX: mine[0],
-          tileY: mine[1],
-          slot: 7,
-          farPx: 18,
-          nearPx: 32,
-          minZoom: 3.4,
-          opacity: 0.92,
-          priority: 52,
-          isMonument: false,
-        });
-      }
-    }
-
+    // Pass 2: Place all other live places strictly gated behind v1 fitPx-relative zoom thresholds (no culling).
     const candidates: SymbolRecord[] = [];
-    if (livePlaces.length > 0) {
-      for (const p of livePlaces) {
-        if (p.kind === "great_seat") continue;
-        const spec = slotForKind(p.kind, p.has_market, String(p.id));
-        if (spec === null) continue;
-        candidates.push({
-          tileX: p.tile[0],
-          tileY: p.tile[1],
-          slot: spec.slot,
-          farPx: spec.farPx,
-          nearPx: spec.nearPx,
-          minZoom: spec.minZoom,
-          opacity: this.emphasizeMonuments ? spec.opacity * 0.62 : spec.opacity,
-          priority: spec.priority + (p.is_famous ? 12 : 0) + (p.is_seat ? 6 : 0),
-          isMonument: false,
-        });
-      }
-    } else if (staticData !== null) {
-      for (const prov of staticData.provinces) {
-        if (prov.kind === "great_seat" || prov.kind === "wilderness") continue;
-        const spec = slotForKind(prov.kind, prov.kind === "market");
-        if (spec === null) continue;
-        candidates.push({
-          tileX: prov.centre[0],
-          tileY: prov.centre[1],
-          slot: spec.slot,
-          farPx: spec.farPx,
-          nearPx: spec.nearPx,
-          minZoom: spec.minZoom,
-          opacity: spec.opacity,
-          priority: spec.priority,
-          isMonument: false,
-        });
-      }
+    for (const p of livePlaces) {
+      if (p.kind === "great_seat") continue;
+      const spec = slotForKind(p.kind, p.has_market, fitPx, String(p.id));
+      if (spec === null) continue;
+      candidates.push({
+        tileX: p.tile[0] + 0.5,
+        tileY: p.tile[1] + 0.5,
+        slot: spec.slot,
+        farPx: spec.farPx,
+        nearPx: spec.nearPx,
+        minZoom: spec.minZoom,
+        opacity: this.emphasizeMonuments ? spec.opacity * 0.62 : spec.opacity,
+        priority: spec.priority + (p.is_famous ? 12 : 0) + (p.is_seat ? 6 : 0),
+        isMonument: false,
+      });
     }
 
     candidates.sort((a, b) => b.priority - a.priority);
     for (const c of candidates) {
       if (placed.length >= MAX_SYMBOL_INSTANCES) break;
-      const spacing = c.priority >= 70 ? 22 : c.priority >= 55 ? 18 : c.priority >= 40 ? 11 : 7;
-      if (tooClose(placed, c.tileX, c.tileY, spacing)) continue;
       placed.push(c);
     }
 

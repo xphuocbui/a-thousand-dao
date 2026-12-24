@@ -281,11 +281,7 @@ pub fn build_rankings(
     limit: u32,
     db: &WorldDb,
 ) -> RankingsView {
-    let ratings_season = db
-        .ratings
-        .get(&"~season".to_owned())
-        .and_then(|r| r.n)
-        .unwrap_or(0) as i32;
+    let ratings_season = db.ratings.get("~season").and_then(|r| r.n).unwrap_or(0) as i32;
 
     let mut scored: Vec<(f64, PersonId, RankingRowDto)> = Vec::new();
     for (key, rec) in db.ratings.iter() {
@@ -365,7 +361,7 @@ pub fn build_market_detail(requested_market_id: Option<&str>, db: &WorldDb) -> M
                         .find(|(k, r)| {
                             k.starts_with("mk:s")
                                 && r.fields
-                                    .get(&"classes".to_owned())
+                                    .get("classes")
                                     .and_then(Value::as_object)
                                     .is_some_and(|c| !c.is_empty())
                         })
@@ -377,13 +373,13 @@ pub fn build_market_detail(requested_market_id: Option<&str>, db: &WorldDb) -> M
 
     let mk_rec = db.markets.get(&market_id);
     let sid_str = mk_rec
-        .and_then(|r| r.fields.get(&"sect_id".to_owned()))
+        .and_then(|r| r.fields.get("sect_id"))
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .or_else(|| market_id.strip_prefix("mk:").map(str::to_owned));
     let hub_place_id = mk_rec
-        .and_then(|r| r.fields.get(&"hub_place_id".to_owned()))
+        .and_then(|r| r.fields.get("hub_place_id"))
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
@@ -440,7 +436,7 @@ fn resolve_market_display_name(
     db: &WorldDb,
 ) -> String {
     if let Some(explicit) = mk_rec
-        .and_then(|r| r.fields.get(&"name".to_owned()))
+        .and_then(|r| r.fields.get("name"))
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|s| !s.is_empty() && !s.starts_with("mk:"))
@@ -455,7 +451,7 @@ fn resolve_market_display_name(
         (None, Some(pn)) => format!("{pn} · Phường Thị"),
         (None, None) => {
             if let Some(rid) = mk_rec
-                .and_then(|r| r.fields.get(&"regions".to_owned()))
+                .and_then(|r| r.fields.get("regions"))
                 .and_then(Value::as_array)
                 .and_then(|arr| arr.first())
                 .and_then(Value::as_str)
@@ -476,14 +472,11 @@ fn collect_market_prices(mk_rec: Option<&sim_data::MarketRecord>) -> Vec<MarketP
     };
     if let Some(price_map) = rec
         .fields
-        .get(&"prices".to_owned())
-        .or_else(|| rec.fields.get(&"price_index".to_owned()))
+        .get("prices")
+        .or_else(|| rec.fields.get("price_index"))
         .and_then(Value::as_object)
     {
-        let stock_map = rec
-            .fields
-            .get(&"stock".to_owned())
-            .and_then(Value::as_object);
+        let stock_map = rec.fields.get("stock").and_then(Value::as_object);
         for (gid, v) in price_map {
             let p_lt = v.as_f64().unwrap_or(1.0);
             prices.push(MarketPriceDto {
@@ -500,11 +493,7 @@ fn collect_market_prices(mk_rec: Option<&sim_data::MarketRecord>) -> Vec<MarketP
         return prices;
     }
 
-    let Some(classes) = rec
-        .fields
-        .get(&"classes".to_owned())
-        .and_then(Value::as_object)
-    else {
+    let Some(classes) = rec.fields.get("classes").and_then(Value::as_object) else {
         return prices;
     };
     for (cid, cv) in classes {
@@ -580,7 +569,7 @@ fn collect_showcase_lots(
                 .clone()
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| {
-                    if it.extras.contains_key(&"par_key".to_owned()) {
+                    if it.extras.contains_key("par_key") {
                         "cong_phap".to_owned()
                     } else {
                         "treasure".to_owned()

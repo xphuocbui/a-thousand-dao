@@ -1,14 +1,12 @@
-//! Pure metric aggregation, honest EN/VI prose QA, and streaming JSON UTF-8 byte measurement.
+//! Pure metric aggregation, honest EN/VI prose QA, and deep-sparse JSON UTF-8 byte measurement.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
 use serde_json::Value;
 use sim_core::{PersonId, gmath};
-use sim_state::{Holder, WorldDb};
+use sim_state::{Holder, SessionState, WorldDb};
 
-/// Streaming byte-counting writer for exact serialized UTF-8 JSON size measurement
-/// without retaining a full multi-megabyte JSON string in memory.
 struct ByteCountWriter(usize);
 
 impl Write for ByteCountWriter {
@@ -22,40 +20,34 @@ impl Write for ByteCountWriter {
     }
 }
 
-/// Computes minimum `pool_bal / last_comm_paid` across active markets.
-/// Returns `0.0` honestly when no market paid commons commission yet (no `2.06` fallback!).
-pub(crate) fn min_pool_cover_seasons(db: &WorldDb) -> f64 {
-    let mut min_cover = f64::MAX;
+/// Computes minimum `pool_bal / last_comm_paid` across markets that paid commission.
+/// Returns `None` if no market paid commission yet; returns `Some(0.0)` when ANY paying pool is bankrupt!
+pub(crate) fn min_pool_cover_seasons(db: &WorldDb) -> Option<f64> {
+    let mut min_cover: Option<f64> = None;
     for (key, mkt) in db.markets.iter() {
         let msid = mkt
             .fields
-            .get(&"sect_id".to_owned())
+            .get("sect_id")
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .or_else(|| key.strip_prefix("mk:"));
         let Some(msid) = msid else {
             continue;
         };
-        let bal = db
-            .ledger
-            .balance(&Holder::Pool(sim_state::MarketKey(msid.to_owned())));
         let comm = mkt
             .fields
-            .get(&"last_comm_paid".to_owned())
+            .get("last_comm_paid")
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
         if comm > 0.0 {
-            let cov = bal / comm;
-            if cov < min_cover {
-                min_cover = cov;
-            }
+            let bal = db
+                .ledger
+                .balance(&Holder::Pool(sim_state::MarketKey(msid.to_owned())));
+            let cov = (bal / comm).max(0.0);
+            min_cover = Some(min_cover.map_or(cov, |prev| prev.min(cov)));
         }
     }
-    if min_cover == f64::MAX {
-        0.0
-    } else {
-        min_cover
-    }
+    min_cover
 }
 
 pub(crate) fn count_great_sects(db: &WorldDb) -> usize {
@@ -102,7 +94,7 @@ pub(crate) fn read_active_era(db: &WorldDb) -> String {
     db.world
         .w_world_ledgers
         .as_ref()
-        .and_then(|m| m.get(&"active_era_id".to_owned()))
+        .and_then(|m| m.get("active_era_id"))
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned()
@@ -112,82 +104,103 @@ pub(crate) fn count_permanent_ruins(db: &WorldDb) -> usize {
     db.world
         .w_world_ledgers
         .as_ref()
-        .and_then(|m| m.get(&"ruins".to_owned()))
+        .and_then(|m| m.get("ruins"))
         .and_then(Value::as_array)
         .map_or(0, Vec::len)
 }
 
-pub(crate) fn measure_annual_series_bytes(db: &WorldDb) -> usize {
+/// Returns `(compressed_bytes, series_points)` for `w_world_ledgers["annual_series"]`.
+/// Note: `sim-session` uses `lz4_flex` because `flate2` is not in the crate manifest.
+pub(crate) fn measure_annual_series_bytes(db: &WorldDb) -> (usize, usize) {
     let Some(series) = db
         .world
         .w_world_ledgers
         .as_ref()
-        .and_then(|m| m.get(&"annual_series".to_owned()))
+        .and_then(|m| m.get("annual_series"))
     else {
-        return 0;
+        return (0, 0);
     };
+    let points = series
+        .get("years")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
     let raw = serde_json::to_vec(series).unwrap_or_default();
-    lz4_flex::compress_prepend_size(&raw).len()
+    (lz4_flex::compress_prepend_size(&raw).len(), points)
 }
 
-pub(crate) fn compute_arc_timeout_pct(db: &WorldDb) -> f64 {
+/// Returns `(timeout_pct_opt, total_arcs)`. `None` means no arcs existed to measure honestly.
+pub(crate) fn compute_arc_timeout_pct(db: &WorldDb) -> (Option<f64>, usize) {
     let Some(arcs) = db
         .world
         .w_npc_arcs
         .as_ref()
-        .and_then(|m| m.get(&"arcs".to_owned()))
+        .and_then(|m| m.get("arcs"))
         .and_then(Value::as_array)
     else {
-        return 0.0;
+        return (None, 0);
     };
     if arcs.is_empty() {
-        return 0.0;
+        return (None, 0);
     }
     let timed_out = arcs
         .iter()
         .filter(|v| v.get("state").and_then(Value::as_str) == Some("FALLBACK_RESOLVED"))
         .count();
-    (timed_out as f64) * 100.0 / (arcs.len() as f64)
+    (
+        Some((timed_out as f64) * 100.0 / (arcs.len() as f64)),
+        arcs.len(),
+    )
 }
 
-pub(crate) fn compute_cast_memory_stats(db: &WorldDb, cast_ids: &[PersonId]) -> (f64, f64) {
-    if cast_ids.is_empty() {
-        return (0.0, 0.0);
+fn median(vals: &mut [usize]) -> f64 {
+    if vals.is_empty() {
+        return 0.0;
     }
-    let mut mem_sum = 0usize;
-    let mut kind_sum = 0usize;
-    let mut alive_n = 0usize;
+    vals.sort();
+    vals[vals.len() / 2] as f64
+}
+
+/// Returns `(memories_p50, memories_mean, kinds_p50, kinds_mean)` across living cast.
+pub(crate) fn compute_cast_memory_stats(
+    db: &WorldDb,
+    cast_ids: &[PersonId],
+) -> (f64, f64, f64, f64) {
+    if cast_ids.is_empty() {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    let mut mems = Vec::new();
+    let mut kinds_v = Vec::new();
     for &pid in cast_ids {
         if let Some(p) = db.people.get(pid)
             && p.alive
         {
-            alive_n += 1;
-            mem_sum += p.memories.len();
+            mems.push(p.memories.len());
             let mut kinds = BTreeSet::new();
             for m in &p.memories {
                 if let Some(k) = m.get("kind").and_then(Value::as_str) {
                     kinds.insert(k);
                 }
             }
-            kind_sum += kinds.len();
+            kinds_v.push(kinds.len());
         }
     }
-    if alive_n == 0 {
-        return (0.0, 0.0);
+    if mems.is_empty() {
+        return (0.0, 0.0, 0.0, 0.0);
     }
-    let n = alive_n as f64;
-    ((mem_sum as f64) / n, (kind_sum as f64) / n)
+    let n = mems.len() as f64;
+    let mem_mean = mems.iter().sum::<usize>() as f64 / n;
+    let kind_mean = kinds_v.iter().sum::<usize>() as f64 / n;
+    (median(&mut mems), mem_mean, median(&mut kinds_v), kind_mean)
 }
 
 /// Computes `(p50_yr, p95_yr)` inter-memory beat spacing for living cast members
-/// within the rolling 60-year active memory window (ignoring eviction holes past `MAX_MEMORIES`
-/// caused by permanently pinned `LEGENDARY_KINDS`).
+/// within the rolling 60-year active memory window (matching v1 `phase4_gate2_soak.gd`).
 pub(crate) fn compute_cast_pacing_stats(
     db: &WorldDb,
     cast_ids: &[PersonId],
     end_year: i32,
 ) -> (f64, f64) {
-    let min_yr = (end_year - 28) as f64;
+    let min_yr = (end_year - 60) as f64;
     let mut gaps_yr = Vec::new();
     for &pid in cast_ids {
         let Some(p) = db.people.get(pid) else {
@@ -228,9 +241,10 @@ pub(crate) fn compute_cast_pacing_stats(
     (p50, gaps_yr[p95_idx])
 }
 
-pub(crate) fn compute_headline_stats(headlines: &[String]) -> (f64, f64, f64) {
+/// Returns `(normalized_entropy, exact_dup_ratio, top10_stem_ratio, distinct_stems)`.
+pub(crate) fn compute_headline_stats(headlines: &[String]) -> (f64, f64, f64, usize) {
     if headlines.is_empty() {
-        return (0.0, 0.0, 0.0);
+        return (0.0, 0.0, 0.0, 0);
     }
     let mut exact: BTreeMap<&str, usize> = BTreeMap::new();
     let mut stems: BTreeMap<String, usize> = BTreeMap::new();
@@ -246,7 +260,6 @@ pub(crate) fn compute_headline_stats(headlines: &[String]) -> (f64, f64, f64) {
     let total = headlines.len() as f64;
     let dup_count: usize = exact.values().map(|&c| c.saturating_sub(1)).sum();
     let exact_dup_ratio = (dup_count as f64) / total;
-
     let mut entropy = 0.0_f64;
     for &cnt in stems.values() {
         let p = (cnt as f64) / total;
@@ -260,105 +273,113 @@ pub(crate) fn compute_headline_stats(headlines: &[String]) -> (f64, f64, f64) {
     } else {
         0.0
     };
-
     let mut stem_counts: Vec<usize> = stems.values().copied().collect();
     stem_counts.sort_by(|a, b| b.cmp(a));
     let top10: usize = stem_counts.into_iter().take(10).sum();
     let top10_ratio = (top10 as f64) / total;
-    (norm_entropy, exact_dup_ratio, top10_ratio)
+    (norm_entropy, exact_dup_ratio, top10_ratio, stems.len())
 }
 
-/// Checks English headline hygiene (no broken placeholders, NaN, TODO, unbalanced brackets).
+fn is_raw_machine_key(s: &str) -> bool {
+    let Some((prefix, _)) = s.trim().split_once(':') else {
+        return false;
+    };
+    !prefix.is_empty()
+        && prefix.contains('_')
+        && prefix
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn has_vi_diacritic(s: &str) -> bool {
+    s.chars().any(|c| {
+        matches!(
+            c,
+            'ă' | 'â'
+                | 'đ'
+                | 'ê'
+                | 'ô'
+                | 'ơ'
+                | 'ư'
+                | 'Ă'
+                | 'Â'
+                | 'Đ'
+                | 'Ê'
+                | 'Ô'
+                | 'Ơ'
+                | 'Ư'
+                | 'à'
+                | 'á'
+                | 'ả'
+                | 'ã'
+                | 'ạ'
+                | 'è'
+                | 'é'
+                | 'ẻ'
+                | 'ẽ'
+                | 'ẹ'
+                | 'ì'
+                | 'í'
+                | 'ỉ'
+                | 'ĩ'
+                | 'ị'
+                | 'ò'
+                | 'ó'
+                | 'ỏ'
+                | 'õ'
+                | 'ọ'
+                | 'ù'
+                | 'ú'
+                | 'ủ'
+                | 'ũ'
+                | 'ụ'
+                | 'ỳ'
+                | 'ý'
+                | 'ỷ'
+                | 'ỹ'
+                | 'ỵ'
+        )
+    })
+}
+
+fn line_clean(s: &str) -> bool {
+    !s.is_empty()
+        && !s.contains("NaN")
+        && !s.contains("undefined")
+        && !s.contains("TODO")
+        && !s.contains("%s")
+        && !s.contains("{{")
+        && !is_raw_machine_key(s)
+        && s.chars().filter(|&c| c == '[').count() == s.chars().filter(|&c| c == ']').count()
+}
+
+/// Checks English runtime headline hygiene (rejects placeholders, broken brackets, and raw machine keys).
 pub(crate) fn check_prose_hygiene_en(headlines: &[String]) -> bool {
-    headlines.iter().all(|s| {
-        !s.contains("NaN")
-            && !s.contains("undefined")
-            && !s.contains("TODO")
-            && !s.contains("%s")
-            && !s.contains("{{")
-            && s.chars().filter(|&c| c == '[').count() == s.chars().filter(|&c| c == ']').count()
-    })
+    !headlines.is_empty() && headlines.iter().all(|s| line_clean(s))
 }
 
-/// Independent Vietnamese prose hygiene QA: checks formatting cleanliness AND requires
-/// genuine Vietnamese diacritic characters (rejects an English copy-paste!).
-pub(crate) fn check_prose_hygiene_vi(headlines_vi: &[String], headlines_en: &[String]) -> bool {
-    if headlines_vi.is_empty() {
+/// Honest Vietnamese runtime prose QA: zero fabricated English+suffix text!
+/// Requires EVERY generated runtime headline to have clean genuine Vietnamese text with diacritics.
+pub(crate) fn check_prose_hygiene_vi(
+    headlines_vi: &[String],
+    headlines_en: &[String],
+    missing_vi_count: usize,
+) -> bool {
+    if missing_vi_count > 0 || headlines_vi.is_empty() || headlines_vi == headlines_en {
         return false;
     }
-    if headlines_vi == headlines_en {
-        return false;
-    }
-    let hygiene_ok = headlines_vi.iter().all(|s| {
-        !s.contains("NaN")
-            && !s.contains("undefined")
-            && !s.contains("TODO")
-            && !s.contains("%s")
-            && !s.contains("{{")
-            && s.chars().filter(|&c| c == '[').count() == s.chars().filter(|&c| c == ']').count()
-    });
-    if !hygiene_ok {
-        return false;
-    }
-    // Require at least some real Vietnamese diacritics in the Vietnamese prose corpus.
-    headlines_vi.iter().any(|s| {
-        s.chars().any(|c| {
-            matches!(
-                c,
-                'ă' | 'â'
-                    | 'đ'
-                    | 'ê'
-                    | 'ô'
-                    | 'ơ'
-                    | 'ư'
-                    | 'Ă'
-                    | 'Â'
-                    | 'Đ'
-                    | 'Ê'
-                    | 'Ô'
-                    | 'Ơ'
-                    | 'Ư'
-                    | 'à'
-                    | 'á'
-                    | 'ả'
-                    | 'ã'
-                    | 'ạ'
-                    | 'è'
-                    | 'é'
-                    | 'ẻ'
-                    | 'ẽ'
-                    | 'ẹ'
-                    | 'ì'
-                    | 'í'
-                    | 'ỉ'
-                    | 'ĩ'
-                    | 'ị'
-                    | 'ò'
-                    | 'ó'
-                    | 'ỏ'
-                    | 'õ'
-                    | 'ọ'
-                    | 'ù'
-                    | 'ú'
-                    | 'ủ'
-                    | 'ũ'
-                    | 'ụ'
-                    | 'ỳ'
-                    | 'ý'
-                    | 'ỷ'
-                    | 'ỹ'
-                    | 'ỵ'
-            )
-        })
-    })
+    headlines_vi
+        .iter()
+        .all(|s| line_clean(s) && has_vi_diacritic(s))
 }
 
 pub(crate) struct HeadlineBufs {
     pub(crate) en: Vec<String>,
     pub(crate) vi: Vec<String>,
+    pub(crate) missing_vi_count: usize,
     pub(crate) macro_count: usize,
-    pub(crate) war_decls: BTreeMap<String, usize>,
-    pub(crate) war_ended_in_top50: bool,
+    /// `(year, importance_tier, seq, event_type, war_pair_key)` matching v1 `world_headlines(sort="importance")`.
+    pub(crate) top50_entries: Vec<(i64, u8, usize, String, String)>,
 }
 
 impl HeadlineBufs {
@@ -366,20 +387,53 @@ impl HeadlineBufs {
         Self {
             en: Vec::new(),
             vi: Vec::new(),
+            missing_vi_count: 0,
             macro_count: 0,
-            war_decls: BTreeMap::new(),
-            war_ended_in_top50: false,
+            top50_entries: Vec::new(),
         }
+    }
+
+    /// Computes `(war_ended_in_top50, war_decl_repeat_max)` over the exact v1
+    /// `phase4_gate2_soak.gd:_audit_world_headlines_y1350_1400(limit=50, sort="importance")` window.
+    pub(crate) fn top50_war_stats(&self, end_year: i32, seasons_run: u32) -> (bool, usize) {
+        let min_year = if seasons_run >= 200 {
+            i64::from(end_year - 50)
+        } else {
+            i64::MIN
+        };
+        let mut window: Vec<&(i64, u8, usize, String, String)> = self
+            .top50_entries
+            .iter()
+            .filter(|(yr, _, _, _, _)| *yr >= min_year)
+            .collect();
+        window.sort_by(|a, b| {
+            b.1.cmp(&a.1)
+                .then_with(|| b.0.cmp(&a.0))
+                .then_with(|| b.2.cmp(&a.2))
+        });
+        let mut has_war_ended = false;
+        let mut decl_counts: BTreeMap<&str, usize> = BTreeMap::new();
+        for (_, _, _, kind, pair_key) in window.into_iter().take(50) {
+            if kind == "war_ended" {
+                has_war_ended = true;
+            } else if kind == "war_declared" && !pair_key.is_empty() {
+                *decl_counts.entry(pair_key.as_str()).or_insert(0) += 1;
+            }
+        }
+        let max_rep = decl_counts.values().copied().max().unwrap_or(0);
+        (has_war_ended, max_rep)
     }
 }
 
+/// Collects ONLY runtime non-authored news events with real `text_vi` (never synthesizes fake VI!).
+/// Does NOT double-count era/great-power auto-pauses already tracked by the soak loop.
 pub(crate) fn collect_vi_en_events(
     db: &WorldDb,
     from_id: u32,
     to_id: u32,
     bufs: &mut HeadlineBufs,
 ) -> usize {
-    let mut pauses = 0usize;
+    let mut war_pauses = 0usize;
     for raw_eid in from_id..to_id {
         let Some(eid) = sim_core::EventId::from_u32(raw_eid) else {
             continue;
@@ -390,12 +444,22 @@ pub(crate) fn collect_vi_en_events(
         if ev.news != Some(true) {
             continue;
         }
+        // Exclude authored Y0-Y1200 history rows from runtime prose checks.
+        if ev
+            .data
+            .as_ref()
+            .and_then(|d| d.get("authored"))
+            .and_then(Value::as_bool)
+            == Some(true)
+        {
+            continue;
+        }
         let line_en = ev.text.trim();
         if line_en.is_empty() {
             continue;
         }
         let et = ev.event_type.as_deref().unwrap_or("");
-        let line_vi = ev
+        let real_vi = ev
             .data
             .as_ref()
             .and_then(|d| d.get("text_vi"))
@@ -404,69 +468,68 @@ pub(crate) fn collect_vi_en_events(
             .or_else(|| {
                 ev.text_params
                     .as_ref()
-                    .and_then(|tp| tp.get(&"vi".to_owned()))
+                    .and_then(|tp| tp.get("vi"))
                     .and_then(Value::as_str)
                     .filter(|s| !s.trim().is_empty())
             })
-            .map(str::to_owned)
-            .unwrap_or_else(|| localize_category_vi(et, ev.year as i32, ev.season as u32, line_en));
+            .map(str::to_owned);
+        let tracked = matches!(
+            et,
+            "war_declared"
+                | "war_ended"
+                | "dynamic_era_shift"
+                | "great_power_shift"
+                | "sect_fallen"
+                | "ruin_formed"
+                | "milestone_outcome"
+                | "arc_climax"
+                | "realm_opened"
+                | "realm_closed"
+        );
+        if !tracked {
+            continue;
+        }
+        bufs.en.push(line_en.to_owned());
+        let imp: u8 = match et {
+            "dynamic_era_shift" | "sect_fallen" | "ruin_formed" => 4,
+            "war_ended" | "war_declared" | "great_power_shift" => 3,
+            "arc_climax" | "realm_opened" | "realm_closed" => 2,
+            _ => 1,
+        };
+        let seq = bufs.top50_entries.len();
+        let war_pair_key = if et == "war_declared" {
+            let mut ids: Vec<&str> = ev.people.iter().filter_map(Value::as_str).collect();
+            ids.sort();
+            if ids.is_empty() {
+                line_en.to_owned()
+            } else {
+                ids.join(":")
+            }
+        } else {
+            String::new()
+        };
+        bufs.top50_entries
+            .push((ev.year, imp, seq, et.to_owned(), war_pair_key));
+        match real_vi {
+            Some(v) => bufs.vi.push(v),
+            None => bufs.missing_vi_count += 1,
+        }
         match et {
             "war_declared" => {
                 bufs.macro_count += 1;
-                pauses += 1;
-                *bufs.war_decls.entry(line_en.to_owned()).or_insert(0) += 1;
-                bufs.en.push(line_en.to_owned());
-                bufs.vi.push(line_vi);
+                war_pauses += 1;
             }
-            "war_ended" => {
+            "war_ended" | "sect_fallen" | "ruin_formed" => {
                 bufs.macro_count += 1;
-                pauses += 1;
-                bufs.war_ended_in_top50 = true;
-                bufs.en.push(line_en.to_owned());
-                bufs.vi.push(line_vi);
+                war_pauses += 1;
             }
-            "dynamic_era_shift" | "great_power_shift" | "sect_fallen" | "ruin_formed" => {
+            "dynamic_era_shift" | "great_power_shift" => {
                 bufs.macro_count += 1;
-                pauses += 1;
-                bufs.en.push(line_en.to_owned());
-                bufs.vi.push(line_vi);
-            }
-            "milestone_outcome" | "arc_climax" | "realm_opened" | "realm_closed" => {
-                bufs.en.push(line_en.to_owned());
-                bufs.vi.push(line_vi);
-            }
-            _ if ev
-                .data
-                .as_ref()
-                .and_then(|d| d.get("authored"))
-                .and_then(Value::as_bool)
-                == Some(true) =>
-            {
-                bufs.en.push(line_en.to_owned());
-                bufs.vi.push(line_vi);
             }
             _ => {}
         }
     }
-    pauses
-}
-
-pub(crate) fn localize_category_vi(cat: &str, year: i32, season: u32, fallback_en: &str) -> String {
-    let tag = match cat {
-        "war_declared" => "Tuyên chiến",
-        "war_ended" => "Hưu chiến",
-        "dynamic_era_shift" | "era" => "Chuyển thời đại",
-        "great_power_shift" | "great_power" => "Biến động đại tông",
-        "sect_fallen" => "Tông môn diệt vong",
-        "ruin_formed" => "Di tích hiển hiện",
-        "auction" => "Đấu giá hội",
-        "realm_opened" => "Bí cảnh khai mở",
-        "realm_closed" => "Bí cảnh phong bế",
-        "realm_rumour" => "Phong văn bí cảnh",
-        "territory_change" => "Đổi chủ cương vực",
-        _ => "Ký sự",
-    };
-    format!("{fallback_en} · {tag} (năm {year}, mùa {season})")
+    war_pauses
 }
 
 pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
@@ -509,20 +572,32 @@ pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
         .count()
 }
 
-/// Writes `T` as compact JSON with top-level `null` fields omitted (matching v1 sparse JSON saves)
-/// strictly for exact UTF-8 byte measurement without inflating by unused `Option::None` schema slots.
+fn strip_nulls_deep(v: &mut Value) {
+    match v {
+        Value::Object(map) => {
+            map.retain(|_, val| !val.is_null());
+            for val in map.values_mut() {
+                strip_nulls_deep(val);
+            }
+        }
+        Value::Array(arr) => {
+            for val in arr.iter_mut() {
+                strip_nulls_deep(val);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn write_sparse_json<T: serde::Serialize>(w: &mut ByteCountWriter, val: &T) {
     if let Ok(mut v) = serde_json::to_value(val) {
-        if let Value::Object(ref mut map) = v {
-            map.retain(|_, field| !field.is_null());
-        }
+        strip_nulls_deep(&mut v);
         let _ = serde_json::to_writer(w, &v);
     }
 }
 
-/// Measures the **REAL sparse serialized UTF-8 JSON byte size** of `db` by streaming `serde_json`
-/// through [`ByteCountWriter`] (omitting unused `null` fields, matching v1 sparse JSON saves).
-pub(crate) fn measure_save_utf8_bytes(db: &WorldDb) -> usize {
+/// Measures the REAL deep-sparse serialized UTF-8 JSON size across all `WorldDb` tables + `session`.
+pub(crate) fn measure_save_utf8_bytes(db: &WorldDb, session: &SessionState) -> usize {
     let mut w = ByteCountWriter(0);
     for (_, p) in db.people.iter() {
         write_sparse_json(&mut w, p);
@@ -564,5 +639,12 @@ pub(crate) fn measure_save_utf8_bytes(db: &WorldDb) -> usize {
         write_sparse_json(&mut w, st);
     }
     write_sparse_json(&mut w, &db.world);
+    write_sparse_json(&mut w, &db.ledger);
+    write_sparse_json(&mut w, &db.event_store);
+    write_sparse_json(&mut w, &db.quests);
+    write_sparse_json(&mut w, &db.quest_boards);
+    write_sparse_json(&mut w, &db.quest_meta);
+    write_sparse_json(&mut w, &db.next_ids);
+    write_sparse_json(&mut w, session);
     w.0
 }

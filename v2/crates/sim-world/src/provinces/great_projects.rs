@@ -28,6 +28,8 @@ pub struct GreatProjectConstants {
     pub base_max_grade: i64,
     #[serde(default = "default_sect_alloc_cap")]
     pub sect_alloc_cap_frac: f64,
+    #[serde(default = "default_g_stage")]
+    pub g_stage: f64,
 }
 
 const fn default_scar_c() -> f64 {
@@ -39,17 +41,23 @@ const fn default_base_max_grade() -> i64 {
 }
 
 const fn default_sect_alloc_cap() -> f64 {
-    0.50
+    0.25
+}
+
+const fn default_g_stage() -> f64 {
+    2.2
 }
 
 static GP_CFG_CACHE: OnceLock<GreatProjectConfig> = OnceLock::new();
+static GP_KIND_CACHE: OnceLock<sim_core::OrdMap<String, (i64, f64, f64)>> = OnceLock::new();
 
 fn default_great_project_config() -> GreatProjectConfig {
     GreatProjectConfig {
         constants: GreatProjectConstants {
             scar_c: 0.40,
             base_max_grade: 3,
-            sect_alloc_cap_frac: 0.50,
+            sect_alloc_cap_frac: default_sect_alloc_cap(),
+            g_stage: default_g_stage(),
         },
     }
 }
@@ -60,35 +68,68 @@ pub fn great_project_config_from_gd(gd: &GameData) -> GreatProjectConfig {
     let scar_c = gd
         .great_projects
         .constants
-        .get(&"scar_c".to_owned())
+        .get("scar_c")
         .and_then(DataVal::as_f64)
         .unwrap_or_else(default_scar_c);
     let base_max_grade = gd
         .great_projects
         .constants
-        .get(&"base_max_grade".to_owned())
+        .get("base_max_grade")
         .and_then(DataVal::as_i64)
         .unwrap_or_else(default_base_max_grade);
     let sect_alloc_cap_frac = gd
         .great_projects
         .constants
-        .get(&"sect_alloc_cap_frac".to_owned())
+        .get("gp_invest_share")
+        .or_else(|| gd.great_projects.constants.get("sect_alloc_cap_frac"))
         .and_then(DataVal::as_f64)
         .unwrap_or_else(default_sect_alloc_cap);
+    let g_stage = gd
+        .great_projects
+        .constants
+        .get("g_stage")
+        .and_then(DataVal::as_f64)
+        .unwrap_or_else(default_g_stage);
     GreatProjectConfig {
         constants: GreatProjectConstants {
             scar_c,
             base_max_grade,
             sect_alloc_cap_frac,
+            g_stage,
         },
     }
 }
 
-/// Seeds cached [`GreatProjectConfig`] from loaded [`GameData`].
+/// Seeds cached [`GreatProjectConfig`] and per-kind stage specs from loaded [`GameData`].
 pub fn init_great_project_config_from_gd(gd: &GameData) {
     if !gd.great_projects.constants.is_empty() {
         let _ = GP_CFG_CACHE.set(great_project_config_from_gd(gd));
     }
+    if !gd.great_projects.kinds.is_empty() {
+        let mut kc = sim_core::OrdMap::new();
+        for (_, k, def) in gd.great_projects.kinds.iter() {
+            let max_s = (def.stages.len() as i64).max(1);
+            let c0 = def
+                .fields
+                .get("c0")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(15_000.0);
+            let g_s = def
+                .fields
+                .get("g_stage")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(default_g_stage());
+            kc.insert(k.to_owned(), (max_s, c0, g_s));
+        }
+        let _ = GP_KIND_CACHE.set(kc);
+    }
+}
+
+fn cached_kind_spec(kind: &str) -> (i64, f64, f64) {
+    GP_KIND_CACHE
+        .get()
+        .and_then(|m| m.get(&kind.to_owned()).copied())
+        .unwrap_or((5, 15_000.0, great_project_config().constants.g_stage))
 }
 
 /// Returns cached [`GreatProjectConfig`] seeded via [`init_great_project_config_from_gd`].
@@ -123,17 +164,17 @@ pub fn stage_upgrade_cost(gd: &GameData, kind: &str, next_stage: i64) -> f64 {
     };
     let c0 = def
         .fields
-        .get(&"c0".to_owned())
+        .get("c0")
         .and_then(DataVal::as_f64)
         .unwrap_or(15_000.0);
     let g_stage = def
         .fields
-        .get(&"g_stage".to_owned())
+        .get("g_stage")
         .and_then(DataVal::as_f64)
         .or_else(|| {
             gd.great_projects
                 .constants
-                .get(&"g_stage".to_owned())
+                .get("g_stage")
                 .and_then(DataVal::as_f64)
         })
         .unwrap_or(2.2);
@@ -151,7 +192,7 @@ pub fn project_per_stage_bonus(gd: &GameData, rec: &GreatProjectRecord, stat: &s
         return 0.0;
     };
     def.fields
-        .get(&"per_stage".to_owned())
+        .get("per_stage")
         .and_then(|ps| ps.get(stat))
         .and_then(DataVal::as_f64)
         .map_or(0.0, |per| per * (eff_s as f64))
@@ -229,11 +270,7 @@ pub fn init_starting_projects(
             );
         }
         if let Some(def) = project_kind_def(gd, &sp.kind) {
-            if let Some(fee) = def
-                .fields
-                .get(&"fee_base".to_owned())
-                .and_then(DataVal::as_f64)
-            {
+            if let Some(fee) = def.fields.get("fee_base").and_then(DataVal::as_f64) {
                 extras.insert("use_fee".to_owned(), serde_json::json!(fee.round() as i64));
             }
             if let Some(perk_id) = def.perk.get("id").and_then(DataVal::as_str) {
@@ -368,12 +405,73 @@ pub fn plan_sect_allocation(
     ProjectAllocPlan { npc_alloc, gp_cash }
 }
 
-/// Updates project founder/standing state when a place or region changes holder.
+/// Credits Stage-6 sect allocation into the founder sect's non-completed project(s)' `pool_lt`,
+/// advancing stage / recomputing `target_cost` / setting `work_phase = "completed"` / clearing `damaged_stage`.
+pub fn credit_sect_allocation(db: &mut WorldDb, sect_id: SectId, amount: f64) {
+    if !amount.is_finite() || amount <= 0.0 || db.great_projects.is_empty() {
+        return;
+    }
+    let sid_s = sect_id.to_string();
+    let mut keys: Vec<String> = db
+        .great_projects
+        .iter()
+        .filter(|(_, rec)| {
+            rec.founder_sect_id.as_deref() == Some(sid_s.as_str())
+                && rec.work_phase != "completed"
+                && rec.target_cost > 0.0
+        })
+        .map(|(k, _)| k.clone())
+        .collect();
+    keys.sort();
+    let mut rem = amount;
+    for key in keys {
+        if rem <= 1e-6 {
+            break;
+        }
+        if let Some(rec) = db.great_projects.get_mut(&key) {
+            let need = (rec.target_cost - rec.pool_lt).max(0.0);
+            let put = rem.min(need.max(rem));
+            rec.pool_lt += put;
+            rem -= put;
+            advance_project_stages(rec);
+        }
+    }
+}
+
+fn advance_project_stages(rec: &mut GreatProjectRecord) {
+    let (max_s, c0, g_s) = cached_kind_spec(&rec.kind);
+    while rec.work_phase != "completed"
+        && rec.target_cost > 0.0
+        && rec.pool_lt + 1e-9 >= rec.target_cost
+    {
+        if rec.stage >= max_s {
+            rec.target_cost = 0.0;
+            rec.work_phase = "completed".to_owned();
+            rec.damaged_stage = 0;
+            rec.standing_state = STANDING_INTACT.to_owned();
+            break;
+        }
+        rec.pool_lt = (rec.pool_lt - rec.target_cost).max(0.0);
+        rec.stage += 1;
+        rec.damaged_stage = 0;
+        rec.standing_state = STANDING_INTACT.to_owned();
+        if rec.stage >= max_s {
+            rec.target_cost = 0.0;
+            rec.work_phase = "completed".to_owned();
+            break;
+        }
+        rec.target_cost = gmath::round(c0 * gmath::pow(g_s, rec.stage as f64));
+        rec.work_phase = "building".to_owned();
+    }
+}
+
+/// Updates project work order/conquest state when a place or region changes holder,
+/// strictly **preserving `founder_sect_id`**.
 pub fn on_holder_changed(
     db: &mut WorldDb,
     target_id: &str,
     _old_holder: &str,
-    new_holder: &str,
+    _new_holder: &str,
     is_conquest: bool,
 ) {
     let keys: Vec<String> = db.great_projects.keys().cloned().collect();
@@ -381,11 +479,16 @@ pub fn on_holder_changed(
         if let Some(rec) = db.great_projects.get_mut(&key)
             && (rec.place_id == target_id || rec.id == target_id)
         {
-            rec.founder_sect_id = if new_holder.is_empty() {
-                None
-            } else {
-                Some(new_holder.to_owned())
-            };
+            if rec.work_phase != "completed" && rec.work_phase != "idle" {
+                let pledged = rec
+                    .extras
+                    .get("player_pledged_stage")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0);
+                if pledged == 0 {
+                    rec.work_phase = "idle".to_owned();
+                }
+            }
             if is_conquest && rec.stage > 0 {
                 rec.damaged_stage = (rec.damaged_stage + 1).min(rec.stage);
                 if rec.damaged_stage > 0 {
@@ -396,7 +499,24 @@ pub fn on_holder_changed(
     }
 }
 
+/// Inserts a new great project at `rec.place_id`, refusing to overwrite any existing project.
+pub fn try_insert_project(db: &mut WorldDb, rec: GreatProjectRecord) -> SimResult<()> {
+    let key = if rec.place_id.is_empty() {
+        rec.id.clone()
+    } else {
+        rec.place_id.clone()
+    };
+    if db.great_projects.contains_key(&key) {
+        return Err(SimError::Invariant {
+            reason: format!("great project already exists at {key}"),
+        });
+    }
+    db.great_projects.insert(key, rec);
+    Ok(())
+}
+
 /// Player or sect contribution toward a great project (burns via `MoneyLedger` and credits `pool_lt`).
+/// Guards against exceeding `max_stages_for_kind` and updates `target_cost` / `completed` / `damaged_stage`.
 pub fn contribute_project(
     db: &mut WorldDb,
     project_id: &str,
@@ -406,10 +526,16 @@ pub fn contribute_project(
     if !amount.is_finite() || amount <= 0.0 {
         return Ok(0.0);
     }
-    if db.great_projects.get(&project_id.to_owned()).is_none() {
+    let Some(rec_ref) = db.great_projects.get(&project_id.to_owned()) else {
         return Err(SimError::NotFound {
             kind: "great_project",
             id: project_id.to_owned(),
+        });
+    };
+    let (max_s, _, _) = cached_kind_spec(&rec_ref.kind);
+    if rec_ref.work_phase == "completed" || rec_ref.stage >= max_s {
+        return Err(SimError::Invariant {
+            reason: format!("great project {project_id} is already completed"),
         });
     }
     let holder = if db.ledger.player_id() == Some(contributor) {
@@ -422,12 +548,52 @@ pub fn contribute_project(
         .burn(&holder, amount, &MoneyCause::BurnGreatProject)?;
     if let Some(rec) = db.great_projects.get_mut(&project_id.to_owned()) {
         rec.pool_lt += burned;
-        if rec.target_cost > 0.0 && rec.pool_lt >= rec.target_cost && rec.work_phase != "completed"
-        {
-            rec.stage += 1;
-            rec.pool_lt -= rec.target_cost;
-            rec.standing_state = STANDING_INTACT.to_owned();
-        }
+        advance_project_stages(rec);
     }
     Ok(burned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gp_allocation_stage_cap_founder_preservation_and_no_overwrite() {
+        let mut db = WorldDb::new();
+        let s1 = SectId::from_u32(1).unwrap_or_else(|| unreachable!());
+        let p1 = PersonId::from_u32(1).unwrap_or_else(|| unreachable!());
+        db.ledger.seed_balance(&Holder::Npc(p1), 200_000.0);
+        let rec = GreatProjectRecord {
+            id: "l1".to_owned(),
+            place_id: "l1".to_owned(),
+            kind: "tu_linh_dai_tran".to_owned(),
+            stage: 4,
+            damaged_stage: 1,
+            standing_state: STANDING_DAMAGED.to_owned(),
+            work_phase: "building".to_owned(),
+            founder_sect_id: Some(s1.to_string()),
+            target_cost: 1000.0,
+            pool_lt: 0.0,
+            ..GreatProjectRecord::default()
+        };
+        assert!(try_insert_project(&mut db, rec.clone()).is_ok());
+        assert!(try_insert_project(&mut db, rec).is_err());
+
+        // Holder change must preserve founder_sect_id.
+        on_holder_changed(&mut db, "l1", "s1", "s2", true);
+        assert_eq!(
+            db.great_projects
+                .get("l1")
+                .and_then(|r| r.founder_sect_id.as_deref()),
+            Some("s1")
+        );
+
+        // crediting sect allocation must advance stage 4 -> 5, clear damage, and mark completed.
+        credit_sect_allocation(&mut db, s1, 1000.0);
+        let after = db.great_projects.get("l1");
+        assert_eq!(after.map(|r| r.stage), Some(5));
+        assert_eq!(after.map(|r| r.work_phase.as_str()), Some("completed"));
+        assert_eq!(after.map(|r| r.damaged_stage), Some(0));
+        assert!(contribute_project(&mut db, "l1", p1, 500.0).is_err());
+    }
 }

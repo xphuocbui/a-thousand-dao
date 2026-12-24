@@ -674,7 +674,7 @@ pub fn stat_precision(gd: &GameData, stat: &str) -> f64 {
 fn derived_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.character_attributes
         .sections
-        .get(&"derived".to_owned())
+        .get("derived")
         .and_then(|d| d.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)

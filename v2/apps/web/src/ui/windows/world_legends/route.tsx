@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import type { WorldLegendsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
-import { HistoricalChartCanvas } from "../../widgets/HistoricalChartCanvas.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
@@ -39,13 +38,13 @@ import {
   LEGENDS_HEADER_BANNER,
   LEGENDS_ICON_URL,
   LEGENDS_TABS,
-  buildLegendsChartData,
   resolveEraBannerUrl,
   resolveRankMedalUrl,
   type LegendsTabId,
 } from "./world_legends_helpers.js";
 import {
   LegendsImmortalsTab,
+  LegendsLedgerTab,
   LegendsRelicsTab,
   LegendsWarsTab,
 } from "./WorldLegendsTabs.js";
@@ -90,7 +89,6 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
     data !== null
       ? (data.eras.find((e) => e.era_id === selectedEraId) ?? data.eras[0] ?? null)
       : null;
-  const chart = data !== null ? buildLegendsChartData(data) : null;
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-world_legends">
@@ -264,16 +262,13 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                 )}
               </section>
 
-              {chart !== null && (
-                <HistoricalChartCanvas
-                  title={uiText(lang, "Chronicle of Sect Power & Eras", "Biểu Đồ Hưng Suy Tông Môn")}
-                  years={chart.years}
-                  series={chart.series}
-                  eras={chart.eras}
-                  height={230}
-                  locale={lang}
-                />
-              )}
+              <div style={NOTICE_STYLE} data-testid="legends-no-history-notice">
+                {uiText(
+                  lang,
+                  "Historical era time-series snapshots are not yet recorded on WorldLegendsView. Showing live sect & era records only (zero synthetic curves).",
+                  "Máy chủ WorldLegendsView chưa lưu chuỗi thời gian lịch sử kỷ nguyên. Chỉ hiển thị dữ liệu thực tế hiện hành.",
+                )}
+              </div>
 
               <section style={SECTION_STYLE}>
                 <h3 style={SECTION_TITLE_STYLE}>
@@ -358,6 +353,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
           {tab === "wars" && <LegendsWarsTab data={data} lang={lang} />}
           {tab === "relics" && <LegendsRelicsTab lang={lang} />}
           {tab === "immortals" && <LegendsImmortalsTab data={data} lang={lang} manifest={manifest} />}
+          {tab === "ledger" && <LegendsLedgerTab data={data} lang={lang} />}
         </>
       )}
     </div>

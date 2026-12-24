@@ -21,6 +21,8 @@ pub const OP_COMMISSION: &str = "commission";
 pub const OP_TEMPER_A: &str = "temper_a";
 /// Temper B (grade elevation).
 pub const OP_TEMPER_B: &str = "temper_b";
+/// Reattune artifact art operation.
+pub const OP_REATTUNE_ART: &str = "reattune_art";
 
 /// Input specification for a pure refining quote/plan.
 #[derive(Debug, Clone, PartialEq)]
@@ -106,8 +108,8 @@ impl Default for RefineRequest {
             gp_fuel_mult: 1.0,
             gp_grade_heat_bonus: 0.0,
             materials: Vec::new(),
-            tier_value_scales: [1.0, 4.0, 15.0, 60.0, 240.0],
-            grade_power_mults: [1.0, 1.3, 1.7, 2.3],
+            tier_value_scales: [1.0, 8.0, 60.0, 400.0, 3000.0],
+            grade_power_mults: [1.0, 1.3, 1.7, 2.2],
         }
     }
 }
@@ -427,7 +429,7 @@ pub fn compute_fuel(gd: &GameData, req: &RefineRequest, gp_fuel_mult: f64) -> i6
         }
         OP_TEMPER_A => {
             let rate = ref_f64(gd, "temper_fuel_mult", 0.5);
-            let lock_m = if req.locked {
+            let lock_m = if req.locked && !req.forge_scarred {
                 ref_f64(gd, "lock_fuel_mult", 2.0)
             } else {
                 1.0
@@ -444,6 +446,22 @@ pub fn compute_fuel(gd: &GameData, req: &RefineRequest, gp_fuel_mult: f64) -> i6
         }
         OP_TEMPER_B => {
             let rate = ref_f64(gd, "elevate_fuel_mult", 2.5);
+            let g_cur = req.grade_power_mults[req.grade.min(3)];
+            let g_next = if req.grade < 3 {
+                req.grade_power_mults[req.grade + 1]
+            } else {
+                3.0
+            };
+            let delta_pow = (g_next - g_cur).max(0.01);
+            let raw = req.base_value * req.tier_value_scales[req.tier.min(4)] * delta_pow;
+            ceil_pos(
+                raw * rate
+                    * (1.0 - fuel_cut(gd, req.hoa_purity, req.furnace_level_eff))
+                    * gp_fuel_mult,
+            )
+        }
+        OP_REATTUNE_ART => {
+            let rate = ref_f64(gd, "reattune_art_fuel_mult", 0.4);
             let raw = req.base_value
                 * req.tier_value_scales[req.tier.min(4)]
                 * req.grade_power_mults[req.grade.min(3)];
@@ -457,7 +475,12 @@ pub fn compute_fuel(gd: &GameData, req: &RefineRequest, gp_fuel_mult: f64) -> i6
             let rate = if req.bound {
                 ref_f64(gd, "personal_fuel_rate", 1.0)
             } else {
-                ref_f64(gd, "base_fuel_rate", 0.85)
+                let by_tier = ref_f64_vec(
+                    gd,
+                    "base_fuel_rate_by_tier",
+                    &[0.58, 0.58, 0.58, 0.85, 0.85],
+                );
+                by_tier[req.tier.min(by_tier.len().saturating_sub(1))]
             };
             let raw = req.base_value * req.tier_value_scales[req.tier.min(4)];
             ceil_pos(

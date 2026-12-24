@@ -7,7 +7,7 @@
 //! - keyed seasonal province events (`blight`, `raid`, `beast_tide`) with zero `session.rng` draws.
 
 use std::collections::VecDeque;
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -194,6 +194,38 @@ pub struct ProvinceSeasonReport {
     pub news: Vec<NewsEntry>,
 }
 
+struct CachedProvTopo {
+    sig: u64,
+    max_pid: usize,
+    is_settlement: Vec<bool>,
+    wild_hits: Vec<Vec<ProvinceId>>,
+}
+
+static PROV_TOPO_CACHE: Mutex<Option<Arc<CachedProvTopo>>> = Mutex::new(None);
+
+fn province_topo_sig(db: &WorldDb, max_hops: usize) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mix = |h: &mut u64, v: u64| {
+        *h ^= v;
+        *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    mix(&mut h, db.provinces.len() as u64);
+    mix(&mut h, u64::from(db.provinces.next_id()));
+    mix(&mut h, max_hops as u64);
+    for (pid, prov) in db.provinces.iter() {
+        mix(&mut h, u64::from(pid.as_u32()));
+        mix(
+            &mut h,
+            u64::from(prov.kind.as_deref() == Some("settlement")),
+        );
+        mix(&mut h, prov.neighbours.len() as u64);
+        for b in prov.region_id.as_bytes() {
+            mix(&mut h, u64::from(*b));
+        }
+    }
+    h
+}
+
 /// Runs `S6_provinces` for `(season, year)` using keyed FNV-1a RNG (zero `session.rng` draws).
 pub fn s6_provinces(
     db: &mut WorldDb,
@@ -205,25 +237,12 @@ pub fn s6_provinces(
     let mut report = ProvinceSeasonReport::default();
 
     let max_pid = db.provinces.next_id() as usize + 1;
-    let mut adj: Vec<Vec<ProvinceId>> = vec![Vec::new(); max_pid];
-    let mut reg_of: Vec<u32> = vec![0; max_pid];
-    let mut is_settlement: Vec<bool> = vec![false; max_pid];
-    let mut own_vals: Vec<Option<Vec<(String, f64)>>> = vec![None; max_pid];
+    let sig = province_topo_sig(db, cfg.wild_hops);
     let mut prov_ids = Vec::with_capacity(db.provinces.len());
-
+    let mut own_vals: Vec<Option<Vec<(String, f64)>>> = vec![None; max_pid];
     for (pid, prov) in db.provinces.iter() {
         let idx = pid.as_u32() as usize;
         prov_ids.push(pid);
-        reg_of[idx] = parse_prefixed_id::<RegionId>("r", &prov.region_id).map_or(0, |r| r.as_u32());
-        let settled = prov.kind.as_deref() == Some("settlement");
-        is_settlement[idx] = settled;
-        let neigh = &mut adj[idx];
-        neigh.reserve(prov.neighbours.len());
-        for entry in &prov.neighbours {
-            if let Some(nid) = parse_prefixed_id::<ProvinceId>("v", &entry.province) {
-                neigh.push(nid);
-            }
-        }
         if let Some(obj) = prov.own_value.as_ref().and_then(Value::as_object)
             && !obj.is_empty()
         {
@@ -241,7 +260,76 @@ pub fn s6_provinces(
         }
     }
 
-    // Propagate wilderness output to nearest settlement provinces within `wild_hops` in the same region.
+    let cached_hit: Option<Arc<CachedProvTopo>> = PROV_TOPO_CACHE.lock().ok().and_then(|g| {
+        g.as_ref()
+            .filter(|c| c.sig == sig && c.max_pid == max_pid)
+            .cloned()
+    });
+    let topo = if let Some(hit) = cached_hit {
+        hit
+    } else {
+        let mut adj: Vec<Vec<ProvinceId>> = vec![Vec::new(); max_pid];
+        let mut reg_of: Vec<u32> = vec![0; max_pid];
+        let mut is_set: Vec<bool> = vec![false; max_pid];
+        for (pid, prov) in db.provinces.iter() {
+            let idx = pid.as_u32() as usize;
+            reg_of[idx] =
+                parse_prefixed_id::<RegionId>("r", &prov.region_id).map_or(0, |r| r.as_u32());
+            is_set[idx] = prov.kind.as_deref() == Some("settlement");
+            let neigh = &mut adj[idx];
+            neigh.reserve(prov.neighbours.len());
+            for entry in &prov.neighbours {
+                if let Some(nid) = parse_prefixed_id::<ProvinceId>("v", &entry.province) {
+                    neigh.push(nid);
+                }
+            }
+        }
+        let mut w_hits: Vec<Vec<ProvinceId>> = vec![Vec::new(); max_pid];
+        let mut visited_gen: Vec<u32> = vec![0; max_pid];
+        let mut bfs_gen: u32 = 0;
+        let mut bfs_queue: VecDeque<(ProvinceId, usize)> = VecDeque::with_capacity(64);
+        let mut bfs_hits: Vec<ProvinceId> = Vec::with_capacity(8);
+        for &wpid in &prov_ids {
+            let widx = wpid.as_u32() as usize;
+            if is_set[widx] {
+                continue;
+            }
+            bfs_gen = bfs_gen.wrapping_add(1);
+            if bfs_gen == 0 {
+                visited_gen.fill(0);
+                bfs_gen = 1;
+            }
+            bfs_nearest_settlements(BfsSettlementCtx {
+                start: wpid,
+                region_id: reg_of[widx],
+                max_hops: cfg.wild_hops,
+                adj: &adj,
+                reg_of: &reg_of,
+                is_settlement: &is_set,
+                visited_gen: &mut visited_gen,
+                bfs_gen,
+                queue: &mut bfs_queue,
+                hits: &mut bfs_hits,
+            });
+            if !bfs_hits.is_empty() {
+                w_hits[widx] = bfs_hits.clone();
+            }
+        }
+        let built = Arc::new(CachedProvTopo {
+            sig,
+            max_pid,
+            is_settlement: is_set,
+            wild_hits: w_hits,
+        });
+        if let Ok(mut g) = PROV_TOPO_CACHE.lock() {
+            *g = Some(Arc::clone(&built));
+        }
+        built
+    };
+    let is_settlement = &topo.is_settlement;
+    let wild_hits = &topo.wild_hits;
+
+    // Propagate wilderness output to nearest settlement provinces using cached BFS hits.
     let mut prod_vals: Vec<Vec<(String, f64)>> = vec![Vec::new(); max_pid];
     for &pid in &prov_ids {
         let idx = pid.as_u32() as usize;
@@ -251,12 +339,6 @@ pub fn s6_provinces(
             prod_vals[idx].extend(ov.iter().map(|(k, v)| (k.clone(), *v)));
         }
     }
-
-    let mut visited_gen: Vec<u32> = vec![0; max_pid];
-    let mut bfs_gen: u32 = 0;
-    let mut bfs_queue: VecDeque<(ProvinceId, usize)> = VecDeque::with_capacity(64);
-    let mut bfs_hits: Vec<ProvinceId> = Vec::with_capacity(8);
-
     for &wpid in &prov_ids {
         let widx = wpid.as_u32() as usize;
         if is_settlement[widx] {
@@ -265,30 +347,12 @@ pub fn s6_provinces(
         let Some(w_ov) = own_vals[widx].as_ref() else {
             continue;
         };
-        let w_reg = reg_of[widx];
-        bfs_gen = bfs_gen.wrapping_add(1);
-        if bfs_gen == 0 {
-            visited_gen.fill(0);
-            bfs_gen = 1;
-        }
-        let ctx = BfsSettlementCtx {
-            start: wpid,
-            region_id: w_reg,
-            max_hops: cfg.wild_hops,
-            adj: &adj,
-            reg_of: &reg_of,
-            is_settlement: &is_settlement,
-            visited_gen: &mut visited_gen,
-            bfs_gen,
-            queue: &mut bfs_queue,
-            hits: &mut bfs_hits,
-        };
-        bfs_nearest_settlements(ctx);
-        if bfs_hits.is_empty() {
+        let hits = &wild_hits[widx];
+        if hits.is_empty() {
             continue;
         }
-        let share = 1.0 / (bfs_hits.len() as f64);
-        for &tpid in &bfs_hits {
+        let share = 1.0 / (hits.len() as f64);
+        for &tpid in hits {
             let tidx = tpid.as_u32() as usize;
             let dst = &mut prod_vals[tidx];
             for (good, val) in w_ov {
@@ -324,7 +388,7 @@ pub fn s6_provinces(
         }
         let cover = mkt
             .fields
-            .get(&"fill".to_owned())
+            .get("fill")
             .and_then(Value::as_array)
             .and_then(|arr| {
                 if arr.is_empty() {
@@ -335,16 +399,20 @@ pub fn s6_provinces(
                 }
             })
             .unwrap_or(1.0);
-        if let Some(regs) = mkt
-            .fields
-            .get(&"regions".to_owned())
-            .and_then(Value::as_array)
-        {
-            for rv in regs {
-                if let Some(rid) = rv.as_str() {
-                    reg_cover.insert(rid.to_owned(), cover);
+        match mkt.fields.get("regions") {
+            Some(Value::Array(regs)) => {
+                for rv in regs {
+                    if let Some(rid) = rv.as_str() {
+                        reg_cover.insert(rid.to_owned(), cover);
+                    }
                 }
             }
+            Some(Value::Object(regs)) => {
+                for rid in regs.keys() {
+                    reg_cover.insert(rid.clone(), cover);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -426,6 +494,16 @@ pub fn s6_provinces(
                 if ecfg.stat == "production" {
                     prod_mod_mult = (prod_mod_mult + eff_val).max(0.1);
                 }
+                if ecfg.ruin_chance > 0.0
+                    && (local_rng.randf() as f64) < ecfg.ruin_chance
+                    && let Some(blds) = prov.buildings.as_mut().and_then(Value::as_object_mut)
+                    && let Some((_, bv)) = blds
+                        .iter_mut()
+                        .find(|(_, v)| !v.get("ruined").and_then(Value::as_bool).unwrap_or(false))
+                    && let Some(bobj) = bv.as_object_mut()
+                {
+                    bobj.insert("ruined".to_owned(), Value::Bool(true));
+                }
                 if cfg.events.log {
                     let msg =
                         ecfg.news
@@ -494,7 +572,7 @@ pub fn s6_provinces(
             if adj_v > 0.0 {
                 pval_obj.insert(g.clone(), json!(adj_v));
                 total_prod += adj_v;
-                let cls = classify_good_class(g);
+                let cls = classify_good_class_id(g);
                 if let Some(rmap) = reg_val_by_class.get_mut(&prov.region_id) {
                     let prev = rmap.get(&cls).copied().unwrap_or(0.0);
                     rmap.insert(cls, prev + adj_v);
@@ -687,20 +765,57 @@ fn hash_i64_64(h: u64, v: i64) -> u64 {
     sim_core::rng::fnv1a_64_continue(h, &buf[pos..])
 }
 
-fn classify_good_class(good: &str) -> String {
-    if good.contains("cot") || good.contains("yeu") {
-        "beast".to_owned()
+static GOOD_CLASS_CACHE: OnceLock<OrdMap<String, String>> = OnceLock::new();
+
+/// Seeds exact `good_id -> class_id` mappings from `gd.items_herbs` and `gd.map_resources`.
+pub fn init_good_classes_from_gd(gd: &GameData) {
+    let mut map = OrdMap::new();
+    for (_, _, h) in gd.items_herbs.herbs.iter() {
+        let band = h.rarity.clamp(1, 6).div_ceil(2).clamp(1, 3);
+        map.insert(h.id.clone(), format!("herb{band}"));
+    }
+    if let Some(sim_data::DataVal::Map(rk_map)) = gd.map_resources.config.get("resource_kind") {
+        for (mid, kind_dv) in rk_map.iter() {
+            if let Some(kind) = kind_dv.as_str()
+                && kind != "linh_thach"
+            {
+                let rarity = gd
+                    .items_materials
+                    .get_by_key(mid)
+                    .map_or(1, |m| m.rarity.clamp(1, 6));
+                let band = if rarity >= 3 { 2 } else { 1 };
+                map.insert(mid.clone(), format!("{kind}{band}"));
+            }
+        }
+    }
+    if !map.is_empty() {
+        let _ = GOOD_CLASS_CACHE.set(map);
+    }
+}
+
+/// Maps a good ID (`"ngung_khi_thao"`, `"huyen_thiet"`, ...) to its exact class ID (`"herb1"`, `"ore1"`, ...).
+#[must_use]
+pub fn classify_good_class_id(good: &str) -> String {
+    if let Some(cls) = GOOD_CLASS_CACHE.get().and_then(|m| m.get(&good.to_owned())) {
+        return cls.clone();
+    }
+    if good.ends_with(|c: char| c.is_ascii_digit()) {
+        return good.to_owned();
+    }
+    let kind = if good.contains("cot") || good.contains("yeu") {
+        "beast"
     } else if good.contains("thiet")
         || good.contains("ngoc")
         || good.contains("dong")
         || good.contains("thach")
         || good.contains("kim")
     {
-        "ore".to_owned()
+        "ore"
     } else if good.contains("linh_tuyen") || good.contains("hoa_tinh") || good.contains("loi_kich")
     {
-        "special".to_owned()
+        "special"
     } else {
-        "herb".to_owned()
-    }
+        "herb"
+    };
+    format!("{kind}1")
 }

@@ -191,6 +191,7 @@ export class AudioRuntime {
   readonly cache: AudioBufferLruCache;
   readonly loader: AsyncSfxLoader;
   readonly tracker: ActiveBufferTracker;
+  private readonly combatTracker = new ActiveBufferTracker();
   private readonly assetPrefix: string;
   private readonly deckFactory: StreamDeckFactory | undefined;
   private readonly useTimers: boolean;
@@ -200,6 +201,8 @@ export class AudioRuntime {
   private cueRouter: AudioCueRouter | null = null;
   private musicDirector: MusicDirector | null = null;
   private ambienceDirector: AmbienceDirector | null = null;
+  private clockTimer: ReturnType<typeof setInterval> | null = null;
+  private lastClockTickMs = 0;
   private shellCtx: AudioShellContextPatch = {};
   private worldCtx: AudioWorldContextPatch = { onTitleScreen: true };
   private userPaused = false;
@@ -288,6 +291,7 @@ export class AudioRuntime {
       engine: this.engine,
       assetPrefix: this.assetPrefix,
       poolFiles: AMBIENCE_POOL_FILES,
+      useTimers: this.useTimers,
       ...(this.deckFactory !== undefined ? { deckFactory: this.deckFactory } : {}),
     });
 
@@ -304,6 +308,7 @@ export class AudioRuntime {
       onStopAll: () => this.tracker.stopAll(),
     });
 
+    this.startClockPump();
     this.evaluateAll();
   }
 
@@ -349,12 +354,21 @@ export class AudioRuntime {
     return res.played;
   }
 
+  /** Triggers the breakthrough / special-event music stinger when unmuted and configured. */
+  triggerSpecialStinger(preferredTrackId: string = "", durationSec: number = 24.0): boolean {
+    if (this.disposed || this.userPaused || this.engine.isMasterMuted()) return false;
+    return this.musicDirector?.triggerSpecialStinger(preferredTrackId, durationSec) ?? false;
+  }
+
   /** Plays a verified non-combat gameplay SFX cue through `AudioCueRouter` + Web Audio. */
   playSfx(cueId: string, opts?: PlayCueOptions): boolean {
     if (this.disposed || this.cueRouter === null) return false;
     const stem = `sfx/${cueId}`;
     const alreadyCached = this.cache.get(stem) !== null;
     const res = this.cueRouter.playSfx(cueId, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
+    if (res.played && cueId === "breakthrough_success") {
+      this.triggerSpecialStinger();
+    }
     if (res.played && !alreadyCached) {
       this.loader.getSync(stem, (buf: SfxBufferLike) => {
         if (!this.disposed && !this.engine.isMasterMuted()) {
@@ -368,7 +382,7 @@ export class AudioRuntime {
     return res.played;
   }
 
-  /** Creates a live `CombatSfxMixer` wired to the shared 5-bus engine + real `AsyncSfxLoader`. */
+  /** Creates a live `CombatSfxMixer` wired to the shared 5-bus engine with isolated voice tracking. */
   createCombatSfxMixer(recipes: SfxRecipes): CombatSfxMixer {
     return new CombatSfxMixer({
       recipes,
@@ -377,13 +391,13 @@ export class AudioRuntime {
       loader: (stem) => this.loader.getSync(stem),
       onVoicePlay: (voice) => {
         const buf = this.cache.get(voice.stem);
-        this.tracker.play(this.engine, "SFX", buf, {
+        this.combatTracker.play(this.engine, "SFX", buf, {
           pitchScale: voice.pitchScale,
           gainDb: voice.gainDb,
           lowpassHz: voice.lowpassHz,
         });
       },
-      onStopAll: () => this.tracker.stopAll(),
+      onStopAll: () => this.combatTracker.stopAll(),
     });
   }
 
@@ -410,15 +424,53 @@ export class AudioRuntime {
     }
   }
 
+  /** Steps cue router cooldowns/voices, ambience 120 s rotation, and music duck envelope. */
+  stepClock(deltaSec: number): void {
+    if (this.disposed || !Number.isFinite(deltaSec) || deltaSec <= 0) return;
+    this.cueRouter?.step(deltaSec);
+    this.ambienceDirector?.stepRotation(deltaSec);
+    this.engine.stepDuck(deltaSec);
+  }
+
+  /** Evicts decoded combat/non-UI SFX buffers so desktop renderer RAM drops after leaving FightScreen. */
+  clearCombatSfxCache(): void {
+    this.cache.deleteMatching((key) => !key.startsWith("ui/"));
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopClockPump();
     this.detachWindowListeners();
+    this.combatTracker.stopAll();
     this.tracker.stopAll();
     this.cueRouter?.stopAll();
     this.musicDirector?.dispose();
     this.ambienceDirector?.dispose();
     this.engine.dispose();
+  }
+
+  private startClockPump(): void {
+    this.stopClockPump();
+    if (!this.useTimers || typeof setInterval !== "function") return;
+    this.lastClockTickMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.clockTimer = setInterval(() => {
+      if (this.disposed) { this.stopClockPump(); return; }
+      const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const dtSec = Math.min(5, Math.max(0, (nowMs - this.lastClockTickMs) / 1000));
+      this.lastClockTickMs = nowMs;
+      this.stepClock(dtSec);
+    }, 250);
+    if (typeof this.clockTimer === "object" && "unref" in this.clockTimer) {
+      this.clockTimer.unref();
+    }
+  }
+
+  private stopClockPump(): void {
+    if (this.clockTimer !== null) {
+      clearInterval(this.clockTimer);
+      this.clockTimer = null;
+    }
   }
 
   private attachWindowListeners(): void {
@@ -486,6 +538,11 @@ export function createLiveCombatSfxMixer(recipes: SfxRecipes): CombatSfxMixer {
 /** Updates explicit user pause state on the shared `AudioRuntime`. */
 export function setRuntimeUserPaused(paused: boolean): void {
   getAudioRuntime().setUserPaused(paused);
+}
+
+/** Triggers the breakthrough / special-event stinger on the shared `AudioRuntime`. */
+export function triggerSpecialStinger(preferredTrackId: string = "", durationSec: number = 24.0): boolean {
+  return getAudioRuntime().triggerSpecialStinger(preferredTrackId, durationSec);
 }
 
 /** Disposes and clears the singleton (used in teardown & tests). */

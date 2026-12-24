@@ -17,6 +17,8 @@ const ALLOW_TEST_CRASH = process.argv.includes("--allow-test-crash");
 let port = null;
 let sim = null;
 let addonPath = null;
+let dataPreloaded = false;
+let y200FixturePath = null;
 let revision = 0;
 let lastSeason = 0;
 let activeRun = null;
@@ -392,6 +394,26 @@ process.parentPort.on("message", (event) => {
     }
     try {
       ensureSimLoaded(msg.seed);
+      if (typeof msg.y200Path === "string" && msg.y200Path.length > 0) {
+        y200FixturePath = msg.y200Path;
+      }
+      if (
+        !dataPreloaded &&
+        typeof msg.dataDir === "string" &&
+        msg.dataDir.length > 0 &&
+        typeof sim.loadGameDataDir === "function"
+      ) {
+        const resBytes = sim.loadGameDataDir(msg.dataDir);
+        const { value } = safeParseJson(resBytes);
+        if (value && value.ok === true) {
+          dataPreloaded = true;
+        } else {
+          console.error(
+            "[sim-process] native loadGameDataDir failed:",
+            value && (value.error || value.reason),
+          );
+        }
+      }
       process.parentPort.postMessage({
         type: "sim-ready",
         addonLoaded: true,
@@ -410,6 +432,82 @@ process.parentPort.on("message", (event) => {
     port = event.ports[0];
     port.on("message", handlePortMessage);
     port.start();
+    return;
+  }
+  if (msg.type === "import-y200") {
+    const reqId = typeof msg.reqId === "number" ? msg.reqId : 0;
+    const targetPath =
+      typeof msg.filePath === "string" && msg.filePath.length > 0
+        ? msg.filePath
+        : y200FixturePath;
+    if (!targetPath) {
+      process.parentPort.postMessage({
+        type: "import-y200-reply",
+        reqId,
+        result: { ok: false, error: "y200 fixture path not configured" },
+      });
+      return;
+    }
+    try {
+      ensureSimLoaded();
+      const rawTtd2Path = path.join(path.dirname(targetPath), "y200_prestate.ttd2");
+      const b64Ttd2Path = path.join(path.dirname(targetPath), "y200_prestate.ttd2.b64");
+      let value = null;
+      if (typeof sim.loadTtd2Bytes === "function" && fs.existsSync(rawTtd2Path)) {
+        const rawTtd2 = fs.readFileSync(rawTtd2Path);
+        const resBytes = sim.loadTtd2Bytes(rawTtd2);
+        value = safeParseJson(resBytes).value;
+      } else if (fs.existsSync(b64Ttd2Path)) {
+        const b64 = fs.readFileSync(b64Ttd2Path, "utf8");
+        const loadReq = encoder.encode(
+          JSON.stringify({
+            kind: "command",
+            command: { kind: "load_ttd2", base64_bytes: b64 },
+            locale: "en",
+          }),
+        );
+        const resBytes = sim.post(loadReq);
+        const parsed = safeParseJson(resBytes);
+        value =
+          parsed.value && parsed.value.kind === "world_summary"
+            ? { ok: true }
+            : {
+                ok: false,
+                error: String(
+                  (parsed.value &&
+                    ((parsed.value.error && parsed.value.error.message) || parsed.value.reason)) ||
+                    "ttd2 load failed",
+                ),
+              };
+      } else {
+        if (typeof sim.importGodotJsonBytes !== "function") {
+          process.parentPort.postMessage({
+            type: "import-y200-reply",
+            reqId,
+            result: { ok: false, error: "napi-sim lacks importGodotJsonBytes" },
+          });
+          return;
+        }
+        const rawBuf = fs.readFileSync(targetPath);
+        const resBytes = sim.importGodotJsonBytes(rawBuf);
+        value = safeParseJson(resBytes).value;
+      }
+      revision += 1;
+      process.parentPort.postMessage({
+        type: "import-y200-reply",
+        reqId,
+        result:
+          value && value.ok === true
+            ? { ok: true }
+            : { ok: false, error: String((value && (value.error || value.reason)) || "import failed") },
+      });
+    } catch (err) {
+      process.parentPort.postMessage({
+        type: "import-y200-reply",
+        reqId,
+        result: { ok: false, error: err instanceof Error ? err.message : String(err) },
+      });
+    }
     return;
   }
   if (msg.type === "test-crash" && ALLOW_TEST_CRASH) {

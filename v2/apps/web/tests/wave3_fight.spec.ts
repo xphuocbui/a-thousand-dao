@@ -75,10 +75,15 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   });
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("btn-open-window-fight")).toBeVisible({ timeout: 20_000 });
+  const fightBtn = page.getByTestId("btn-open-window-fight");
+  if ((await fightBtn.count()) === 0 || !(await fightBtn.isVisible())) {
+    await expect(page.getByTestId("btn-rail-more")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("btn-rail-more").click();
+  }
+  await expect(fightBtn).toBeVisible({ timeout: 20_000 });
 
   // Open Fight P4a screen and wait for live Y200 SimHost + LoadGameDataFiles + RunPracticeFight.
-  await page.getByTestId("btn-open-window-fight").click();
+  await fightBtn.click();
   await expect(page.getByTestId("fight-screen")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("fight-loading")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("fight-error")).toHaveCount(0);

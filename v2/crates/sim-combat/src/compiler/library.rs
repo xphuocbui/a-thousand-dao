@@ -332,21 +332,21 @@ pub fn compile_library(k: &mut Constants, gd: &GameData) -> Result<LibraryData, 
 fn load_character_mods(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> Result<(), String> {
     let cm = &gd.combat_engine.character_mods;
     let mut ctx_mods: Vec<String> = Vec::new();
-    if let Some(DataVal::List(items)) = cm.get(&"ctx_mods".to_owned()) {
+    if let Some(DataVal::List(items)) = cm.get("ctx_mods") {
         for it in items {
             if let Some(s) = it.as_str() {
                 ctx_mods.push(s.to_owned());
             }
         }
     }
-    if let Some(DataVal::List(items)) = cm.get(&"out_of_fight".to_owned()) {
+    if let Some(DataVal::List(items)) = cm.get("out_of_fight") {
         for it in items {
             if let Some(s) = it.as_str() {
                 lib.out_of_fight.push(s.to_owned());
             }
         }
     }
-    if let Some(DataVal::List(items)) = cm.get(&"static".to_owned()) {
+    if let Some(DataVal::List(items)) = cm.get("static") {
         for it in items {
             if let Some(s) = it.as_str() {
                 let kind = match s {
@@ -366,7 +366,7 @@ fn load_character_mods(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> R
             }
         }
     }
-    if let Some(DataVal::Map(m)) = cm.get(&"scope_element".to_owned()) {
+    if let Some(DataVal::Map(m)) = cm.get("scope_element") {
         for (sk, sv) in m.iter() {
             if let Some(s) = sv.as_str() {
                 let ei = index_of_name(&k.el_names, s);
@@ -376,7 +376,7 @@ fn load_character_mods(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> R
             }
         }
     }
-    if let Some(DataVal::Map(m)) = cm.get(&"scope_dtype".to_owned()) {
+    if let Some(DataVal::Map(m)) = cm.get("scope_dtype") {
         for (sk, sv) in m.iter() {
             if let Some(s) = sv.as_str() {
                 let di = index_of_name(&k.dt_names, s);
@@ -386,7 +386,7 @@ fn load_character_mods(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> R
             }
         }
     }
-    if let Some(DataVal::Map(m)) = cm.get(&"passive".to_owned()) {
+    if let Some(DataVal::Map(m)) = cm.get("passive") {
         for (pk, pv) in m.iter() {
             if let Some(list) = pv.as_list()
                 && list.len() >= 2
@@ -531,10 +531,7 @@ fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
         timer_resist: get_f(bd, "timer_resist", 0.0),
         ward_bill_pct: get_f(bd, "ward_bill_pct", 0.0),
         refusals: get_f(bd, "refusals", 1.0) as i32,
-        boss: bd
-            .get(&"boss".to_owned())
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false),
+        boss: bd.get("boss").and_then(DataVal::as_bool).unwrap_or(false),
         reserved: get_f(bd, "reserved", 0.0),
         stage_mult: get_f(bd, "stage_mult", 1.0),
         ..Profile::default()

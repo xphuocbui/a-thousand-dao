@@ -93,26 +93,43 @@ export function useShellMedia(activeLocale: string): ShellMediaBundle {
       setMusicDirector(runtime.getMusicDirector());
       setAmbienceDirector(runtime.getAmbienceDirector());
     } else {
-      void fetch("/assets/data/audio_config.json")
-        .then(async (res) => {
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          return res.json() as Promise<unknown>;
-        })
-        .then((raw) => {
-          if (cancelled) return;
-          const cfg = parseAudioConfig(raw as Record<string, unknown>);
-          runtime.configure(cfg);
-          setMusicDirector(runtime.getMusicDirector());
-          setAmbienceDirector(runtime.getAmbienceDirector());
-        })
-        .catch(() => {
-          if (cancelled) return;
-          runtime.configure(FALLBACK_AUDIO_CONFIG);
-          setMusicDirector(runtime.getMusicDirector());
-          setAmbienceDirector(runtime.getAmbienceDirector());
-        });
+      let retryTimer: ReturnType<typeof setTimeout> | null = null;
+      const loadAudioConfig = (attempt: number): void => {
+        void fetch("/assets/data/audio_config.json")
+          .then(async (res) => {
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}`);
+            }
+            return res.json() as Promise<unknown>;
+          })
+          .then((raw) => {
+            if (cancelled) return;
+            const cfg = parseAudioConfig(raw as Record<string, unknown>);
+            runtime.configure(cfg);
+            setMusicDirector(runtime.getMusicDirector());
+            setAmbienceDirector(runtime.getAmbienceDirector());
+          })
+          .catch((err: unknown) => {
+            if (cancelled) return;
+            console.warn(
+              `[audio] failed to load audio_config.json (attempt ${attempt + 1}):`,
+              err,
+            );
+            if (!runtime.isConfigured()) {
+              runtime.configure(FALLBACK_AUDIO_CONFIG);
+              setMusicDirector(runtime.getMusicDirector());
+              setAmbienceDirector(runtime.getAmbienceDirector());
+            }
+            if (attempt < 2) {
+              retryTimer = setTimeout(() => loadAudioConfig(attempt + 1), 1500 * (attempt + 1));
+            }
+          });
+      };
+      loadAudioConfig(0);
+      return () => {
+        cancelled = true;
+        if (retryTimer !== null) clearTimeout(retryTimer);
+      };
     }
 
     return () => {

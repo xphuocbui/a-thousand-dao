@@ -40,9 +40,24 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
         self.0.clear();
     }
 
+    /// Creates an empty [`OrdMap`] with preallocated capacity.
+    #[must_use]
+    pub fn with_capacity(capacity: usize) -> Self {
+        Self(IndexMap::with_capacity(capacity))
+    }
+
+    /// Shrinks backing storage to fit current length.
+    pub fn shrink_to_fit(&mut self) {
+        self.0.shrink_to_fit();
+    }
+
     /// Returns `true` if `key` is present.
     #[must_use]
-    pub fn contains_key(&self, key: &K) -> bool {
+    pub fn contains_key<Q>(&self, key: &Q) -> bool
+    where
+        K: std::borrow::Borrow<Q>,
+        Q: ?Sized + Eq + Hash,
+    {
         self.0.contains_key(key)
     }
 
@@ -53,18 +68,30 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
 
     /// Looks up `key`.
     #[must_use]
-    pub fn get(&self, key: &K) -> Option<&V> {
+    pub fn get<Q>(&self, key: &Q) -> Option<&V>
+    where
+        K: std::borrow::Borrow<Q>,
+        Q: ?Sized + Eq + Hash,
+    {
         self.0.get(key)
     }
 
     /// Mutably looks up `key`.
     #[must_use]
-    pub fn get_mut(&mut self, key: &K) -> Option<&mut V> {
+    pub fn get_mut<Q>(&mut self, key: &Q) -> Option<&mut V>
+    where
+        K: std::borrow::Borrow<Q>,
+        Q: ?Sized + Eq + Hash,
+    {
         self.0.get_mut(key)
     }
 
     /// Removes `key` while preserving the relative order of all other entries.
-    pub fn shift_remove(&mut self, key: &K) -> Option<V> {
+    pub fn shift_remove<Q>(&mut self, key: &Q) -> Option<V>
+    where
+        K: std::borrow::Borrow<Q>,
+        Q: ?Sized + Eq + Hash,
+    {
         self.0.shift_remove(key)
     }
 

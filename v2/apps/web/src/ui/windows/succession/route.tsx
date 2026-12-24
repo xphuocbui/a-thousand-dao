@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { SuccessionDetailView } from "@ttd/bridge-types";
+import type { InventoryView, SuccessionDetailView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -46,7 +46,6 @@ import {
   type PortraitManifest,
 } from "../character/portrait_resolver.js";
 import {
-  HEIRLOOM_LEGACY_ITEMS,
   SUCCESSION_BANNER_ID,
   SUCCESSION_MEMORIAL_ICON,
   SUCCESSION_SEAL_JADE,
@@ -99,6 +98,10 @@ function SuccessionScreen(_props: WindowRouteProps) {
     "succession_detail",
     { kind: "succession_detail" },
   );
+  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
+    "succession_heirlooms_inv",
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 80 },
+  );
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
@@ -123,6 +126,7 @@ function SuccessionScreen(_props: WindowRouteProps) {
 
   const data = query.data;
   const activeHeir = selectedHeirId ?? data?.heirs[0]?.person_id ?? null;
+  const transferableHeirlooms = (invQuery.data?.items ?? []).filter((it) => !it.bound);
 
   const lineageGraph = useMemo(() => {
     if (data === null) return null;
@@ -249,7 +253,12 @@ function SuccessionScreen(_props: WindowRouteProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busyCmd}
+                  disabled={busyCmd || !data.post_death}
+                  title={
+                    !data.post_death
+                      ? uiText(lang, "Succession activates only after the current life ends.", "Truyền thừa chỉ mở sau khi kết thúc kiếp hiện tại.")
+                      : undefined
+                  }
                   data-testid="btn-succession-succeed"
                   onClick={() =>
                     void runAction(
@@ -264,12 +273,17 @@ function SuccessionScreen(_props: WindowRouteProps) {
                 >
                   {activeHeir !== null
                     ? uiText(lang, "Pass Mantle to Heir", "Truyền Vị Cho Người Kế Thừa")
-                    : uiText(lang, "Reincarnate New Life", "Luân Hồi Chuyển Thế")}
+                    : uiText(lang, "Select Default Heir", "Chọn Người Kế Vị Mặc Định")}
                 </button>
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={busyCmd}
+                  disabled={busyCmd || !data.post_death}
+                  title={
+                    !data.post_death
+                      ? uiText(lang, "Available only after death; selects eldest living child or any living heir.", "Chỉ mở sau khi mất; chọn con trưởng hoặc tu sĩ còn sống.")
+                      : uiText(lang, "Passes estate to eldest living child or another living cultivator.", "Truyền di sản cho con trưởng hoặc tu sĩ còn sống.")
+                  }
                   data-testid="btn-succession-rebirth"
                   onClick={() =>
                     void runAction(
@@ -282,7 +296,7 @@ function SuccessionScreen(_props: WindowRouteProps) {
                     )
                   }
                 >
-                  {uiText(lang, "Default Rebirth", "Chuyển Thế Mặc Định")}
+                  {uiText(lang, "Default Heir (Eldest / Living)", "Kế Vị Mặc Định (Trưởng / Sống)")}
                 </button>
                 {!data.post_death && (
                   <button
@@ -368,39 +382,57 @@ function SuccessionScreen(_props: WindowRouteProps) {
             <section style={SECTION_STYLE}>
               <h3 style={SECTION_TITLE_STYLE}>
                 <span>{uiText(lang, "Heirloom & Dao Legacy Preview", "Di Sản & Truyền Thừa Đạo Thống")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{transferableHeirlooms.length}</span>
               </h3>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 8 }}>
-                {HEIRLOOM_LEGACY_ITEMS.map((item) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "7px 9px",
-                      borderRadius: 4,
-                      border: "1px solid var(--ttd-parchment-border)",
-                      backgroundColor: "var(--ttd-parchment-light)",
-                      fontSize: "var(--ttd-text-compact)",
-                    }}
-                  >
-                    <img
-                      src={resolveHeirloomIcon(item.id, item.kind)}
-                      alt={uiText(lang, item.en, item.vi)}
-                      width={30}
-                      height={30}
+              {transferableHeirlooms.length === 0 ? (
+                <div style={NOTICE_STYLE} data-testid="succession-heirlooms-empty">
+                  {uiText(
+                    lang,
+                    "No unbound items currently held to pass on as heirlooms.",
+                    "Hiện không có vật phẩm không khóa nào để truyền lại.",
+                  )}
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 8 }}>
+                  {transferableHeirlooms.slice(0, 12).map((item) => (
+                    <div
+                      key={item.id}
                       style={{
-                        flexShrink: 0,
-                        objectFit: "contain",
-                        borderRadius: 3,
-                        backgroundColor: "var(--ttd-lacquer-deep)",
-                        padding: 2,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "7px 9px",
+                        borderRadius: 4,
+                        border: "1px solid var(--ttd-parchment-border)",
+                        backgroundColor: "var(--ttd-parchment-light)",
+                        fontSize: "var(--ttd-text-compact)",
                       }}
-                    />
-                    <strong>{uiText(lang, item.en, item.vi)}</strong>
-                  </div>
-                ))}
-              </div>
+                    >
+                      <img
+                        src={resolveHeirloomIcon(item.template_id ?? item.id, item.kind)}
+                        alt={item.name}
+                        width={30}
+                        height={30}
+                        style={{
+                          flexShrink: 0,
+                          objectFit: "contain",
+                          borderRadius: 3,
+                          backgroundColor: "var(--ttd-lacquer-deep)",
+                          padding: 2,
+                        }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {item.name}
+                        </strong>
+                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                          {formatLt(item.value_lt)} · G{item.grade}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section style={SECTION_STYLE}>

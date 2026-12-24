@@ -869,7 +869,20 @@ fn all_234_action_vectors_across_196_actions_pass_with_zero_stubs()
     let mut by_family: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let real_start_id = sim_rules::dao::tree::DaoDoGraph::from_map(&gd.dao_do_map)
         .ok()
-        .and_then(|g| g.start_of.keys().next().copied())
+        .and_then(|g| {
+            let meta = sim_rules::dao::VariantMeta::from_game_data(&gd);
+            let pid = base_save
+                .session
+                .player_id
+                .parse::<sim_core::PersonId>()
+                .ok()?;
+            let person = base_save.db.people.get(pid)?;
+            let root = sim_session::views::extract_root_state(person);
+            g.starts_for(&root, &meta)
+                .into_iter()
+                .next()
+                .or_else(|| g.start_of.keys().next().copied())
+        })
         .unwrap_or(0);
 
     for vec_entry in &fixture.vectors {

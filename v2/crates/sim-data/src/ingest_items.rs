@@ -12,7 +12,7 @@ use crate::defs_items::{
     TreasureDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_f64_vec, opt_i32_vec,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_f64_vec, opt_i32_vec, opt_opt_u32,
     parse_f64_map_clean, parse_i32_map, parse_str_vec_map, strip_doc_omit_map,
 };
 use crate::registry::GameData;
@@ -125,6 +125,13 @@ pub fn parse_items_cong_phap(value: &Value) -> ItemsCongPhapDef {
                     abilities: opt_dataval_vec(t, "abilities"),
                     seal_clusters: opt_dataval_vec(t, "seal_clusters"),
                     origin: opt_dataval(t, "origin"),
+                    passives: opt_dataval_vec(t, "passives"),
+                    effects: opt_dataval_vec(t, "effects"),
+                    source: opt_str(t, "source"),
+                    lore: opt_str(t, "lore"),
+                    signature_sect: opt_str(t, "signature_sect"),
+                    fallen_sect: opt_str(t, "fallen_sect"),
+                    fallen_ruin: opt_opt_u32(t, "fallen_ruin"),
                 },
             );
         }
@@ -166,6 +173,7 @@ pub fn parse_items_herbs(value: &Value) -> ItemsHerbsDef {
                     id,
                     name: opt_str(h, "name"),
                     element: opt_str(h, "element"),
+                    elements: opt_str_vec(h, "elements"),
                     mature_years: opt_f64(h, "mature_years"),
                     base_value: opt_f64(h, "base_value"),
                     seed_price: opt_f64(h, "seed_price"),

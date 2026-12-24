@@ -46,3 +46,5 @@ export {
   safeSlotStem,
   toNfc,
 } from "./text_norm.js";
+
+export { trUiText, type SupportedUiLocale } from "./ui_text.js";

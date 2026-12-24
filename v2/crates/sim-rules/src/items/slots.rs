@@ -33,6 +33,91 @@ pub struct EquipConfig {
     pub cap3_slots: i64,
 }
 
+impl EquipConfig {
+    /// Builds an [`EquipConfig`] from live [`GameData`] (`items_artifacts.equip` + `bases[].roles` + realm `than_thuc_mult`).
+    #[must_use]
+    pub fn from_game_data(gd: &GameData) -> Self {
+        let eq = &gd.items_artifacts.equip;
+        if eq.is_empty() && gd.items_artifacts.bases.is_empty() {
+            return Self::default();
+        }
+        let mut base_slots: Vec<(String, u32)> = Vec::new();
+        if let Some(bs) = eq.get("base_slots").and_then(DataVal::as_map) {
+            for (k, v) in bs.iter() {
+                if let Some(cap) = v.as_i64() {
+                    base_slots.push((k.clone(), cap.max(0) as u32));
+                }
+            }
+        }
+        if base_slots.is_empty() {
+            base_slots = Self::default().base_slots;
+        }
+        let mut slot_roles: OrdMap<String, Vec<String>> = OrdMap::new();
+        if let Some(sr) = eq.get("slot_roles").and_then(DataVal::as_map) {
+            for (k, v) in sr.iter() {
+                if let Some(list) = v.as_list() {
+                    let roles: Vec<String> = list
+                        .iter()
+                        .filter_map(DataVal::as_str)
+                        .map(str::to_owned)
+                        .collect();
+                    slot_roles.insert(k.clone(), roles);
+                }
+            }
+        }
+        if slot_roles.is_empty() {
+            slot_roles = Self::default().slot_roles;
+        }
+        let mut base_roles: OrdMap<String, Vec<String>> = OrdMap::new();
+        for b in &gd.items_artifacts.bases {
+            if let Some(bid) = b.get("id").and_then(DataVal::as_str)
+                && let Some(list) = b.get("roles").and_then(DataVal::as_list)
+            {
+                let roles: Vec<String> = list
+                    .iter()
+                    .filter_map(DataVal::as_str)
+                    .map(str::to_owned)
+                    .collect();
+                base_roles.insert(bid.to_owned(), roles);
+            }
+        }
+        let extra_slots_by_realm: Vec<i64> = eq
+            .get("extra_slots_by_realm")
+            .and_then(DataVal::as_list)
+            .map(|list| list.iter().filter_map(DataVal::as_i64).collect())
+            .filter(|v: &Vec<i64>| !v.is_empty())
+            .unwrap_or_else(|| vec![2, 3, 4, 5, 6]);
+        let sense_step_base = eq
+            .get("artifact_slot_sense_step")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(1.75);
+        let sense_ref_talent = eq
+            .get("sense_ref_talent")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(45.0);
+        let ds_ref_by_realm: Vec<f64> = if !gd.realms.is_empty() {
+            gd.realms
+                .iter()
+                .map(|(_, _, r)| r.than_thuc_mult.max(1e-6))
+                .collect()
+        } else {
+            vec![1.0, 3.0, 10.0, 30.0, 100.0]
+        };
+        let cap2_slots = crate::dao::capability_param_f64(gd, 2, "extra_slots", 1.0) as i64;
+        let cap3_slots = crate::dao::capability_param_f64(gd, 3, "extra_slots", 1.0) as i64;
+        Self {
+            base_slots,
+            slot_roles,
+            base_roles,
+            extra_slots_by_realm,
+            artifact_slot_sense_step: sense_step_base * sense_ref_talent,
+            ds_ref_by_realm,
+            cap2_slots,
+            cap3_slots,
+        }
+    }
+}
+
 impl Default for EquipConfig {
     fn default() -> Self {
         let mut slot_roles = OrdMap::new();
@@ -198,7 +283,13 @@ pub fn controlled(
     } else {
         equipped_ids.to_vec()
     };
-    ordered_ids.retain(|id| by_id.contains_key(id));
+    ordered_ids.retain(|id| {
+        by_id.get(id).is_some_and(|it| {
+            it.extras.get("destroyed_year").is_none_or(|v| v.is_null())
+                && !it.reserved.unwrap_or(false)
+                && !it.consigned.unwrap_or(false)
+        })
+    });
 
     if single_artifact {
         if let Some(first_id) = ordered_ids.first() {
@@ -287,11 +378,15 @@ pub fn controlled(
     let eff_than_thuc = (base_than_thuc * (1.0 + base_slot_than_thuc_pct / 100.0)).max(0.0);
     let sense_step = (cfg.artifact_slot_sense_step * ds_ref).max(1e-6);
     let sense_slots = gmath::floori(eff_than_thuc / sense_step).max(0);
+    let has_natal = person
+        .natal_item_id
+        .as_deref()
+        .is_some_and(|s| !s.is_empty());
     let cap_slots = (if has_cap(person, 2) {
         cfg.cap2_slots
     } else {
         0
-    }) + (if has_cap(person, 3) {
+    }) + (if has_cap(person, 3) && has_natal {
         cfg.cap3_slots
     } else {
         0
@@ -302,6 +397,14 @@ pub fn controlled(
             .max(0);
     result.limit = limit;
     result.than_thuc_used = eff_than_thuc;
+
+    // Place natal item first in the extra pool (matching v1 equip_slots.gd:312-316).
+    if let Some(natal_id) = person.natal_item_id.as_deref()
+        && let Some(pos) = pending_extra.iter().position(|id| id == natal_id)
+    {
+        let natal = pending_extra.remove(pos);
+        pending_extra.insert(0, natal);
+    }
 
     for (idx, id) in pending_extra.into_iter().enumerate() {
         if (idx as i64) < limit {

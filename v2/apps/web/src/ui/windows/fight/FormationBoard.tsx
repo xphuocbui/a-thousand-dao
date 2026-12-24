@@ -7,7 +7,8 @@
  */
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import type { FormationBoardView } from "@ttd/bridge-types";
+import type { FormationBoardView, TalismanItemDto } from "@ttd/bridge-types";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
 import { SYM_FORMATION_ICON, artIconUrl } from "./fight_dashboard_data.js";
 import { fetchFormationBoardLive, postFightWire } from "./game_data_loader.js";
@@ -82,6 +83,9 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
   const [chosenArt, setChosenArt] = useState("");
   const [chosenCond, setChosenCond] = useState("");
   const [guardMode, setGuardMode] = useState("auto");
+  const [ownedTalismans, setOwnedTalismans] = useState<readonly TalismanItemDto[]>([]);
+  const [offensePrep, setOffensePrep] = useState("");
+  const [defensePrep, setDefensePrep] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Loading Formation Board...");
   const [error, setError] = useState<string | null>(null);
@@ -91,11 +95,21 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
     setBusy(true);
     setError(null);
     try {
-      const next = await fetchFormationBoardLive(client, targetPreset);
+      const [next, talReply] = await Promise.all([
+        fetchFormationBoardLive(client, targetPreset),
+        postFightWire(client, { kind: "view", view: { kind: "talisman_detail" }, locale: "en" }).catch(() => null),
+      ]);
       setView(next);
       setChosenArt((prev) => prev || next.art_pool[0]?.art_id || "");
+      if (talReply !== null && talReply.kind === "talisman_detail") {
+        const list = talReply.talismans.filter((t) => t.charges > 0);
+        setOwnedTalismans(list);
+        setOffensePrep((prev) => (prev && list.some((t) => t.item_id === prev) ? prev : ""));
+        setDefensePrep((prev) => (prev && list.some((t) => t.item_id === prev) ? prev : ""));
+      }
       setStatus(`${next.diagrams.length} diagrams loaded (${next.preset_slot})`);
     } catch (err: unknown) {
+      playUiCue("alert_warn");
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -119,6 +133,7 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
       setStatus(label);
       await refresh(preset);
     } catch (err: unknown) {
+      playUiCue("alert_warn");
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
     }
@@ -275,10 +290,10 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
                     />
                   )}
                   <rect
-                    x={pos.x - 54}
-                    y={pos.y + 10}
-                    width={108}
-                    height={25}
+                    x={pos.x - 60}
+                    y={pos.y + 8}
+                    width={120}
+                    height={30}
                     rx={3}
                     fill="var(--ttd-recess-translucent)"
                     stroke="var(--ttd-brass-dim)"
@@ -289,17 +304,17 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
                     y={pos.y + 20}
                     textAnchor="middle"
                     fill="var(--ttd-parchment)"
-                    fontSize={9}
+                    fontSize={10}
                     fontFamily="var(--ttd-font-body)"
                   >
-                    {slot.art_name ? slot.art_name.split(" (")[0]?.slice(0, 18) : `Slot ${slot.slot_index + 1}`}
+                    {slot.art_name ? slot.art_name.split(" (")[0]?.slice(0, 16) : `Slot ${slot.slot_index + 1}`}
                   </text>
                   <text
                     x={pos.x}
-                    y={pos.y + 30}
+                    y={pos.y + 33}
                     textAnchor="middle"
                     fill="var(--ttd-amber-wood)"
-                    fontSize={8.5}
+                    fontSize={10}
                   >
                     {slot.condition ?? "open"}
                   </text>
@@ -467,16 +482,50 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
             Raise Diagram Grade
           </button>
 
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ color: "var(--ttd-brass)" }}>Offense Prep Talisman</span>
+            <select
+              className="ttd-input"
+              value={offensePrep}
+              onChange={(ev) => setOffensePrep(ev.currentTarget.value)}
+              data-testid="select-prep-offense"
+            >
+              <option value="">{ownedTalismans.length === 0 ? "No talismans owned" : "(none)"}</option>
+              {ownedTalismans.map((t) => (
+                <option key={`off-${t.item_id}`} value={t.item_id}>
+                  {t.name} ({Math.round(t.charges)}/{Math.round(t.max_charges)})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ color: "var(--ttd-brass)" }}>Defense Prep Talisman</span>
+            <select
+              className="ttd-input"
+              value={defensePrep}
+              onChange={(ev) => setDefensePrep(ev.currentTarget.value)}
+              data-testid="select-prep-defense"
+            >
+              <option value="">{ownedTalismans.length === 0 ? "No talismans owned" : "(none)"}</option>
+              {ownedTalismans.map((t) => (
+                <option key={`def-${t.item_id}`} value={t.item_id}>
+                  {t.name} ({Math.round(t.charges)}/{Math.round(t.max_charges)})
+                </option>
+              ))}
+            </select>
+          </label>
+
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
-            disabled={busy}
+            disabled={busy || (offensePrep.length === 0 && defensePrep.length === 0)}
             onClick={() =>
               void sendCommand("Updated fight talisman prep", {
                 kind: "set_fight_prep",
                 preset_slot: preset,
-                offense_talisman: "hoa_cau",
-                defense_talisman: "kim_cuong",
+                offense_talisman: offensePrep.length > 0 ? offensePrep : null,
+                defense_talisman: defensePrep.length > 0 ? defensePrep : null,
               })
             }
             data-testid="btn-set-fight-prep"

@@ -45,12 +45,12 @@ pub use defs::{
     CultivationRealmsMetaDef, DaoConstantsDef, DaoDoEdge, DaoDoMapDef, DaoDoMasteriesDef,
     DaoDoNodeDef, DaoDoSideTreesDef, DaoDoTreeDef, DaoFacetDef, DaoNodeDef, DaoWayDef, DiagramDef,
     EffectActionDef, EffectCondDef, EffectCounterDef, EffectFilterDef, EffectLineDef,
-    EffectRecordDef, EffectStateDef, FormationDef, GlossaryTermDef, ItemSetBonusDef, ItemSetDef,
-    ItemSetsDef, MapFeatureDef, MasteryClassificationDef, MasteryGroupDef, MasteryOptionDef,
-    ObserverModeDef, PlaceDef, PrepChoiceSpecDef, RealmDef, RegionDef, ScopedModDef,
-    SectTemplateDef, SheetFromDef, SideTreeNodeDef, SideTreeTemplateDef, StartTargetsDef,
-    StatLabelDef, StaticProvinceDef, StoryDef, StoryEventDef, TalismanDef, TraitDef,
-    TribulationBossDef, TribulationRulesDef, VfxRecipeDef, WMetaAnchors, WorldMapMetaDef,
+    EffectRecordDef, EffectStateDef, FormationDef, GlossaryMetaDef, GlossaryTermDef,
+    ItemSetBonusDef, ItemSetDef, ItemSetsDef, MapFeatureDef, MasteryClassificationDef,
+    MasteryGroupDef, MasteryOptionDef, ObserverModeDef, PlaceDef, PrepChoiceSpecDef, RealmDef,
+    RegionDef, ScopedModDef, SectTemplateDef, SheetFromDef, SideTreeNodeDef, SideTreeTemplateDef,
+    StartTargetsDef, StatLabelDef, StaticProvinceDef, StoryDef, StoryEventDef, TalismanDef,
+    TraitDef, TribulationBossDef, TribulationRulesDef, VfxRecipeDef, WMetaAnchors, WorldMapMetaDef,
 };
 pub use defs_items::{
     CongPhapTemplateDef, HerbDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef,

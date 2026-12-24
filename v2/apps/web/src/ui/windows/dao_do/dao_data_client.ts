@@ -90,8 +90,14 @@ export interface DaoBootstrapBundle {
   readonly catalogs: DaoUiCatalogs;
 }
 
+function activeWireLocale(): "en" | "vi" | "zh_CN" {
+  if (typeof document === "undefined") return "en";
+  const attr = document.querySelector("[data-locale]")?.getAttribute("data-locale") ?? "en";
+  return attr === "vi" || attr === "zh_CN" ? attr : "en";
+}
+
 function makeEnvelope(req: WireRequest): CommandEnvelope {
-  return { kind: req.kind, locale: "en", payloadJson: JSON.stringify(req) };
+  return { kind: req.kind, locale: activeWireLocale(), payloadJson: JSON.stringify(req) };
 }
 
 function parseReply(json: string): WireReply {
@@ -306,7 +312,7 @@ export async function bootstrapDaoSession(
 
 export async function fetchDaoTopology(client: PortGameClient): Promise<DaoDoTopologyView> {
   const res = await client.post(
-    makeEnvelope({ kind: "view", view: { kind: "dao_do_topology" }, locale: "en" }),
+    makeEnvelope({ kind: "view", view: { kind: "dao_do_topology" }, locale: activeWireLocale() }),
     { timeoutMs: 60_000 },
   );
   if (!res.ok) throw new Error(res.error.message);
@@ -322,7 +328,7 @@ export async function fetchDaoState(client: PortGameClient): Promise<DaoDoView> 
     makeEnvelope({
       kind: "view",
       view: { kind: "dao_do_state", person_id: null },
-      locale: "en",
+      locale: activeWireLocale(),
     }),
   );
   if (!res.ok) throw new Error(res.error.message);
@@ -341,7 +347,7 @@ export async function fetchWayGraph(
     makeEnvelope({
       kind: "view",
       view: { kind: "dao_way_graph", way_id: wayId },
-      locale: "en",
+      locale: activeWireLocale(),
     }),
   );
   if (!res.ok) throw new Error(res.error.message);
@@ -363,7 +369,7 @@ export async function sendDaoCommand(
   command: DaoCommandPayload,
 ): Promise<string> {
   const res = await client.post(
-    makeEnvelope({ kind: "command", command, locale: "en" }),
+    makeEnvelope({ kind: "command", command, locale: activeWireLocale() }),
   );
   if (!res.ok) {
     throw new Error(res.error.message);

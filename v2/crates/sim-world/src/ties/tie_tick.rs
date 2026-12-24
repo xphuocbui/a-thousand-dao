@@ -321,22 +321,29 @@ pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) ->
     } else {
         let k = cfg.hook_slice_k.max(1) as u32;
         let bucket = (season.rem_euclid(i64::from(k))) as u32;
-        for (tid, rec) in db.ties.iter() {
-            if tid.get() % k != bucket {
-                continue;
+        let limit = db.ties.next_id();
+        let mut raw = if bucket == 0 { k } else { bucket };
+        while raw < limit {
+            if let Some(tid) = TieId::from_u32(raw)
+                && let Some(rec) = db.ties.get(tid)
+            {
+                let has_hook = rec
+                    .pin
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .is_some_and(|p| p.contains_key("su_do") || p.contains_key("dao_lu"));
+                if has_hook {
+                    if let Ok(a) = rec.a.parse::<PersonId>() {
+                        pids.push(a);
+                    }
+                    if let Ok(b) = rec.b.parse::<PersonId>() {
+                        pids.push(b);
+                    }
+                }
             }
-            let has_hook = rec
-                .pin
-                .as_ref()
-                .and_then(Value::as_object)
-                .is_some_and(|p| p.contains_key("su_do") || p.contains_key("dao_lu"));
-            if has_hook {
-                if let Ok(a) = rec.a.parse::<PersonId>() {
-                    pids.push(a);
-                }
-                if let Ok(b) = rec.b.parse::<PersonId>() {
-                    pids.push(b);
-                }
+            match raw.checked_add(k) {
+                Some(next) => raw = next,
+                None => break,
             }
         }
     }
@@ -632,7 +639,7 @@ fn drain_queue(db: &mut WorldDb) -> Vec<TieOp> {
 
 fn parse_tie_op(val: &Value) -> Option<TieOp> {
     let obj = val.as_object()?;
-    let kind = obj
+    let raw_kind = obj
         .get("kind")
         .or_else(|| obj.get("op"))
         .and_then(Value::as_str)?;
@@ -646,9 +653,25 @@ fn parse_tie_op(val: &Value) -> Option<TieOp> {
     let str_or = |k: &str, d: &str| -> String {
         payload
             .get(k)
+            .or_else(|| obj.get(k))
             .and_then(Value::as_str)
             .unwrap_or(d)
             .to_owned()
+    };
+    let delta_opt = || -> Option<i64> {
+        payload
+            .get("delta")
+            .or_else(|| payload.get("s"))
+            .or_else(|| obj.get("delta"))
+            .or_else(|| obj.get("s"))
+            .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f.round() as i64)))
+    };
+    let (kind, kind_suffix) = if let Some(pk) = raw_kind.strip_prefix("pin_") {
+        ("pinned", Some(pk))
+    } else if let Some(sk) = raw_kind.strip_prefix("soft_") {
+        ("soft", Some(sk))
+    } else {
+        (raw_kind, None)
     };
     match kind {
         "death" => Some(TieOp::Death {
@@ -665,15 +688,15 @@ fn parse_tie_op(val: &Value) -> Option<TieOp> {
         "betrayal" => Some(TieOp::Betrayal {
             betrayed: parse_pid(payload, "betrayed").or_else(|| parse_pid(obj, "a"))?,
             betrayer: parse_pid(payload, "betrayer").or_else(|| parse_pid(obj, "b"))?,
-            delta_enmity: payload.get("delta").and_then(Value::as_i64),
+            delta_enmity: delta_opt(),
             cause: payload
                 .get("cause")
                 .cloned()
                 .unwrap_or_else(|| json!({"kind": "betrayal"})),
         }),
         "end" => Some(TieOp::End {
-            a: parse_pid(payload, "a")?,
-            b: parse_pid(payload, "b")?,
+            a: parse_pid(payload, "a").or_else(|| parse_pid(obj, "a"))?,
+            b: parse_pid(payload, "b").or_else(|| parse_pid(obj, "b"))?,
             reason: str_or("reason", "parted"),
         }),
         "repay" => Some(TieOp::Repay {
@@ -683,28 +706,45 @@ fn parse_tie_op(val: &Value) -> Option<TieOp> {
         "notability" => Some(TieOp::Notability {
             pid: parse_pid(payload, "pid").or_else(|| parse_pid(obj, "a"))?,
         }),
-        "soft" => Some(TieOp::Soft {
-            holder: parse_pid(payload, "holder").or_else(|| parse_pid(obj, "a"))?,
-            other: parse_pid(payload, "other").or_else(|| parse_pid(obj, "b"))?,
-            sk: str_or("sk", "friend"),
-            delta: payload.get("delta").and_then(Value::as_i64).unwrap_or(0),
-            cause: payload.get("cause").cloned().unwrap_or_else(|| json!({})),
-        }),
+        "soft" => {
+            let raw_sk = kind_suffix
+                .map(str::to_owned)
+                .unwrap_or_else(|| str_or("sk", "friend"));
+            let sk = match raw_sk.as_str() {
+                "grudge" => "enmity".to_owned(),
+                "acquaintance" | "bond" => "friend".to_owned(),
+                _ => raw_sk,
+            };
+            let delta = delta_opt().unwrap_or_else(|| i64::from(kind_suffix.is_some()));
+            Some(TieOp::Soft {
+                holder: parse_pid(payload, "holder").or_else(|| parse_pid(obj, "a"))?,
+                other: parse_pid(payload, "other").or_else(|| parse_pid(obj, "b"))?,
+                sk,
+                delta,
+                cause: payload.get("cause").cloned().unwrap_or_else(|| json!({})),
+            })
+        }
         "debt" => Some(TieOp::Debt {
             debtor: parse_pid(payload, "debtor").or_else(|| parse_pid(obj, "a"))?,
             creditor: parse_pid(payload, "creditor").or_else(|| parse_pid(obj, "b"))?,
-            delta: payload.get("delta").and_then(Value::as_i64).unwrap_or(0),
+            delta: delta_opt().unwrap_or(0),
             cause: payload.get("cause").cloned().unwrap_or_else(|| json!({})),
         }),
-        "pinned" => Some(TieOp::Pinned {
-            a: parse_pid(payload, "a")?,
-            b: parse_pid(payload, "b")?,
-            pk: str_or("pk", "friend"),
-            allow_taboo: payload
-                .get("allow_taboo")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-        }),
+        "pinned" => {
+            let pk = kind_suffix
+                .map(str::to_owned)
+                .unwrap_or_else(|| str_or("pk", "friend"));
+            Some(TieOp::Pinned {
+                a: parse_pid(payload, "a").or_else(|| parse_pid(obj, "a"))?,
+                b: parse_pid(payload, "b").or_else(|| parse_pid(obj, "b"))?,
+                pk,
+                allow_taboo: payload
+                    .get("allow_taboo")
+                    .or_else(|| obj.get("allow_taboo"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            })
+        }
         _ => None,
     }
 }

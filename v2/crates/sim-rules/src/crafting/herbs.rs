@@ -202,7 +202,9 @@ pub fn herb_equiv_params_from_gd(gd: &GameData) -> HerbEquivParams {
 pub fn herb_defs_from_gd(gd: &GameData) -> OrdMap<String, HerbDef> {
     let mut out = OrdMap::new();
     for (_, key, h) in gd.items_herbs.herbs.iter() {
-        let elements = if h.element.is_empty() {
+        let elements = if !h.elements.is_empty() {
+            h.elements.clone()
+        } else if h.element.is_empty() {
             Vec::new()
         } else {
             vec![h.element.clone()]
@@ -227,7 +229,9 @@ pub fn herb_defs_from_gd(gd: &GameData) -> OrdMap<String, HerbDef> {
 #[must_use]
 pub fn herb_def_from_gd(gd: &GameData, herb_id: &str) -> Option<HerbDef> {
     let h = gd.items_herbs.herbs.get_by_key(herb_id)?;
-    let elements = if h.element.is_empty() {
+    let elements = if !h.elements.is_empty() {
+        h.elements.clone()
+    } else if h.element.is_empty() {
         Vec::new()
     } else {
         vec![h.element.clone()]
@@ -286,7 +290,7 @@ pub fn plan_plant_seed_gd(
     let seed_rarities: Vec<i64> = gd
         .cave_abode
         .config
-        .get(&"seed_rarity_by_realm".to_owned())
+        .get("seed_rarity_by_realm")
         .and_then(DataVal::as_list)
         .map(|l| l.iter().filter_map(DataVal::as_i64).collect())
         .filter(|v: &Vec<i64>| !v.is_empty())

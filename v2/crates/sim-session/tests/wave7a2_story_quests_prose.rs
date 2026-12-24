@@ -279,7 +279,8 @@ fn scripted_cast_life_evergreen_and_agency_run_real_gamedata_and_god_mode_flags(
         sc_res.skipped
     );
 
-    // S8_cast_life with EMPTY slices `&[], &[]` spawns timed arrival `to_ngan_tuyet` in 1214 s3.
+    // S8_cast_life honors `requires_flags` (`arc_glacier_tide_1213`) and `year_min..=year_max`
+    // spread (1214..=1218 s3) for timed arrival `to_ngan_tuyet`.
     let mut ctx_arr = TickCtx {
         year: 1214,
         season: 3,
@@ -289,10 +290,35 @@ fn scripted_cast_life_evergreen_and_agency_run_real_gamedata_and_god_mode_flags(
         observer_only: false,
         news: Vec::new(),
     };
-    let cl_res = tick_s8_cast_life(host.db_mut(), &[], &[], &mut claims, &mut ctx_arr);
+    let blocked_res = tick_s8_cast_life(host.db_mut(), &[], &[], &mut claims, &mut ctx_arr);
     assert!(
-        !cl_res.arrivals.is_empty(),
-        "expected timed arrival from cast_life_events.json"
+        blocked_res.arrivals.is_empty(),
+        "timed arrival must stay gated behind arc_glacier_tide_1213"
+    );
+    host.db_mut()
+        .event_store
+        .set_flag(sim_data::EventFlagRecord {
+            id: "flag:world|arc_glacier_tide_1213".to_owned(),
+            kind: "flag".to_owned(),
+            scope_id: "world".to_owned(),
+            name: "arc_glacier_tide_1213".to_owned(),
+            value: Value::Bool(true),
+            expires_season: Some(-1),
+            ..sim_data::EventFlagRecord::default()
+        });
+    let mut spawned = false;
+    for yr in 1214..=1218 {
+        ctx_arr.year = yr;
+        ctx_arr.abs_season = i64::from(yr) * 4 + 3;
+        let cl_res = tick_s8_cast_life(host.db_mut(), &[], &[], &mut claims, &mut ctx_arr);
+        if !cl_res.arrivals.is_empty() {
+            spawned = true;
+            break;
+        }
+    }
+    assert!(
+        spawned,
+        "expected timed arrival from cast_life_events.json within 1214..=1218 s3"
     );
 
     // S8_evergreen honors God Mode `forced_cycles` and opens real tournament state.
@@ -425,7 +451,7 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
             locale: "en",
         },
     );
-    assert!(dao_out.ok);
+    assert!(dao_out.ok, "dao_out failed: reason={}", dao_out.reason);
 
     // Bilingual ProseComposer verification across living era, marriage, evergreen, arc.
     let (era_vi, era_en) =

@@ -7,9 +7,10 @@
 export const ICONS_JSON_URL = "/assets/icons/dao_do/game/icons.json";
 export const HALOS_JSON_URL = "/assets/data/dao_do_halos.json";
 export const SHEET_COUNT = 4;
-export const SHEET_SCALE_FACTOR = 0.28;
+export const SHEET_SCALE_FACTOR = 0.5;
 export const HALO_TARGET_SIZE = 128;
-export const MAX_CACHED_HALOS = 8;
+/** Bounded LRU halo texture cache (~2 MiB GPU for 32 x 128x128 RGBA without mipmaps). */
+export const MAX_CACHED_HALOS = 32;
 export const DEFAULT_HOLE = 0.30;
 export const DEFAULT_TINT_SRGB: readonly [number, number, number] = [0.91, 0.82, 0.54];
 export const HARD_FALLBACK_KEY = "start_hon_don_start";

@@ -4,6 +4,7 @@
 //! deterministically, tracks fired and skipped outcomes in `db.world.extras["w_scripted_events"]`,
 //! and coordinates actor reservations through [`ActorClaims`].
 
+mod extra_mutations;
 mod mutations;
 
 use serde::{Deserialize, Serialize};
@@ -16,8 +17,8 @@ use sim_world::{
     tick_ctx::{ActorClaims, NewsEntry, TickCtx},
 };
 
-use mutations::apply_branch_mutations;
 pub use mutations::convert_scripted_events;
+use mutations::{ScriptedMutCtx, apply_branch_mutations_ctx};
 
 /// Canonical `ActorClaims` owner tag matching `ScriptedWorldEvents.CLAIM_OWNER`.
 pub const CLAIM_OWNER: &str = "scripted";
@@ -140,13 +141,24 @@ pub fn tick_s8_scripted(
             continue;
         }
         let claim_ref = format!("scripted:{}", def.id);
-        let Some(actors) =
-            resolve_required_actors(db, &def.required_cast, claims, &claim_ref, ctx.abs_season)
-        else {
-            fired.insert(def.id.clone(), OUTCOME_SKIPPED_DEAD.to_owned());
-            res.skipped.push(def.id.clone());
-            dirty = true;
-            continue;
+        let actors = match resolve_required_actors(
+            db,
+            &def.required_cast,
+            claims,
+            &claim_ref,
+            ctx.abs_season,
+        ) {
+            ActorResolution::Ready(list) => list,
+            ActorResolution::Busy => {
+                // Retry next season instead of permanently discarding when an actor is claimed (C04 P1-27).
+                continue;
+            }
+            ActorResolution::MissingOrDead => {
+                fired.insert(def.id.clone(), OUTCOME_SKIPPED_DEAD.to_owned());
+                res.skipped.push(def.id.clone());
+                dirty = true;
+                continue;
+            }
         };
 
         let Some(branch) = def
@@ -176,13 +188,17 @@ pub fn tick_s8_scripted(
             );
         }
 
-        apply_branch_mutations(
+        apply_branch_mutations_ctx(
             db,
-            actors.first().copied(),
-            branch.sect_id.as_deref(),
+            &ScriptedMutCtx {
+                actors: &actors,
+                sect_key: branch.sect_id.as_deref(),
+                ev_id: &def.id,
+                year: ctx.year,
+                season: ctx.season,
+                abs_season: ctx.abs_season,
+            },
             &branch.mutations,
-            ctx.year,
-            ctx.abs_season,
         );
 
         for flag in &branch.set_world_flags {
@@ -266,16 +282,23 @@ pub fn tick_s8_scripted(
     res
 }
 
+enum ActorResolution {
+    Ready(Vec<PersonId>),
+    Busy,
+    MissingOrDead,
+}
+
 fn resolve_required_actors(
     db: &WorldDb,
     required: &[String],
     claims: &mut ActorClaims,
     owner: &str,
     abs_season: i64,
-) -> Option<Vec<PersonId>> {
+) -> ActorResolution {
     let mut actors = Vec::with_capacity(required.len());
+    let mut any_busy = false;
     for key in required {
-        let found = if let Ok(pid) = key.parse::<PersonId>() {
+        let Some(found) = (if let Ok(pid) = key.parse::<PersonId>() {
             db.people.get(pid).filter(|p| p.alive).map(|_| pid)
         } else {
             db.living().iter().copied().find(|&pid| {
@@ -283,16 +306,22 @@ fn resolve_required_actors(
                     .get(pid)
                     .is_some_and(|p| p.alive && p.cast_key.as_deref() == Some(key.as_str()))
             })
-        }?;
+        }) else {
+            return ActorResolution::MissingOrDead;
+        };
         if claims.is_claimed(found, Some(owner)) {
-            return None;
+            any_busy = true;
+        } else {
+            actors.push(found);
         }
-        actors.push(found);
+    }
+    if any_busy {
+        return ActorResolution::Busy;
     }
     for &pid in &actors {
         let _ = claims.try_claim(pid, owner, abs_season + 1);
     }
-    Some(actors)
+    ActorResolution::Ready(actors)
 }
 
 fn branch_matches(db: &WorldDb, branch: &ScriptedBranch, abs_season: i64) -> bool {
@@ -324,7 +353,7 @@ fn read_fired_map(db: &WorldDb) -> OrdMap<String, String> {
     let Some(state) = db.world.extras.get(&WORLD_STATE_KEY.to_owned()) else {
         return out;
     };
-    let Some(obj) = state.get(&"fired".to_owned()).and_then(Value::as_object) else {
+    let Some(obj) = state.get("fired").and_then(Value::as_object) else {
         return out;
     };
     for (k, v) in obj {

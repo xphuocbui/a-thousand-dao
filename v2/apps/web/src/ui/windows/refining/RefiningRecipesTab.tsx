@@ -2,7 +2,8 @@
  * Forge & Alchemy recipe table tab with painted icons, kiln fee, success gauge, and material chips.
  */
 
-import type { RefiningRecipeDto } from "@ttd/bridge-types";
+import { useState } from "react";
+import type { ItemCardDto, RefiningRecipeDto } from "@ttd/bridge-types";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
   FILTER_ROW_STYLE,
@@ -23,12 +24,14 @@ import {
 import {
   REFINING_LT_ICON,
   REFINING_SOCKET_STYLE,
+  VALID_ARTIFACT_BASES,
   resolveRecipeIcon,
 } from "./refining_helpers.js";
 
 export interface RefiningRecipesTabProps {
   readonly mode: "forge" | "alchemy";
   readonly recipes: readonly RefiningRecipeDto[];
+  readonly blueprintScrolls: readonly ItemCardDto[];
   readonly selectedMaterials: readonly string[];
   readonly onRemoveMaterial: (id: string) => void;
   readonly onFilterChange: (folded: string) => void;
@@ -47,6 +50,7 @@ export interface RefiningRecipesTabProps {
 export function RefiningRecipesTab({
   mode,
   recipes,
+  blueprintScrolls,
   selectedMaterials,
   onRemoveMaterial,
   onFilterChange,
@@ -56,6 +60,8 @@ export function RefiningRecipesTab({
   lang,
   onRunAction,
 }: RefiningRecipesTabProps) {
+  const [selectedBase, setSelectedBase] = useState<string>(VALID_ARTIFACT_BASES[0] ?? "phi_kiem");
+  const [selectedTier, setSelectedTier] = useState<number>(1);
   return (
     <section style={SECTION_STYLE}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -68,35 +74,63 @@ export function RefiningRecipesTab({
           debounceMs={80}
           onDebouncedChange={(_raw, folded) => onFilterChange(folded)}
         />
+        <select
+          className="ttd-input"
+          style={{ flex: "none", width: 132 }}
+          value={selectedBase}
+          aria-label={uiText(lang, "Artifact base design", "Mẫu pháp bảo gốc")}
+          data-testid="refining-base-select"
+          onChange={(ev) => setSelectedBase(ev.target.value)}
+        >
+          {VALID_ARTIFACT_BASES.map((baseId) => (
+            <option key={baseId} value={baseId}>
+              {humanizeSlug(baseId)}
+            </option>
+          ))}
+        </select>
+        <select
+          className="ttd-input"
+          style={{ flex: "none", width: 64 }}
+          value={selectedTier}
+          aria-label={uiText(lang, "Forge tier", "Bậc rèn")}
+          onChange={(ev) => setSelectedTier(Math.max(1, Math.min(5, Number(ev.target.value) || 1)))}
+        >
+          {[1, 2, 3, 4, 5].map((t) => (
+            <option key={t} value={t}>
+              T{t}
+            </option>
+          ))}
+        </select>
         <UncontrolledTextInput
           id="refining-custom-name"
           className="ttd-input"
-          ariaLabel={uiText(lang, "Custom artifact name", "Tên pháp bảo tùy chọn")}
-          placeholder={uiText(lang, "Named forge label...", "Tên đặt khi rèn...")}
+          ariaLabel={uiText(lang, "Named artifact template ID", "Mã danh bảo")}
+          placeholder={uiText(lang, "Named template ID (optional)...", "Mã mẫu danh bảo (tùy chọn)...")}
           onCommit={onCustomNameCommit}
         />
         <button
           type="button"
           className="ttd-btn ttd-btn-compact"
           disabled={busyCmd}
+          data-testid="btn-refining-custom-forge"
           onClick={() =>
             void onRunAction(
               () =>
                 dispatchWindowCommand({
                   kind: "refining_op",
-                  op: customName.length > 0 ? "named_forge" : "custom_forge",
+                  op: customName.trim().length > 0 ? "named_forge" : "custom_forge",
                   item_id: null,
-                  recipe_id: recipes[0]?.recipe_id ?? null,
-                  tier: recipes[0]?.tier ?? 1,
+                  recipe_id: customName.trim().length > 0 ? customName.trim() : selectedBase,
+                  tier: selectedTier,
                   material_ids: [...selectedMaterials],
-                  extra_key: customName.length > 0 ? customName : null,
+                  extra_key: customName.trim().length > 0 ? customName.trim() : null,
                 }),
-              customName.length > 0 ? "craft_masterwork" : "refining",
+              customName.trim().length > 0 ? "craft_masterwork" : "refining",
               "craft_forge",
             )
           }
         >
-          {customName.length > 0
+          {customName.trim().length > 0
             ? uiText(lang, "Named Forge", "Rèn Đặt Tên")
             : uiText(lang, "Custom Forge", "Rèn Tùy Biến")}
         </button>
@@ -221,26 +255,38 @@ export function RefiningRecipesTab({
                         >
                           {uiText(lang, "Craft", "Luyện")}
                         </button>
-                        <button
-                          type="button"
-                          className="ttd-btn ttd-btn-compact"
-                          disabled={busyCmd}
-                          onClick={() =>
-                            void onRunAction(() =>
-                              dispatchWindowCommand({
-                                kind: "refining_op",
-                                op: "learn_blueprint",
-                                item_id: null,
-                                recipe_id: rec.recipe_id,
-                                tier: rec.tier,
-                                material_ids: [],
-                                extra_key: null,
-                              }),
-                            )
-                          }
-                        >
-                          {uiText(lang, "Learn", "Học")}
-                        </button>
+                        {(() => {
+                          const matchingScroll =
+                            blueprintScrolls.find((s) => s.template_id === rec.recipe_id) ?? null;
+                          return (
+                            <button
+                              type="button"
+                              className="ttd-btn ttd-btn-compact"
+                              disabled={busyCmd || matchingScroll === null}
+                              title={
+                                matchingScroll === null
+                                  ? uiText(lang, "Requires owning the matching blueprint scroll.", "Cần sở hữu đồ phổ tương ứng trong hành trang.")
+                                  : undefined
+                              }
+                              onClick={() => {
+                                if (matchingScroll === null) return;
+                                void onRunAction(() =>
+                                  dispatchWindowCommand({
+                                    kind: "refining_op",
+                                    op: "learn_blueprint",
+                                    item_id: matchingScroll.id,
+                                    recipe_id: rec.recipe_id,
+                                    tier: rec.tier,
+                                    material_ids: [],
+                                    extra_key: null,
+                                  }),
+                                );
+                              }}
+                            >
+                              {uiText(lang, "Learn", "Học")}
+                            </button>
+                          );
+                        })()}
                       </div>
                     </td>
                   </tr>

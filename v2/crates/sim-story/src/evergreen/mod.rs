@@ -204,21 +204,63 @@ pub fn tick_s8_evergreen(
 fn expire_active_cycles(db: &mut WorldDb, st: &mut EvergreenState, abs_season: i64) -> bool {
     let before = st.active_cycles.len();
     let mut tournament_still_open = false;
+    let mut expired_list = Vec::new();
     st.active_cycles.retain(|c| {
         let exp = c
             .get("expires_season")
             .and_then(Value::as_i64)
             .unwrap_or(-1);
         let alive = exp < 0 || abs_season < exp;
-        if alive && c.get("kind").and_then(Value::as_str) == Some("sect_tournament") {
-            tournament_still_open = true;
+        if alive {
+            if c.get("kind").and_then(Value::as_str) == Some("sect_tournament") {
+                tournament_still_open = true;
+            }
+        } else {
+            expired_list.push(c.clone());
         }
         alive
     });
+    // Revert temporary secret_realm density & beast_tide danger/crisis_pressure cleanly on expiry!
+    for c in expired_list {
+        match c.get("kind").and_then(Value::as_str).unwrap_or("") {
+            CYCLE_SECRET_REALM => {
+                if let Some(pl_str) = c.get("place_id").and_then(Value::as_str)
+                    && let Some(pl_id) = sim_state::parse_prefixed_id("l", pl_str)
+                    && let Some(pl) = db.places.get_mut(pl_id)
+                {
+                    let added = c
+                        .get("density_added")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(0.0);
+                    if added > 0.0 {
+                        pl.density = Some((pl.density.unwrap_or(1.0) - added).clamp(0.1, 10.0));
+                    }
+                    pl.extras.shift_remove("secret_realm_open");
+                }
+            }
+            CYCLE_BEAST_TIDE => {
+                let reg_id = c.get("region_id").and_then(Value::as_str).unwrap_or("");
+                let bonus = c.get("danger_bonus").and_then(Value::as_f64).unwrap_or(1.0);
+                for (_, pl) in db.places.iter_mut() {
+                    if reg_id.is_empty() || pl.region_id.as_deref() == Some(reg_id) {
+                        pl.danger = Some((pl.danger.unwrap_or(0.0) - bonus).max(0.0));
+                    }
+                }
+                if !reg_id.is_empty() {
+                    for (_, r) in db.regions.iter_mut() {
+                        if r.id == reg_id {
+                            r.extras.shift_remove("crisis_pressure");
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
     if !tournament_still_open
         && let Some(ledgers) = db.world.w_world_ledgers.as_mut()
         && ledgers
-            .get(&"open_tournament_expires".to_owned())
+            .get("open_tournament_expires")
             .and_then(Value::as_i64)
             .is_some_and(|exp| abs_season >= exp)
     {
@@ -231,13 +273,10 @@ fn drain_forced_cycles(db: &mut WorldDb) -> Vec<(String, String)> {
     let Some(ledgers) = db.world.w_world_ledgers.as_mut() else {
         return Vec::new();
     };
-    let Some(arr) = ledgers
-        .shift_remove(&"forced_cycles".to_owned())
-        .and_then(|v| match v {
-            Value::Array(a) => Some(a),
-            _ => None,
-        })
-    else {
+    let Some(arr) = ledgers.shift_remove("forced_cycles").and_then(|v| match v {
+        Value::Array(a) => Some(a),
+        _ => None,
+    }) else {
         return Vec::new();
     };
     arr.into_iter()
@@ -275,10 +314,14 @@ fn trigger_cycle_effects(
             const REALMS: [&str; 3] = ["Thiết Mã Cảnh", "Phù Tang Cảnh", "Đào Nguyên Cảnh"];
             let realm_name = REALMS[(count as usize) % REALMS.len()];
             let place_id = pick_place_id(db, lrng);
+            let mut density_added = 0.0;
             if let Some(pid) = place_id
                 && let Some(pl) = db.places.get_mut(pid)
             {
-                pl.density = Some((pl.density.unwrap_or(1.0) * 1.25).clamp(0.1, 10.0));
+                let cur = pl.density.unwrap_or(1.0);
+                let next = (cur * 1.25).clamp(0.1, 10.0);
+                density_added = (next - cur).max(0.0);
+                pl.density = Some(next);
                 pl.extras
                     .insert("secret_realm_open".to_owned(), Value::Bool(true));
             }
@@ -288,6 +331,7 @@ fn trigger_cycle_effects(
                 "kind": CYCLE_SECRET_REALM,
                 "name": realm_name,
                 "place_id": place_id.map(|p| p.to_string()).unwrap_or_default(),
+                "density_added": density_added,
                 "expires_season": ctx.abs_season + 8,
             }));
             let (vi, en) = ProseComposer::compose_evergreen(
@@ -324,6 +368,13 @@ fn trigger_cycle_effects(
                 .iter()
                 .find(|(_, r)| r.id == reg_id)
                 .map_or_else(|| reg_id.clone(), |(_, r)| r.name.clone());
+            if !reg_id.is_empty() {
+                for (_, r) in db.regions.iter_mut() {
+                    if r.id == reg_id {
+                        r.extras.insert("crisis_pressure".to_owned(), json!(1.5));
+                    }
+                }
+            }
             set_world_flag(db, "beast_tide_active", ctx.abs_season + 6);
             st.active_cycles.push(json!({
                 "cycle_id": CYCLE_BEAST_TIDE,
@@ -401,7 +452,7 @@ fn trigger_cycle_effects(
                 let key = "w_market_shocks".to_owned();
                 let mut entry = db.world.extras.get(&key).cloned().unwrap_or_default();
                 let mut list = entry
-                    .get(&"items".to_owned())
+                    .get("items")
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default();
@@ -542,7 +593,7 @@ pub fn load_state(db: &WorldDb) -> EvergreenState {
     let Some(map) = db.world.extras.get(&WORLD_STATE_KEY.to_owned()) else {
         return EvergreenState::default();
     };
-    let Some(val) = map.get(&"state".to_owned()) else {
+    let Some(val) = map.get("state") else {
         return EvergreenState::default();
     };
     serde_json::from_value(val.clone()).unwrap_or_default()
@@ -558,22 +609,44 @@ fn save_state(db: &mut WorldDb, st: &EvergreenState) {
 }
 
 fn pick_tournament_champion(db: &WorldDb, lrng: &mut GodotPcg32) -> Option<PersonId> {
-    let mut contenders: Vec<(i64, PersonId)> = db
+    let mut contenders: Vec<(f64, PersonId)> = db
         .living()
         .iter()
         .copied()
         .filter_map(|pid| {
             let p = db.people.get(pid)?;
-            (p.alive && !p.is_beast && !p.is_player).then_some((p.realm_index, pid))
+            if !p.alive || p.is_beast {
+                return None;
+            }
+            let gear_bonus = db.items_by_owner(&p.id).len() as f64 * 0.15;
+            let rating = (p.realm_index as f64) * 10.0
+                + (p.stage as f64) * 2.5
+                + (p.level as f64) * 0.5
+                + gear_bonus;
+            Some((rating, pid))
         })
         .collect();
     if contenders.is_empty() {
         return None;
     }
-    contenders.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
+    contenders.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
     let top_n = contenders.len().min(8);
-    let idx = lrng.rand_bounded(top_n as u32) as usize;
-    Some(contenders[idx].1)
+    // Weighted top-8 draw favoring higher combat rating rather than uniform random.
+    let weights: Vec<f64> = contenders
+        .iter()
+        .take(top_n)
+        .map(|(r, _)| (r + 1.0).max(1.0))
+        .collect();
+    let total: f64 = weights.iter().sum();
+    let roll = f64::from(lrng.randf()) * total;
+    let mut acc = 0.0;
+    for (i, &w) in weights.iter().enumerate() {
+        acc += w;
+        if roll <= acc {
+            return Some(contenders[i].1);
+        }
+    }
+    Some(contenders[0].1)
 }
 
 fn pick_prodigies(db: &WorldDb, lrng: &mut GodotPcg32) -> Vec<PersonId> {

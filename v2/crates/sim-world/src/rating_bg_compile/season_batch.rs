@@ -67,6 +67,8 @@ pub struct SeasonBatchResult {
     pub pair_score_fold: f64,
     /// Panel search outputs aligned with sorted job ID order.
     pub panel_outputs: Vec<PanelJobOut>,
+    /// Canonical sorted job IDs aligned 1:1 with `panel_outputs` (prevents numeric-vs-lex zip bugs).
+    pub panel_ids: Vec<String>,
     /// Canonical SHA-256 hex digest of all outputs (bit-exact across thread counts).
     pub digest_hex: String,
 }
@@ -119,6 +121,7 @@ pub fn run_season_batch(input: &SeasonBatchInput) -> SeasonBatchResult {
         pair_score_fold += sc;
     }
 
+    let panel_ids: Vec<String> = panels.iter().map(|p| p.id.clone()).collect();
     let panel_outputs = run_panels_batch(
         &input.constants,
         &input.ladder,
@@ -133,6 +136,7 @@ pub fn run_season_batch(input: &SeasonBatchInput) -> SeasonBatchResult {
         pair_scores,
         pair_score_fold,
         panel_outputs,
+        panel_ids,
         digest_hex: String::new(),
     };
     out.digest_hex = hash_batch_result(&out);
@@ -165,6 +169,11 @@ pub fn hash_batch_result(res: &SeasonBatchResult) -> String {
         hasher.update(sc.to_bits().to_le_bytes());
     }
     hasher.update(res.pair_score_fold.to_bits().to_le_bytes());
+    hasher.update((res.panel_ids.len() as u64).to_le_bytes());
+    for pid in &res.panel_ids {
+        hasher.update((pid.len() as u64).to_le_bytes());
+        hasher.update(pid.as_bytes());
+    }
     hasher.update((res.panel_outputs.len() as u64).to_le_bytes());
     for po in &res.panel_outputs {
         hasher.update([u8::from(po.completed)]);

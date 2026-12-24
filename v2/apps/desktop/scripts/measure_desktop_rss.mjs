@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, WebSocket, fetch, setTimeout */
+/* global process, console, WebSocket, fetch, setTimeout, clearTimeout */
 /**
  * Real-GPU Desktop Process-Tree RSS Measurement Harness.
  *
@@ -13,7 +13,9 @@
  * Usage: node v2/apps/desktop/scripts/measure_desktop_rss.mjs
  */
 import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +28,48 @@ const exePath = path.join(desktopRoot, "dist", "packed", "win-unpacked", "Ten Th
 const y200Path = path.join(v2Root, "tests", "sim-oracle-tests", "fixtures", "y200_prestate.json");
 
 const RSS_BUDGET_MIB = 1400.0;
-const DEBUG_PORT = 9333;
+const CDP_REQUEST_TIMEOUT_MS = 30_000;
+const MAX_STDIO_TAIL_CHARS = 32_768;
+
+function resolveReportPath() {
+  const outIdx = process.argv.indexOf("--out");
+  if (outIdx >= 0 && typeof process.argv[outIdx + 1] === "string" && process.argv[outIdx + 1].length > 0) {
+    return path.resolve(process.argv[outIdx + 1]);
+  }
+  return path.join(desktopRoot, "dist", "packed", "rss-report.json");
+}
+
+function appendTail(current, chunk) {
+  const next = current + String(chunk);
+  return next.length > MAX_STDIO_TAIL_CHARS ? next.slice(-MAX_STDIO_TAIL_CHARS) : next;
+}
+
+function pickFreePort() {
+  const envPort = Number.parseInt(process.env["TTD_CDP_PORT"] ?? "", 10);
+  if (Number.isInteger(envPort) && envPort > 0 && envPort <= 65535) {
+    return Promise.resolve(envPort);
+  }
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      const port = typeof addr === "object" && addr !== null ? addr.port : 0;
+      server.close((err) => {
+        if (err) reject(err);
+        else if (port > 0) resolve(port);
+        else reject(new Error("Could not allocate ephemeral CDP debug port"));
+      });
+    });
+  });
+}
+
+function writeReportAtomic(reportPath, report) {
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  const tmpPath = `${reportPath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+  fs.renameSync(tmpPath, reportPath);
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,7 +100,7 @@ function measureProcessTreeWorkingSet(rootPid) {
           $cmd = [string]$p.CommandLine
           if ($cmd -match '--type=gpu-process') { $role = "gpu-process" }
           elseif ($cmd -match '--type=renderer') { $role = "renderer" }
-          elseif ($cmd -match '--service-sandbox-type=none|ttd-sim') { $role = "utility-sim" }
+          elseif ($cmd -match '--utility-sub-type=node\\.mojom\\.NodeService' -or $cmd -match 'ttd-sim') { $role = "utility-sim" }
           elseif ($cmd -match '--type=utility') { $role = "utility" }
           elseif ($cmd -match '--type=crashpad-handler') { $role = "crashpad" }
           elseif ([int]$p.ProcessId -ne $root) { $role = "child" }
@@ -121,30 +164,85 @@ class CdpClient {
     this.ws = new WebSocket(wsUrl);
     this.nextId = 1;
     this.pending = new Map();
+    this.closed = false;
+    this.readySettled = false;
     this.ready = new Promise((resolve, reject) => {
-      this.ws.addEventListener("open", () => resolve());
-      this.ws.addEventListener("error", (err) => reject(err));
+      this.resolveReady = resolve;
+      this.rejectReady = reject;
+    });
+    this.ws.addEventListener("open", () => {
+      if (!this.readySettled) {
+        this.readySettled = true;
+        this.resolveReady();
+      }
+    });
+    this.ws.addEventListener("error", (ev) => {
+      const msg = ev?.error?.message || ev?.message || "CDP WebSocket error";
+      this.rejectAll(new Error(msg));
+    });
+    this.ws.addEventListener("close", (ev) => {
+      const code = typeof ev?.code === "number" ? ev.code : 0;
+      const reason = typeof ev?.reason === "string" && ev.reason.length > 0 ? `: ${ev.reason}` : "";
+      this.rejectAll(new Error(`CDP WebSocket closed (code=${code}${reason})`));
     });
     this.ws.addEventListener("message", (ev) => {
-      const msg = JSON.parse(String(ev.data));
+      let msg;
+      try {
+        msg = JSON.parse(String(ev.data));
+      } catch (err) {
+        this.rejectAll(new Error(`CDP invalid JSON frame: ${err instanceof Error ? err.message : String(err)}`));
+        return;
+      }
       if (typeof msg.id === "number" && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
+        const entry = this.pending.get(msg.id);
         this.pending.delete(msg.id);
+        clearTimeout(entry.timer);
         if (msg.error) {
-          reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+          entry.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         } else {
-          resolve(msg.result);
+          entry.resolve(msg.result);
         }
       }
     });
   }
 
-  async send(method, params = {}) {
+  rejectAll(err) {
+    this.closed = true;
+    if (!this.readySettled) {
+      this.readySettled = true;
+      this.rejectReady(err);
+    }
+    for (const entry of this.pending.values()) {
+      clearTimeout(entry.timer);
+      entry.reject(err);
+    }
+    this.pending.clear();
+  }
+
+  async send(method, params = {}, timeoutMs = CDP_REQUEST_TIMEOUT_MS) {
+    if (this.closed) {
+      throw new Error(`CDP socket already closed before ${method}`);
+    }
     await this.ready;
+    if (this.closed || this.ws.readyState !== WebSocket.OPEN) {
+      throw new Error(`CDP socket not open for ${method} (readyState=${this.ws.readyState})`);
+    }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`CDP request ${method} timed out after ${timeoutMs}ms`));
+        }
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      try {
+        this.ws.send(JSON.stringify({ id, method, params }));
+      } catch (err) {
+        this.pending.delete(id);
+        clearTimeout(timer);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
     });
   }
 
@@ -160,8 +258,13 @@ class CdpClient {
     return res.result?.value;
   }
 
-  close() {
-    this.ws.close();
+  close(reason = "CDP client closed") {
+    this.rejectAll(new Error(reason));
+    try {
+      this.ws.close();
+    } catch {
+      // Socket may already be closing or closed.
+    }
   }
 }
 
@@ -234,14 +337,55 @@ async function clickTestId(cdp, testId) {
   }
 }
 
+async function openRailWindow(cdp, windowId) {
+  const direct = await cdp.eval(`
+    (() => {
+      const el = document.querySelector(${JSON.stringify(`[data-testid="btn-open-window-${windowId}"]`)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()
+  `);
+  if (direct) {
+    return;
+  }
+  await clickTestId(cdp, "btn-rail-more");
+  await waitSelector(cdp, `[data-testid="btn-open-window-${windowId}"]`, 5000);
+  await clickTestId(cdp, `btn-open-window-${windowId}`);
+}
+
 async function main() {
+  // Default to non-zero exit until a PASS report is atomically persisted on disk.
+  process.exitCode = 1;
+  const reportPath = resolveReportPath();
+  const runId = `${Date.now()}-${process.pid}-${crypto.randomUUID()}`;
+
   if (!fs.existsSync(exePath)) {
-    throw new Error(`Packaged executable missing: ${exePath}. Run \`pnpm --dir v2 --filter desktop pack:dir\` first.`);
+    const msg = `Packaged executable missing: ${exePath}. Run \`pnpm --dir v2 --filter desktop pack:dir\` first.`;
+    writeReportAtomic(reportPath, {
+      ok: false,
+      runId,
+      writtenAt: new Date().toISOString(),
+      budgetMiB: RSS_BUDGET_MIB,
+      error: msg,
+      samples: [],
+    });
+    throw new Error(msg);
   }
   if (!fs.existsSync(y200Path)) {
-    throw new Error(`Y200 fixture missing: ${y200Path}`);
+    const msg = `Y200 fixture missing: ${y200Path}`;
+    writeReportAtomic(reportPath, {
+      ok: false,
+      runId,
+      writtenAt: new Date().toISOString(),
+      budgetMiB: RSS_BUDGET_MIB,
+      error: msg,
+      samples: [],
+    });
+    throw new Error(msg);
   }
 
+  const debugPort = await pickFreePort();
   const userDataDir = path.join(os.tmpdir(), `ttd-v2-rss-${process.pid}`);
   fs.mkdirSync(userDataDir, { recursive: true });
 
@@ -250,39 +394,69 @@ async function main() {
   env["TTD_USER_DATA_DIR"] = userDataDir;
   env["TTD_Y200_FIXTURE"] = y200Path;
 
-  console.log(`[rss] launching packaged Electron (REAL GPU): ${exePath}`);
-  const child = spawn(exePath, [`--remote-debugging-port=${DEBUG_PORT}`], {
+  console.log(`[rss] launching packaged Electron (REAL GPU, cdpPort=${debugPort}): ${exePath}`);
+  const child = spawn(exePath, [`--remote-debugging-port=${debugPort}`], {
     cwd: path.dirname(exePath),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
 
+  let childStdout = "";
   let childStderr = "";
+  child.stdout.on("data", (chunk) => {
+    childStdout = appendTail(childStdout, chunk);
+  });
   child.stderr.on("data", (chunk) => {
-    childStderr += String(chunk);
+    childStderr = appendTail(childStderr, chunk);
   });
 
   const samples = [];
+  let gpuInfo = null;
   let cdp = null;
-  try {
-    const target = await waitForCdpTarget(DEBUG_PORT, 30000);
+  let reportWritten = false;
+  let runError = null;
+  let cleanupDone = false;
+
+  const childExitPromise = new Promise((_resolve, reject) => {
+    child.once("error", (err) => {
+      if (cleanupDone) return;
+      cdp?.close("Electron child process error");
+      reject(new Error(`Electron process error: ${err instanceof Error ? err.message : String(err)}`));
+    });
+    child.once("exit", (code, signal) => {
+      if (cleanupDone) return;
+      cdp?.close(`Electron exited early (code=${code}, signal=${signal})`);
+      reject(
+        new Error(
+          `Electron exited prematurely (code=${code}, signal=${signal ?? "none"})` +
+            (childStderr.trim().length > 0 ? `\nstderr tail:\n${childStderr.slice(-2000)}` : ""),
+        ),
+      );
+    });
+  });
+
+  const measureFlow = async () => {
+    const target = await waitForCdpTarget(debugPort, 30000);
     cdp = new CdpClient(target.webSocketDebuggerUrl);
     await waitForAppReady(cdp, 30000);
-    await waitSelector(cdp, '[data-testid="btn-import-y200"]', 30000);
     await cdp.eval(`
       (async () => {
-        const end = Date.now() + 20000;
+        const end = Date.now() + 30000;
         while (Date.now() < end) {
-          const btn = document.querySelector('[data-testid="btn-import-y200"]');
           const tr = document.querySelector('[data-testid="stat-transport"]');
-          if (btn && !btn.disabled && tr && tr.textContent === "electron") return true;
+          const btn = document.querySelector('[data-testid="btn-import-y200"]');
+          const living = document.querySelector('[data-testid="stat-living"]')?.textContent?.trim();
+          const hasWorld = Boolean(living && living !== "—" && living !== "0");
+          if (tr && tr.textContent === "electron" && ((btn && !btn.disabled) || hasWorld)) {
+            return true;
+          }
           await new Promise((r) => setTimeout(r, 100));
         }
-        return false;
+        throw new Error("Timed out waiting for Electron transport and import button");
       })()
     `);
 
-    const gpuInfo = await cdp.eval(`
+    gpuInfo = await cdp.eval(`
       (() => {
         const c = document.createElement("canvas");
         const gl = c.getContext("webgl2") || c.getContext("webgl");
@@ -307,11 +481,20 @@ async function main() {
 
     record("boot_empty");
 
-    // 1. Import Y200 world save on Map.
-    await clickTestId(cdp, "btn-import-y200");
+    // 1. Import Y200 world save on Map only if not already loaded.
+    await cdp.eval(`
+      (() => {
+        const living = document.querySelector('[data-testid="stat-living"]')?.textContent?.trim();
+        if (living && living !== "—" && living !== "0") return false;
+        const el = document.querySelector('[data-testid="btn-import-y200"]');
+        if (!el) throw new Error('Missing data-testid="btn-import-y200" while world empty');
+        el.click();
+        return true;
+      })()
+    `);
     await cdp.eval(`
       (async () => {
-        const end = Date.now() + 45000;
+        const end = Date.now() + 60000;
         while (Date.now() < end) {
           const living = document.querySelector('[data-testid="stat-living"]');
           if (living && living.textContent && living.textContent.trim() !== "—" && living.textContent.trim() !== "0") {
@@ -326,7 +509,7 @@ async function main() {
     record("map_y200");
 
     // 2. Map -> Dao Do (8,066 nodes / 8,933 edges)
-    await clickTestId(cdp, "btn-open-window-dao_do");
+    await openRailWindow(cdp, "dao_do");
     await waitSelector(cdp, '[data-testid="dao-do-screen"]', 30000);
     await sleep(1500);
     record("dao_do");
@@ -336,7 +519,7 @@ async function main() {
     await sleep(600);
 
     // 3. Map -> Fight Arena P4a
-    await clickTestId(cdp, "btn-open-window-fight");
+    await openRailWindow(cdp, "fight");
     await waitSelector(cdp, '[data-testid="fight-screen"]', 30000).catch(async () => {
       await waitSelector(cdp, '[data-testid="window-host-drawer"]', 10000);
     });
@@ -354,13 +537,13 @@ async function main() {
     await sleep(600);
 
     // 4. Map -> Character panel
-    await clickTestId(cdp, "btn-open-window-character");
+    await openRailWindow(cdp, "character");
     await waitSelector(cdp, '[data-testid="window-host-drawer"]', 20000);
     await sleep(1000);
     record("character");
 
     // 5. Character -> Sect panel
-    await clickTestId(cdp, "btn-open-window-sect");
+    await openRailWindow(cdp, "sect");
     await waitSelector(cdp, '[data-testid="window-host-drawer"]', 20000);
     await sleep(1000);
     record("sect");
@@ -375,24 +558,60 @@ async function main() {
 
     const report = {
       ok: peakSample.totalMiB <= RSS_BUDGET_MIB,
+      runId,
+      writtenAt: new Date().toISOString(),
       budgetMiB: RSS_BUDGET_MIB,
       peakPhase: peakSample.phase,
       peakTotalMiB: peakSample.totalMiB,
       gpuInfo,
       samples,
     };
-    const reportPath = path.join(desktopRoot, "dist", "packed", "rss-report.json");
-    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+    writeReportAtomic(reportPath, report);
+    reportWritten = true;
 
     if (!report.ok) {
       console.error(`[rss] FAIL: peak RSS ${peakSample.totalMiB.toFixed(2)} MiB > ${RSS_BUDGET_MIB.toFixed(2)} MiB`);
       process.exitCode = 1;
     } else {
       console.log(`[rss] PASS: peak real-GPU process-tree RSS ${peakSample.totalMiB.toFixed(2)} MiB <= ${RSS_BUDGET_MIB.toFixed(2)} MiB`);
+      process.exitCode = 0;
     }
+  };
+
+  try {
+    await Promise.race([measureFlow(), childExitPromise]);
+  } catch (err) {
+    runError = err instanceof Error ? err : new Error(String(err));
+    process.exitCode = 1;
+    throw runError;
   } finally {
+    cleanupDone = true;
+    if (!reportWritten) {
+      const peakSample =
+        samples.length > 0
+          ? samples.reduce((best, s) => (s.totalMiB > best.totalMiB ? s : best), samples[0])
+          : null;
+      try {
+        writeReportAtomic(reportPath, {
+          ok: false,
+          runId,
+          writtenAt: new Date().toISOString(),
+          budgetMiB: RSS_BUDGET_MIB,
+          peakPhase: peakSample?.phase ?? null,
+          peakTotalMiB: peakSample?.totalMiB ?? null,
+          gpuInfo,
+          samples,
+          error: runError ? runError.message : "Measurement terminated before completion",
+          stdoutTail: childStdout.slice(-2000),
+          stderrTail: childStderr.slice(-2000),
+        });
+        reportWritten = true;
+      } catch (writeErr) {
+        console.error("[rss] failed writing failure report:", writeErr);
+      }
+    }
     if (cdp !== null) {
-      cdp.close();
+      cdp.close("Harness teardown");
     }
     try {
       child.kill("SIGTERM");
@@ -407,6 +626,10 @@ async function main() {
       fs.rmSync(userDataDir, { recursive: true, force: true });
     } catch {
       // Best-effort temp cleanup.
+    }
+    if (!fs.existsSync(reportPath)) {
+      console.error(`[rss] FAIL: report missing at ${reportPath}`);
+      process.exitCode = 1;
     }
     if (childStderr.trim().length > 0 && process.exitCode) {
       console.error("[rss] Electron stderr:\n" + childStderr);

@@ -112,6 +112,18 @@ impl<T> Interner<T> {
         Some(DefId::new(idx))
     }
 
+    /// Registers an additional lookup `alias` pointing to an existing [`DefId<T>`]
+    /// without duplicating the stored entry or changing [`Self::len`] / [`Self::iter`].
+    ///
+    /// Existing keys and aliases are preserved (first writer wins).
+    pub fn alias(&mut self, alias: String, id: DefId<T>) -> bool {
+        if (id.index() as usize) >= self.entries.len() || self.by_key.contains_key(&alias) {
+            return false;
+        }
+        self.by_key.insert(alias, id.index());
+        true
+    }
+
     /// Looks up a definition by its dense [`DefId<T>`].
     #[must_use]
     pub fn get(&self, id: DefId<T>) -> Option<&T> {

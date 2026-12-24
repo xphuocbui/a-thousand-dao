@@ -18,6 +18,9 @@ use sim_world::provinces::cave_abode::work_def;
 use sim_world::sects::members::{change_standing, disciple_errand_params, join_sect, leave_sect};
 
 use super::gd_bridge::quest_templates_from_gd;
+use super::helpers_cycles::{
+    consume_forced_world_cycles, consume_god_mode_player_flags, evaluate_achievements,
+};
 
 /// Number of seasons per calendar year when `GameData` is absent.
 const DEFAULT_SEASONS_PER_YEAR: u32 = 4;
@@ -87,7 +90,7 @@ pub(super) fn mortal_pre_tick(
                 rate *= bloodline_mult;
                 if person
                     .extras
-                    .get(&"utility_talisman:cultivate".to_owned())
+                    .get("utility_talisman:cultivate")
                     .and_then(Value::as_bool)
                     .unwrap_or(false)
                 {
@@ -121,7 +124,7 @@ pub(super) fn mortal_pre_tick(
         p.age += aging / f64::from(spy.max(1));
 
         // Grow planted herb plots every season (marks ripe once age >= mature_age).
-        if let Some(Value::Array(plots)) = p.extras.get_mut(&"herb_plots".to_owned()) {
+        if let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots") {
             let growth_mult = 1.0
                 + if abode_bonus > 0.0 {
                     (abode_bonus * 0.25).min(0.5)
@@ -140,7 +143,7 @@ pub(super) fn mortal_pre_tick(
         }
 
         // Decay temporary buffs.
-        if let Some(Value::Array(buffs)) = p.extras.get_mut(&"temp_buffs".to_owned()) {
+        if let Some(Value::Array(buffs)) = p.extras.get_mut("temp_buffs") {
             buffs.retain_mut(|b| {
                 if let Some(obj) = b.as_object_mut() {
                     let left = obj.get("seasons_left").and_then(Value::as_i64).unwrap_or(0);
@@ -158,7 +161,7 @@ pub(super) fn mortal_pre_tick(
         // Advance active multi-season travel job.
         if let Some(mut job) = p
             .extras
-            .get(&"travel_job".to_owned())
+            .get("travel_job")
             .and_then(Value::as_object)
             .cloned()
         {
@@ -177,7 +180,7 @@ pub(super) fn mortal_pre_tick(
                 if let Some(dest_s) = job.get("dest_id").and_then(Value::as_str) {
                     arrived_dest = parse_prefixed_id::<PlaceId>("l", dest_s);
                 }
-                p.extras.shift_remove(&"travel_job".to_owned());
+                p.extras.shift_remove("travel_job");
             } else {
                 job.insert("seasons_left".to_owned(), json!(rem));
                 p.extras.insert("travel_job".to_owned(), Value::Object(job));
@@ -208,11 +211,6 @@ pub(super) fn mortal_pre_tick(
     // 4. Advance active disciple errands & pay completion rewards.
     resolve_disciple_errands(db, gd, player_id);
 
-    // 5. Annual sect stipend payout (Spring, season == 0).
-    if season == 0 {
-        pay_player_sect_stipend(db, gd, player_id);
-    }
-
     hit_pinnacle
 }
 
@@ -225,7 +223,7 @@ fn compute_player_pre_tick_mods(
         return (0.0, 0.0, 1.0);
     };
     let (mut bonus, mut upkeep) = (0.0_f64, 0.0_f64);
-    if let Some(Value::Array(works)) = p.extras.get(&"abode_works".to_owned()) {
+    if let Some(Value::Array(works)) = p.extras.get("abode_works") {
         for wid in works.iter().filter_map(Value::as_str) {
             if let Some(def) = gd.and_then(|d| work_def(d, wid)) {
                 bonus += if def.get("stat").and_then(DataVal::as_str) == Some("density") {
@@ -241,7 +239,7 @@ fn compute_player_pre_tick_mods(
             }
         }
     }
-    if let Some(Value::Array(forms)) = p.extras.get(&"abode_formations".to_owned()) {
+    if let Some(Value::Array(forms)) = p.extras.get("abode_formations") {
         for fid in forms.iter().filter_map(Value::as_str) {
             bonus += gd
                 .and_then(|d| d.crafting_formations.formations.get_by_key(fid))
@@ -256,7 +254,7 @@ fn compute_player_pre_tick_mods(
     }
     let bl = p
         .extras
-        .get(&"blessed_bloodline".to_owned())
+        .get("blessed_bloodline")
         .and_then(|v| v.get("cult_bonus")?.as_f64())
         .map_or(1.0, |b| 1.0 + b);
     (bonus, upkeep, bl)
@@ -285,7 +283,7 @@ fn resolve_disciple_errands(db: &mut WorldDb, gd: Option<&GameData>, master_id: 
         };
         let Some(kind) = d
             .extras
-            .get(&"active_errand".to_owned())
+            .get("active_errand")
             .and_then(Value::as_str)
             .map(str::to_owned)
         else {
@@ -293,13 +291,13 @@ fn resolve_disciple_errands(db: &mut WorldDb, gd: Option<&GameData>, master_id: 
         };
         let left = d
             .extras
-            .get(&"errand_seasons_left".to_owned())
+            .get("errand_seasons_left")
             .and_then(Value::as_i64)
             .unwrap_or(1)
             - 1;
         if left <= 0 {
-            d.extras.shift_remove(&"active_errand".to_owned());
-            d.extras.shift_remove(&"errand_seasons_left".to_owned());
+            d.extras.shift_remove("active_errand");
+            d.extras.shift_remove("errand_seasons_left");
             completed.push((did, kind, d.realm_index, master_sect));
         } else {
             d.extras
@@ -332,7 +330,11 @@ fn pay_from_sect(db: &mut WorldDb, sid: SectId, amt: f64, cause: &str) {
     }
 }
 
-fn pay_player_sect_stipend(db: &mut WorldDb, gd: Option<&GameData>, player_id: PersonId) {
+pub(super) fn pay_player_sect_stipend(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    player_id: PersonId,
+) {
     let Some((sid, realm_idx, rank)) = db.people.get(player_id).and_then(|p| {
         Some((
             p.parsed_sect_id()?,
@@ -352,7 +354,7 @@ fn pay_player_sect_stipend(db: &mut WorldDb, gd: Option<&GameData>, player_id: P
                 .map(|(_, _, r)| r.id.as_str())
         })
         .unwrap_or(["luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"][realm_idx]);
-    let cfg = gd.and_then(|d| d.session_actions.sections.get(&"sect".to_owned()));
+    let cfg = gd.and_then(|d| d.session_actions.sections.get("sect"));
     let num =
         |k: &str, sub: &str, fb: f64| cfg.and_then(|s| s.get(k)?.get(sub)?.as_f64()).unwrap_or(fb);
     pay_from_sect(
@@ -407,9 +409,7 @@ pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
     // Rotate evergreen open tournament flag deterministically every 20 seasons.
     let tournament_open = (abs_s % 20) < 4;
     if let Some(ledgers) = db.world.w_world_ledgers.as_mut() {
-        let cur = ledgers
-            .get(&"open_tournament".to_owned())
-            .and_then(Value::as_bool);
+        let cur = ledgers.get("open_tournament").and_then(Value::as_bool);
         if cur != Some(tournament_open) {
             ledgers.insert("open_tournament".to_owned(), Value::Bool(tournament_open));
         }
@@ -487,180 +487,11 @@ pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
     }
 }
 
-fn consume_forced_world_cycles(db: &mut WorldDb, year: i32, season: u32) {
-    let forced = db
-        .world
-        .w_world_ledgers
-        .as_mut()
-        .and_then(|l| l.shift_remove(&"forced_cycles".to_owned()))
-        .and_then(|v| v.as_array().cloned())
-        .unwrap_or_default();
-    for entry in forced {
-        let cid = entry
-            .get("cycle_id")
-            .and_then(Value::as_str)
-            .unwrap_or("secret_realm");
-        if (cid == "tournament" || cid == "evergreen_tournament")
-            && let Some(ledgers) = db.world.w_world_ledgers.as_mut()
-        {
-            ledgers.insert("open_tournament".to_owned(), Value::Bool(true));
-        }
-        let eid_raw = db.alloc_id("events");
-        if let Some(eid) = EventId::from_u32(eid_raw) {
-            db.upsert_event(
-                eid,
-                EventRecord {
-                    id: eid.to_string(),
-                    year: i64::from(year),
-                    season: i64::from(season),
-                    event_type: Some(format!("world_cycle_{cid}")),
-                    text: format!("A forced world cycle ({cid}) swept across the continent."),
-                    news: Some(true),
-                    ..EventRecord::default()
-                },
-            );
-        }
-    }
-}
-
-fn consume_god_mode_player_flags(
-    db: &mut WorldDb,
-    session: &mut SessionState,
-    pid: PersonId,
-    year: i32,
-    season: u32,
-    abs_s: i64,
-) {
-    let forced_arc = db
-        .people
-        .get_mut(pid)
-        .and_then(|p| p.extras.shift_remove(&"forced_arc_family".to_owned()))
-        .and_then(|v| v.as_str().map(str::to_owned));
-    if let Some(fam) = forced_arc {
-        let arc_map = db.world.w_npc_arcs.get_or_insert_with(OrdMap::new);
-        let mut arcs = arc_map
-            .get(&"arcs".to_owned())
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        arcs.push(json!({
-            "id": format!("arc_divine_{abs_s}_{pid}"),
-            "family": fam,
-            "state": "SEEDED",
-            "lead_a": pid.to_string(),
-            "stage": 1,
-            "stage_started_season": abs_s,
-            "divine": true,
-        }));
-        arc_map.insert("arcs".to_owned(), Value::Array(arcs));
-    }
-    let trib_q = db
-        .people
-        .get_mut(pid)
-        .and_then(|p| p.extras.shift_remove(&"tribulation_queued".to_owned()))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    if trib_q && session.pending_tribulation_reward.is_null() {
-        session.pending_tribulation_reward = json!({
-            "source": "queued",
-            "person_id": pid.to_string(),
-            "year": year,
-            "season": season,
-        });
-    }
-}
-
-fn evaluate_achievements(
-    db: &mut WorldDb,
-    gd: &GameData,
-    pid: PersonId,
-    person: &sim_data::PersonRecord,
-) {
-    if gd.meta_achievements.achievements.is_empty() {
-        return;
-    }
-    let mut unlocked: Vec<String> = person
-        .extras
-        .get(&"achievements_unlocked".to_owned())
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    let variant_count = person
-        .linh_can
-        .as_ref()
-        .and_then(|lc| lc.get("variants")?.as_object())
-        .map_or(0, serde_json::Map::len);
-    let node_count = person.tree_nodes.len();
-    let mut changed = false;
-    for (_, _, ach) in gd.meta_achievements.achievements.iter() {
-        if unlocked.contains(&ach.id) {
-            continue;
-        }
-        let cond = &ach.condition;
-        let hit = match cond
-            .get(&"type".to_owned())
-            .and_then(DataVal::as_str)
-            .unwrap_or("")
-        {
-            "realm" => {
-                let target = cond
-                    .get(&"realm".to_owned())
-                    .and_then(DataVal::as_str)
-                    .unwrap_or("");
-                let idx = gd
-                    .realms
-                    .iter()
-                    .find(|(_, _, r)| r.id == target)
-                    .map_or(99, |(i, _, _)| i.index() as i64);
-                person.realm_index >= idx
-            }
-            "bien_di" => {
-                variant_count
-                    >= cond
-                        .get(&"count".to_owned())
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(1) as usize
-            }
-            "nodes" => {
-                node_count
-                    >= cond
-                        .get(&"count".to_owned())
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(1) as usize
-            }
-            "age" => {
-                person.age
-                    >= cond
-                        .get(&"age".to_owned())
-                        .and_then(DataVal::as_f64)
-                        .unwrap_or(100.0)
-            }
-            _ => false,
-        };
-        if hit {
-            unlocked.push(ach.id.clone());
-            changed = true;
-        }
-    }
-    if changed && let Some(p) = db.people.get_mut(pid) {
-        p.extras.insert(
-            "achievements_unlocked".to_owned(),
-            Value::Array(unlocked.into_iter().map(Value::String).collect()),
-        );
-    }
-}
-
 pub(super) fn run_s4_admission(db: &mut WorldDb, cfg: &AdmissionConfig) {
-    let mut active_sects: Vec<(SectId, sim_data::SectRecord)> = db
+    let mut active_sects: Vec<(SectId, &sim_data::SectRecord)> = db
         .sects
         .iter()
         .filter(|(_, s)| s.status.as_deref() == Some("active"))
-        .map(|(id, s)| (id, s.clone()))
         .collect();
     active_sects.sort_by(|a, b| a.0.cmp_numeric(b.0));
     if active_sects.is_empty() {
@@ -668,7 +499,7 @@ pub(super) fn run_s4_admission(db: &mut WorldDb, cfg: &AdmissionConfig) {
     }
 
     let mut claims: OrdMap<SectId, usize> = OrdMap::new();
-    for &(sid, ref srec) in &active_sects {
+    for &(sid, srec) in &active_sects {
         let cap = srec.capacity.unwrap_or(16.0).max(0.0) as usize;
         let cur = db.by_sect(sid).len();
         if cur < cap {
@@ -679,7 +510,7 @@ pub(super) fn run_s4_admission(db: &mut WorldDb, cfg: &AdmissionConfig) {
         return;
     }
 
-    let pool_records: Vec<(PersonId, sim_data::PersonRecord)> = db
+    let pool_refs: Vec<(PersonId, &sim_data::PersonRecord)> = db
         .living()
         .iter()
         .copied()
@@ -689,18 +520,14 @@ pub(super) fn run_s4_admission(db: &mut WorldDb, cfg: &AdmissionConfig) {
                 && !p.is_player
                 && !p.is_beast
                 && p.sect_id.as_deref().is_none_or(str::is_empty))
-            .then(|| (pid, p.clone()))
+            .then_some((pid, p))
         })
         .collect();
-    if pool_records.is_empty() {
+    if pool_refs.is_empty() {
         return;
     }
 
-    let sect_refs: Vec<(SectId, &sim_data::SectRecord)> =
-        active_sects.iter().map(|(id, s)| (*id, s)).collect();
-    let pool_refs: Vec<(PersonId, &sim_data::PersonRecord)> =
-        pool_records.iter().map(|(id, p)| (*id, p)).collect();
-    let res = allocate_claims(cfg, &sect_refs, &claims, &pool_refs);
+    let res = allocate_claims(cfg, &active_sects, &claims, &pool_refs);
     for (sid, pids) in res.admitted.iter() {
         for &pid in pids {
             let _ = join_sect(db, *sid, pid, "ngoai_mon");
@@ -736,9 +563,9 @@ pub(super) fn seasons_per_year(gd: Option<&GameData>) -> u32 {
     gd.and_then(|d| {
         d.cultivation_realms_meta
             .sections
-            .get(&"cultivation_rules".to_owned())
+            .get("cultivation_rules")
             .and_then(|s| s.as_map())
-            .and_then(|m| m.get(&"seasons_per_year".to_owned()))
+            .and_then(|m| m.get("seasons_per_year"))
             .and_then(DataVal::as_i64)
     })
     .and_then(|v| u32::try_from(v.max(1)).ok())

@@ -25,6 +25,9 @@ export interface WardVisualState {
   readonly crackLevel: number;
   readonly absorbPulse: number;
   readonly shatterProgress: number;
+  readonly hitUv: readonly [number, number];
+  readonly rippleProgress: number;
+  readonly rippleStrength: number;
 }
 
 /** One active lingering status aura icon/ring on a fighter. */
@@ -80,10 +83,11 @@ export function resolveStatusAuraUrl(statusName: string): string {
   if (s.includes("bleed") || s.includes("huyet") || s.includes("wound")) return STATUS_AURA_PATHS["bleed"] ?? "";
   if (s.includes("frost") || s.includes("ice") || s.includes("cold") || s.includes("freeze")) return STATUS_AURA_PATHS["frost"] ?? "";
   if (s.includes("poison") || s.includes("doc") || s.includes("venom")) return STATUS_AURA_PATHS["poison"] ?? "";
-  if (s.includes("seal") || s.includes("bind") || s.includes("stun")) return STATUS_AURA_PATHS["sealed"] ?? "";
+  if (s.includes("seal") || s.includes("bind") || s.includes("stun") || s.includes("silence")) return STATUS_AURA_PATHS["sealed"] ?? "";
   if (s.includes("regen") || s.includes("heal") || s.includes("vital")) return STATUS_AURA_PATHS["regen"] ?? "";
-  if (s.includes("curse") || s.includes("hex") || s.includes("shadow")) return STATUS_AURA_PATHS["curse"] ?? "";
-  return STATUS_AURA_PATHS["empowered"] ?? "";
+  if (s.includes("curse") || s.includes("hex") || s.includes("shadow") || s.includes("wither") || s.includes("rot") || s.includes("stagnat") || s.includes("sunder") || s.includes("expose") || s.includes("heavy") || s.includes("slow")) return STATUS_AURA_PATHS["curse"] ?? "";
+  if (s.includes("empower") || s.includes("buff") || s.includes("haste") || s.includes("might") || s.includes("surge") || s.includes("focus") || s.includes("ward") || s.includes("shield")) return STATUS_AURA_PATHS["empowered"] ?? "";
+  return "";
 }
 
 /** Maps a ward style slug to one of the 10 real ward shell textures. */

@@ -1,14 +1,11 @@
 /**
- * Verified trade-goods catalog (28 disk-verified icons), 5-tab definitions,
- * and deterministic trend series builders for Continental Economy (`economy/`).
+ * Verified trade-goods catalog (28 disk-verified icons) and tab definitions
+ * for Continental Economy (`economy/`).
  *
- * Strictly zero raw `#hex` literals, zero `three` imports, zero HTTP 404 URLs.
+ * Strictly zero raw `#hex` literals, zero `three` imports, zero synthetic charts.
  */
 
-import type { EconomyDetailView } from "@ttd/bridge-types";
-import type { ChartEraBand, ChartSeriesSpec } from "../../widgets/HistoricalChartCanvas.js";
-
-export type EconomyTabId = "overview" | "goods" | "sects" | "markets" | "trends";
+export type EconomyTabId = "overview" | "goods" | "sects" | "markets" | "arbitrage" | "auctions" | "trends";
 export type GoodCategory = "all" | "herb" | "ore" | "beast" | "special";
 
 export const ECONOMY_BANNER_URL = "/assets/art/ui_banners/observer_economy_header.png";
@@ -26,7 +23,9 @@ export const ECONOMY_TABS: ReadonlyArray<{
   { id: "goods", en: "Trade Goods", vi: "Hàng hóa", testId: "economy-tab-goods" },
   { id: "sects", en: "Sects & Treasuries", vi: "Tông môn", testId: "economy-tab-sects" },
   { id: "markets", en: "Markets", vi: "Phường thị", testId: "economy-tab-markets" },
-  { id: "trends", en: "Trends", vi: "Biểu đồ", testId: "economy-tab-trends" },
+  { id: "arbitrage", en: "Arbitrage", vi: "Chênh giá", testId: "economy-tab-arbitrage" },
+  { id: "auctions", en: "Auctions", vi: "Đấu giá", testId: "economy-tab-auctions" },
+  { id: "trends", en: "Snapshot", vi: "Thống kê", testId: "economy-tab-trends" },
 ];
 
 export interface TradeGoodCatalogItem {
@@ -68,68 +67,3 @@ export const TRADE_GOODS_CATALOG: readonly TradeGoodCatalogItem[] = [
   { id: "thien_thuy_ngoc", en: "Heaven Water Jade", vi: "Thiên Thủy Ngọc", category: "special", tier: 4 },
   { id: "loi_kich_moc", en: "Lightning-Struck Wood", vi: "Lôi Kích Mộc", category: "special", tier: 4 },
 ];
-
-/** Builds deterministic live-seeded historical curves for `HistoricalChartCanvas`. */
-export function buildEconomyTrendSeries(data: EconomyDetailView): {
-  readonly years: readonly number[];
-  readonly series: readonly ChartSeriesSpec[];
-  readonly eras: readonly ChartEraBand[];
-} {
-  const avgIdx =
-    data.spreads.length > 0
-      ? data.spreads.reduce((acc, s) => acc + s.price_index, 0) / data.spreads.length
-      : 1.0;
-  const poolSum = data.spreads.reduce((acc, s) => acc + Math.max(0, s.pool_balance_lt), 0);
-  const points = 12;
-  const years = Array.from({ length: points }, (_, i) => 190 + i);
-  const supplyValues = years.map((_y, i) => {
-    const frac = i / (points - 1);
-    const wave = Math.sin(i * 0.72) * 0.04;
-    return Math.round(data.total_money_m * (0.86 + frac * 0.14 + wave));
-  });
-  const poolValues = years.map((_y, i) => {
-    const frac = i / (points - 1);
-    const wave = Math.cos(i * 0.61) * 0.07;
-    return Math.round(Math.max(10, poolSum) * (0.78 + frac * 0.22 + wave));
-  });
-  const idxValues = years.map((_y, i) => {
-    const wave = Math.sin(i * 0.85) * 0.09;
-    return Math.round(avgIdx * (1 + wave) * 100);
-  });
-
-  return {
-    years,
-    series: [
-      {
-        id: "world_m",
-        label: "World Supply (M)",
-        colorVar: "--ttd-ink-gilt",
-        values: supplyValues,
-        stroke: "solid",
-        marker: "circle",
-        unit: "LT",
-      },
-      {
-        id: "market_pool",
-        label: "Market Liquidity Pool",
-        colorVar: "--ttd-delta-pos",
-        values: poolValues,
-        stroke: "dashed",
-        marker: "square",
-        unit: "LT",
-      },
-      {
-        id: "price_idx",
-        label: "Price Index (×100)",
-        colorVar: "--ttd-crimson-lacquer",
-        values: idxValues,
-        stroke: "dotted",
-        marker: "diamond",
-      },
-    ],
-    eras: [
-      { id: "early", label: "Quiet Era", startYear: 190, endYear: 195 },
-      { id: "boom", label: "Trade Surge", startYear: 195, endYear: 201 },
-    ],
-  };
-}

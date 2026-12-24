@@ -18,7 +18,7 @@ pub use living_era::{
     LIVING_ERA_START_YEAR, LIVING_ERA_STATE_KEY, LivingEraResult, living_era_index_for_year,
     tick_s8_living_era,
 };
-pub use marriages::{MARRIAGE_FIRST_YEAR, S8MarriagesResult, tick_s8_marriages};
+pub use marriages::{MARRIAGE_FIRST_YEAR, S8MarriagesResult, can_pair_marry, tick_s8_marriages};
 pub use natal_sync::{S8NatalSyncResult, tick_s8_natal_sync};
 
 /// Explicit zero-draw `S9_traits` pipeline step marker (preserves exact hook order/name).

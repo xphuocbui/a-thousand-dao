@@ -157,8 +157,13 @@ pub(super) fn run_phases(
     if !person.techniques.is_empty() {
         let eff_cc = sheet.effective("can_cot", person);
         let eff_nt = sheet.effective("ngo_tinh", person);
-        let default_cp = CongPhapConfig::default();
-        let cp_cfg = ctx.cong_phap_config.unwrap_or(&default_cp);
+        let loaded_cp;
+        let cp_cfg = if let Some(cfg) = ctx.cong_phap_config {
+            cfg
+        } else {
+            loaded_cp = CongPhapConfig::from_game_data(gd);
+            &loaded_cp
+        };
         for line in cong_phap::bonus_lines(person, gd, &lc, eff_cc, eff_nt, cp_cfg) {
             sheet.add_mod(ModSource::plain(line.source, line.stat, line.value));
         }
@@ -236,11 +241,24 @@ fn apply_phase3_formations(
     };
     let power = 1.0 + sheet.total("formation_power_pct") / 100.0;
     let has_cap14 = has_capability(person, 14);
+    let has_cap15 = has_capability(person, 15);
+    let tran_lv = person
+        .skills
+        .as_ref()
+        .and_then(|s| s.get("tran_phap"))
+        .map_or(0.0, |v| v.level as f64);
+    let cap15_extra = if has_cap15 {
+        crate::dao::capability_param_f64(gd, 15, "extra_levels", 1.0)
+    } else {
+        0.0
+    };
+    let cap_lv = (tran_lv + 1.0 + cap15_extra).max(1.0);
     for (_, _, fdef) in gd.crafting_formations.formations.iter() {
-        let lv = map.get(&fdef.id).and_then(DataVal::as_f64).unwrap_or(0.0);
-        if lv <= 0.0 {
+        let raw_lv = map.get(&fdef.id).and_then(DataVal::as_f64).unwrap_or(0.0);
+        if raw_lv <= 0.0 {
             continue;
         }
+        let lv = raw_lv.min(cap_lv);
         if fdef.applies == "home" && !ctx.at_home && !has_cap14 {
             continue;
         }
@@ -263,18 +281,21 @@ fn apply_phase6_social_and_halls(
     gd: &GameData,
     ctx: &SheetContext<'_>,
 ) {
-    if has_capability(person, 2) && ctx.cap2_than_thuc_pct != 0.0 {
-        sheet.add_mod(ModSource::plain(
-            "Thần Thức Phân Hóa",
-            "than_thuc_pct",
-            ctx.cap2_than_thuc_pct,
-        ));
+    if has_capability(person, 2) {
+        let v = if ctx.cap2_than_thuc_pct != 0.0 {
+            ctx.cap2_than_thuc_pct
+        } else {
+            crate::dao::capability_param_f64(gd, 2, "than_thuc_pct", 20.0)
+        };
+        if v != 0.0 {
+            sheet.add_mod(ModSource::plain("Thần Thức Phân Hóa", "than_thuc_pct", v));
+        }
     }
     if has_capability(person, 4) {
         let vit_thr = gd
             .character_attributes
             .sections
-            .get(&"derived".to_owned())
+            .get("derived")
             .and_then(|d| d.get("blood_commands_spirit"))
             .and_then(|b| b.get("vitality_threshold"))
             .and_then(DataVal::as_i64)
@@ -282,7 +303,7 @@ fn apply_phase6_social_and_halls(
         let atk_pct = gd
             .character_attributes
             .sections
-            .get(&"derived".to_owned())
+            .get("derived")
             .and_then(|d| d.get("blood_commands_spirit"))
             .and_then(|b| b.get("attack_pct"))
             .and_then(DataVal::as_f64)
@@ -291,19 +312,25 @@ fn apply_phase6_social_and_halls(
             sheet.add_mod(ModSource::plain("Huyết Ngự Linh", "attack_pct", atk_pct));
         }
     }
-    if has_capability(person, 13) && ctx.cap13_talisman_keep_pct != 0.0 {
-        sheet.add_mod(ModSource::plain(
-            "Phù Lục Bất Tận",
-            "talisman_keep_pct",
-            ctx.cap13_talisman_keep_pct,
-        ));
+    if has_capability(person, 13) {
+        let v = if ctx.cap13_talisman_keep_pct != 0.0 {
+            ctx.cap13_talisman_keep_pct
+        } else {
+            crate::dao::capability_param_f64(gd, 13, "talisman_keep_pct", 30.0)
+        };
+        if v != 0.0 {
+            sheet.add_mod(ModSource::plain("Phù Lục Bất Tận", "talisman_keep_pct", v));
+        }
     }
-    if has_capability(person, 17) && ctx.cap17_bonus_slots != 0.0 {
-        sheet.add_mod(ModSource::plain(
-            "Thú Hồn Hợp Thể",
-            "bonus_slots",
-            ctx.cap17_bonus_slots,
-        ));
+    if has_capability(person, 17) {
+        let v = if ctx.cap17_bonus_slots != 0.0 {
+            ctx.cap17_bonus_slots
+        } else {
+            crate::dao::capability_param_f64(gd, 17, "bonus_slots", -1.0)
+        };
+        if v != 0.0 {
+            sheet.add_mod(ModSource::plain("Thú Hồn Hợp Thể", "bonus_slots", v));
+        }
     }
     if has_capability(person, 25) {
         let dev_pct = derived_nested_f64(gd, "heart_demon_strength", "deviation_pct", 100.0);
@@ -395,7 +422,10 @@ pub(super) fn apply_phase7_items(
     if ctx.items.is_empty() {
         return;
     }
-    let eq_cfg = ctx.equip_config.cloned().unwrap_or_default();
+    let eq_cfg = ctx
+        .equip_config
+        .cloned()
+        .unwrap_or_else(|| items::EquipConfig::from_game_data(gd));
     let base_tt = super::rules::than_thuc(person, gd, sheet).total;
     let extra_art_slots = gmath::floori(sheet.total("artifact_slots"));
     let single_art = sheet.has_flag("single_artifact");
@@ -424,6 +454,15 @@ pub(super) fn apply_phase7_items(
         let Some(item) = by_id.get(&item_id.as_str()) else {
             continue;
         };
+        if item
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
+            || item.reserved.unwrap_or(false)
+            || item.consigned.unwrap_or(false)
+        {
+            continue;
+        }
         if let Some(named) = item.named.as_deref()
             && !named.is_empty()
         {
@@ -477,7 +516,7 @@ fn apply_phase8_mount_and_exhaustion(
         let pen = gd
             .crafting_talismans
             .config
-            .get(&"phu_bao".to_owned())
+            .get("phu_bao")
             .and_then(|pb| pb.get("exhaustion_cultivation_speed_pct"))
             .and_then(DataVal::as_f64)
             .unwrap_or(DEFAULT_SEALING_EXHAUSTION_PCT);
@@ -568,7 +607,7 @@ fn has_capability(person: &PersonRecord, cap_id: i64) -> bool {
 fn derived_nested_f64(gd: &GameData, parent: &str, key: &str, default: f64) -> f64 {
     gd.character_attributes
         .sections
-        .get(&"derived".to_owned())
+        .get("derived")
         .and_then(|d| d.get(parent))
         .and_then(|p| p.get(key))
         .and_then(DataVal::as_f64)

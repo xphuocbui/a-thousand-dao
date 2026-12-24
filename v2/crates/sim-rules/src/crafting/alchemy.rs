@@ -164,7 +164,7 @@ pub fn success_chance(cfg: &AlchemyConfig, gd: &GameData, input: AlchemyOddsInpu
     let fx_per_pur = gd
         .character_elements
         .element_effects
-        .get(&"alchemy_success_per_purity".to_owned())
+        .get("alchemy_success_per_purity")
         .copied()
         .unwrap_or(cfg.alchemy_success_per_purity);
     let mut b = Breakdown::new("alchemy_success_pct");
@@ -401,23 +401,17 @@ pub fn alchemy_config_from_gd(gd: &GameData) -> AlchemyConfig {
     cfg.max_success = f("max_success", cfg.max_success);
     cfg.fuel_frac = f("fuel_frac", cfg.fuel_frac);
     cfg.khi_van_crit_per_point = f("khi_van_crit_per_point", cfg.khi_van_crit_per_point);
-    if let Some(v) = al
-        .get(&"crit_extra_yield".to_owned())
-        .and_then(DataVal::as_i64)
-    {
+    if let Some(v) = al.get("crit_extra_yield").and_then(DataVal::as_i64) {
         cfg.crit_extra_yield = v.max(0) as u32;
     }
-    if let Some(list) = al
-        .get(&"fuel_frac_by_tier".to_owned())
-        .and_then(DataVal::as_list)
-    {
+    if let Some(list) = al.get("fuel_frac_by_tier").and_then(DataVal::as_list) {
         let vals: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
         if !vals.is_empty() {
             cfg.fuel_frac_by_tier = vals;
         }
     }
     if let Some(list) = al
-        .get(&"quality_grade_thresholds".to_owned())
+        .get("quality_grade_thresholds")
         .and_then(DataVal::as_list)
     {
         let vals: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
@@ -428,20 +422,51 @@ pub fn alchemy_config_from_gd(gd: &GameData) -> AlchemyConfig {
     cfg
 }
 
+/// Computes recipe tier (`1..=5`) from price against `items_rarity.pill_band_edges`.
+#[must_use]
+pub fn tier_from_price(gd: Option<&GameData>, price: f64) -> u32 {
+    let default_edges = [20.0, 150.0, 1500.0, 8000.0, 60000.0];
+    let gd_edges: Option<Vec<f64>> = gd
+        .map(|d| {
+            d.items_rarity
+                .pill_band_edges
+                .iter()
+                .map(|&n| f64::from(n))
+                .collect()
+        })
+        .filter(|v: &Vec<f64>| !v.is_empty());
+    let edges: &[f64] = gd_edges.as_deref().unwrap_or(&default_edges);
+    let mut tier = 1_u32;
+    for (i, &edge) in edges.iter().enumerate() {
+        if price >= edge {
+            tier = (i as u32 + 1).clamp(1, 5);
+        }
+    }
+    tier
+}
+
+/// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`] using `gd` `pill_band_edges`.
+#[must_use]
+pub fn convert_recipe_def_gd(gd: &GameData, r: &RecipeDef) -> AlchemyRecipe {
+    let mut rec = convert_recipe_def(r);
+    rec.tier = tier_from_price(Some(gd), r.price);
+    rec
+}
+
 /// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`].
 #[must_use]
 pub fn convert_recipe_def(r: &RecipeDef) -> AlchemyRecipe {
     let mut ingredients = Vec::with_capacity(r.ingredients.len());
     for ing in &r.ingredients {
-        if let Some(herb_id) = ing.extra.get(&"herb".to_owned()).and_then(DataVal::as_str) {
+        if let Some(herb_id) = ing.extra.get("herb").and_then(DataVal::as_str) {
             let min_age = ing
                 .extra
-                .get(&"min_age".to_owned())
+                .get("min_age")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(1.0);
             let qty = ing
                 .extra
-                .get(&"qty".to_owned())
+                .get("qty")
                 .and_then(DataVal::as_i64)
                 .unwrap_or(1)
                 .max(1) as u32;
@@ -457,7 +482,7 @@ pub fn convert_recipe_def(r: &RecipeDef) -> AlchemyRecipe {
             });
         }
     }
-    let tier = (r.min_level.saturating_add(1) / 2).clamp(1, 5);
+    let tier = tier_from_price(None, r.price);
     AlchemyRecipe {
         id: r.id.clone(),
         name: r.name.clone(),
@@ -476,7 +501,7 @@ pub fn recipe_from_gd(gd: &GameData, recipe_id: &str) -> Option<AlchemyRecipe> {
     gd.items_recipes
         .recipes
         .get_by_key(recipe_id)
-        .map(convert_recipe_def)
+        .map(|r| convert_recipe_def_gd(gd, r))
 }
 
 /// Returns all authored alchemy recipes from `gd.items_recipes`.
@@ -485,7 +510,7 @@ pub fn all_recipes_from_gd(gd: &GameData) -> Vec<AlchemyRecipe> {
     gd.items_recipes
         .recipes
         .iter()
-        .map(|(_, _, r)| convert_recipe_def(r))
+        .map(|(_, _, r)| convert_recipe_def_gd(gd, r))
         .collect()
 }
 

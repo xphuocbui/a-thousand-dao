@@ -8,6 +8,10 @@ use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::def_id::Interner;
 use crate::defs::{MapFeatureDef, PlaceDef, RealmDef, RegionDef, VfxRecipeDef, WorldMapMetaDef};
+use crate::ingest_util::{
+    opt_bool, opt_dataval_map, opt_dataval_map_vec, opt_dataval_vec, opt_opt_dataval, opt_opt_f64,
+    opt_u32_vec, parse_u32_map, strip_doc_omit_map,
+};
 use crate::registry::GameData;
 
 /// Parses `world_continent.json` (`20` regions, `1,494` places, map grid, biomes, features).
@@ -36,6 +40,7 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
     }
     let mut biome_ids = OrdMap::new();
     let mut feature_bits = OrdMap::new();
+    let mut feature_bits_by_name = OrdMap::new();
     if let Some(legend) = value.get("legend") {
         if let Some(obj) = legend.get("biome_ids").and_then(Value::as_object) {
             for (k, v) in obj {
@@ -44,14 +49,12 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
                 }
             }
         }
-        if let Some(obj) = legend.get("feature_bits").and_then(Value::as_object) {
-            for (k, v) in obj {
-                if let (Ok(id), Some(name)) = (k.parse::<u32>(), v.as_str()) {
-                    feature_bits.insert(id, name.to_owned());
-                }
-            }
+        feature_bits_by_name = parse_u32_map(legend.get("feature_bits"));
+        for (name, &bit) in feature_bits_by_name.iter() {
+            feature_bits.insert(bit, name.clone());
         }
     }
+    let great_sects = opt_dataval_map_vec(value, "great_sects");
     let great_sect_keys = value
         .get("great_sects")
         .and_then(Value::as_array)
@@ -61,6 +64,24 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
                 .collect()
         })
         .unwrap_or_default();
+    let minor_sects = opt_dataval_map_vec(value, "minor_sects");
+    let routes = opt_dataval_map_vec(value, "routes");
+    let arrays = opt_u32_vec(value, "arrays");
+    let origins = opt_dataval_map(value, "origins");
+    let mut origin_homes = OrdMap::new();
+    if let Some(obj) = value.get("origin_homes").and_then(Value::as_object) {
+        for (k, v) in obj {
+            let ids = v
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|n| n.as_u64().and_then(|x| u32::try_from(x).ok()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            origin_homes.insert(k.clone(), ids);
+        }
+    }
     let features = value
         .get("features")
         .and_then(Value::as_array)
@@ -91,7 +112,17 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
         mu,
         biome_ids,
         feature_bits,
+        feature_bits_by_name,
         great_sect_keys,
+        great_sects,
+        minor_sects,
+        routes,
+        arrays,
+        origins,
+        origin_homes,
+        grid_file: opt_str(value, "grid_file"),
+        qi_file: opt_str(value, "qi_file"),
+        source: opt_str(value, "source"),
         features,
     };
 
@@ -109,11 +140,49 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
                     holder: opt_str(r, "holder"),
                     tiles: opt_u32(r, "tiles"),
                     landmass: opt_str(r, "landmass"),
+                    biomes: opt_dataval_vec(r, "biomes"),
+                    centre_tile: parse_tile_i32_pair(r.get("centre_tile")),
+                    mean_rain_mm: opt_f64(r, "mean_rain_mm"),
+                    mean_temp_c: opt_f64(r, "mean_temp_c"),
+                    neighbours: opt_dataval_vec(r, "neighbours"),
                 },
             );
         }
     }
     if let Some(places) = value.get("places").and_then(Value::as_array) {
+        const PLACE_OMIT: &[&str] = &[
+            "id",
+            "name",
+            "gloss",
+            "former_name",
+            "kind",
+            "region",
+            "tile",
+            "biome",
+            "elevation_km",
+            "port",
+            "river",
+            "coast",
+            "livability",
+            "holder",
+            "territory",
+            "hall_of",
+            "on_road",
+            "array",
+            "density",
+            "danger",
+            "key",
+            "name_han",
+            "province",
+            "resource",
+            "qi",
+            "black_market",
+            "black_market_patron",
+            "black_market_name",
+            "black_market_name_han",
+            "black_market_gloss",
+            "black_market_lore",
+        ];
         data.places = Interner::with_capacity(places.len());
         for p in places {
             let id = opt_u32(p, "id");
@@ -129,17 +198,29 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) {
                     tile: parse_tile_i32_pair(p.get("tile")),
                     biome: opt_str(p, "biome"),
                     elevation_km: opt_f64(p, "elevation_km") as f32,
-                    port: p.get("port").and_then(Value::as_bool).unwrap_or(false),
-                    river: p.get("river").and_then(Value::as_bool).unwrap_or(false),
-                    coast: p.get("coast").and_then(Value::as_bool).unwrap_or(false),
+                    port: opt_bool(p, "port"),
+                    river: opt_bool(p, "river"),
+                    coast: opt_bool(p, "coast"),
                     livability: opt_f64(p, "livability") as f32,
                     holder: opt_str(p, "holder"),
                     territory: opt_str(p, "territory"),
                     hall_of: opt_str(p, "hall_of"),
-                    on_road: p.get("on_road").and_then(Value::as_bool).unwrap_or(false),
-                    array: p.get("array").and_then(Value::as_bool).unwrap_or(false),
+                    on_road: opt_bool(p, "on_road"),
+                    array: opt_bool(p, "array"),
                     density: opt_f64(p, "density") as f32,
                     danger: opt_f64(p, "danger") as f32,
+                    key: opt_str(p, "key"),
+                    name_han: opt_str(p, "name_han"),
+                    province: opt_str(p, "province"),
+                    resource: opt_str(p, "resource"),
+                    qi: opt_dataval_map(p, "qi"),
+                    black_market: opt_bool(p, "black_market"),
+                    black_market_patron: opt_str(p, "black_market_patron"),
+                    black_market_name: opt_str(p, "black_market_name"),
+                    black_market_name_han: opt_str(p, "black_market_name_han"),
+                    black_market_gloss: opt_str(p, "black_market_gloss"),
+                    black_market_lore: opt_str(p, "black_market_lore"),
+                    extra: strip_doc_omit_map(p, PLACE_OMIT),
                 },
             );
         }
@@ -192,6 +273,14 @@ pub fn ingest_realms(data: &mut GameData, value: &Value) -> SimResult<()> {
                 lifespan: opt_u32(r, "lifespan"),
                 base_rate: opt_f64(r, "base_rate"),
                 power_base: opt_f64(r, "power_base"),
+                bottleneck_bar: opt_opt_f64(r, "bottleneck_bar"),
+                climb_growth: opt_f64(r, "climb_growth"),
+                climb_total: opt_f64(r, "climb_total"),
+                entry_requirement: opt_opt_dataval(r, "entry_requirement"),
+                khi_huyet_mult: opt_f64(r, "khi_huyet_mult"),
+                linh_luc_base: opt_f64(r, "linh_luc_base"),
+                stage_curve_groups: opt_str_vec(r, "stage_curve_groups"),
+                than_thuc_mult: opt_f64(r, "than_thuc_mult"),
             },
         );
     }
@@ -218,17 +307,21 @@ pub fn ingest_vfx_recipes(data: &mut GameData, value: &Value) {
         if let Some(obj) = value.get(*bucket).and_then(Value::as_object) {
             for (k, v) in obj {
                 let key = format!("{bucket}:{k}");
-                data.vfx_recipes.intern(
-                    key,
-                    VfxRecipeDef {
-                        id: k.clone(),
-                        bucket: (*bucket).to_owned(),
-                        archetype: opt_str(v, "archetype"),
-                        element: opt_str(v, "element"),
-                        duration_ms: opt_u32(v, "duration_ms"),
-                        beat_count: opt_arr_len_u16(v, "beats"),
-                    },
-                );
+                let beats = opt_dataval_vec(v, "beats");
+                let beat_count = u16::try_from(beats.len()).unwrap_or(u16::MAX);
+                let recipe = VfxRecipeDef {
+                    id: k.clone(),
+                    bucket: (*bucket).to_owned(),
+                    archetype: opt_str(v, "archetype"),
+                    element: opt_str(v, "element"),
+                    duration_ms: opt_u32(v, "duration_ms"),
+                    beat_count,
+                    beats,
+                    fields: strip_doc_omit_map(v, &[]),
+                };
+                if let Some(def_id) = data.vfx_recipes.intern(key, recipe) {
+                    data.vfx_recipes.alias(k.clone(), def_id);
+                }
             }
         }
     }
@@ -308,12 +401,4 @@ pub fn opt_u32(value: &Value, field: &str) -> u32 {
 
 pub fn opt_f64(value: &Value, field: &str) -> f64 {
     value.get(field).and_then(Value::as_f64).unwrap_or(0.0)
-}
-
-pub fn opt_arr_len_u16(value: &Value, field: &str) -> u16 {
-    value
-        .get(field)
-        .and_then(Value::as_array)
-        .and_then(|a| u16::try_from(a.len()).ok())
-        .unwrap_or(0)
 }

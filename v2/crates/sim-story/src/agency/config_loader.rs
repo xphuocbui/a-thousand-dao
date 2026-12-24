@@ -16,7 +16,7 @@ use crate::agency::travel::DEFAULT_MAX_TRAVEL_SEASONS;
 pub fn agency_config_from_game_data(gd: &GameData) -> AgencyConfig {
     let mut cfg = AgencyConfig::default();
     let ag = &gd.npc_agency.config;
-    if let Some(cad_map) = ag.get(&"tier_cadence".to_owned()).and_then(DataVal::as_map) {
+    if let Some(cad_map) = ag.get("tier_cadence").and_then(DataVal::as_map) {
         for (i, slot) in cfg.cadences.iter_mut().enumerate() {
             let k = i.to_string();
             if let Some(v) = cad_map.get(&k).and_then(DataVal::as_i64) {
@@ -24,26 +24,17 @@ pub fn agency_config_from_game_data(gd: &GameData) -> AgencyConfig {
             }
         }
     }
-    if let Some(v) = ag
-        .get(&"demote_idle_seasons".to_owned())
-        .and_then(DataVal::as_i64)
-    {
+    if let Some(v) = ag.get("demote_idle_seasons").and_then(DataVal::as_i64) {
         cfg.demote_idle_seasons = v.max(1);
     }
-    if let Some(v) = ag
-        .get(&"upset_chance_threshold".to_owned())
-        .and_then(DataVal::as_f64)
-    {
+    if let Some(v) = ag.get("upset_chance_threshold").and_then(DataVal::as_f64) {
         cfg.upset_threshold = v.clamp(0.05, 0.95);
     }
-    if let Some(v) = ag
-        .get(&"max_npc_travel_seasons".to_owned())
-        .and_then(DataVal::as_i64)
-    {
+    if let Some(v) = ag.get("max_npc_travel_seasons").and_then(DataVal::as_i64) {
         cfg.max_travel_seasons = v.max(1);
     }
     if let Some(v) = ag
-        .get(&"max_coloc_encounters_per_place".to_owned())
+        .get("max_coloc_encounters_per_place")
         .and_then(DataVal::as_i64)
     {
         cfg.max_encounters_per_season = (v.max(1) as usize) * 4;
@@ -51,7 +42,7 @@ pub fn agency_config_from_game_data(gd: &GameData) -> AgencyConfig {
     if let Some(v) = gd
         .npc_emergent_arcs
         .config
-        .get(&"arc_hard_max".to_owned())
+        .get("arc_hard_max")
         .and_then(DataVal::as_i64)
     {
         cfg.arc_hard_max = v.clamp(1, 256) as usize;

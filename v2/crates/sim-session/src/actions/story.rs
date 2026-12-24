@@ -4,30 +4,51 @@ use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_core::EventId;
 use sim_data::EventRecord;
+use sim_story::events::pulse::{is_empty_pending_event, match_choice_index};
 use sim_story::events::resolver::{
-    MercyChoice, PerkOffer, choose_mercy, commit_perk, resolve_choice_with_gd,
+    MercyChoice, PerkOffer, apply_mercy_action, commit_perk, resolve_choice_with_gd,
 };
 use sim_story::events::stories::{
     ChoiceOutcome, EventChoice, LiveEvent, TemplateLibrary, find_stage, materialize_event,
 };
+use sim_story::events::{EventEngine, EventEngineConfig, StartStoryRequest};
 use sim_story::interaction::service::{
     InteractionVerb, call_sworn_sibling_help, co_reside_dao_lu, interact_npc,
 };
 use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd};
 use sim_story::quests::service::{QuestAction, execute_quest_action};
+use sim_story::succession::{
+    heir_karma_cost, inherit_abode, is_eligible_heir, list_eligible_heirs, settle_heir_estate,
+};
 use sim_world::auctions::cleanup_for_detach;
 use sim_world::memories::record_memory;
 use sim_world::provinces::great_projects::contribute_project;
-use sim_world::ties::families::{children_of, sort_eldest_first};
 
 use crate::actions::{ActionCtx, ack, err, parse_person_id};
 use crate::views::resolve_person_id;
 
 pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    if ctx.session.pending_event.is_null() {
-        return err("no_pending_event", "No pending event to resolve.");
+    // Treat empty `{}` from imported v1 saves as None (C05 P1-10).
+    if is_empty_pending_event(&ctx.session.pending_event) {
+        ctx.session.pending_event = Value::Null;
+        if let Some(ev_map) = ctx
+            .db
+            .world
+            .extras
+            .get(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned())
+            && let Some(ev_val) = ev_map.get("event")
+            && !is_empty_pending_event(ev_val)
+        {
+            ctx.session.pending_event = ev_val.clone();
+        } else {
+            return err("no_pending_event", "No pending event to resolve.");
+        }
     }
     let pending = std::mem::replace(&mut ctx.session.pending_event, Value::Null);
+    ctx.db
+        .world
+        .extras
+        .shift_remove(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned());
     let _meta = std::mem::replace(&mut ctx.session.pending_meta, Value::Null);
 
     let root_id = pending
@@ -61,15 +82,23 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         event_id
     };
 
-    let lib = ctx.game_data.map(TemplateLibrary::from_game_data);
+    let owned_lib = if ctx.template_lib.is_none() {
+        ctx.game_data.map(TemplateLibrary::from_game_data)
+    } else {
+        None
+    };
+    let lib = ctx.template_lib.or(owned_lib.as_ref());
     let ids = (
         root_id.as_str(),
         npc_id.as_str(),
         story_instance_id.as_str(),
         story_stage.as_str(),
     );
-    let live = build_live_event(&pending, target_ev_id, ids, lib.as_ref(), ctx);
-    let choice_idx = match_choice_index(&live, choice_id);
+    let live = build_live_event(&pending, target_ev_id, ids, lib, ctx);
+    let Some(choice_idx) = match_choice_index(&live, choice_id) else {
+        ctx.session.pending_event = pending;
+        return err("unknown_choice", format!("unknown choice '{choice_id}'"));
+    };
 
     let out = resolve_choice_with_gd(
         ctx.db,
@@ -135,38 +164,67 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         );
     }
 
-    // Chain to the next stage event if `advance_stages` specifies a valid linked stage!
-    if let Some(next_stage_id) = out.advance_stages.first()
-        && let Some(ref tlib) = lib
+    // Start any follow-on stories requested by `story_start` effects (H05 P1-1).
+    if !out.start_stories.is_empty()
+        && let Some(tlib) = lib
     {
-        let st_id = if !live.story_id.is_empty() {
-            live.story_id.clone()
-        } else {
-            ctx.db
-                .event_store
-                .stories
-                .get(&story_instance_id)
-                .map_or_else(String::new, |r| r.story_id.clone())
-        };
-        if let Some(st_def) = tlib.get_story(&st_id)
-            && let Some(stg) = find_stage(st_def, next_stage_id)
-            && !stg.event_id.is_empty()
-            && let Some(next_tpl) = tlib.get_event(&stg.event_id)
-        {
-            if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
-                rec.stage = next_stage_id.clone();
-                rec.stage_fired = next_stage_id.clone();
-            }
-            let next_live = materialize_event(
+        let mut ee = EventEngine::new(tlib.clone(), EventEngineConfig::default());
+        let mut scopes = sim_core::OrdMap::new();
+        if !npc_id.is_empty() {
+            scopes.insert("other".to_owned(), npc_id.clone());
+        }
+        for sid in &out.start_stories {
+            let _ = ee.start_story(
                 ctx.db,
-                next_tpl,
-                &root_id,
-                &npc_id,
-                &story_instance_id,
-                "story",
-                next_stage_id,
+                &StartStoryRequest {
+                    story_id: sid,
+                    root_id: &root_id,
+                    scopes: &scopes,
+                    is_quest: false,
+                    year: ctx.year,
+                    season: ctx.season,
+                    abs_season: ctx.abs_season(),
+                },
             );
-            ctx.session.pending_event = serde_json::to_value(&next_live).unwrap_or(Value::Null);
+        }
+    }
+
+    // Advance stage unconditionally for every entry in `advance_stages`, chaining event when present.
+    for next_stage_id in &out.advance_stages {
+        if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
+            rec.stage = next_stage_id.clone();
+            rec.stage_fired.clear();
+        }
+        if let Some(tlib) = lib {
+            let st_id = if !live.story_id.is_empty() {
+                live.story_id.clone()
+            } else {
+                ctx.db
+                    .event_store
+                    .stories
+                    .get(&story_instance_id)
+                    .map_or_else(String::new, |r| r.story_id.clone())
+            };
+            if let Some(st_def) = tlib.get_story(&st_id)
+                && let Some(stg) = find_stage(st_def, next_stage_id)
+                && !stg.event_id.is_empty()
+                && let Some(next_tpl) = tlib.get_event(&stg.event_id)
+            {
+                if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
+                    rec.stage_fired = next_stage_id.clone();
+                }
+                let next_live = materialize_event(
+                    ctx.db,
+                    next_tpl,
+                    &root_id,
+                    &npc_id,
+                    &story_instance_id,
+                    "story",
+                    next_stage_id,
+                );
+                ctx.session.pending_event =
+                    sim_story::events::live_event_to_pending_json(&next_live);
+            }
         }
     }
 
@@ -270,67 +328,46 @@ fn build_live_event(
     }
 }
 
-fn match_choice_index(live: &LiveEvent, choice_id: &str) -> usize {
-    if let Ok(idx) = choice_id.parse::<usize>()
-        && idx < live.choices.len()
-    {
-        return idx;
-    }
-    if let Some(rest) = choice_id.strip_prefix("choice_")
-        && let Ok(idx) = rest.parse::<usize>()
-        && idx < live.choices.len()
-    {
-        return idx;
-    }
-    if let Some(pos) = live
-        .choices
-        .iter()
-        .position(|c| c.label.eq_ignore_ascii_case(choice_id))
-    {
-        return pos;
-    }
-    0
-}
-
 pub fn choose_mercy_cmd(_fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    if ctx.session.pending_mercy.is_null() {
+    if is_empty_pending_event(&ctx.session.pending_mercy) {
         return err("no_mercy_waiting", "No mercy decision is waiting.");
     }
     let mercy_val = std::mem::replace(&mut ctx.session.pending_mercy, Value::Null);
-    let root_id = mercy_val
-        .get("root_id")
-        .and_then(Value::as_str)
-        .unwrap_or(&ctx.session.player_id)
-        .to_owned();
-    let npc_id = mercy_val
-        .get("npc_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let reason = mercy_val
-        .get("reason")
-        .and_then(Value::as_str)
-        .unwrap_or("duel")
-        .to_owned();
-    let cost_stones = mercy_val
-        .get("cost_stones")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
     let offer = MercyChoice {
-        root_id,
-        npc_id,
-        reason,
-        cost_stones,
+        root_id: mercy_val
+            .get("root_id")
+            .and_then(Value::as_str)
+            .unwrap_or(&ctx.session.player_id)
+            .to_owned(),
+        npc_id: mercy_val
+            .get("npc_id")
+            .or_else(|| mercy_val.get("opponent_id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        reason: mercy_val
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("duel")
+            .to_owned(),
+        cost_stones: mercy_val
+            .get("cost_stones")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
     };
-    let grant = action == "spare";
-    let out = choose_mercy(ctx.db, &offer, grant, ctx.abs_season());
+    let (out, msg) = apply_mercy_action(
+        ctx.db,
+        &offer,
+        action,
+        ctx.year,
+        ctx.season,
+        ctx.abs_season(),
+    );
     if out.ok {
-        ack(
-            "choose_mercy",
-            format!("{action} (granted={})", out.granted),
-        )
+        ack("choose_mercy", msg)
     } else {
-        err(&out.reason, out.reason.clone())
+        ctx.session.pending_mercy = mercy_val;
+        err(&out.reason, msg)
     }
 }
 
@@ -358,12 +395,23 @@ pub fn commit_perk_cmd(perk_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
                 .collect()
         })
         .unwrap_or_default();
+    let resolved_perk = if options.iter().any(|o| o == perk_id) {
+        perk_id.to_owned()
+    } else if let Some(idx) = perk_id
+        .strip_prefix("perk_")
+        .and_then(|s| s.parse::<usize>().ok())
+        && let Some(real) = options.get(idx)
+    {
+        real.clone()
+    } else {
+        perk_id.to_owned()
+    };
     let offer = PerkOffer {
         offer_id,
         root_id,
         options,
     };
-    let out = commit_perk(ctx.db, &offer, perk_id);
+    let out = commit_perk(ctx.db, &offer, &resolved_perk);
     if out.ok {
         ctx.session.pending_perk_offer.clear();
         ack("commit_perk", format!("committed perk {}", out.perk_id))
@@ -519,7 +567,7 @@ pub fn call_sworn_sibling_help_cmd(
     let Some(sib_id) = parse_person_id(target_id) else {
         return err("not_ket_nghia", "not_ket_nghia");
     };
-    let out = call_sworn_sibling_help(ctx.db, pid, sib_id, ctx.abs_season(), 0.0);
+    let out = call_sworn_sibling_help(ctx.db, pid, sib_id, ctx.abs_season(), 50.0);
     if out.ok {
         ack("call_sworn_sibling_help", format!("called {target_id}"))
     } else {
@@ -570,7 +618,7 @@ pub fn great_project_action_cmd(
                 .db
                 .people
                 .get(pid)
-                .and_then(|p| p.extras.get(&"pending_project_name".to_owned()))
+                .and_then(|p| p.extras.get("pending_project_name"))
                 .and_then(Value::as_str)
                 .map(str::to_owned);
             let chosen_name = name_arg
@@ -612,120 +660,87 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
     if !ctx.session.life_over {
         return err("life_not_over", "Succession is only available after death.");
     }
-    let old_pid = parse_person_id(&ctx.session.player_id);
-    let next_pid = heir_id
-        .and_then(parse_person_id)
-        .filter(|&id| ctx.db.people.get(id).is_some_and(|p| p.alive))
-        .or_else(|| {
-            old_pid.and_then(|old| {
-                let mut kids = children_of(ctx.db, old);
-                kids.retain(|&id| ctx.db.people.get(id).is_some_and(|p| p.alive));
-                sort_eldest_first(ctx.db, &mut kids);
-                kids.into_iter().next()
-            })
-        })
-        .or_else(|| {
-            ctx.db
-                .living()
-                .iter()
-                .copied()
-                .find(|&id| Some(id) != old_pid)
-        });
-    let Some(new_pid) = next_pid else {
-        return err("no_heir", "No living heir available.");
+    let Some(old_pid) = parse_person_id(&ctx.session.player_id) else {
+        return err("no_player", "No predecessor player record.");
     };
-
-    let mut heirlooms_moved = 0usize;
-    let mut inherited_abode_grade = 0_i64;
-    let mut inherited_tree_pts = 0_i64;
-    if let Some(old) = old_pid {
-        let _ = cleanup_for_detach(ctx.db, old);
-        // Transfer all eligible non-bound heirloom items to the heir.
-        let old_items: Vec<_> = ctx
-            .db
-            .items_by_owner(&old.to_string())
-            .iter()
-            .copied()
-            .filter(|&iid| {
-                ctx.db
-                    .items
-                    .get(iid)
-                    .is_some_and(|it| !it.bound.unwrap_or(false))
-            })
-            .collect();
-        for iid in old_items {
-            if ctx
-                .db
-                .set_item_owner(iid, Some(new_pid.to_string()))
-                .is_ok()
-            {
-                heirlooms_moved += 1;
+    let known_killer = ctx
+        .db
+        .people
+        .get(old_pid)
+        .and_then(|p| p.extras.get("last_death_killer"))
+        .and_then(Value::as_str)
+        .and_then(parse_person_id);
+    let next_pid = match heir_id.filter(|s| !s.is_empty()) {
+        Some(raw) => {
+            let Some(cid) = parse_person_id(raw) else {
+                return err("ineligible_heir", "Invalid heir ID.");
+            };
+            if !is_eligible_heir(ctx.db, old_pid, cid, known_killer) {
+                return err(
+                    "ineligible_heir",
+                    format!("'{raw}' is not an eligible heir."),
+                );
             }
+            cid
         }
-        // Snapshot predecessor's abode & Dao legacy.
-        let (prev_abode_grade, prev_abode_slot, prev_home, prev_realm, prev_name) = ctx
-            .db
-            .people
-            .get(old)
-            .map_or((0, None, None, 0, String::new()), |p| {
-                (
-                    p.abode_grade.unwrap_or(0),
-                    p.abode_slot.clone(),
-                    p.home_id.clone(),
-                    p.realm_index,
-                    p.name.clone(),
-                )
-            });
-        // Per v1 session_succession.gd: step abode down by 1 grade (min 1) unless re-attuned.
-        if prev_abode_grade > 0 {
-            inherited_abode_grade = (prev_abode_grade - 1).max(1);
-            if let Some(heir) = ctx.db.people.get_mut(new_pid)
-                && heir.abode_grade.unwrap_or(0) < inherited_abode_grade
-            {
-                heir.abode_grade = Some(inherited_abode_grade);
-                heir.abode_slot = prev_abode_slot;
-                if heir.home_id.is_none() {
-                    heir.home_id = prev_home;
-                }
-            }
-        }
-        // Grant Dao legacy tree points scaled by predecessor realm.
-        inherited_tree_pts = (prev_realm.max(0) + 1).min(5);
-        ctx.session.karma = ctx.session.karma.saturating_add(prev_realm.max(0) * 5 + 5);
-        ctx.session.past_ties.push(json!({
-            "kind": "lineage",
-            "from_id": old.to_string(),
-            "from_name": prev_name,
-            "to_id": new_pid.to_string(),
-            "year": ctx.year,
-        }));
+        None => match list_eligible_heirs(ctx.db, old_pid, known_killer)
+            .into_iter()
+            .next()
+        {
+            Some(cid) => cid,
+            None => return err("no_heir", "No eligible living heir available."),
+        },
+    };
+    let heir_realm = ctx.db.people.get(next_pid).map_or(0, |p| p.realm_index);
+    let karma_cost = heir_karma_cost(heir_realm);
+    if ctx.session.karma < karma_cost {
+        return err(
+            "insufficient_karma",
+            format!("Need {karma_cost} Karma (have {}).", ctx.session.karma),
+        );
     }
+    ctx.session.karma -= karma_cost;
 
-    ctx.db.ledger.migrate_player(old_pid, Some(new_pid));
-    if let Some(p) = ctx.db.people.get_mut(new_pid) {
+    let _ = cleanup_for_detach(ctx.db, old_pid);
+    let settlement = settle_heir_estate(ctx.db, old_pid, next_pid);
+    let inherited_abode_grade = inherit_abode(ctx.db, old_pid, next_pid);
+    let (prev_realm, prev_name) = ctx
+        .db
+        .people
+        .get(old_pid)
+        .map_or((0, String::new()), |p| (p.realm_index, p.name.clone()));
+    let inherited_tree_pts = (prev_realm.max(0) + 1).min(5);
+    ctx.session.past_ties.push(json!({
+        "kind": "lineage",
+        "from_id": old_pid.to_string(),
+        "from_name": prev_name,
+        "to_id": next_pid.to_string(),
+        "year": ctx.year,
+    }));
+    ctx.db.ledger.migrate_player(Some(old_pid), Some(next_pid));
+    if let Some(p) = ctx.db.people.get_mut(next_pid) {
         p.is_player = true;
         if inherited_tree_pts > 0 {
             p.tree_points = Some(p.tree_points.unwrap_or(0) + inherited_tree_pts);
         }
     }
-    ctx.session.player_id = new_pid.to_string();
+    ctx.session.player_id = next_pid.to_string();
     ctx.session.life_over = false;
     ctx.session.is_heir_life = true;
     ctx.session.epitaph.clear();
     ctx.session.continue_generation = ctx.session.continue_generation.saturating_add(1);
-    ctx.session
-        .heir_baselines
-        .insert("from".to_owned(), json!(old_pid.map(|p| p.to_string())));
-    ctx.session
-        .heir_baselines
-        .insert("heir_id".to_owned(), json!(new_pid.to_string()));
-    ctx.session
-        .heir_baselines
-        .insert("heirlooms_count".to_owned(), json!(heirlooms_moved));
-    ctx.session
-        .heir_baselines
-        .insert("abode_grade".to_owned(), json!(inherited_abode_grade));
-    ctx.session.heir_baselines.insert(
+    let b = &mut ctx.session.heir_baselines;
+    b.insert("from".to_owned(), json!(old_pid.to_string()));
+    b.insert("heir_id".to_owned(), json!(next_pid.to_string()));
+    b.insert(
+        "heirlooms_count".to_owned(),
+        json!(settlement.heirlooms_moved),
+    );
+    b.insert("misc_count".to_owned(), json!(settlement.misc_moved));
+    b.insert("taxed_lt".to_owned(), json!(settlement.taxed_to_sink));
+    b.insert("karma_spent".to_owned(), json!(karma_cost));
+    b.insert("abode_grade".to_owned(), json!(inherited_abode_grade));
+    b.insert(
         "inherited_tree_points".to_owned(),
         json!(inherited_tree_pts),
     );
@@ -739,19 +754,23 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
                 season: i64::from(ctx.season),
                 event_type: Some("heir_succession".to_owned()),
                 text: format!(
-                    "Heir {new_pid} inherited {heirlooms_moved} heirloom(s), abode grade {inherited_abode_grade}, and +{inherited_tree_pts} Dao point(s)."
+                    "Heir {next_pid} inherited {} heirloom(s), {} misc item(s), {:.0} LT (tax {:.0}), abode grade {inherited_abode_grade}, +{inherited_tree_pts} Dao point(s).",
+                    settlement.heirlooms_moved,
+                    settlement.misc_moved,
+                    settlement.heir_purse_received,
+                    settlement.taxed_to_sink,
                 ),
                 news: Some(true),
-                people: vec![Value::String(new_pid.to_string())],
+                people: vec![Value::String(next_pid.to_string())],
                 ..EventRecord::default()
             },
         );
     }
-
     ack(
         "succeed_life",
         format!(
-            "succeeded to {new_pid} (heirlooms={heirlooms_moved}, abode={inherited_abode_grade}, legacy_pts={inherited_tree_pts})"
+            "succeeded to {next_pid} (heirlooms={}, misc={}, abode={inherited_abode_grade}, karma_spent={karma_cost}, legacy_pts={inherited_tree_pts})",
+            settlement.heirlooms_moved, settlement.misc_moved,
         ),
     )
 }

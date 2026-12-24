@@ -306,14 +306,16 @@ export class MusicDirector {
   setPaused(paused: boolean): void {
     this.paused = paused;
     for (const deck of this.decks) {
-      if (paused) {
-        deck.pause();
-      } else if (deck.src.length > 0) {
-        void deck.play();
-      }
+      if (paused) deck.pause();
+      else if (deck.src.length > 0) void deck.play();
     }
-    if (!paused && this.activePool.length > 0 && !this.isPlaying() && !this.inSilenceGap) {
-      this.startNextTrack(this.activePool, this.activeSectKey);
+    if (!paused) {
+      if (this.lastCtx !== null) {
+        const res = this.evaluateContext(this.lastCtx);
+        if (res.pool.length > 0 && !this.isPlaying() && !this.inSilenceGap) this.startNextTrack(this.activePool, this.activeSectKey);
+      } else if (this.activePool.length > 0 && !this.isPlaying() && !this.inSilenceGap) {
+        this.startNextTrack(this.activePool, this.activeSectKey);
+      }
       return;
     }
     this.emit();

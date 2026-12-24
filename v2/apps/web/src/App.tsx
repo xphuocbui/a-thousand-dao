@@ -300,9 +300,12 @@ export function App() {
     if (summary === null) return;
     const idx = TRAVELER_ORDER.indexOf(session.travelerScope);
     const nextScope = TRAVELER_ORDER[(idx + 1) % TRAVELER_ORDER.length] ?? "off";
+    const isMortal = summary.player_id !== null && summary.player_id.length > 0;
     void session.updateFrontend({
       ...summary.frontend,
-      map_traveler_filter: { ...summary.frontend.map_traveler_filter, observer: nextScope },
+      map_traveler_filter: isMortal
+        ? { ...summary.frontend.map_traveler_filter, mortal: nextScope }
+        : { ...summary.frontend.map_traveler_filter, observer: nextScope },
     });
   };
 
@@ -384,9 +387,12 @@ export function App() {
         onSelectLens={handleSelectLens}
         onSelectTravelerScope={(scope) => {
           if (summary !== null) {
+            const isMortal = summary.player_id !== null && summary.player_id.length > 0;
             void session.updateFrontend({
               ...summary.frontend,
-              map_traveler_filter: { ...summary.frontend.map_traveler_filter, observer: scope },
+              map_traveler_filter: isMortal
+                ? { ...summary.frontend.map_traveler_filter, mortal: scope }
+                : { ...summary.frontend.map_traveler_filter, observer: scope },
             });
           }
         }}

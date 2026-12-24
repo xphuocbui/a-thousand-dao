@@ -18,8 +18,8 @@ export const MIN_DUCK_DB = -12.0;
 export const MAX_DUCK_DB = 0.0;
 /** Fraction of duck duration held at peak attenuation before linear release. */
 export const DUCK_HOLD_RATIO = 0.6;
-/** Hard decoded PCM cache ceiling for short SFX buffers (`48 MiB`). */
-export const SFX_CACHE_MAX_BYTES = 48 * 1024 * 1024;
+/** Hard decoded PCM cache ceiling for short SFX buffers (`6 MiB`). */
+export const SFX_CACHE_MAX_BYTES = 6 * 1024 * 1024;
 /** Pre-allocated / hard polyphony caps matching Godot `audio_config.json` & `CombatSfxMixer`. */
 export const SFX_VOICE_CAP = 8;
 export const UI_VOICE_CAP = 4;

@@ -25,7 +25,16 @@ import { ResourceScope } from "../../../render/resource_scope.js";
 import { useWebGLHost } from "../../shell/ShellWindowHosts.js";
 import { TooltipLayer } from "../../tooltip/TooltipLayer.js";
 import { TooltipChain } from "../../tooltip/tooltip_chain.js";
+import { useWindowLocale } from "../../components/window_runtime.js";
 import { DaoDoMinimap } from "./DaoDoMinimap.js";
+import {
+  BENCHMARK_SAMPLE_COUNT,
+  DaoDoBenchmarkPanel,
+  DaoDoBuildSeedsPanel,
+  fetchDaoSeedPurities,
+  runLiveDaoBenchmark,
+  type DaoBenchmarkResult,
+} from "./DaoDoSeedsBenchmarkPanel.js";
 import { DaoDoToolbar, type DaoTabId } from "./DaoDoToolbar.js";
 import { MasteryPopover } from "./MasteryPopover.js";
 import { SideTreePanel } from "./SideTreePanel.js";
@@ -53,6 +62,8 @@ export function DaoDoScreen() {
   const wayPayloadRef = useRef<GraphScenePayload | null>(null);
   const labelPoolRefs = useRef<Array<HTMLDivElement | null>>([]);
   const tooltipChainRef = useRef<TooltipChain<TooltipView>>(new TooltipChain<TooltipView>());
+  const benchCancelRef = useRef(false);
+  const locale = useWindowLocale();
 
   const [bundle, setBundle] = useState<DaoBootstrapBundle | null>(null);
   const [daoState, setDaoState] = useState<DaoDoView | null>(null);
@@ -84,6 +95,12 @@ export function DaoDoScreen() {
   const [cameraInfo, setCameraInfo] = useState<DaoCameraState | null>(null);
   const [tooltipVersion, setTooltipVersion] = useState(0);
   const [tooltipAnchor, setTooltipAnchor] = useState({ x: 320, y: 120 });
+  const [seedsOpen, setSeedsOpen] = useState(false);
+  const [seedPurities, setSeedPurities] = useState<Record<string, number>>({});
+  const [benchOpen, setBenchOpen] = useState(false);
+  const [benchBusy, setBenchBusy] = useState(false);
+  const [benchProgress, setBenchProgress] = useState(0);
+  const [benchResult, setBenchResult] = useState<DaoBenchmarkResult | null>(null);
 
   const applyProjectedLabels = useCallback((labels: readonly ProjectedNodeLabel[]) => {
     for (let i = 0; i < MAX_PROJECTED_LABELS; i += 1) {
@@ -392,51 +409,38 @@ export function DaoDoScreen() {
     if (id !== undefined) { sceneRef.current?.focusNode(id, Math.max(cameraInfo?.scale ?? 18, 22)); setSelectedNodeId(id); }
   };
 
+  const handleStart = (startId: number) => void runCommand({ kind: "dao_choose_start", start_id: startId }).then((ok) => { if (ok) sceneRef.current?.focusNode(startId, DEFAULT_OPEN_SCALE); });
+  const handleAllocate = () => { const plan = plannedRoute.slice(); void runCommand({ kind: "dao_allocate_plan", node_ids: plan }).then((ok) => { if (ok) { const lastId = plan[plan.length - 1]; if (lastId !== undefined) sceneRef.current?.triggerAwakening(lastId); setPlannedRoute([]); } }); };
+  const handleRespec = () => { if (selectedNodeId !== null) void runCommand({ kind: "dao_respec_subtree", root_node_id: selectedNodeId, pay_with_pill: payWithPill }); };
+  const runBenchmark = useCallback(() => {
+    const b = bundleRef.current; if (b === null || benchBusy) return;
+    setSeedsOpen(false); setBenchOpen(true); setBenchBusy(true); setBenchProgress(0); setBenchResult(null); benchCancelRef.current = false;
+    void runLiveDaoBenchmark(b.client, BENCHMARK_SAMPLE_COUNT, (done) => setBenchProgress(done), () => benchCancelRef.current).then(
+      (res) => { setBenchResult(res); setBenchBusy(false); },
+      (err: unknown) => { setBenchResult({ ok: false, samples: 0, errorMessage: err instanceof Error ? err.message : String(err), overall: null }); setBenchBusy(false); },
+    );
+  }, [benchBusy]);
+  const toggleSeeds = useCallback(() => {
+    setSeedsOpen((prev) => { if (!prev) { setBenchOpen(false); const b = bundleRef.current; if (b !== null) void fetchDaoSeedPurities(b.client).then(setSeedPurities); } return !prev; });
+  }, []);
+
   return (
     <div className="dao-root" data-testid="dao-do-screen">
       <DaoDoToolbar
-        activeTab={activeTab}
-        daoState={daoState}
-        errorMsg={errorMsg}
-        busy={busy}
-        searchInputRef={searchInputRef}
-        kindFilter={kindFilter}
-        elementFilter={elementFilter}
-        hasActiveFilter={filterResult.matchIds !== null}
-        matchCount={filterResult.orderedMatches.length}
-        masteryMode={masteryMode}
-        masteryCount={daoState?.masteries.length ?? 0}
-        masteryActiveCount={activeMasteryClusters.size}
-        plannedCount={plannedRoute.length}
-        canRespecSelected={canRespecSelected}
-        payWithPill={payWithPill}
-        onSwitchTab={handleSwitchTab}
+        activeTab={activeTab} daoState={daoState} errorMsg={errorMsg} busy={busy}
+        searchInputRef={searchInputRef} kindFilter={kindFilter} elementFilter={elementFilter}
+        hasActiveFilter={filterResult.matchIds !== null} matchCount={filterResult.orderedMatches.length}
+        masteryMode={masteryMode} masteryCount={daoState?.masteries.length ?? 0}
+        masteryActiveCount={activeMasteryClusters.size} plannedCount={plannedRoute.length}
+        canRespecSelected={canRespecSelected} payWithPill={payWithPill}
+        seedsOpen={seedsOpen} benchmarkBusy={benchBusy}
+        onToggleSeeds={toggleSeeds} onRunBenchmark={runBenchmark} onSwitchTab={handleSwitchTab}
         onSearchChange={(folded) => { setFoldedQuery(folded); setMatchCursor(0); }}
-        onStepMatch={stepSearchMatch}
-        onSetKindFilter={setKindFilter}
-        onSetElementFilter={setElementFilter}
+        onStepMatch={stepSearchMatch} onSetKindFilter={setKindFilter} onSetElementFilter={setElementFilter}
         onToggleMasteryMode={() => setMasteryMode((v) => !v)}
         onOpenMasteryPopover={() => setMasteryPopoverCluster(daoState?.masteries[0]?.cluster_id ?? bundle?.topology.cluster_ids[0] ?? 1)}
-        onSelectStart={(startId) => {
-          void runCommand({ kind: "dao_choose_start", start_id: startId }).then((ok) => {
-            if (ok) sceneRef.current?.focusNode(startId, DEFAULT_OPEN_SCALE);
-          });
-        }}
-        onClearPlan={() => { setPlannedRoute([]); setStatusMsg(""); }}
-        onAllocatePlan={() => {
-          const plan = plannedRoute.slice();
-          void runCommand({ kind: "dao_allocate_plan", node_ids: plan }).then((ok) => {
-            if (ok) {
-              const lastId = plan[plan.length - 1];
-              if (lastId !== undefined) sceneRef.current?.triggerAwakening(lastId);
-              setPlannedRoute([]);
-            }
-          });
-        }}
-        onRespecSelected={() => {
-          if (selectedNodeId !== null) void runCommand({ kind: "dao_respec_subtree", root_node_id: selectedNodeId, pay_with_pill: payWithPill });
-        }}
-        onTogglePill={setPayWithPill}
+        onSelectStart={handleStart} onClearPlan={() => { setPlannedRoute([]); setStatusMsg(""); }}
+        onAllocatePlan={handleAllocate} onRespecSelected={handleRespec} onTogglePill={setPayWithPill}
       />
 
       <div className="dao-body">
@@ -506,6 +510,24 @@ export function DaoDoScreen() {
               onApply={(cid, mid) => void runCommand({ kind: "dao_apply_mastery", cluster_id: cid, mastery_id: mid })}
               onUnallocate={(cid) => void runCommand({ kind: "dao_unallocate_mastery", cluster_id: cid })}
               onClose={() => setMasteryPopoverCluster(null)}
+            />
+          )}
+
+          {seedsOpen && (
+            <DaoDoBuildSeedsPanel
+              purities={seedPurities} locale={locale}
+              onPickElement={(elem) => { setActiveTab("dao_do"); setElementFilter(elem === "hon_don" ? "all" : elem); }}
+              onClose={() => setSeedsOpen(false)}
+            />
+          )}
+
+          {benchOpen && (
+            <DaoDoBenchmarkPanel
+              running={benchBusy} progress={benchProgress} total={BENCHMARK_SAMPLE_COUNT}
+              result={benchResult} locale={locale}
+              onRerun={runBenchmark}
+              onCancel={() => { benchCancelRef.current = true; }}
+              onClose={() => { benchCancelRef.current = true; setBenchOpen(false); }}
             />
           )}
         </div>

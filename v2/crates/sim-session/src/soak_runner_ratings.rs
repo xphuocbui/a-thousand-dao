@@ -10,10 +10,14 @@ use sim_combat::engine::Fight;
 use sim_combat::ranking::{LadderData, PanelJobIn, PanelKnobs, build_ladder_data};
 use sim_combat::types::{FightOptions, Profile};
 use sim_core::{PersonId, SimError, SimResult};
-use sim_data::{GameData, PersonRecord};
+use sim_data::GameData;
 use sim_state::WorldDb;
 use sim_world::rating_bg_compile::{
     PairJob, RatingBudgetConfig, SeasonBatchInput, run_batch_with_threads,
+};
+
+use crate::views::fight::fight_compile::{
+    CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env,
 };
 
 /// Ratings dump row emitted by [`run_cast_ratings`].
@@ -91,34 +95,8 @@ pub struct FightBatchResult {
     pub b_qi_frac: f64,
 }
 
-/// Converts a real [`PersonRecord`] into a combat [`Profile`] honoring realm, stage, stats, tree,
-/// techniques, vitality, and Dao/trait bonuses.
-pub(crate) fn profile_from_person(p: &PersonRecord) -> Profile {
-    let r = p.realm_index.clamp(0, 4) as usize;
-    let mult = f64::from((r + 1) as u32);
-    let stage_mult = 1.0 + 0.14 * (p.stage.clamp(0, 3) as f64);
-    let tp = p.thien_phu.as_ref();
-    let can_cot = tp.map_or(50.0, |t| t.can_cot);
-    let than_hon = tp.map_or(50.0, |t| t.than_hon);
-    let ngo_tinh = tp.map_or(50.0, |t| t.ngo_tinh);
-    let tree_bonus = 1.0 + (p.tree_nodes.len() as f64 * 0.015).min(0.6);
-    let tech_bonus = 1.0 + (p.techniques.len() as f64 * 0.05).min(0.35);
-    let vit = p.vitality.clamp(0.2, 1.0);
-    let m_base = 3.6 * mult * (0.75 + can_cot / 200.0) * tree_bonus * tech_bonus * vit;
-    Profile {
-        realm: r,
-        m: m_base.max(1.0),
-        n_body: (1.2 + can_cot / 100.0) * mult,
-        n_qi: (1.2 + than_hon / 100.0) * mult,
-        ward_pts: (300.0 + than_hon * 2.5) * mult * tree_bonus,
-        drain: (0.65 + (100.0 - ngo_tinh).max(0.0) * 0.004).clamp(0.45, 1.15),
-        block: (12.0 + can_cot * 0.12).clamp(6.0, 38.0),
-        stage_mult,
-        ..Profile::default()
-    }
-}
-
-/// Builds a deterministic ratings batch from **real living `WorldDb` fighters** up to `budget_cap`.
+/// Builds a deterministic ratings batch by compiling **real living `WorldDb` fighters**
+/// through `compile_person_profile_with_env` (zero synthetic stat formulas, no `.min(240)` cap).
 pub(crate) fn build_ratings_batch_from_db(
     db: &WorldDb,
     gd: &GameData,
@@ -127,11 +105,11 @@ pub(crate) fn build_ratings_batch_from_db(
     budget_cap: u32,
     sample_limit: usize,
 ) -> SimResult<(SeasonBatchInput, String)> {
-    let mut k = constants_from_game_data(gd).map_err(|reason| SimError::Invariant { reason })?;
+    let (mut k, lib) =
+        get_or_compile_combat_env(gd).map_err(|reason| SimError::Invariant { reason })?;
     let (ladder, data_version) =
         build_ladder_and_version(gd, &mut k, ref_fighters_json, rankings_json, false)?;
 
-    // Gather real living non-beast fighters (prioritizing cast & higher realms deterministically).
     let mut candidates: Vec<(i64, PersonId)> = db
         .living()
         .iter()
@@ -155,8 +133,11 @@ pub(crate) fn build_ratings_batch_from_db(
         let Some(p) = db.people.get(pid) else {
             continue;
         };
-        let prof = profile_from_person(p);
-        let r = prof.realm;
+        let prof = compile_person_profile_with_env(p, db, gd, &k, &lib, CompileGraphs::default())
+            .map_err(|reason| SimError::Invariant {
+            reason: format!("rating compile failed for {pid}: {reason}"),
+        })?;
+        let r = prof.realm.min(4);
         panel_jobs.push(PanelJobIn {
             profile: prof.clone(),
             id: pid.to_string(),

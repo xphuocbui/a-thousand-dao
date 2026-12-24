@@ -60,7 +60,7 @@ pub(super) fn run_market_income(
         let turnover = db
             .markets
             .get(mkey)
-            .and_then(|m| m.fields.get(&"turnover".to_owned()))
+            .and_then(|m| m.fields.get("turnover"))
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
         let tax =
@@ -86,37 +86,34 @@ pub(super) fn run_market_income(
             / ((lv_hold.max(0) as f64) + 1.0 + cfg.supply.h_half);
         let mut kind_left = kind_due;
         let mut goods_income = 0.0;
-        let class_prices: Vec<(String, f64)> = db
-            .markets
-            .get(mkey)
-            .and_then(|m| m.fields.get(&"classes".to_owned()))
-            .and_then(Value::as_object)
-            .map(|cs| {
-                cs.iter()
-                    .map(|(cid, cv)| {
-                        (
-                            cid.clone(),
-                            cv.get("p").and_then(Value::as_f64).unwrap_or(1.0),
-                        )
+        if let Some(mkt) = db.markets.get(mkey)
+            && let Some(cs) = mkt.fields.get("classes").and_then(Value::as_object)
+        {
+            let regs_obj = mkt.fields.get("regions").and_then(Value::as_object);
+            for (cid, cv) in cs {
+                let price = cv.get("p").and_then(Value::as_f64).unwrap_or(1.0);
+                let _ = kind_of_class(cid);
+                // Key by exact class ID (never double-count kind across rarity bands!), scaled by region access.
+                let reached: f64 = regs
+                    .iter()
+                    .map(|rid| {
+                        let acc = regs_obj
+                            .and_then(|obj| obj.get(rid))
+                            .and_then(|v| v.get("acc"))
+                            .and_then(Value::as_f64)
+                            .unwrap_or(1.0);
+                        let raw = prov_cache
+                            .and_then(|pc| pc.reg_val_by_class.get(rid))
+                            .and_then(|m| m.get(cid).copied())
+                            .unwrap_or(0.0);
+                        raw * acc
                     })
-                    .collect()
-            })
-            .unwrap_or_default();
-        for (cid, price) in class_prices {
-            let kind = kind_of_class(&cid);
-            let reached: f64 = regs
-                .iter()
-                .map(|rid| {
-                    prov_cache
-                        .and_then(|pc| pc.reg_val_by_class.get(rid))
-                        .and_then(|m| m.get(&kind.to_owned()).copied())
-                        .unwrap_or(0.0)
-                })
-                .sum();
-            let coll = collect * reached;
-            let own = coll.min(kind_left);
-            kind_left -= own;
-            goods_income += (coll - own).max(0.0) * price * cfg.money.sell_bulk;
+                    .sum();
+                let coll = collect * reached;
+                let own = coll.min(kind_left);
+                kind_left -= own;
+                goods_income += (coll - own).max(0.0) * price * cfg.money.sell_bulk;
+            }
         }
         if let Some(s) = db.sects.get_mut(sid) {
             s.kind_due = Some(kind_left.max(0.0));
@@ -235,7 +232,8 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
     }
     keepers.sort_by(|a, b| a.cmp_lex(*b));
     payers.sort_by(|a, b| a.cmp_lex(*b));
-    let rate = 0.03;
+    // Match `sects_members.json:politics.compact_keeper.compact_dues_rate` (`0.025`).
+    let rate = 0.025;
     let cause = MoneyCause::Moved("compact_dues".to_owned());
     let mut total = 0.0;
     for oid in payers {
@@ -357,15 +355,21 @@ pub(super) fn run_treasury_rule(
                 &MoneyCause::BurnGreatProject,
             )
         {
+            // Credit allocated cash directly to the target project(s)' `pool_lt` (never burn into void!).
+            great_projects::credit_sect_allocation(db, sid, b);
             burned_total += b;
         }
         let works_burn = (cash_burn - gp_plan.gp_cash).max(0.0);
-        if works_burn > 0.0
-            && let Ok(b) = db
-                .ledger
-                .burn(&Holder::Sect(sid), works_burn, &MoneyCause::Works)
-        {
-            burned_total += b;
+        if works_burn > 0.0 {
+            let sect_eco = crate::sects::economy::sect_economy_config();
+            let target_track = db.sects.get(sid).map_or("holdings", |s| {
+                crate::sects::economy::invest_track(sect_eco, s)
+            });
+            if let Ok(wr) =
+                crate::sects::works::build_best(sect_eco, db, sid, target_track, works_burn)
+            {
+                burned_total += wr.spent;
+            }
         }
         if let Some(s) = db.sects.get_mut(sid) {
             s.kind_due = Some(s.kind_due.unwrap_or(0.0) + track_kind_v);
@@ -452,7 +456,7 @@ pub fn settle_death(
         .and_then(|mk| {
             db.markets
                 .get(&mk)
-                .and_then(|m| m.fields.get(&"sect_id".to_owned()))
+                .and_then(|m| m.fields.get("sect_id"))
                 .and_then(Value::as_str)
                 .map(str::to_owned)
         });

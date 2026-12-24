@@ -152,7 +152,40 @@ pub fn success_chance_from_inputs(
     b
 }
 
-/// F2 ink cost in linh thach with Water purity & altar discounts (clamped at `min_ink_mult`).
+/// F2 ink cost in linh thach with asymptotic Water/altar discount, `yield_base`, and `talisman_ink_pct`.
+#[must_use]
+pub fn ink_cost_full(
+    gd: &GameData,
+    unit_value: i64,
+    thuy_purity: f64,
+    altar_level_eff: i64,
+    is_phu_bao: bool,
+    yield_base: f64,
+    talisman_ink_pct: f64,
+) -> i64 {
+    let frac = if is_phu_bao {
+        tal_f64(gd, "phu_bao_ink_frac", 1.25)
+    } else {
+        tal_f64(gd, "ink_frac", 0.44)
+    };
+    let neg_pct_cut = (-talisman_ink_pct.min(0.0)) / 100.0;
+    let d_raw = (thuy_purity.max(0.0) * tal_f64(gd, "thuy_ink_cut_per_purity", 0.0025)
+        + (altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_ink_cut_per_level", 0.03)
+        + neg_pct_cut)
+        .max(0.0);
+    let max_cut = tal_f64(gd, "max_ink_cut", 0.5).max(1e-6);
+    let discount = if d_raw > 0.0 {
+        max_cut * d_raw / (d_raw + max_cut)
+    } else {
+        0.0
+    };
+    let penalty_mult = 1.0 + talisman_ink_pct.max(0.0) / 100.0;
+    let min_mult = tal_f64(gd, "min_ink_mult", 0.5);
+    let mult = (1.0 - discount).max(min_mult) * penalty_mult;
+    ceil_pos((unit_value.max(1) as f64) * yield_base.max(1.0) * frac * mult)
+}
+
+/// F2 ink cost in linh thach with asymptotic Water purity & altar discounts (yield_base = 1).
 #[must_use]
 pub fn ink_cost(
     gd: &GameData,
@@ -161,16 +194,15 @@ pub fn ink_cost(
     altar_level_eff: i64,
     is_phu_bao: bool,
 ) -> i64 {
-    let frac = if is_phu_bao {
-        tal_f64(gd, "phu_bao_ink_frac", 1.25)
-    } else {
-        tal_f64(gd, "ink_frac", 0.44)
-    };
-    let cut = (thuy_purity.max(0.0) * tal_f64(gd, "thuy_ink_cut_per_purity", 0.0025)
-        + (altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_ink_cut_per_level", 0.03))
-    .min(tal_f64(gd, "max_ink_cut", 0.5));
-    let mult = (1.0 - cut).max(tal_f64(gd, "min_ink_mult", 0.5));
-    ceil_pos((unit_value.max(1) as f64) * frac * mult)
+    ink_cost_full(
+        gd,
+        unit_value,
+        thuy_purity,
+        altar_level_eff,
+        is_phu_bao,
+        1.0,
+        0.0,
+    )
 }
 
 /// Bundled inputs for [`plan_draw`].
@@ -220,17 +252,17 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
     {
         let bd = t
             .fields
-            .get(&"difficulty".to_owned())
+            .get("difficulty")
             .and_then(DataVal::as_f64)
             .unwrap_or(50.0);
         let bv = t
             .fields
-            .get(&"base_value".to_owned())
+            .get("base_value")
             .and_then(DataVal::as_f64)
             .unwrap_or(10.0);
         let scaled = t
             .fields
-            .get(&"tier_mode".to_owned())
+            .get("tier_mode")
             .and_then(DataVal::as_str)
             .unwrap_or("scaled")
             == "scaled";
@@ -328,7 +360,7 @@ fn tal_f64_vec(gd: &GameData, key: &str, defaults: &[f64]) -> Vec<f64> {
 fn pb_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.crafting_talismans
         .config
-        .get(&"phu_bao".to_owned())
+        .get("phu_bao")
         .and_then(|pb| pb.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
@@ -356,12 +388,12 @@ pub fn talisman_tier_value_gd(
         if let Some(t) = gd.crafting_talismans.talismans.get_by_key(template_id) {
             let bv = t
                 .fields
-                .get(&"base_value".to_owned())
+                .get("base_value")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(10.0);
             let scaled = t
                 .fields
-                .get(&"tier_mode".to_owned())
+                .get("tier_mode")
                 .and_then(DataVal::as_str)
                 .unwrap_or("scaled")
                 == "scaled";
@@ -414,12 +446,12 @@ pub fn talisman_odds_gd(gd: &GameData, input: &TalismanOddsInput<'_>) -> Option<
     {
         let bd = t
             .fields
-            .get(&"difficulty".to_owned())
+            .get("difficulty")
             .and_then(DataVal::as_f64)
             .unwrap_or(50.0);
         let scaled = t
             .fields
-            .get(&"tier_mode".to_owned())
+            .get("tier_mode")
             .and_then(DataVal::as_str)
             .unwrap_or("scaled")
             == "scaled";

@@ -28,9 +28,13 @@ import type {
   WorldSummaryView,
 } from "@ttd/bridge-types";
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
+import { ElectronGameClient } from "../../client/electron_client.js";
 import type { PortGameClient } from "../../client/port_protocol.js";
 import { clearViewCache, useView } from "../../client/use_view.js";
-import { bindSharedSession } from "../components/window_runtime.js";
+import {
+  bindSharedSession,
+  notifyWindowRuntimeRevision,
+} from "../components/window_runtime.js";
 import {
   SHARED_CORE_DATA_FILES,
   Y200_FIXTURE_URL,
@@ -39,6 +43,7 @@ import {
   ensureSharedGameDataLoaded,
   ensureSharedWorldLoaded,
   getCachedSharedDataText,
+  invalidateSharedGameData,
   makeWireEnvelope,
   markSharedWorldLoaded,
   notifySharedRevision,
@@ -137,6 +142,7 @@ export function makePlaceholderTip(key: string): TooltipView {
 /** Owns the single app-wide `PortGameClient`, cached `useView` snapshots, commands, and overlays. */
 export function useWorldSession() {
   const clientRef = useRef<PortGameClient | null>(null);
+  const busyRef = useRef(false);
   const tooltipCacheRef = useRef<Map<string, TooltipView>>(new Map());
 
   const [client, setClient] = useState<PortGameClient | null>(null);
@@ -166,6 +172,8 @@ export function useWorldSession() {
 
   const bumpRevision = useCallback(() => {
     tooltipCacheRef.current.clear();
+    clearViewCache();
+    notifyWindowRuntimeRevision();
     setRevision((r) => r + 1);
   }, []);
 
@@ -182,10 +190,12 @@ export function useWorldSession() {
   useEffect(() => {
     setSharedRevisionBump(bumpRevision);
     bindSharedSession({
-      ensureClient: async () => {
+      ensureClient: async (opts) => {
         const c = await waitForSharedClient();
-        await ensureSharedGameDataLoaded();
-        await ensureSharedWorldLoaded();
+        if (opts?.autoImportWorld !== false) {
+          await ensureSharedGameDataLoaded();
+          await ensureSharedWorldLoaded();
+        }
         return borrowSharedClient(c);
       },
       bumpRevision,
@@ -206,12 +216,47 @@ export function useWorldSession() {
         }
         activeClient = c;
         clientRef.current = c;
+        if (c instanceof ElectronGameClient) {
+          c.setOnReconnect(() => {
+            if (cancelled) return;
+            invalidateSharedGameData();
+            setStatusMessage("Reconnecting simulation host...");
+            void ensureSharedGameDataLoaded((msg) => {
+              if (!cancelled) setStatusMessage(msg);
+            })
+              .then(() => {
+                if (!cancelled) {
+                  setStatusMessage(`Reconnected (${c.transport})`);
+                  bumpRevision();
+                }
+              })
+              .catch((err: unknown) => {
+                if (!cancelled) {
+                  setErrorMessage(err instanceof Error ? err.message : String(err));
+                  setStatusMessage("Data reload failed");
+                }
+              });
+          });
+        }
         publishSharedClient(c);
         setClient(c);
         setTransport(c.transport);
         setStatusMessage(`Connected (${c.transport})`);
         setRevision((r) => r + 1);
-        void ensureSharedGameDataLoaded().catch(() => undefined);
+        void ensureSharedGameDataLoaded((msg) => {
+          if (!cancelled) setStatusMessage(msg);
+        })
+          .then(() => {
+            if (!cancelled) {
+              setStatusMessage(`Connected (${c.transport})`);
+            }
+          })
+          .catch((err: unknown) => {
+            if (!cancelled) {
+              setErrorMessage(err instanceof Error ? err.message : String(err));
+              setStatusMessage("Data load failed");
+            }
+          });
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -225,7 +270,7 @@ export function useWorldSession() {
       resetSharedSessionCachesIfOwner(activeClient);
       if (activeClient !== null) void activeClient.dispose();
     };
-  }, []);
+  }, [bumpRevision]);
 
   const settingsReq = useMemo(
     () => makeWireEnvelope({ kind: "view", view: { kind: "settings" }, locale: "en" }, "en"),
@@ -267,7 +312,13 @@ export function useWorldSession() {
   const summary = summaryView.data;
   const activeLens = summary?.frontend.observer_map_lens ?? "sect_realms";
   const activeSpeed = (summary?.frontend.observer_last_run_speed ?? "1x") as ObserverSpeed;
-  const travelerScope: TravelerScope = summary?.frontend.map_traveler_filter.observer ?? "watched";
+  const hasPlayer = summary?.player_id !== null && summary?.player_id !== undefined && summary.player_id.length > 0;
+  const travelerScope: TravelerScope =
+    summary === null || summary === undefined
+      ? "off"
+      : hasPlayer
+        ? summary.frontend.map_traveler_filter.mortal
+        : summary.frontend.map_traveler_filter.observer;
 
   const mapReq = useMemo(
     () => makeWireEnvelope({ kind: "view", view: { kind: "map_snapshot", lens: activeLens }, locale: wireLocale }, wireLocale),
@@ -332,12 +383,22 @@ export function useWorldSession() {
 
   const postCommand = useCallback(
     async (command: Command, localeOverride?: Locale): Promise<WireReply> => {
+      if (command.kind === "new_game" || command.kind === "import_godot_json") {
+        await ensureSharedGameDataLoaded(setStatusMessage);
+      }
       const c = await waitForSharedClient();
       const loc = localeOverride ?? wireLocale;
       const req: WireRequest = { kind: "command", command, locale: loc };
       const res = await c.post(makeWireEnvelope(req, loc));
       if (!res.ok) throw new Error(res.error.message);
       const reply = parseWireReply(res.payloadJson);
+      if (reply.kind === "error" || reply.kind === "sim_fault") {
+        return reply;
+      }
+      if (command.kind === "new_game" || command.kind === "import_godot_json") {
+        markSharedWorldLoaded(true);
+        setProvinceOffset(0);
+      }
       bumpRevision();
       return reply;
     },
@@ -351,14 +412,18 @@ export function useWorldSession() {
       if (cached !== undefined) return cached;
       const c = clientRef.current;
       if (c === null) return null;
-      const req: WireRequest = { kind: "view", view: { kind: "tooltip_detail", key }, locale: activeLocale };
-      const res = await c.post(makeWireEnvelope(req, activeLocale));
-      if (!res.ok) return null;
-      const reply = parseWireReply(res.payloadJson);
-      if (reply.kind !== "tooltip_detail") return null;
-      tooltipCacheRef.current.set(cacheKey, reply);
-      onResolved?.();
-      return reply;
+      try {
+        const req: WireRequest = { kind: "view", view: { kind: "tooltip_detail", key }, locale: activeLocale };
+        const res = await c.post(makeWireEnvelope(req, activeLocale));
+        if (!res.ok) return null;
+        const reply = parseWireReply(res.payloadJson);
+        if (reply.kind !== "tooltip_detail") return null;
+        tooltipCacheRef.current.set(cacheKey, reply);
+        onResolved?.();
+        return reply;
+      } catch {
+        return null;
+      }
     },
     [activeLocale, revision],
   );
@@ -371,87 +436,119 @@ export function useWorldSession() {
   const updateFrontend = useCallback(
     async (next: FrontendBlock, message?: string): Promise<void> => {
       const c = clientRef.current;
-      if (c === null) return;
+      if (c === null || busyRef.current) return;
+      busyRef.current = true;
       setBusy(true);
       setErrorMessage(null);
       try {
         const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "update_frontend", frontend: next }, locale: activeLocale }, activeLocale));
         if (!res.ok) throw new Error(res.error.message);
-        setRevision((r) => r + 1);
+        const reply = parseWireReply(res.payloadJson);
+        if (reply.kind === "error") throw new Error(reply.error.message);
+        if (reply.kind === "sim_fault") throw new Error(reply.reason);
+        bumpRevision();
         if (message !== undefined) setStatusMessage(message);
       } catch (err: unknown) {
         setErrorMessage(err instanceof Error ? err.message : String(err));
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     },
-    [activeLocale],
+    [activeLocale, bumpRevision],
   );
 
   const patchSettings = useCallback(
     async (patch: SettingsPatch): Promise<void> => {
       const c = clientRef.current;
-      if (c === null) return;
+      if (c === null || busyRef.current) return;
+      busyRef.current = true;
       setBusy(true);
       setErrorMessage(null);
       try {
         const loc = patch.locale ?? activeLocale;
         const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "update_settings", settings: patch }, locale: loc }, loc));
         if (!res.ok) throw new Error(res.error.message);
-        setRevision((r) => r + 1);
+        const reply = parseWireReply(res.payloadJson);
+        if (reply.kind === "error") throw new Error(reply.error.message);
+        if (reply.kind === "sim_fault") throw new Error(reply.reason);
+        bumpRevision();
         if (patch.locale !== null) setStatusMessage(`Locale: ${patch.locale}`);
       } catch (err: unknown) {
         setErrorMessage(err instanceof Error ? err.message : String(err));
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     },
-    [activeLocale],
+    [activeLocale, bumpRevision],
   );
 
   const importY200 = useCallback(async (): Promise<void> => {
     const c = clientRef.current;
-    if (c === null || busy) return;
+    if (c === null || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setErrorMessage(null);
-    setStatusMessage("Fetching Y200 fixture...");
+    setStatusMessage("Ensuring game definitions loaded...");
     try {
-      const response = await fetch(Y200_FIXTURE_URL);
-      if (!response.ok) throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);
-      const jsonText = await response.text();
-      setStatusMessage("Importing Y200 world...");
-      const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: activeLocale }, activeLocale), { timeoutMs: 60_000 });
-      if (!res.ok) throw new Error(res.error.message);
+      await ensureSharedGameDataLoaded(setStatusMessage);
+      if (
+        c.transport === "electron" &&
+        typeof window !== "undefined" &&
+        typeof window.ttdDesktop?.importY200Fixture === "function"
+      ) {
+        setStatusMessage("Importing Y200 world from disk...");
+        const directRes = await window.ttdDesktop.importY200Fixture();
+        if (!directRes.ok) {
+          throw new Error(directRes.error ?? "Direct Y200 fixture import failed");
+        }
+      } else {
+        setStatusMessage("Fetching Y200 fixture...");
+        const response = await fetch(Y200_FIXTURE_URL);
+        if (!response.ok) throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);
+        const jsonText = await response.text();
+        setStatusMessage("Importing Y200 world...");
+        const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: activeLocale }, activeLocale), { timeoutMs: 60_000 });
+        if (!res.ok) throw new Error(res.error.message);
+        const reply = parseWireReply(res.payloadJson);
+        if (reply.kind === "error") throw new Error(reply.error.message);
+        if (reply.kind === "sim_fault") throw new Error(reply.reason);
+      }
       markSharedWorldLoaded(true);
-      clearViewCache();
-      tooltipCacheRef.current.clear();
       setProvinceOffset(0);
-      setRevision((r) => r + 1);
+      bumpRevision();
       setStatusMessage("Y200 world imported");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : String(err));
       setStatusMessage("Import failed");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
-  }, [activeLocale, busy]);
+  }, [activeLocale, bumpRevision]);
 
   const advanceSeason = useCallback(async (): Promise<boolean> => {
     const c = clientRef.current;
-    if (c === null) return false;
+    if (c === null || busyRef.current) return false;
+    busyRef.current = true;
     setBusy(true);
     try {
       const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "pass_season", observer_only: true }, locale: activeLocale }, activeLocale));
       if (!res.ok) throw new Error(res.error.message);
-      setRevision((r) => r + 1);
+      const reply = parseWireReply(res.payloadJson);
+      if (reply.kind === "error") throw new Error(reply.error.message);
+      if (reply.kind === "sim_fault") throw new Error(reply.reason);
+      bumpRevision();
       return true;
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
-  }, [activeLocale]);
+  }, [activeLocale, bumpRevision]);
 
   const contextValue = useMemo<SimSessionContextValue>(
     () => ({ client, revision, bumpRevision, postCommand, openOverlay, closeOverlay, activeOverlays }),

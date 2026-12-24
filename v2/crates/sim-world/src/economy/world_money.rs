@@ -71,7 +71,6 @@ pub fn s7a_money(
     }
 
     // Build dense place -> region_idx -> market_sect_idx lookups once per season.
-    let mut region_to_msid: OrdMap<String, String> = OrdMap::new();
     let mut reg_id_to_idx: OrdMap<String, u16> = OrdMap::new();
     let mut reg_idx_to_ms_idx: Vec<u16> = Vec::new();
     let mut reg_idx_to_id: Vec<String> = Vec::new();
@@ -92,7 +91,7 @@ pub fn s7a_money(
         };
         let msid = m
             .fields
-            .get(&"sect_id".to_owned())
+            .get("sect_id")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
@@ -100,7 +99,7 @@ pub fn s7a_money(
             continue;
         }
         let ms_idx = market_sects.len() as u16;
-        let regs: Vec<String> = match m.fields.get(&"regions".to_owned()) {
+        let regs: Vec<String> = match m.fields.get("regions") {
             Some(Value::Object(obj)) => obj.keys().cloned().collect(),
             Some(Value::Array(arr)) => arr
                 .iter()
@@ -110,8 +109,7 @@ pub fn s7a_money(
             _ => Vec::new(),
         };
         for r in &regs {
-            region_to_msid.insert(r.clone(), msid.clone());
-            if let Some(&r_idx) = reg_id_to_idx.get(r) {
+            if let Some(&r_idx) = reg_id_to_idx.get(r.as_str()) {
                 reg_idx_to_ms_idx[r_idx as usize] = ms_idx;
             }
         }
@@ -121,7 +119,7 @@ pub fn s7a_money(
     let mut place_to_reg_idx = vec![u16::MAX; db.places.next_id() as usize + 1];
     for (pl_id, pl) in db.places.iter() {
         if let Some(rid_s) = pl.region_id.as_deref()
-            && let Some(&r_idx) = reg_id_to_idx.get(&rid_s.to_owned())
+            && let Some(&r_idx) = reg_id_to_idx.get(rid_s)
         {
             let idx = pl_id.as_u32() as usize;
             if idx < place_to_reg_idx.len() {
@@ -138,7 +136,7 @@ pub fn s7a_money(
     };
 
     // Stage 1: Mines (sole faucet).
-    report.mines = run_mines(db, cfg, &region_to_msid);
+    report.mines = run_mines(db, cfg, &market_sects, &money_idx);
     report.stage_trace.push("mines");
 
     // Stage 2: Stipends.
@@ -226,7 +224,8 @@ pub fn s7a_money(
 fn run_mines(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
-    region_to_msid: &OrdMap<String, String>,
+    market_sects: &[(String, String, Vec<String>)],
+    money_idx: &MoneyRegionIdx<'_>,
 ) -> f64 {
     let mut active_share: OrdMap<SectId, f64> = OrdMap::new();
     let mut sect_income: OrdMap<SectId, f64> = OrdMap::new();
@@ -254,12 +253,12 @@ fn run_mines(
         }
     }
 
-    let mut stash_mint: OrdMap<String, f64> = OrdMap::new();
-    let mut pool_mint: OrdMap<String, f64> = OrdMap::new();
+    let mut stash_mint: Vec<f64> = vec![0.0; market_sects.len()];
+    let mut pool_mint: Vec<f64> = vec![0.0; market_sects.len()];
     let mut sect_mint: OrdMap<SectId, f64> = OrdMap::new();
     let mut total = 0.0;
 
-    for (_, place) in db.places.iter() {
+    for (pl_id, place) in db.places.iter() {
         let Some(site) = place.site.as_ref().and_then(Value::as_object) else {
             continue;
         };
@@ -273,13 +272,19 @@ fn run_mines(
         if out <= 0.0 {
             continue;
         }
-        let ms_opt = place
-            .region_id
-            .as_deref()
-            .and_then(|r| region_to_msid.get(&r.to_owned()).cloned());
-        if let Some(ref ms) = ms_opt {
+        let r_idx = money_idx
+            .place_to_reg_idx
+            .get(pl_id.as_u32() as usize)
+            .copied()
+            .unwrap_or(u16::MAX);
+        let ms_idx = if r_idx != u16::MAX {
+            money_idx.reg_idx_to_ms_idx[r_idx as usize]
+        } else {
+            u16::MAX
+        };
+        if ms_idx != u16::MAX {
             let lost = out * cfg.money.stash_mine_share;
-            add_f64(&mut stash_mint, ms.clone(), lost);
+            stash_mint[ms_idx as usize] += lost;
             total += lost;
             out -= lost;
         }
@@ -293,33 +298,39 @@ fn run_mines(
             let share = active_share.get(&h_sid).copied().unwrap_or(cfg.money.cm0);
             let h_amt = out * share;
             add_f64_sect(&mut sect_income, h_sid, h_amt);
-            if let Some(ref ms) = ms_opt {
+            if ms_idx != u16::MAX {
                 add_f64_sect(&mut sect_mint, h_sid, h_amt);
-                add_f64(&mut pool_mint, ms.clone(), out - h_amt);
+                pool_mint[ms_idx as usize] += out - h_amt;
                 total += out;
             } else {
                 add_f64_sect(&mut sect_mint, h_sid, out);
                 total += out;
             }
-        } else if let Some(ref ms) = ms_opt {
+        } else if ms_idx != u16::MAX {
             let st_amt = out * cfg.money.stash_share;
-            add_f64(&mut stash_mint, ms.clone(), st_amt);
-            add_f64(&mut pool_mint, ms.clone(), out - st_amt);
+            stash_mint[ms_idx as usize] += st_amt;
+            pool_mint[ms_idx as usize] += out - st_amt;
             total += out;
         }
     }
 
-    for (ms, &amt) in stash_mint.iter() {
-        let _ = db.ledger.mint(
-            &Holder::Stash(MarketKey(ms.clone())),
-            amt,
-            &MoneyCause::Mine,
-        );
-    }
-    for (ms, &amt) in pool_mint.iter() {
-        let _ = db
-            .ledger
-            .mint(&Holder::Pool(MarketKey(ms.clone())), amt, &MoneyCause::Mine);
+    for (ms_idx, (_, msid, _)) in market_sects.iter().enumerate() {
+        let sm = stash_mint[ms_idx];
+        if sm > 0.0 {
+            let _ = db.ledger.mint(
+                &Holder::Stash(MarketKey(msid.clone())),
+                sm,
+                &MoneyCause::Mine,
+            );
+        }
+        let pm = pool_mint[ms_idx];
+        if pm > 0.0 {
+            let _ = db.ledger.mint(
+                &Holder::Pool(MarketKey(msid.clone())),
+                pm,
+                &MoneyCause::Mine,
+            );
+        }
     }
     for (&sid, &amt) in sect_mint.iter() {
         let _ = db.ledger.mint(&Holder::Sect(sid), amt, &MoneyCause::Mine);
@@ -411,7 +422,7 @@ fn run_commons_missions(
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
     living_routes: &[(PersonId, usize, usize, usize)],
-) -> (f64, OrdMap<String, f64>, OrdMap<String, f64>) {
+) -> (f64, Vec<f64>, Vec<f64>) {
     let mid_band = if cfg.money.pool_band.len() >= 2 {
         (cfg.money.pool_band[0] + cfg.money.pool_band[1]) * 0.5
     } else {
@@ -430,8 +441,8 @@ fn run_commons_missions(
 
     let cause = MoneyCause::Moved("commons_mission".to_owned());
     let mut total = 0.0;
-    let mut comm_by_sect = OrdMap::new();
-    let mut comm_pre_by_sect = OrdMap::new();
+    let mut comm_by_sect = vec![0.0_f64; market_sects.len()];
+    let mut comm_pre_by_sect = vec![0.0_f64; market_sects.len()];
     let mut scaled_buf: Vec<(PersonId, f64)> = Vec::with_capacity(256);
 
     for (ms_idx, (mkey, msid, _)) in market_sects.iter().enumerate() {
@@ -448,13 +459,13 @@ fn run_commons_missions(
         let pool_start = db
             .markets
             .get(mkey)
-            .and_then(|m| m.fields.get(&"pool_start_of_season".to_owned()))
+            .and_then(|m| m.fields.get("pool_start_of_season"))
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
         let pool_pre = pool_bal.max(pool_start);
         if pool_pre > 0.0 {
             let pre_est = (pool_pre / mid_band).min(want);
-            add_f64(&mut comm_pre_by_sect, msid.clone(), pre_est);
+            comm_pre_by_sect[ms_idx] += pre_est;
         }
         let budget = (pool_bal / mid_band).max(0.0);
         let factor = (budget / want.max(1e-9)).min(1.0);
@@ -469,7 +480,7 @@ fn run_commons_missions(
             .unwrap_or(0.0);
         total += paid;
         if paid > 0.0 {
-            add_f64(&mut comm_by_sect, msid.clone(), paid);
+            comm_by_sect[ms_idx] += paid;
         }
     }
     (total, comm_by_sect, comm_pre_by_sect)
@@ -513,77 +524,60 @@ fn run_baskets_and_stones(
     let n_ms = market_sects.len();
     let mut fill_sum: Vec<Vec<f64>> = vec![vec![0.0; r_cnt]; n_ms];
     let mut fill_cnt: Vec<Vec<usize>> = vec![vec![0usize; r_cnt]; n_ms];
-    let mut turn_by_ms: Vec<f64> = vec![0.0; n_ms];
-    let pool_holders: Vec<Holder> = market_sects
+    let pool_keys: Vec<MarketKey> = market_sects
         .iter()
-        .map(|(_, msid, _)| Holder::Pool(MarketKey(msid.clone())))
+        .map(|(_, msid, _)| MarketKey(msid.clone()))
         .collect();
 
-    let mut total_baskets = 0.0;
-    let mut total_stones = 0.0;
-    let basket_cause = MoneyCause::Moved("basket".to_owned());
-
-    for &(pid, rl_raw, r_idx, ms_idx) in living_routes {
-        let rl = rl_raw.min(r_cnt - 1);
-        let cost = reg_basket_costs[r_idx]
-            .get(rl)
-            .copied()
-            .unwrap_or(cfg.demand.basket[rl]);
-        let res_floor = cfg.money.reserve_by_realm.get(rl).copied().unwrap_or(0.0);
-        let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
-        let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
-        let cap_lt = cfg.money.absorb_cap * rate_ref * spt;
-        let eff_s_spend = if rl >= 2 && paused_by_ridx[r_idx] {
-            0.0
-        } else {
-            cfg.money.s_spend
-        };
-
-        let holder = Holder::Npc(pid);
-        let purse = db.ledger.balance(&holder);
-        let excess = (purse - res_floor).max(0.0);
-        let spend = cost.min(excess);
-        let paid = spend.min(purse);
-        let fill = if cost <= 0.0 {
-            1.0
-        } else {
-            (paid / cost).min(1.0)
-        };
-        if paid > 0.0
-            && let Ok(moved) =
-                db.ledger
-                    .transfer(&holder, &pool_holders[ms_idx], paid, &basket_cause)
-        {
-            total_baskets += moved;
-            turn_by_ms[ms_idx] += moved;
-        }
-
-        let rem = db.ledger.balance(&holder);
-        let burned_want = (eff_s_spend * (excess - spend).max(0.0))
-            .min(cap_lt)
-            .min(rem);
-        let burned = if burned_want > 0.0 {
-            db.ledger
-                .burn(&holder, burned_want, &MoneyCause::Stones)
-                .unwrap_or(0.0)
-        } else {
-            0.0
-        };
-        total_stones += burned;
-
-        let prov_val = cfg.provision.prov_max * fill;
-        let stone_boost = if rate_ref <= 0.0 || spt <= 0.0 {
-            0.0
-        } else {
-            burned / spt / rate_ref
-        };
-        if let Some(p_mut) = db.people.get_mut(pid) {
-            p_mut.prov = Some(prov_val);
-            p_mut.stone_boost = Some(stone_boost);
-        }
-        fill_sum[ms_idx][rl] += fill;
-        fill_cnt[ms_idx][rl] += 1;
-    }
+    let (total_baskets, total_stones, turn_by_ms) = db.ledger.settle_npc_baskets_and_stones_batch(
+        &pool_keys,
+        living_routes.len(),
+        |i| {
+            let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
+            let rl = rl_raw.min(r_cnt - 1);
+            let cost = reg_basket_costs[r_idx]
+                .get(rl)
+                .copied()
+                .unwrap_or(cfg.demand.basket[rl]);
+            let res_floor = cfg.money.reserve_by_realm.get(rl).copied().unwrap_or(0.0);
+            let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
+            let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
+            let cap_lt = cfg.money.absorb_cap * rate_ref * spt;
+            let eff_s_spend = if rl >= 2 && paused_by_ridx[r_idx] {
+                0.0
+            } else {
+                cfg.money.s_spend
+            };
+            (pid, ms_idx, cost, res_floor, eff_s_spend, cap_lt)
+        },
+        |i, paid, burned| {
+            let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
+            let rl = rl_raw.min(r_cnt - 1);
+            let cost = reg_basket_costs[r_idx]
+                .get(rl)
+                .copied()
+                .unwrap_or(cfg.demand.basket[rl]);
+            let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
+            let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
+            let fill = if cost <= 0.0 {
+                1.0
+            } else {
+                (paid / cost).min(1.0)
+            };
+            let prov_val = cfg.provision.prov_max * fill;
+            let stone_boost = if rate_ref <= 0.0 || spt <= 0.0 {
+                0.0
+            } else {
+                burned / spt / rate_ref
+            };
+            if let Some(p_mut) = db.people.get_mut(pid) {
+                p_mut.prov = Some(prov_val);
+                p_mut.stone_boost = Some(stone_boost);
+            }
+            fill_sum[ms_idx][rl] += fill;
+            fill_cnt[ms_idx][rl] += 1;
+        },
+    );
 
     for (ms_idx, (mkey, _, _)) in market_sects.iter().enumerate() {
         let fills: Vec<f64> = (0..r_cnt)
@@ -600,7 +594,7 @@ fn run_baskets_and_stones(
         if let Some(m) = db.markets.get_mut(mkey) {
             let turn_player = m
                 .fields
-                .get(&"turnover_player".to_owned())
+                .get("turnover_player")
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0);
             m.fields.insert("fill".to_owned(), json!(fills));
@@ -617,8 +611,8 @@ fn compute_and_store_pool_reserve_floors(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
-    comm_by_sect: &OrdMap<String, f64>,
-    comm_pre_by_sect: &OrdMap<String, f64>,
+    comm_by_sect: &[f64],
+    comm_pre_by_sect: &[f64],
 ) -> OrdMap<String, f64> {
     let mult = cfg
         .money
@@ -626,13 +620,17 @@ fn compute_and_store_pool_reserve_floors(
         .unwrap_or(DEFAULT_POOL_RESERVE_SEASONS)
         .max(0.0);
     let mut out = OrdMap::new();
-    for (mkey, msid, _) in market_sects {
-        let comm_actual = comm_by_sect.get(msid).copied().unwrap_or(0.0).max(0.0);
-        let comm_pre = comm_pre_by_sect.get(msid).copied().unwrap_or(0.0).max(0.0);
+    for (ms_idx, (mkey, msid, _)) in market_sects.iter().enumerate() {
+        let comm_actual = comm_by_sect.get(ms_idx).copied().unwrap_or(0.0).max(0.0);
+        let comm_pre = comm_pre_by_sect
+            .get(ms_idx)
+            .copied()
+            .unwrap_or(0.0)
+            .max(0.0);
         let prev_paid = db
             .markets
             .get(mkey)
-            .and_then(|m| m.fields.get(&"last_comm_paid".to_owned()))
+            .and_then(|m| m.fields.get("last_comm_paid"))
             .and_then(Value::as_f64)
             .unwrap_or(0.0)
             .max(0.0);
@@ -684,7 +682,7 @@ pub fn run_workshop_fuel(
         let Some(crafted) = db
             .markets
             .get(&mkey)
-            .and_then(|m| m.fields.get(&"crafted".to_owned()))
+            .and_then(|m| m.fields.get("crafted"))
             .and_then(Value::as_object)
         else {
             continue;
@@ -745,11 +743,6 @@ pub fn run_workshop_fuel(
         talisman: tot_t,
         total: tot_a + tot_r + tot_t,
     }
-}
-
-fn add_f64(map: &mut OrdMap<String, f64>, key: String, delta: f64) {
-    let prev = map.get(&key).copied().unwrap_or(0.0);
-    map.insert(key, prev + delta);
 }
 
 fn add_f64_sect(map: &mut OrdMap<SectId, f64>, key: SectId, delta: f64) {

@@ -7,7 +7,7 @@
  */
 
 import { useMemo, useState } from "react";
-import type { InventoryView, ItemCardDto } from "@ttd/bridge-types";
+import type { CharacterView, InventoryView, ItemCardDto, PlaceDetailView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
@@ -72,6 +72,20 @@ function InventoryPanel(_props: WindowRouteProps) {
       limit: 250,
     },
   );
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    "inventory_player_loc",
+    { kind: "character_detail", person_id: null },
+  );
+  const playerPlaceId = playerQuery.data?.location_id ?? null;
+  const placeQuery = useWindowQuery<PlaceDetailView & { readonly kind: "place_detail" }>(
+    `inventory_place:${playerPlaceId ?? "none"}`,
+    { kind: "place_detail", place_id: playerPlaceId ?? "l0" },
+    playerPlaceId !== null && playerPlaceId.startsWith("l"),
+  );
+  const localMarketId =
+    playerPlaceId !== null && playerPlaceId.startsWith("l") && placeQuery.data?.has_market === true
+      ? playerPlaceId
+      : null;
 
   const data = query.data;
 
@@ -112,7 +126,17 @@ function InventoryPanel(_props: WindowRouteProps) {
         target_item_id: item.id,
       });
     } else if (action === "pawn") {
-      result = await dispatchWindowCommand({ kind: "pawn_item", market_id: "mk:s1", item_id: item.id });
+      if (localMarketId === null) {
+        setBusyItemId(null);
+        setCmdStatus({
+          ok: false,
+          message: uiText(lang, "Travel to a settlement with a market to pawn items.", "Hãy tới địa điểm có phường thị để cầm đồ."),
+          errorCode: "no_market",
+        });
+        playUiCue("refusal");
+        return;
+      }
+      result = await dispatchWindowCommand({ kind: "pawn_item", market_id: localMarketId, item_id: item.id });
     } else if (action === "discard_bound") {
       result = await dispatchWindowCommand({ kind: "discard_bound_artifact", item_id: item.id });
     } else {
@@ -127,6 +151,7 @@ function InventoryPanel(_props: WindowRouteProps) {
   const renderCard = (item: ItemCardDto) => {
     const disabled = busyItemId === item.id;
     const isSelected = selectedItemId === item.id;
+    const isEquippable = item.kind.toLowerCase() === "artifact" || item.equipped;
     return (
       <div
         key={item.id}
@@ -159,7 +184,7 @@ function InventoryPanel(_props: WindowRouteProps) {
                 >
                   {uiText(lang, "Unequip", "Tháo")}
                 </button>
-              ) : (
+              ) : isEquippable ? (
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
@@ -172,7 +197,7 @@ function InventoryPanel(_props: WindowRouteProps) {
                 >
                   {uiText(lang, "Equip", "Trang bị")}
                 </button>
-              )}
+              ) : null}
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
@@ -384,6 +409,7 @@ function InventoryPanel(_props: WindowRouteProps) {
               equippedComparison={comparisonTarget}
               lang={lang}
               busy={busyItemId === selectedItem.id}
+              canPawn={localMarketId !== null}
               onAction={(it, act) => void runItemAction(it, act)}
               onClose={() => setSelectedItemId(null)}
             />

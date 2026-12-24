@@ -13,8 +13,10 @@ pub struct QuestStageDef {
     pub kind: String,
     /// Stage title.
     pub title: String,
-    /// Stage description text.
+    /// Stage description text (joined with `\n` when authored as an array).
     pub text: String,
+    /// All stage description lines (`853/853` stages in `quest_templates.json`).
+    pub text_lines: Vec<String>,
     /// Time window in seasons.
     pub window: Option<i32>,
     /// Duration/hold seasons if applicable.
@@ -127,8 +129,10 @@ pub struct InteractionVerbDef {
     pub param_kind: String,
     /// Base acceptance bias (`b_v`).
     pub b_v: f64,
-    /// Sub-bias (`sub_b_v`).
+    /// Numeric sub-bias (`sub_b_v`, `0.0` when authored as a dict).
     pub sub_b_v: f64,
+    /// Per-sub-action acceptance bias dict (for example `help`: `loan`, `guide`, `introduction`).
+    pub sub_b_v_map: OrdMap<String, f64>,
     /// Gain scale (`g_v`).
     pub g_v: f64,
     /// Verb tags.
@@ -183,6 +187,8 @@ pub struct WorldFlagLineDef {
     pub region_ids: Vec<u32>,
     /// Matching tones.
     pub tones: Vec<String>,
+    /// Cast keys excluded from matching this line (`202/346` entries).
+    pub exclude_cast_keys: Vec<String>,
     /// Dialogue line text.
     pub text: String,
 }
@@ -268,8 +274,10 @@ pub struct ArcVariantDef {
     pub id: String,
     /// Localization title key.
     pub title_key: String,
-    /// Fallback flag.
+    /// Fallback flag (`true` when bool `true` or non-empty dict).
     pub fallback: bool,
+    /// Full lossless fallback specification dict (`32/32` variants).
+    pub fallback_spec: Option<DataVal>,
     /// Ordered stage definitions.
     pub stages: Vec<DataVal>,
 }

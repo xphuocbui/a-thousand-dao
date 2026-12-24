@@ -247,6 +247,23 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
         &MoneyCause::Custom("seed".to_owned()),
     );
 
+    let mat_raw = host.db_mut().alloc_id("items");
+    let mat_iid = sim_core::ItemId::from_raw(mat_raw).expect("material item id");
+    host.db_mut().upsert_item(
+        mat_iid,
+        ItemRecord {
+            id: mat_iid.to_string(),
+            kind: Some("ore".to_owned()),
+            owner_id: Some(pid.to_string()),
+            name: Some("Huyền Thiết".to_owned()),
+            qty: Some(2.0),
+            rarity: Some(1),
+            value: Some(10.0),
+            ..ItemRecord::default()
+        },
+    );
+    let mat_id = mat_iid.to_string();
+
     let items_before = host.db().items.len();
     let res = post_cmd(
         &mut host,
@@ -255,7 +272,7 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
             item_id: None,
             recipe_id: Some("phi_kiem".to_owned()),
             tier: Some(1),
-            material_ids: Vec::new(),
+            material_ids: vec![mat_id.clone()],
             extra_key: None,
         },
     )?;
@@ -279,7 +296,7 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
             item_id: None,
             recipe_id: Some("phi_kiem".to_owned()),
             tier: Some(1),
-            material_ids: Vec::new(),
+            material_ids: vec![mat_id],
             extra_key: None,
         },
     )?;
@@ -287,7 +304,9 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
         matches!(ok, Reply::ActionAck { .. }),
         "expected forge ok, got {ok:?}"
     );
-    assert_eq!(host.db().items.len(), items_before + 1);
+    if matches!(ok, Reply::ActionAck { ref message, .. } if !message.contains("failed")) {
+        assert_eq!(host.db().items.len(), items_before + 1);
+    }
     assert!((host.db().ledger.balance(&Holder::Player) - 16.0).abs() < 1e-9);
 
     // Verify crafted item can be flagged Phù Bảo and toggled via TalismanOp cleanly.

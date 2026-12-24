@@ -21,30 +21,33 @@ pub fn build_quests_state(db: &WorldDb) -> QuestsView {
             quest_id: qid.clone(),
             title: rec
                 .fields
-                .get(&"title".to_owned())
+                .get("title")
                 .and_then(Value::as_str)
                 .unwrap_or(qid)
                 .to_owned(),
             status: rec
                 .fields
-                .get(&"status".to_owned())
+                .get("status")
                 .and_then(Value::as_str)
                 .unwrap_or("active")
                 .to_owned(),
             stage: rec
                 .fields
-                .get(&"stage".to_owned())
-                .and_then(Value::as_str)
-                .unwrap_or("0")
-                .to_owned(),
+                .get("stage")
+                .map(|v| match v {
+                    Value::Number(n) => n.to_string(),
+                    Value::String(s) => s.clone(),
+                    _ => "0".to_owned(),
+                })
+                .unwrap_or_else(|| "0".to_owned()),
             deadline_season: rec
                 .fields
-                .get(&"deadline_season".to_owned())
+                .get("deadline_season")
                 .and_then(Value::as_i64)
                 .map(|n| n as i32),
             objective: rec
                 .fields
-                .get(&"objective".to_owned())
+                .get("objective")
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned(),
@@ -59,7 +62,11 @@ pub fn build_quests_state(db: &WorldDb) -> QuestsView {
                 offer_id: json_str(Some(slot), "id").unwrap_or_else(|| format!("{bid}:{idx}")),
                 title: json_str(Some(slot), "title").unwrap_or_else(|| "Commission".to_owned()),
                 kind: json_str(Some(slot), "kind").unwrap_or_else(|| "bounty".to_owned()),
-                reward_lt: slot.get("reward_lt").and_then(Value::as_f64).unwrap_or(0.0),
+                reward_lt: slot
+                    .get("reward_stones")
+                    .or_else(|| slot.get("reward_lt"))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0),
             });
         }
     }
@@ -126,23 +133,46 @@ pub fn build_news_feed(category: Option<&str>, offset: u32, limit: u32, db: &Wor
     }
 }
 
-/// Builds live [`RelationshipsView`] centered on `person_id` honoring 6/16 caps.
+/// Builds live [`RelationshipsView`] centered on `person_id` honoring canonical `TieRecord`
+/// fields (`soft.s`, `debt.s`, per-holder `feud`) and `TiesConfig` (`cap_ordinary`/`cap_notable`).
 #[must_use]
 pub fn build_relationships(
     requested_person_id: Option<&str>,
     session: &SessionState,
     db: &WorldDb,
 ) -> RelationshipsView {
+    let tcfg = sim_world::ties::TiesConfig::default();
     let Some(pid) = resolve_person_id(requested_person_id, session, db) else {
         return RelationshipsView {
             person_id: String::new(),
             pinned_count: 0,
-            pinned_cap: 6,
+            pinned_cap: tcfg.cap_ordinary as u32,
             soft_count: 0,
-            soft_cap: 16,
+            soft_cap: tcfg.cap_notable as u32,
             ties: Vec::new(),
         };
     };
+    let is_notable = sim_world::ties::notable(db, pid);
+    let actor_cap = if is_notable {
+        tcfg.cap_notable
+    } else {
+        tcfg.cap_ordinary
+    } as u32;
+    let clock_year = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("year"))
+        .and_then(Value::as_i64)
+        .unwrap_or(1200);
+    let clock_season = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("season"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let abs_season = clock_year * 4 + clock_season;
     let self_id = pid.to_string();
     let mut pinned_count = 0_u32;
     let mut soft_count = 0_u32;
@@ -156,22 +186,32 @@ pub fn build_relationships(
             .parse::<PersonId>()
             .ok()
             .and_then(|oid| db.people.get(oid));
-        let pinned = tie.pin.is_some();
+        let active_pin = tie.pin.as_ref().and_then(Value::as_object).and_then(|m| {
+            m.iter()
+                .find(|(_, v)| !matches!(v, Value::Bool(false) | Value::Null))
+                .map(|(k, _)| k.clone())
+        });
+        let pinned = active_pin.is_some();
         if pinned {
             pinned_count = pinned_count.saturating_add(1);
         } else {
             soft_count = soft_count.saturating_add(1);
         }
-        let label = tie
-            .pin
+        let has_feud = tie
+            .feud
             .as_ref()
             .and_then(Value::as_object)
-            .and_then(|m| {
-                m.iter()
-                    .find(|(_, v)| !matches!(v, Value::Bool(false) | Value::Null))
-                    .map(|(k, _)| k.clone())
+            .is_some_and(|m| !m.is_empty());
+        let label = active_pin
+            .or_else(|| has_feud.then(|| "feud".to_owned()))
+            .or_else(|| {
+                tie.soft
+                    .as_ref()
+                    .and_then(|s| s.get("kind"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
             })
-            .or_else(|| tie.feud.as_ref().map(|_| "feud".to_owned()))
             .unwrap_or_else(|| "acquaintance".to_owned());
         let label_low = label.to_ascii_lowercase();
         let category = if label_low == "dao_lu"
@@ -194,29 +234,37 @@ pub fn build_relationships(
             || label_low.contains("disciple")
         {
             "master"
-        } else if tie.feud.is_some() {
+        } else if has_feud || label_low == "enmity" {
             "enmity"
         } else {
             "soft"
         };
-        let affinity = tie
+        let soft_strength = sim_world::ties::soft_s(&tcfg, tie, pid, abs_season) as f64;
+        let soft_kind = tie
             .soft
             .as_ref()
-            .and_then(|s| s.get("affinity").or_else(|| s.get("score")))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        let feud_score = tie
-            .feud
-            .as_ref()
-            .and_then(|f| f.get("score").or_else(|| f.get("intensity")))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        let debt_lt = tie
-            .debt
-            .as_ref()
-            .and_then(|d| d.get("amount").or_else(|| d.get("lt")))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
+            .and_then(|s| s.get("kind"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let affinity = if soft_kind == "enmity" {
+            -soft_strength
+        } else {
+            soft_strength
+        };
+        let feud_score = if has_feud {
+            let generation = tie
+                .feud
+                .as_ref()
+                .and_then(Value::as_object)
+                .and_then(|m| m.get(&self_id).or_else(|| m.values().next()))
+                .and_then(|v| v.get("generation"))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            tcfg.feud_weight.abs() * (1.0 + generation * 0.25)
+        } else {
+            0.0
+        };
+        let debt_lt = sim_world::ties::debt_s(&tcfg, tie, abs_season) as f64;
         ties.push(TieRowDto {
             tie_id: tie.id.clone(),
             target_id: other_id.clone(),
@@ -235,9 +283,9 @@ pub fn build_relationships(
     RelationshipsView {
         person_id: self_id,
         pinned_count,
-        pinned_cap: 6,
+        pinned_cap: actor_cap,
         soft_count,
-        soft_cap: 16,
+        soft_cap: actor_cap,
         ties,
     }
 }
@@ -274,7 +322,23 @@ pub fn build_wiki_index(
     let folded_q = query.map(text_norm::fold).filter(|s| !s.is_empty());
     let cat_filter = category
         .map(|s| s.trim().to_ascii_lowercase())
-        .filter(|s| !s.is_empty() && s != "all");
+        .filter(|s| !s.is_empty() && s != "all")
+        .map(|s| match s.as_str() {
+            "terms" | "term" => "glossary".to_owned(),
+            "realms" => "realm".to_owned(),
+            "traits" => "trait".to_owned(),
+            "arts" => "art".to_owned(),
+            "effects" => "effect".to_owned(),
+            "dao_do" | "dao_nodes" => "dao_node".to_owned(),
+            "ways" | "dao_ways" => "dao_way".to_owned(),
+            "items" => "item".to_owned(),
+            "sects" => "sect".to_owned(),
+            "formations" => "formation".to_owned(),
+            "elements" => "element".to_owned(),
+            "ties" => "tie".to_owned(),
+            "guides" => "guide".to_owned(),
+            _ => s,
+        });
     let matches = |cat: &str, title: &str, body: &str| -> bool {
         if let Some(ref cf) = cat_filter
             && cat != cf
@@ -289,26 +353,10 @@ pub fn build_wiki_index(
     };
 
     let mut entries = Vec::new();
-    let dao_nodes = if data.dao_do_map.nodes.is_empty() {
-        8_066_usize
-    } else {
-        data.dao_do_map.nodes.len()
-    };
-    let dao_edges = if data.dao_do_map.edges.is_empty() {
-        8_933_usize
-    } else {
-        data.dao_do_map.edges.len()
-    };
-    let dao_ways_n = if data.dao_ways.is_empty() {
-        301_usize
-    } else {
-        data.dao_ways.len()
-    };
-    let dao_way_nodes: usize = if data.dao_ways.is_empty() {
-        44_599_usize
-    } else {
-        data.dao_ways.iter().map(|(_, _, w)| w.nodes.len()).sum()
-    };
+    let dao_nodes = data.dao_do_map.nodes.len();
+    let dao_edges = data.dao_do_map.edges.len();
+    let dao_ways_n = data.dao_ways.len();
+    let dao_way_nodes: usize = data.dao_ways.iter().map(|(_, _, w)| w.nodes.len()).sum();
     let nodes_str = fmt_thousands(dao_nodes);
     let edges_str = fmt_thousands(dao_edges);
     let ways_str = fmt_thousands(dao_ways_n);
@@ -317,7 +365,7 @@ pub fn build_wiki_index(
     for (_, _, g) in data.glossary.iter() {
         let title = match locale {
             "vi" if !g.vi.is_empty() => g.vi.as_str(),
-            "zh_CN" if !g.zh_cn.is_empty() => g.zh_cn.as_str(),
+            "zh_CN" | "zh" if !g.zh_cn.is_empty() => g.zh_cn.as_str(),
             _ if !g.en_rich_format.is_empty() => g.en_rich_format.as_str(),
             _ => g.en.as_str(),
         };
@@ -325,7 +373,7 @@ pub fn build_wiki_index(
             .context_notes
             .replace("8,051-node", &format!("{nodes_str}-node"))
             .replace("8,051", &nodes_str);
-        if g.id == "dao_do" && !body.contains(&edges_str) {
+        if g.id == "dao_do" && dao_nodes > 0 && !body.contains(&edges_str) {
             body = format!(
                 "{body} ({nodes_str} nodes, {edges_str} edges; {ways_str} Ways / {way_nodes_str} Way nodes.)"
             );
@@ -354,7 +402,7 @@ pub fn build_wiki_index(
         }
     }
     for (_, _, tr) in data.traits.iter() {
-        let title = if locale == "vi" && !tr.name_vi.is_empty() {
+        let title = if locale.starts_with("vi") && !tr.name_vi.is_empty() {
             &tr.name_vi
         } else {
             &tr.name
@@ -404,6 +452,17 @@ pub fn build_wiki_index(
             });
         }
     }
+    for (_, _, way) in data.dao_ways.iter() {
+        let body = format!("{} nodes · {} edges", way.nodes.len(), way.edges.len());
+        if matches("dao_way", &way.name, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("dao_way/{}", way.id),
+                category: "dao_way".to_owned(),
+                title: way.name.clone(),
+                body_markup: body,
+            });
+        }
+    }
     for (_, _, item) in data.combat_items.iter() {
         let body = format!(
             "Role: {} · Mods: {} · Arts: {}",
@@ -432,6 +491,33 @@ pub fn build_wiki_index(
             });
         }
     }
+    for (_, _, h) in data.items_herbs.herbs.iter() {
+        let title = &h.name;
+        let body = format!(
+            "Herb · {} · Rarity {} · {:.0}y",
+            h.element, h.rarity, h.mature_years
+        );
+        if matches("item", title, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("herb/{}", h.id),
+                category: "item".to_owned(),
+                title: title.to_owned(),
+                body_markup: body,
+            });
+        }
+    }
+    for (_, _, m) in data.items_materials.iter() {
+        let title = &m.name;
+        let body = format!("Material · {} · Rarity {}", m.element, m.rarity);
+        if matches("item", title, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("material/{}", m.id),
+                category: "item".to_owned(),
+                title: title.to_owned(),
+                body_markup: body,
+            });
+        }
+    }
     for (_, _, sect) in data.sects.iter() {
         let body = format!("Kind: {} · Alignment: {}", sect.kind, sect.alignment);
         if matches("sect", &sect.name, &body) {
@@ -443,9 +529,108 @@ pub fn build_wiki_index(
             });
         }
     }
+    for (_, fk, diag) in data.crafting_diagrams.diagrams.iter() {
+        let title = if locale.starts_with("vi") && !diag.name_vi.is_empty() {
+            &diag.name_vi
+        } else if !diag.name.is_empty() {
+            &diag.name
+        } else {
+            fk
+        };
+        let body = format!("Combat formation diagram: {fk} · Grade {}", diag.grade);
+        if matches("formation", title, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("formation/{fk}"),
+                category: "formation".to_owned(),
+                title: title.to_owned(),
+                body_markup: body,
+            });
+        }
+    }
+    for ek in ["kim", "moc", "thuy", "hoa", "tho"] {
+        let title = match (ek, locale.starts_with("vi")) {
+            ("kim", true) => "Kim",
+            ("moc", true) => "Mộc",
+            ("thuy", true) => "Thủy",
+            ("hoa", true) => "Hỏa",
+            ("tho", true) => "Thổ",
+            ("kim", false) => "Metal",
+            ("moc", false) => "Wood",
+            ("thuy", false) => "Water",
+            ("hoa", false) => "Fire",
+            _ => "Earth",
+        };
+        let body = if locale.starts_with("vi") {
+            "Ngũ hành linh căn căn bản."
+        } else {
+            "Foundational five-element spiritual root affinity."
+        };
+        if matches("element", title, body) {
+            entries.push(WikiEntryDto {
+                slug: format!("element/{ek}"),
+                category: "element".to_owned(),
+                title: title.to_owned(),
+                body_markup: body.to_owned(),
+            });
+        }
+    }
+    for (tk, title_en, title_vi) in [
+        ("dao_lu", "Dao Companion", "Đạo Lữ"),
+        ("ket_nghia", "Sworn Sibling", "Kết Nghĩa"),
+        ("su_do", "Master & Disciple", "Sư Đồ"),
+        ("kin", "Blood Kin", "Thân Tộc"),
+        ("companion", "Companion", "Đồng Hành"),
+        ("feud", "Blood Feud", "Huyết Thù"),
+    ] {
+        let title = if locale.starts_with("vi") {
+            title_vi
+        } else {
+            title_en
+        };
+        let body = format!("Relationship tie kind: {title}");
+        if matches("tie", title, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("tie/{tk}"),
+                category: "tie".to_owned(),
+                title: title.to_owned(),
+                body_markup: body,
+            });
+        }
+    }
+    for (gk, title, body) in [
+        (
+            "cultivation",
+            "Cultivation Loop",
+            "Pass seasons to gather qi, raise tu vi, temper your foundation, and attempt realm breakthroughs.",
+        ),
+        (
+            "dao_do",
+            "Dao Do Constellation",
+            "Spend Dao points to link nodes across the constellation and unlock Way masteries.",
+        ),
+        (
+            "quests",
+            "Quests & Boards",
+            "Check town and sect quest boards every four seasons, complete real objectives, and deliver before deadlines.",
+        ),
+        (
+            "succession",
+            "Lineage Succession",
+            "After death in Continue mode, spend Karma to continue as an eligible heir with capped estate inheritance.",
+        ),
+    ] {
+        if matches("guide", title, body) {
+            entries.push(WikiEntryDto {
+                slug: format!("guide/{gk}"),
+                category: "guide".to_owned(),
+                title: title.to_owned(),
+                body_markup: body.to_owned(),
+            });
+        }
+    }
 
     let total = len_u32(entries.len());
-    // Paginate cleanly only when completely unfiltered; search & category filters return ALL matches.
+    // Never truncate when a category or search query is supplied; only cap raw unfiltered browsing.
     if folded_q.is_none() && cat_filter.is_none() && entries.len() > 500 {
         entries.truncate(500);
     }

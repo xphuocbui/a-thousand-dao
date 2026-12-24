@@ -97,8 +97,10 @@ function RankingsPanel(_props: WindowRouteProps) {
 
   const data = query.data;
 
+  const isUnbackedLadder = ladderTab === "wealth" || ladderTab === "renown" || ladderTab === "beasts";
+
   const displayRows = useMemo(() => {
-    if (data === null) return [];
+    if (data === null || isUnbackedLadder) return [];
     const base = searchFold.length === 0
       ? data.rows
       : data.rows.filter(
@@ -113,11 +115,8 @@ function RankingsPanel(_props: WindowRouteProps) {
     if (ladderTab === "talents") {
       return [...base].sort((a, b) => b.realm_index - a.realm_index || b.level - a.level || b.rating - a.rating);
     }
-    if (ladderTab === "wealth" || ladderTab === "renown" || ladderTab === "beasts") {
-      return [...base].sort((a, b) => b.matches - a.matches || b.rating - a.rating);
-    }
     return base;
-  }, [data, ladderTab, searchFold]);
+  }, [data, isUnbackedLadder, ladderTab, searchFold]);
 
   const sectSummary = useMemo(() => {
     if (data === null) return [];
@@ -335,7 +334,17 @@ function RankingsPanel(_props: WindowRouteProps) {
         <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>
       )}
 
-      {data !== null && (
+      {data !== null && isUnbackedLadder && (
+        <div style={NOTICE_STYLE} role="status" data-testid="rankings-unbacked-notice">
+          {uiText(
+            lang,
+            `The current host RankingsView provides combat rating, realm/level, and match counts only — dedicated ${ladderTab} metrics are not yet exposed (zero fabricated sorts).`,
+            `Máy chủ RankingsView hiện chỉ trả chiến lực, cảnh giới/cấp và số trận — chưa có dữ liệu ${ladderTab} chuyên biệt.`,
+          )}
+        </div>
+      )}
+
+      {data !== null && !isUnbackedLadder && (
         <div style={{ border: "1px solid var(--ttd-parchment-border)", borderRadius: 4, backgroundColor: "var(--ttd-parchment-card)", overflow: "hidden" }}>
           <VirtualList
             items={displayRows}

@@ -36,15 +36,18 @@ export const UI_WIDTH_OVERRIDE_KINDS: Readonly<Record<string, number>> = {
 /**
  * Computes responsive `WindowHost` drawer width in pixels, respecting
  * `compact_width: 1500`, `panel_share: 0.33`, and `UI_WIDTH_OVERRIDE_KINDS`.
+ *
+ * Preserves v1 flagship drawer widths (`~780-794px` at `1280px+`) while capping
+ * against `viewportWidth - 140` so right-rail chrome and map margin stay visible.
  */
 export function computePanelDrawerWidthPx(viewportWidth: number, kind: string): number {
   const safeViewport = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 1280;
   const override = UI_WIDTH_OVERRIDE_KINDS[kind];
   const share = override ?? UI_PANEL_SHARE;
+  const maxAllowed = Math.max(420, safeViewport - 140);
   if (safeViewport < UI_COMPACT_WIDTH) {
-    // Keep compact screens (e.g. 1280x720) readable without excessive overflow or narrow columns.
-    const compactShare = Math.min(0.48, Math.max(UI_PANEL_SHARE, share * 0.72));
-    return Math.round(Math.min(safeViewport - 24, Math.max(420, safeViewport * compactShare)));
+    const compactShare = Math.min(0.62, Math.max(UI_PANEL_SHARE, share));
+    return Math.round(Math.min(maxAllowed, Math.max(420, safeViewport * compactShare)));
   }
-  return Math.round(Math.min(safeViewport - 32, Math.max(440, safeViewport * Math.min(0.62, share))));
+  return Math.round(Math.min(maxAllowed, Math.max(440, safeViewport * Math.min(0.62, share))));
 }

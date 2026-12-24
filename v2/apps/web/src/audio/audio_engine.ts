@@ -101,12 +101,13 @@ export function scheduleGainTarget(
 ): void {
   const safeTarget = Math.max(0, Number.isFinite(targetGain) ? targetGain : 0);
   const safeDur = Math.max(0, Number.isFinite(durationSec) ? durationSec : 0);
+  const currentVal = Number.isFinite(param.value) ? param.value : 0;
   if (typeof param.cancelAndHoldAtTime === "function") {
     param.cancelAndHoldAtTime(now);
   } else {
     param.cancelScheduledValues(now);
-    param.setValueAtTime(param.value, now);
   }
+  param.setValueAtTime(currentVal, now);
   if (safeDur <= 0.0005) {
     param.setValueAtTime(safeTarget, now);
     return;

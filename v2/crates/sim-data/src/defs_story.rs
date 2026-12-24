@@ -26,6 +26,10 @@ pub struct EventOutcomeDef {
     pub text: String,
     /// Effect records executed when this outcome fires.
     pub effects: Vec<DataVal>,
+    /// Optional build-piece reward specification (`36` outcomes across hooks/templates).
+    pub build_piece: Option<DataVal>,
+    /// Fallback prose when outcome grants no items (`4` template outcomes).
+    pub empty_text: String,
 }
 
 /// Player/NPC choice inside a story, hook, pulse, or cultivation event.
@@ -126,8 +130,10 @@ pub struct EventTemplateDef {
     pub extra_requires: OrdMap<String, DataVal>,
     /// Event title.
     pub title: String,
-    /// Event body prose.
+    /// Event body prose (joined with `\n` when authored as an array).
     pub text: String,
+    /// All body prose lines (`4/224` list-text templates preserved losslessly).
+    pub text_lines: Vec<String>,
     /// Chronicle/log template line.
     pub log: String,
     /// Full choice definitions.

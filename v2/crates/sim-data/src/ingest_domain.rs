@@ -8,12 +8,13 @@ use crate::def_id::Interner;
 use crate::defs::{
     CharacterAttributesDef, CharacterEdgesDef, CharacterElementsDef, CharacterStatLabelsDef,
     CraftingDiagramsDef, CraftingFormationsDef, CraftingRefiningDef, CraftingTalismansDef,
-    CreaturesConfigDef, CultivationRealmsMetaDef, DiagramDef, FormationDef, GlossaryTermDef,
-    ItemSetBonusDef, ItemSetDef, ItemSetsDef, StatLabelDef, TalismanDef, TribulationBossDef,
-    TribulationRulesDef,
+    CreaturesConfigDef, CultivationRealmsMetaDef, DiagramDef, FormationDef, GlossaryMetaDef,
+    GlossaryTermDef, ItemSetBonusDef, ItemSetDef, ItemSetsDef, StatLabelDef, TalismanDef,
+    TribulationBossDef, TribulationRulesDef,
 };
 use crate::ingest_combat::{json_arr_to_dataval_vec, json_obj_to_dataval_map, parse_f64_map};
 use crate::ingest_dao::parse_scoped_mods;
+use crate::ingest_util::{opt_bool, opt_dataval_map, parse_str_map, parse_str_vec_map};
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32};
 
@@ -24,12 +25,17 @@ pub fn parse_items_sets(value: &Value) -> ItemSetsDef {
         .get("constants")
         .map_or(2, |c| opt_u32(c, "set_bonus_min_pieces"));
     let mut sets = Interner::new();
+    let mut stories = OrdMap::new();
     if let Some(arr) = value.get("sets").and_then(Value::as_array) {
         sets = Interner::with_capacity(arr.len());
         for s in arr {
             let id = opt_str(s, "id");
             if id.is_empty() {
                 continue;
+            }
+            let story = opt_str(s, "story");
+            if !story.is_empty() {
+                stories.insert(id.clone(), story);
             }
             let bonuses = s
                 .get("bonuses")
@@ -38,7 +44,7 @@ pub fn parse_items_sets(value: &Value) -> ItemSetsDef {
                     list.iter()
                         .map(|b| ItemSetBonusDef {
                             pieces: opt_u32(b, "pieces"),
-                            mods: parse_scoped_mods(b.get("mods")),
+                            mods: parse_scoped_mods(b.get("modifiers").or_else(|| b.get("mods"))),
                             fields: json_obj_to_dataval_map(b),
                         })
                         .collect()
@@ -58,6 +64,7 @@ pub fn parse_items_sets(value: &Value) -> ItemSetsDef {
     ItemSetsDef {
         set_bonus_min_pieces,
         sets,
+        stories,
     }
 }
 
@@ -304,8 +311,13 @@ pub fn parse_creatures_config(value: &Value) -> CreaturesConfigDef {
     }
 }
 
-/// Parses `glossary.json` (`84` terms).
+/// Parses `glossary.json` (`84` terms + top-level tiers, collision rules, exemptions).
 pub fn ingest_glossary(data: &mut GameData, value: &Value) {
+    data.glossary_meta = GlossaryMetaDef {
+        tiers: opt_dataval_map(value, "tiers"),
+        collision_rules: parse_str_map(value.get("collision_rules")),
+        exemptions: parse_str_vec_map(value.get("exemptions")),
+    };
     if let Some(arr) = value.get("terms").and_then(Value::as_array) {
         data.glossary = Interner::with_capacity(arr.len());
         for t in arr {
@@ -319,10 +331,19 @@ pub fn ingest_glossary(data: &mut GameData, value: &Value) {
                     id,
                     tier: opt_str(t, "tier"),
                     en: opt_str(t, "en"),
+                    en_prose_case: opt_str(t, "en_prose_case"),
                     vi: opt_str(t, "vi"),
                     zh_cn: opt_str(t, "zh_cn"),
+                    zh_tw: opt_str(t, "zh_tw"),
+                    han_tu: opt_str(t, "han_tu"),
                     en_rich_format: opt_str(t, "en_rich_format"),
                     context_notes: opt_str(t, "context_notes"),
+                    forbidden_aliases: opt_str_vec(t, "forbidden_aliases"),
+                    wiki_enabled: opt_bool(t, "wiki_enabled"),
+                    wiki_summary_en: opt_str(t, "wiki_summary_en"),
+                    wiki_summary_vi: opt_str(t, "wiki_summary_vi"),
+                    wiki_body_en: opt_str(t, "wiki_body_en"),
+                    wiki_body_vi: opt_str(t, "wiki_body_vi"),
                 },
             );
         }

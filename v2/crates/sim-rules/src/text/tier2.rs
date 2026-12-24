@@ -241,7 +241,7 @@ impl Tier2Renderer {
     ) -> Option<String> {
         let key = format!("{locale_code}:{domain}");
         let ov = self.overlays.get(&key)?;
-        if let Some(records) = ov.entries.get(&"records".to_owned())
+        if let Some(records) = ov.entries.get("records")
             && let Some(rec) = records.get(record_id)
             && let Some(s) = rec.get(field).and_then(|v| v.as_str())
             && !s.is_empty()
@@ -362,7 +362,7 @@ pub fn merge_dialogue_overlay_doc(
             match out.get(&owned) {
                 Some(DataVal::Map(pr_map)) => {
                     let merged = merge_map_missing(pr_map, fb_map);
-                    out.insert(owned, DataVal::Map(merged));
+                    out.insert(owned, DataVal::Map(Box::new(merged)));
                 }
                 _ => {
                     out.insert(owned, DataVal::Map(fb_map.clone()));
@@ -396,10 +396,10 @@ pub fn merge_dialogue_overlay_doc(
         }
     }
     if out
-        .get(&"fallback_empty".to_owned())
+        .get("fallback_empty")
         .and_then(DataVal::as_str)
         .is_none_or(str::is_empty)
-        && let Some(fb_empty) = fallback.get(&"fallback_empty".to_owned())
+        && let Some(fb_empty) = fallback.get("fallback_empty")
     {
         out.insert("fallback_empty".to_owned(), fb_empty.clone());
     }
@@ -418,7 +418,10 @@ fn merge_map_missing(
             }
             Some(DataVal::Map(pr_m)) => {
                 if let DataVal::Map(fb_m) = fb_v {
-                    out.insert(k.clone(), DataVal::Map(merge_map_missing(pr_m, fb_m)));
+                    out.insert(
+                        k.clone(),
+                        DataVal::Map(Box::new(merge_map_missing(pr_m, fb_m))),
+                    );
                 }
             }
             Some(DataVal::List(pr_l)) if pr_l.is_empty() => {

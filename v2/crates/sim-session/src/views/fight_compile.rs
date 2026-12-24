@@ -1,10 +1,9 @@
 //! Real v1-faithful `PersonRecord` -> `sim-combat` `Profile` compiler (`fighter_compiler.gd`).
-//!
-//! Uses `StatSheet`, equipped gear/sets, traits, Dao Do, Cluster Masteries, Side-Trees,
-//! Dao Ways, wards, resists, companions, slotted talismans, and real learned/diagram arts
-//! (falling back to `gd.combat_library_meta.typical[realm]` only when an NPC has no custom arts).
 
-use std::sync::Mutex;
+#[path = "fight_companions.rs"]
+mod fight_companions;
+
+use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
 use sim_combat::compiler::constants::data_val_to_json;
@@ -13,75 +12,93 @@ use sim_combat::compiler::{
     constants_from_game_data,
 };
 use sim_combat::types::{Constants, Profile};
-use sim_core::OrdMap;
+use sim_core::{OrdMap, gmath};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
-use sim_rules::character::rules::{khi_huyet_max, than_thuc};
+use sim_rules::character::linh_can::LinhCan;
+use sim_rules::character::rules::khi_huyet_max;
 use sim_rules::character::stat_sheet::{
     ModKind, ModSource, SheetContext, StatSheet, build_with_context, chunk_combat_kv,
 };
-use sim_rules::character::traits::effects_from_game_data as trait_effects_from_gd;
-use sim_rules::dao::base_effect_name;
+use sim_rules::character::traits::{TraitEffects, effects_from_game_data as trait_effects_from_gd};
+use sim_rules::cultivation::cong_phap::{self, CongPhapConfig};
+use sim_rules::cultivation::ladder;
 use sim_rules::dao::mastery::MasteryIndex;
-use sim_rules::dao::side_tree::{
-    ItemEntryView, LoadoutView, TechEntryView, collect_mods as side_tree_collect_mods,
-};
+use sim_rules::dao::person_capabilities;
 use sim_rules::dao::tree::DaoDoGraph;
 use sim_rules::dao::way::{
     DaoWayCatalog, WayCharState, add_mods as way_add_mods, held_effects as way_held_effects,
 };
-use sim_rules::items::{ControlOptions, EquipConfig, controlled as controlled_items};
+use sim_rules::items::EquipConfig;
 use sim_state::WorldDb;
 
+use self::fight_companions::{
+    SCOPE_TO_ENGINE, character_mod_keys, collect_companions_json, collect_side_tree_mods,
+    collect_tree_and_mastery_mods, merge_effects, push_lib_art, slotted_tech_keys,
+    weapon_element_art_override,
+};
+use super::super::dao::way_state_from_person;
 use super::super::{
-    equipped_slot_map, extract_masteries, extract_open_tree_nodes, extract_root_state,
-    extract_unlocked_ways, extract_way_nodes_open, primary_element,
+    equipped_slot_map, extract_open_tree_nodes, extract_root_state, primary_element,
 };
 
-const SCOPE_TO_ENGINE: &[(&str, &str)] = &[
-    ("hoa", "fire"),
-    ("thuy", "water"),
-    ("tho", "earth"),
-    ("kim", "metal"),
-    ("moc", "wood"),
-    ("bang", "ice"),
-    ("loi", "thunder"),
-    ("phong", "wind"),
-    ("quang", "light"),
-    ("am", "dark"),
-];
+type CombatEnvCacheEntry = (String, Arc<Constants>, Arc<LibraryData>);
 
-static COMBAT_ENV_CACHE: Mutex<Option<(String, Constants, LibraryData)>> = Mutex::new(None);
+static COMBAT_ENV_CACHE: Mutex<Option<CombatEnvCacheEntry>> = Mutex::new(None);
 
-/// Optional pre-built Dao/Mastery/Way graph references passed during fighter compilation.
+/// Optional pre-built Dao/Mastery/Way graphs and rule configs passed during fighter compilation.
 #[derive(Clone, Copy, Default)]
 pub struct CompileGraphs<'a> {
     pub dao_graph: Option<&'a DaoDoGraph>,
     pub mastery_idx: Option<&'a MasteryIndex>,
     pub way_catalog: Option<&'a DaoWayCatalog>,
+    pub equip_config: Option<&'a EquipConfig>,
+    pub cong_phap_config: Option<&'a CongPhapConfig>,
+    pub trait_effects: Option<&'a TraitEffects>,
 }
 
-/// Loads or reuses the compiled `(Constants, LibraryData)` pair for `gd`.
-pub fn get_or_compile_combat_env(gd: &GameData) -> Result<(Constants, LibraryData), String> {
+/// Loads or reuses the shared `Arc`-wrapped `(Constants, LibraryData)` pair (zero deep clone).
+pub fn get_or_compile_combat_env_arc(
+    gd: &GameData,
+) -> Result<(Arc<Constants>, Arc<LibraryData>), String> {
     let sig = format!(
-        "{}:{}:{}:{}:{}",
+        "{}:{}:{}:{}:{}:{}:{}:{}",
         gd.version,
         gd.combat_effects.len(),
         gd.combat_arts.len(),
         gd.combat_items.len(),
-        gd.items_sets.sets.len()
+        gd.items_sets.sets.len(),
+        gd.combat_engine.mod_keys.len(),
+        gd.combat_engine.k.len(),
+        gd.combat_rules.fighter_pools.len(),
     );
     if let Ok(guard) = COMBAT_ENV_CACHE.lock()
         && let Some((cached_sig, k, lib)) = guard.as_ref()
         && *cached_sig == sig
     {
-        return Ok((k.clone(), lib.clone()));
+        return Ok((Arc::clone(k), Arc::clone(lib)));
     }
     let mut k = constants_from_game_data(gd)?;
     let lib = compile_library(&mut k, gd)?;
+    let k_arc = Arc::new(k);
+    let lib_arc = Arc::new(lib);
     if let Ok(mut guard) = COMBAT_ENV_CACHE.lock() {
-        *guard = Some((sig, k.clone(), lib.clone()));
+        *guard = Some((sig, Arc::clone(&k_arc), Arc::clone(&lib_arc)));
     }
-    Ok((k, lib))
+    Ok((k_arc, lib_arc))
+}
+
+/// Drops the static compiled `(Constants, LibraryData)` cache to reclaim ~60 MiB native RAM
+/// after one-shot interactive practice fights.
+pub fn clear_combat_env_cache() {
+    if let Ok(mut guard) = COMBAT_ENV_CACHE.lock() {
+        *guard = None;
+    }
+}
+
+/// Loads or reuses the compiled `(Constants, LibraryData)` pair for `gd`.
+pub fn get_or_compile_combat_env(gd: &GameData) -> Result<(Constants, LibraryData), String> {
+    let (k, lib) = get_or_compile_combat_env_arc(gd)?;
+    Ok(((*k).clone(), (*lib).clone()))
 }
 
 /// Compiles a real [`PersonRecord`] into a `sim-combat` [`Profile`] using cached env.
@@ -124,7 +141,9 @@ pub fn person_to_sim_build_full(
     let owned_items: Vec<ItemRecord> = db
         .items_by_owner(&person.id)
         .iter()
-        .filter_map(|&iid| db.items.get(iid).cloned())
+        .filter_map(|&iid| db.items.get(iid))
+        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
+        .cloned()
         .collect();
     let eq_map = equipped_slot_map(person);
     let equipped_ids: Vec<String> = eq_map.values().cloned().collect();
@@ -132,7 +151,7 @@ pub fn person_to_sim_build_full(
     let open_nodes = extract_open_tree_nodes(person);
 
     let owned_graph = if graphs.dao_graph.is_none()
-        && !open_nodes.is_empty()
+        && (!open_nodes.is_empty() || person.dao_do_masteries.is_some())
         && !gd.dao_do_map.nodes.is_empty()
     {
         DaoDoGraph::from_map(&gd.dao_do_map).ok()
@@ -166,18 +185,7 @@ pub fn person_to_sim_build_full(
         mi_ref,
         &mut held_effects,
     );
-
-    let way_state = WayCharState {
-        id: person.id.clone(),
-        realm_index: person.realm_index.max(0) as u32,
-        sect_key: String::new(),
-        ways_unlocked: extract_unlocked_ways(person),
-        way_nodes_open: extract_way_nodes_open(person),
-        way_glimpses_used: OrdMap::new(),
-        avatar_way_id: None,
-        tree_points: person.tree_points.unwrap_or(0).max(0) as u32,
-        root,
-    };
+    let way_state = way_state_from_person(person, db);
     let way_mods: Vec<ModSource> = wc_ref
         .map(|wc| {
             merge_effects(&mut held_effects, &way_held_effects(wc, &way_state));
@@ -188,9 +196,47 @@ pub fn person_to_sim_build_full(
         })
         .unwrap_or_default();
 
+    let owned_eq_cfg;
+    let eq_cfg = match graphs.equip_config {
+        Some(cfg) => cfg,
+        None => {
+            owned_eq_cfg = EquipConfig::from_game_data(gd);
+            &owned_eq_cfg
+        }
+    };
+    let owned_cp_cfg;
+    let cp_cfg = match graphs.cong_phap_config {
+        Some(cfg) => cfg,
+        None => {
+            owned_cp_cfg = CongPhapConfig::from_game_data(gd);
+            &owned_cp_cfg
+        }
+    };
+    let owned_trait_fx;
+    let trait_fx = match graphs.trait_effects {
+        Some(fx) => Some(fx),
+        None if !gd.traits.is_empty() => {
+            owned_trait_fx = trait_effects_from_gd(gd);
+            Some(&owned_trait_fx)
+        }
+        None => None,
+    };
+
+    // Pre-item sheet supplies real than_thuc/artifact_slots/single_artifact for side-tree gating.
+    let pre_ctx = SheetContext {
+        dao_do_mods: &dao_do_mods,
+        mastery_mods: &mastery_mods,
+        way_mods: &way_mods,
+        held_effects: &held_effects,
+        trait_effects: trait_fx,
+        equip_config: Some(eq_cfg),
+        cong_phap_config: Some(cp_cfg),
+        ..SheetContext::default()
+    };
+    let pre_sheet = build_with_context(gd, person, &pre_ctx, &[]);
     let (side_tech_mods, side_item_mods) =
-        collect_side_tree_mods(person, gd, &owned_items, &equipped_ids);
-    let trait_fx = (!gd.traits.is_empty()).then(|| trait_effects_from_gd(gd));
+        collect_side_tree_mods(person, gd, &owned_items, &equipped_ids, eq_cfg, &pre_sheet);
+
     let sheet_ctx = SheetContext {
         items: &owned_items,
         equipped_ids: &equipped_ids,
@@ -200,7 +246,9 @@ pub fn person_to_sim_build_full(
         way_mods: &way_mods,
         side_tree_item_mods: &side_item_mods,
         held_effects: &held_effects,
-        trait_effects: trait_fx.as_ref(),
+        trait_effects: trait_fx,
+        equip_config: Some(eq_cfg),
+        cong_phap_config: Some(cp_cfg),
         ..SheetContext::default()
     };
     let sheet = build_with_context(gd, person, &sheet_ctx, &[]);
@@ -209,7 +257,7 @@ pub fn person_to_sim_build_full(
         .map(|c| c.used.clone())
         .unwrap_or(equipped_ids);
 
-    let bundle = BuildBundle {
+    assemble_build_file_json(&BuildBundle {
         person,
         db,
         gd,
@@ -219,8 +267,8 @@ pub fn person_to_sim_build_full(
         held_effects: &held_effects,
         way_catalog: wc_ref,
         way_state: &way_state,
-    };
-    assemble_build_file_json(&bundle)
+        cp_cfg,
+    })
 }
 
 struct BuildBundle<'a> {
@@ -233,107 +281,7 @@ struct BuildBundle<'a> {
     held_effects: &'a [String],
     way_catalog: Option<&'a DaoWayCatalog>,
     way_state: &'a WayCharState,
-}
-
-fn collect_tree_and_mastery_mods(
-    person: &PersonRecord,
-    gd: &GameData,
-    root: &sim_rules::dao::RootState,
-    open_nodes: &[u32],
-    graph_ref: Option<&DaoDoGraph>,
-    mi_ref: Option<&MasteryIndex>,
-    held_effects: &mut Vec<String>,
-) -> (Vec<ModSource>, Vec<ModSource>) {
-    let mut dao_do_mods = Vec::new();
-    let mut mastery_mods = Vec::new();
-    let Some(g) = graph_ref else {
-        return (dao_do_mods, mastery_mods);
-    };
-    if open_nodes.is_empty() {
-        return (dao_do_mods, mastery_mods);
-    }
-    dao_do_mods = g
-        .collect_mods(open_nodes, root, gd)
-        .into_iter()
-        .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
-        .collect();
-    merge_effects(held_effects, &g.held_effects(open_nodes));
-    if let Some(mi) = mi_ref {
-        for (cid, mid) in extract_masteries(person).iter() {
-            if let Some((_, opt)) = mi.option(mid) {
-                if !opt.effect.is_empty() {
-                    merge_effects(held_effects, std::slice::from_ref(&opt.effect));
-                }
-                for m in &opt.mods {
-                    mastery_mods.push(ModSource::scoped(
-                        format!("Mastery {cid}: {}", opt.name),
-                        m.stat.clone(),
-                        m.value,
-                        ModKind::Tree,
-                        m.scope.clone(),
-                    ));
-                }
-            }
-        }
-    }
-    (dao_do_mods, mastery_mods)
-}
-
-fn collect_side_tree_mods(
-    person: &PersonRecord,
-    gd: &GameData,
-    owned_items: &[ItemRecord],
-    equipped_ids: &[String],
-) -> (Vec<ModSource>, Vec<ModSource>) {
-    let side_ranks = parse_side_tree_ranks(person);
-    if side_ranks.is_empty() {
-        return (Vec::new(), Vec::new());
-    }
-    let (tech_views, item_views, slotted_cp) = build_side_tree_views(person, owned_items);
-    let eq_cfg = EquipConfig::default();
-    let pre_ctrl = controlled_items(
-        person,
-        gd,
-        owned_items,
-        equipped_ids,
-        &ControlOptions {
-            base_than_thuc: 50.0,
-            extra_artifact_slots: 0,
-            single_artifact: false,
-            cfg: &eq_cfg,
-        },
-    );
-    let mut tech_ranks = OrdMap::new();
-    let mut item_ranks = OrdMap::new();
-    for (k, v) in side_ranks.iter() {
-        if k.starts_with("item:") {
-            item_ranks.insert(k.clone(), v.clone());
-        } else {
-            tech_ranks.insert(k.clone(), v.clone());
-        }
-    }
-    let collect_kind = |ranks: &OrdMap<String, OrdMap<String, u32>>, kind: ModKind| {
-        if ranks.is_empty() {
-            return Vec::new();
-        }
-        let lv = LoadoutView {
-            owner_id: &person.id,
-            techs: &tech_views,
-            items: &item_views,
-            slotted_cong_phap: &slotted_cp,
-            equipped_ids,
-            controlled_items: &pre_ctrl.used,
-            all_ranks: ranks,
-        };
-        side_tree_collect_mods(gd, &lv)
-            .into_iter()
-            .map(|m| ModSource::scoped(m.source, m.stat, m.value, kind, m.scope))
-            .collect()
-    };
-    (
-        collect_kind(&tech_ranks, ModKind::Tree),
-        collect_kind(&item_ranks, ModKind::Item),
-    )
+    cp_cfg: &'a CongPhapConfig,
 }
 
 fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
@@ -347,9 +295,10 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         held_effects,
         way_catalog,
         way_state,
+        cp_cfg,
     } = *b;
     let r = person.realm_index.clamp(0, 4) as usize;
-    let stage_mult = stage_mult_from_gd(gd, person.stage);
+    let stage_m = ladder::stage_mult(gd, person.stage);
     let typ_val = gd.combat_library_meta.typical.get(r).map(data_val_to_json);
     let mut layers = vec![0.0; 5];
     if let Some(arr) = typ_val
@@ -377,48 +326,89 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             .and_then(DataVal::as_f64)
             .unwrap_or(d)
     };
+    let attr_d = |k: &str, d: f64| {
+        gd.character_attributes
+            .sections
+            .get("derived")
+            .and_then(|s| s.get(k))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(d)
+    };
+    let lc = LinhCan::from_person(person);
+    let realm_def = gd.realms.iter().nth(r).map(|(_, _, rm)| rm);
+    let per_cc = attr_d("khi_huyet_per_can_cot", 10.0);
+    let kh_mult = realm_def.map_or(1.0, |rm| rm.khi_huyet_mult.max(1e-6));
+    let ll_base = realm_def.map_or(100.0, |rm| rm.linh_luc_base.max(1e-6));
     let ref_talent = fp("ref_talent", 45.0).max(1.0);
     let ref_tech_pow = fp("ref_tech_power", 1.0).max(0.1);
     let n_min = fp("n_min", 0.25);
     let n_max = fp("n_max", 8.0);
-    let kh_base = khi_huyet_max(person, gd, sheet).total;
-    let ref_kh = (ref_talent * 10.0 * stage_mult * (r as f64 + 1.0)).max(1.0);
-    let n_body = (kh_base / ref_kh).clamp(n_min, n_max);
-    let n_qi = ((person.level.max(1) as f64 * 0.05 + 1.0) * ref_tech_pow).clamp(n_min, n_max);
+    let body_pool = (sheet.effective("can_cot", person) * per_cc * kh_mult * stage_m).max(1.0);
+    let mut qi_pool = ll_base
+        * stage_m
+        * cong_phap::tech_power(person, &lc, cp_cfg, sheet.effective("ngo_tinh", person));
+    if person_capabilities(person).contains(&4) {
+        let conv = attr_d("linh_luc_conversion", 0.0) * khi_huyet_max(person, gd, sheet).total;
+        let pct_mult = sheet.mult("linh_luc_pct");
+        if pct_mult > 0.0 {
+            qi_pool += conv / pct_mult;
+        }
+    }
+    let n_body = (body_pool / (ref_talent * per_cc * kh_mult).max(1.0)).clamp(n_min, n_max);
+    let n_qi = (qi_pool / (ll_base * ref_tech_pow).max(1.0)).clamp(n_min, n_max);
+    let n_body_eff = n_body * sheet.mult("khi_huyet_pct");
 
-    let combat_keys: Vec<&str> = gd
-        .combat_engine
-        .mod_keys
-        .iter()
-        .map(String::as_str)
-        .collect();
+    let owned_keys = character_mod_keys(gd);
+    let combat_keys: Vec<&str> = owned_keys.iter().map(String::as_str).collect();
     let mut modifiers = Vec::new();
     for (k, v) in sheet.export_non_item_combat_lines(&combat_keys) {
         modifiers.push(json!({"key": k, "value": v}));
     }
+    let mut scoped_agg: OrdMap<(String, Vec<String>), f64> = OrdMap::new();
     for m in sheet.scoped_lines() {
         if m.kind != ModKind::Item && combat_keys.contains(&m.stat.as_str()) {
-            let mut out = Vec::new();
-            chunk_combat_kv(&m.stat, m.value, &mut out);
-            for (ck, cv) in out {
-                modifiers.push(json!({"key": ck, "value": cv, "scope": m.scope}));
-            }
+            let key = (m.stat.clone(), m.scope.clone());
+            let prev = scoped_agg.get(&key).copied().unwrap_or(0.0);
+            scoped_agg.insert(key, prev + m.value);
         }
     }
+    for ((st, sc), val) in scoped_agg.iter() {
+        if *val == 0.0 {
+            continue;
+        }
+        let mut out = Vec::new();
+        chunk_combat_kv(st, *val, &mut out);
+        for (ck, cv) in out {
+            modifiers.push(json!({"key": ck, "value": cv, "scope": sc}));
+        }
+    }
+
+    let max_art_slots = gd
+        .combat_library_meta
+        .constants
+        .get("slots_by_realm")
+        .and_then(DataVal::as_list)
+        .and_then(|l| l.get(r))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(3 + r as i64)
+        .max(1) as usize;
+    let bonus_slots = gmath::floori(sheet.total("bonus_slots")).max(0) as usize;
+    let art_cap = max_art_slots + bonus_slots;
 
     let mut arts = Vec::new();
     let mut art_seen = Vec::new();
     let mut wards = Vec::new();
     let mut named_items = Vec::new();
     let mut tech_layers = serde_json::Map::new();
-    let mut tech_effects = Vec::new();
+    let mut tech_effects: Vec<Value> = Vec::new();
+    let mut atk_total = 0.0_f64;
     let mut def_w = 0.0_f64;
     let mut def_b = 0.0_f64;
 
     if let Some(diag) = person.diagram.as_ref().filter(|d| d.lay) {
         for slot in &diag.slots {
             if let Some(aid) = slot.art_id.as_deref() {
-                push_lib_art(gd, aid, false, &mut art_seen, &mut arts);
+                push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
             }
         }
     }
@@ -426,47 +416,104 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         let Some(entry) = person.techniques.get(&key) else {
             continue;
         };
+        let Some(tview) = cong_phap::technique_entry(person, &key) else {
+            continue;
+        };
+        if !cong_phap::usable(&lc, &tview) {
+            continue;
+        }
+        let is_adapted = cong_phap::is_adapted_bypass(&lc, &tview);
         let layer = entry.layer.unwrap_or(entry.level.unwrap_or(1)).max(1);
-        tech_layers.insert(key.clone(), json!(layer));
+        let tid = entry
+            .def
+            .as_deref()
+            .map_or_else(|| key.clone(), |d| d.tech_id.clone());
+        tech_layers.insert(tid.clone(), json!(layer));
         if let Some(def) = &entry.def {
             for ab in &def.abilities {
                 if (layer as f64) >= ab.unlock_layer {
-                    push_lib_art(gd, &ab.ability_id, false, &mut art_seen, &mut arts);
+                    let extra = is_adapted.then(|| json!({"adapted_copy": true}));
+                    push_lib_art(
+                        gd,
+                        &ab.ability_id,
+                        false,
+                        art_cap,
+                        &mut art_seen,
+                        &mut arts,
+                        extra,
+                    );
                 }
             }
             if let Some(passives) = &def.passives {
-                modifiers.extend(passives.iter().cloned());
+                for pl in passives {
+                    let mut p = pl.clone();
+                    if is_adapted && let Some(v) = p.get("value").and_then(Value::as_f64) {
+                        p["value"] = json!(v * 0.90);
+                    }
+                    modifiers.push(p);
+                }
             }
-            for ef in &def.effects {
-                if let Some(nm) = ef.get("name").and_then(Value::as_str) {
-                    tech_effects.push(Value::String(nm.to_owned()));
+            if !def.effects.is_empty() {
+                for ef in &def.effects {
+                    let ul = ef.get("unlock_layer").and_then(Value::as_i64).unwrap_or(1);
+                    if layer >= ul
+                        && let Some(nm) = ef
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .or_else(|| ef.as_str())
+                        && !tech_effects.iter().any(|x| x.as_str() == Some(nm))
+                    {
+                        tech_effects.push(Value::String(nm.to_owned()));
+                    }
+                }
+            } else if let Some(lib_te) = gd.combat_library_meta.tech_effects.get(&tid) {
+                for ef in lib_te {
+                    if layer >= i64::from(ef.unlock_layer)
+                        && !tech_effects
+                            .iter()
+                            .any(|x| x.as_str() == Some(ef.name.as_str()))
+                    {
+                        tech_effects.push(Value::String(ef.name.clone()));
+                    }
                 }
             }
         }
     }
+
     for iid in used_ids {
         let Some(it) = owned_items.iter().find(|x| &x.id == iid) else {
             continue;
         };
+        if it
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
+            || it.reserved.unwrap_or(false)
+            || it.consigned.unwrap_or(false)
+        {
+            continue;
+        }
         let base_id = it.base.as_deref().unwrap_or("");
-        let is_body = gd
-            .combat_bases
-            .get_by_key(base_id)
-            .is_some_and(|bd| bd.roles.iter().any(|rl| rl == "body_gear"));
+        let bdef = gd.combat_bases.get_by_key(base_id);
+        let roles: &[String] = bdef.map_or(&[], |bd| bd.roles.as_slice());
+        let is_body = roles.iter().any(|rl| rl == "body_gear");
+        atk_total += it.attack.unwrap_or(0.0).max(0.0);
         if is_body {
             def_b += it.defense.unwrap_or(0.0).max(0.0);
         } else {
             def_w += it.defense.unwrap_or(0.0).max(0.0);
         }
-        if let Some(named) = it.named.as_deref().filter(|s| !s.is_empty())
-            && let Some(c_it) = gd.combat_items.get_by_key(named)
-        {
-            named_items.push(Value::String(named.to_owned()));
-            for av in &c_it.arts {
-                if let Some(aid) = av.as_str() {
-                    push_lib_art(gd, aid, false, &mut art_seen, &mut arts);
+
+        if let Some(named) = it.named.as_deref().filter(|s| !s.is_empty()) {
+            if let Some(c_it) = gd.combat_items.get_by_key(named) {
+                named_items.push(Value::String(named.to_owned()));
+                for av in &c_it.arts {
+                    if let Some(aid) = av.as_str() {
+                        push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
+                    }
                 }
             }
+            continue;
         }
         if let Some(aff_arr) = it.affixes.as_ref().and_then(Value::as_array) {
             for a in aff_arr {
@@ -475,31 +522,45 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
                     a.get("value").and_then(Value::as_f64),
                 ) && combat_keys.contains(&st)
                 {
-                    let mut line = json!({"key": st, "value": val});
-                    if let Some(sc) = a.get("scope").filter(|v| v.is_array()) {
-                        line["scope"] = sc.clone();
+                    let mut out = Vec::new();
+                    chunk_combat_kv(st, val, &mut out);
+                    for (ck, cv) in out {
+                        let mut line = json!({"key": ck, "value": cv});
+                        if let Some(sc) = a.get("scope").filter(|v| v.is_array()) {
+                            line["scope"] = sc.clone();
+                        }
+                        modifiers.push(line);
                     }
-                    modifiers.push(line);
                 }
             }
         }
         if let Some(raw_arts) = it.arts.as_ref().and_then(Value::as_array) {
             for rv in raw_arts {
                 if let Some(aid) = rv.as_str() {
-                    push_lib_art(gd, aid, false, &mut art_seen, &mut arts);
+                    push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
                 }
             }
         }
-        if let Some(bdef) = gd.combat_bases.get_by_key(base_id) {
-            if bdef.roles.iter().any(|rl| rl == "weapon")
-                && let Some(ca) = bdef.common_art.as_deref()
+        if let Some(bd) = bdef {
+            if roles.iter().any(|rl| rl == "weapon")
+                && let Some(ca) = bd.common_art.as_deref()
             {
-                push_lib_art(gd, ca, true, &mut art_seen, &mut arts);
+                let ov = weapon_element_art_override(gd, it, ca);
+                push_lib_art(gd, ca, true, art_cap, &mut art_seen, &mut arts, ov);
             }
-            if let Some(cw) = bdef.common_ward.as_deref().filter(|s| !s.is_empty())
-                && (is_body || bdef.roles.iter().any(|rl| rl == "ward_gear"))
+            if let Some(r0) = roles.first()
+                && (r0 == "body_gear" || r0 == "ward_gear")
+                && let Some(cw_obj) = bd.common_ward_obj.as_ref()
             {
-                wards.push(json!({"id": cw, "own_slot": is_body}));
+                let mut w = data_val_to_json(cw_obj);
+                if let Some(obj) = w.as_object_mut() {
+                    obj.insert(
+                        "source".to_owned(),
+                        json!(format!("item {}", it.name.as_deref().unwrap_or(iid))),
+                    );
+                    obj.insert("own_slot".to_owned(), json!(r0 == "body_gear"));
+                }
+                wards.push(w);
             }
         }
     }
@@ -508,51 +569,70 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             let Some(wg) = wc.way(wid) else { continue };
             for &nid in open {
                 if let Some(aid) = wg.nodes.get(nid as usize).and_then(|n| n.art_id.as_deref()) {
-                    push_lib_art(gd, aid, false, &mut art_seen, &mut arts);
+                    push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
                 }
             }
         }
     }
-    if let Some(arr) = person.slotted_talismans.as_ref().and_then(Value::as_array) {
-        for entry in arr {
-            let aid = entry
-                .as_str()
-                .or_else(|| entry.get("art_id").and_then(Value::as_str))
-                .or_else(|| entry.get("template").and_then(Value::as_str));
-            if let Some(id) = aid {
-                push_lib_art(gd, id, false, &mut art_seen, &mut arts);
-            }
-        }
-    }
-    // Typical kit fallback ONLY when character has zero custom arts (matches v1 _apply_typical_kit_fallback).
+    // Typical kit fallback ONLY when character has zero custom arts.
     if arts.is_empty()
         && let Some(typ_arts) = typ_val
             .as_ref()
             .and_then(|v| v.get("arts"))
             .and_then(Value::as_array)
     {
-        arts.extend(typ_arts.iter().cloned());
+        for ta in typ_arts.iter().take(art_cap) {
+            arts.push(ta.clone());
+        }
     }
 
-    let power_base = gd
-        .realms
-        .iter()
-        .nth(r)
-        .map(|(_, _, rm)| rm.power_base)
+    // F15: Deduct own unscoped damage_more from typical L2 so L2 is never double-counted.
+    let mut own_l2 = 0.0_f64;
+    for mv in &modifiers {
+        let is_unscoped = mv
+            .get("scope")
+            .and_then(Value::as_array)
+            .is_none_or(Vec::is_empty);
+        if is_unscoped && mv.get("key").and_then(Value::as_str) == Some("damage_more") {
+            own_l2 += mv.get("value").and_then(Value::as_f64).unwrap_or(0.0);
+        }
+    }
+    for n_id in &named_items {
+        if let Some(nid) = n_id.as_str()
+            && let Some(cit) = gd.combat_items.get_by_key(nid)
+        {
+            for cm in &cit.modifiers {
+                if cm.key == "damage_more" && cm.scope.is_empty() {
+                    own_l2 += cm.value;
+                }
+            }
+        }
+    }
+    layers[1] = (layers[1] - own_l2).max(0.0);
+
+    let power_base = realm_def
+        .map(|rm| rm.power_base)
         .filter(|&v| v > 0.0)
-        .unwrap_or(10.0 * sim_core::gmath::pow(4.0, r as f64));
-    let denom = (power_base * stage_mult).max(1.0);
-    let a_w = def_w / denom;
-    let a_b = def_b / denom;
-    let ws_base = 100.0 * fg("ward_gear_scale", 0.30) * a_w;
-    layers[2] = 100.0 * fg("layer_gear_scale", 0.47) * (a_w + a_b);
-    let ward_block = fg("flesh_block", 4.4) * n_body + fg("gear_block", 12.0) * a_w.min(1.0);
-    let typ_ws = typ_val
+        .unwrap_or_else(|| 10.0 * gmath::pow(4.0, r as f64));
+    let unit = (power_base * gmath::sqrt(stage_m.max(1e-9))).max(1.0);
+    let a_w = def_w / unit;
+    let a_b = def_b / unit;
+    layers[2] = 100.0 * atk_total / unit;
+
+    let mut w_layers = vec![40.0, 40.0, 20.0, 10.0];
+    if let Some(arr) = typ_val
         .as_ref()
         .and_then(|v| v.get("ward"))
-        .and_then(|w| w.get("ws_base"))
-        .and_then(Value::as_f64)
-        .unwrap_or(30.8);
+        .and_then(|w| w.get("layers"))
+        .and_then(Value::as_array)
+    {
+        for (i, lv) in arr.iter().enumerate().take(4) {
+            w_layers[i] = lv.as_f64().unwrap_or(w_layers[i]);
+        }
+    }
+    w_layers[1] = 100.0 * fg("layer_gear_scale", 0.47) * a_w;
+    let ws = 100.0 * fg("ward_gear_scale", 0.30) * a_w;
+    let ward_block = fg("flesh_block", 4.4) * n_body_eff + fg("gear_block", 12.0) * a_w.min(1.0);
 
     let mut purity = serde_json::Map::new();
     let root = extract_root_state(person);
@@ -574,11 +654,12 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         "layers": layers,
         "n_body": n_body,
         "n_qi": n_qi,
-        "stage_mult": stage_mult,
-        "divine_sense": (than_thuc(person, gd, sheet).total / 100.0).max(0.5),
+        "stage_mult": stage_m,
+        "bonus_slots": bonus_slots,
         "ward": {
-            "ws_base": if ws_base > 0.0 { ws_base } else { typ_ws },
-            "we": sheet.total("ward_efficiency_pct"),
+            "ws_base": ws,
+            "we": ws,
+            "layers": w_layers,
             "block": ward_block,
         },
         "modifiers": modifiers,
@@ -590,34 +671,15 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         "tech_effects": tech_effects,
         "tree_effects": held_effects,
         "tree_lines_on_sheet": true,
-        "companions": collect_companions_json(person, db),
+        "companions": collect_companions_json(person, db, gd),
     });
     if a_b > 0.0 {
         out["body"] = json!({
             "block": fg("gear_block", 12.0) * a_b,
-            "resistance": sheet.total("resist_pct"),
-            "shield": 0.1 + sheet.total("body_shield_pct") * 0.01,
-            "layers": [100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0, 0.0],
+            "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
         });
     }
     out
-}
-
-fn push_lib_art(
-    gd: &GameData,
-    aid: &str,
-    common: bool,
-    seen: &mut Vec<String>,
-    arts: &mut Vec<Value>,
-) {
-    if gd.combat_arts.get_by_key(aid).is_some() && !seen.iter().any(|x| x == aid) {
-        seen.push(aid.to_owned());
-        if common {
-            arts.push(json!({"lib": aid, "is_common_rolled": true}));
-        } else {
-            arts.push(json!({"lib": aid}));
-        }
-    }
 }
 
 fn minimal_sim_build_json(person: &PersonRecord, gd: &GameData) -> Value {
@@ -632,139 +694,7 @@ fn minimal_sim_build_json(person: &PersonRecord, gd: &GameData) -> Value {
         "n_qi": (1.0 + (person.level.max(0) as f64) * 0.02 + sheet.total("linh_luc_pct") * 0.01).max(0.25),
         "crit": (0.05 + sheet.total("crit_chance_pct") * 0.01).clamp(0.0, 0.9),
         "evade": (sheet.total("evade_pct") * 0.01).clamp(0.0, 0.75),
-        "stage_mult": stage_mult_from_gd(gd, person.stage),
+        "stage_mult": ladder::stage_mult(gd, person.stage),
         "arts": [{ "name": "basic_strike", "c": 1.2, "cost": 0.02, "cd": 1.5, "element": elem, "dtype": "phys" }],
     })
-}
-
-fn stage_mult_from_gd(gd: &GameData, stage: i64) -> f64 {
-    let step = gd
-        .cultivation_realms_meta
-        .sections
-        .get(&"ladder".to_owned())
-        .and_then(|l| l.get("stage_power_step"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.12);
-    1.0 + (stage.clamp(0, 3) as f64) * step
-}
-
-fn slotted_tech_keys(person: &PersonRecord) -> Vec<String> {
-    let mut keys = Vec::new();
-    for opt in [person.main_tech.as_deref(), person.second_tech.as_deref()] {
-        if let Some(k) = opt.filter(|s| !s.is_empty()) {
-            keys.push(k.to_owned());
-        }
-    }
-    for k in &person.aux_tech {
-        if !k.is_empty() && !keys.contains(k) {
-            keys.push(k.clone());
-        }
-    }
-    keys
-}
-
-fn build_side_tree_views(
-    person: &PersonRecord,
-    owned_items: &[ItemRecord],
-) -> (Vec<TechEntryView>, Vec<ItemEntryView>, Vec<String>) {
-    let techs = person
-        .techniques
-        .iter()
-        .map(|(k, entry)| {
-            let def = entry.def.as_deref();
-            TechEntryView {
-                key: k.clone(),
-                tech_id: def.map_or_else(|| k.clone(), |d| d.tech_id.clone()),
-                tech_kind: def.map_or_else(String::new, |d| d.tech_kind.clone()),
-                name: def.map_or_else(|| k.clone(), |d| d.name.clone()),
-                layer: entry.layer.unwrap_or(entry.level.unwrap_or(1)).max(0) as u32,
-                names: def.map_or_else(Vec::new, |d| d.names.clone()),
-                side_tree_template: None,
-            }
-        })
-        .collect();
-    let items = owned_items
-        .iter()
-        .map(|it| ItemEntryView {
-            id: it.id.clone(),
-            name: it.name.clone().unwrap_or_default(),
-            kind: it.kind.clone().unwrap_or_default(),
-            named: it.named.clone(),
-            base: it.base.clone().unwrap_or_default(),
-            family: it.family_id.clone().unwrap_or_default(),
-            grade: it.grade.unwrap_or(0).max(0) as u32,
-            side_tree_template: None,
-            destroyed: false,
-            owner_id: it.owner_id.clone().unwrap_or_default(),
-            consignor_id: it.consignor_id.clone(),
-        })
-        .collect();
-    (techs, items, slotted_tech_keys(person))
-}
-
-fn parse_side_tree_ranks(person: &PersonRecord) -> OrdMap<String, OrdMap<String, u32>> {
-    let mut out = OrdMap::new();
-    let Some(obj) = person.side_tree_ranks.as_ref().and_then(Value::as_object) else {
-        return out;
-    };
-    for (tid, nv) in obj {
-        let Some(nodes) = nv.as_object() else {
-            continue;
-        };
-        let mut inner = OrdMap::new();
-        for (nid, rv) in nodes {
-            if let Some(rk) = rv.as_u64() {
-                inner.insert(nid.clone(), rk as u32);
-            }
-        }
-        out.insert(tid.clone(), inner);
-    }
-    out
-}
-
-fn collect_companions_json(person: &PersonRecord, db: &WorldDb) -> Vec<Value> {
-    let mut comps = Vec::new();
-    for &bid in db.living() {
-        let Some(b) = db.people.get(bid) else {
-            continue;
-        };
-        if b.is_beast
-            && b.owner_id.as_deref() == Some(person.id.as_str())
-            && b.hatched.unwrap_or(true)
-            && b.active_in_combat.unwrap_or(false)
-        {
-            comps.push(json!({
-                "id": b.id, "name": b.name,
-                "realm": b.realm_index.clamp(0, 4),
-                "n_body": 0.4 + 0.15 * b.stage.max(0) as f64,
-            }));
-        }
-    }
-    if let Some(arr) = person.insect_colonies.as_ref().and_then(Value::as_array) {
-        for c in arr {
-            if c.get("deployed").and_then(Value::as_bool) == Some(true) {
-                let pop = c
-                    .get("population")
-                    .or_else(|| c.get("count"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(10) as f64;
-                comps.push(json!({
-                    "id": c.get("id").and_then(Value::as_str).unwrap_or("swarm"),
-                    "name": c.get("species").and_then(Value::as_str).unwrap_or("swarm"),
-                    "realm": c.get("realm_index").and_then(Value::as_i64).unwrap_or(0).clamp(0, 4),
-                    "n_body": (pop / 40.0).clamp(0.15, 1.5),
-                }));
-            }
-        }
-    }
-    comps
-}
-
-fn merge_effects(dst: &mut Vec<String>, src: &[String]) {
-    for raw in src {
-        let base = base_effect_name(raw);
-        if !base.is_empty() && !dst.iter().any(|x| base_effect_name(x) == base) {
-            dst.push(raw.clone());
-        }
-    }
 }

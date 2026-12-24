@@ -29,6 +29,7 @@ const decoder = new TextDecoder();
 
 let host: WasmSimHost | null = null;
 let initPromise: Promise<WasmSimHost> | null = null;
+let disposed = false;
 let configuredSeed: string | undefined;
 let revision = 0;
 let lastSeason = 0;
@@ -47,6 +48,9 @@ function readInitialSeed(): string | undefined {
 }
 
 async function ensureHostLoaded(seedOverride?: string): Promise<WasmSimHost> {
+  if (disposed) {
+    throw new Error("WasmSimHost disposed");
+  }
   if (host !== null) {
     return host;
   }
@@ -54,7 +58,14 @@ async function ensureHostLoaded(seedOverride?: string): Promise<WasmSimHost> {
     const seed = seedOverride ?? readInitialSeed();
     initPromise = (async (): Promise<WasmSimHost> => {
       await initWasm();
+      if (disposed) {
+        throw new Error("WasmSimHost disposed during init");
+      }
       const created = new WasmSimHost(seed);
+      if (disposed) {
+        created.free();
+        throw new Error("WasmSimHost disposed after init");
+      }
       host = created;
       return created;
     })().catch((err: unknown) => {
@@ -105,13 +116,22 @@ function extractSimErrorMessage(value: Record<string, unknown> | null, fallback:
 }
 
 async function handlePost(reqId: number, req: Record<string, unknown>): Promise<void> {
+  if (disposed) {
+    return;
+  }
   try {
     const sim = await ensureHostLoaded();
+    if (disposed) {
+      return;
+    }
+    const isCommand = isObjectRecord(req["cmd"]) && req["cmd"]["kind"] === "command";
     const inputBytes = toUint8Array(req["bytes"]) ?? encodeCommandFallback(req["cmd"]);
     const replyBytes = sim.post(inputBytes);
-    revision += 1;
 
     if (req["rawBytes"] === true) {
+      if (isCommand) {
+        revision += 1;
+      }
       workerScope.postMessage({ op: "post", reqId, replyBytes });
       return;
     }
@@ -129,6 +149,9 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
       return;
     }
 
+    if (isCommand) {
+      revision += 1;
+    }
     workerScope.postMessage({
       op: "post",
       reqId,
@@ -141,6 +164,9 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
       },
     });
   } catch (err: unknown) {
+    if (disposed) {
+      return;
+    }
     const message = err instanceof Error ? err.message : String(err);
     workerScope.postMessage({
       op: "post",
@@ -198,6 +224,9 @@ function handleCancel(reqId: number, targetReqId: unknown): void {
 }
 
 async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
+  if (disposed) {
+    return;
+  }
   const startMs = Date.now();
   const totalSteps =
     typeof rawSteps === "number" && Number.isInteger(rawSteps) && rawSteps > 1 ? rawSteps : 1;
@@ -205,7 +234,13 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
   let sim: WasmSimHost;
   try {
     sim = await ensureHostLoaded();
+    if (disposed) {
+      return;
+    }
   } catch (err: unknown) {
+    if (disposed) {
+      return;
+    }
     const message = err instanceof Error ? err.message : String(err);
     workerScope.postMessage({
       op: "step",
@@ -216,6 +251,26 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
   }
 
   if (totalSteps > 1) {
+    if (activeRun !== null) {
+      const prev = activeRun;
+      activeRun = null;
+      prev.cancelled = true;
+      if (prev.timer !== null) {
+        clearTimeout(prev.timer);
+        prev.timer = null;
+      }
+      workerScope.postMessage({
+        op: "step",
+        reqId: prev.reqId,
+        reply: {
+          ok: false,
+          cancelled: true,
+          completedSteps: prev.completed,
+          season: lastSeason,
+          error: { code: "cancelled", message: "step run superseded by new step request" },
+        },
+      });
+    }
     const run: ActiveStepRun = {
       reqId,
       remaining: totalSteps,
@@ -227,12 +282,11 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
     activeRun = run;
 
     const tick = (): void => {
-      if (run.cancelled || activeRun !== run) {
+      if (disposed || run.cancelled || activeRun !== run) {
         return;
       }
       try {
         const replyBytes = sim.step();
-        revision += 1;
         const { value } = safeParseJson(replyBytes);
         if (value === null || value["kind"] !== "hud_summary") {
           activeRun = null;
@@ -249,6 +303,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
           });
           return;
         }
+        revision += 1;
         lastSeason = typeof value["season"] === "number" ? value["season"] : lastSeason;
         run.completed += 1;
         run.remaining -= 1;
@@ -296,9 +351,9 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
 
   try {
     const replyBytes = sim.step();
-    revision += 1;
     const { value } = safeParseJson(replyBytes);
     if (value !== null && value["kind"] === "hud_summary") {
+      revision += 1;
       lastSeason = typeof value["season"] === "number" ? value["season"] : lastSeason;
       workerScope.postMessage({
         op: "step",
@@ -337,6 +392,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
 }
 
 function handleDispose(reqId: number): void {
+  disposed = true;
   if (activeRun !== null) {
     if (activeRun.timer !== null) {
       clearTimeout(activeRun.timer);

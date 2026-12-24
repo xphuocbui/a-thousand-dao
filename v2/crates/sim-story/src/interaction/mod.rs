@@ -4,6 +4,7 @@
 //! `sim_rules::interaction_rules`. Tie and memory writes go through `sim_world`.
 
 pub mod dialogue_voice;
+mod reqs;
 pub mod service;
 pub mod verbs;
 

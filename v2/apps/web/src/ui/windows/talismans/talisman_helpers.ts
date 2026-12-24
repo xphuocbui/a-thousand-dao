@@ -17,6 +17,19 @@ export const TALISMAN_BANNER_ID = "event_spirit_vein";
 
 export const GUARD_OPTIONS = ["auto", "hp_lt_50", "hp_lt_25", "manual"] as const;
 
+/** Exact valid utility talisman contexts matching Rust `actions/refining.rs`. */
+export const VALID_UTILITY_CONTEXTS = [
+  "travel",
+  "explore",
+  "cultivate",
+  "stealth",
+  "shield",
+  "sense",
+  "breakthrough",
+  "craft",
+  "market",
+] as const;
+
 export const TALISMAN_TABS: ReadonlyArray<{
   readonly id: TalismanTabId;
   readonly en: string;

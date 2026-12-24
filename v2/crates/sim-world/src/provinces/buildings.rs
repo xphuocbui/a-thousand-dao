@@ -67,13 +67,13 @@ pub fn building_config_from_gd(gd: &GameData) -> BuildingConfig {
     let ruin_seasons = gd
         .province_buildings
         .config
-        .get(&"ruin_seasons".to_owned())
+        .get("ruin_seasons")
         .and_then(DataVal::as_i64)
         .unwrap_or(4);
     let start_enabled = gd
         .province_buildings
         .config
-        .get(&"start_enabled".to_owned())
+        .get("start_enabled")
         .and_then(DataVal::as_bool)
         .unwrap_or(true);
     let kinds: OrdMap<String, BuildingKindDef> =
