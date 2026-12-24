@@ -114,7 +114,7 @@ impl Fight {
                     (r_src as i32 - tier as i32).clamp(0, self.k.max_supp_gap() as i32) as usize;
                 let cr_c = self.status_cleanse_resist(side_idx, sid_c);
                 let sp = (1.0 - self.k.supp[gap]) * (1.0 - cr_c);
-                if sp > 1e-9 && (sp >= 1.0 - 1e-9 || f64::from(self.rng.randf()) < sp) {
+                if sp > 1e-9 && (sp >= 1.0 - 1e-9 || self.roll_randf() < sp) {
                     self.end_status(side_idx, sid_c, true);
                     total_removed += 1.0;
                 }
@@ -166,7 +166,7 @@ impl Fight {
                     let xv = share * sp2 * cur_n;
                     let fl = gmath::floori(xv + 1e-9);
                     let frac = (xv - fl as f64).max(0.0);
-                    let extra = if frac > 1e-6 && f64::from(self.rng.randf()) < frac {
+                    let extra = if frac > 1e-6 && self.roll_randf() < frac {
                         1
                     } else {
                         0
@@ -196,7 +196,7 @@ impl Fight {
                     let xv2 = share * sp3 * stacks;
                     let fl2 = gmath::floori(xv2 + 1e-9);
                     let frac2 = (xv2 - fl2 as f64).max(0.0);
-                    let extra2 = if frac2 > 1e-6 && f64::from(self.rng.randf()) < frac2 {
+                    let extra2 = if frac2 > 1e-6 && self.roll_randf() < frac2 {
                         1
                     } else {
                         0
@@ -438,7 +438,7 @@ impl Fight {
                 p_ev = (dfn_ev + w_ev + b_ev + ev_m / 100.0 - d_ev - st_ev + st_fa)
                     .clamp(0.0, self.k.evade_cap);
             }
-            if p_ev > 0.0 && f64::from(self.rng.randf()) < p_ev {
+            if p_ev > 0.0 && self.roll_randf() < p_ev {
                 let now_t = self.t;
                 let dfn = &mut self.sides[dfn_idx & 1];
                 dfn.t_act = now_t;

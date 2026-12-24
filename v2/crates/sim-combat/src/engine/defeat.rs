@@ -44,7 +44,7 @@ impl Fight {
                         - self.k.escape_lock_penalty * lock
                         + esc_mod)
                         .clamp(self.k.escape_min, self.k.escape_max);
-                    ok = f64::from(self.rng.randf()) < p;
+                    ok = self.roll_randf() < p;
                 }
             }
             if self.log_enabled {

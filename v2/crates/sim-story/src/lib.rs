@@ -1,21 +1,14 @@
-//! Layer 5 narrative, event engine, quests, interactions, and NPC agency (Wave 3).
+//! Layer 5 narrative, event engine, quests, interactions, and NPC agency (Wave 3 Lane 3B).
 
 #![forbid(unsafe_code)]
 
-/// Story/event catalog execution.
-pub mod events {}
-/// Quest lifecycle tracking.
-pub mod quests {}
-/// Stateful interaction verbs (pure math lives in `sim-rules::interaction_rules`).
-pub mod interaction {}
-/// Cast life simulation.
-pub mod cast_life {}
-/// Scripted historical beats.
-pub mod scripted {}
-/// Evergreen ambient beats.
-pub mod evergreen {}
-/// S8.3 NPC agency (must not consume `session.rng`).
-pub mod agency {}
+pub mod agency;
+pub mod cast_life;
+pub mod events;
+pub mod evergreen;
+pub mod interaction;
+pub mod quests;
+pub mod scripted;
 
 /// Architectural layer marker referencing `sim-world`.
 #[must_use]

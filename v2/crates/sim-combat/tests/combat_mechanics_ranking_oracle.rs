@@ -17,7 +17,7 @@ use sim_combat::types::{Constants, FightOptions, FightResult, LogKind, Profile, 
 use sim_core::{GodotPcg32, OrdMap};
 use sim_data::{FsAssetSource, GameData};
 
-const TOL: f64 = 1e-6;
+const TOL: f64 = 1e-9;
 
 const COMBAT_VECTORS_JSON: &str =
     include_str!("../../../tests/sim-oracle-tests/fixtures/combat_vectors.json");

@@ -16,6 +16,7 @@ import { OUTLINER_PINS_MAX, OutlinerPanel } from "./ui/outliner/OutlinerPanel.js
 import { SettingsModal } from "./ui/settings/SettingsModal.js";
 import { routeEsc } from "./ui/shell/esc_router.js";
 import { createFullScreenHostState, fullScreenHostReducer } from "./ui/shell/full_screen_host.js";
+import { ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
 import { createWindowHostState, windowHostReducer } from "./ui/shell/window_host.js";
 import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
 import { TooltipChain } from "./ui/tooltip/tooltip_chain.js";
@@ -221,12 +222,24 @@ export function App() {
         } else if (outcome === "stop") {
           setObserverRunning(false);
         } else if (outcome === "panel") {
+          const closingWiki = windowState.history[windowState.at]?.kind === "wiki";
           dispatchWindow({ type: "close" });
+          if (closingWiki && fullScreenState.wikiSuspendedFull) {
+            dispatchFullScreen({ type: "resume_from_wiki" });
+          }
         } else if (outcome === "z7") {
           dispatchFullScreen({ type: "escape" });
         } else if (outcome === "menu") {
           setSettingsOpen(true);
         }
+        return;
+      }
+      if (ev.key === "F1" && !ev.isComposing && ev.keyCode !== 229) {
+        ev.preventDefault();
+        if (fullScreenState.visible) {
+          dispatchFullScreen({ type: "suspend_for_wiki", wikiOpened: true });
+        }
+        dispatchWindow({ type: "push", kind: "wiki", title: "Wiki" });
         return;
       }
       if (!shouldSuppressHotkey(ev) && (ev.key === "q" || ev.key === "Q" || ev.key === "F2") && selectedProv.id > 0) {
@@ -242,7 +255,19 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [bumpTooltip, fullScreenState.visible, lensMenuOpen, loadTooltip, observerRunning, selectedProv.id, settingsOpen, windowState.visible]);
+  }, [
+    bumpTooltip,
+    fullScreenState.visible,
+    fullScreenState.wikiSuspendedFull,
+    lensMenuOpen,
+    loadTooltip,
+    observerRunning,
+    selectedProv.id,
+    settingsOpen,
+    windowState.at,
+    windowState.history,
+    windowState.visible,
+  ]);
 
   const handleTogglePin = (pinId: string): void => {
     if (summary === null) return;
@@ -283,6 +308,12 @@ export function App() {
   };
 
   return (
+    <ShellWindowHosts
+      windowState={windowState}
+      dispatchWindow={dispatchWindow}
+      fullScreenState={fullScreenState}
+      dispatchFullScreen={dispatchFullScreen}
+    >
     <main className="ttd-shell" data-theme="rosewood" data-locale={activeLocale}>
       <div ref={stageRef} className="ttd-stage" data-testid="webgl-stage" />
 
@@ -466,5 +497,6 @@ export function App() {
         }}
       />
     </main>
+    </ShellWindowHosts>
   );
 }

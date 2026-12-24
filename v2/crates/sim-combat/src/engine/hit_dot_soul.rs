@@ -316,7 +316,7 @@ impl Fight {
             let te = self.m(tgt_idx, ModKeyId::TickEvade, None);
             if te > 0.0 {
                 let ev_p = self.evade_chance(src_idx, tgt_idx) * (te / 100.0).min(1.0);
-                if ev_p > 0.0 && f64::from(self.rng.randf()) < ev_p {
+                if ev_p > 0.0 && self.roll_randf() < ev_p {
                     let now_t = self.t;
                     let s = &mut self.sides[tgt_idx & 1];
                     s.t_act = now_t;

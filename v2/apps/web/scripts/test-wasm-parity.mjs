@@ -69,6 +69,9 @@ const COMMANDS = [
   '{"kind":"command","command":{"kind":"ping","nonce":"parity_0"},"locale":"en"}',
   '{"kind":"step"}',
   '{"kind":"command","command":{"kind":"pass_season","observer_only":false},"locale":"en"}',
+  '{"kind":"command","command":{"kind":"pass_season","observer_only":true},"locale":"en"}',
+  '{"kind":"command","command":{"kind":"pass_season","observer_only":false},"locale":"en"}',
+  '{"kind":"command","command":{"kind":"pass_season","observer_only":true},"locale":"en"}',
   '{"kind":"view","view":{"kind":"hud_summary"},"locale":"en"}',
   '{"kind":"view","view":{"kind":"world_summary"},"locale":"en"}',
   JSON.stringify({

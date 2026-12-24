@@ -1,0 +1,294 @@
+//! Death inheritance (`_inherit`, `_eldest_first`) and close-tie grouping for `S8b_ties`.
+
+use serde_json::{Value, json};
+use sim_core::{OrdMap, PersonId, TieId};
+use sim_state::WorldDb;
+
+use crate::ties::families::{children_of, sort_eldest_first};
+use crate::ties::tie_tick::TieOp;
+use crate::ties::ties_ops::{self, SoftWrite, TiesConfig};
+use crate::ties::ties_pin;
+
+/// Close ties grouped by kind for death bereavement and inheritance.
+#[derive(Debug, Default, Clone)]
+pub struct CloseTies {
+    pub dao_lu: Vec<PersonId>,
+    pub master: Vec<PersonId>,
+    pub kin: Vec<PersonId>,
+    pub ket_nghia: Vec<PersonId>,
+    pub disciples: Vec<PersonId>,
+    pub all: Vec<PersonId>,
+}
+
+/// Returns close ties (kin, master, disciples, `ket_nghia`, `dao_lu`) for `did`.
+#[must_use]
+pub fn close_ties(db: &WorldDb, did: PersonId) -> CloseTies {
+    let mut out = CloseTies::default();
+    let did_s = did.to_string();
+    let mut tids: Vec<TieId> = db.ties_by_person(did).to_vec();
+    tids.sort_by(|a, b| a.cmp_numeric(*b));
+    for tid in tids {
+        let Some(rec) = db.ties.get(tid) else {
+            continue;
+        };
+        let Some(other) = ties_ops::other_endpoint(rec, did) else {
+            continue;
+        };
+        let Some(Value::Object(pin)) = rec.pin.as_ref() else {
+            continue;
+        };
+        let mut close = false;
+        if pin.contains_key("dao_lu") {
+            out.dao_lu.push(other);
+            close = true;
+        }
+        if let Some(m) = pin.get("su_do").and_then(Value::as_str) {
+            if m == did_s {
+                out.disciples.push(other);
+            } else {
+                out.master.push(other);
+            }
+            close = true;
+        }
+        if pin.contains_key("kin") {
+            out.kin.push(other);
+            close = true;
+        }
+        if pin.contains_key("ket_nghia") {
+            out.ket_nghia.push(other);
+            close = true;
+        }
+        if close {
+            out.all.push(other);
+        }
+    }
+    out
+}
+
+pub(crate) fn inherit_on_death(
+    db: &mut WorldDb,
+    cfg: &TiesConfig,
+    death_op: &TieOp,
+    dead_map: &OrdMap<PersonId, TieOp>,
+    season: i64,
+    touched: &mut OrdMap<PersonId, ()>,
+) {
+    let TieOp::Death {
+        dead,
+        killer,
+        known,
+        place,
+        cause,
+        event_id,
+    } = death_op
+    else {
+        return;
+    };
+    let did = *dead;
+    let living_killer = killer.filter(|k| *known && !dead_map.contains_key(k));
+    let payload = json!({
+        "dead": did.to_string(),
+        "killer": living_killer.map(|k| k.to_string()).unwrap_or_default(),
+        "place": place,
+        "cause": cause,
+        "season": season,
+        "event": event_id,
+    });
+    let close = close_ties(db, did);
+    let mut children = children_of(db, did);
+    sort_eldest_first(db, &mut children);
+    let mut disciples = close.disciples.clone();
+    sort_eldest_first(db, &mut disciples);
+    let mut other_kin: Vec<PersonId> = close
+        .kin
+        .iter()
+        .copied()
+        .filter(|k| !children.contains(k))
+        .collect();
+    sort_eldest_first(db, &mut other_kin);
+
+    let mut mourn_order = Vec::new();
+    mourn_order.extend_from_slice(&close.dao_lu);
+    mourn_order.extend_from_slice(&close.master);
+    mourn_order.extend_from_slice(&children);
+    mourn_order.extend_from_slice(&other_kin);
+    mourn_order.extend_from_slice(&close.ket_nghia);
+    mourn_order.extend_from_slice(&disciples);
+
+    if let Some(k) = living_killer {
+        let mut struck: Vec<PersonId> = dead_map.keys().copied().collect();
+        struck.push(did);
+        struck.push(k);
+        let mut avengers: Vec<(i64, PersonId)> = Vec::new();
+        for &o in &close.all {
+            if struck.contains(&o) {
+                continue;
+            }
+            if let Some(tid) = db.tie_by_pair(o, k)
+                && let Some(r) = db.ties.get(tid)
+            {
+                let has_feud = r
+                    .feud
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .is_some_and(|m| m.contains_key(&o.to_string()));
+                if has_feud {
+                    avengers.push((1_000_000, o));
+                } else {
+                    let es = ties_ops::soft_s(cfg, r, o, season);
+                    let is_enm = r
+                        .soft
+                        .as_ref()
+                        .and_then(Value::as_object)
+                        .and_then(|s| s.get("kind"))
+                        .and_then(Value::as_str)
+                        == Some("enmity");
+                    if is_enm && es > 0 {
+                        avengers.push((es, o));
+                    }
+                }
+            }
+        }
+        avengers.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
+        let av_ids: Vec<PersonId> = avengers.into_iter().map(|(_, id)| id).collect();
+        let mut heirs = Vec::new();
+        uniq_push(&mut heirs, &av_ids, &struck, cfg.inherit_feud_max);
+        uniq_push(&mut heirs, &children, &struck, cfg.inherit_feud_max);
+        uniq_push(&mut heirs, &disciples, &struck, cfg.inherit_feud_max);
+        let mut taken = struck.clone();
+        for &h in &heirs {
+            let own = av_ids.contains(&h);
+            ties_ops::set_feud(
+                db,
+                h,
+                k,
+                !own,
+                0,
+                json!({"kind": if own { "kill" } else { "inherited" }, "death": payload}),
+            );
+            touched.insert(h, ());
+            taken.push(h);
+        }
+        let mut mourners = Vec::new();
+        uniq_push(&mut mourners, &mourn_order, &taken, cfg.mourner_max);
+        for m in mourners {
+            ties_ops::write_soft(
+                cfg,
+                db,
+                &SoftWrite {
+                    holder: m,
+                    other: k,
+                    kind: "enmity".to_owned(),
+                    delta_units: cfg.inherit_enmity,
+                    season,
+                    outside_cap: true,
+                    cause: json!({"kind": "inherited", "death": payload}),
+                },
+            );
+            touched.insert(m, ());
+        }
+        touched.insert(k, ());
+    }
+
+    let mut tids: Vec<TieId> = db.ties_by_person(did).to_vec();
+    tids.sort_by(|a, b| a.cmp_numeric(*b));
+    let did_s = did.to_string();
+    for tid in &tids {
+        let Some(rec) = db.ties.get(*tid).cloned() else {
+            continue;
+        };
+        let Some(target) = ties_ops::other_endpoint(&rec, did) else {
+            continue;
+        };
+        if dead_map.contains_key(&target) {
+            continue;
+        }
+        if let Some(fd) = rec
+            .feud
+            .as_ref()
+            .and_then(Value::as_object)
+            .and_then(|f| f.get(&did_s))
+            .and_then(Value::as_object)
+        {
+            let mut struck2: Vec<PersonId> = dead_map.keys().copied().collect();
+            struck2.push(did);
+            struck2.push(target);
+            let mut heirs2 = Vec::new();
+            uniq_push(&mut heirs2, &children, &struck2, cfg.inherit_feud_max);
+            uniq_push(&mut heirs2, &disciples, &struck2, cfg.inherit_feud_max);
+            let next_gen = fd.get("generation").and_then(Value::as_i64).unwrap_or(0) + 1;
+            let already_inh = fd
+                .get("inherited")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let cause2 = json!({"kind": "inherited", "death": payload, "generation": next_gen});
+            for h in heirs2 {
+                if already_inh {
+                    ties_ops::write_soft(
+                        cfg,
+                        db,
+                        &SoftWrite {
+                            holder: h,
+                            other: target,
+                            kind: "enmity".to_owned(),
+                            delta_units: cfg.inherit_enmity,
+                            season,
+                            outside_cap: true,
+                            cause: cause2.clone(),
+                        },
+                    );
+                } else {
+                    ties_ops::set_feud(db, h, target, true, next_gen, cause2.clone());
+                }
+                touched.insert(h, ());
+            }
+            touched.insert(target, ());
+        }
+        if let Some(debt) = rec.debt.as_ref().and_then(Value::as_object)
+            && debt.get("debtor").and_then(Value::as_str) != Some(did_s.as_str())
+        {
+            let s =
+                ((ties_ops::debt_s(cfg, &rec, season) as f64) * cfg.inherit_debt).floor() as i64;
+            if s >= 100 {
+                let mut struck3: Vec<PersonId> = dead_map.keys().copied().collect();
+                struck3.push(did);
+                struck3.push(target);
+                let mut heirs3 = Vec::new();
+                uniq_push(&mut heirs3, &children, &struck3, cfg.inherit_feud_max);
+                uniq_push(&mut heirs3, &disciples, &struck3, cfg.inherit_feud_max);
+                for h in heirs3 {
+                    ties_ops::write_debt(
+                        cfg,
+                        db,
+                        target,
+                        h,
+                        s / 100,
+                        season,
+                        json!({"kind": "inherited", "death": payload}),
+                    );
+                    touched.insert(h, ());
+                }
+                touched.insert(target, ());
+            }
+        }
+    }
+    for tid in tids {
+        if let Some(rec) = db.ties.get(tid)
+            && let Some(o) = ties_ops::other_endpoint(rec, did)
+        {
+            touched.insert(o, ());
+        }
+        ties_pin::end_record(db, tid, "partner_died", season);
+    }
+}
+
+fn uniq_push(out: &mut Vec<PersonId>, cands: &[PersonId], struck: &[PersonId], max_n: usize) {
+    for &id in cands {
+        if out.len() >= max_n {
+            return;
+        }
+        if !struck.contains(&id) && !out.contains(&id) {
+            out.push(id);
+        }
+    }
+}

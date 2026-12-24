@@ -49,4 +49,42 @@ impl EventStore {
     pub fn remove_followup(&mut self, key: &str) -> Option<EventFollowupRecord> {
         self.followups.shift_remove(&key.to_owned())
     }
+
+    /// Removes expired event flags (`0 <= expires_season <= current_season`), returning count removed.
+    pub fn expire_flags(&mut self, current_season: i64) -> usize {
+        let expired: Vec<String> = self
+            .flags
+            .iter()
+            .filter_map(|(k, rec)| {
+                rec.expires_season
+                    .filter(|&exp| exp >= 0 && exp <= current_season)
+                    .map(|_| k.clone())
+            })
+            .collect();
+        for key in &expired {
+            self.flags.shift_remove(key);
+        }
+        expired.len()
+    }
+
+    /// Returns clones of all scheduled follow-ups due on or before `current_season`.
+    #[must_use]
+    pub fn due_followups(&self, current_season: i64) -> Vec<EventFollowupRecord> {
+        self.followups
+            .values()
+            .filter(|rec| rec.due_season <= current_season)
+            .cloned()
+            .collect()
+    }
+
+    /// Returns references to all active story arc instances.
+    #[must_use]
+    pub fn active_stories(&self) -> Vec<&EventStoryRecord> {
+        self.stories
+            .values()
+            .filter(|rec| {
+                rec.status == "active" || (rec.status.is_empty() && rec.ended_season.is_none())
+            })
+            .collect()
+    }
 }

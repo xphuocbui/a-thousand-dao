@@ -5,10 +5,23 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+default = []
+parallel = ["sim-combat/parallel", "dep:rayon"]
+
 [dependencies]
+rayon = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 sim-combat = { path = "../sim-combat" }
 sim-core = { path = "../sim-core" }
+sim-data = { path = "../sim-data" }
+sim-rules = { path = "../sim-rules" }
 sim-state = { path = "../sim-state" }
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

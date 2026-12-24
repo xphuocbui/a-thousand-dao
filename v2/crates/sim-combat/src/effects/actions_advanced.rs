@@ -434,7 +434,7 @@ fn trigger_crit_mult(
             false
         }
     } else {
-        f64::from(f.rng.randf()) < ch
+        f.roll_randf() < ch
     };
     if f.m(side_idx, ModKeyId::SureCrit, Some(ctx)) > 0.0 {
         is_crit = true;
@@ -684,7 +684,7 @@ fn exec_burn_pill(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef,
         f.side_mut(side_idx).pill_doubled = true;
     }
     let passes = if double_first { 2 } else { 1 };
-    let failed = fail >= 1.0 || (fail > 0.0 && f64::from(f.rng.randf()) < fail);
+    let failed = fail >= 1.0 || (fail > 0.0 && f.roll_randf() < fail);
     for _ in 0..passes {
         f.add_stacks(crate::engine::statuses::AddStacksArgs {
             src_idx: side_idx,

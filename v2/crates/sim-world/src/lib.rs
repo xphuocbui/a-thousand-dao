@@ -1,29 +1,21 @@
-//! Layer 4 world simulation systems (populated in Wave 3).
+//! Layer 4 world simulation systems (Wave 3 Pre-Barrier + Lanes 3A-1 & 3A-2).
 
 #![forbid(unsafe_code)]
 
-/// Province dynamics.
-pub mod provinces {}
-/// Macro economy cycles.
-pub mod economy {}
-/// Periodic and player auctions.
-pub mod auctions {}
-/// Sects, territories, and succession.
-pub mod sects {}
-/// Relationship ties (7-pass numeric ordering).
-pub mod ties {}
-/// NPC memories (placed here to break the legacy agency cycle).
-pub mod memories {}
-/// Build generation for NPCs.
-pub mod build_gen {}
-/// Background rating compilation.
-pub mod rating_bg_compile {}
-/// World builder (composed with `sim-story::agency` in `sim-session::worldgen`).
-pub mod builder {}
-/// World demographics.
-pub mod demographics {}
-/// Staggered S11 pruning.
-pub mod pruning {}
+pub mod auctions;
+pub mod build_gen;
+pub mod builder;
+pub mod demographics;
+pub mod economy;
+pub mod memories;
+pub mod provinces;
+pub mod pruning;
+pub mod rating_bg_compile;
+pub mod sects;
+pub mod tick_ctx;
+pub mod ties;
+
+pub use tick_ctx::{ActorClaim, ActorClaims, NewsEntry, StepName, StepObserver, TickCtx};
 
 /// Architectural layer marker referencing downstream crates.
 #[must_use]

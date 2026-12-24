@@ -12,6 +12,7 @@ import {
   type SpikeRenderStats,
 } from "../spike_scene.js";
 import { WebGLHost, type RenderStats } from "../webgl_host.js";
+import { registerSharedWebGLHost, unregisterSharedWebGLHost } from "../webgl_context.js";
 import { MapScene, type MapSceneCallbacks, type MapSceneInfo } from "./map_scene.js";
 
 export interface CycleReport {
@@ -40,6 +41,7 @@ declare global {
 }
 
 export interface MapHostHandle {
+  readonly webglHost: WebGLHost;
   readonly mapScene: MapScene;
   setSnapshot(snap: MapSnapshotView | null): void;
   setReducedMotion(flag: boolean): void;
@@ -60,6 +62,7 @@ export function mountMapHost(
 ): MapHostHandle {
   const host = new WebGLHost(1280, 720);
   host.attach(container);
+  registerSharedWebGLHost(host);
 
   const mapScene = new MapScene(callbacks);
   const canvasEventScope = new ResourceScope();
@@ -160,6 +163,7 @@ export function mountMapHost(
   window.__ttdMapControls = mapControls;
 
   return {
+    webglHost: host,
     mapScene,
     setSnapshot: (snap) => mapScene.setSnapshot(snap),
     setReducedMotion: (flag) => mapScene.setReducedMotion(flag),
@@ -175,6 +179,7 @@ export function mountMapHost(
       delete window.__ttdMapStats;
       delete window.__ttdMapControls;
       canvasEventScope.dispose();
+      unregisterSharedWebGLHost(host);
       host.dispose();
     },
   };

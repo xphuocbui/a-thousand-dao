@@ -427,7 +427,7 @@ impl Fight {
             if !(chance >= 1.0 && resist <= 0.0) {
                 let p = (chance * (1.0 - resist))
                     .clamp(self.k.status_chance_min, self.k.status_chance_max);
-                if f64::from(self.rng.randf()) >= p {
+                if self.roll_randf() >= p {
                     return false;
                 }
             }

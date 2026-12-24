@@ -11,15 +11,42 @@ pub mod command;
 pub mod frontend_block;
 pub mod settings;
 pub mod view;
+pub mod view_character;
+pub mod view_dao;
+pub mod view_fight;
+pub mod view_story;
+pub mod view_world;
 
 pub use audio_cue::AudioCue;
-pub use command::Command;
+pub use command::{Command, TurnVerb};
 pub use frontend_block::{AutoPauseConfig, FrontendBlock, TravelerFilter, TravelerScope};
 pub use settings::{SettingsPatch, SettingsView};
 pub use view::{
     MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster, OutlinerEntry,
     ProvinceListView, ProvinceRow, Reply, TooltipView, ViewReq, WireError, WireRequest,
     WorldSummaryView,
+};
+pub use view_character::{
+    CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
+    InventoryView, ItemCardDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
+};
+pub use view_dao::{
+    DaoBuildDeltaDto, DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoPointBudgetDto,
+    DaoSideTreeDto, DaoSideTreeNodeDto, DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView,
+    DaoWayOfferDto, DaoWaySummaryDto,
+};
+pub use view_fight::{
+    DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
+    FormationBoardView, LogRowDto, MissedCastDto,
+};
+pub use view_story::{
+    NewsView, QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto,
+    WikiEntryDto, WikiView,
+};
+pub use view_world::{
+    AuctionSummaryDto, GreatProjectSummaryDto, MarketPriceDto, MarketShowcaseLotDto, MarketView,
+    NewsRowDto, PendingBlockerDto, ProvinceBuildingDto, ProvinceDetailView, ProvincePlaceDto,
+    RankingRowDto, RankingsView, SectLeverDto, SectMemberRowDto, SectView, SectWarDto, SectWorkDto,
 };
 
 use serde::{Deserialize, Serialize};
@@ -61,6 +88,7 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     FrontendBlock::export_all(&cfg)?;
     SettingsPatch::export_all(&cfg)?;
     SettingsView::export_all(&cfg)?;
+    TurnVerb::export_all(&cfg)?;
     Command::export_all(&cfg)?;
     WorldSummaryView::export_all(&cfg)?;
     ProvinceRow::export_all(&cfg)?;
@@ -71,6 +99,61 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     OutlinerEntry::export_all(&cfg)?;
     MapSnapshotView::export_all(&cfg)?;
     TooltipView::export_all(&cfg)?;
+    StatSheetRowDto::export_all(&cfg)?;
+    CongPhapSlotDto::export_all(&cfg)?;
+    EquipSlotDto::export_all(&cfg)?;
+    TraitRowDto::export_all(&cfg)?;
+    CharacterTieSummaryDto::export_all(&cfg)?;
+    FormationSummaryDto::export_all(&cfg)?;
+    CharacterView::export_all(&cfg)?;
+    ItemCardDto::export_all(&cfg)?;
+    SetBonusDto::export_all(&cfg)?;
+    InventoryView::export_all(&cfg)?;
+    DaoPointBudgetDto::export_all(&cfg)?;
+    DaoMasterySlotDto::export_all(&cfg)?;
+    DaoSideTreeNodeDto::export_all(&cfg)?;
+    DaoSideTreeDto::export_all(&cfg)?;
+    DaoWaySummaryDto::export_all(&cfg)?;
+    DaoWayOfferDto::export_all(&cfg)?;
+    DaoBuildDeltaDto::export_all(&cfg)?;
+    DaoDoView::export_all(&cfg)?;
+    DaoDoTopologyView::export_all(&cfg)?;
+    DaoWayGraphNodeDto::export_all(&cfg)?;
+    DaoWayGraphEdgeDto::export_all(&cfg)?;
+    DaoWayGraphView::export_all(&cfg)?;
+    DiagramSummaryDto::export_all(&cfg)?;
+    DiagramSlotDto::export_all(&cfg)?;
+    DiagramArtPoolDto::export_all(&cfg)?;
+    FormationBoardView::export_all(&cfg)?;
+    FighterLookDto::export_all(&cfg)?;
+    LogRowDto::export_all(&cfg)?;
+    MissedCastDto::export_all(&cfg)?;
+    FightPlaybackView::export_all(&cfg)?;
+    PendingBlockerDto::export_all(&cfg)?;
+    NewsRowDto::export_all(&cfg)?;
+    SectWarDto::export_all(&cfg)?;
+    SectMemberRowDto::export_all(&cfg)?;
+    SectWorkDto::export_all(&cfg)?;
+    SectLeverDto::export_all(&cfg)?;
+    SectView::export_all(&cfg)?;
+    ProvincePlaceDto::export_all(&cfg)?;
+    ProvinceBuildingDto::export_all(&cfg)?;
+    GreatProjectSummaryDto::export_all(&cfg)?;
+    ProvinceDetailView::export_all(&cfg)?;
+    RankingRowDto::export_all(&cfg)?;
+    RankingsView::export_all(&cfg)?;
+    MarketPriceDto::export_all(&cfg)?;
+    MarketShowcaseLotDto::export_all(&cfg)?;
+    AuctionSummaryDto::export_all(&cfg)?;
+    MarketView::export_all(&cfg)?;
+    QuestSummaryDto::export_all(&cfg)?;
+    QuestBoardSlotDto::export_all(&cfg)?;
+    QuestsView::export_all(&cfg)?;
+    NewsView::export_all(&cfg)?;
+    TieRowDto::export_all(&cfg)?;
+    RelationshipsView::export_all(&cfg)?;
+    WikiEntryDto::export_all(&cfg)?;
+    WikiView::export_all(&cfg)?;
     ViewReq::export_all(&cfg)?;
     WireRequest::export_all(&cfg)?;
     WireError::export_all(&cfg)?;
@@ -78,4 +161,14 @@ pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     sim_core::BreakdownStep::export_all(&cfg)?;
     sim_core::Breakdown::export_all(&cfg)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn export_bindings_all() {
+        export_all_bindings().expect("export all ts-rs bindings");
+    }
 }

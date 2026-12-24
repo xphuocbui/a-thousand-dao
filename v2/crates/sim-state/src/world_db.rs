@@ -167,6 +167,8 @@ pub struct WorldDb {
     pub world: WorldNamedRecords,
     /// Persisted `db.next_id` monotonic floors across all 22 tables.
     pub next_ids: OrdMap<String, u32>,
+    /// Incremental dirty queue of people needing relationship hook refreshes.
+    hook_dirty_people: OrdMap<PersonId, ()>,
 
     // --- Private eager secondary indices (verified by WorldDb::audit) ---
     living: Vec<PersonId>,
@@ -178,6 +180,14 @@ pub struct WorldDb {
     items_by_named: Vec<ItemId>,
     ties_by_person: OrdMap<PersonId, Vec<TieId>>,
     ties_pair: OrdMap<(u32, u32), TieId>,
+
+    // --- Transient table-insertion-order slot caches (rebuilt lazily, never serialized) ---
+    #[serde(skip)]
+    people_slots: SlotOrderCache,
+    #[serde(skip)]
+    items_slots: SlotOrderCache,
+    #[serde(skip)]
+    ties_slots: SlotOrderCache,
 }
 
 impl WorldDb {
@@ -262,42 +272,61 @@ impl WorldDb {
 
     /// Inserts or replaces a person and updates all person indices eagerly.
     pub fn upsert_person(&mut self, id: PersonId, record: PersonRecord) {
-        if self.people.get(id).is_some() {
+        let existed = self.people.get(id).is_some();
+        if existed {
             self.detach_person_indices(id);
         }
         self.people.insert_with_id(id, record);
-        self.attach_person_indices(id);
+        if !existed {
+            self.record_appended_person_slot(id);
+        }
+        self.attach_person_indices(id, !existed);
     }
 
     /// Updates a person's `alive` flag and keeps `living` / spatial / sect indices in sync.
     pub fn set_person_alive(&mut self, id: PersonId, alive: bool) -> SimResult<()> {
-        if self.people.get(id).is_none() {
+        let Some(old_alive) = self.people.get(id).map(|p| p.alive) else {
             return Err(SimError::NotFound {
                 kind: "person",
                 id: id.to_string(),
             });
+        };
+        if old_alive == alive {
+            return Ok(());
         }
         self.detach_person_indices(id);
         if let Some(p) = self.people.get_mut(id) {
             p.alive = alive;
         }
-        self.attach_person_indices(id);
+        self.attach_person_indices(id, false);
         Ok(())
     }
 
     /// Updates a person's `sect_id` and updates `by_sect`.
     pub fn set_person_sect(&mut self, id: PersonId, sect_id: Option<SectId>) -> SimResult<()> {
-        if self.people.get(id).is_none() {
+        let Some((alive, old_sect)) = self
+            .people
+            .get(id)
+            .map(|p| (p.alive, p.sect_id.as_deref().and_then(|s| s.parse().ok())))
+        else {
             return Err(SimError::NotFound {
                 kind: "person",
                 id: id.to_string(),
             });
+        };
+        if old_sect == sect_id {
+            return Ok(());
         }
-        self.detach_person_indices(id);
+        if alive && let Some(s) = old_sect {
+            remove_vec(&mut self.by_sect, &s, id);
+        }
         if let Some(p) = self.people.get_mut(id) {
             p.sect_id = sect_id.map(|s| s.to_string());
         }
-        self.attach_person_indices(id);
+        if alive && let Some(s) = sect_id {
+            self.ensure_people_slots();
+            put_vec(&mut self.by_sect, s, id, Some(&self.people_slots));
+        }
         Ok(())
     }
 
@@ -307,58 +336,181 @@ impl WorldDb {
         id: PersonId,
         place_id: Option<PlaceId>,
     ) -> SimResult<()> {
-        if self.people.get(id).is_none() {
+        let Some((alive, old_place)) = self.people.get(id).map(|p| {
+            (
+                p.alive,
+                p.location_id
+                    .as_deref()
+                    .and_then(|s| parse_prefixed_id("l", s)),
+            )
+        }) else {
             return Err(SimError::NotFound {
                 kind: "person",
                 id: id.to_string(),
             });
+        };
+        if old_place == place_id {
+            return Ok(());
         }
-        self.detach_person_indices(id);
+        let old_prov = old_place.and_then(|pl| self.province_of_place(pl));
+        let new_prov = place_id.and_then(|pl| self.province_of_place(pl));
+        if alive {
+            if let Some(pl) = old_place {
+                remove_vec(&mut self.by_place, &pl, id);
+            }
+            if let Some(pr) = old_prov {
+                remove_vec(&mut self.by_province, &pr, id);
+            }
+        }
         if let Some(p) = self.people.get_mut(id) {
             p.location_id = place_id.map(|l| format!("l{}", l.get()));
         }
-        self.attach_person_indices(id);
+        if alive {
+            self.ensure_people_slots();
+            if let Some(pl) = place_id {
+                put_vec(&mut self.by_place, pl, id, Some(&self.people_slots));
+            }
+            if let Some(pr) = new_prov {
+                put_vec(&mut self.by_province, pr, id, Some(&self.people_slots));
+            }
+        }
         Ok(())
     }
 
     /// Inserts or replaces an item and updates `items_by_owner` and `items_by_named`.
     pub fn upsert_item(&mut self, id: ItemId, record: ItemRecord) {
-        if self.items.get(id).is_some() {
+        let existed = self.items.get(id).is_some();
+        if existed {
             self.detach_item_indices(id);
         }
         self.items.insert_with_id(id, record);
-        self.attach_item_indices(id);
+        if !existed {
+            self.record_appended_item_slot(id);
+        }
+        self.attach_item_indices(id, !existed);
     }
 
     /// Updates an item's `owner_id` and keeps `items_by_owner` in sync.
     pub fn set_item_owner(&mut self, id: ItemId, owner_id: Option<String>) -> SimResult<()> {
-        if self.items.get(id).is_none() {
+        let Some(old_owner) = self.items.get(id).map(|it| it.owner_id.clone()) else {
             return Err(SimError::NotFound {
                 kind: "item",
                 id: id.to_string(),
             });
+        };
+        if old_owner == owner_id {
+            return Ok(());
         }
-        self.detach_item_indices(id);
+        if let Some(owner) = old_owner {
+            remove_vec(&mut self.items_by_owner, &owner, id);
+        }
         if let Some(it) = self.items.get_mut(id) {
-            it.owner_id = owner_id;
+            it.owner_id = owner_id.clone();
         }
-        self.attach_item_indices(id);
+        if let Some(owner) = owner_id
+            && !owner.is_empty()
+        {
+            self.ensure_items_slots();
+            put_vec(&mut self.items_by_owner, owner, id, Some(&self.items_slots));
+        }
         Ok(())
     }
 
     /// Inserts or replaces a tie and updates `ties_by_person` and `ties_pair`.
     pub fn upsert_tie(&mut self, id: TieId, record: TieRecord) {
-        if self.ties.get(id).is_some() {
+        let existed = self.ties.get(id).is_some();
+        if existed {
             self.detach_tie_indices(id);
         }
         self.ties.insert_with_id(id, record);
-        self.attach_tie_indices(id);
+        if !existed {
+            self.record_appended_tie_slot(id);
+        }
+        self.attach_tie_indices(id, !existed);
     }
 
     /// Removes a tie and updates `ties_by_person` and `ties_pair`.
     pub fn remove_tie(&mut self, id: TieId) -> Option<TieRecord> {
         self.detach_tie_indices(id);
         self.ties.remove(id)
+    }
+
+    /// Allocates the next monotonic 1-based ID for `table`, honoring `next_ids` and table floors.
+    pub fn alloc_id(&mut self, table: &str) -> u32 {
+        let table_floor = match table {
+            "people" => self.people.next_id(),
+            "items" => self.items.next_id(),
+            "sects" => self.sects.next_id(),
+            "places" => self.places.next_id(),
+            "regions" => self.regions.next_id(),
+            "provinces" => self.provinces.next_id(),
+            "events" => self.events.next_id(),
+            "ties" => self.ties.next_id(),
+            "auctions" => self.auctions.next_id(),
+            _ => 1,
+        };
+        let key = table.to_owned();
+        let persisted_floor = self.next_ids.get(&key).copied().unwrap_or(1);
+        let id = table_floor.max(persisted_floor).max(1);
+        let next = id.saturating_add(1);
+        self.next_ids.insert(key, next);
+        match table {
+            "people" => self.people.set_next_id_floor(next),
+            "items" => self.items.set_next_id_floor(next),
+            "sects" => self.sects.set_next_id_floor(next),
+            "places" => self.places.set_next_id_floor(next),
+            "regions" => self.regions.set_next_id_floor(next),
+            "provinces" => self.provinces.set_next_id_floor(next),
+            "events" => self.events.set_next_id_floor(next),
+            "ties" => self.ties.set_next_id_floor(next),
+            "auctions" => self.auctions.set_next_id_floor(next),
+            _ => {}
+        }
+        id
+    }
+
+    /// Inserts or replaces a sect record preserving table order.
+    pub fn upsert_sect(&mut self, id: SectId, record: SectRecord) {
+        self.sects.insert_with_id(id, record);
+    }
+
+    /// Inserts or replaces an event record preserving table order.
+    pub fn upsert_event(&mut self, id: EventId, record: EventRecord) {
+        self.events.insert_with_id(id, record);
+    }
+
+    /// Inserts or replaces an auction record preserving table order.
+    pub fn upsert_auction(&mut self, id: AuctionId, record: AuctionRecord) {
+        self.auctions.insert_with_id(id, record);
+    }
+
+    /// Removes an item record and eagerly detaches its secondary indices.
+    pub fn remove_item(&mut self, id: ItemId) -> Option<ItemRecord> {
+        self.detach_item_indices(id);
+        self.items.remove(id)
+    }
+
+    /// Removes an event record preserving table invariants.
+    pub fn remove_event(&mut self, id: EventId) -> Option<EventRecord> {
+        self.events.remove(id)
+    }
+
+    /// Removes an auction record preserving table invariants.
+    pub fn remove_auction(&mut self, id: AuctionId) -> Option<AuctionRecord> {
+        self.auctions.remove(id)
+    }
+
+    /// Marks `id` dirty for incremental relationship hook updates (`S8b_ties`).
+    pub fn mark_hook_dirty(&mut self, id: PersonId) {
+        self.hook_dirty_people.insert(id, ());
+    }
+
+    /// Drains all dirty people in deterministic ascending numeric [`PersonId`] order.
+    pub fn take_hook_dirty(&mut self) -> Vec<PersonId> {
+        let mut out: Vec<PersonId> = self.hook_dirty_people.keys().copied().collect();
+        self.hook_dirty_people = OrdMap::new();
+        out.sort_by(|a, b| a.cmp_numeric(*b));
+        out
     }
 
     /// Formula H money conservation gap summed in exact `people` + `sects` table order.
@@ -381,6 +533,9 @@ impl WorldDb {
         self.items_by_named = built.items_by_named;
         self.ties_by_person = built.ties_by_person;
         self.ties_pair = built.ties_pair;
+        self.people_slots.rebuild(&self.people);
+        self.items_slots.rebuild(&self.items);
+        self.ties_slots.rebuild(&self.ties);
     }
 
     /// Verifies that every private index equals a clean rebuild AND checks escrow consistency.
@@ -530,35 +685,76 @@ impl WorldDb {
         }
     }
 
-    fn attach_person_indices(&mut self, id: PersonId) {
+    fn ensure_people_slots(&mut self) {
+        if !self.people_slots.is_synced(&self.people) {
+            self.people_slots.rebuild(&self.people);
+        }
+    }
+
+    fn ensure_items_slots(&mut self) {
+        if !self.items_slots.is_synced(&self.items) {
+            self.items_slots.rebuild(&self.items);
+        }
+    }
+
+    fn ensure_ties_slots(&mut self) {
+        if !self.ties_slots.is_synced(&self.ties) {
+            self.ties_slots.rebuild(&self.ties);
+        }
+    }
+
+    fn record_appended_person_slot(&mut self, id: PersonId) {
+        if self.people_slots.valid {
+            self.people_slots
+                .record_append(id.get(), self.people.next_id());
+        }
+    }
+
+    fn record_appended_item_slot(&mut self, id: ItemId) {
+        if self.items_slots.valid {
+            self.items_slots
+                .record_append(id.get(), self.items.next_id());
+        }
+    }
+
+    fn record_appended_tie_slot(&mut self, id: TieId) {
+        if self.ties_slots.valid {
+            self.ties_slots.record_append(id.get(), self.ties.next_id());
+        }
+    }
+
+    fn attach_person_indices(&mut self, id: PersonId, is_new_tail: bool) {
         let Some(p) = self.people.get(id) else {
             return;
         };
-        let alive = p.alive;
-        let clan = p.clan_id.clone();
+        let (alive, clan) = (p.alive, p.clan_id.clone());
         let sect = p.sect_id.as_deref().and_then(|s| s.parse().ok());
         let place = p
             .location_id
             .as_deref()
             .and_then(|s| parse_prefixed_id("l", s));
         let prov = place.and_then(|pl| self.province_of_place(pl));
+        if !is_new_tail {
+            self.ensure_people_slots();
+        }
+        let slots = (!is_new_tail).then_some(&self.people_slots);
         if let Some(c) = clan
             && !c.is_empty()
         {
-            push_vec(&mut self.by_clan, c, id);
+            put_vec(&mut self.by_clan, c, id, slots);
         }
         if !alive {
             return;
         }
-        self.living.push(id);
+        put_item(&mut self.living, id, slots);
         if let Some(s) = sect {
-            push_vec(&mut self.by_sect, s, id);
+            put_vec(&mut self.by_sect, s, id, slots);
         }
         if let Some(pl) = place {
-            push_vec(&mut self.by_place, pl, id);
+            put_vec(&mut self.by_place, pl, id, slots);
         }
         if let Some(pr) = prov {
-            push_vec(&mut self.by_province, pr, id);
+            put_vec(&mut self.by_province, pr, id, slots);
         }
     }
 
@@ -574,17 +770,21 @@ impl WorldDb {
         }
     }
 
-    fn attach_item_indices(&mut self, id: ItemId) {
+    fn attach_item_indices(&mut self, id: ItemId, is_new_tail: bool) {
         let Some(it) = self.items.get(id) else {
             return;
         };
-        if let Some(owner) = it.owner_id.clone()
-            && !owner.is_empty()
-        {
-            push_vec(&mut self.items_by_owner, owner, id);
+        let owner = it.owner_id.clone().filter(|s| !s.is_empty());
+        let is_named = it.named.as_deref().is_some_and(|s| !s.is_empty());
+        if !is_new_tail {
+            self.ensure_items_slots();
         }
-        if it.named.as_deref().is_some_and(|s| !s.is_empty()) {
-            self.items_by_named.push(id);
+        let slots = (!is_new_tail).then_some(&self.items_slots);
+        if let Some(o) = owner {
+            put_vec(&mut self.items_by_owner, o, id, slots);
+        }
+        if is_named {
+            put_item(&mut self.items_by_named, id, slots);
         }
     }
 
@@ -592,8 +792,10 @@ impl WorldDb {
         let Some(tie) = self.ties.get(id) else {
             return;
         };
-        let a = tie.a.parse::<PersonId>().ok();
-        let b = tie.b.parse::<PersonId>().ok();
+        let (a, b) = (
+            tie.a.parse::<PersonId>().ok(),
+            tie.b.parse::<PersonId>().ok(),
+        );
         if let Some(pa) = a {
             remove_vec(&mut self.ties_by_person, &pa, id);
         }
@@ -607,23 +809,105 @@ impl WorldDb {
         }
     }
 
-    fn attach_tie_indices(&mut self, id: TieId) {
+    fn attach_tie_indices(&mut self, id: TieId, is_new_tail: bool) {
         let Some(tie) = self.ties.get(id) else {
             return;
         };
-        let a = tie.a.parse::<PersonId>().ok();
-        let b = tie.b.parse::<PersonId>().ok();
+        let (a, b) = (
+            tie.a.parse::<PersonId>().ok(),
+            tie.b.parse::<PersonId>().ok(),
+        );
+        if !is_new_tail {
+            self.ensure_ties_slots();
+        }
+        let slots = (!is_new_tail).then_some(&self.ties_slots);
         if let Some(pa) = a {
-            push_vec(&mut self.ties_by_person, pa, id);
+            put_vec(&mut self.ties_by_person, pa, id, slots);
         }
         if let Some(pb) = b
             && Some(pb) != a
         {
-            push_vec(&mut self.ties_by_person, pb, id);
+            put_vec(&mut self.ties_by_person, pb, id, slots);
         }
         if let (Some(pa), Some(pb)) = (a, b) {
             self.ties_pair.insert(canonical_pair(pa, pb), id);
         }
+    }
+}
+
+/// Maps entity raw ID -> monotonic insertion-order slot for O(log N) ordered index inserts.
+#[derive(Debug, Default, Clone)]
+struct SlotOrderCache {
+    valid: bool,
+    tracked_next_id: u32,
+    tracked_live: usize,
+    next_slot: u32,
+    slot_of: Vec<u32>,
+}
+
+impl SlotOrderCache {
+    const EMPTY: u32 = u32::MAX;
+    fn is_synced<Id: IdKey, T>(&self, t: &Table<Id, T>) -> bool {
+        self.valid && self.tracked_next_id == t.next_id() && self.tracked_live == t.len()
+    }
+    fn rebuild<Id: IdKey, T>(&mut self, table: &Table<Id, T>) {
+        self.slot_of.clear();
+        self.next_slot = 0;
+        let max_raw = table.keys().map(|id| id.get() as usize).max().unwrap_or(0);
+        if max_raw > 0 {
+            self.slot_of.resize(max_raw + 1, Self::EMPTY);
+        }
+        for id in table.keys() {
+            self.slot_of[id.get() as usize] = self.next_slot;
+            self.next_slot = self.next_slot.saturating_add(1);
+        }
+        self.tracked_next_id = table.next_id();
+        self.tracked_live = table.len();
+        self.valid = true;
+    }
+    fn record_append(&mut self, raw_id: u32, new_next_id: u32) {
+        let idx = raw_id as usize;
+        if self.slot_of.len() <= idx {
+            self.slot_of.resize(idx + 1, Self::EMPTY);
+        }
+        self.slot_of[idx] = self.next_slot;
+        self.next_slot = self.next_slot.saturating_add(1);
+        self.tracked_next_id = new_next_id;
+        self.tracked_live = self.tracked_live.saturating_add(1);
+    }
+    fn slot(&self, raw_id: u32) -> u32 {
+        self.slot_of
+            .get(raw_id as usize)
+            .copied()
+            .unwrap_or(Self::EMPTY)
+    }
+}
+
+fn put_item<Id: IdKey>(vec: &mut Vec<Id>, id: Id, slots: Option<&SlotOrderCache>) {
+    let Some(s) = slots else {
+        vec.push(id);
+        return;
+    };
+    let target = s.slot(id.get());
+    if vec.last().is_some_and(|&last| s.slot(last.get()) < target) {
+        vec.push(id);
+        return;
+    }
+    if let Err(pos) = vec.binary_search_by_key(&target, |x| s.slot(x.get())) {
+        vec.insert(pos, id);
+    }
+}
+
+fn put_vec<K: Eq + std::hash::Hash, Id: IdKey>(
+    map: &mut OrdMap<K, Vec<Id>>,
+    key: K,
+    id: Id,
+    slots: Option<&SlotOrderCache>,
+) {
+    if let Some(vec) = map.get_mut(&key) {
+        put_item(vec, id, slots);
+    } else {
+        map.insert(key, vec![id]);
     }
 }
 
@@ -682,5 +966,100 @@ mod tests {
         let bogus = PersonId::from_u32(99).expect("bogus id");
         db.corrupt_living_for_test(bogus);
         assert!(db.audit().is_err());
+    }
+
+    #[test]
+    fn incremental_setters_preserve_table_insertion_order() {
+        let mut db = WorldDb::new();
+        let s1 = SectId::from_u32(1).expect("s1");
+        let s2 = SectId::from_u32(2).expect("s2");
+        let p1 = PersonId::from_u32(1).expect("p1");
+        let p2 = PersonId::from_u32(2).expect("p2");
+        let p3 = PersonId::from_u32(3).expect("p3");
+
+        for (id, sect) in [(p3, Some("s1")), (p1, Some("s1")), (p2, Some("s2"))] {
+            db.upsert_person(
+                id,
+                PersonRecord {
+                    id: id.to_string(),
+                    alive: true,
+                    sect_id: sect.map(str::to_owned),
+                    ..PersonRecord::default()
+                },
+            );
+        }
+        db.audit().expect("initial audit");
+        assert_eq!(db.living(), &[p3, p1, p2]);
+
+        // Toggle alive off/on on middle/head entries.
+        db.set_person_alive(p3, false).expect("kill p3");
+        db.audit().expect("after kill p3");
+        db.set_person_alive(p3, true).expect("revive p3");
+        db.audit().expect("after revive p3");
+        assert_eq!(db.living(), &[p3, p1, p2]);
+
+        // Move sect on head entry back and forth.
+        db.set_person_sect(p3, Some(s2)).expect("move p3->s2");
+        db.audit().expect("after move p3->s2");
+        assert_eq!(db.by_sect(s2), &[p3, p2]);
+        db.set_person_sect(p3, Some(s1)).expect("move p3->s1");
+        db.audit().expect("after move p3->s1");
+        assert_eq!(db.by_sect(s1), &[p3, p1]);
+
+        // Re-upsert item owner and tie endpoints out of numeric order.
+        let i1 = ItemId::from_u32(1).expect("i1");
+        let i2 = ItemId::from_u32(2).expect("i2");
+        db.upsert_item(
+            i2,
+            ItemRecord {
+                id: "i2".to_owned(),
+                owner_id: Some("p1".to_owned()),
+                ..ItemRecord::default()
+            },
+        );
+        db.upsert_item(
+            i1,
+            ItemRecord {
+                id: "i1".to_owned(),
+                owner_id: Some("p2".to_owned()),
+                ..ItemRecord::default()
+            },
+        );
+        db.set_item_owner(i2, Some("p2".to_owned()))
+            .expect("i2->p2");
+        db.audit().expect("after i2->p2");
+        assert_eq!(db.items_by_owner("p2"), &[i2, i1]);
+
+        let t1 = TieId::from_u32(1).expect("t1");
+        let t2 = TieId::from_u32(2).expect("t2");
+        db.upsert_tie(
+            t2,
+            TieRecord {
+                id: "t2".to_owned(),
+                a: "p1".to_owned(),
+                b: "p2".to_owned(),
+                ..TieRecord::default()
+            },
+        );
+        db.upsert_tie(
+            t1,
+            TieRecord {
+                id: "t1".to_owned(),
+                a: "p1".to_owned(),
+                b: "p3".to_owned(),
+                ..TieRecord::default()
+            },
+        );
+        db.upsert_tie(
+            t2,
+            TieRecord {
+                id: "t2".to_owned(),
+                a: "p1".to_owned(),
+                b: "p2".to_owned(),
+                ..TieRecord::default()
+            },
+        );
+        db.audit().expect("after tie re-upsert");
+        assert_eq!(db.ties_by_person(p1), &[t2, t1]);
     }
 }

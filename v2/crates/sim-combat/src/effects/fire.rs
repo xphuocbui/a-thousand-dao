@@ -57,7 +57,7 @@ pub fn fire(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
         if !e.conds.is_empty() && !holds(f, side_idx, &e.conds, Some(ev)) {
             continue;
         }
-        if e.chance < 1.0 && f64::from(f.rng.randf()) >= e.chance {
+        if e.chance < 1.0 && f.roll_randf() >= e.chance {
             continue;
         }
         let mut n_fire = if !e.has_scale {

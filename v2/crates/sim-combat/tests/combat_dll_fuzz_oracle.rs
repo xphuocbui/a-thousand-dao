@@ -18,7 +18,7 @@ fn check_f64(
     mismatches: &mut Vec<String>,
 ) {
     let diff = (actual - expected).abs();
-    let tol = 1e-6 * expected.abs().max(1.0);
+    let tol = 1e-9 * expected.abs().max(1.0);
     if !actual.is_finite() || diff > tol {
         mismatches.push(format!(
             "case #{case_idx} {label}: got {actual:.12}, want {expected:.12} (diff={diff:.3e})"
@@ -239,6 +239,17 @@ fn combat_dll_fuzz_200_exact_parity() {
                     "case #{idx} rng_state_end: got {got_rng}, want {exp_rng}"
                 ));
             }
+        }
+        if let Some(exp_draws) = rec
+            .get("probe")
+            .and_then(|p| p.get("rng_draws"))
+            .and_then(Value::as_u64)
+            && res.rng_draws != exp_draws
+        {
+            local.push(format!(
+                "case #{idx} rng_draws: got {}, want {exp_draws}",
+                res.rng_draws
+            ));
         }
         check_side_end("A", idx, &res.a_end, &rec["a_end"], &mut local);
         check_side_end("B", idx, &res.b_end, &rec["b_end"], &mut local);

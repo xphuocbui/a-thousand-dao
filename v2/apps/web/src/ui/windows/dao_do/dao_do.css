@@ -1,0 +1,351 @@
+.dao-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--ttd-recess);
+  color: var(--ttd-bone);
+  font-family: var(--ttd-font-body);
+}
+
+.dao-topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  background-color: var(--ttd-recess-translucent);
+  border-bottom: 1px solid var(--ttd-gilt);
+  z-index: 6;
+}
+
+.dao-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dao-budget-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ttd-brass);
+  background-color: var(--ttd-rosewood-elevated);
+  font-size: var(--ttd-text-compact);
+  font-variant-numeric: tabular-nums;
+  color: var(--ttd-parchment);
+  white-space: nowrap;
+}
+
+.dao-budget-accent {
+  color: var(--ttd-amber-wood);
+  font-weight: 600;
+}
+
+.dao-gate-pill {
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: var(--ttd-text-xs);
+  border: 1px solid var(--ttd-gilt);
+  color: var(--ttd-bone-muted);
+  white-space: nowrap;
+}
+
+.dao-gate-open {
+  border-color: var(--ttd-jade);
+  color: var(--ttd-jade);
+  background-color: var(--ttd-jade-dim);
+}
+
+.dao-delta-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  font-size: var(--ttd-text-xs);
+  background-color: var(--ttd-rosewood);
+  border-bottom: 1px solid var(--ttd-tile-edge);
+  color: var(--ttd-bone-muted);
+  overflow-x: auto;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.dao-delta-chip {
+  color: var(--ttd-jade);
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 12px;
+  background-color: var(--ttd-recess-translucent);
+  border-bottom: 1px solid var(--ttd-gilt);
+  z-index: 5;
+}
+
+.dao-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 200px;
+  max-width: 260px;
+}
+
+.dao-select {
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-gilt);
+  background-color: var(--ttd-recess);
+  color: var(--ttd-bone);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+}
+
+.dao-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.dao-canvas-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--ttd-recess);
+  cursor: grab;
+}
+
+.dao-canvas-stage:active {
+  cursor: grabbing;
+}
+
+.dao-labels-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dao-node-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background-color: var(--ttd-recess-translucent);
+  border: 1px solid var(--ttd-gilt);
+  color: var(--ttd-bone);
+  font-size: var(--ttd-text-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.dao-node-label-keystone {
+  border-color: var(--ttd-cinnabar-light);
+  color: var(--ttd-foe-wood);
+}
+
+.dao-node-label-start {
+  border-color: var(--ttd-parchment);
+  color: var(--ttd-parchment);
+}
+
+.dao-node-label-match {
+  border-color: var(--ttd-jade);
+  color: var(--ttd-jade);
+}
+
+.dao-node-label-selected {
+  border-color: var(--ttd-amber-wood);
+  color: var(--ttd-amber-wood);
+}
+
+.dao-sidebar {
+  width: 320px;
+  max-width: 38vw;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--ttd-brass);
+  background-color: var(--ttd-recess-translucent);
+  overflow-y: auto;
+  padding: 10px;
+  gap: 8px;
+  z-index: 4;
+}
+
+.dao-card {
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--ttd-gilt);
+  background-color: var(--ttd-rosewood-elevated);
+  font-size: var(--ttd-text-compact);
+}
+
+.dao-card-title {
+  margin: 0 0 4px 0;
+  font-family: var(--ttd-font-heading);
+  font-size: var(--ttd-text-large);
+  color: var(--ttd-brass);
+}
+
+.dao-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-tile-edge);
+  background-color: var(--ttd-rosewood);
+  color: var(--ttd-bone);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+  cursor: pointer;
+}
+
+.dao-list-item:hover {
+  background-color: var(--ttd-rosewood-hover);
+  border-color: var(--ttd-brass-dim);
+}
+
+.dao-list-item-active {
+  background-color: var(--ttd-gilt);
+  border-color: var(--ttd-amber-wood);
+  color: var(--ttd-parchment);
+}
+
+.dao-minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 168px;
+  height: 126px;
+  border-radius: 4px;
+  border: 1px solid var(--ttd-brass);
+  background-color: var(--ttd-recess-translucent);
+  box-shadow: 0 6px 18px var(--ttd-shadow);
+  overflow: hidden;
+  z-index: 4;
+  cursor: crosshair;
+}
+
+.dao-status-bar {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-gilt);
+  background-color: var(--ttd-recess-translucent);
+  font-size: var(--ttd-text-xs);
+  color: var(--ttd-bone-muted);
+  font-variant-numeric: tabular-nums;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.dao-popover {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 340px;
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  border: 1px solid var(--ttd-brass);
+  background-color: var(--ttd-recess-translucent);
+  box-shadow: 0 10px 28px var(--ttd-shadow);
+  z-index: 12;
+  overflow: hidden;
+}
+
+.dao-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ttd-gilt);
+  background-color: var(--ttd-rosewood-elevated);
+}
+
+.dao-popover-body {
+  padding: 8px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dao-error-banner {
+  padding: 4px 12px;
+  font-size: var(--ttd-text-compact);
+  background-color: var(--ttd-cinnabar);
+  border-bottom: 1px solid var(--ttd-cinnabar-light);
+  color: var(--ttd-bone);
+  z-index: 6;
+}
+
+.dao-muted {
+  color: var(--ttd-bone-muted);
+  font-size: var(--ttd-text-xs);
+}
+
+.dao-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dao-pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--ttd-text-xs);
+  color: var(--ttd-parchment);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dao-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ttd-backdrop);
+  color: var(--ttd-brass);
+  font-family: var(--ttd-font-heading);
+  font-size: var(--ttd-text-heading);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.dao-side-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow-y: auto;
+  background-color: var(--ttd-rosewood);
+  z-index: 5;
+  gap: 12px;
+}

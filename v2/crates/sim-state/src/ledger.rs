@@ -119,6 +119,10 @@ pub struct MoneyLedger {
     escrow_deposited: f64,
     /// Cumulative listing fees released from escrow.
     escrow_released: f64,
+    /// Per-market reserve floor values maintained by S7a (`pool:<sect_id>`).
+    pool_reserve_floors: OrdMap<MarketKey, f64>,
+    /// Nesting depth of active intervention windows.
+    intervention_depth: u32,
 }
 
 impl MoneyLedger {
@@ -506,6 +510,170 @@ impl MoneyLedger {
     #[must_use]
     pub fn stash_count(&self) -> usize {
         self.stash_balances.len()
+    }
+
+    /// Returns all market pool keys in insertion order.
+    #[must_use]
+    pub fn pool_keys(&self) -> Vec<MarketKey> {
+        self.pool_balances.keys().cloned().collect()
+    }
+
+    /// Returns all market stash keys in insertion order.
+    #[must_use]
+    pub fn stash_keys(&self) -> Vec<MarketKey> {
+        self.stash_balances.keys().cloned().collect()
+    }
+
+    /// Transfers up to `raw_amount` from `from` to `to` without dropping `from` below `floor`.
+    pub fn transfer_above_floor(
+        &mut self,
+        from: &Holder,
+        to: &Holder,
+        raw_amount: f64,
+        floor: f64,
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        if !raw_amount.is_finite() || raw_amount <= 0.0 {
+            return Ok(0.0);
+        }
+        let available = (self.balance(from) - floor.max(0.0)).max(0.0);
+        let amt = raw_amount.min(available);
+        if amt <= 0.0 {
+            return Ok(0.0);
+        }
+        self.transfer(from, to, amt, cause)
+    }
+
+    /// Pays a batch of NPCs in deterministic slice order from `from`.
+    pub fn pay_out_npcs(
+        &mut self,
+        from: &Holder,
+        payouts: &[(PersonId, f64)],
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        let mut total = 0.0;
+        for &(pid, amount) in payouts {
+            if !amount.is_finite() || amount <= 0.0 {
+                continue;
+            }
+            let avail = self.balance(from);
+            let actual = amount.min(avail);
+            if actual <= 0.0 {
+                break;
+            }
+            total += self.transfer(from, &Holder::Npc(pid), actual, cause)?;
+        }
+        Ok(total)
+    }
+
+    /// Collects stones from a batch of NPCs into `to`, capped by each NPC's balance.
+    pub fn collect_in_npcs(
+        &mut self,
+        to: &Holder,
+        collections: &[(PersonId, f64)],
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        let mut total = 0.0;
+        for &(pid, amount) in collections {
+            if !amount.is_finite() || amount <= 0.0 {
+                continue;
+            }
+            let holder = Holder::Npc(pid);
+            let actual = amount.min(self.balance(&holder));
+            if actual <= 0.0 {
+                continue;
+            }
+            total += self.transfer(&holder, to, actual, cause)?;
+        }
+        Ok(total)
+    }
+
+    /// Burns stones from a batch of NPCs, capped by each NPC's available balance.
+    pub fn burn_many_npcs(
+        &mut self,
+        burns: &[(PersonId, f64)],
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        let mut total = 0.0;
+        for &(pid, amount) in burns {
+            if !amount.is_finite() || amount <= 0.0 {
+                continue;
+            }
+            let holder = Holder::Npc(pid);
+            let actual = amount.min(self.balance(&holder));
+            if actual <= 0.0 {
+                continue;
+            }
+            total += self.burn(&holder, actual, cause)?;
+        }
+        Ok(total)
+    }
+
+    /// Books Stage-4 NPC living baskets and cultivation stone burns, returning `(baskets, stones)`.
+    pub fn book_npc_baskets_and_stones(
+        &mut self,
+        baskets: &[(PersonId, f64)],
+        stones: &[(PersonId, f64)],
+    ) -> SimResult<(f64, f64)> {
+        let basket_cause = MoneyCause::Custom("baskets".to_owned());
+        let basket_total = self.burn_many_npcs(baskets, &basket_cause)?;
+        let stone_total = self.burn_many_npcs(stones, &MoneyCause::Stones)?;
+        Ok((basket_total, stone_total))
+    }
+
+    /// Refunds a deposit to `person_id`, handling detached non-player holders without leaking `M`.
+    pub fn refund_person_deposit(
+        &mut self,
+        person_id: PersonId,
+        amount: f64,
+        source: &Holder,
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        if !amount.is_finite() || amount <= 0.0 {
+            return Ok(0.0);
+        }
+        let target = if self.player_id == Some(person_id) {
+            Holder::Player
+        } else {
+            Holder::Npc(person_id)
+        };
+        let actual = amount.min(self.balance(source));
+        if actual <= 0.0 {
+            return Ok(0.0);
+        }
+        self.transfer(source, &target, actual, cause)
+    }
+
+    /// Opens a nested intervention window (for example GM/event ledger adjustments).
+    pub fn begin_intervention_window(&mut self) {
+        self.intervention_depth = self.intervention_depth.saturating_add(1);
+    }
+
+    /// Closes an active intervention window without resetting season book totals.
+    pub fn end_intervention_window(&mut self) {
+        self.intervention_depth = self.intervention_depth.saturating_sub(1);
+    }
+
+    /// Returns whether an intervention window is currently open.
+    #[must_use]
+    pub const fn in_intervention_window(&self) -> bool {
+        self.intervention_depth > 0
+    }
+
+    /// Replaces the stored sect stipend table (`m_stipends.by_sect`).
+    pub fn set_stipends_by_sect(&mut self, by_sect: OrdMap<String, f64>) {
+        self.stipends_by_sect = by_sect;
+    }
+
+    /// Returns the configured reserve floor for market pool `key` (defaults to `0.0`).
+    #[must_use]
+    pub fn pool_reserve_floor(&self, key: &MarketKey) -> f64 {
+        self.pool_reserve_floors.get(key).copied().unwrap_or(0.0)
+    }
+
+    /// Sets the reserve floor for market pool `key`.
+    pub fn set_pool_reserve_floor(&mut self, key: MarketKey, floor: f64) {
+        self.pool_reserve_floors.insert(key, floor.max(0.0));
     }
 
     fn is_player_holder(&self, holder: &Holder) -> bool {

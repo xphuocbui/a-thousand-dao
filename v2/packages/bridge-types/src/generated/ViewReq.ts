@@ -19,4 +19,92 @@ lens: string, } | { "kind": "tooltip_detail",
 /**
  * Canonical tooltip lookup key (for example `"dao_do"`, `"v1"`, `"p5267"`, `"attack_pct"`).
  */
-key: string, } | { "kind": "settings" };
+key: string, } | { "kind": "settings" } | { "kind": "character_detail", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id: string | null, } | { "kind": "inventory", 
+/**
+ * Optional folded text search filter.
+ */
+filter: string | null, 
+/**
+ * Optional category filter (`"artifact"`, `"pill"`, `"material"`, `"manual"`).
+ */
+category: string | null, 
+/**
+ * Zero-based offset.
+ */
+offset: number, 
+/**
+ * Maximum rows to return.
+ */
+limit: number, } | { "kind": "dao_do_state", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id: string | null, } | { "kind": "dao_do_topology" } | { "kind": "dao_way_graph", 
+/**
+ * Canonical Dao Way ID.
+ */
+way_id: string, } | { "kind": "formation_board", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id: string | null, 
+/**
+ * Preset slot key (`"foreseen"`, `"ambush"`, `"default"`).
+ */
+preset_slot: string, } | { "kind": "fight_playback", 
+/**
+ * Optional fight ID (defaults to most recent practice/preview fight).
+ */
+fight_id: string | null, } | { "kind": "sect_detail", 
+/**
+ * Optional sect ID (defaults to player's sect or first active sect).
+ */
+sect_id: string | null, } | { "kind": "province_detail", 
+/**
+ * Province ID (`"v1"`).
+ */
+province_id: string, } | { "kind": "rankings", 
+/**
+ * Optional realm filter (`0..=4`).
+ */
+realm_filter: number | null, 
+/**
+ * Zero-based offset.
+ */
+offset: number, 
+/**
+ * Maximum rows to return.
+ */
+limit: number, } | { "kind": "market_detail", 
+/**
+ * Optional market ID (defaults to first active market).
+ */
+market_id: string | null, } | { "kind": "quests_state" } | { "kind": "news_feed", 
+/**
+ * Optional category filter.
+ */
+category: string | null, 
+/**
+ * Zero-based offset.
+ */
+offset: number, 
+/**
+ * Maximum rows to return.
+ */
+limit: number, } | { "kind": "relationships", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id: string | null, } | { "kind": "wiki_index", 
+/**
+ * Optional folded text search query.
+ */
+query: string | null, 
+/**
+ * Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
+ */
+category: string | null, };

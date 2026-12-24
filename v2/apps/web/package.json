@@ -13,6 +13,7 @@
     "test:wasm-parity": "node scripts/test-wasm-parity.mjs"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "catalog:",
     "@ttd/bridge-types": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",

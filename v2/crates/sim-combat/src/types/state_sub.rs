@@ -364,6 +364,7 @@ pub struct FightResult {
     pub a_end: SideEnd,
     pub b_end: SideEnd,
     pub rng_state_end: u64,
+    pub rng_draws: u64,
 }
 
 impl Default for FightResult {
@@ -379,6 +380,7 @@ impl Default for FightResult {
             a_end: SideEnd::default(),
             b_end: SideEnd::default(),
             rng_state_end: 0,
+            rng_draws: 0,
         }
     }
 }

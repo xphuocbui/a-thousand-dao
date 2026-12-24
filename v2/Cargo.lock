@@ -1002,10 +1002,13 @@ dependencies = [
  "serde_json",
  "sha2",
  "sim-api",
+ "sim-combat",
  "sim-core",
  "sim-data",
+ "sim-rules",
  "sim-state",
  "sim-story",
+ "sim-world",
 ]
 
 [[package]]
@@ -1025,7 +1028,14 @@ dependencies = [
 name = "sim-story"
 version = "0.1.0"
 dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "sim-combat",
  "sim-core",
+ "sim-data",
+ "sim-rules",
+ "sim-state",
  "sim-world",
 ]
 
@@ -1041,8 +1051,15 @@ dependencies = [
 name = "sim-world"
 version = "0.1.0"
 dependencies = [
+ "proptest",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
  "sim-combat",
  "sim-core",
+ "sim-data",
+ "sim-rules",
  "sim-state",
 ]
 

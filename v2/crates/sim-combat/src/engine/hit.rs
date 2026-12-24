@@ -270,9 +270,7 @@ impl Fight {
             return 0.0;
         }
 
-        if !self.has_off_guard(dfn_idx)
-            && f64::from(self.rng.randf()) < self.evade_chance(att_idx, dfn_idx)
-        {
+        if !self.has_off_guard(dfn_idx) && self.roll_randf() < self.evade_chance(att_idx, dfn_idx) {
             let now_t = self.t;
             let dfn = &mut self.sides[dfn_idx & 1];
             dfn.t_act = now_t;
@@ -439,7 +437,7 @@ impl Fight {
                 false
             }
         } else {
-            f64::from(self.rng.randf()) < ch
+            self.roll_randf() < ch
         };
         if am && self.m(att_idx, ModKeyId::SureCrit, ctx_p) > 0.0 {
             is_crit = true;

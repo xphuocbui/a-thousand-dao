@@ -56,6 +56,7 @@ pub struct Fight {
     pub sides: [Side; 2],
     pub t: i64,
     pub rng: GodotPcg32,
+    pub rng_draws: u64,
     pub hit_id: i64,
     pub depth: i32,
     pub ev_count: i64,
@@ -96,6 +97,7 @@ impl Fight {
             sides: [Side::default(), Side::default()],
             t: 0,
             rng: GodotPcg32::from_seed(0),
+            rng_draws: 0,
             hit_id: 0,
             depth: 0,
             ev_count: 0,
@@ -142,6 +144,7 @@ impl Fight {
         self.log.clear();
 
         self.rng = GodotPcg32::from_seed(seed);
+        self.rng_draws = 0;
         self.fixed_order = opt.fixed_order;
         self.log_enabled = opt.log_enabled;
         self.track_telemetry = opt.track_telemetry;
@@ -334,12 +337,19 @@ impl Fight {
         }
     }
 
+    /// Draws one Godot-exact `randf()` sample and increments [`Self::rng_draws`].
+    #[inline]
+    pub fn roll_randf(&mut self) -> f64 {
+        self.rng_draws = self.rng_draws.saturating_add(1);
+        f64::from(self.rng.randf())
+    }
+
     /// Determines turn/pulse side ordering (`randf() < 0.5` when `!fixed_order`).
     pub fn a_first(&mut self) -> bool {
         if self.fixed_order {
             return true;
         }
-        f64::from(self.rng.randf()) < 0.5
+        self.roll_randf() < 0.5
     }
 
     /// Computes the combined offence multiplier from a 5-layer array.
@@ -514,6 +524,7 @@ impl Fight {
             a_end,
             b_end,
             rng_state_end: self.rng.state(),
+            rng_draws: self.rng_draws,
         }
     }
 

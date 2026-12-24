@@ -312,7 +312,7 @@ fn exec_cleanse(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef, n
     let mut removed_cnt = 0i32;
     for &gsid in &gone[..n_gone] {
         let cr = f.status_cleanse_resist(side_idx, gsid);
-        let resisted = cr >= 1.0 - 1e-9 || (cr > 0.0 && f64::from(f.rng.randf()) < cr);
+        let resisted = cr >= 1.0 - 1e-9 || (cr > 0.0 && f.roll_randf() < cr);
         if !resisted {
             f.erase_status_no_lockout(side_idx, gsid);
             removed_cnt += 1;

@@ -9,6 +9,13 @@ use crate::audio_cue::AudioCue;
 use crate::command::Command;
 use crate::frontend_block::FrontendBlock;
 use crate::settings::SettingsView;
+use crate::view_character::{CharacterView, InventoryView};
+use crate::view_dao::{DaoDoTopologyView, DaoDoView, DaoWayGraphView};
+use crate::view_fight::{FightPlaybackView, FormationBoardView};
+use crate::view_story::{NewsView, QuestsView, RelationshipsView, WikiView};
+use crate::view_world::{
+    MarketView, NewsRowDto, PendingBlockerDto, ProvinceDetailView, RankingsView, SectView,
+};
 
 /// Read-only view queries sent to `SimHost::post`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -19,7 +26,7 @@ pub enum ViewReq {
     HudSummary,
     /// Returns the persisted ADR-0007 frontend preference block.
     FrontendState,
-    /// Returns live Wave-1 world telemetry from `SessionState`, `WorldDb`, and `MoneyLedger`.
+    /// Returns live world telemetry from `SessionState`, `WorldDb`, and `MoneyLedger`.
     WorldSummary,
     /// Returns a paginated slice of real province rows from `WorldDb`.
     ProvinceList {
@@ -40,6 +47,93 @@ pub enum ViewReq {
     },
     /// Returns current audio, locale, tooltip, and accessibility settings.
     Settings,
+    /// Returns full live character inspection sheet with 8-phase `StatSheet` rows.
+    CharacterDetail {
+        /// Optional target person ID (defaults to active player).
+        person_id: Option<String>,
+    },
+    /// Returns paginated inventory items, control/overflow flags, and set bonuses.
+    Inventory {
+        /// Optional folded text search filter.
+        filter: Option<String>,
+        /// Optional category filter (`"artifact"`, `"pill"`, `"material"`, `"manual"`).
+        category: Option<String>,
+        /// Zero-based offset.
+        offset: u32,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+    /// Returns live Dao Do progression, masteries, side-trees, ways, and glimpses.
+    DaoDoState {
+        /// Optional target person ID (defaults to active player).
+        person_id: Option<String>,
+    },
+    /// Returns columnar static topology for all 8,066 Dao Do v5 nodes and 8,933 edges.
+    DaoDoTopology,
+    /// Returns one of the 301 Dao Way graphs.
+    DaoWayGraph {
+        /// Canonical Dao Way ID.
+        way_id: String,
+    },
+    /// Returns the 50-diagram Formation Board state and art pool.
+    FormationBoard {
+        /// Optional target person ID (defaults to active player).
+        person_id: Option<String>,
+        /// Preset slot key (`"foreseen"`, `"ambush"`, `"default"`).
+        preset_slot: String,
+    },
+    /// Returns a stored or preview deterministic `sim-combat` fight playback.
+    FightPlayback {
+        /// Optional fight ID (defaults to most recent practice/preview fight).
+        fight_id: Option<String>,
+    },
+    /// Returns detailed sect overview, treasury, diplomacy, roster, works, and levers.
+    SectDetail {
+        /// Optional sect ID (defaults to player's sect or first active sect).
+        sect_id: Option<String>,
+    },
+    /// Returns detailed province overview, places, buildings, Great Projects, and breakdowns.
+    ProvinceDetail {
+        /// Province ID (`"v1"`).
+        province_id: String,
+    },
+    /// Returns paginated `T-1` combat power rankings ladder.
+    Rankings {
+        /// Optional realm filter (`0..=4`).
+        realm_filter: Option<i32>,
+        /// Zero-based offset.
+        offset: u32,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+    /// Returns regional market prices, showcase lots, auctions, and player balance.
+    MarketDetail {
+        /// Optional market ID (defaults to first active market).
+        market_id: Option<String>,
+    },
+    /// Returns active quests and local quest boards.
+    QuestsState,
+    /// Returns paginated Tier-2 localized news/chronicle rows.
+    NewsFeed {
+        /// Optional category filter.
+        category: Option<String>,
+        /// Zero-based offset.
+        offset: u32,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+    /// Returns pinned and soft relationships centered on `person_id`.
+    Relationships {
+        /// Optional target person ID (defaults to active player).
+        person_id: Option<String>,
+    },
+    /// Returns searchable Wiki/Codex glossary entries.
+    WikiIndex {
+        /// Optional folded text search query.
+        query: Option<String>,
+        /// Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
+        category: Option<String>,
+    },
 }
 
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
@@ -200,7 +294,7 @@ pub struct OutlinerEntry {
     pub tile: Option<[i32; 2]>,
 }
 
-/// Complete live map snapshot for Lane 2E's 705-province WebGL map and Rosewood HUD.
+/// Complete live map snapshot for the 705-province WebGL map and Rosewood HUD.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MapSnapshotView {
@@ -300,6 +394,25 @@ pub enum Reply {
         /// Optional audio cues generated by the transition.
         audio_cues: Vec<AudioCue>,
     },
+    /// Full seasonal advance report emitted by Wave 3 turn/observer loops.
+    SeasonReport {
+        /// Current calendar year.
+        year: i32,
+        /// Current season index.
+        season: u32,
+        /// Current PCG32 state register serialized as decimal string.
+        rng_state: U64Str,
+        /// Deterministic simulation state hash serialized as decimal string.
+        state_hash: U64Str,
+        /// Formula H ledger conservation gap.
+        money_gap: f64,
+        /// Blocking event/auction/tribulation requiring player resolution.
+        blocker: Option<PendingBlockerDto>,
+        /// Highlight news entries produced this season.
+        highlights: Vec<NewsRowDto>,
+        /// Audio cues emitted by the season transition.
+        audio_cues: Vec<AudioCue>,
+    },
     /// Current persisted frontend preferences.
     FrontendState {
         /// Validated ADR-0007 preference block.
@@ -312,6 +425,17 @@ pub enum Reply {
         /// Uncompressed MessagePack byte length.
         raw_len: u32,
     },
+    /// Generic command acknowledgement carrying updated hash and message.
+    ActionAck {
+        /// Action identifier executed.
+        action: String,
+        /// Short status summary.
+        message: String,
+        /// Updated deterministic simulation state hash.
+        state_hash: U64Str,
+        /// Audio cues emitted by the action.
+        audio_cues: Vec<AudioCue>,
+    },
     /// Real live world summary telemetry.
     WorldSummary(WorldSummaryView),
     /// Paginated province rows from `WorldDb`.
@@ -322,6 +446,36 @@ pub enum Reply {
     TooltipDetail(TooltipView),
     /// Current audio, locale, tooltip, and accessibility settings.
     Settings(SettingsView),
+    /// Full live character sheet.
+    CharacterDetail(CharacterView),
+    /// Full live paginated inventory.
+    Inventory(InventoryView),
+    /// Live Dao Do progression state.
+    DaoDoState(DaoDoView),
+    /// Columnar Dao Do v5 topology (8,066 nodes / 8,933 edges).
+    DaoDoTopology(DaoDoTopologyView),
+    /// Single 301-Way constellation graph.
+    DaoWayGraph(DaoWayGraphView),
+    /// Live 50-diagram Formation Board state.
+    FormationBoard(FormationBoardView),
+    /// Live or stored deterministic Fight P4a playback.
+    FightPlayback(FightPlaybackView),
+    /// Live sect overview and roster.
+    SectDetail(SectView),
+    /// Live province detail view.
+    ProvinceDetail(ProvinceDetailView),
+    /// Live `T-1` combat power rankings.
+    Rankings(RankingsView),
+    /// Live market and auction overview.
+    MarketDetail(MarketView),
+    /// Live quests and quest boards.
+    QuestsState(QuestsView),
+    /// Live paginated news/chronicle feed.
+    NewsFeed(NewsView),
+    /// Live relationships view.
+    Relationships(RelationshipsView),
+    /// Live searchable Wiki/Codex view.
+    WikiIndex(WikiView),
     /// Returned when a panic was caught and the host is poisoned.
     SimFault {
         /// Sanitized fault reason.

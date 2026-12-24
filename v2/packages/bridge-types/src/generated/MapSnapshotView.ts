@@ -5,7 +5,7 @@ import type { MapTravelerCluster } from "./MapTravelerCluster";
 import type { OutlinerEntry } from "./OutlinerEntry";
 
 /**
- * Complete live map snapshot for Lane 2E's 705-province WebGL map and Rosewood HUD.
+ * Complete live map snapshot for the 705-province WebGL map and Rosewood HUD.
  */
 export type MapSnapshotView = { 
 /**

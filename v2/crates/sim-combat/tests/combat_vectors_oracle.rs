@@ -21,7 +21,7 @@ use sim_combat::engine::run_fight;
 use sim_combat::types::{Constants, FightOptions, FightResult, LogKind, LogRow, Setup};
 use sim_data::{FsAssetSource, GameData};
 
-const TOL: f64 = 1e-6;
+const TOL: f64 = 1e-9;
 
 const COMBAT_VECTORS_JSON: &str =
     include_str!("../../../tests/sim-oracle-tests/fixtures/combat_vectors.json");
@@ -170,7 +170,7 @@ fn row_diff(got: &[Value], want: &[Value]) -> Option<String> {
         } else {
             let gf = g.as_f64().unwrap_or(f64::NAN);
             let wf = w.as_f64().unwrap_or(f64::NAN);
-            if !gf.is_finite() || (gf - wf).abs() > TOL {
+            if !gf.is_finite() || (gf - wf).abs() > TOL * wf.abs().max(1.0) {
                 return Some(format!("field {j}: {gf:.9} vs {wf:.9}"));
             }
         }
@@ -274,7 +274,7 @@ fn compare_compact(label: &str, got: &Value, want: &Value) -> Vec<String> {
     ] {
         let gf = got[key].as_f64().unwrap_or(f64::NAN);
         let wf = want[key].as_f64().unwrap_or(f64::NAN);
-        let tol = 1e-5 * wf.abs().max(1.0);
+        let tol = TOL * wf.abs().max(1.0);
         if !gf.is_finite() || (gf - wf).abs() > tol {
             errs.push(format!("{label}: {key} got {gf:.9}, want {wf:.9}"));
         }

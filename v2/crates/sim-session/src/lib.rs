@@ -2,10 +2,16 @@
 
 #![forbid(unsafe_code)]
 
+pub mod actions;
 pub mod host;
+mod host_dispatch;
+mod host_frontend;
 pub mod host_views;
 pub mod save;
 pub mod save_world;
+pub mod step_replay;
+pub mod ticker;
+pub mod views;
 
 pub use host::SimHost;
 pub use save::{
@@ -16,6 +22,7 @@ pub use save::{
 pub use save_world::{
     LoadedWorldSave, WORLD_SAVE_TAG, WorldSaveInput, decode_world_ttd2, encode_world_ttd2,
 };
+pub use ticker::{SeasonOutcome, WorldTickerRuntime};
 
 /// Confirms full acyclic crate stack links through `sim-session`.
 #[must_use]

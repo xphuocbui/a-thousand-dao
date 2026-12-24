@@ -1,0 +1,211 @@
+//! Demographics, aging, admission, beasts, duels, and NPC death (`S2_people`, `S4`, `S4b`, `S5`, `S6_beasts`).
+//!
+//! Preserves the frozen cross-crate seam [`kill_npc`] used by `sim-story` and
+//! ALWAYS invokes `ledger.migrate_player` on player death/transition (Mutation Bug #1, `64b8fa496`).
+
+pub mod admission;
+pub mod beasts;
+pub mod duels;
+pub mod s2_people;
+
+use serde_json::json;
+use sim_core::{PersonId, SimResult};
+use sim_state::{Holder, MoneyCause, WorldDb};
+
+use crate::ties::{apply_widow_transition, enqueue_tie_op};
+
+pub use admission::{
+    AdmissionConfig, AdmissionResult, admits_core, admits_for_rank, admits_head, admits_outer,
+    allocate_claims, candidate_q, candidate_score, is_no_lean, refusal_reason,
+};
+pub use beasts::{BeastTickResult, run_s4b_beasts, run_s6_beasts};
+pub use duels::{
+    DuelConfig, DuelResult, DuelTickResult, capture_spectator_replay, duel_is_underdog,
+    duel_kill_chance, run_s5_duels,
+};
+pub use s2_people::{
+    S2Config, S2Outputs, check_s2_mortality_hazard, effective_fated_bt_prob,
+    effective_lifespan_for_mortality, ht_breakthrough_dampener, ht_floor_bt_mult,
+    ht_floor_gate_mult, ht_late_age_tribulation_prob, kd_fated_bt_mult, kd_overcrowd_late_age_prob,
+    kd_thermostat_mult, na_thermostat_mult, organic_mortality_hazard_prob, run_s2_people,
+    tc_thermostat_mult,
+};
+
+/// Parameters for full NPC or player death handling.
+#[derive(Debug, Clone)]
+pub struct DeathRequest<'a> {
+    pub person_id: PersonId,
+    pub year: i32,
+    pub season: u32,
+    pub cause: &'a str,
+    pub cause_key: &'a str,
+    pub killer: Option<PersonId>,
+    pub heir: Option<PersonId>,
+    /// Optional successor player ID when transitioning from a dying player character.
+    pub next_player_id: Option<PersonId>,
+}
+
+/// Marks `person_id` dead, records `year`/`cause`, and migrates player ledger state when needed.
+///
+/// Cross-crate seam preserved for `sim-story` (Mutation Bug #1, commit `64b8fa496`).
+pub fn kill_npc(db: &mut WorldDb, person_id: PersonId, year: i32, cause: &str) -> SimResult<()> {
+    let was_player = db.ledger.player_id() == Some(person_id);
+    if was_player {
+        db.ledger.migrate_player(Some(person_id), None);
+    }
+    if let Some(person) = db.people.get_mut(person_id) {
+        person.death_year = Some(i64::from(year));
+        person.death_cause = Some(cause.to_owned());
+        person.is_player = false;
+    }
+    db.set_person_alive(person_id, false)?;
+    db.mark_hook_dirty(person_id);
+    Ok(())
+}
+
+/// Handles an old-age death, delegating to [`npc_death`].
+pub fn old_age_death(
+    db: &mut WorldDb,
+    person_id: PersonId,
+    year: i32,
+    season: u32,
+    heir: Option<PersonId>,
+    next_player_id: Option<PersonId>,
+) -> SimResult<Option<PersonId>> {
+    npc_death(
+        db,
+        &DeathRequest {
+            person_id,
+            year,
+            season,
+            cause: "Thọ nguyên cạn kiệt",
+            cause_key: "old_age",
+            killer: None,
+            heir,
+            next_player_id,
+        },
+    )
+}
+
+/// Full death settlement: ledger estate transfer, `ledger.migrate_player` on player death,
+/// orphan beast release, widow transition, and `S8b_ties` death enqueue.
+pub fn npc_death(db: &mut WorldDb, req: &DeathRequest<'_>) -> SimResult<Option<PersonId>> {
+    let pid = req.person_id;
+    let was_player = db.ledger.player_id() == Some(pid);
+    let place_str = db
+        .people
+        .get(pid)
+        .and_then(|p| p.location_id.clone())
+        .unwrap_or_default();
+    let is_beast = db.people.get(pid).is_some_and(|p| p.is_beast);
+    let chosen_heir = req.killer.or(req.heir);
+
+    // CRITICAL (Mutation Bug #1, commit 64b8fa496):
+    // ALWAYS call `ledger.migrate_player` on player death/transition so Formula H gap stays 0.0.
+    if was_player {
+        let target_player = req.next_player_id.filter(|&np| np != pid);
+        db.ledger.migrate_player(Some(pid), target_player);
+        if let Some(np) = target_player
+            && let Some(np_rec) = db.people.get_mut(np)
+        {
+            np_rec.is_player = true;
+        }
+    }
+
+    // Record estate at death and transfer positive purse via `MoneyLedger`.
+    let estate = db.ledger.balance(&Holder::Npc(pid));
+    if let Some(p) = db.people.get_mut(pid) {
+        p.estate_at_death = Some(json!(estate));
+    }
+    if !is_beast
+        && estate > 0.0
+        && let Some(h) = chosen_heir
+        && h != pid
+        && db.people.get(h).is_some_and(|p| p.alive)
+    {
+        let dest = if db.ledger.player_id() == Some(h) {
+            Holder::Player
+        } else {
+            Holder::Npc(h)
+        };
+        let _ = db.ledger.transfer(
+            &Holder::Npc(pid),
+            &dest,
+            estate,
+            &MoneyCause::Moved("estate".to_owned()),
+        );
+    }
+
+    // Release owned beasts when an owner dies, or detach dead beast from its owner.
+    if is_beast {
+        let owner_opt = db
+            .people
+            .get(pid)
+            .and_then(|p| p.owner_id.as_deref())
+            .and_then(|s| s.parse::<PersonId>().ok());
+        if let Some(oid) = owner_opt
+            && let Some(owner) = db.people.get_mut(oid)
+        {
+            let pid_s = pid.to_string();
+            owner.beasts.retain(|v| v.as_str() != Some(pid_s.as_str()));
+        }
+        if let Some(b) = db.people.get_mut(pid) {
+            b.owner_id = None;
+            b.is_natal = Some(false);
+            b.bond_years = Some(0.0);
+        }
+    } else {
+        release_npc_beasts(db, pid);
+        let _ = apply_widow_transition(db, pid, req.year);
+    }
+
+    if let Some(p) = db.people.get_mut(pid) {
+        p.death_year = Some(i64::from(req.year));
+        p.death_cause = Some(req.cause.to_owned());
+        p.is_player = false;
+    }
+    db.set_person_alive(pid, false)?;
+    db.mark_hook_dirty(pid);
+
+    enqueue_tie_op(
+        db,
+        "death",
+        pid,
+        req.killer.unwrap_or(pid),
+        json!({
+            "dead": pid.to_string(),
+            "killer": req.killer.map(|k| k.to_string()).unwrap_or_default(),
+            "known": req.killer.is_some(),
+            "cause": req.cause_key,
+            "place": place_str,
+            "year": req.year,
+            "season": req.season,
+        }),
+    );
+
+    Ok(chosen_heir)
+}
+
+/// Releases all living beasts owned by `owner_id`.
+pub fn release_npc_beasts(db: &mut WorldDb, owner_id: PersonId) {
+    let beast_ids: Vec<PersonId> = db
+        .people
+        .get(owner_id)
+        .map(|p| {
+            p.beasts
+                .iter()
+                .filter_map(|v| v.as_str().and_then(|s| s.parse::<PersonId>().ok()))
+                .collect()
+        })
+        .unwrap_or_default();
+    for bid in beast_ids {
+        if let Some(b) = db.people.get_mut(bid) {
+            b.owner_id = None;
+            b.is_natal = Some(false);
+            b.bond_years = Some(0.0);
+        }
+    }
+    if let Some(owner) = db.people.get_mut(owner_id) {
+        owner.beasts.clear();
+    }
+}
