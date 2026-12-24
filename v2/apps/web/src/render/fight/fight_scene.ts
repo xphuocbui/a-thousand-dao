@@ -1,22 +1,24 @@
 /**
- * Live Fight P4a `ManagedScene` running all 17 ported GLSL shaders, real painted Song-Ming
- * arena backdrop (`arena_sect_courtyard.png` / `arena_pine_ridge.png` / `arena_tribulation_sky.png`),
- * two real painted `FighterVisual` portrait cards, and pooled `InstancedMesh` motes/props
- * strictly inside `ResourceScope` (`Δgeometries === 0 && Δtextures === 0`).
+ * Live Fight `ManagedScene` running all 17 ported GLSL shaders, real painted Song-Ming
+ * arena backdrop, two `FighterVisual` portrait cards (with beast/insect/tribulation support),
+ * multi-beat choreography, textured prop particles (`uHasTexture`), normal & additive flipbooks,
+ * all 4 projectile sprites, status auras, companion strikes, 14 xianxia support rigs,
+ * and full Heavenly Tribulation overlays strictly inside `ResourceScope` (`Δgeometries === 0 && Δtextures === 0`).
  */
 
 import * as THREE from "three";
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import type { ResourceScope } from "../resource_scope.js";
 import type { ManagedScene, RenderStats, WebGLHost } from "../webgl_host.js";
+import { createFightMeshBank, setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
 import {
-  BOLT_POOL_SIZE,
-  PARTICLE_POOL_SIZE,
-  createFightMeshBank,
-  setF,
-  setV3,
-  type FightMeshBank,
-} from "./fight_mesh_bank.js";
+  applyBoltSprites,
+  applyFlipbookMeshes,
+  applyParticleBuffer,
+  applyStatusAurasAndCompanion,
+  applyXianxiaAndTribulation,
+  uploadOwnedImageTexture,
+} from "./fight_scene_layers.js";
 import {
   PORTRAIT_CARD_H,
   PORTRAIT_CARD_W,
@@ -67,12 +69,14 @@ declare global {
   }
 }
 
-/** Persistent-host `ManagedScene` rendering the full P4a Fight Duel Scroll arena. */
+/** Persistent-host `ManagedScene` rendering the full Fight Duel Scroll arena. */
 export class FightScene implements ManagedScene {
   private scope: ResourceScope | null = null;
   private cameraRef: THREE.PerspectiveCamera | null = null;
+  private lastRenderer: THREE.WebGLRenderer | null = null;
   private bank: FightMeshBank | null = null;
   private textureCache = new Map<string, THREE.Texture>();
+  private textureAspectMap = new Map<string, number>();
   private loadingUrls = new Set<string>();
   private sideA: PortraitCardVisual | null = null;
   private sideB: PortraitCardVisual | null = null;
@@ -97,6 +101,7 @@ export class FightScene implements ManagedScene {
     this.cameraRef = camera;
     this.mountToken += 1;
     this.textureCache.clear();
+    this.textureAspectMap.clear();
     this.loadingUrls.clear();
 
     camera.near = 0.1;
@@ -106,7 +111,6 @@ export class FightScene implements ManagedScene {
 
     this.bank = createFightMeshBank(scope, scene);
 
-    // Mount two 4-method `FighterVisual` instances (real painted portrait cards above aura/ward).
     const cardA = new PortraitCardVisual({ x: -this.flankOffsetX, y: SIDE_A_BASE.y }, 0.25);
     const cardB = new PortraitCardVisual({ x: this.flankOffsetX, y: SIDE_B_BASE.y }, 0.25);
     cardA.setBaseLayout({ x: -this.flankOffsetX, y: 0 }, this.cardScale);
@@ -166,6 +170,7 @@ export class FightScene implements ManagedScene {
   }
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    this.lastRenderer = renderer;
     const size = new THREE.Vector2();
     renderer.getSize(size);
     if (size.x > 0 && size.y > 0) {
@@ -176,7 +181,6 @@ export class FightScene implements ManagedScene {
       camera.position.z = dist;
       camera.updateProjectionMatrix();
 
-      // Anchor portraits cleanly on the outer flanks so the center remains open for clashes & Verdict card.
       const visibleHalfY = dist * tanHalfFov;
       const visibleHalfX = visibleHalfY * camera.aspect;
       const targetCardH = visibleHalfY * 2 * 0.72;
@@ -187,7 +191,6 @@ export class FightScene implements ManagedScene {
       this.sideA?.setBaseLayout({ x: -this.flankOffsetX, y: 0.02 }, this.cardScale);
       this.sideB?.setBaseLayout({ x: this.flankOffsetX, y: 0.02 }, this.cardScale);
 
-      // Compute exact frustum coverage at background/domain depth (`z = -2.0` / `-1.2`).
       const bd = this.bank?.meshes.get("backdrop");
       const bdMat = this.bank?.mats.get("backdrop");
       if (bd !== undefined) {
@@ -215,7 +218,9 @@ export class FightScene implements ManagedScene {
     this.sideA = null;
     this.sideB = null;
     this.textureCache.clear();
+    this.textureAspectMap.clear();
     this.loadingUrls.clear();
+    this.lastRenderer = null;
     this.bank = null;
     this.scope = null;
     this.cameraRef = null;
@@ -227,15 +232,21 @@ export class FightScene implements ManagedScene {
   }
 
   private async loadFighters(): Promise<void> {
-    if (this.scope === null || this.sideA === null || this.sideB === null) {
-      return;
-    }
+    if (this.scope === null || this.sideA === null || this.sideB === null) return;
+    const isTrib =
+      this.playback?.side_b.person_id?.startsWith("tk_") === true ||
+      this.playback?.side_b.name.startsWith("tk_") === true ||
+      this.playback?.log_rows.some(
+        (r) => r.name === "tribulation_strike" || r.vfx_recipe_key === "tribulation_strike",
+      ) === true;
+    const phase: 1 | 2 = (this.lastFrame?.sideBHp ?? 1) <= 0.5 ? 2 : 1;
     const lookA = {
       side: "A" as const,
       name: this.playback?.side_a.name ?? "Cultivator A",
       realmIndex: this.playback?.side_a.realm_index ?? 0,
       element: this.playback?.side_a.element ?? "metal",
       portraitPath: this.playback?.side_a.portrait_path ?? null,
+      entityId: this.playback?.side_a.person_id ?? null,
     };
     const lookB = {
       side: "B" as const,
@@ -243,6 +254,9 @@ export class FightScene implements ManagedScene {
       realmIndex: this.playback?.side_b.realm_index ?? 0,
       element: this.playback?.side_b.element ?? "fire",
       portraitPath: this.playback?.side_b.portrait_path ?? null,
+      entityId: this.playback?.side_b.person_id ?? null,
+      kind: isTrib ? ("tribulation" as const) : undefined,
+      phase,
     };
     this.sideA.group.clear();
     this.sideB.group.clear();
@@ -250,27 +264,20 @@ export class FightScene implements ManagedScene {
   }
 
   private ensureTexture(url: string | null): THREE.Texture | null {
-    if (url === null || url.length === 0 || this.scope === null) {
-      return null;
-    }
+    if (url === null || url.length === 0 || this.scope === null) return null;
     const cached = this.textureCache.get(url);
-    if (cached !== undefined) {
-      return cached;
-    }
-    if (this.loadingUrls.has(url)) {
-      return null;
-    }
+    if (cached !== undefined) return cached;
+    if (this.loadingUrls.has(url)) return null;
     this.loadingUrls.add(url);
     const token = this.mountToken;
-    void loadImageCached(url).then((img) => {
-      if (this.disposed || this.mountToken !== token || this.scope === null || img === null) {
-        return;
-      }
-      const tex = this.scope.createTexture();
-      tex.image = img;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.needsUpdate = true;
-      this.textureCache.set(url, tex);
+    const scope = this.scope;
+    const isStillAlive = () => !this.disposed && this.mountToken === token && this.scope === scope;
+    void loadImageCached(url).then(async (img) => {
+      if (!isStillAlive() || img === null) return;
+      const uploaded = await uploadOwnedImageTexture(scope, this.lastRenderer, img, isStillAlive);
+      if (uploaded === null || !isStillAlive()) return;
+      this.textureCache.set(url, uploaded.texture);
+      this.textureAspectMap.set(url, uploaded.aspect);
       this.applyFrameState();
     });
     return null;
@@ -287,6 +294,7 @@ export class FightScene implements ManagedScene {
     const rm = this.reducedMotion ? 1 : 0;
     const sideAPos = { x: -this.flankOffsetX, y: 0.02 };
     const sideBPos = { x: this.flankOffsetX, y: 0.02 };
+    const ensureTex = (url: string | null) => this.ensureTexture(url);
 
     if (this.cameraRef !== null) {
       this.cameraRef.position.x = f.shakeX;
@@ -295,16 +303,13 @@ export class FightScene implements ManagedScene {
     this.sideA?.pose(f.poseA, f.poseT01);
     this.sideB?.pose(f.poseB, f.poseT01);
 
-    // Load real painted Song-Ming arena backdrop (`arena_sect_courtyard.png` / `arena_pine_ridge.png` / tribulation).
     const bdMat = bank.mats.get("backdrop");
     const bdUrl = resolveArenaBackdropUrl(f.isTribulation, this.playback?.seed ?? "default");
-    const bdTex = this.ensureTexture(bdUrl);
+    const bdTex = ensureTex(bdUrl);
     if (bdTex !== null && bdMat?.uniforms["uTexture"] !== undefined) {
       bdMat.uniforms["uTexture"].value = bdTex;
-      const img = bdTex.image as HTMLImageElement | undefined;
-      if (img !== undefined && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        setF(bdMat, "uTexAspect", img.naturalWidth / img.naturalHeight);
-      }
+      const aspect = this.textureAspectMap.get(bdUrl);
+      if (aspect !== undefined) setF(bdMat, "uTexAspect", aspect);
     }
     setF(bdMat, "uUseTexture", bdTex !== null ? 1 : 0);
     setF(bdMat, "uRectAspect", this.stageAspect);
@@ -314,12 +319,16 @@ export class FightScene implements ManagedScene {
     setF(bdMat, "uTime", this.elapsedSeconds);
     setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
     setF(bdMat, "uReducedMotion", rm);
+    if (f.tribulation.active) {
+      setV3(bdMat, "uTribPrimary", f.tribulation.primary);
+      setV3(bdMat, "uTribShadow", f.tribulation.shadow);
+    }
 
     const domMesh = bank.meshes.get("domain");
     const domMat = bank.mats.get("domain");
     if (domMesh !== undefined) domMesh.visible = f.domainWash.active;
     if (f.domainWash.active) {
-      const dt = this.ensureTexture(f.domainWash.maskUrl);
+      const dt = ensureTex(f.domainWash.maskUrl);
       setF(domMat, "uHasTexture", dt !== null ? 1 : 0);
       if (dt !== null && domMat?.uniforms["uTexture"] !== undefined) domMat.uniforms["uTexture"].value = dt;
       setF(domMat, "uProgress", f.domainWash.progress);
@@ -364,7 +373,7 @@ export class FightScene implements ManagedScene {
         wMesh.scale.set(3.2 * this.cardScale, 4.1 * this.cardScale, 1);
         wMesh.renderOrder = 4;
       }
-      const wt = this.ensureTexture(ward.textureUrl);
+      const wt = ensureTex(ward.textureUrl);
       if (wt !== null && wMat?.uniforms["uShellTex"] !== undefined) wMat.uniforms["uShellTex"].value = wt;
       setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.30 : 0.54);
       setF(wMat, "uUseShellTex", wt !== null ? 1 : 0); setF(wMat, "uTime", this.elapsedSeconds);
@@ -384,14 +393,9 @@ export class FightScene implements ManagedScene {
     setV3(blMat, "uInkColor", f.bladeArc.palette.ink); setV3(blMat, "uMidColor", f.bladeArc.palette.mid); setV3(blMat, "uCoreColor", f.bladeArc.palette.core);
 
     const rgMesh = bank.meshes.get("inkRing"); const rgMat = bank.mats.get("inkRing");
-    if (rgMesh !== undefined) {
-      rgMesh.visible = f.inkRing.active;
-      rgMesh.position.set(f.inkRing.x, f.inkRing.y, koActive ? -0.06 : 1.5);
-      rgMesh.renderOrder = koActive ? 4 : 8;
-      rgMesh.scale.setScalar(f.inkRing.scale);
-    }
-    setF(rgMat, "uOpacity", koActive ? 0.34 : 0.78);
-    setF(rgMat, "uProgress", f.inkRing.progress); setF(rgMat, "uRingCount", f.inkRing.count); setF(rgMat, "uReducedMotion", rm);
+    if (rgMesh !== undefined) { rgMesh.visible = f.inkRing.active; rgMesh.position.set(f.inkRing.x, f.inkRing.y, koActive ? -0.06 : 1.5); rgMesh.renderOrder = koActive ? 4 : 8; rgMesh.scale.setScalar(f.inkRing.scale); }
+    setF(rgMat, "uOpacity", koActive ? 0.34 : 0.78); setF(rgMat, "uProgress", f.inkRing.progress);
+    setF(rgMat, "uRingCount", f.inkRing.count); setF(rgMat, "uReducedMotion", rm);
     setV3(rgMat, "uRingColor", f.inkRing.palette.mid); setV3(rgMat, "uCoreColor", f.inkRing.palette.core);
 
     const rbMesh = bank.meshes.get("inkRibbon"); const rbMat = bank.mats.get("inkRibbon");
@@ -404,73 +408,25 @@ export class FightScene implements ManagedScene {
     setF(bmMat, "uTime", this.elapsedSeconds); setF(bmMat, "uProgress", f.qiBeam.progress); setF(bmMat, "uBeamStyle", f.qiBeam.style); setF(bmMat, "uReducedMotion", rm);
     setV3(bmMat, "uInkColor", f.qiBeam.palette.ink); setV3(bmMat, "uMidColor", f.qiBeam.palette.mid); setV3(bmMat, "uCoreColor", f.qiBeam.palette.core);
 
-    for (let i = 0; i < BOLT_POOL_SIZE; i += 1) {
-      const cmd = f.bolts[i]; const bMesh = bank.boltMeshes[i]; const bMat = bank.boltMats[i];
-      if (cmd === undefined || bMesh === undefined || bMat === undefined) continue;
-      bMesh.visible = cmd.active;
-      if (cmd.active) {
-        bMesh.position.set(cmd.x, cmd.y, 1.85 + i * 0.01); bMesh.rotation.z = cmd.angle; bMesh.scale.set(cmd.scale * 1.35, cmd.scale * 0.72, 1);
-        setF(bMat, "uTime", this.elapsedSeconds); setF(bMat, "uMode", cmd.mode); setF(bMat, "uProgress", cmd.progress); setF(bMat, "uReducedMotion", rm);
-        setV3(bMat, "uInkColor", cmd.palette.ink); setV3(bMat, "uMidColor", cmd.palette.mid); setV3(bMat, "uCoreColor", cmd.palette.core);
-      }
-    }
-
-    const psMesh = bank.meshes.get("projSprite"); const psMat = bank.mats.get("projSprite");
-    const leadBolt = f.bolts[0]; const psTex = leadBolt?.active ? this.ensureTexture(leadBolt.spriteUrl) : null;
-    if (psMesh !== undefined) {
-      psMesh.visible = leadBolt?.active === true && psTex !== null;
-      if (leadBolt !== undefined && psTex !== null && psMat?.uniforms["uTexture"] !== undefined) {
-        psMat.uniforms["uTexture"].value = psTex;
-        psMesh.position.set(leadBolt.x, leadBolt.y, 1.92); psMesh.rotation.z = leadBolt.angle; psMesh.scale.set(leadBolt.scale * 1.3, leadBolt.scale * 0.85, 1);
-      }
-    }
-    setF(psMat, "uTime", this.elapsedSeconds); setV3(psMat, "uPrimaryColor", f.daoArray.palette.mid); setV3(psMat, "uCoreColor", f.daoArray.palette.core);
+    applyBoltSprites(bank, f, ensureTex, this.elapsedSeconds, rm);
+    applyStatusAurasAndCompanion(bank, f, ensureTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion);
+    applyXianxiaAndTribulation(bank, f, ensureTex);
 
     const blmMesh = bank.meshes.get("bloom"); const blmMat = bank.mats.get("bloom");
-    if (blmMesh !== undefined) {
-      blmMesh.visible = f.bloom.active;
-      blmMesh.position.set(f.bloom.x, f.bloom.y, koActive ? -0.04 : 2.02);
-      blmMesh.renderOrder = koActive ? 5 : 13;
-      blmMesh.scale.setScalar(f.bloom.scale);
-    }
+    if (blmMesh !== undefined) { blmMesh.visible = f.bloom.active; blmMesh.position.set(f.bloom.x, f.bloom.y, koActive ? -0.04 : 2.02); blmMesh.renderOrder = koActive ? 5 : 13; blmMesh.scale.setScalar(f.bloom.scale); }
     setF(blmMat, "uProgress", f.bloom.progress); setF(blmMat, "uMode", f.bloom.mode); setF(blmMat, "uReducedMotion", rm);
     setF(blmMat, "uOpacity", koActive ? 0.24 : f.flashIntensity > 0 ? Math.min(0.92, 0.36 + f.flashIntensity * 0.5) : 0.32);
     setV3(blmMat, "uMidColor", f.bloom.palette.mid); setV3(blmMat, "uCoreColor", f.bloom.palette.core);
 
-    const fbTex = f.flipbook.active ? this.ensureTexture(f.flipbook.url) : null;
-    const fbMesh = bank.meshes.get("flipbookAdd"); const fbMat = bank.mats.get("flipbookAdd");
-    if (fbMesh !== undefined) {
-      fbMesh.visible = fbTex !== null;
-      fbMesh.position.set(f.flipbook.x, f.flipbook.y, koActive ? -0.02 : 2.08);
-      fbMesh.renderOrder = koActive ? 5 : 15;
-      fbMesh.scale.setScalar(f.flipbook.scale);
-    }
-    if (fbTex !== null && fbMat?.uniforms["uTexture"] !== undefined) fbMat.uniforms["uTexture"].value = fbTex;
-    setF(fbMat, "uOpacity", koActive ? 0.36 : 0.85);
-    setF(fbMat, "uProgress", f.flipbook.progress);
-    const fbNormMesh = bank.meshes.get("flipbook");
-    if (fbNormMesh !== undefined) fbNormMesh.visible = false;
+    applyFlipbookMeshes(bank, f, ensureTex, koActive);
 
-    const pbTex = f.propBurn.active ? this.ensureTexture(f.propBurn.url) : null;
+    const pbTex = f.propBurn.active ? ensureTex(f.propBurn.url) : null;
     const pbMesh = bank.meshes.get("propBurn"); const pbMat = bank.mats.get("propBurn");
     if (pbMesh !== undefined) { pbMesh.visible = pbTex !== null; pbMesh.position.set(f.propBurn.x, f.propBurn.y, 2.12); pbMesh.scale.setScalar(f.propBurn.scale); }
     if (pbTex !== null && pbMat?.uniforms["uTexture"] !== undefined) pbMat.uniforms["uTexture"].value = pbTex;
     setF(pbMat, "uDissolve", f.propBurn.dissolve); setV3(pbMat, "uBurnColor", f.propBurn.palette.mid);
 
-    const count = Math.min(PARTICLE_POOL_SIZE, f.particles.length);
-    bank.particleMesh.count = count;
-    for (let i = 0; i < count; i += 1) {
-      const p = f.particles[i];
-      if (p === undefined) continue;
-      this.dummy.position.set(p.x, p.y, p.z); this.dummy.rotation.set(0, 0, p.rotZ); this.dummy.scale.setScalar(p.scale); this.dummy.updateMatrix();
-      bank.particleMesh.setMatrixAt(i, this.dummy.matrix);
-      bank.particleColors[i * 4] = p.r; bank.particleColors[i * 4 + 1] = p.g; bank.particleColors[i * 4 + 2] = p.b; bank.particleColors[i * 4 + 3] = p.a;
-      bank.particlePhases[i] = p.phase;
-    }
-    bank.particleMesh.instanceMatrix.needsUpdate = true;
-    bank.colorAttr.needsUpdate = true;
-    bank.phaseAttr.needsUpdate = true;
-    setF(bank.particleMat, "uTime", this.elapsedSeconds);
+    applyParticleBuffer(bank, f, ensureTex, this.dummy, this.elapsedSeconds);
   }
 }
 

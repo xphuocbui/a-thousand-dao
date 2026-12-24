@@ -1,0 +1,295 @@
+/* =========================================================================
+ * Song-Ming Rosewood Kit (assets/ui/kit.json) 9-Slice Frames & Ornaments
+ * Covers all 9 remaining kit pieces + shared buttons/panels/inputs/tooltips
+ * moved out of rosewood.css to keep rosewood.css <= 780 LOC.
+ * ========================================================================= */
+
+/* 1. frame_board (655x452, margins 188, 55, 189, 14) */
+.ttd-kit-frame-board {
+  border-style: solid;
+  border-width: 14px 24px 8px 24px;
+  border-image-source: url("/assets/ui/frames/frame_board.png");
+  border-image-slice: 55 189 14 188 fill;
+  border-image-width: 14px 24px 8px 24px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+}
+
+/* 2. frame_window (655x452, margins 188, 55, 189, 14) */
+.ttd-kit-frame-window {
+  border-style: solid;
+  border-width: 14px 24px 8px 24px;
+  border-image-source: url("/assets/ui/frames/frame_window.png");
+  border-image-slice: 55 189 14 188 fill;
+  border-image-width: 14px 24px 8px 24px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+}
+
+/* 3. bar_trough (256x27, margins 8, 8, 8, 8) */
+.ttd-kit-bar-trough {
+  position: relative;
+  border-style: solid;
+  border-width: 3px;
+  border-image-source: url("/assets/ui/bars/bar_trough.png");
+  border-image-slice: 8 8 8 8 fill;
+  border-image-width: 3px;
+  border-image-repeat: stretch;
+  background-color: var(--ttd-lacquer-deep);
+  border-radius: 3px;
+  overflow: hidden;
+  padding: 1px;
+}
+
+/* 4. card_tooltip (212x123, margins 18, 18, 18, 18) */
+.ttd-kit-tooltip-card {
+  position: fixed;
+  padding: 12px 14px;
+  border-style: solid;
+  border-width: 9px;
+  border-image-source: url("/assets/ui/frames/card_tooltip.png");
+  border-image-slice: 18 18 18 18 fill;
+  border-image-width: 9px;
+  border-image-repeat: stretch;
+  background-color: var(--ttd-recess-translucent);
+  border-radius: 4px;
+  box-shadow: 0 10px 28px var(--ttd-shadow);
+  color: var(--ttd-bone);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+  line-height: 1.45;
+  pointer-events: auto;
+  z-index: 90;
+}
+
+.ttd-kit-tooltip-card[data-locked="true"] {
+  box-shadow:
+    0 0 0 1.5px var(--ttd-amber-wood),
+    0 12px 32px var(--ttd-shadow);
+}
+
+/* 5. tooltip_pin_brass (48x48 ornament pinned on locked tooltips) */
+.ttd-kit-tooltip-pin {
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  background-image: url("/assets/ui/ornaments/tooltip_pin_brass.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px var(--ttd-shadow));
+  z-index: 2;
+}
+
+/* 6. header_ribbon_wood (320x56, margins 44, 12, 44, 12) */
+.ttd-kit-header-ribbon {
+  position: relative;
+  border-style: solid;
+  border-width: 4px 16px;
+  border-image-source: url("/assets/ui/ornaments/header_ribbon_wood.png");
+  border-image-slice: 12 44 12 44 fill;
+  border-image-width: 4px 16px;
+  border-image-repeat: stretch;
+  background-color: var(--ttd-lacquer-header);
+  color: var(--ttd-gold-text);
+  border-radius: 3px;
+}
+
+/* 7. corner_flourish_brass (64x64 brass corner caps) */
+.ttd-kit-card-framed {
+  position: relative;
+}
+
+.ttd-kit-corner-tl,
+.ttd-kit-corner-tr,
+.ttd-kit-corner-bl,
+.ttd-kit-corner-br {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.78;
+  z-index: 2;
+}
+
+.ttd-kit-corner-tl {
+  top: 2px;
+  left: 2px;
+}
+
+.ttd-kit-corner-tr {
+  top: 2px;
+  right: 2px;
+  transform: scaleX(-1);
+}
+
+.ttd-kit-corner-bl {
+  bottom: 2px;
+  left: 2px;
+  transform: scaleY(-1);
+}
+
+.ttd-kit-corner-br {
+  bottom: 2px;
+  right: 2px;
+  transform: scale(-1, -1);
+}
+
+/* 8. crest_socket_realm (160x160, margins 32, 32, 32, 32) */
+.ttd-kit-crest-socket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  background-image: url("/assets/ui/ornaments/crest_socket_realm.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  background-color: var(--ttd-lacquer-deep);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px var(--ttd-shadow);
+}
+
+/* 9. rarity_ribbon_mask (128x36, margins 20, 8, 20, 8) */
+.ttd-rarity-ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-line);
+  border-image-source: url("/assets/ui/ornaments/rarity_ribbon_mask.png");
+  border-image-slice: 8 20 8 20;
+  background-color: var(--ttd-lacquer-deep);
+  background-blend-mode: overlay;
+  background-size: 100% 100%;
+  color: var(--ttd-gold-text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* =========================================================================
+ * Generic Buttons, Panels, Inputs & Tooltips
+ * ========================================================================= */
+
+.ttd-btn {
+  flex: 1;
+  padding: 6px 10px;
+  background-color: var(--ttd-rosewood);
+  color: var(--ttd-bone);
+  border: 1px solid var(--ttd-brass);
+  border-radius: 3px;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  cursor: pointer;
+}
+
+.ttd-btn:hover:not(:disabled) {
+  background-color: var(--ttd-rosewood-hover);
+}
+
+.ttd-btn:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 1px;
+}
+
+.ttd-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ttd-btn-commit {
+  background-color: var(--ttd-crimson-lacquer);
+  border-color: var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+}
+
+.ttd-btn-commit:hover:not(:disabled) {
+  background-color: var(--ttd-crimson-hover);
+}
+
+.ttd-btn-compact {
+  flex: none;
+  padding: 4px 8px;
+  font-size: var(--ttd-text-compact);
+  white-space: nowrap;
+}
+
+.ttd-btn-active {
+  background-color: var(--ttd-ink-gilt);
+  border-color: var(--ttd-amber-wood);
+  color: var(--ttd-gold-tab);
+}
+
+.ttd-panel {
+  background-color: var(--ttd-lacquer-translucent);
+  border: 1.5px solid var(--ttd-brass-bright);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 162, 88, 0.18),
+    0 8px 24px var(--ttd-shadow);
+  pointer-events: auto;
+}
+
+.ttd-tooltip-link {
+  display: inline;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 1px dotted var(--ttd-amber-wood);
+  background: transparent;
+  color: var(--ttd-amber-wood);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.ttd-tooltip-link:hover,
+.ttd-tooltip-link:focus-visible {
+  background-color: var(--ttd-parchment-dim);
+  color: var(--ttd-gold-text);
+  outline: none;
+}
+
+.ttd-tooltip-popover {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ttd-gold-text);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ttd-input,
+.ttd-outliner-input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  background-color: var(--ttd-recess);
+  color: var(--ttd-bone);
+  border: 1px solid var(--ttd-gilt);
+  border-radius: 3px;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+}
+
+.ttd-input:focus-visible,
+.ttd-outliner-input:focus-visible {
+  outline: 1px solid var(--ttd-brass-bright);
+  border-color: var(--ttd-brass-bright);
+}
+
+.ttd-music-topbar {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}

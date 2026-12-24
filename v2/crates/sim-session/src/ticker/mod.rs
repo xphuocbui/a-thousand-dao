@@ -3,41 +3,53 @@
 //! Executes every hook in exact [`StepName::ALL`] order (`S0_auctions` -> `S0_pre_tick` ->
 //! `S1..S11_prune`). `S8_3_agency` takes zero `session.rng` draws (compile-time ADR-0017).
 
+mod gd_bridge;
 mod helpers;
+pub(crate) mod turn_verbs;
 
+use gd_bridge::{
+    build_live_ratings_batch, cast_life_from_gd, run_s9_traits, run_s10_news, scripted_defs_from_gd,
+};
 use helpers::{
     PostTickArgs, abs_season, active_player_id, build_season_audio_cues, collect_new_event_ids,
     collect_npc_beast_ids, detect_blocker, mortal_pre_tick, news_to_dtos, reconcile_post_tick,
     run_s4_admission, seasons_per_year,
 };
 
+use std::sync::Arc;
+
 use serde_json::{Value, json};
 use sim_api::{AudioCue, NewsRowDto, PendingBlockerDto};
 use sim_core::{EventId, GodotPcg32, PersonId};
 use sim_data::GameData;
+use sim_rules::dao::tree::DaoDoGraph;
 use sim_state::SessionState;
 use sim_state::WorldDb;
 use sim_story::agency::{
     AgencyConfig, DynamicAgesConfig, SeasonStatsInput, accumulate_season,
-    collect_season_stats_and_ht_falls, tick_annual_spring, tick_s8_3_agency,
+    collect_season_stats_and_ht_falls, config_loader, tick_annual_spring, tick_s8_3_agency_cached,
 };
 use sim_story::cast_life::{
-    tick_s8_cast_life, tick_s8_living_era, tick_s8_marriages, tick_s8_natal_sync,
-    tick_s9_traits_marker, tick_s10_news_marker,
+    CastArrivalDef, CourtshipArcDef, tick_s8_cast_life, tick_s8_living_era, tick_s8_marriages,
+    tick_s8_natal_sync,
 };
 use sim_story::events::{EventEngine, tick_s8_claims_prepass, tick_s8_event_engine};
 use sim_story::evergreen::tick_s8_evergreen;
 use sim_story::interaction::tick_s8_interaction;
-use sim_story::scripted::tick_s8_scripted;
+use sim_story::scripted::{ScriptedEventDef, tick_s8_scripted};
 use sim_world::auctions::{auto_resolve_open_auctions, tick_world_season};
 use sim_world::demographics::admission::AdmissionConfig;
-use sim_world::demographics::beasts::{run_s4b_beasts, run_s6_beasts};
+use sim_world::demographics::apply_s2_build_growth;
+use sim_world::demographics::beasts::{run_s4b_beasts_with_data, run_s6_beasts};
 use sim_world::demographics::duels::{DuelConfig, run_s5_duels};
 use sim_world::demographics::s2_people::{S2Config, run_s2_people};
-use sim_world::economy::{economy_config, s1_begin_season, s7_economy, s7a_money};
+use sim_world::economy::{
+    EconomyConfig, economy_config, economy_config_from_gd, init_economy_from_gd, s1_begin_season,
+    s7_economy, s7a_money,
+};
 use sim_world::provinces::{
-    cave_abode, map_change::s6_map_change, map_production::s6_map_prod,
-    provinces_season::s6_provinces, s2_spring,
+    cave_abode, init_province_configs_from_gd, map_change::s6_map_change,
+    map_production::s6_map_prod, provinces_season::s6_provinces, s2_spring,
 };
 use sim_world::pruning::{PruneConfig, s11_prune};
 use sim_world::rating_bg_compile::{RatingBgService, RatingBudgetConfig};
@@ -62,6 +74,12 @@ pub struct WorldTickerRuntime {
     pub prune_cfg: PruneConfig,
     pub auction_mult: f64,
     pub last_panel_ids: Vec<PersonId>,
+    pub cached_econ_cfg: Option<EconomyConfig>,
+    pub cached_scripted_defs: Vec<ScriptedEventDef>,
+    pub cached_cast_arrivals: Vec<CastArrivalDef>,
+    pub cached_cast_courtships: Vec<CourtshipArcDef>,
+    pub cached_dao_graph: Option<Arc<DaoDoGraph>>,
+    pub caches_initialized: bool,
 }
 
 impl Default for WorldTickerRuntime {
@@ -80,7 +98,48 @@ impl Default for WorldTickerRuntime {
             prune_cfg: PruneConfig::default(),
             auction_mult: 1.0,
             last_panel_ids: Vec::new(),
+            cached_econ_cfg: None,
+            cached_scripted_defs: Vec::new(),
+            cached_cast_arrivals: Vec::new(),
+            cached_cast_courtships: Vec::new(),
+            cached_dao_graph: None,
+            caches_initialized: false,
         }
+    }
+}
+
+impl WorldTickerRuntime {
+    fn ensure_gd_caches(&mut self, gd: &GameData) {
+        if self.caches_initialized {
+            return;
+        }
+        init_economy_from_gd(gd);
+        init_province_configs_from_gd(gd);
+        if !gd.economy.sections.is_empty() {
+            self.cached_econ_cfg = Some(economy_config_from_gd(gd));
+        }
+        if !gd.scripted_events.is_empty() {
+            self.cached_scripted_defs = scripted_defs_from_gd(gd);
+        }
+        if !gd.cast_life_events.timed_arrivals.is_empty()
+            || !gd.cast_life_events.courtship_arcs.is_empty()
+        {
+            let (arr, court) = cast_life_from_gd(gd);
+            self.cached_cast_arrivals = arr;
+            self.cached_cast_courtships = court;
+        }
+        if !gd.dao_do_map.nodes.is_empty()
+            && let Ok(g) = DaoDoGraph::from_map(&gd.dao_do_map)
+        {
+            self.cached_dao_graph = Some(Arc::new(g));
+        }
+        if !gd.npc_agency.ambitions.is_empty() || !gd.npc_agency.config.is_empty() {
+            self.agency_cfg = config_loader::agency_config_from_game_data(gd);
+        }
+        if !gd.dynamic_ages.config.is_empty() {
+            self.da_cfg = config_loader::dynamic_ages_config_from_game_data(gd);
+        }
+        self.caches_initialized = true;
     }
 }
 
@@ -120,12 +179,28 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     let seed_str = req.seed.to_string();
     let player_id = active_player_id(req.session, req.db, req.observer_only);
 
-    // 1. Mortal pre-tick (techniques -> cultivation -> upkeep/decay -> aging) BEFORE S0_auctions.
+    // Ensure GameData-backed runtime caches are warmed once (zero include_str! bypasses).
+    if let Some(data) = req.game_data {
+        req.runtime.ensure_gd_caches(data);
+    }
+
+    // 1. Mortal pre-tick (techniques -> cultivation -> herbs/abode/errands/stipends/travel -> aging).
     let mut hit_pinnacle = false;
     if !req.observer_only
         && let Some(pid) = player_id
     {
-        hit_pinnacle = mortal_pre_tick(req.db, req.game_data, pid, req.mode, spy);
+        hit_pinnacle = mortal_pre_tick(
+            req.db,
+            req.game_data,
+            pid,
+            helpers::PreTickArgs {
+                mode: req.mode,
+                spy,
+                year: *req.year,
+                season: *req.season,
+                seed: req.seed,
+            },
+        );
     }
 
     // 2. S0_auctions strictly BEFORE season += 1.
@@ -134,13 +209,33 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     let auc_res = auto_resolve_open_auctions(req.db, player_id, s_abs_before);
     for ar in &auc_res {
         if !ar.settled_lots.is_empty() {
+            let n = ar.settled_lots.len();
+            let place_label = req
+                .db
+                .auctions
+                .iter()
+                .find(|(_, a)| a.id == ar.auction_id)
+                .and_then(|(_, a)| {
+                    sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", &a.place_id)
+                        .and_then(|lid| req.db.places.get(lid))
+                        .map(|pl| pl.name.clone())
+                })
+                .unwrap_or_else(|| ar.auction_id.clone());
+            let h = sim_core::fnv1a_32_str(&format!(
+                "auc:{}:{}:{}",
+                ar.auction_id, *req.year, *req.season
+            )) as usize;
+            let text_markup = match h % 6 {
+                0 => format!("{place_label} closed {n} auction lot(s) at the final bell."),
+                1 => format!("{place_label} settled {n} prized lot(s) among visiting bidders."),
+                2 => format!("{place_label} cleared {n} lot(s) as merchants tallied stones."),
+                3 => format!("{place_label} wrapped its seasonal sale across {n} lot(s)."),
+                4 => format!("{place_label} sealed {n} lot(s) into the hall ledger."),
+                _ => format!("{place_label} concluded bidding on {n} lot(s)."),
+            };
             pre_news.push(NewsEntry {
                 category: "auction".to_owned(),
-                text_markup: format!(
-                    "Auction {} settled {} lot(s).",
-                    ar.auction_id,
-                    ar.settled_lots.len()
-                ),
+                text_markup,
                 entity_ids: vec![ar.auction_id.clone()],
             });
         }
@@ -255,7 +350,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         &mut died,
     );
 
-    // 7. Record T+1 ratings panel IDs without cloning 2,400 full PersonRecords until a batch runs.
+    // 7. Record T+1 ratings panel IDs and trigger incremental T-1 lag ratings batch every 4 seasons.
     let mut panel_ids: Vec<PersonId> = req
         .db
         .living()
@@ -271,6 +366,13 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     panel_ids.sort_by(|a, b| a.cmp_numeric(*b));
     panel_ids.truncate(req.runtime.rating_service.budget().live_budget);
     req.runtime.last_panel_ids = panel_ids;
+    if cur_abs % 4 == 0
+        && let Some(data) = req.game_data
+        && let Some(batch) =
+            build_live_ratings_batch(req.db, data, &req.runtime.last_panel_ids, req.seed, cur_abs)
+    {
+        req.runtime.rating_service.start_ratings_batch(&batch);
+    }
 
     // Update session RNG mirror.
     req.session.rng_state = req.rng.state().to_string();
@@ -312,7 +414,10 @@ fn run_world_ticker_steps(
     let cur_abs = ctx.abs_season;
     let seed = ctx.seed;
     let player_id = ctx.player_id;
-    let econ_cfg = economy_config();
+    let econ_cfg = rt
+        .cached_econ_cfg
+        .as_ref()
+        .unwrap_or_else(|| economy_config());
     let prev_event_max = db.events.next_id();
 
     macro_rules! notify {
@@ -333,8 +438,11 @@ fn run_world_ticker_steps(
     }
     notify!(StepName::S2Spring);
 
-    // #5 S2_people
+    // #5 S2_people + incremental build_gen on_stage_up / on_breakthrough
     let s2_out = run_s2_people(db, &rt.s2_cfg, year, season, seed, rng);
+    if let (Some(data), Some(graph)) = (gd, rt.cached_dao_graph.as_deref()) {
+        let _ = apply_s2_build_growth(db, data, graph, &s2_out, seed, cur_abs, 2);
+    }
     notify!(StepName::S2People);
 
     // #6 S3_sects
@@ -354,8 +462,8 @@ fn run_world_ticker_steps(
     run_s4_admission(db, &rt.adm_cfg);
     notify!(StepName::S4Admission);
 
-    // #8 S4b_beasts (reserved AC-LW-19, 0 RNG draws)
-    let _ = run_s4b_beasts(db);
+    // #8 S4b_beasts (reserved AC-LW-19, 0 session.rng draws)
+    let _ = run_s4b_beasts_with_data(db, gd, seed, cur_abs);
     notify!(StepName::S4bBeasts);
 
     // #9 S5_duels
@@ -420,14 +528,20 @@ fn run_world_ticker_steps(
     }
     notify!(StepName::S8EventEngine);
 
-    // #21 S8_scripted
-    let sc_res = tick_s8_scripted(db, &[], rng, &mut rt.claims, ctx);
+    // #21 S8_scripted (live `world_scripted_events.json`)
+    let sc_res = tick_s8_scripted(db, &rt.cached_scripted_defs, rng, &mut rt.claims, ctx);
     s8_event_ids.extend(sc_res.event_ids);
     notify!(StepName::S8Scripted);
 
-    // #22 S8_cast_life
-    let cl_res = tick_s8_cast_life(db, &[], &[], &mut rt.claims, ctx);
-    let _ = cl_res;
+    // #22 S8_cast_life (live `cast_life_events.json`)
+    let cl_res = tick_s8_cast_life(
+        db,
+        &rt.cached_cast_arrivals,
+        &rt.cached_cast_courtships,
+        &mut rt.claims,
+        ctx,
+    );
+    s8_event_ids.extend(cl_res.event_ids);
     notify!(StepName::S8CastLife);
 
     // #23 S8_living_era
@@ -449,8 +563,8 @@ fn run_world_ticker_steps(
 
     // #26 S8_3_agency (compile-time ZERO session.rng draws per ADR-0017!)
     let mut agency_deaths = 0_u64;
-    if let Some(data) = gd {
-        let ag_res = tick_s8_3_agency(db, data, &mut rt.claims, &rt.agency_cfg, ctx);
+    if gd.is_some() {
+        let ag_res = tick_s8_3_agency_cached(db, &mut rt.claims, &rt.agency_cfg, ctx);
         agency_deaths = ag_res.deaths as u64;
     }
     notify!(StepName::S83Agency);
@@ -463,12 +577,12 @@ fn run_world_ticker_steps(
     let _ = run_s8b_ties(db, &rt.ties_cfg, cur_abs);
     notify!(StepName::S8bTies);
 
-    // #29 S9_traits (empty marker preserving canonical name, 0 RNG draws)
-    let _ = tick_s9_traits_marker();
+    // #29 S9_traits (trait opposed/milestone drift, 0 session.rng draws)
+    let _ = run_s9_traits(db, gd, year);
     notify!(StepName::S9Traits);
 
-    // #30 S10_news (empty marker preserving canonical name, 0 RNG draws)
-    let _ = tick_s10_news_marker();
+    // #30 S10_news (structured season headlines, 0 session.rng draws)
+    let _ = run_s10_news(db, prev_event_max, ctx);
     notify!(StepName::S10News);
 
     // #31 S10b_dynamic_ages

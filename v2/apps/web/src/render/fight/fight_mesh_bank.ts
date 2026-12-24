@@ -1,7 +1,8 @@
 /**
- * Pooled shader mesh bank for `FightScene` — registers all 17 ported GLSL shaders
- * (`duel_scroll_backdrop` + 16 `vfx_*`) and the pooled `InstancedMesh` particle buffer
- * strictly inside `ResourceScope` (`Δgeometries === 0 && Δtextures === 0`).
+ * Pooled shader & sprite mesh bank for `FightScene` — registers all 17 ported GLSL shaders
+ * (`duel_scroll_backdrop` + 16 `vfx_*`), 4 projectile sprite meshes, status-aura sprites,
+ * companion strike sprite, xianxia rig sprite, tribulation storm/pillar/seal sprites,
+ * and the pooled `InstancedMesh` particle buffer strictly inside `ResourceScope`.
  */
 
 import * as THREE from "three";
@@ -13,6 +14,7 @@ import { DUEL_HALF_X, DUEL_HALF_Y } from "./vfx_timeline.js";
 
 export const PARTICLE_POOL_SIZE = 64;
 export const BOLT_POOL_SIZE = 4;
+export const STATUS_AURA_POOL_PER_SIDE = 4;
 
 /** Sets a `vec3` uniform safely when present. */
 export function setV3(mat: THREE.ShaderMaterial | undefined, name: string, rgb: Rgb): void {
@@ -36,12 +38,28 @@ export interface FightMeshBank {
   readonly mats: Map<string, THREE.ShaderMaterial>;
   readonly boltMeshes: THREE.Mesh[];
   readonly boltMats: THREE.ShaderMaterial[];
+  readonly projSpriteMeshes: THREE.Mesh[];
+  readonly projSpriteMats: THREE.ShaderMaterial[];
+  readonly statusAuraMeshes: Readonly<{ A: THREE.Mesh[]; B: THREE.Mesh[] }>;
+  readonly statusAuraMats: Readonly<{ A: THREE.MeshBasicMaterial[]; B: THREE.MeshBasicMaterial[] }>;
+  readonly companionMesh: THREE.Mesh;
+  readonly companionMat: THREE.MeshBasicMaterial;
+  readonly xianxiaRigMesh: THREE.Mesh;
+  readonly xianxiaRigMat: THREE.MeshBasicMaterial;
+  readonly tribVortexMesh: THREE.Mesh;
+  readonly tribVortexMat: THREE.MeshBasicMaterial;
+  readonly tribPillarMesh: THREE.Mesh;
+  readonly tribPillarMat: THREE.MeshBasicMaterial;
+  readonly tribSealMesh: THREE.Mesh;
+  readonly tribSealMat: THREE.MeshBasicMaterial;
   readonly particleMesh: THREE.InstancedMesh;
   readonly particleMat: THREE.ShaderMaterial;
   readonly particleColors: Float32Array;
   readonly particlePhases: Float32Array;
+  readonly particleUseTex: Float32Array;
   readonly colorAttr: THREE.InstancedBufferAttribute;
   readonly phaseAttr: THREE.InstancedBufferAttribute;
+  readonly useTexAttr: THREE.InstancedBufferAttribute;
 }
 
 function createSharedQuad(scope: ResourceScope): THREE.BufferGeometry {
@@ -84,7 +102,29 @@ function buildShaderMesh(
   return { mesh, mat };
 }
 
-/** Allocates and attaches all fight shader meshes and the pooled particle `InstancedMesh`. */
+function buildSpriteMesh(
+  scope: ResourceScope,
+  geom: THREE.BufferGeometry,
+  blankTex: THREE.DataTexture,
+  additive: boolean,
+  z: number,
+  renderOrder: number,
+): { readonly mesh: THREE.Mesh; readonly mat: THREE.MeshBasicMaterial } {
+  const mat = scope.createMeshBasicMaterial({
+    map: blankTex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.z = z;
+  mesh.renderOrder = renderOrder;
+  mesh.visible = false;
+  return { mesh, mat };
+}
+
+/** Allocates and attaches all fight shader meshes, textured rigs, and pooled particle `InstancedMesh`. */
 export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): FightMeshBank {
   const blankTex = scope.createDataTexture(
     new Uint8Array([255, 255, 255, 0]),
@@ -112,126 +152,63 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
     return { mesh, mat };
   };
 
-  const bd = register(
-    "backdrop",
-    "duel_scroll_backdrop",
-    {
-      uTexture: { value: blankTex },
-      uTime: { value: 0 },
-      uUseTexture: { value: 0 },
-      uIsTribulation: { value: 0 },
-      uReducedMotion: { value: 0 },
-      uRegionTint: { value: new THREE.Vector3(...SEMANTIC_RGB.rosewood) },
-      uDesaturate: { value: 0.10 },
-      uExposure: { value: 1.12 },
-      uVignetteStrength: { value: 0.30 },
-      uVignetteColor: { value: new THREE.Vector3(...SEMANTIC_RGB.recess) },
-      uTribPrimary: { value: new THREE.Vector3(...SEMANTIC_RGB.thunderViolet) },
-      uTribShadow: { value: new THREE.Vector3(...SEMANTIC_RGB.stormSky) },
-      uRectAspect: { value: 3.1 },
-      uTexAspect: { value: 2.91 },
-    },
-    -2.0,
-    0,
-  );
+  const bd = register("backdrop", "duel_scroll_backdrop", {
+    uTexture: { value: blankTex }, uTime: { value: 0 }, uUseTexture: { value: 0 },
+    uIsTribulation: { value: 0 }, uReducedMotion: { value: 0 },
+    uRegionTint: { value: new THREE.Vector3(...SEMANTIC_RGB.rosewood) },
+    uDesaturate: { value: 0.10 }, uExposure: { value: 1.12 }, uVignetteStrength: { value: 0.30 },
+    uVignetteColor: { value: new THREE.Vector3(...SEMANTIC_RGB.recess) },
+    uTribPrimary: { value: new THREE.Vector3(...SEMANTIC_RGB.thunderViolet) },
+    uTribShadow: { value: new THREE.Vector3(...SEMANTIC_RGB.stormSky) },
+    uRectAspect: { value: 3.1 }, uTexAspect: { value: 2.91 },
+  }, -2.0, 0);
   bd.mesh.scale.set(DUEL_HALF_X * 3.6, DUEL_HALF_Y * 3.6, 1);
 
-  const dom = register(
-    "domain",
-    "vfx_domain_wash",
-    {
-      uTexture: { value: blankTex },
-      uHasTexture: { value: 0 },
-      uProgress: { value: 0.5 },
-      uDimStrength: { value: 0.55 },
-      uReducedMotion: { value: 0 },
-      uTintColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-      uSecondaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.parchment) },
-      uRectAspect: { value: 16 / 9 },
-      uTexAspect: { value: 2.6875 },
-      uModAlpha: { value: 0.65 },
-    },
-    -1.2,
-    1,
-  );
+  const dom = register("domain", "vfx_domain_wash", {
+    uTexture: { value: blankTex }, uHasTexture: { value: 0 }, uProgress: { value: 0.5 },
+    uDimStrength: { value: 0.55 }, uReducedMotion: { value: 0 },
+    uTintColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
+    uSecondaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.parchment) },
+    uRectAspect: { value: 16 / 9 }, uTexAspect: { value: 2.6875 }, uModAlpha: { value: 0.65 },
+  }, -1.2, 1);
   dom.mesh.scale.set(DUEL_HALF_X * 3.4, DUEL_HALF_Y * 3.4, 1);
 
-  register(
-    "dao",
-    "vfx_dao_array",
-    {
-      uTime: { value: 0 },
-      uProgress: { value: 0.4 },
-      uOpacity: { value: 0.78 },
-      uSpinSpeed: { value: 0.85 },
-      uCounterSpin: { value: 1 },
-      uSeed: { value: 1 },
-      uReducedMotion: { value: 0 },
-      uSymmetryN: { value: 8 },
-      uInnerMotif: { value: 0 },
-      uOuterBandStyle: { value: 0 },
-      uRingCount: { value: 3 },
-      uComplexity: { value: 0.85 },
-      uSubCircles: { value: 0.75 },
-      uPrimaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-      uAccentColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
-      uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
-      uModAlpha: { value: 1 },
-    },
-    -0.45,
-    2,
-  );
+  const tribVortex = buildSpriteMesh(scope, quad, blankTex, true, -0.8, 1);
+  scene.add(tribVortex.mesh);
 
-  // Place persistent aura columns strictly behind portrait cards so nameplates stay crisp.
+  register("dao", "vfx_dao_array", {
+    uTime: { value: 0 }, uProgress: { value: 0.4 }, uOpacity: { value: 0.78 },
+    uSpinSpeed: { value: 0.85 }, uCounterSpin: { value: 1 }, uSeed: { value: 1 },
+    uReducedMotion: { value: 0 }, uSymmetryN: { value: 8 }, uInnerMotif: { value: 0 },
+    uOuterBandStyle: { value: 0 }, uRingCount: { value: 3 }, uComplexity: { value: 0.85 },
+    uSubCircles: { value: 0.75 },
+    uPrimaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
+    uAccentColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
+    uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) }, uModAlpha: { value: 1 },
+  }, -0.45, 2);
+
   for (const side of ["A", "B"] as const) {
-    register(
-      `aura${side}`,
-      "vfx_aura_column",
-      {
-        uTime: { value: 0 },
-        uProgress: { value: 0.5 },
-        uOpacity: { value: 0.44 },
-        uMode: { value: 4 },
-        uSeed: { value: side === "A" ? 1 : 4.3 },
-        uReducedMotion: { value: 0 },
-        uIntensity: { value: 0.72 },
-        uInkColor: { value: new THREE.Vector3(...SEMANTIC_RGB.ink) },
-        uMidColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-        uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
-        uModAlpha: { value: 1 },
-      },
-      -0.18,
-      3,
-    );
+    register(`aura${side}`, "vfx_aura_column", {
+      uTime: { value: 0 }, uProgress: { value: 0.5 }, uOpacity: { value: 0.44 },
+      uMode: { value: 4 }, uSeed: { value: side === "A" ? 1 : 4.3 }, uReducedMotion: { value: 0 },
+      uIntensity: { value: 0.72 },
+      uInkColor: { value: new THREE.Vector3(...SEMANTIC_RGB.ink) },
+      uMidColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
+      uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) }, uModAlpha: { value: 1 },
+    }, -0.18, 3);
 
-    register(
-      `ward${side}`,
-      "vfx_ward_mandala",
-      {
-        uTime: { value: 0 },
-        uAngleRad: { value: 0 },
-        uTintColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-        uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
-        uOpacity: { value: 0.62 },
-        uAbsorbPulse: { value: 0 },
-        uCrackAmount: { value: 0 },
-        uShatterProgress: { value: 0 },
-        uColourblindDashed: { value: 0 },
-        uFrameSize: { value: new THREE.Vector2(240, 320) },
-        uReducedMotion: { value: 0 },
-        uFacing: { value: side === "A" ? 1 : -1 },
-        uShellTex: { value: blankTex },
-        uUseShellTex: { value: 0 },
-        uHitUv: { value: new THREE.Vector2(0.66, 0.5) },
-        uRippleProgress: { value: 1 },
-        uRippleStrength: { value: 0 },
-        uCrackLevel: { value: 0 },
-        uCrackSeed: { value: side === "A" ? 1.5 : 6.7 },
-        uModAlpha: { value: 1 },
-      },
-      -0.12,
-      4,
-    );
+    register(`ward${side}`, "vfx_ward_mandala", {
+      uTime: { value: 0 }, uAngleRad: { value: 0 },
+      uTintColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
+      uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
+      uOpacity: { value: 0.62 }, uAbsorbPulse: { value: 0 }, uCrackAmount: { value: 0 },
+      uShatterProgress: { value: 0 }, uColourblindDashed: { value: 0 },
+      uFrameSize: { value: new THREE.Vector2(240, 320) }, uReducedMotion: { value: 0 },
+      uFacing: { value: side === "A" ? 1 : -1 }, uShellTex: { value: blankTex },
+      uUseShellTex: { value: 0 }, uHitUv: { value: new THREE.Vector2(0.66, 0.5) },
+      uRippleProgress: { value: 1 }, uRippleStrength: { value: 0 }, uCrackLevel: { value: 0 },
+      uCrackSeed: { value: side === "A" ? 1.5 : 6.7 }, uModAlpha: { value: 1 },
+    }, -0.12, 4);
   }
 
   register("fissure", "vfx_earth_fissure", {
@@ -273,8 +250,27 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
     uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) }, uModAlpha: { value: 1 },
   }, 1.75, 10);
 
+  const tribPillar = buildSpriteMesh(scope, quad, blankTex, true, 1.78, 10);
+  const tribSeal = buildSpriteMesh(scope, quad, blankTex, true, 1.80, 11);
+  const xianxiaRig = buildSpriteMesh(scope, quad, blankTex, true, 1.62, 9);
+  const companion = buildSpriteMesh(scope, quad, blankTex, false, 1.68, 10);
+  scene.add(tribPillar.mesh, tribSeal.mesh, xianxiaRig.mesh, companion.mesh);
+
+  const statusAuraMeshes: { A: THREE.Mesh[]; B: THREE.Mesh[] } = { A: [], B: [] };
+  const statusAuraMats: { A: THREE.MeshBasicMaterial[]; B: THREE.MeshBasicMaterial[] } = { A: [], B: [] };
+  for (const side of ["A", "B"] as const) {
+    for (let i = 0; i < STATUS_AURA_POOL_PER_SIDE; i += 1) {
+      const sp = buildSpriteMesh(scope, quad, blankTex, true, 0.36 + i * 0.01, 9);
+      statusAuraMeshes[side].push(sp.mesh);
+      statusAuraMats[side].push(sp.mat);
+      scene.add(sp.mesh);
+    }
+  }
+
   const boltMeshes: THREE.Mesh[] = [];
   const boltMats: THREE.ShaderMaterial[] = [];
+  const projSpriteMeshes: THREE.Mesh[] = [];
+  const projSpriteMats: THREE.ShaderMaterial[] = [];
   for (let i = 0; i < BOLT_POOL_SIZE; i += 1) {
     const bolt = buildShaderMesh(scope, quad, "vfx_energy_bolt", {
       uTime: { value: 0 }, uMode: { value: 0 }, uProgress: { value: 0 }, uOpacity: { value: 0.95 },
@@ -287,15 +283,24 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
     boltMeshes.push(bolt.mesh);
     boltMats.push(bolt.mat);
     scene.add(bolt.mesh);
-  }
 
-  register("projSprite", "vfx_projectile_sprite", {
-    uTexture: { value: blankTex }, uPrimaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-    uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
-    uAccentColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
-    uIntensity: { value: 1.1 }, uTime: { value: 0 }, uShimmer: { value: 0.22 },
-    uAlphaScale: { value: 0.95 }, uModAlpha: { value: 1 },
-  }, 1.92, 12);
+    const sprite = buildShaderMesh(scope, quad, "vfx_projectile_sprite", {
+      uTexture: { value: blankTex },
+      uPrimaryColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
+      uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
+      uAccentColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
+      uIntensity: { value: 1.1 }, uTime: { value: 0 }, uShimmer: { value: 0.22 },
+      uAlphaScale: { value: 0.95 }, uModAlpha: { value: 1 },
+    }, 1.92 + i * 0.01, 12);
+    sprite.mesh.visible = false;
+    projSpriteMeshes.push(sprite.mesh);
+    projSpriteMats.push(sprite.mat);
+    scene.add(sprite.mesh);
+    if (i === 0) {
+      meshes.set("projSprite", sprite.mesh);
+      mats.set("projSprite", sprite.mat);
+    }
+  }
 
   register("bloom", "vfx_impact_bloom", {
     uProgress: { value: 0 }, uOpacity: { value: 0.85 }, uMode: { value: 0 }, uSeed: { value: 1.4 },
@@ -326,10 +331,13 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
   const instGeom = createSharedQuad(scope);
   const particleColors = new Float32Array(PARTICLE_POOL_SIZE * 4);
   const particlePhases = new Float32Array(PARTICLE_POOL_SIZE);
+  const particleUseTex = new Float32Array(PARTICLE_POOL_SIZE);
   const colorAttr = new THREE.InstancedBufferAttribute(particleColors, 4);
   const phaseAttr = new THREE.InstancedBufferAttribute(particlePhases, 1);
+  const useTexAttr = new THREE.InstancedBufferAttribute(particleUseTex, 1);
   instGeom.setAttribute("aColor", colorAttr);
   instGeom.setAttribute("aPhase", phaseAttr);
+  instGeom.setAttribute("aUseTex", useTexAttr);
   const particleMat = scope.createShaderMaterial({
     vertexShader: FIGHT_INSTANCED_VERT,
     fragmentShader: FIGHT_INSTANCED_PARTICLE_FRAG,
@@ -344,16 +352,14 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
   scene.add(particleMesh);
 
   return {
-    blankTex,
-    meshes,
-    mats,
-    boltMeshes,
-    boltMats,
-    particleMesh,
-    particleMat,
-    particleColors,
-    particlePhases,
-    colorAttr,
-    phaseAttr,
+    blankTex, meshes, mats, boltMeshes, boltMats, projSpriteMeshes, projSpriteMats,
+    statusAuraMeshes, statusAuraMats,
+    companionMesh: companion.mesh, companionMat: companion.mat,
+    xianxiaRigMesh: xianxiaRig.mesh, xianxiaRigMat: xianxiaRig.mat,
+    tribVortexMesh: tribVortex.mesh, tribVortexMat: tribVortex.mat,
+    tribPillarMesh: tribPillar.mesh, tribPillarMat: tribPillar.mat,
+    tribSealMesh: tribSeal.mesh, tribSealMat: tribSeal.mat,
+    particleMesh, particleMat, particleColors, particlePhases, particleUseTex,
+    colorAttr, phaseAttr, useTexAttr,
   };
 }

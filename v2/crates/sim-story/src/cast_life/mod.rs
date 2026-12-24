@@ -7,10 +7,12 @@ pub mod arrivals;
 pub mod living_era;
 pub mod marriages;
 pub mod natal_sync;
+mod scenarios;
 
 pub use arrivals::{
     CLAIM_OWNER, CastArrivalDef, CourtshipArcDef, PLAYER_COURT_ATTITUDE_THRESHOLD,
-    S8CastLifeResult, is_player_courting, tick_s8_cast_life,
+    S8CastLifeResult, convert_cast_life, is_player_courting, tick_s8_cast_life,
+    tick_s8_cast_life_from_gd,
 };
 pub use living_era::{
     LIVING_ERA_START_YEAR, LIVING_ERA_STATE_KEY, LivingEraResult, living_era_index_for_year,

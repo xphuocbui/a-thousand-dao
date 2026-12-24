@@ -7,6 +7,7 @@ import { MapBottomBar } from "./ui/hud/MapBottomBar.js";
 import { MapFloatingLabels } from "./ui/hud/MapFloatingLabels.js";
 import { MAP_LENS_OPTIONS, MapLensPopover } from "./ui/hud/MapLensPopover.js";
 import { PlayerPortraitDock } from "./ui/hud/PlayerPortraitDock.js";
+import { HudOverlaysMount } from "./ui/overlays/HudOverlaysMount.js";
 import { PROVINCE_PAGE_SIZE, ProvinceLedgerPanel } from "./ui/hud/ProvinceLedgerPanel.js";
 import { TopHudBar } from "./ui/hud/TopHudBar.js";
 import { useShellHotkeys } from "./ui/hud/use_shell_hotkeys.js";
@@ -230,6 +231,12 @@ export function App() {
   useEffect(() => {
     mapHostRef.current?.setNamesVisible(showNames);
   }, [showNames]);
+
+  useEffect(() => {
+    const onOpenSettings = (): void => setSettingsOpen(true);
+    window.addEventListener("ttd:open-settings", onOpenSettings);
+    return () => window.removeEventListener("ttd:open-settings", onOpenSettings);
+  }, []);
 
   const handleNextSeason = useCallback(async (): Promise<void> => {
     tooltipChainRef.current.closeAll();
@@ -522,6 +529,31 @@ export function App() {
         busy={session.busy}
         onPatchSettings={(patch) => void session.patchSettings(patch)}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <HudOverlaysMount
+        locale={activeLocale}
+        devMode={devMode}
+        busy={session.busy}
+        reducedMotion={settings.reduced_motion}
+        revision={session.revision}
+        summary={summary ?? null}
+        player={playerView}
+        errorMessage={session.errorMessage}
+        observerRunning={observerRunning}
+        activeSpeed={activeSpeed}
+        hasActiveOverlay={settingsOpen || fullScreenState.visible || session.activeOverlays.length > 0}
+        onSetObserverRunning={setObserverRunning}
+        onSelectSpeed={(speed) => {
+          if (summary !== null) {
+            void session.updateFrontend({ ...summary.frontend, observer_last_run_speed: speed });
+          }
+        }}
+        onNextSeason={() => void handleNextSeason()}
+        onOpenOverlay={session.openOverlay}
+        onOpenWindow={(kind, subject = "", title) => {
+          dispatchWindow({ type: "push", kind, subject, title: title ?? kind });
+        }}
       />
 
       <TooltipLayer

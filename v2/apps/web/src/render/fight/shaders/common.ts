@@ -28,18 +28,21 @@ export const FIGHT_QUAD_VERT = /* glsl */ `
 export const FIGHT_INSTANCED_VERT = /* glsl */ `
   attribute vec4 aColor;
   attribute float aPhase;
+  attribute float aUseTex;
   varying vec2 vUv;
   varying vec4 vColor;
   varying float vPhase;
+  varying float vUseTex;
   void main() {
     vUv = vec2(uv.x, 1.0 - uv.y);
     vColor = aColor;
     vPhase = aPhase;
+    vUseTex = aUseTex;
     gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   }
 `;
 
-/** Soft radial particle / prop quad shader for pooled `InstancedMesh` layers. */
+/** Soft radial particle / textured prop quad shader for pooled `InstancedMesh` layers. */
 export const FIGHT_INSTANCED_PARTICLE_FRAG = /* glsl */ `
   uniform sampler2D uTexture;
   uniform float uHasTexture;
@@ -47,17 +50,19 @@ export const FIGHT_INSTANCED_PARTICLE_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying vec4 vColor;
   varying float vPhase;
+  varying float vUseTex;
 
   void main() {
     vec2 centered = (vUv - vec2(0.5)) * 2.0;
     float r = length(centered);
     float edge = 1.0 - smoothstep(0.68, 0.99, r);
     vec4 tex = texture2D(uTexture, vUv);
+    float texMix = clamp(uHasTexture * vUseTex, 0.0, 1.0);
     float pulse = 0.85 + 0.15 * sin(uTime * 3.1 + vPhase * 6.2831853);
     vec3 orbCol = mix(vColor.rgb, vec3(1.0, 0.96, 0.86), pow(max(1.0 - r, 0.0), 2.4) * 0.55);
     float orbA = pow(max(1.0 - r, 0.0), 1.65) * edge;
-    vec3 col = mix(orbCol, tex.rgb * vColor.rgb * 1.15, uHasTexture) * pulse;
-    float alpha = mix(orbA, tex.a * edge, uHasTexture) * vColor.a;
+    vec3 col = mix(orbCol, tex.rgb * vColor.rgb * 1.18, texMix) * pulse;
+    float alpha = mix(orbA, tex.a * edge, texMix) * vColor.a;
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);
   }

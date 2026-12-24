@@ -8,6 +8,11 @@ use sim_core::{GodotPcg32, PersonId, PlaceId};
 use sim_data::{GameData, MemoryAssetSource};
 use sim_state::{import_godot_json_save, parse_prefixed_id};
 
+use crate::ticker::turn_verbs::{
+    exec_draw_talisman_turn_verb, exec_explore_turn_verb, exec_mission_turn_verb,
+    player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
+};
+
 use crate::actions::{ActionCtx, handle_wave3_command};
 use crate::god_mode;
 use crate::host::{SimHost, WIRE_PROTOCOL_VERSION};
@@ -122,6 +127,7 @@ impl SimHost {
             year: self.year,
             season: self.season,
             seed: self.seed,
+            locale: &self.settings.locale,
             rng: &mut self.rng,
             session: &mut self.session,
             db: &mut self.db,
@@ -155,10 +161,14 @@ impl SimHost {
         if !self.session.pending_event.is_null() {
             return err("event_waiting", "event_waiting");
         }
+        let mut max_steps = count.clamp(1, 400);
         let mode = match verb {
             TurnVerb::Cultivate => "cultivate",
             TurnVerb::ClosedDoor => "closed_door",
-            TurnVerb::Explore => "explore",
+            TurnVerb::Explore => {
+                exec_explore_turn_verb(self);
+                "explore"
+            }
             TurnVerb::Mission => {
                 let in_sect = self
                     .session
@@ -171,6 +181,7 @@ impl SimHost {
                 if !in_sect {
                     return err("no_sect", "No work here: go to your sect's headquarters.");
                 }
+                exec_mission_turn_verb(self);
                 "mission"
             }
             TurnVerb::Travel => {
@@ -183,21 +194,15 @@ impl SimHost {
                 if self.db.places.get(pl_id).is_none() {
                     return err("invalid_place", format!("No place '{dest}'."));
                 }
-                if let Ok(pid) = self.session.player_id.parse::<PersonId>() {
-                    let _ = self.db.set_person_location(pid, Some(pl_id));
-                }
+                max_steps = max_steps.max(start_travel_turn_verb(self, pl_id).min(12));
                 "travel"
             }
             TurnVerb::DrawTalisman => {
                 let Some(tpl) = target_id.filter(|s| !s.trim().is_empty()) else {
                     return err("unknown_talisman", "unknown talisman ''");
                 };
-                let valid = self
-                    .game_data
-                    .as_ref()
-                    .is_some_and(|gd| gd.crafting_talismans.talismans.get_by_key(tpl).is_some());
-                if !valid {
-                    return err("unknown_talisman", format!("unknown talisman '{tpl}'"));
+                if let Err((code, msg)) = exec_draw_talisman_turn_verb(self, tpl) {
+                    return err(code, msg);
                 }
                 "draw_talisman"
             }
@@ -206,21 +211,37 @@ impl SimHost {
                     return err("unknown_recipe", "unknown_recipe");
                 };
                 let valid = !recipe.starts_with("__")
-                    && self
-                        .game_data
-                        .as_ref()
-                        .is_some_and(|gd| gd.combat_items.get_by_key(recipe).is_some());
+                    && self.game_data.as_ref().is_some_and(|gd| {
+                        gd.combat_items.get_by_key(recipe).is_some()
+                            || gd.items_recipes.recipes.get_by_key(recipe).is_some()
+                            || gd.items_herbs.herbs.get_by_key(recipe).is_some()
+                    });
                 if !valid {
                     return err("unknown_recipe", "unknown_recipe");
                 }
+                let cap = self
+                    .session
+                    .player_id
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|pid| self.db.people.get(pid))
+                    .and_then(|p| p.extras.get(&"retreat_max_seasons".to_owned()))
+                    .and_then(serde_json::Value::as_u64)
+                    .map_or(40, |v| (v as u32).clamp(1, 200));
+                max_steps = max_steps.max(cap);
                 "closed_door"
             }
         };
 
-        let steps = count.clamp(1, 400);
         let mut last = self.step_with_observer(false, mode, None);
-        for _ in 1..steps {
+        for _ in 1..max_steps {
             if last.blocker.is_some() || last.died {
+                break;
+            }
+            if matches!(verb, TurnVerb::RetreatUntilRipe) && player_has_ripe_herb(self) {
+                break;
+            }
+            if matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self) {
                 break;
             }
             last = self.step_with_observer(false, mode, None);

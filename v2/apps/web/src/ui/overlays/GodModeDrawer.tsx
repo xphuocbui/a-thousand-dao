@@ -1,16 +1,20 @@
 /**
  * Auto-registered `god_mode` modal drawer backed by live `ViewReq::GodModeState`.
  *
- * Exposes all 25 `GodModeOp` verbs organized across 4 tabs, all 10 Story Seeds
- * (`RunStorySeed`), Divine Checkpoint Rollback (`RollbackDivineCheckpoint`), and
- * Sandbox toggle (`EnableSandboxMode`) on the single shared `PortGameClient`.
+ * Full categorized v1 Thiên Đạo Authority Drawer (`god_mode_catalog.ts`):
+ * - 4 category tabs (`Sculpt NPC` 10 ops, `Weave Fate` 5 ops, `World & Sects` 4 ops, `Creative Forge` 6 ops)
+ * - Painted banner header, `seal_thien_dao.png` / `seal_sandbox.png`, painted op medallions
+ * - Inline target pickers (delegating to `material_picker` overlay) + destructive confirmation guard
+ * - All 10 Story Seeds with painted arc banners & icons + Divine Checkpoint Rollback.
+ * Uses strictly painted art and CSS theme variables.
  */
 
 import { useState, type CSSProperties } from "react";
 import type { GodModeStateView } from "@ttd/bridge-types";
+import { playGameSfx, playUiCue } from "../../audio/index.js";
+import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
-import { IllustratedFrame } from "../components/IllustratedFrame.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
@@ -20,89 +24,26 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
+  WATERMARK_BAGUA_URL,
   dispatchWindowCommand,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
+import {
+  GOD_TABS,
+  resolveStorySeedBanner,
+  resolveStorySeedIcon,
+  type GodOpDef,
+  type GodTabId,
+} from "./god_mode_catalog.js";
 
 export const overlay: OverlayMeta = {
   id: "god_mode",
   zLayer: "modal",
   hotkey: "g",
 };
-
-type GodTabId = "sculpt" | "fate" | "world" | "forge";
-
-interface GodOpDef {
-  readonly op: string;
-  readonly en: string;
-  readonly vi: string;
-  readonly needsAmount?: boolean;
-  readonly hintEn: string;
-}
-
-const GOD_TABS: ReadonlyArray<{
-  readonly id: GodTabId;
-  readonly en: string;
-  readonly vi: string;
-  readonly ops: readonly GodOpDef[];
-}> = [
-  {
-    id: "sculpt",
-    en: "Sculpt NPC (10)",
-    vi: "Tạc Nhân Vật (10)",
-    ops: [
-      { op: "grant_stones", en: "Grant Stones", vi: "Ban Linh Thạch", needsAmount: true, hintEn: "Add LT to target NPC" },
-      { op: "drain_stones", en: "Drain Stones", vi: "Rút Linh Thạch", needsAmount: true, hintEn: "Remove LT from target NPC" },
-      { op: "spawn_item", en: "Spawn Item", vi: "Tạo Pháp Bảo", hintEn: "Spawn template ID onto target" },
-      { op: "transfer_artifact", en: "Transfer Artifact", vi: "Chuyển Bảo Vật", hintEn: "Move item ID to secondary ID" },
-      { op: "advance_realm", en: "Advance Realm", vi: "Thăng Cảnh Giới", hintEn: "Elevate cultivation realm" },
-      { op: "grant_technique", en: "Grant Technique", vi: "Truyền Công Pháp", hintEn: "Teach technique ID" },
-      { op: "restore_vitality", en: "Restore Vitality", vi: "Hồi Phục Khí Huyết", hintEn: "Restore health & injuries" },
-      { op: "adjust_lifespan", en: "Adjust Lifespan", vi: "Điều Chỉnh Thọ Nguyên", needsAmount: true, hintEn: "Add/subtract years" },
-      { op: "edit_trait", en: "Edit Trait", vi: "Sửa Đặc Tính", hintEn: "Toggle trait slug" },
-      { op: "trigger_tribulation", en: "Trigger Tribulation", vi: "Giáng Thiên Kiếp", hintEn: "Force breakthrough trial" },
-    ],
-  },
-  {
-    id: "fate",
-    en: "Weave Fate (5)",
-    vi: "Dệt Nhân Duyên (5)",
-    ops: [
-      { op: "trigger_event", en: "Trigger Event", vi: "Kích Hoạt Sự Kiện", hintEn: "Fire event template ID" },
-      { op: "trigger_arc", en: "Trigger Arc", vi: "Mở Tuyến Truyện", hintEn: "Advance NPC narrative arc" },
-      { op: "edit_tie", en: "Edit Tie", vi: "Sửa Quan Hệ", needsAmount: true, hintEn: "Adjust tie between target & secondary" },
-      { op: "relocate_npc", en: "Relocate NPC", vi: "Dịch Chuyển Tu Sĩ", hintEn: "Move target to place ID" },
-      { op: "force_duel", en: "Force Duel", vi: "Ép Giao Đấu", hintEn: "Pit target against secondary" },
-    ],
-  },
-  {
-    id: "world",
-    en: "World & Sects (4)",
-    vi: "Thế Giới & Tông (4)",
-    ops: [
-      { op: "trigger_world_cycle", en: "Trigger World Cycle", vi: "Kích Chu Kỳ Thế Giới", hintEn: "Advance macro era pulse" },
-      { op: "shift_land_qi", en: "Shift Land Qi", vi: "Đổi Linh Khí Đất", needsAmount: true, hintEn: "Adjust Qi density at place" },
-      { op: "edit_sect_politics", en: "Edit Sect Politics", vi: "Đổi Chính Trị Tông", hintEn: "Update diplomacy or rank" },
-      { op: "edit_sect_treasury", en: "Edit Sect Treasury", vi: "Sửa Ngân Khố Tông", needsAmount: true, hintEn: "Adjust sect LT pool" },
-    ],
-  },
-  {
-    id: "forge",
-    en: "Creative Forge (6)",
-    vi: "Sáng Thế Lò (6)",
-    ops: [
-      { op: "set_storyteller_rules", en: "Storyteller Rules", vi: "Luật Kể Chuyện", hintEn: "Set preset slug in text" },
-      { op: "create_cultivator", en: "Create Cultivator", vi: "Tạo Tu Sĩ Mới", hintEn: "Spawn cultivator named in text" },
-      { op: "drop_relic_lure", en: "Drop Relic Lure", vi: "Rải Mồi Di Bảo", hintEn: "Place relic contention lure" },
-      { op: "found_sect", en: "Found Sect", vi: "Lập Tông Môn", hintEn: "Create sect named in text" },
-      { op: "shatter_sect", en: "Shatter Sect", vi: "Đánh Tan Tông Môn", hintEn: "Fall target sect ID" },
-      { op: "bless_bloodline", en: "Bless Bloodline", vi: "Chúc Phúc Huyết Mạch", hintEn: "Empower clan/target lineage" },
-    ],
-  },
-];
 
 const BACKDROP_STYLE: CSSProperties = {
   position: "fixed",
@@ -112,32 +53,33 @@ const BACKDROP_STYLE: CSSProperties = {
   display: "flex",
   justifyContent: "flex-end",
   alignItems: "stretch",
-  padding: 12,
+  padding: 10,
   pointerEvents: "auto",
 };
 
-const DRAWER_SHELL_STYLE: CSSProperties = {
-  width: 540,
-  maxWidth: "calc(100vw - 24px)",
+const DRAWER_FRAME_STYLE: CSSProperties = {
+  position: "relative",
+  width: 560,
+  maxWidth: "calc(100vw - 20px)",
   maxHeight: "100%",
-  overflowY: "auto",
-  backgroundColor: "var(--ttd-rosewood)",
-  border: "1px solid var(--ttd-brass)",
-  borderRadius: 4,
-  boxShadow: "0 12px 32px var(--ttd-shadow)",
-  padding: 12,
+  borderRadius: 5,
+  border: "2px solid var(--ttd-brass-bright)",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  boxShadow: "0 14px 36px var(--ttd-shadow)",
   display: "flex",
   flexDirection: "column",
-  gap: 10,
+  overflow: "hidden",
 };
 
 function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
+  const { openOverlay } = useSimSession();
   const [activeTab, setActiveTab] = useState<GodTabId>("sculpt");
   const [targetId, setTargetId] = useState(subject);
   const [secondaryId, setSecondaryId] = useState("");
   const [amountText, setAmountText] = useState("100");
   const [extraText, setExtraText] = useState("");
+  const [pendingConfirmOp, setPendingConfirmOp] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
@@ -146,14 +88,19 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     { kind: "god_mode_state" },
   );
 
-  const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<void> => {
+  const runAction = async (fn: () => Promise<WindowCommandResult>, okSfx?: string): Promise<void> => {
     setBusyCmd(true);
     setCmdStatus(null);
     const res = await fn();
     setBusyCmd(false);
     setCmdStatus(res);
+    setPendingConfirmOp(null);
     if (res.ok) {
+      if (okSfx !== undefined) playGameSfx(okSfx);
+      else playUiCue("button_click");
       query.refetch();
+    } else {
+      playUiCue("refusal");
     }
   };
 
@@ -162,263 +109,272 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const currentTab = GOD_TABS.find((t) => t.id === activeTab) ?? GOD_TABS[0]!;
   const data = query.data;
 
+  const openPickerFor = (field: "target" | "secondary", mode: "companion" | "item" | "material"): void => {
+    playUiCue("button_click");
+    openOverlay("material_picker", "", {
+      mode,
+      title: field === "target" ? uiText(lang, "Select Primary Target", "Chọn Mục Tiêu Chính") : uiText(lang, "Select Secondary Target", "Chọn Mục Tiêu Phụ"),
+      onSelect: (pickedId: string) => {
+        if (field === "target") setTargetId(pickedId);
+        else setSecondaryId(pickedId);
+      },
+    });
+  };
+
+  const executeOp = (item: GodOpDef): void => {
+    if (item.destructive && pendingConfirmOp !== item.op) {
+      setPendingConfirmOp(item.op);
+      return;
+    }
+    void runAction(
+      () =>
+        dispatchWindowCommand({
+          kind: "god_mode_op",
+          op: item.op,
+          target_id: targetId.length > 0 ? targetId : null,
+          secondary_id: secondaryId.length > 0 ? secondaryId : null,
+          amount: item.needsAmount ? validAmount : null,
+          text: extraText.trim().length > 0 ? extraText.trim() : null,
+          flag: true,
+        }),
+      item.op === "trigger_tribulation" ? "tribulation_start" : item.op === "advance_realm" ? "breakthrough" : undefined,
+    );
+  };
+
   return (
-    <div style={BACKDROP_STYLE} data-testid="overlay-god_mode" role="dialog" aria-modal="true" aria-label={uiText(lang, "God Mode Drawer", "Chế Độ Thiên Đạo")}>
-      <div style={DRAWER_SHELL_STYLE}>
-        <IllustratedFrame
-          title={uiText(lang, "Heavenly Authority (God Mode)", "Thiên Đạo Sáng Thế")}
-          subtitle={
-            data !== null
-              ? `${data.supported_ops.length} ${uiText(lang, "ops", "lệnh")} · ${data.story_seeds.length} ${uiText(lang, "seeds", "hạt giống")}`
-              : uiText(lang, "Sandbox tools", "Công cụ sáng thế")
-          }
-          emblemLabel="THẦN"
-          compact
-          headerAction={
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              onClick={onClose}
-              data-testid="btn-close-god_mode"
-            >
-              ✕
-            </button>
-          }
-        >
-          <div style={FILTER_ROW_STYLE}>
-            <button
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${data?.sandbox_enabled ? "ttd-btn-active" : ""}`}
-              disabled={busyCmd}
-              data-testid="btn-god-sandbox-toggle"
-              onClick={() =>
-                void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))
-              }
-            >
-              {data?.sandbox_enabled
-                ? uiText(lang, "Sandbox Active", "Đang Bật Sandbox")
-                : uiText(lang, "Enable Sandbox", "Bật Sandbox")}
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={busyCmd}
-              data-testid="btn-god-rollback"
-              onClick={() =>
-                void runAction(() =>
-                  dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }),
-                )
-              }
-            >
-              {uiText(lang, "Divine Rollback", "Hồi Quy Thiên Mệnh")}
-            </button>
-            {data !== null && (
-              <span style={PILL_BADGE_STYLE}>
-                {data.has_divine_checkpoint
-                  ? uiText(lang, "Checkpoint Ready", "Có Điểm Lưu")
-                  : uiText(lang, "No Checkpoint", "Chưa Có Điểm Lưu")}
-              </span>
-            )}
-          </div>
+    <div style={BACKDROP_STYLE} data-testid="overlay-god_mode" role="dialog" aria-modal="true" aria-label={uiText(lang, "God Mode Drawer", "Chế Độ Thiên Đạo")} onClick={onClose}>
+      <div className="ttd-kit-card-framed" style={DRAWER_FRAME_STYLE} onClick={(ev) => ev.stopPropagation()}>
+        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
+        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Target ID", "Mã mục tiêu")}</span>
-              <UncontrolledTextInput
-                id="god-target-input"
-                className="ttd-input"
-                defaultValue={targetId}
-                placeholder="p1 / s1 / l1"
-                debounceMs={60}
-                onDebouncedChange={(raw) => setTargetId(raw.trim())}
-                onCommit={(v) => setTargetId(v.trim())}
-              />
-            </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Secondary ID", "Mã phụ")}</span>
-              <UncontrolledTextInput
-                id="god-secondary-input"
-                className="ttd-input"
-                defaultValue={secondaryId}
-                placeholder="p2 / s2 / item"
-                debounceMs={60}
-                onDebouncedChange={(raw) => setSecondaryId(raw.trim())}
-                onCommit={(v) => setSecondaryId(v.trim())}
-              />
-            </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Amount", "Số lượng")}</span>
-              <UncontrolledTextInput
-                id="god-amount-input"
-                className="ttd-input"
-                defaultValue={amountText}
-                placeholder="100"
-                debounceMs={60}
-                onDebouncedChange={(raw) => setAmountText(raw.trim())}
-                onCommit={(v) => setAmountText(v.trim())}
-              />
-            </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Text / Token", "Tên / Chuỗi")}</span>
-              <UncontrolledTextInput
-                id="god-text-input"
-                className="ttd-input"
-                defaultValue={extraText}
-                placeholder={uiText(lang, "Name, trait, preset...", "Tên, đặc tính...")}
-                debounceMs={60}
-                onDebouncedChange={(raw) => setExtraText(raw)}
-                onCommit={(v) => setExtraText(v)}
-              />
-            </label>
+        {/* Dynamic Painted Tab Banner Header */}
+        <div style={{ position: "relative", height: 92, overflow: "hidden", flexShrink: 0, borderBottom: "2px solid var(--ttd-brass-bright)" }}>
+          <img src={currentTab.banner} alt={currentTab.en} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 10%, var(--ttd-lacquer-translucent) 96%)" }} />
+          <div style={{ position: "absolute", left: 12, right: 10, bottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="ttd-kit-crest-socket" style={{ width: 44, height: 44, flexShrink: 0 }}>
+              <img src="/assets/icons/ui/seal_thien_dao.png" alt="Thiên Đạo" width={30} height={30} style={{ objectFit: "contain" }} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h2 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
+                {uiText(lang, "Heavenly Authority (God Mode)", "Thiên Đạo Sáng Thế")}
+              </h2>
+              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
+                {data !== null
+                  ? `${data.supported_ops.length} ${uiText(lang, "ops", "lệnh")} · ${data.story_seeds.length} ${uiText(lang, "seeds", "hạt giống")}`
+                  : uiText(lang, "Sandbox authority tools", "Công cụ quyền năng sáng thế")}
+              </div>
+            </div>
+            <button type="button" className="ttd-chrome-btn" onClick={onClose} data-testid="btn-close-god_mode" aria-label="Close">
+              ×
+            </button>
           </div>
-        </IllustratedFrame>
+        </div>
 
-        {cmdStatus !== null && (
-          <div
-            style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
-            role={cmdStatus.ok ? "status" : "alert"}
-            data-testid="god-command-status"
-          >
-            {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
-            {cmdStatus.message}
-          </div>
-        )}
+        {/* Warm Parchment Body */}
+        <div className="ttd-parchment-window" style={{ position: "relative", padding: "10px 12px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 9 }}>
+          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -30, bottom: -30, width: 200, height: 200, opacity: 0.06, objectFit: "contain", pointerEvents: "none" }} />
 
-        <section style={SECTION_STYLE}>
-          <div style={FILTER_ROW_STYLE}>
-            {GOD_TABS.map((tab) => (
+          {/* Sandbox & Divine Checkpoint Strip */}
+          <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
+            <div style={FILTER_ROW_STYLE}>
               <button
-                key={tab.id}
                 type="button"
-                className={`ttd-btn ttd-btn-compact ${activeTab === tab.id ? "ttd-btn-active" : ""}`}
-                data-testid={`god-tab-${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {uiText(lang, tab.en, tab.vi)}
-              </button>
-            ))}
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 6,
-            }}
-          >
-            {currentTab.ops.map((item) => (
-              <button
-                key={item.op}
-                type="button"
+                className={`ttd-btn ttd-btn-compact ${data?.sandbox_enabled ? "ttd-btn-active" : ""}`}
                 disabled={busyCmd}
-                data-testid={`god-op-${item.op}`}
-                title={item.hintEn}
-                onClick={() =>
-                  void runAction(() =>
-                    dispatchWindowCommand({
-                      kind: "god_mode_op",
-                      op: item.op,
-                      target_id: targetId.length > 0 ? targetId : null,
-                      secondary_id: secondaryId.length > 0 ? secondaryId : null,
-                      amount: item.needsAmount ? validAmount : null,
-                      text: extraText.trim().length > 0 ? extraText.trim() : null,
-                      flag: true,
-                    }),
-                  )
-                }
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
-                  padding: "6px 8px",
-                  borderRadius: 3,
-                  border: "1px solid var(--ttd-gilt)",
-                  backgroundColor: "var(--ttd-recess)",
-                  color: "var(--ttd-bone)",
-                  fontFamily: "var(--ttd-font-body)",
-                  textAlign: "left",
-                  cursor: "pointer",
-                }}
+                data-testid="btn-god-sandbox-toggle"
+                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
               >
-                <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-brass)" }}>
-                  {uiText(lang, item.en, item.vi)}
-                </strong>
-                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                  {item.hintEn}
-                </span>
+                <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={14} height={14} />
+                {data?.sandbox_enabled ? uiText(lang, "Sandbox Active", "Đang Bật Sandbox") : uiText(lang, "Enable Sandbox", "Bật Sandbox")}
               </button>
-            ))}
-          </div>
-        </section>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                disabled={busyCmd}
+                data-testid="btn-god-rollback"
+                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                onClick={() => void runAction(() => dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }))}
+              >
+                <img src="/assets/icons/ui/badge_clock_step.png" alt="" width={14} height={14} />
+                {uiText(lang, "Divine Rollback", "Hồi Quy Thiên Mệnh")}
+              </button>
+              {data !== null && (
+                <span style={PILL_BADGE_STYLE}>
+                  {data.has_divine_checkpoint ? uiText(lang, "Checkpoint Ready", "Có Điểm Lưu") : uiText(lang, "No Checkpoint", "Chưa Có Điểm Lưu")}
+                </span>
+              )}
+            </div>
 
-        <section style={SECTION_STYLE}>
-          <h3 style={SECTION_TITLE_STYLE}>
-            <span>{uiText(lang, "Story Seeds (10)", "Hạt Giống Cốt Truyện (10)")}</span>
-            <span style={SUBTLE_LABEL_STYLE}>{data?.story_seeds.length ?? 0}</span>
-          </h3>
-          {query.loading && data === null && (
-            <div style={NOTICE_STYLE}>
-              {uiText(lang, "Loading story seed catalog...", "Đang tải danh sách hạt giống...")}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between" }}>
+                  <span>{uiText(lang, "Target ID", "Mã mục tiêu")}</span>
+                  <button type="button" className="ttd-tooltip-link" style={{ fontSize: "var(--ttd-text-xs)" }} onClick={() => openPickerFor("target", "companion")}>
+                    {uiText(lang, "Pick", "Chọn")}
+                  </button>
+                </span>
+                <UncontrolledTextInput id="god-target-input" className="ttd-input" defaultValue={targetId} placeholder="p1 / s1 / l1" debounceMs={60} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between" }}>
+                  <span>{uiText(lang, "Secondary ID", "Mã phụ")}</span>
+                  <button type="button" className="ttd-tooltip-link" style={{ fontSize: "var(--ttd-text-xs)" }} onClick={() => openPickerFor("secondary", "item")}>
+                    {uiText(lang, "Pick", "Chọn")}
+                  </button>
+                </span>
+                <UncontrolledTextInput id="god-secondary-input" className="ttd-input" defaultValue={secondaryId} placeholder="p2 / s2 / item" debounceMs={60} onDebouncedChange={(raw) => setSecondaryId(raw.trim())} onCommit={(v) => setSecondaryId(v.trim())} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Amount", "Số lượng")}</span>
+                <UncontrolledTextInput id="god-amount-input" className="ttd-input" defaultValue={amountText} placeholder="100" debounceMs={60} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Text / Token", "Tên / Chuỗi")}</span>
+                <UncontrolledTextInput id="god-text-input" className="ttd-input" defaultValue={extraText} placeholder={uiText(lang, "Name, trait, preset...", "Tên, đặc tính...")} debounceMs={60} onDebouncedChange={(raw) => setExtraText(raw)} onCommit={(v) => setExtraText(v)} />
+              </label>
+            </div>
+          </section>
+
+          {cmdStatus !== null && (
+            <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="god-command-status">
+              {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
+              {cmdStatus.message}
             </div>
           )}
-          {query.error !== null && (
-            <div style={ERROR_NOTICE_STYLE} role="alert">
-              {query.error}
-            </div>
-          )}
-          {data !== null && (
-            <div style={LIST_STACK_STYLE}>
-              {data.story_seeds.map((seed) => (
-                <div
-                  key={seed.seed_id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    padding: "6px 8px",
-                    border: "1px solid var(--ttd-tile-edge)",
-                    borderRadius: 3,
-                    backgroundColor: "var(--ttd-recess)",
+
+          {/* 4-Category Tabbed Operations */}
+          <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
+            <div style={FILTER_ROW_STYLE}>
+              {GOD_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`ttd-btn ttd-btn-compact ${activeTab === tab.id ? "ttd-btn-active" : ""}`}
+                  data-testid={`god-tab-${tab.id}`}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                  onClick={() => {
+                    playUiCue("tab_switch");
+                    setPendingConfirmOp(null);
+                    setActiveTab(tab.id);
                   }}
                 >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-parchment)" }}>
-                        {seed.title}
-                      </strong>
-                      {seed.requires_target && (
-                        <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-amber-wood)", color: "var(--ttd-amber-wood)" }}>
-                          {uiText(lang, "Target", "Cần mục tiêu")}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                      {seed.summary}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd}
-                    data-testid={`story-seed-${seed.seed_id}`}
-                    onClick={() =>
-                      void runAction(() =>
-                        dispatchWindowCommand({
-                          kind: "run_story_seed",
-                          seed_id: seed.seed_id,
-                          target_id: targetId.length > 0 ? targetId : null,
-                        }),
-                      )
-                    }
-                  >
-                    {uiText(lang, "Seed", "Gieo")}
-                  </button>
-                </div>
+                  <img src={tab.icon} alt="" width={14} height={14} />
+                  {uiText(lang, `${tab.en} (${tab.ops.length})`, `${tab.vi} (${tab.ops.length})`)}
+                </button>
               ))}
             </div>
-          )}
-        </section>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+              {currentTab.ops.map((item) => {
+                const confirming = pendingConfirmOp === item.op;
+                return (
+                  <button
+                    key={item.op}
+                    type="button"
+                    disabled={busyCmd}
+                    data-testid={`god-op-${item.op}`}
+                    title={uiText(lang, item.hintEn, item.hintVi)}
+                    onClick={() => executeOp(item)}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 7,
+                      padding: "7px 8px",
+                      borderRadius: 4,
+                      border: confirming
+                        ? "2px solid var(--ttd-crimson-lacquer)"
+                        : item.destructive
+                          ? "1px solid var(--ttd-delta-neg)"
+                          : "1px solid var(--ttd-parchment-border)",
+                      backgroundColor: confirming ? "var(--ttd-parchment-card)" : "var(--ttd-parchment-light)",
+                      color: "var(--ttd-ink-dark)",
+                      fontFamily: "var(--ttd-font-body)",
+                      textAlign: "left",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <img src={item.icon} alt="" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0, marginTop: 1 }} />
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                      <strong style={{ fontSize: "var(--ttd-text-compact)", color: item.destructive ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)" }}>
+                        {confirming ? uiText(lang, "Confirm Decree?", "Xác Nhận?") : uiText(lang, item.en, item.vi)}
+                      </strong>
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.3 }}>
+                        {uiText(lang, item.hintEn, item.hintVi)}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {pendingConfirmOp !== null && (
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button type="button" className="ttd-btn ttd-btn-compact" onClick={() => setPendingConfirmOp(null)}>
+                  {uiText(lang, "Cancel Confirmation", "Hủy Xác Nhận")}
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* All 10 Story Seeds with painted arc banners */}
+          <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
+            <h3 style={SECTION_TITLE_STYLE}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <img src="/assets/icons/ui/medallion_drama_climax.png" alt="" width={16} height={16} />
+                {uiText(lang, "Story Seeds (10)", "Hạt Giống Cốt Truyện (10)")}
+              </span>
+              <span style={SUBTLE_LABEL_STYLE}>{data?.story_seeds.length ?? 0}</span>
+            </h3>
+            {query.loading && data === null && (
+              <div style={NOTICE_STYLE}>{uiText(lang, "Loading story seed catalog...", "Đang tải danh sách hạt giống...")}</div>
+            )}
+            {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+            {data !== null && (
+              <div style={LIST_STACK_STYLE}>
+                {data.story_seeds.map((seed, idx) => (
+                  <div
+                    key={seed.seed_id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: 6,
+                      border: "1px solid var(--ttd-parchment-border)",
+                      borderRadius: 4,
+                      backgroundColor: "var(--ttd-parchment-light)",
+                    }}
+                  >
+                    <div style={{ position: "relative", width: 52, height: 42, borderRadius: 3, overflow: "hidden", flexShrink: 0, border: "1px solid var(--ttd-sepia-line)" }}>
+                      <img src={resolveStorySeedBanner(seed.seed_id)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      <img src={resolveStorySeedIcon(seed.seed_id, idx)} alt="" width={18} height={18} style={{ position: "absolute", right: 2, bottom: 2, objectFit: "contain" }} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>{seed.title}</strong>
+                        {seed.requires_target && (
+                          <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-delta-warn)", color: "var(--ttd-delta-warn)" }}>
+                            {uiText(lang, "Target", "Cần mục tiêu")}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{seed.summary}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                      disabled={busyCmd}
+                      data-testid={`story-seed-${seed.seed_id}`}
+                      onClick={() => void runAction(() => dispatchWindowCommand({ kind: "run_story_seed", seed_id: seed.seed_id, target_id: targetId.length > 0 ? targetId : null }))}
+                    >
+                      {uiText(lang, "Seed", "Gieo")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

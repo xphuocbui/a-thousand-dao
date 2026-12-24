@@ -468,9 +468,112 @@ pub fn run_s3_sects(
         sa.loyalty_state = Some(Value::String(loyalty_state(loy, has_lord).to_owned()));
     }
     let wars_concluded = resolve_wars(db, &strength_map, year, season, rng)?;
+    // Deterministic AI sect war declaration after the scripted opening era (zero `session.rng` draws).
+    if active_ids.len() >= 10 && year >= 1250 {
+        maybe_declare_ai_war(db, &active_ids, year, season, game_seed);
+    }
     let drift = tick_fallen_loyalist_drift(db, &cfg.drift, &cfg.admission, year, season, game_seed);
     Ok(S3Outputs {
         wars_concluded,
         drift,
     })
+}
+
+fn maybe_declare_ai_war(
+    db: &mut WorldDb,
+    active_ids: &[(SectId, String, String, String)],
+    year: i32,
+    season: u32,
+    game_seed: u64,
+) {
+    use crate::sects::wars::{WarRecord, open_war};
+    let active_wars = db
+        .world
+        .w_wars
+        .as_ref()
+        .and_then(|m| m.get(&"wars".to_owned()))
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    if active_wars >= 1 {
+        return;
+    }
+    let last_global = db
+        .world
+        .w_wars
+        .as_ref()
+        .and_then(|m| m.get(&"last_ai_war_year".to_owned()))
+        .and_then(Value::as_i64)
+        .unwrap_or(-9999);
+    if i64::from(year) - last_global < 9 {
+        return;
+    }
+    let mut lrng = GodotPcg32::keyed(game_seed, &format!("s3_ai_war:{year}:{season}"));
+    if f64::from(lrng.randf()) >= 0.08 {
+        return;
+    }
+    let mut pairs: Vec<(SectId, SectId)> = Vec::new();
+    for (aid, _, _, _) in active_ids {
+        let Some(sa) = db.sects.get(*aid) else {
+            continue;
+        };
+        if sa.regions.is_empty() {
+            continue;
+        }
+        let Some(att) = sa.attitude.as_ref().and_then(Value::as_object) else {
+            continue;
+        };
+        for (bid, bs, _, _) in active_ids {
+            if aid == bid {
+                continue;
+            }
+            if db.sects.get(*bid).is_none_or(|sb| sb.regions.is_empty()) {
+                continue;
+            }
+            let score = att.get(bs).and_then(Value::as_f64).unwrap_or(0.0);
+            if score > -18.0 {
+                continue;
+            }
+            let cooldown_key = format!("last_war_year:{bs}");
+            let last_y = sa
+                .extras
+                .get(&cooldown_key)
+                .and_then(Value::as_i64)
+                .unwrap_or(-9999);
+            if i64::from(year) - last_y < 35 {
+                continue;
+            }
+            pairs.push((*aid, *bid));
+        }
+    }
+    if pairs.is_empty() {
+        return;
+    }
+    let (attacker, defender) = pairs[lrng.rand_bounded(pairs.len() as u32) as usize];
+    let target_region = db
+        .sects
+        .get(defender)
+        .and_then(|s| s.regions.first().cloned());
+    if let Some(sa) = db.sects.get_mut(attacker) {
+        sa.extras.insert(
+            format!("last_war_year:{defender}"),
+            Value::from(i64::from(year)),
+        );
+    }
+    db.world
+        .w_wars
+        .get_or_insert_with(Default::default)
+        .insert("last_ai_war_year".to_owned(), Value::from(i64::from(year)));
+    open_war(
+        db,
+        &WarRecord {
+            attacker,
+            defender,
+            goal: "territory".to_owned(),
+            target_region,
+            warscore: 0,
+            goal_threshold: 60,
+            started_year: year,
+            started_season: season,
+        },
+    );
 }

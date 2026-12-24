@@ -7,8 +7,10 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sim_core::{OrdMap, PlaceId, ProvinceId, RegionId, gmath};
-use sim_data::PlaceRecord;
+use sim_data::{GameData, PlaceRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
+
+use crate::economy::ord_map_to_json;
 
 /// Parsed `assets/data/map_resources.json` parameters relevant to `S6_map_prod`.
 #[derive(Debug, Clone, Deserialize)]
@@ -38,30 +40,75 @@ const fn default_spoils_mult() -> f64 {
     0.5
 }
 
-/// Returns cached `map_resources.json` config parsed via `include_str!`.
+static MAP_PROD_CFG_CACHE: OnceLock<MapProductionConfig> = OnceLock::new();
+
+fn default_map_production_config() -> MapProductionConfig {
+    let mut settle_w = OrdMap::new();
+    for (k, v) in [
+        ("none", 0.5),
+        ("village", 0.7),
+        ("town", 0.85),
+        ("sect_hall", 0.85),
+        ("market", 0.85),
+        ("city", 1.0),
+        ("great_seat", 1.0),
+        ("minor_seat", 0.85),
+    ] {
+        settle_w.insert(k.to_owned(), v);
+    }
+    let mut recover_rate = OrdMap::new();
+    for (k, v) in [
+        ("linh_thach", 0.01),
+        ("ore", 0.01),
+        ("herb", 0.04),
+        ("beast", 0.03),
+        ("special", 0.01),
+    ] {
+        recover_rate.insert(k.to_owned(), v);
+    }
+    MapProductionConfig {
+        unit_value: OrdMap::new(),
+        settle_w,
+        owner_w: OwnerWeights {
+            worked: 1.0,
+            rested: 0.1,
+            wild: 0.5,
+        },
+        demand_elasticity: 0.5,
+        demand_min: 0.75,
+        demand_max: 1.25,
+        scar_max: 1.5,
+        reserve_floor: 0.1,
+        sustain_frac: 0.7,
+        recover_rate,
+        spoils_mult: 0.5,
+    }
+}
+
+/// Parses a [`MapProductionConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn map_production_config_from_gd(gd: &GameData) -> MapProductionConfig {
+    if gd.map_resources.config.is_empty() {
+        return default_map_production_config();
+    }
+    serde_json::from_value(ord_map_to_json(&gd.map_resources.config))
+        .unwrap_or_else(|_| default_map_production_config())
+}
+
+/// Seeds cached [`MapProductionConfig`] from loaded [`GameData`].
+pub fn init_map_production_from_gd(gd: &GameData) {
+    if !gd.map_resources.config.is_empty() {
+        let _ = MAP_PROD_CFG_CACHE.set(map_production_config_from_gd(gd));
+    }
+}
+
+/// Returns cached [`MapProductionConfig`] seeded via [`init_map_production_from_gd`].
 #[must_use]
 pub fn map_production_config() -> &'static MapProductionConfig {
-    static CFG: OnceLock<MapProductionConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/map_resources.json");
-        serde_json::from_str(raw).unwrap_or_else(|_| MapProductionConfig {
-            unit_value: OrdMap::new(),
-            settle_w: OrdMap::new(),
-            owner_w: OwnerWeights {
-                worked: 1.0,
-                rested: 0.1,
-                wild: 0.5,
-            },
-            demand_elasticity: 0.5,
-            demand_min: 0.75,
-            demand_max: 1.25,
-            scar_max: 1.5,
-            reserve_floor: 0.1,
-            sustain_frac: 0.7,
-            recover_rate: OrdMap::new(),
-            spoils_mult: 0.5,
-        })
-    })
+    static FALLBACK: OnceLock<MapProductionConfig> = OnceLock::new();
+    MAP_PROD_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_map_production_config))
 }
 
 /// Summary metrics produced by `s6_map_prod`.

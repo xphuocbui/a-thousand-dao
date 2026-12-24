@@ -1,6 +1,7 @@
 /**
  * 28-archetype choreography table, 5 parametric signature keys, and non-recipe asset catalogs
- * ported from `vfx_census.json` (zero hardcoded art IDs outside `basic_attack`, `phu_bao`, `tribulation_strike`).
+ * ported from `vfx_census.json` and `fight_vfx_layer.gd` (including all 27 props, 14 xianxia rigs,
+ * 8 status auras, 8 companions, 10 ward shells, 3 tribulation overlays, and 15 trib_* flipbooks).
  */
 
 import type { Vec2 } from "./fighter_visual.js";
@@ -101,6 +102,41 @@ export const PROP_TEXTURE_PATHS: Readonly<Record<string, string>> = Object.fromE
   ].map((id) => [id, `/assets/vfx/props/${id}.webp`]),
 );
 
+/** 14 real xianxia support-rig sprites in `assets/vfx/xianxia/`. */
+export const XIANXIA_RIG_TEXTURE_PATHS: Readonly<Record<string, string>> = {
+  bronze_furnace_crest: "/assets/vfx/xianxia/bronze_furnace_crest.webp",
+  crane_gale_ribbon: "/assets/vfx/xianxia/crane_gale_ribbon.webp",
+  curse_seal_lock: "/assets/vfx/xianxia/curse_seal_lock.webp",
+  frost_crown_rig: "/assets/vfx/xianxia/frost_crown_rig.webp",
+  golden_temple_bell: "/assets/vfx/xianxia/golden_temple_bell.webp",
+  guqin_chord_arc: "/assets/vfx/xianxia/guqin_chord_arc.webp",
+  iron_chain_link: "/assets/vfx/xianxia/iron_chain_link.webp",
+  jade_vine_crest: "/assets/vfx/xianxia/jade_vine_crest.webp",
+  phoenix_plume_crest: "/assets/vfx/xianxia/phoenix_plume_crest.webp",
+  spirit_lantern_rig: "/assets/vfx/xianxia/spirit_lantern_rig.webp",
+  stone_stele_pillar: "/assets/vfx/xianxia/stone_stele_pillar.webp",
+  sword_intent_blade: "/assets/vfx/xianxia/sword_intent_blade.webp",
+  talisman_fan_rig: "/assets/vfx/xianxia/talisman_fan_rig.webp",
+  thunder_drum_coil: "/assets/vfx/xianxia/thunder_drum_coil.webp",
+};
+
+/** 3 real tribulation boss sky/strike overlay textures in `assets/vfx/tribulation/`. */
+export const TRIBULATION_TEXTURE_PATHS = {
+  vortexHalo: "/assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+  phase2Seal: "/assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+  boltPillar: "/assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+} as const;
+
+/** All 15 real tribulation flipbook sheets in `assets/vfx/flipbooks/trib_*.webp`. */
+export const TRIBULATION_FLIPBOOK_PATHS: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    "tk_cuu_tieu_hinh", "tk_huyen_bang_loi", "tk_huyen_nhac_loi", "tk_kim_loi_ton",
+    "tk_na_am_phong_hon", "tk_na_canh_loi_chuy", "tk_na_cuu_viem_hoa", "tk_na_tam_ma_dao_anh",
+    "tk_na_thanh_loi_kiet", "tk_na_xich_phong_tuy", "tk_nghiep_hoa_loi_kiep", "tk_ngu_hanh_loi",
+    "tk_tam_ma_loi_anh", "tk_thien_hoa_kiem", "tk_u_minh_than_kiep",
+  ].map((id) => [id, `/assets/vfx/flipbooks/trib_${id}.webp`]),
+);
+
 /** 8 real companion strike textures in `assets/vfx/companions/`. */
 export const COMPANION_TEXTURE_PATHS: Readonly<Record<string, string>> = {
   crane_gale: "/assets/vfx/companions/comp_crane_gale.webp",
@@ -149,6 +185,123 @@ export const LAYER_FLIPBOOK_PATHS = {
   phoenixNova: "/assets/vfx/flipbooks/imp_phoenix_nova.webp",
 } as const;
 
+const NON_ADDITIVE_FLIPBOOK_STEMS: ReadonlySet<string> = new Set([
+  "imp_cinnabar_seal",
+  "imp_earth_rupture",
+  "imp_poison_blight_bloom",
+  "imp_ink_dragon",
+  "imp_blood_moon",
+  "imp_void_eclipse",
+]);
+
+/** Determines whether a flipbook URL renders additively (`vfx_flipbook_add`) or normal-blended (`vfx_flipbook`). */
+export function isAdditiveFlipbookUrl(url: string | null | undefined, isHeal = false): boolean {
+  if (isHeal) return false;
+  if (url === null || url === undefined || url.length === 0) return true;
+  const slash = url.lastIndexOf("/");
+  const file = slash >= 0 ? url.slice(slash + 1) : url;
+  const stem = file.replace(/\.webp$/i, "").toLowerCase();
+  if (stem.startsWith("heal_")) return false;
+  if (NON_ADDITIVE_FLIPBOOK_STEMS.has(stem)) return false;
+  return true;
+}
+
+/**
+ * Maps any v1 `support_rig` key (matching `fight_vfx_layer.gd:6864-6903`), or an element/archetype
+ * fallback, onto one of the 14 real `assets/vfx/xianxia/*.webp` textures.
+ */
+export function resolveXianxiaRigTextureUrl(
+  rigKey?: string | null,
+  element?: string | null,
+  archetype?: string | null,
+): string | null {
+  const key = (rigKey ?? "").trim().toLowerCase();
+  if (key.length > 0 && !key.startsWith("heal_")) {
+    switch (key) {
+      case "sword_fan":
+      case "sword_intent_blade":
+        return XIANXIA_RIG_TEXTURE_PATHS["sword_intent_blade"] ?? null;
+      case "furnace_crest":
+      case "bronze_furnace_crest":
+        return XIANXIA_RIG_TEXTURE_PATHS["bronze_furnace_crest"] ?? null;
+      case "jade_vine":
+      case "jade_vine_crest":
+      case "crimson_thorn_bind":
+        return XIANXIA_RIG_TEXTURE_PATHS["jade_vine_crest"] ?? null;
+      case "spirit_lantern":
+      case "spirit_lantern_rig":
+      case "curse_lantern":
+        return XIANXIA_RIG_TEXTURE_PATHS["spirit_lantern_rig"] ?? null;
+      case "talisman_fan":
+      case "talisman_fan_rig":
+      case "effigy_burn":
+        return XIANXIA_RIG_TEXTURE_PATHS["talisman_fan_rig"] ?? null;
+      case "frost_crown":
+      case "frost_crown_rig":
+      case "spring_rain":
+        return XIANXIA_RIG_TEXTURE_PATHS["frost_crown_rig"] ?? null;
+      case "crane_gale":
+      case "crane_gale_ribbon":
+        return XIANXIA_RIG_TEXTURE_PATHS["crane_gale_ribbon"] ?? null;
+      case "phoenix_plume":
+      case "phoenix_plume_crest":
+        return XIANXIA_RIG_TEXTURE_PATHS["phoenix_plume_crest"] ?? null;
+      case "stone_stele":
+      case "stone_stele_pillar":
+        return XIANXIA_RIG_TEXTURE_PATHS["stone_stele_pillar"] ?? null;
+      case "thunder_drum":
+      case "thunder_drum_coil":
+        return XIANXIA_RIG_TEXTURE_PATHS["thunder_drum_coil"] ?? null;
+      case "guqin_chord":
+      case "guqin_chord_arc":
+        return XIANXIA_RIG_TEXTURE_PATHS["guqin_chord_arc"] ?? null;
+      case "temple_bell":
+      case "golden_temple_bell":
+        return XIANXIA_RIG_TEXTURE_PATHS["golden_temple_bell"] ?? null;
+      case "iron_chains":
+      case "iron_chain_link":
+        return XIANXIA_RIG_TEXTURE_PATHS["iron_chain_link"] ?? null;
+      case "hex_seal":
+      case "curse_seal_lock":
+        return XIANXIA_RIG_TEXTURE_PATHS["curse_seal_lock"] ?? null;
+      case "needle_draw":
+      case "acupuncture_needle":
+        return PROP_TEXTURE_PATHS["acupuncture_needle"] ?? null;
+      default:
+        break;
+    }
+  }
+  const arch = (archetype ?? "").trim().toLowerCase();
+  if (arch.includes("bell")) return XIANXIA_RIG_TEXTURE_PATHS["golden_temple_bell"] ?? null;
+  if (arch.includes("guqin")) return XIANXIA_RIG_TEXTURE_PATHS["guqin_chord_arc"] ?? null;
+  if (arch.includes("chain")) return XIANXIA_RIG_TEXTURE_PATHS["iron_chain_link"] ?? null;
+  if (arch.includes("talisman")) return XIANXIA_RIG_TEXTURE_PATHS["talisman_fan_rig"] ?? null;
+  if (arch.includes("sword") || arch.includes("blade")) return XIANXIA_RIG_TEXTURE_PATHS["sword_intent_blade"] ?? null;
+  if (arch.includes("lightning") || arch.includes("thunder")) return XIANXIA_RIG_TEXTURE_PATHS["thunder_drum_coil"] ?? null;
+  if (arch.includes("vine") || arch.includes("lotus")) return XIANXIA_RIG_TEXTURE_PATHS["jade_vine_crest"] ?? null;
+  if (arch.includes("meteor") || arch.includes("palm")) return XIANXIA_RIG_TEXTURE_PATHS["stone_stele_pillar"] ?? null;
+  if (arch.includes("phoenix")) return XIANXIA_RIG_TEXTURE_PATHS["phoenix_plume_crest"] ?? null;
+  if (arch.includes("lantern") || arch.includes("soul")) return XIANXIA_RIG_TEXTURE_PATHS["spirit_lantern_rig"] ?? null;
+  if (arch.includes("gale") || arch.includes("beast")) return XIANXIA_RIG_TEXTURE_PATHS["crane_gale_ribbon"] ?? null;
+  if (arch.includes("ice")) return XIANXIA_RIG_TEXTURE_PATHS["frost_crown_rig"] ?? null;
+  if (arch.includes("bagua") || arch.includes("eclipse")) return XIANXIA_RIG_TEXTURE_PATHS["curse_seal_lock"] ?? null;
+  const el = (element ?? "").trim().toLowerCase();
+  switch (el) {
+    case "metal": case "kim": return XIANXIA_RIG_TEXTURE_PATHS["sword_intent_blade"] ?? null;
+    case "wood": case "moc": return XIANXIA_RIG_TEXTURE_PATHS["jade_vine_crest"] ?? null;
+    case "water": case "thuy": case "ice": case "bang": return XIANXIA_RIG_TEXTURE_PATHS["frost_crown_rig"] ?? null;
+    case "fire": case "hoa": return XIANXIA_RIG_TEXTURE_PATHS["phoenix_plume_crest"] ?? null;
+    case "earth": case "tho": return XIANXIA_RIG_TEXTURE_PATHS["stone_stele_pillar"] ?? null;
+    case "thunder": case "loi": return XIANXIA_RIG_TEXTURE_PATHS["thunder_drum_coil"] ?? null;
+    case "wind": case "phong": return XIANXIA_RIG_TEXTURE_PATHS["crane_gale_ribbon"] ?? null;
+    case "light": case "quang": return XIANXIA_RIG_TEXTURE_PATHS["golden_temple_bell"] ?? null;
+    case "dark": case "am": case "curse": return XIANXIA_RIG_TEXTURE_PATHS["curse_seal_lock"] ?? null;
+    case "soul": return XIANXIA_RIG_TEXTURE_PATHS["spirit_lantern_rig"] ?? null;
+    case "heal": return XIANXIA_RIG_TEXTURE_PATHS["bronze_furnace_crest"] ?? null;
+    default: return null;
+  }
+}
+
 /** Resolves an archetype entry safely with deterministic fallback. */
 export function resolveArchetype(name: string | undefined): ArchetypeSpec {
   if (name !== undefined && name in ARCHETYPE_TABLE) {
@@ -175,20 +328,11 @@ export function normalizeVfxUrl(raw: string | undefined): string | null {
 /** Maps a signature `head_style` onto `vfx_energy_bolt` shader mode (`0..3`). */
 export function boltModeForHeadStyle(head: string | undefined, fallback: 0 | 1 | 2 | 3): 0 | 1 | 2 | 3 {
   switch (head) {
-    case "heavy_orb":
-    case "sonic_ring":
-    case "seismic_spike":
-      return 0;
-    case "crescent_slash":
-      return 1;
-    case "lance_bolt":
-    case "needle_dart":
-      return 2;
-    case "whip_ribbon":
-    case "swarm_wisp":
-      return 3;
-    default:
-      return fallback;
+    case "heavy_orb": case "sonic_ring": case "seismic_spike": return 0;
+    case "crescent_slash": return 1;
+    case "lance_bolt": case "needle_dart": return 2;
+    case "whip_ribbon": case "swarm_wisp": return 3;
+    default: return fallback;
   }
 }
 

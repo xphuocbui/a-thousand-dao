@@ -7,6 +7,7 @@ use sim_api::{
     SectLeverDto, SectMemberRowDto, SectView, SectWarDto, SectWorkDto,
 };
 use sim_core::{Breakdown, IdKey, PersonId, PlaceId, ProvinceId, SectId};
+use sim_data::GameData;
 use sim_state::{Holder, MarketKey, SessionState, WorldDb, parse_prefixed_id};
 
 use super::{len_u32, parse_tile, place_name, resolve_person_id, sect_name, sect_rank_label};
@@ -17,6 +18,17 @@ pub fn build_sect_detail(
     requested_sect_id: Option<&str>,
     session: &SessionState,
     db: &WorldDb,
+) -> Option<SectView> {
+    build_sect_detail_with_data(requested_sect_id, session, db, None)
+}
+
+/// Builds a live [`SectView`] enriched with `gd.sects_members` and `gd.sects_teaching` metadata.
+#[must_use]
+pub fn build_sect_detail_with_data(
+    requested_sect_id: Option<&str>,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
 ) -> Option<SectView> {
     let player_pid = resolve_person_id(None, session, db);
     let player_sect = player_pid
@@ -49,26 +61,24 @@ pub fn build_sect_detail(
         let wars_obj = sect.wars.as_ref().and_then(Value::as_object);
         let truce_obj = sect.truce.as_ref().and_then(Value::as_object);
         for (other_sid, val) in rel_obj {
+            let score = val.as_f64().unwrap_or(0.0);
             let status = if wars_obj.is_some_and(|w| w.contains_key(other_sid)) {
                 "war"
             } else if truce_obj.is_some_and(|t| t.contains_key(other_sid)) {
                 "truce"
+            } else if score >= 50.0 {
+                "ally"
+            } else if score <= -30.0 {
+                "rival"
             } else {
-                let score = val.as_f64().unwrap_or(0.0);
-                if score >= 50.0 {
-                    "ally"
-                } else if score <= -30.0 {
-                    "rival"
-                } else {
-                    "neutral"
-                }
+                "neutral"
             };
             diplomacy.push(SectWarDto {
                 sect_id: other_sid.clone(),
                 sect_name: sect_name(db, Some(other_sid.as_str()))
                     .unwrap_or_else(|| other_sid.clone()),
                 status: status.to_owned(),
-                relation_score: val.as_f64().unwrap_or(0.0),
+                relation_score: score,
             });
         }
     }
@@ -77,13 +87,21 @@ pub fn build_sect_detail(
         .by_sect(sid)
         .iter()
         .filter_map(|&pid| db.people.get(pid))
-        .map(|p| SectMemberRowDto {
-            person_id: p.id.clone(),
-            name: p.name.clone(),
-            rank: sect_rank_label(p.sect_rank.as_deref().unwrap_or("outer")),
-            realm_index: p.realm_index as i32,
-            level: p.level as i32,
-            age: p.age,
+        .map(|p| {
+            let raw_rank = p.sect_rank.as_deref().unwrap_or("outer");
+            let rank = gd
+                .and_then(|d| d.sects_members.rank_names.get(&raw_rank.to_owned()))
+                .filter(|s| !s.is_empty())
+                .cloned()
+                .unwrap_or_else(|| sect_rank_label(raw_rank));
+            SectMemberRowDto {
+                person_id: p.id.clone(),
+                name: p.name.clone(),
+                rank,
+                realm_index: p.realm_index as i32,
+                level: p.level as i32,
+                age: p.age,
+            }
         })
         .collect();
 
@@ -105,17 +123,29 @@ pub fn build_sect_detail(
 
     let mut levers = Vec::new();
     if let Some(dials) = sect.dials.as_ref().and_then(Value::as_object) {
+        let dial_kv = |k: &String, v: f64| SectLeverDto {
+            id: k.clone(),
+            label: k.replace('_', " "),
+            value: v,
+            min: 0.0,
+            max: 4.0,
+        };
         for (k, v) in dials {
             if let Some(num) = v.as_f64() {
-                levers.push(SectLeverDto {
-                    id: k.clone(),
-                    label: k.replace('_', " "),
-                    value: num,
-                    min: 0.0,
-                    max: 2.0,
-                });
+                levers.push(dial_kv(k, num));
             }
         }
+    } else if let Some(d) = gd
+        && let Some(arch) = d.sects_members.sect_archetypes.get(&sect.key)
+        && let Some(preset) = d.sects_members.archetype_dials.get(arch)
+    {
+        levers.extend(preset.iter().map(|(k, &val)| SectLeverDto {
+            id: k.clone(),
+            label: k.replace('_', " "),
+            value: f64::from(val),
+            min: 0.0,
+            max: 4.0,
+        }));
     }
 
     Some(SectView {

@@ -41,7 +41,7 @@ export const SHARED_CORE_DATA_FILES = [
 let sharedClient: PortGameClient | null = null;
 const clientWaiters = new Set<(c: PortGameClient) => void>();
 let sharedRevisionBump: (() => void) | null = null;
-let sharedDataTexts: Record<string, string> | null = null;
+let sharedDataLoaded = false;
 let sharedDataPromise: Promise<Record<string, string>> | null = null;
 let sharedWorldPromise: Promise<void> | null = null;
 let sharedWorldLoaded = false;
@@ -76,7 +76,7 @@ export function publishSharedClient(c: PortGameClient | null): void {
 export function resetSharedSessionCachesIfOwner(owner: PortGameClient | null): void {
   if (sharedClient === owner) {
     publishSharedClient(null);
-    sharedDataTexts = null;
+    sharedDataLoaded = false;
     sharedDataPromise = null;
     sharedWorldPromise = null;
     sharedWorldLoaded = false;
@@ -129,12 +129,13 @@ export function notifySharedRevision(): void {
   sharedRevisionBump?.();
 }
 
-/** Fetches and loads the unified 22-file `assets/data/*.json` bundle ONCE into the shared host. */
+/** Fetches and loads the unified 22-file `assets/data/*.json` bundle ONCE into the shared host.
+ * Does NOT retain raw JSON text in renderer RAM after uploading to `SimHost`. */
 export async function ensureSharedGameDataLoaded(
   onStatus?: (msg: string) => void,
 ): Promise<Record<string, string>> {
-  if (sharedDataTexts !== null) {
-    return sharedDataTexts;
+  if (sharedDataLoaded) {
+    return {};
   }
   if (sharedDataPromise !== null) {
     return sharedDataPromise;
@@ -142,6 +143,21 @@ export async function ensureSharedGameDataLoaded(
   sharedDataPromise = (async () => {
     const client = await waitForSharedClient();
     const isDesktop = client.transport === "electron";
+    let alreadyLoaded = false;
+    if (isDesktop) {
+      const sumRes = await client.post(
+        makeWireEnvelope({ kind: "view", view: { kind: "world_summary" }, locale: "en" }, "en"),
+      );
+      if (sumRes.ok) {
+        const sum = parseWireReply(sumRes.payloadJson);
+        alreadyLoaded = sum.kind === "world_summary" && sum.data_loaded;
+      }
+    }
+    if (alreadyLoaded) {
+      sharedDataLoaded = true;
+      return {};
+    }
+
     onStatus?.("Fetching static game definitions...");
     const entries = await Promise.all(
       SHARED_CORE_DATA_FILES.map(async (name) => {
@@ -159,18 +175,7 @@ export async function ensureSharedGameDataLoaded(
       }
     }
 
-    let alreadyLoaded = false;
-    if (isDesktop) {
-      const sumRes = await client.post(
-        makeWireEnvelope({ kind: "view", view: { kind: "world_summary" }, locale: "en" }, "en"),
-      );
-      if (sumRes.ok) {
-        const sum = parseWireReply(sumRes.payloadJson);
-        alreadyLoaded = sum.kind === "world_summary" && sum.data_loaded;
-      }
-    }
-
-    if (!alreadyLoaded && Object.keys(files).length > 0) {
+    if (Object.keys(files).length > 0) {
       onStatus?.("Indexing shared game definitions in SimHost...");
       const loadReply = await client.post(
         makeWireEnvelope(
@@ -193,8 +198,9 @@ export async function ensureSharedGameDataLoaded(
       notifySharedRevision();
     }
 
-    sharedDataTexts = files;
-    return files;
+    sharedDataLoaded = true;
+    // Allow V8 to reclaim the ~20 MiB UTF-8 / ~40 MiB UTF-16 JSON strings immediately.
+    return {};
   })();
 
   try {
@@ -256,7 +262,7 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
   }
 }
 
-/** Returns cached raw text of one core data file when already fetched. */
-export function getCachedSharedDataText(filename: string): string | null {
-  return sharedDataTexts?.[filename] ?? null;
+/** Returns cached raw text of one core data file (deprecated: renderer no longer retains raw JSON). */
+export function getCachedSharedDataText(_filename: string): string | null {
+  return null;
 }

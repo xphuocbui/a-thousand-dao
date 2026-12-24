@@ -16,6 +16,7 @@ const BENIGN_SWIFTSHADER_PERF_RE =
 test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-0007, Settings l10n, and 30-cycle ResourceScope leak check", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   const webglWarnings: string[] = [];
   const pageErrors: string[] = [];

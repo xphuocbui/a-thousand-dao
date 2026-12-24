@@ -252,3 +252,30 @@ pub fn plan_build(gd: &GameData, input: &FormationBuildInput<'_>) -> CraftPlan {
     };
     CraftPlan::approved(0, cost.lt, false, Vec::<ConsumedItem>::new(), output, bd)
 }
+
+/// Returns all formation IDs registered in `gd.crafting_formations`.
+#[must_use]
+pub fn all_formation_ids_gd(gd: &GameData) -> Vec<String> {
+    gd.crafting_formations
+        .formations
+        .iter()
+        .map(|(_, key, _)| key.to_owned())
+        .collect()
+}
+
+/// Resolves the highest legal level for `formation_id` respecting both skill cap and data `max_level`.
+#[must_use]
+pub fn formation_max_level_gd(
+    gd: &GameData,
+    formation_id: &str,
+    tran_phap_skill: i64,
+    cap15_extra_levels: i64,
+) -> i64 {
+    let skill_cap = max_level(tran_phap_skill, cap15_extra_levels);
+    match gd.crafting_formations.formations.get_by_key(formation_id) {
+        Some(f) if f.max_level > 0 => {
+            skill_cap.min(i64::from(f.max_level) + cap15_extra_levels.max(0))
+        }
+        _ => skill_cap,
+    }
+}

@@ -1,13 +1,16 @@
 //! Quest lifecycle service: accept, stage advance, deliver, abandon, deadline checks.
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use sim_core::PersonId;
-use sim_data::QuestRecord;
+use serde_json::{Value, json};
+use sim_core::{IdKey, ItemId, PersonId, SectId};
+use sim_data::{GameData, ItemRecord, QuestRecord};
 use sim_state::{Holder, MoneyCause, WorldDb};
+use sim_world::{memories::record_memory, sects::members::change_standing};
 
 use crate::quests::board::take_from_board;
-use crate::quests::generator::{QuestOffer, offer_to_fields};
+use crate::quests::generator::{
+    QuestOffer, QuestOfferParams, generate_offer, offer_to_fields, templates_from_game_data,
+};
 
 /// Maximum concurrently accepted quests for a single actor.
 const MAX_ACTIVE_QUESTS: usize = 6;
@@ -70,6 +73,61 @@ pub fn execute_quest_action(
         QuestAction::Deliver { quest_id } => deliver_quest(db, actor_id, quest_id, abs_season),
         QuestAction::Abandon { quest_id } => abandon_quest(db, actor_id, quest_id),
     }
+}
+
+/// Requests a commission directly from a co-located NPC using `gd.quest_templates` (`225`).
+pub fn ask_work(
+    db: &mut WorldDb,
+    gd: &GameData,
+    actor_id: PersonId,
+    npc_id: PersonId,
+    seed: u64,
+    abs_season: i64,
+) -> Option<QuestOffer> {
+    let (actor_loc, actor_realm) = {
+        let p = db.people.get(actor_id)?;
+        if !p.alive {
+            return None;
+        }
+        (p.location_id.clone().unwrap_or_default(), p.realm_index)
+    };
+    let (npc_loc, npc_sect) = {
+        let n = db.people.get(npc_id)?;
+        if !n.alive {
+            return None;
+        }
+        (
+            n.location_id.clone().unwrap_or_default(),
+            n.sect_id.clone().unwrap_or_default(),
+        )
+    };
+    if actor_loc != npc_loc {
+        return None;
+    }
+    let templates = templates_from_game_data(gd);
+    let offer_idx = db.quests.len() as i64;
+    let source = if npc_sect.is_empty() {
+        "person"
+    } else {
+        "sect"
+    };
+    let offer = generate_offer(
+        db,
+        &QuestOfferParams {
+            templates: &templates,
+            source,
+            place_id: &actor_loc,
+            issuer_id: &npc_id.to_string(),
+            sect_id: &npc_sect,
+            applicant_realm: actor_realm,
+            seed,
+            abs_season,
+            offer_idx,
+            exclude_template_ids: &[],
+        },
+    )?;
+    let _ = accept_quest(db, actor_id, &offer, abs_season);
+    Some(offer)
 }
 
 /// Accepts `offer` for `actor_id`, enforcing active-quest caps and deadline checks.
@@ -241,6 +299,29 @@ pub fn deliver_quest(
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
 
+    let reward_standing = rec
+        .fields
+        .get(&"reward_standing".to_owned())
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
+    let has_rare_reward = rec
+        .fields
+        .get(&"has_rare_reward".to_owned())
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let quest_sect = rec
+        .fields
+        .get(&"sect_id".to_owned())
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let title = rec
+        .fields
+        .get(&"title".to_owned())
+        .and_then(Value::as_str)
+        .unwrap_or(quest_id)
+        .to_owned();
+
     let holder = if db.ledger.player_id() == Some(actor_id) {
         Holder::Player
     } else {
@@ -261,6 +342,42 @@ pub fn deliver_quest(
     {
         p.tu_vi += reward_tu_vi;
     }
+    if reward_standing > 0.0 {
+        let sid = quest_sect
+            .parse::<SectId>()
+            .ok()
+            .or_else(|| db.people.get(actor_id).and_then(|p| p.parsed_sect_id()));
+        if let Some(s) = sid {
+            let _ = change_standing(db, s, actor_id, reward_standing, 0.0);
+        }
+    }
+    if has_rare_reward && let Some(iid) = ItemId::from_raw(db.alloc_id("items")) {
+        let realm = db.people.get(actor_id).map_or(0, |p| p.realm_index);
+        db.upsert_item(
+            iid,
+            ItemRecord {
+                id: iid.to_string(),
+                owner_id: Some(actor_id.to_string()),
+                kind: Some("treasure".to_owned()),
+                name: Some(format!("Quest Reward: {title}")),
+                rarity: Some((realm + 2).clamp(1, 5)),
+                tier: Some((realm + 1).clamp(1, 5)),
+                qty: Some(1.0),
+                value: Some(180.0 * (1.0 + realm.max(0) as f64)),
+                ..ItemRecord::default()
+            },
+        );
+    }
+    record_memory(
+        db,
+        actor_id,
+        json!({
+            "kind": "quest_completed",
+            "quest_id": quest_id,
+            "title": title,
+            "season": abs_season,
+        }),
+    );
     if let Some(q) = db.quests.get_mut(&quest_id.to_owned()) {
         q.fields
             .insert("status".to_owned(), Value::String("completed".to_owned()));

@@ -1,15 +1,20 @@
 /**
- * Auto-registered `succession` full screen backed by live `ViewReq::SuccessionDetail`.
+ * Auto-registered `succession` full-screen Samsara & Succession hall backed by live
+ * `ViewReq::SuccessionDetail`.
  *
- * Displays life summary, estate value, eligible heir picker, rebirth / lineage
- * succession (`Command::SucceedLife`), sandbox finalization (`FinalizeSandboxDeath`),
- * and observer detach (`SetObserverMode`). Respects post-death Back hiding.
+ * Uses `NonCombatFxController` (`samsara` backdrop + `succession` burst), interactive
+ * `LineageTreeCanvas`, painted heir portrait cards with `frame_portrait_realm_{0..4}.png`
+ * rings, heirloom/Dao legacy inheritance preview, `succeed_life`, `retire_peacefully`,
+ * `finalize_sandbox_death`, and observer detach. Respects post-death Back locking.
  */
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SuccessionDetailView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
+import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { IllustratedFrame } from "../../components/IllustratedFrame.js";
+import { LineageTreeCanvas } from "../../widgets/LineageTreeCanvas.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
@@ -21,6 +26,7 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
+  WATERMARK_BAGUA_URL,
   WindowTooltipPortal,
   dispatchWindowCommand,
   formatLt,
@@ -28,11 +34,27 @@ import {
   formatRealm,
   humanizeSlug,
   navigateToWindow,
+  resolvePortraitUrl,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../../components/index.js";
+import {
+  getCachedPortraitManifest,
+  loadPortraitManifest,
+  type PortraitManifest,
+} from "../character/portrait_resolver.js";
+import {
+  HEIRLOOM_LEGACY_ITEMS,
+  SUCCESSION_BANNER_ID,
+  SUCCESSION_MEMORIAL_ICON,
+  SUCCESSION_SEAL_JADE,
+  SUCCESSION_SEAL_VERMILION,
+  buildSuccessionLineageGraph,
+  resolveHeirloomIcon,
+  resolveRealmRingFrame,
+} from "./succession_helpers.js";
 
 export const route: WindowRouteMeta = {
   kind: "succession",
@@ -42,43 +64,105 @@ export const route: WindowRouteMeta = {
 
 function SuccessionScreen(_props: WindowRouteProps) {
   const lang = useWindowLocale();
+  const fxStageRef = useRef<HTMLDivElement | null>(null);
+  const fxRef = useRef<NonCombatFxController | null>(null);
   const [selectedHeirId, setSelectedHeirId] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
+  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+
+  useEffect(() => {
+    const controller = new NonCombatFxController(false);
+    fxRef.current = controller;
+    if (fxStageRef.current !== null) {
+      controller.attachOverlay(fxStageRef.current);
+      controller.attachSamsaraBackdrop();
+    }
+    return () => {
+      controller.dispose();
+      fxRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (manifest !== null) return undefined;
+    let cancelled = false;
+    void loadPortraitManifest().then((loaded) => {
+      if (!cancelled && loaded !== null) setManifest(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [manifest]);
 
   const query = useWindowQuery<SuccessionDetailView & { readonly kind: "succession_detail" }>(
     "succession_detail",
     { kind: "succession_detail" },
   );
 
-  const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<void> => {
+  const runAction = async (
+    fn: () => Promise<WindowCommandResult>,
+    pulseSamsara = false,
+  ): Promise<void> => {
     setBusyCmd(true);
     setCmdStatus(null);
     const res = await fn();
     setBusyCmd(false);
     setCmdStatus(res);
     if (res.ok) {
+      playGameSfx("breakthrough_success");
+      if (pulseSamsara && fxRef.current !== null) {
+        fxRef.current.trigger("succession", { intensity: 0.85, durationSec: 1.4 }, performance.now());
+        fxRef.current.advance(0.18);
+      }
       query.refetch();
+    } else {
+      playUiCue("refusal");
     }
   };
 
   const data = query.data;
   const activeHeir = selectedHeirId ?? data?.heirs[0]?.person_id ?? null;
 
+  const lineageGraph = useMemo(() => {
+    if (data === null) return null;
+    return buildSuccessionLineageGraph(data, manifest);
+  }, [data, manifest]);
+
   return (
     <div
+      ref={fxStageRef}
       data-testid="window-succession"
       data-post-death={data?.post_death ? "true" : "false"}
       style={{
+        position: "relative",
         height: "100%",
         overflowY: "auto",
+        overflowX: "hidden",
         padding: 16,
-        backgroundColor: "var(--ttd-rosewood)",
+        backgroundColor: "var(--ttd-lacquer-deep)",
       }}
     >
+      <img
+        src={WATERMARK_BAGUA_URL}
+        alt=""
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          right: "4%",
+          bottom: "4%",
+          width: 280,
+          height: 280,
+          objectFit: "contain",
+          opacity: 0.06,
+          pointerEvents: "none",
+          zIndex: 1,
+        }}
+      />
+
       <WindowTooltipPortal />
 
-      <div style={{ ...LIST_STACK_STYLE, maxWidth: 960, margin: "0 auto" }}>
+      <div style={{ ...LIST_STACK_STYLE, maxWidth: 980, margin: "0 auto", position: "relative", zIndex: 10 }}>
         {cmdStatus !== null && (
           <div
             style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
@@ -103,7 +187,7 @@ function SuccessionScreen(_props: WindowRouteProps) {
         )}
 
         {data !== null && (
-          <>
+          <div className="ttd-parchment-window" style={{ borderRadius: 6, padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
             <IllustratedFrame
               title={
                 data.post_death
@@ -115,7 +199,8 @@ function SuccessionScreen(_props: WindowRouteProps) {
                   ? `${data.person_name} — ${data.death_cause}`
                   : data.person_name
               }
-              emblemLabel={data.post_death ? "TỊCH" : "THỪA"}
+              iconUrl={data.post_death ? SUCCESSION_SEAL_VERMILION : SUCCESSION_SEAL_JADE}
+              bannerId={SUCCESSION_BANNER_ID}
               realmTone={data.peak_realm_index}
               badge={
                 <span
@@ -131,13 +216,7 @@ function SuccessionScreen(_props: WindowRouteProps) {
                 </span>
               }
             >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                  gap: 8,
-                }}
-              >
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
                 <div style={KPI_BOX_STYLE}>
                   <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Age", "Tuổi thọ")}</span>
                   <span style={KPI_VALUE_STYLE}>{formatNum(data.age, 1)}</span>
@@ -173,11 +252,13 @@ function SuccessionScreen(_props: WindowRouteProps) {
                   disabled={busyCmd}
                   data-testid="btn-succession-succeed"
                   onClick={() =>
-                    void runAction(() =>
-                      dispatchWindowCommand({
-                        kind: "succeed_life",
-                        heir_id: activeHeir,
-                      }),
+                    void runAction(
+                      () =>
+                        dispatchWindowCommand({
+                          kind: "succeed_life",
+                          heir_id: activeHeir,
+                        }),
+                      true,
                     )
                   }
                 >
@@ -191,16 +272,38 @@ function SuccessionScreen(_props: WindowRouteProps) {
                   disabled={busyCmd}
                   data-testid="btn-succession-rebirth"
                   onClick={() =>
-                    void runAction(() =>
-                      dispatchWindowCommand({
-                        kind: "succeed_life",
-                        heir_id: null,
-                      }),
+                    void runAction(
+                      () =>
+                        dispatchWindowCommand({
+                          kind: "succeed_life",
+                          heir_id: null,
+                        }),
+                      true,
                     )
                   }
                 >
                   {uiText(lang, "Default Rebirth", "Chuyển Thế Mặc Định")}
                 </button>
+                {!data.post_death && (
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    disabled={busyCmd}
+                    data-testid="btn-succession-retire"
+                    onClick={() =>
+                      void runAction(
+                        () =>
+                          dispatchWindowCommand({
+                            kind: "end_playthrough",
+                            retire_peacefully: true,
+                          }),
+                        true,
+                      )
+                    }
+                  >
+                    {uiText(lang, "Retire Peacefully", "Quy Ẩn Thanh Nhàn")}
+                  </button>
+                )}
                 {data.can_detach_observer && (
                   <button
                     type="button"
@@ -238,6 +341,68 @@ function SuccessionScreen(_props: WindowRouteProps) {
               </div>
             </IllustratedFrame>
 
+            {lineageGraph !== null && (
+              <section style={SECTION_STYLE}>
+                <h3 style={SECTION_TITLE_STYLE}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <img src={SUCCESSION_MEMORIAL_ICON} alt="" aria-hidden="true" width={16} height={16} />
+                    {uiText(lang, "Blood & Master-Disciple Lineage Tree", "Gia Phả Huyết Mạch & Sư Môn")}
+                  </span>
+                </h3>
+                <LineageTreeCanvas
+                  nodes={lineageGraph.nodes}
+                  edges={lineageGraph.edges}
+                  locale={lang}
+                  height={250}
+                  onSelectPerson={(personId) => {
+                    if (data.heirs.some((h) => h.person_id === personId)) {
+                      setSelectedHeirId(personId);
+                    } else {
+                      navigateToWindow("character", personId);
+                    }
+                  }}
+                />
+              </section>
+            )}
+
+            <section style={SECTION_STYLE}>
+              <h3 style={SECTION_TITLE_STYLE}>
+                <span>{uiText(lang, "Heirloom & Dao Legacy Preview", "Di Sản & Truyền Thừa Đạo Thống")}</span>
+              </h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 8 }}>
+                {HEIRLOOM_LEGACY_ITEMS.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "7px 9px",
+                      borderRadius: 4,
+                      border: "1px solid var(--ttd-parchment-border)",
+                      backgroundColor: "var(--ttd-parchment-light)",
+                      fontSize: "var(--ttd-text-compact)",
+                    }}
+                  >
+                    <img
+                      src={resolveHeirloomIcon(item.id, item.kind)}
+                      alt={uiText(lang, item.en, item.vi)}
+                      width={30}
+                      height={30}
+                      style={{
+                        flexShrink: 0,
+                        objectFit: "contain",
+                        borderRadius: 3,
+                        backgroundColor: "var(--ttd-lacquer-deep)",
+                        padding: 2,
+                      }}
+                    />
+                    <strong>{uiText(lang, item.en, item.vi)}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             <section style={SECTION_STYLE}>
               <h3 style={SECTION_TITLE_STYLE}>
                 <span>{uiText(lang, "Eligible Heirs", "Ứng Viên Kế Thừa")}</span>
@@ -252,56 +417,88 @@ function SuccessionScreen(_props: WindowRouteProps) {
                   )}
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                    gap: 8,
-                  }}
-                >
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(245px, 1fr))", gap: 8 }}>
                   {data.heirs.map((heir) => {
                     const selected = activeHeir === heir.person_id;
+                    const portraitUrl = resolvePortraitUrl(
+                      {
+                        person_id: heir.person_id,
+                        name: heir.name,
+                        age: heir.age,
+                        realm_index: heir.realm_index,
+                        sect_id: null,
+                        sect_name: heir.sect_name,
+                      },
+                      manifest,
+                    );
                     return (
                       <div
                         key={heir.person_id}
                         style={{
                           display: "flex",
-                          flexDirection: "column",
-                          gap: 5,
+                          gap: 9,
+                          alignItems: "center",
                           padding: 10,
                           borderRadius: 4,
-                          border: `1px solid ${selected ? "var(--ttd-amber-wood)" : "var(--ttd-gilt)"}`,
-                          backgroundColor: selected ? "var(--ttd-parchment-dim)" : "var(--ttd-recess)",
+                          border: `1.5px solid ${selected ? "var(--ttd-brass-bright)" : "var(--ttd-parchment-border)"}`,
+                          backgroundColor: selected ? "var(--ttd-parchment-recess)" : "var(--ttd-parchment-light)",
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                          <strong style={{ color: "var(--ttd-brass)" }}>{heir.name}</strong>
-                          <span style={PILL_BADGE_STYLE}>{humanizeSlug(heir.relation)}</span>
+                        <div style={{ position: "relative", width: 52, height: 52, flexShrink: 0 }}>
+                          <img
+                            src={portraitUrl}
+                            alt={heir.name}
+                            width={46}
+                            height={46}
+                            style={{
+                              position: "absolute",
+                              left: 3,
+                              top: 3,
+                              objectFit: "cover",
+                              borderRadius: "50%",
+                            }}
+                          />
+                          <img
+                            src={resolveRealmRingFrame(heir.realm_index)}
+                            alt=""
+                            aria-hidden="true"
+                            width={52}
+                            height={52}
+                            style={{ position: "relative", display: "block", pointerEvents: "none" }}
+                          />
                         </div>
-                        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                          {formatRealm(heir.realm_index, lang)} · {formatNum(heir.age, 0)}{" "}
-                          {uiText(lang, "yr", "tuổi")}
-                          {heir.sect_name !== null ? ` · ${heir.sect_name}` : ""}
-                        </div>
-                        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-amber-wood)" }}>
-                          {formatLt(heir.estate_lt)}
-                        </div>
-                        <div style={FILTER_ROW_STYLE}>
-                          <button
-                            type="button"
-                            className={`ttd-btn ttd-btn-compact ${selected ? "ttd-btn-active" : ""}`}
-                            data-testid={`heir-select-${heir.person_id}`}
-                            onClick={() => setSelectedHeirId(heir.person_id)}
-                          >
-                            {selected ? uiText(lang, "Selected", "Đã chọn") : uiText(lang, "Select", "Chọn")}
-                          </button>
-                          <button
-                            type="button"
-                            className="ttd-btn ttd-btn-compact"
-                            onClick={() => navigateToWindow("character", heir.person_id)}
-                          >
-                            {uiText(lang, "Inspect", "Xem")}
-                          </button>
+                        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                            <strong style={{ color: "var(--ttd-ink-gilt)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {heir.name}
+                            </strong>
+                            <span style={PILL_BADGE_STYLE}>{humanizeSlug(heir.relation)}</span>
+                          </div>
+                          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                            {formatRealm(heir.realm_index, lang)} · {formatNum(heir.age, 0)}{" "}
+                            {uiText(lang, "yr", "tuổi")}
+                            {heir.sect_name !== null ? ` · ${heir.sect_name}` : ""}
+                          </div>
+                          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+                            {formatLt(heir.estate_lt)}
+                          </div>
+                          <div style={FILTER_ROW_STYLE}>
+                            <button
+                              type="button"
+                              className={`ttd-btn ttd-btn-compact ${selected ? "ttd-btn-active" : ""}`}
+                              data-testid={`heir-select-${heir.person_id}`}
+                              onClick={() => setSelectedHeirId(heir.person_id)}
+                            >
+                              {selected ? uiText(lang, "Selected", "Đã chọn") : uiText(lang, "Select", "Chọn")}
+                            </button>
+                            <button
+                              type="button"
+                              className="ttd-btn ttd-btn-compact"
+                              onClick={() => navigateToWindow("character", heir.person_id)}
+                            >
+                              {uiText(lang, "Inspect", "Xem")}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -309,7 +506,7 @@ function SuccessionScreen(_props: WindowRouteProps) {
                 </div>
               )}
             </section>
-          </>
+          </div>
         )}
       </div>
     </div>

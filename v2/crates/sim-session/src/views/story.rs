@@ -166,17 +166,33 @@ pub fn build_relationships(
             .pin
             .as_ref()
             .and_then(Value::as_object)
-            .and_then(|m| m.keys().next())
-            .cloned()
+            .and_then(|m| {
+                m.iter()
+                    .find(|(_, v)| !matches!(v, Value::Bool(false) | Value::Null))
+                    .map(|(k, _)| k.clone())
+            })
             .or_else(|| tie.feud.as_ref().map(|_| "feud".to_owned()))
             .unwrap_or_else(|| "acquaintance".to_owned());
-        let category = if label.contains("spouse") || label.contains("dao_lu") {
+        let label_low = label.to_ascii_lowercase();
+        let category = if label_low == "dao_lu"
+            || label_low.contains("spouse")
+            || label_low.contains("dao_lu")
+        {
             "dao_lu"
-        } else if label.contains("sworn") {
+        } else if label_low == "ket_nghia" || label_low.contains("sworn") {
             "sworn"
-        } else if label.contains("parent") || label.contains("child") || label.contains("family") {
+        } else if label_low == "kin"
+            || label_low.contains("parent")
+            || label_low.contains("child")
+            || label_low.contains("family")
+            || label_low.contains("sibling")
+            || label_low.contains("blood")
+        {
             "family"
-        } else if label.contains("master") || label.contains("disciple") {
+        } else if label_low == "su_do"
+            || label_low.contains("master")
+            || label_low.contains("disciple")
+        {
             "master"
         } else if tie.feud.is_some() {
             "enmity"
@@ -353,7 +369,7 @@ pub fn build_wiki_index(
             });
         }
     }
-    for (_, _, art) in data.combat_arts.iter().take(200) {
+    for (_, _, art) in data.combat_arts.iter() {
         let body = format!(
             "Element: {} · Cooldown: {:.1}s · Group: {}",
             art.element, art.cooldown, art.group
@@ -367,7 +383,7 @@ pub fn build_wiki_index(
             });
         }
     }
-    for (_, _, eff) in data.combat_effects.iter().take(200) {
+    for (_, _, eff) in data.combat_effects.iter() {
         if matches("effect", &eff.key, &eff.rule) {
             entries.push(WikiEntryDto {
                 slug: format!("effect/{}", eff.key),
@@ -377,9 +393,62 @@ pub fn build_wiki_index(
             });
         }
     }
+    for node in &data.dao_do_map.nodes {
+        let body = format!("Area: {} · Kind: {}", node.area, node.kind);
+        if matches("dao_node", &node.name, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("dao_node/{}", node.id),
+                category: "dao_node".to_owned(),
+                title: node.name.clone(),
+                body_markup: body,
+            });
+        }
+    }
+    for (_, _, item) in data.combat_items.iter() {
+        let body = format!(
+            "Role: {} · Mods: {} · Arts: {}",
+            item.role, item.modifier_count, item.art_count
+        );
+        if matches("item", &item.name, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("item/{}", item.id),
+                category: "item".to_owned(),
+                title: item.name.clone(),
+                body_markup: body,
+            });
+        }
+    }
+    for (_, _, nitem) in data.named_items.iter() {
+        let body = format!(
+            "Base: {} · Grade: {} · Element: {} · {}",
+            nitem.base, nitem.grade, nitem.element, nitem.lore
+        );
+        if matches("item", &nitem.name, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("named_item/{}", nitem.id),
+                category: "item".to_owned(),
+                title: nitem.name.clone(),
+                body_markup: body,
+            });
+        }
+    }
+    for (_, _, sect) in data.sects.iter() {
+        let body = format!("Kind: {} · Alignment: {}", sect.kind, sect.alignment);
+        if matches("sect", &sect.name, &body) {
+            entries.push(WikiEntryDto {
+                slug: format!("sect/{}", sect.key),
+                category: "sect".to_owned(),
+                title: sect.name.clone(),
+                body_markup: body,
+            });
+        }
+    }
 
     let total = len_u32(entries.len());
-    entries.truncate(300);
+    // Paginate cleanly only when completely unfiltered; search & category filters return ALL matches.
+    if folded_q.is_none() && cat_filter.is_none() && entries.len() > 500 {
+        entries.truncate(500);
+    }
     WikiView {
         query: query.map(str::to_owned),
         category: category.map(str::to_owned),

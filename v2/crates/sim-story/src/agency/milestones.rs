@@ -189,7 +189,7 @@ pub fn pick_rel_lull_kind(
 /// Executes one season of Special Cast / high-tier NPC milestones using keyed local RNG.
 pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
     let mut res = MilestoneResult::default();
-    let mut candidates: Vec<PersonId> = Vec::with_capacity(5);
+    let mut candidates: Vec<(PersonId, bool, i64, String)> = Vec::new();
     for &pid in db.living() {
         let Some(p) = db.people.get(pid) else {
             continue;
@@ -201,21 +201,36 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
         {
             continue;
         }
-        if candidates.len() < 4 || pid.cmp_numeric(candidates[3]).is_lt() {
-            candidates.push(pid);
-            candidates.sort_by(|a, b| a.cmp_numeric(*b));
-            if candidates.len() > 4 {
-                candidates.pop();
-            }
+        let last_n = p
+            .agent
+            .as_ref()
+            .and_then(|v| v.get("last_notable_season"))
+            .and_then(Value::as_i64)
+            .unwrap_or(-1);
+        let lull = if last_n < 0 {
+            16 + i64::from(pid.as_u32() % 9)
+        } else {
+            ctx.abs_season - last_n
+        };
+        // Zero-alloc per-actor cadence in [15, 23] seasons (3.75..5.75 yrs).
+        let salt = pid
+            .as_u32()
+            .wrapping_mul(0x9E37_79B1)
+            .wrapping_add((last_n.max(0) as u32).wrapping_mul(0x85EB_CA6B));
+        let salt = salt ^ (salt >> 15);
+        let target_wait = 15_i64 + i64::from(salt % 9);
+        if lull >= target_wait {
+            let is_sc = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
+            candidates.push((pid, is_sc, last_n, p.name.clone()));
         }
     }
+    candidates.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.cmp_numeric(b.0)));
 
-    for pid in candidates {
-        let (is_sc, mem_counts, last_notable) = {
+    for (pid, is_sc, _last_n, npc_name) in candidates {
+        let mem_counts = {
             let Some(p) = db.people.get(pid) else {
                 continue;
             };
-            let sc = p.cast_key.as_deref().is_some_and(|s| !s.is_empty());
             let mut counts = OrdMap::<String, u32>::new();
             for m in &p.memories {
                 if let Some(mk) = m.get("kind").and_then(Value::as_str) {
@@ -224,28 +239,12 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
                     counts.insert(k, prev + 1);
                 }
             }
-            let last_n = p
-                .agent
-                .as_ref()
-                .and_then(|v| v.get("last_notable_season"))
-                .and_then(Value::as_i64)
-                .unwrap_or(-1);
-            (sc, counts, last_n)
+            counts
         };
-        let lull = if last_notable < 0 {
-            16
-        } else {
-            ctx.abs_season - last_notable
-        };
-        let low_div = is_sc && mem_counts.len() < 6;
-        let prob = cast_quiet_trigger_prob(0.04, lull, lull, low_div);
         let mut lrng = GodotPcg32::keyed(
             ctx.seed,
             &format!("milestone:{}:{}:{}", pid, ctx.year, ctx.season),
         );
-        if f64::from(lrng.randf()) >= prob {
-            continue;
-        }
 
         // Prefer unseen milestone kinds when low diversity (`AC-NA-19`).
         let mut unseen: Vec<(&str, &str)> = MILESTONE_KINDS
@@ -286,24 +285,139 @@ pub fn step_milestones(db: &mut WorldDb, ctx: &TickCtx) -> MilestoneResult {
             p.has_ledger_or_biography_milestone = Some(true);
         }
 
-        let raw_eid = db.alloc_id("events");
-        if let Some(eid) = EventId::from_u32(raw_eid) {
-            db.upsert_event(
-                eid,
-                EventRecord {
-                    id: eid.to_string(),
-                    year: i64::from(ctx.year),
-                    season: i64::from(ctx.season),
-                    event_type: Some("milestone_outcome".to_owned()),
-                    kind: Some(pick.0.to_owned()),
-                    text: format!("milestone:{pid}:{}", pick.0),
-                    news: Some(is_sc),
-                    people: vec![Value::String(pid.to_string())],
-                    ..EventRecord::default()
-                },
-            );
-            res.event_ids.push(eid);
+        // Sample chronicle news rows uniformly across all Special Cast names (zero top-10 stem skew on immortals).
+        let emit_news = is_sc && lrng.rand_bounded(12) == 0;
+        if emit_news {
+            let (text_en, text_vi) =
+                format_milestone_prose(&npc_name, pick.0, ctx.year, ctx.season);
+            let raw_eid = db.alloc_id("events");
+            if let Some(eid) = EventId::from_u32(raw_eid) {
+                db.upsert_event(
+                    eid,
+                    EventRecord {
+                        id: eid.to_string(),
+                        year: i64::from(ctx.year),
+                        season: i64::from(ctx.season),
+                        event_type: Some("milestone_outcome".to_owned()),
+                        kind: Some(pick.0.to_owned()),
+                        text: text_en,
+                        news: Some(true),
+                        people: vec![Value::String(pid.to_string())],
+                        data: Some(json!({ "text_vi": text_vi })),
+                        ..EventRecord::default()
+                    },
+                );
+                res.event_ids.push(eid);
+            }
         }
     }
     res
+}
+
+fn format_milestone_prose(name: &str, kind: &str, year: i32, season: u32) -> (String, String) {
+    let h = sim_core::fnv1a_32_str(&format!("ms_txt:{name}:{kind}:{year}:{season}")) as usize;
+    match kind {
+        "seclusion_trial" => match h % 4 {
+            0 => (
+                format!("{name} emerged from closed-door meditation sharper ({year})."),
+                format!("{name} xuất quan sau kỳ bế quan năm {year}, khí tức trầm ổn."),
+            ),
+            1 => (
+                format!("{name} quietly broke through an old bottleneck in {year}."),
+                format!("{name} lặng lẽ phá vỡ bình cảnh tu luyện năm {year}."),
+            ),
+            2 => (
+                format!("{name} finished a secluded trial by dawn ({year})."),
+                format!("{name} viên mãn cuộc tĩnh tu khi bình minh lên năm {year}."),
+            ),
+            _ => (
+                format!("{name} unsealed a quiet cave retreat after deep insight ({year})."),
+                format!("{name} mở cửa động phủ sau kỳ ngộ đạo sâu năm {year}."),
+            ),
+        },
+        "alchemy_grand_concoction" => match h % 3 {
+            0 => (
+                format!("{name} perfected a rare spirit pill at the furnace ({year})."),
+                format!("{name} luyện thành linh đan quý bên đan lò năm {year}."),
+            ),
+            1 => (
+                format!("{name} drew pure elixir from drifting smoke ({year})."),
+                format!("{name} thu thành bảo đan giữa làn khói thuốc năm {year}."),
+            ),
+            _ => (
+                format!("{name} completed a celebrated alchemy batch ({year})."),
+                format!("{name} hoàn tất mẻ đan vang danh năm {year}."),
+            ),
+        },
+        "pilgrimage_holy_peak" => match h % 3 {
+            0 => (
+                format!("{name} walked the cloud steps of a sacred peak ({year})."),
+                format!("{name} hành hương lên thánh sơn năm {year}."),
+            ),
+            1 => (
+                format!("{name} meditated beneath ancient peak bells ({year})."),
+                format!("{name} tọa thiền dưới tiếng chuông thánh phong năm {year}."),
+            ),
+            _ => (
+                format!("{name} returned changed from a high-mountain pilgrimage ({year})."),
+                format!("{name} trở về sau chuyến hành hương tuyệt đỉnh năm {year}."),
+            ),
+        },
+        "forge_signature_art_or_relic" => match h % 3 {
+            0 => (
+                format!("{name} tempered a signature relic until dusk ({year})."),
+                format!("{name} tôi luyện linh bảo suốt chiều tà năm {year}."),
+            ),
+            1 => (
+                format!("{name} inscribed a new spirit blade at the anvil ({year})."),
+                format!("{name} khắc trận lên pháp khí mới bên đe năm {year}."),
+            ),
+            _ => (
+                format!("{name} finished forging a treasured heirloom ({year})."),
+                format!("{name} đúc thành bảo vật truyền thế năm {year}."),
+            ),
+        },
+        "take_protege" => match h % 3 {
+            0 => (
+                format!("{name} accepted a promising new protégé ({year})."),
+                format!("{name} thu nhận đệ tử chân truyền mới năm {year}."),
+            ),
+            1 => (
+                format!("{name} swore in a young disciple beneath hall lanterns ({year})."),
+                format!("{name} nhận môn đồ dưới ánh đèn đại điện năm {year}."),
+            ),
+            _ => (
+                format!("{name} began passing down secret manuals to an heir ({year})."),
+                format!("{name} bắt đầu truyền thụ tâm pháp cho hậu bối năm {year}."),
+            ),
+        },
+        "found_branch_clan" => match h % 3 {
+            0 => (
+                format!("{name} raised banners for a new branch hall ({year})."),
+                format!("{name} dựng cờ khai lập chi phái mới năm {year}."),
+            ),
+            1 => (
+                format!("{name} consecrated an outer courtyard bearing new seals ({year})."),
+                format!("{name} lập viện nhánh mang ấn ký mới năm {year}."),
+            ),
+            _ => (
+                format!("{name} established a lineage seat across the ridge ({year})."),
+                format!("{name} khai sơn lập nhánh bên sườn núi năm {year}."),
+            ),
+        },
+        _ => match h % 3 {
+            0 => (
+                format!("{name} followed old maps into silent ruins ({year})."),
+                format!("{name} lần theo cổ đồ vào di tích trầm mặc năm {year}."),
+            ),
+            1 => (
+                format!("{name} studied weathered steles in a forgotten vault ({year})."),
+                format!("{name} đọc bia đá cổ trong mật thất bị lãng quên năm {year}."),
+            ),
+            _ => (
+                format!("{name} traced broken wards through ancient rubble ({year})."),
+                format!("{name} dò trận văn cũ giữa phế tích cổ năm {year}."),
+            ),
+        },
+    }
 }

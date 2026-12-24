@@ -1,15 +1,15 @@
 /**
  * Reusable geomantic land plate mirroring `place_land_plate.gd`.
  *
- * Displays province/place landscape placeholder plate, Qi density tier badge,
- * danger rating, controlling faction badge, market/famous flags, and resident count.
- * Uses semantic CSS variables from `src/theme/rosewood.css` (zero raw `#hex`).
+ * Displays painted `/assets/art/places/1..1494.webp` landscape artwork, `bar_trough`
+ * Qi density meter, `prov_access` / `status_star` badges, danger rating, controlling
+ * faction link, and resident count. Zero `<PlaceholderArt>` and zero raw `#hex`.
  */
 
 import type { CSSProperties } from "react";
 import type { PlaceDetailView } from "@ttd/bridge-types";
 import { EntityLink } from "./EntityLink.js";
-import { PlaceholderArt } from "./PlaceholderArt.js";
+import { resolvePlaceArt } from "./asset_resolvers.js";
 import {
   KPI_BOX_STYLE,
   KPI_VALUE_STYLE,
@@ -56,12 +56,12 @@ function qiTier(density: number, lang: UiLang): {
   }
   return {
     label: uiText(lang, "Thin Qi", "Bạc Nhược"),
-    colorVar: "var(--ttd-bone-muted)",
+    colorVar: "var(--ttd-surface-muted)",
     pct: Math.max(8, clamped),
   };
 }
 
-/** Geomantic landscape plate summarizing a live `PlaceDetailView`. */
+/** Geomantic landscape plate summarizing a live `PlaceDetailView` with real v1 art. */
 export function PlaceLandPlate({
   place,
   lang = "en",
@@ -69,33 +69,63 @@ export function PlaceLandPlate({
 }: PlaceLandPlateProps) {
   const tier = qiTier(place.qi_density, lang);
   const dangerHigh = place.danger >= 3.0;
+  const landArtUrl = resolvePlaceArt(place.place_id, place.place_kind, null);
 
   const containerStyle: CSSProperties = {
     display: "flex",
     flexDirection: "column",
     gap: 8,
     padding: 9,
-    border: "1px solid var(--ttd-gilt)",
+    border: "1px solid var(--ttd-surface-border)",
     borderRadius: 4,
-    backgroundColor: "var(--ttd-recess)",
+    backgroundColor: "var(--ttd-surface-card)",
+    color: "var(--ttd-surface-ink)",
+  };
+
+  const plateFrameStyle: CSSProperties = {
+    position: "relative",
+    width: 96,
+    height: 68,
+    flexShrink: 0,
+    borderRadius: 3,
+    overflow: "hidden",
+    border: "1.5px solid var(--ttd-brass-line)",
+    backgroundColor: "var(--ttd-lacquer-deep)",
+    boxShadow: "0 2px 8px var(--ttd-shadow)",
   };
 
   return (
     <article style={containerStyle} data-testid={testId}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-        <PlaceholderArt
-          width={92}
-          height={64}
-          label="LAND"
-          title={`${place.name} (${humanizeSlug(place.place_kind)})`}
-        />
+        <div style={plateFrameStyle}>
+          <img
+            src={landArtUrl}
+            alt={`${place.name} (${humanizeSlug(place.place_kind)})`}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+            }}
+          />
+          {place.is_famous && (
+            <img
+              src="/assets/icons/ui/status_star.png"
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              style={{ position: "absolute", top: 3, right: 3, objectFit: "contain" }}
+            />
+          )}
+        </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
             <strong
               style={{
                 fontFamily: "var(--ttd-font-heading)",
                 fontSize: "var(--ttd-text-large)",
-                color: "var(--ttd-brass)",
+                color: "var(--ttd-surface-heading)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -140,28 +170,22 @@ export function PlaceLandPlate({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)" }}>
-          <span style={{ color: "var(--ttd-bone-muted)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ttd-surface-muted)" }}>
+            <img src="/assets/icons/hud/res_cultivation.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
             {uiText(lang, "Ambient Qi Density", "Mật Độ Linh Khí")}
           </span>
           <span style={{ color: tier.colorVar, fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
             {formatNum(place.qi_density, 2)}
           </span>
         </div>
-        <div
-          style={{
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: "var(--ttd-tile-edge)",
-            overflow: "hidden",
-            border: "1px solid var(--ttd-gilt)",
-          }}
-        >
+        <div className="ttd-kit-bar-trough" style={{ height: 10 }}>
           <div
             style={{
               height: "100%",
               width: `${tier.pct.toFixed(1)}%`,
               backgroundColor: tier.colorVar,
+              borderRadius: 2,
             }}
           />
         </div>
@@ -176,11 +200,14 @@ export function PlaceLandPlate({
         }}
       >
         <div style={KPI_BOX_STYLE}>
-          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Danger", "Nguy hiểm")}</span>
+          <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 3 }}>
+            <img src="/assets/icons/ui/prov_access.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain" }} />
+            {uiText(lang, "Danger", "Nguy hiểm")}
+          </span>
           <span
             style={{
               ...KPI_VALUE_STYLE,
-              color: dangerHigh ? "var(--ttd-cinnabar-light)" : "var(--ttd-bone)",
+              color: dangerHigh ? "var(--ttd-cinnabar-light)" : "var(--ttd-surface-ink)",
             }}
           >
             {formatNum(place.danger, 1)}

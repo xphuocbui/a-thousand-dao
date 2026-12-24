@@ -137,29 +137,15 @@ pub fn tick_s8_marriages(
 
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
-            let text = match (sim_core::fnv1a_32_str(&format!("mar:{}:{a_str}:{b_str}", ctx.year))
-                as usize)
-                % 6
-            {
-                0 => format!(
-                    "{a_name} and {b_name} bound their Dao vows in {}.",
-                    ctx.year
-                ),
-                1 => format!("{a_name} shared jade cups to wed {b_name} ({}).", ctx.year),
-                2 => format!("{b_name} pledged lifelong Dao companionship to {a_name}."),
-                3 => format!(
-                    "{a_name} welcomed {b_name} beneath red silk in {}.",
-                    ctx.year
-                ),
-                4 => format!(
-                    "{b_name}'s lineage joined {a_name}'s house during {}.",
-                    ctx.year
-                ),
-                _ => format!(
-                    "{a_name} lit marriage lanterns beside {b_name} ({}).",
-                    ctx.year
-                ),
-            };
+            let (text_vi, text) = sim_rules::text::ProseComposer::compose_marriage(
+                &format!("{a_str}:{b_str}"),
+                &a_name,
+                &b_name,
+                ctx.year,
+            );
+            let mut text_params = sim_core::OrdMap::new();
+            text_params.insert("vi".to_owned(), Value::String(text_vi));
+            text_params.insert("en".to_owned(), Value::String(text.clone()));
             db.upsert_event(
                 eid,
                 EventRecord {
@@ -168,6 +154,7 @@ pub fn tick_s8_marriages(
                     season: i64::from(ctx.season),
                     event_type: Some("marriage".to_owned()),
                     text: text.clone(),
+                    text_params: Some(text_params),
                     news: Some(false),
                     people: vec![Value::String(a_str.clone()), Value::String(b_str.clone())],
                     ..EventRecord::default()

@@ -5,19 +5,29 @@
 //! and drops every raw `serde_json::Value` tree immediately after typing.
 
 use serde_json::Value;
-use sim_core::{OrdMap, SimResult};
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::data_val::DataVal;
 use crate::def_id::Interner;
 use crate::defs::{
-    ActiveFileSummary, CharacterAttributesDef, CharacterEdgesDef, CharacterElementsDef,
-    CharacterStatLabelsDef, ClanTemplateDef, CombatArtDef, CombatBaseDef, CombatEffectDef,
-    CombatEngineDef, CombatItemDef, CombatLibraryMetaDef, CraftingDiagramsDef,
+    ActiveFileSummary, CastLifeEventsDef, CastRatingsDef, CaveAbodeDef, CharacterAttributesDef,
+    CharacterEdgesDef, CharacterElementsDef, CharacterStatLabelsDef, ClanTemplateDef, CombatArtDef,
+    CombatBaseDef, CombatEffectDef, CombatEngineDef, CombatItemDef, CombatLibraryMetaDef,
+    CombatRankingsDef, CombatReferenceFightersDef, CombatRulesDef, CraftingDiagramsDef,
     CraftingFormationsDef, CraftingRefiningDef, CraftingTalismansDef, CreaturesConfigDef,
-    CultivationRealmsMetaDef, DaoConstantsDef, DaoDoMapDef, DaoDoMasteriesDef, DaoDoSideTreesDef,
-    DaoDoTreeDef, DaoWayDef, GlossaryTermDef, ItemSetsDef, ObserverModeDef, PlaceDef, RealmDef,
-    RegionDef, SectTemplateDef, StaticProvinceDef, StoryDef, StoryEventDef, TraitDef,
-    TribulationBossDef, TribulationRulesDef, VfxRecipeDef, WMetaAnchors, WorldMapMetaDef,
+    CultivationRealmsMetaDef, DaoConstantsDef, DaoDoCapabilityDef, DaoDoMapDef, DaoDoMasteriesDef,
+    DaoDoSideTreesDef, DaoDoTreeDef, DaoWayDef, DynamicAgesDef, EconomyConfigDef, EventsBudgetsDef,
+    EventsCultivationDef, EventsHooksDef, EventsTemplatesDef, GlossaryTermDef, GreatProjectsDef,
+    ItemSetsDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef, ItemsRarityDef,
+    ItemsRecipesDef, L10nConfigDef, MapResourcesDef, MapWorksDef, MaterialDef, MetaAchievementsDef,
+    MetaCodexDef, NamedItemDef, NpcAgencyDef, NpcDialogueLinesDef, NpcEmergentArcsDef,
+    NpcInteractionsDef, NpcRelationshipsDef, ObserverModeDef, PlaceDef, PlaceLoreDef,
+    PresentationConfigsDef, ProvinceBuildingsDef, ProvincesRulesDef, QuestRulesDef,
+    QuestTemplateDef, RealmDef, RegionDef, ScriptedEventDef, SectTemplateDef, SectsMembersDef,
+    SectsTeachingDef, SessionActionsDef, SessionAdvisorDef, StaticProvinceDef, StoryDef,
+    StoryEventDef, TraitDef, TraitsMetaDef, TravelRulesDef, TreasureDef, TribulationBossDef,
+    TribulationRulesDef, VfxRecipeDef, WMetaAnchors, WorldGenerationDef, WorldHistoryDef,
+    WorldMapConfigDef, WorldMapMetaDef, WorldNamesDef,
 };
 use crate::ingest_combat::{ingest_combat_effects, ingest_combat_library, parse_combat_engine};
 use crate::ingest_dao::{
@@ -31,11 +41,33 @@ use crate::ingest_domain::{
     parse_creatures_config, parse_cultivation_realms_meta, parse_items_sets,
     parse_tribulation_rules,
 };
+use crate::ingest_items::{
+    ingest_items_materials, ingest_items_named, ingest_items_treasures, parse_items_artifacts,
+    parse_items_cong_phap, parse_items_herbs, parse_items_rarity, parse_items_recipes,
+};
+use crate::ingest_meta::{
+    ingest_dao_do_capabilities, ingest_presentation, ingest_traits_full, parse_cast_ratings,
+    parse_cave_abode, parse_combat_rankings, parse_combat_reference_fighters, parse_combat_rules,
+    parse_economy_config, parse_great_projects, parse_l10n_config, parse_map_resources,
+    parse_map_works, parse_meta_achievements, parse_meta_codex, parse_observer_mode_full,
+    parse_province_buildings, parse_sects_members, parse_sects_teaching, parse_session_actions,
+    parse_session_advisor, parse_travel_rules,
+};
+use crate::ingest_social::{
+    ingest_quest_templates, parse_dynamic_ages, parse_npc_agency, parse_npc_dialogue_lines,
+    parse_npc_emergent_arcs, parse_npc_interactions, parse_npc_relationships, parse_quest_rules,
+};
+use crate::ingest_story::{
+    ingest_events_stories_full, ingest_scripted_events, parse_cast_life_events,
+    parse_events_budgets, parse_events_cultivation, parse_events_hooks, parse_events_templates,
+};
+use crate::ingest_world::{
+    ingest_world_history_full, ingest_world_place_lore, ingest_world_provinces_full,
+    parse_provinces_rules, parse_world_generation, parse_world_map, parse_world_names,
+};
 use crate::loader::AssetSource;
 use crate::registry_ingest::{
-    ingest_events_stories, ingest_realms, ingest_traits, ingest_vfx_recipes,
-    ingest_world_continent, ingest_world_history, ingest_world_provinces, opt_str,
-    parse_observer_mode, req_str, req_u32,
+    ingest_realms, ingest_vfx_recipes, ingest_world_continent, opt_str, req_str, req_u32,
 };
 use crate::shard::{LoadedSourceKind, discover_active_stems, load_logical_stem};
 
@@ -134,6 +166,107 @@ pub struct GameData {
     pub cast_ratings_count: usize,
     /// People count validated from `world_history.json` (`2,014`).
     pub history_people_count: usize,
+    // --- Wave 7A-Pre full 85-stem typed additions (all additive, zero breaking changes) ---
+    /// Full `cast_ratings.json` entries (`1,895`).
+    pub cast_ratings: CastRatingsDef,
+    /// Continent land element mean shares (`world_provinces.json`).
+    pub land_element_means: OrdMap<String, f64>,
+    /// Full `provinces.json` rules (replaces `include_str!` in `sim-world`).
+    pub provinces_rules: ProvincesRulesDef,
+    /// Full `world_history.json` (people, events, fallen sects, relics, secrets, builds, ties, beasts).
+    pub world_history: WorldHistoryDef,
+    /// Full `world_names.json` name pools.
+    pub world_names: WorldNamesDef,
+    /// Full `world_generation.json` config.
+    pub world_generation: WorldGenerationDef,
+    /// Full `world_place_lore.json` entries (`1,494`).
+    pub place_lore: OrdMap<String, PlaceLoreDef>,
+    /// Full `world_map.json` terrain/climate matching rules.
+    pub world_map_config: WorldMapConfigDef,
+    /// Full `events_hooks.json` (`16` hook configs, `915` templates).
+    pub events_hooks: EventsHooksDef,
+    /// Full `events_templates.json` (`224` random/pulse templates).
+    pub events_templates: EventsTemplatesDef,
+    /// Full `events_cultivation.json` (`1` template).
+    pub events_cultivation: EventsCultivationDef,
+    /// Full `events_budgets.json` rules and per-realm caps.
+    pub events_budgets: EventsBudgetsDef,
+    /// Interned `world_scripted_events.json` (`256` events).
+    pub scripted_events: Interner<ScriptedEventDef>,
+    /// Full `cast_life_events.json` (`246` cast, `16` arrivals, `12` courtships, `154` scenarios).
+    pub cast_life_events: CastLifeEventsDef,
+    /// Interned `items_named.json` (`754` named items/relics).
+    pub named_items: Interner<NamedItemDef>,
+    /// Full `items_artifacts.json` (grades, tiers, bases, affixes, equip rules).
+    pub items_artifacts: ItemsArtifactsDef,
+    /// Full `items_cong_phap.json` (`272` templates, tiers, prefixes, harmony).
+    pub items_cong_phap: ItemsCongPhapDef,
+    /// Full `items_herbs.json` (`28` herbs, potency, fit, equivalent).
+    pub items_herbs: ItemsHerbsDef,
+    /// Interned `items_materials.json` (`25` materials).
+    pub items_materials: Interner<MaterialDef>,
+    /// Full `items_recipes.json` (`35` recipes, replaces `include_str!` in `sim-world`).
+    pub items_recipes: ItemsRecipesDef,
+    /// Interned `items_treasures.json` (`14` treasures).
+    pub items_treasures: Interner<TreasureDef>,
+    /// Full `items_rarity.json` rules (replaces `include_str!` in `sim-world`).
+    pub items_rarity: ItemsRarityDef,
+    /// Interned `quest_templates.json` (`225` templates).
+    pub quest_templates: Interner<QuestTemplateDef>,
+    /// Full `quest_rules.json` rules.
+    pub quest_rules: QuestRulesDef,
+    /// Full `npc_interactions.json` (`36` verbs, knobs, conditions, effects, clan ripple).
+    pub npc_interactions: NpcInteractionsDef,
+    /// Full `npc_dialogue_lines.json` (`1.25 MB` typed lookup tables).
+    pub npc_dialogue_lines: NpcDialogueLinesDef,
+    /// Full `npc_agency.json` tuning config.
+    pub npc_agency: NpcAgencyDef,
+    /// Full `npc_emergent_arcs.json` (`21` config knobs, `8` families).
+    pub npc_emergent_arcs: NpcEmergentArcsDef,
+    /// Full `npc_relationships.json` rules.
+    pub npc_relationships: NpcRelationshipsDef,
+    /// Full `dynamic_ages.json` rules and `6` archetypes.
+    pub dynamic_ages: DynamicAgesDef,
+    /// Full `sects_members.json` rules and archetypes.
+    pub sects_members: SectsMembersDef,
+    /// Full `sects_teaching.json` sect teaching libraries and cong phap pools.
+    pub sects_teaching: SectsTeachingDef,
+    /// Full `travel_rules.json` speed, biome costs, hazards, teleport, search rules.
+    pub travel_rules: TravelRulesDef,
+    /// Full `session_actions.json` action cost/duration/reward rules.
+    pub session_actions: SessionActionsDef,
+    /// Full `session_advisor.json` warning thresholds.
+    pub session_advisor: SessionAdvisorDef,
+    /// Non-list metadata, exclusions, weights, and hooks from `traits.json`.
+    pub traits_meta: TraitsMetaDef,
+    /// Full `combat_rules.json` rules (`fighter_pools`, `fighter_gear`, `duel`, `beast`).
+    pub combat_rules: CombatRulesDef,
+    /// Full `combat_rankings.json` Elo ladders, anchors, and calibration knobs.
+    pub combat_rankings: CombatRankingsDef,
+    /// Full `combat_reference_fighters.json` pools.
+    pub combat_reference_fighters: CombatReferenceFightersDef,
+    /// Interned `dao_do_capabilities.json` (`25` capabilities).
+    pub dao_do_capabilities: Interner<DaoDoCapabilityDef>,
+    /// Full `meta_achievements.json` (`6` categories, `50` achievements).
+    pub meta_achievements: MetaAchievementsDef,
+    /// Full `meta_codex.json` carryover rules and `10` books.
+    pub meta_codex: MetaCodexDef,
+    /// Full `economy.json` rules (replaces `include_str!` in `sim-world`).
+    pub economy: EconomyConfigDef,
+    /// Full `cave_abode.json` rules (replaces `include_str!` in `sim-world`).
+    pub cave_abode: CaveAbodeDef,
+    /// Full `map_resources.json` rules (replaces `include_str!` in `sim-world`).
+    pub map_resources: MapResourcesDef,
+    /// Full `map_works.json` rules and `11` works (replaces `include_str!` in `sim-world`).
+    pub map_works: MapWorksDef,
+    /// Full `province_buildings.json` rules and `21` kinds (replaces `include_str!` in `sim-world`).
+    pub province_buildings: ProvinceBuildingsDef,
+    /// Full `great_projects.json` catalogue (replaces `include_str!` in `sim-world`).
+    pub great_projects: GreatProjectsDef,
+    /// Full `l10n_config.json` rules and locale profiles.
+    pub l10n_config: L10nConfigDef,
+    /// Loaded presentation/UI/audio stems (`audio_config`, `dao_do_edge_styles`, `dao_do_halos`, `sfx_recipes`, `tile_biome_art`, `ui_hud`, `ui_symbols`, `ui_terms`, `ui_windows`).
+    pub presentation: PresentationConfigsDef,
 }
 
 impl schemars::JsonSchema for GameData {
@@ -206,34 +339,61 @@ impl GameData {
 
     fn ingest_stem(&mut self, stem: &str, value: Value) -> SimResult<()> {
         match stem {
+            // World, geography, history, names, lore, provinces & map configs.
             "provinces" => {
                 self.w_meta.provinces_version = req_u32(&value, "provinces_version", stem)?;
+                self.provinces_rules = parse_provinces_rules(&value);
             }
             "world_continent" => {
                 self.w_meta.map_version = req_str(&value, "map_version", stem)?;
                 ingest_world_continent(self, &value);
             }
-            "world_provinces" => ingest_world_provinces(self, &value)?,
+            "world_provinces" => ingest_world_provinces_full(self, &value)?,
             "world_history" => {
                 self.w_meta.world_data_version = req_u32(&value, "world_data_version", stem)?;
                 self.w_meta.world_history_data_version = req_str(&value, "data_version", stem)?;
-                ingest_world_history(self, &value);
+                ingest_world_history_full(self, &value);
             }
+            "world_names" => self.world_names = parse_world_names(&value),
+            "world_generation" => self.world_generation = parse_world_generation(&value),
+            "world_place_lore" => ingest_world_place_lore(self, &value),
+            "world_map" => self.world_map_config = parse_world_map(&value),
             "cast_ratings" => {
                 self.w_meta.cast_ratings_data_version = opt_str(&value, "data_version");
-                if let Some(entries) = value.get("entries").and_then(Value::as_object) {
-                    self.cast_ratings_count = entries.len();
-                }
+                self.cast_ratings = parse_cast_ratings(&value);
+                self.cast_ratings_count = self.cast_ratings.entries.len();
             }
+            // Combat & rankings.
             "combat_engine" => self.combat_engine = parse_combat_engine(&value),
             "combat_effects" => ingest_combat_effects(self, &value)?,
             "combat_library" => ingest_combat_library(self, &value)?,
+            "combat_rules" => self.combat_rules = parse_combat_rules(&value),
+            "combat_rankings" => self.combat_rankings = parse_combat_rankings(&value),
+            "combat_reference_fighters" => {
+                self.combat_reference_fighters = parse_combat_reference_fighters(&value);
+            }
+            // Dao Do & Dao Ways.
             "dao_do_map" => self.dao_do_map = parse_dao_do_map(&value)?,
             "dao_do_tree" => self.dao_do_tree = parse_dao_do_tree(&value),
             "dao_do_masteries" => self.dao_do_masteries = parse_dao_do_masteries(&value),
             "dao_do_side_trees" => self.dao_do_side_trees = parse_dao_do_side_trees(&value),
+            "dao_do_capabilities" => ingest_dao_do_capabilities(self, &value),
             "dao" => ingest_dao(self, &value)?,
+            // Items, equipment, crafting & alchemy.
             "items_sets" => self.items_sets = parse_items_sets(&value),
+            "items_named" => ingest_items_named(self, &value)?,
+            "items_artifacts" => self.items_artifacts = parse_items_artifacts(&value),
+            "items_cong_phap" => self.items_cong_phap = parse_items_cong_phap(&value),
+            "items_herbs" => self.items_herbs = parse_items_herbs(&value),
+            "items_materials" => ingest_items_materials(self, &value),
+            "items_recipes" => self.items_recipes = parse_items_recipes(&value),
+            "items_treasures" => ingest_items_treasures(self, &value),
+            "items_rarity" => self.items_rarity = parse_items_rarity(&value),
+            "crafting_diagrams" => self.crafting_diagrams = parse_crafting_diagrams(&value),
+            "crafting_formations" => self.crafting_formations = parse_crafting_formations(&value),
+            "crafting_refining" => self.crafting_refining = parse_crafting_refining(&value),
+            "crafting_talismans" => self.crafting_talismans = parse_crafting_talismans(&value),
+            // Character, traits, cultivation, tribulations & creatures.
             "character_attributes" => {
                 self.character_attributes = parse_character_attributes(&value);
             }
@@ -242,24 +402,67 @@ impl GameData {
                 self.character_stat_labels = parse_character_stat_labels(&value);
             }
             "character_edges" => self.character_edges = parse_character_edges(&value),
-            "events_stories" => ingest_events_stories(self, &value)?,
+            "traits" => ingest_traits_full(self, &value),
             "cultivation_realms" => {
                 ingest_realms(self, &value)?;
                 self.cultivation_realms_meta = parse_cultivation_realms_meta(&value);
             }
-            "crafting_diagrams" => self.crafting_diagrams = parse_crafting_diagrams(&value),
-            "crafting_formations" => self.crafting_formations = parse_crafting_formations(&value),
-            "crafting_refining" => self.crafting_refining = parse_crafting_refining(&value),
-            "crafting_talismans" => self.crafting_talismans = parse_crafting_talismans(&value),
             "tribulation_rules" => self.tribulation_rules = parse_tribulation_rules(&value),
             "tribulation_bosses" => ingest_tribulation_bosses(self, &value),
             "creatures_linh_thu" => self.creatures_linh_thu = parse_creatures_config(&value),
             "creatures_linh_trung" => self.creatures_linh_trung = parse_creatures_config(&value),
+            // Stories, events, scripted world events & cast life.
+            "events_stories" => ingest_events_stories_full(self, &value)?,
+            "events_hooks" => self.events_hooks = parse_events_hooks(&value)?,
+            "events_templates" => self.events_templates = parse_events_templates(&value)?,
+            "events_cultivation" => self.events_cultivation = parse_events_cultivation(&value)?,
+            "events_budgets" => self.events_budgets = parse_events_budgets(&value),
+            "world_scripted_events" => ingest_scripted_events(self, &value)?,
+            "cast_life_events" => self.cast_life_events = parse_cast_life_events(&value),
+            // Quests, interactions, dialogue, agency, arcs, relationships & ages.
+            "quest_templates" => ingest_quest_templates(self, &value)?,
+            "quest_rules" => self.quest_rules = parse_quest_rules(&value),
+            "npc_interactions" => self.npc_interactions = parse_npc_interactions(&value)?,
+            "npc_dialogue_lines" => self.npc_dialogue_lines = parse_npc_dialogue_lines(&value),
+            "npc_agency" => self.npc_agency = parse_npc_agency(&value),
+            "npc_emergent_arcs" => self.npc_emergent_arcs = parse_npc_emergent_arcs(&value),
+            "npc_relationships" => self.npc_relationships = parse_npc_relationships(&value),
+            "dynamic_ages" => self.dynamic_ages = parse_dynamic_ages(&value),
+            // Sects, economy, map production, abode, projects, travel, session & meta.
+            "sects_members" => self.sects_members = parse_sects_members(&value),
+            "sects_teaching" => self.sects_teaching = parse_sects_teaching(&value),
+            "economy" => self.economy = parse_economy_config(&value),
+            "cave_abode" => self.cave_abode = parse_cave_abode(&value),
+            "map_resources" => self.map_resources = parse_map_resources(&value),
+            "map_works" => self.map_works = parse_map_works(&value),
+            "province_buildings" => self.province_buildings = parse_province_buildings(&value),
+            "great_projects" => self.great_projects = parse_great_projects(&value),
+            "travel_rules" => self.travel_rules = parse_travel_rules(&value),
+            "session_actions" => self.session_actions = parse_session_actions(&value),
+            "session_advisor" => self.session_advisor = parse_session_advisor(&value),
+            "observer_mode" => self.observer_mode = parse_observer_mode_full(&value),
+            "meta_achievements" => self.meta_achievements = parse_meta_achievements(&value),
+            "meta_codex" => self.meta_codex = parse_meta_codex(&value),
             "glossary" => ingest_glossary(self, &value),
-            "traits" => ingest_traits(self, &value),
+            "l10n_config" => self.l10n_config = parse_l10n_config(&value),
             "vfx_recipes" => ingest_vfx_recipes(self, &value),
-            "observer_mode" => self.observer_mode = parse_observer_mode(&value),
-            _ => {}
+            // Presentation / UI / audio configs (zero silent drops).
+            "audio_config" | "dao_do_edge_styles" | "dao_do_halos" | "sfx_recipes"
+            | "tile_biome_art" | "ui_hud" | "ui_symbols" | "ui_terms" | "ui_windows" => {
+                ingest_presentation(&mut self.presentation, stem, &value)
+            }
+            // Explicitly excluded non-gameplay stems (3 of 88):
+            // - `services_llm`: LLM endpoint config (System #29 parked 2026-11-15).
+            // - `events_prompts`: LLM system prompts (System #29 parked 2026-11-15).
+            // - `combat_rating_workers`: Godot multi-process worker pool tuning (Rust uses rayon).
+            "services_llm" | "events_prompts" | "combat_rating_workers" => {}
+            other => {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "unhandled active asset stem '{other}' in GameData::ingest_stem"
+                    ),
+                });
+            }
         }
         Ok(())
     }

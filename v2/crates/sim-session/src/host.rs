@@ -201,6 +201,11 @@ impl SimHost {
         &self.session
     }
 
+    /// Mutable access to the live [`SessionState`] envelope (for tests/CLI benchmarks).
+    pub fn session_mut(&mut self) -> &mut SessionState {
+        &mut self.session
+    }
+
     /// Read-only access to the current [`SettingsView`].
     #[must_use]
     pub const fn settings(&self) -> &SettingsView {

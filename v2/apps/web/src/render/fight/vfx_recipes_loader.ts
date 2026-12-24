@@ -18,21 +18,37 @@ export interface VfxRecipeBeat {
   readonly scale: number;
   readonly rotation_deg: number;
   readonly intensity: number;
-  readonly mask?: string;
+  readonly mask?: string | undefined;
+}
+
+/** Optional mandala stage variant entry (used by multi-stage tribulation strikes). */
+export interface VfxMandalaStageVariant {
+  readonly symmetry_n?: number | undefined;
+  readonly inner_motif?: number | undefined;
+  readonly outer_band_style?: number | undefined;
+  readonly ring_count?: number | undefined;
+  readonly sub_circles?: number | undefined;
+  readonly complexity?: number | undefined;
+  readonly color_mode?: string | undefined;
+  readonly primary_hex?: string | undefined;
+  readonly accent_hex?: string | undefined;
+  readonly core_hex?: string | undefined;
 }
 
 /** Optional mandala geometry/palette metadata on an art recipe. */
 export interface VfxMandalaSpec {
-  readonly symmetry_n?: number;
-  readonly inner_motif?: number;
-  readonly outer_band_style?: number;
-  readonly ring_count?: number;
-  readonly spin_speed?: number;
-  readonly complexity?: number;
-  readonly sub_circles?: number;
-  readonly primary_hex?: string;
-  readonly accent_hex?: string;
-  readonly core_hex?: string;
+  readonly symmetry_n?: number | undefined;
+  readonly inner_motif?: number | undefined;
+  readonly outer_band_style?: number | undefined;
+  readonly ring_count?: number | undefined;
+  readonly spin_speed?: number | undefined;
+  readonly stages?: number | undefined;
+  readonly complexity?: number | undefined;
+  readonly sub_circles?: number | undefined;
+  readonly primary_hex?: string | undefined;
+  readonly accent_hex?: string | undefined;
+  readonly core_hex?: string | undefined;
+  readonly stage_variants?: readonly VfxMandalaStageVariant[] | undefined;
 }
 
 /** Complete parsed recipe entry for an art, talisman, or special action. */
@@ -48,41 +64,51 @@ export interface VfxArtRecipe {
   readonly domain_mask: string;
   readonly hit_stop_ms: number;
   readonly shake_px: number;
-  readonly icon_primary_hex?: string;
-  readonly icon_highlight_hex?: string;
-  readonly icon_shadow_hex?: string;
+  readonly cast_role?: string | undefined;
+  readonly linger_kind?: string | undefined;
+  readonly linger_duration_s?: number | undefined;
+  readonly icon_primary_hex?: string | undefined;
+  readonly icon_highlight_hex?: string | undefined;
+  readonly icon_shadow_hex?: string | undefined;
+  readonly vortex_tex?: string | undefined;
+  readonly seal_tex?: string | undefined;
+  readonly pillar_tex?: string | undefined;
   readonly beats: readonly VfxRecipeBeat[];
-  readonly signature?: Partial<SignatureParams> & {
-    readonly impact_style?: string;
-    readonly support_rig?: string;
-    readonly impact_flipbook?: string;
-    readonly heal_flipbook?: string;
-    readonly projectile_sprite?: string;
-    readonly mandala?: VfxMandalaSpec;
-  };
+  readonly signature?: (Partial<SignatureParams> & {
+    readonly impact_style?: string | undefined;
+    readonly support_rig?: string | undefined;
+    readonly impact_flipbook?: string | undefined;
+    readonly heal_flipbook?: string | undefined;
+    readonly projectile_sprite?: string | undefined;
+    readonly mandala?: VfxMandalaSpec | undefined;
+  }) | undefined;
 }
 
 /** Parsed ward recipe entry (`57` wards). */
 export interface VfxWardRecipe {
   readonly element: string;
-  readonly color?: string;
-  readonly rotation_deg_per_sec?: number;
+  readonly color?: string | undefined;
+  readonly rotation_deg_per_sec?: number | undefined;
   readonly style: string;
-  readonly shatter_archetype?: string;
-  readonly texture_path?: string;
+  readonly shatter_archetype?: string | undefined;
+  readonly accent_hue_shift?: number | undefined;
+  readonly icon_path?: string | undefined;
+  readonly texture_path?: string | undefined;
 }
 
 /** Parsed tribulation boss recipe entry (`23` bosses). */
 export interface VfxTribulationRecipe {
-  readonly primary?: string;
-  readonly core?: string;
-  readonly shadow?: string;
-  readonly backdrop_primary?: string;
-  readonly backdrop_shadow?: string;
-  readonly element?: string;
-  readonly flipbook?: string;
-  readonly vortex_tex?: string;
-  readonly seal_tex?: string;
+  readonly primary?: string | undefined;
+  readonly core?: string | undefined;
+  readonly shadow?: string | undefined;
+  readonly backdrop_primary?: string | undefined;
+  readonly backdrop_shadow?: string | undefined;
+  readonly element?: string | undefined;
+  readonly flipbook?: string | undefined;
+  readonly vortex_tex?: string | undefined;
+  readonly seal_tex?: string | undefined;
+  readonly pillar_tex?: string | undefined;
+  readonly secondary_projectile?: string | undefined;
 }
 
 /** Root parsed `assets/data/vfx_recipes.json` bundle (28 archetypes, 668 arts, 57 wards, 27 talismans, 23 bosses). */
@@ -103,6 +129,17 @@ let vfxRecipesPromise: Promise<VfxRecipesBundle> | null = null;
 let sfxRecipesPromise: Promise<SfxRecipes> | null = null;
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
+function normalizeLookupSlug(raw: string): string {
+  return raw
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
 /** Looks up a combat art, special action, or talisman recipe in `VfxRecipesBundle`. */
 export function lookupVfxRecipe(
   bundle: VfxRecipesBundle | null,
@@ -115,13 +152,95 @@ export function lookupVfxRecipe(
   if (clean.length === 0) {
     return bundle.special["basic_attack"] ?? null;
   }
-  return (
+  const direct =
     bundle.arts[clean] ??
     bundle.special[clean] ??
-    bundle.talismans[clean] ??
+    bundle.talismans[clean];
+  if (direct !== undefined) {
+    return direct;
+  }
+  const lower = clean.toLowerCase();
+  const hyphen = lower.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return (
+    bundle.arts[lower] ??
+    bundle.arts[hyphen] ??
+    bundle.special[lower] ??
+    bundle.talismans[lower] ??
     bundle.special["basic_attack"] ??
     null
   );
+}
+
+/** Looks up a ward recipe by exact key, case-insensitive name, slug match, or `style`. */
+export function lookupWardRecipe(
+  bundle: VfxRecipesBundle | null,
+  wardIdOrStyle: string | null | undefined,
+): VfxWardRecipe | null {
+  if (bundle === null || wardIdOrStyle === null || wardIdOrStyle === undefined) {
+    return null;
+  }
+  const clean = wardIdOrStyle.trim();
+  if (clean.length === 0) {
+    return null;
+  }
+  const direct = bundle.wards[clean];
+  if (direct !== undefined) {
+    return direct;
+  }
+  const lower = clean.toLowerCase();
+  const slug = normalizeLookupSlug(clean);
+  for (const [key, entry] of Object.entries(bundle.wards)) {
+    const keyLow = key.toLowerCase();
+    if (keyLow === lower || normalizeLookupSlug(key) === slug) {
+      return entry;
+    }
+  }
+  for (const [key, entry] of Object.entries(bundle.wards)) {
+    if (key.toLowerCase().includes(lower) || entry.style.toLowerCase() === lower) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+/** Looks up a tribulation boss recipe by boss ID, display slug, or element fallback. */
+export function lookupTribulationRecipe(
+  bundle: VfxRecipesBundle | null,
+  bossIdOrHint: string | null | undefined,
+  elementFallback?: string,
+): { readonly id: string; readonly recipe: VfxTribulationRecipe } | null {
+  if (bundle === null) {
+    return null;
+  }
+  const bosses = bundle.tribulation_bosses;
+  const entries = Object.entries(bosses);
+  if (entries.length === 0) {
+    return null;
+  }
+  const clean = (bossIdOrHint ?? "").trim();
+  if (clean.length > 0) {
+    const direct = bosses[clean];
+    if (direct !== undefined) {
+      return { id: clean, recipe: direct };
+    }
+    const slug = normalizeLookupSlug(clean);
+    for (const [id, recipe] of entries) {
+      const idSlug = normalizeLookupSlug(id);
+      if (idSlug === slug || (slug.length >= 4 && (slug.includes(idSlug) || idSlug.includes(slug)))) {
+        return { id, recipe };
+      }
+    }
+  }
+  if (elementFallback !== undefined && elementFallback.trim().length > 0) {
+    const elLow = elementFallback.trim().toLowerCase();
+    for (const [id, recipe] of entries) {
+      if ((recipe.element ?? "").toLowerCase() === elLow) {
+        return { id, recipe };
+      }
+    }
+  }
+  const first = entries[0];
+  return first !== undefined ? { id: first[0], recipe: first[1] } : null;
 }
 
 /** Loads and caches parsed `assets/data/vfx_recipes.json` once per session. */

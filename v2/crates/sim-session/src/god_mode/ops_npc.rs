@@ -323,10 +323,10 @@ fn op_edit_trait(
     let trait_id = args.text.map(str::trim).unwrap_or("");
     let valid = !trait_id.is_empty()
         && !trait_id.starts_with("__")
-        && host
-            .game_data
-            .as_deref()
-            .is_some_and(|gd| gd.traits.get_by_key(trait_id).is_some());
+        && host.game_data.as_deref().is_some_and(|gd| {
+            gd.traits.get_by_key(trait_id).is_some()
+                || gd.traits.iter().any(|(_, _, td)| td.id == trait_id)
+        });
     if !valid {
         return Err(("unknown_trait", format!("Unknown trait '{trait_id}'.")));
     }
@@ -369,11 +369,44 @@ fn op_trigger_tribulation(
     if take_checkpoint {
         capture_divine_checkpoint(host, "trigger_tribulation");
     }
+    let realm_idx = host
+        .db
+        .people
+        .get(pid)
+        .map_or(0, |p| p.realm_index.max(0) as usize);
+    let (boss_id, boss_name, waves) = host
+        .game_data
+        .as_deref()
+        .and_then(|gd| {
+            let boss = gd
+                .tribulation_bosses
+                .iter()
+                .nth(realm_idx.min(gd.tribulation_bosses.len().saturating_sub(1)))
+                .map(|(_, _, b)| (b.id.clone(), b.name.clone()))?;
+            let w = gd
+                .tribulation_rules
+                .config
+                .get(&"waves_base".to_owned())
+                .and_then(sim_data::DataVal::as_i64)
+                .unwrap_or(3)
+                + (realm_idx as i64);
+            Some((boss.0, boss.1, w))
+        })
+        .unwrap_or_else(|| {
+            (
+                "heaven_thunder".to_owned(),
+                "Heavenly Lightning".to_owned(),
+                3 + realm_idx as i64,
+            )
+        });
     let is_player = host.db.ledger.player_id() == Some(pid);
     if is_player {
         host.session.pending_tribulation_reward = json!({
             "source": "god_mode",
             "person_id": pid.to_string(),
+            "boss_id": boss_id,
+            "boss_name": boss_name,
+            "waves": waves,
             "year": host.year,
             "season": host.season,
         });
@@ -381,14 +414,20 @@ fn op_trigger_tribulation(
     if let Some(p) = host.db.people.get_mut(pid) {
         p.extras
             .insert("tribulation_queued".to_owned(), Value::Bool(true));
+        p.extras.insert(
+            "pending_tribulation_boss".to_owned(),
+            Value::String(boss_id.clone()),
+        );
         p.tree_points = Some(p.tree_points.unwrap_or(0) + 1);
     }
     log_divine_event(
         host,
         "divine_trigger_tribulation",
         vec![pid.to_string()],
-        format!("Heavenly tribulation descended upon {pid} by divine decree."),
+        format!(
+            "Heavenly tribulation ({boss_name}, {waves} waves) descended upon {pid} by divine decree."
+        ),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("triggered tribulation on {pid}"))
+    Ok(format!("triggered tribulation ({boss_id}) on {pid}"))
 }

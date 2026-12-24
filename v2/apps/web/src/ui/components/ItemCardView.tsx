@@ -1,14 +1,19 @@
 /**
- * Reusable Rosewood item card backed by live `ItemCardDto` wire payloads.
+ * Reusable Song-Ming warm-parchment item card backed by live `ItemCardDto` payloads.
  *
- * Displays semantic tier/rarity styling, explicit `PlaceholderArt` frame,
- * controlled/overflow/equipped/bound badges, set tag, stat lines, and hover
- * hook into the shared `TooltipChain` portal.
+ * Renders real painted item artwork (`resolveItemIcon`), `rarity_ribbon_mask.png`
+ * kit ornament, controlled/overflow/equipped/bound badges, set tag, stat lines,
+ * colourblind-aware element icon, and hover hook into the shared `TooltipChain` portal.
  */
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import type { ItemCardDto, TooltipView } from "@ttd/bridge-types";
-import { PlaceholderArt } from "./PlaceholderArt.js";
+import {
+  RARITY_RIBBON_URL,
+  isDocumentColorblind,
+  resolveElementIcon,
+  resolveItemIcon,
+} from "./asset_resolvers.js";
 import {
   formatLt,
   humanizeSlug,
@@ -28,11 +33,16 @@ export interface ItemCardViewProps {
   readonly lang?: UiLang;
   readonly actions?: ReactNode;
   readonly testId?: string;
+  readonly colorblind?: boolean;
 }
 
 function buildItemTooltip(item: ItemCardDto, lang: UiLang): TooltipView {
-  const statLines = item.stat_labels.length > 0 ? item.stat_labels.join(" · ") : uiText(lang, "No bonus lines", "Không có dòng chỉ số");
-  const setTag = item.set_id !== null ? ` · Set: [[${item.set_id}|${humanizeSlug(item.set_id)}]]` : "";
+  const statLines =
+    item.stat_labels.length > 0
+      ? item.stat_labels.join(" · ")
+      : uiText(lang, "No bonus lines", "Không có dòng chỉ số");
+  const setTag =
+    item.set_id !== null ? ` · Set: [[${item.set_id}|${humanizeSlug(item.set_id)}]]` : "";
   return {
     key: `item:${item.id}`,
     title: item.name,
@@ -43,24 +53,52 @@ function buildItemTooltip(item: ItemCardDto, lang: UiLang): TooltipView {
   };
 }
 
-/** Clean Rosewood item card with semantic rarity tokens and tooltip hover. */
+/** Song-Ming warm-parchment item card with real painted icon and rarity ribbon. */
 export function ItemCardView({
   item,
   lang = "en",
   actions,
   testId,
+  colorblind,
 }: ItemCardViewProps) {
   const borderVar = rarityColorVar(item.rarity);
+  const useCb = colorblind ?? isDocumentColorblind();
+  const iconUrl = resolveItemIcon(
+    item.template_id ?? item.id,
+    item.kind,
+    item.element,
+    item.rarity,
+  );
+  const elementIconUrl =
+    item.element !== null ? resolveElementIcon(item.element, useCb) : null;
 
   const cardStyle: CSSProperties = {
+    position: "relative",
     display: "flex",
     flexDirection: "column",
     gap: 6,
     padding: "8px 9px",
-    border: `1px solid ${borderVar}`,
+    border: `1.5px solid ${borderVar}`,
     borderRadius: 4,
-    backgroundColor: "var(--ttd-rosewood-elevated)",
+    backgroundColor: "var(--ttd-surface-card)",
+    color: "var(--ttd-surface-ink)",
     fontSize: "var(--ttd-text-compact)",
+    boxShadow: "inset 0 1px 0 var(--ttd-parchment-dim)",
+  };
+
+  const socketStyle: CSSProperties = {
+    position: "relative",
+    width: 44,
+    height: 44,
+    flexShrink: 0,
+    borderRadius: 4,
+    border: `1.5px solid ${borderVar}`,
+    backgroundColor: "var(--ttd-lacquer-deep)",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    boxShadow: "inset 0 1px 3px var(--ttd-shadow)",
   };
 
   const handleMouseEnter = (ev: MouseEvent<HTMLElement>): void => {
@@ -75,6 +113,7 @@ export function ItemCardView({
 
   return (
     <article
+      className="ttd-item-card"
       style={cardStyle}
       data-testid={testId ?? `item-card-${item.id}`}
       data-rarity={item.rarity}
@@ -84,14 +123,35 @@ export function ItemCardView({
       onMouseLeave={leaveWindowTooltip}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-        <PlaceholderArt
-          width={42}
-          height={42}
-          label="ICON"
-          title={`${item.name} (placeholder icon)`}
-        />
+        <div style={socketStyle}>
+          <img
+            src={iconUrl}
+            alt={item.name}
+            width={38}
+            height={38}
+            style={{ width: 38, height: 38, objectFit: "contain", display: "block" }}
+          />
+          {elementIconUrl !== null && (
+            <img
+              src={elementIconUrl}
+              alt=""
+              aria-hidden="true"
+              width={14}
+              height={14}
+              style={{
+                position: "absolute",
+                right: 1,
+                bottom: 1,
+                width: 14,
+                height: 14,
+                objectFit: "contain",
+              }}
+            />
+          )}
+        </div>
+
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
             <strong
               style={{
                 color: borderVar,
@@ -104,14 +164,55 @@ export function ItemCardView({
             >
               {item.name}
             </strong>
-            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-amber-wood)", whiteSpace: "nowrap" }}>
-              {formatLt(item.value_lt)}
+            <span
+              className="ttd-rarity-ribbon"
+              style={{
+                borderColor: borderVar,
+                color: "var(--ttd-gold-text)",
+                fontSize: "var(--ttd-text-xs)",
+                backgroundImage: `linear-gradient(90deg, ${borderVar}, var(--ttd-lacquer-deep)), url("${RARITY_RIBBON_URL}")`,
+              }}
+            >
+              {rarityLabel(item.rarity, lang)}
             </span>
           </div>
-          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-            {rarityLabel(item.rarity, lang)} · {humanizeSlug(item.kind)} · G{item.grade}
-            {item.qty > 1 ? ` ×${item.qty.toLocaleString("en-US", { maximumFractionDigits: 1 })}` : ""}
-            {item.element !== null ? ` · ${humanizeSlug(item.element)}` : ""}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 6,
+              marginTop: 2,
+              fontSize: "var(--ttd-text-xs)",
+              color: "var(--ttd-surface-muted)",
+            }}
+          >
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {humanizeSlug(item.kind)} · G{item.grade}
+              {item.qty > 1 ? ` ×${item.qty.toLocaleString("en-US", { maximumFractionDigits: 1 })}` : ""}
+              {item.element !== null ? ` · ${humanizeSlug(item.element)}` : ""}
+            </span>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 3,
+                color: "var(--ttd-surface-accent)",
+                fontWeight: 700,
+                fontVariantNumeric: "tabular-nums",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <img
+                src="/assets/icons/hud/res_linh_thach.png"
+                alt=""
+                aria-hidden="true"
+                width={12}
+                height={12}
+                style={{ objectFit: "contain" }}
+              />
+              {formatLt(item.value_lt)}
+            </span>
           </div>
         </div>
       </div>
@@ -182,8 +283,8 @@ export function ItemCardView({
             flexDirection: "column",
             gap: 2,
             paddingTop: 4,
-            borderTop: "1px solid var(--ttd-tile-edge)",
-            color: "var(--ttd-parchment)",
+            borderTop: "1px solid var(--ttd-surface-divider)",
+            color: "var(--ttd-surface-ink)",
             fontSize: "var(--ttd-text-xs)",
             fontVariantNumeric: "tabular-nums",
           }}

@@ -7,6 +7,7 @@
 import { useMemo, useState } from "react";
 import type { DaoDoView, DaoWayGraphNodeDto, DaoWayGraphView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
+import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
 
@@ -19,6 +20,7 @@ export interface WayPanelProps {
   readonly busy: boolean;
   readonly onSelectWay: (wayId: string) => void;
   readonly onGlimpse: (slotIndex: number) => void;
+  readonly onOpenGlimpseModal: (slotIndex?: number) => void;
   readonly onApplyNode: (wayId: string, nodeId: number) => void;
   readonly onUnallocateNode: (wayId: string, nodeId: number) => void;
   readonly onTogglePill: (val: boolean) => void;
@@ -35,12 +37,14 @@ export function WayPanel({
   busy,
   onSelectWay,
   onGlimpse,
+  onOpenGlimpseModal,
   onApplyNode,
   onUnallocateNode,
   onTogglePill,
 }: WayPanelProps) {
   const [foldedQuery, setFoldedQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
+  const [showAllWays, setShowAllWays] = useState(false);
 
   const filteredWays = useMemo(() => {
     const q = foldedQuery.trim();
@@ -59,8 +63,35 @@ export function WayPanel({
 
   return (
     <aside className="dao-sidebar" data-testid="dao-way-panel">
-      <div className="dao-card">
-        <h3 className="dao-card-title">Glimpse Offers</h3>
+      <div className="dao-card" style={{ position: "relative", overflow: "hidden" }}>
+        <img
+          src={WATERMARK_BAGUA_URL}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            right: -18,
+            bottom: -18,
+            width: 88,
+            height: 88,
+            objectFit: "contain",
+            opacity: 0.08,
+            pointerEvents: "none",
+          }}
+        />
+        <div className="dao-row" style={{ justifyContent: "space-between", position: "relative" }}>
+          <h3 className="dao-card-title" style={{ margin: 0 }}>Glimpse Offers</h3>
+          {state.glimpse_offers.length > 0 && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              data-testid="btn-open-way-glimpse-modal"
+              onClick={() => onOpenGlimpseModal()}
+            >
+              Preview Modal
+            </button>
+          )}
+        </div>
         {state.glimpse_offers.length === 0 ? (
           <div className="dao-muted">No glimpse offers currently available.</div>
         ) : (
@@ -87,6 +118,15 @@ export function WayPanel({
                     type="button"
                     className="ttd-btn ttd-btn-compact"
                     disabled={busy}
+                    data-testid={`btn-way-preview-offer-${offer.slot_index}`}
+                    onClick={() => onOpenGlimpseModal(offer.slot_index)}
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    disabled={busy}
                     data-testid={`btn-way-glimpse-${offer.slot_index}`}
                     onClick={() => onGlimpse(offer.slot_index)}
                   >
@@ -109,7 +149,22 @@ export function WayPanel({
       </div>
 
       {activeWay !== null && (
-        <div className="dao-card" data-testid="dao-active-way-card">
+        <div className="dao-card" data-testid="dao-active-way-card" style={{ position: "relative", overflow: "hidden" }}>
+          <img
+            src={WATERMARK_BAGUA_URL}
+            alt=""
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              right: -20,
+              top: -12,
+              width: 96,
+              height: 96,
+              objectFit: "contain",
+              opacity: 0.08,
+              pointerEvents: "none",
+            }}
+          />
           <h3 className="dao-card-title">
             {activeWay.name} ({activeWay.nodes.length})
           </h3>
@@ -206,7 +261,7 @@ export function WayPanel({
             overflowY: "auto",
           }}
         >
-          {filteredWays.slice(0, 80).map((way) => {
+          {(showAllWays ? filteredWays : filteredWays.slice(0, 80)).map((way) => {
             const isActive = activeWay?.way_id === way.id;
             const isUnlocked = unlockedSet.has(way.id);
             return (
@@ -230,10 +285,14 @@ export function WayPanel({
               </button>
             );
           })}
-          {filteredWays.length > 80 && (
-            <div className="dao-muted">
-              Showing first 80 matches. Narrow search to inspect others.
-            </div>
+          {!showAllWays && filteredWays.length > 80 && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              onClick={() => setShowAllWays(true)}
+            >
+              Show all {filteredWays.length} Ways
+            </button>
           )}
         </div>
       </div>

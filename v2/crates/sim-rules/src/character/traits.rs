@@ -101,7 +101,12 @@ pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
         }
         for t in &nt.talent {
             if !t.id.is_empty() {
-                let tier = usize::try_from(t.tier.max(0)).ok();
+                // `traits.json` stores `tiers` 0-indexed while `npc_traits.talent[].tier` is 1-based (v1 `npc_traits.gd:2189`).
+                let tier = if t.tier >= 1 {
+                    Some((t.tier - 1) as usize)
+                } else {
+                    Some(0)
+                };
                 out.push((t.id.clone(), tier));
             }
         }
@@ -136,6 +141,131 @@ pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
         }
     }
     out
+}
+
+/// Builds a full [`TraitEffects`] registry directly from loaded `gd.traits` and `gd.traits_meta`.
+///
+/// Parses `boon`, `cost`, `rows`, tiered `talent` definitions (`talent` stat map + `rows`),
+/// per-trait `opposed` references, and global `traits_meta.opposed_v2` exclusions.
+#[must_use]
+pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
+    let mut out = TraitEffects::default();
+    let mut seen_opposed: Vec<(String, String)> = Vec::new();
+    let push_opposed = |pairs: &mut Vec<(String, String)>, a: &str, b: &str| {
+        if a.is_empty() || b.is_empty() || a == b {
+            return;
+        }
+        let exists = pairs
+            .iter()
+            .any(|(x, y)| (x == a && y == b) || (x == b && y == a));
+        if !exists {
+            pairs.push((a.to_owned(), b.to_owned()));
+        }
+    };
+
+    for (_, _, t) in gd.traits.iter() {
+        let display = if !t.name.is_empty() {
+            t.name.clone()
+        } else if !t.name_vi.is_empty() {
+            t.name_vi.clone()
+        } else {
+            t.id.clone()
+        };
+        out.names.insert(t.id.clone(), display);
+
+        if t.category == "talent" {
+            if let Some(tiers_val) = t.fields.get(&"tiers".to_owned()).and_then(DataVal::as_list) {
+                let mut parsed_tiers = Vec::with_capacity(tiers_val.len());
+                for tv in tiers_val {
+                    let mut tier_mods = Vec::new();
+                    if let Some(tmap) = tv.get("talent").and_then(DataVal::as_map) {
+                        for (stat, val) in tmap.iter() {
+                            if let Some(num) = val.as_f64()
+                                && num != 0.0
+                            {
+                                tier_mods.push(TraitModDef {
+                                    stat: stat.clone(),
+                                    value: num,
+                                    scope: Vec::new(),
+                                });
+                            }
+                        }
+                    }
+                    if let Some(rows) = tv.get("rows").and_then(DataVal::as_list) {
+                        parse_mod_rows(rows, &mut tier_mods);
+                    }
+                    if let Some(boon) = tv.get("boon").and_then(DataVal::as_list) {
+                        parse_mod_rows(boon, &mut tier_mods);
+                    }
+                    if let Some(cost) = tv.get("cost").and_then(DataVal::as_list) {
+                        parse_mod_rows(cost, &mut tier_mods);
+                    }
+                    parsed_tiers.push(tier_mods);
+                }
+                out.talent_tiers.insert(t.id.clone(), parsed_tiers);
+            }
+        } else {
+            let mut mods = Vec::new();
+            parse_mod_rows(&t.boon, &mut mods);
+            parse_mod_rows(&t.cost, &mut mods);
+            parse_mod_rows(&t.rows, &mut mods);
+            if !mods.is_empty() {
+                if let Some(existing) = out.mods.get_mut(&t.id) {
+                    existing.extend(mods);
+                } else {
+                    out.mods.insert(t.id.clone(), mods);
+                }
+            }
+        }
+
+        for opp in &t.opposed {
+            push_opposed(&mut seen_opposed, &t.id, opp);
+        }
+    }
+
+    for pair in &gd.traits_meta.opposed_v2 {
+        if pair.len() >= 2 {
+            push_opposed(&mut seen_opposed, &pair[0], &pair[1]);
+        }
+    }
+    out.opposed_pairs = seen_opposed;
+    out
+}
+
+/// Checks whether adding `candidate` is compatible with `existing` traits using `gd.traits` exclusions.
+#[must_use]
+pub fn are_compatible_gd(gd: &GameData, existing: &[String], candidate: &str) -> bool {
+    let te = effects_from_game_data(gd);
+    are_compatible(&te, existing, candidate)
+}
+
+fn parse_mod_rows(rows: &[DataVal], out: &mut Vec<TraitModDef>) {
+    for row in rows {
+        let Some(stat) = row.get("stat").and_then(DataVal::as_str) else {
+            continue;
+        };
+        let Some(value) = row.get("value").and_then(DataVal::as_f64) else {
+            continue;
+        };
+        if stat.is_empty() || value == 0.0 || !value.is_finite() {
+            continue;
+        }
+        let scope = match row.get("scope") {
+            Some(DataVal::List(list)) => list
+                .iter()
+                .filter_map(DataVal::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            Some(DataVal::Str(s)) if !s.is_empty() => vec![s.clone()],
+            _ => Vec::new(),
+        };
+        out.push(TraitModDef {
+            stat: stat.to_owned(),
+            value,
+            scope,
+        });
+    }
 }
 
 /// Checks whether adding `candidate` is compatible with `existing` traits using `effects`.
@@ -249,6 +379,11 @@ fn resolve_trait_name(gd: &GameData, effects: &TraitEffects, tid: &str) -> Strin
         && !t.name.is_empty()
     {
         return t.name.clone();
+    }
+    for (_, _, t) in gd.traits.iter() {
+        if t.id == tid && !t.name.is_empty() {
+            return t.name.clone();
+        }
     }
     tid.to_owned()
 }

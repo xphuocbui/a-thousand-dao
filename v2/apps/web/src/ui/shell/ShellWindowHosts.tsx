@@ -24,6 +24,7 @@ import type { WebGLHost } from "../../render/webgl_host.js";
 import type { L10nStore } from "../../l10n/index.js";
 import type { UiLang } from "../components/panel_styles.js";
 import { getWindowL10n, useWindowLocale } from "../components/window_runtime.js";
+import { playGameSfx, playUiCue, updateAudioShellContext } from "../../audio/index.js";
 import {
   SimSessionContext,
   type SimSessionContextValue,
@@ -266,6 +267,57 @@ export function ShellWindowHosts({
   const activeFull = fullScreenState.visible ? fullScreenState.active : null;
   const activeFullTitle =
     activeFull !== null ? resolveFullScreenTitle(activeFull.kind, activeLocale, l10n) : "";
+  const prevAudioNavRef = useRef<{ panel: string | null; full: string | null; overlays: string[] }>({
+    panel: null, full: null, overlays: [],
+  });
+
+  useEffect(() => {
+    const ids = sessionContext.activeOverlays.map((o) => o.id);
+    const panelKind = activePanel?.kind ?? null;
+    const fullKind = activeFull?.kind ?? null;
+    updateAudioShellContext({
+      activePanelKind: panelKind,
+      activeFullKind: fullKind,
+      inPauseMenu: ids.includes("game_menu"),
+      onTitleScreen: ids.includes("title_new_game"),
+      inFight: fullKind === "fight",
+      inTribulation: fullKind === "tribulation",
+      inSuccession: fullKind === "succession",
+      inAbode: fullKind === "abode" || fullKind === "refining" || fullKind === "talismans",
+      inWorkshop: fullKind === "refining" || fullKind === "talismans",
+      inAuction: fullKind === "auction",
+      inMarket: panelKind === "market",
+      inBarter: panelKind === "barter",
+    });
+    const prev = prevAudioNavRef.current;
+    if (prev.panel !== panelKind) {
+      if (panelKind !== null && prev.panel === null) playUiCue("window_open");
+      else if (panelKind === null && prev.panel !== null) playUiCue("window_close");
+      else if (panelKind !== null && prev.panel !== null) playUiCue("tab_switch");
+    }
+    if (prev.full !== fullKind) {
+      if (fullKind !== null) playUiCue("window_open");
+      else if (prev.full !== null) playUiCue("window_close");
+    }
+    const openedOverlay = ids.find((id) => !prev.overlays.includes(id));
+    if (openedOverlay !== undefined) {
+      if (openedOverlay === "event_dialogue") playGameSfx("event_open");
+      else playUiCue("window_open");
+    } else if (prev.overlays.some((id) => !ids.includes(id))) {
+      playUiCue("window_close");
+    }
+    prevAudioNavRef.current = { panel: panelKind, full: fullKind, overlays: ids };
+  }, [activePanel?.kind, activeFull?.kind, sessionContext.activeOverlays]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const onTabClick = (ev: MouseEvent): void => {
+      const target = ev.target;
+      if (target instanceof Element && target.closest('[role="tab"]') !== null) playUiCue("tab_switch");
+    };
+    document.addEventListener("click", onTabClick, { passive: true });
+    return () => document.removeEventListener("click", onTabClick);
+  }, []);
 
   const panelRoute = useLoadedRouteComponent(activePanel?.kind ?? null);
   const fullRoute = useLoadedRouteComponent(activeFull?.kind ?? null);
@@ -355,12 +407,13 @@ export function ShellWindowHosts({
               type="button"
               className="ttd-chrome-btn"
               disabled={!canWindowGoBack(windowState)}
-              onClick={() =>
+              onClick={() => {
+                playUiCue("tab_switch");
                 dispatchWindow({
                   type: "back",
                   fromScrollY: drawerScrollRef.current?.scrollTop ?? 0,
-                })
-              }
+                });
+              }}
               data-testid="btn-window-back"
               aria-label="Back"
               title="Back (Alt+Left)"
@@ -371,12 +424,13 @@ export function ShellWindowHosts({
               type="button"
               className="ttd-chrome-btn"
               disabled={!canWindowGoForward(windowState)}
-              onClick={() =>
+              onClick={() => {
+                playUiCue("tab_switch");
                 dispatchWindow({
                   type: "forward",
                   fromScrollY: drawerScrollRef.current?.scrollTop ?? 0,
-                })
-              }
+                });
+              }}
               data-testid="btn-window-forward"
               aria-label="Forward"
               title="Forward (Alt+Right)"

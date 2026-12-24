@@ -1,12 +1,17 @@
 /**
  * 6 rig preset builders (`support`, `curse`, `cleanse`, `temple_bell`, `ward_shatter`, `tribulation_boss`)
- * mapping all 27 `support_rig` keys from `vfx_recipes.json` onto pooled quads, arrays, and props.
+ * mapping all 27 `support_rig` keys from `vfx_recipes.json` onto pooled props and all 14 real
+ * `assets/vfx/xianxia/*.webp` support-rig sprite overlays.
  */
 
 import type { Vec2 } from "./fighter_visual.js";
 import type { ElementPalette } from "./palette.js";
 import { resolveElementPalette } from "./palette.js";
-import { LAYER_FLIPBOOK_PATHS, PROP_TEXTURE_PATHS } from "./archetypes.js";
+import {
+  LAYER_FLIPBOOK_PATHS,
+  PROP_TEXTURE_PATHS,
+  resolveXianxiaRigTextureUrl,
+} from "./archetypes.js";
 
 /** Canonical 6 non-recipe rig preset buckets (`vfx_census.json`). */
 export type RigPresetKind =
@@ -27,6 +32,7 @@ export interface RigSpec {
   readonly targetSelf: boolean;
   readonly paletteOverride: ElementPalette;
   readonly flipbookUrl?: string;
+  readonly xianxiaTextureUrl: string | null;
 }
 
 /** Descriptor for one pooled instanced prop/mote emitted by a rig preset. */
@@ -42,6 +48,19 @@ export interface RigParticleSample {
   readonly a: number;
   readonly phase: number;
   readonly propUrl: string | null;
+}
+
+/** Texture-backed xianxia support-rig overlay state rendered by `FightScene`. */
+export interface XianxiaRigOverlayState {
+  readonly active: boolean;
+  readonly rigKey: string;
+  readonly textureUrl: string | null;
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  readonly rotZ: number;
+  readonly opacity: number;
+  readonly palette: ElementPalette;
 }
 
 const RIG_MAP: Readonly<Record<string, RigPresetKind>> = {
@@ -86,6 +105,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     propCount: 10,
     targetSelf: true,
     paletteOverride: resolveElementPalette("heal"),
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("furnace_crest"),
   },
   curse: {
     preset: "curse",
@@ -96,6 +116,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     propCount: 10,
     targetSelf: false,
     paletteOverride: resolveElementPalette("curse"),
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("hex_seal"),
   },
   cleanse: {
     preset: "cleanse",
@@ -106,6 +127,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     propCount: 12,
     targetSelf: true,
     paletteOverride: resolveElementPalette("water"),
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("crane_gale"),
   },
   temple_bell: {
     preset: "temple_bell",
@@ -116,6 +138,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     propCount: 12,
     targetSelf: true,
     paletteOverride: resolveElementPalette("light"),
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("temple_bell"),
   },
   ward_shatter: {
     preset: "ward_shatter",
@@ -127,6 +150,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     targetSelf: false,
     paletteOverride: resolveElementPalette("ice"),
     flipbookUrl: LAYER_FLIPBOOK_PATHS.wardShatterShards,
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("frost_crown"),
   },
   tribulation_boss: {
     preset: "tribulation_boss",
@@ -138,6 +162,7 @@ const RIG_PRESET_SPECS: Readonly<Record<RigPresetKind, RigSpec>> = {
     targetSelf: false,
     paletteOverride: resolveElementPalette("thunder"),
     flipbookUrl: LAYER_FLIPBOOK_PATHS.thunderCloud,
+    xianxiaTextureUrl: resolveXianxiaRigTextureUrl("thunder_drum"),
   },
 };
 
@@ -147,13 +172,22 @@ export function resolveRigSpec(rigKey: string | undefined): RigSpec | null {
     return null;
   }
   const clean = rigKey.trim().toLowerCase();
-  const preset = RIG_MAP[clean] ?? (clean.startsWith("heal_") ? "support" : clean.includes("curse") ? "curse" : null);
-  return preset !== null ? RIG_PRESET_SPECS[preset] : null;
+  const preset =
+    RIG_MAP[clean] ??
+    (clean.startsWith("heal_") ? "support" : clean.includes("curse") ? "curse" : null);
+  if (preset === null) {
+    return null;
+  }
+  const base = RIG_PRESET_SPECS[preset];
+  const specificTex = resolveXianxiaRigTextureUrl(clean);
+  return specificTex !== null && specificTex !== base.xianxiaTextureUrl
+    ? { ...base, xianxiaTextureUrl: specificTex }
+    : base;
 }
 
 /**
  * Generates deterministic instanced particle transforms for one active rig preset at `t01`.
- * Zero heap leaks, zero PRNG calls — purely scrub-exact trigonometry.
+ * Optional `propIdOverride` lets `vfx_recipes.json` `signature.prop_id` drive all 27 prop textures.
  */
 export function sampleRigParticles(
   spec: RigSpec,
@@ -162,11 +196,16 @@ export function sampleRigParticles(
   seed: number,
   _palette: ElementPalette,
   reducedMotion: boolean,
+  propIdOverride?: string,
 ): RigParticleSample[] {
   const t = Math.min(1, Math.max(0, t01));
   const env = Math.sin(t * Math.PI);
   const pal = spec.paletteOverride;
-  const propUrl = PROP_TEXTURE_PATHS[spec.propId] ?? null;
+  const effectivePropId =
+    propIdOverride !== undefined && propIdOverride in PROP_TEXTURE_PATHS
+      ? propIdOverride
+      : spec.propId;
+  const propUrl = PROP_TEXTURE_PATHS[effectivePropId] ?? null;
   const out: RigParticleSample[] = [];
   const motion = reducedMotion ? 0.25 : 1.0;
 
@@ -201,7 +240,6 @@ export function sampleRigParticles(
       scale = 0.22 * (1 - t * 0.35);
       rotZ = ang + t * 5.2 * motion;
     } else {
-      // tribulation_boss descending lightning vortex
       const spiral = ang + t * 4.5 * motion;
       const rad = (1.6 - t * 0.9 * motion) * (0.7 + 0.3 * Math.sin(f * 11));
       x += Math.cos(spiral) * rad;
@@ -226,4 +264,45 @@ export function sampleRigParticles(
     });
   }
   return out;
+}
+
+/** Builds a texture-backed xianxia support-rig overlay driven by recipe rig/element/archetype. */
+export function resolveXianxiaOverlay(
+  active: boolean,
+  rigKey: string | undefined,
+  element: string | undefined,
+  archetype: string | undefined,
+  anchor: Vec2,
+  localT: number,
+  palette: ElementPalette,
+  reducedMotion: boolean,
+): XianxiaRigOverlayState {
+  const textureUrl = resolveXianxiaRigTextureUrl(rigKey, element, archetype);
+  if (!active || textureUrl === null) {
+    return {
+      active: false,
+      rigKey: rigKey ?? "",
+      textureUrl: null,
+      x: anchor.x,
+      y: anchor.y,
+      scale: 1,
+      rotZ: 0,
+      opacity: 0,
+      palette,
+    };
+  }
+  const t = Math.min(1, Math.max(0, localT));
+  const env = Math.sin(t * Math.PI);
+  const motion = reducedMotion ? 0 : 1;
+  return {
+    active: true,
+    rigKey: rigKey ?? archetype ?? element ?? "",
+    textureUrl,
+    x: anchor.x,
+    y: anchor.y + 0.15 + Math.sin(t * Math.PI) * 0.24 * motion,
+    scale: 2.15 + 0.45 * env * (reducedMotion ? 0.2 : 1),
+    rotZ: (t - 0.5) * 0.36 * motion,
+    opacity: Math.min(0.88, env * (reducedMotion ? 0.48 : 0.85)),
+    palette,
+  };
 }

@@ -1,12 +1,13 @@
 /**
- * Reusable Rosewood side-by-side comparison component mirroring `focus_comparison.gd`.
+ * Reusable Song-Ming side-by-side comparison component mirroring `focus_comparison.gd`.
  *
- * Compares stats, items, or seasonal focus options using semantic `+`/`-`/`=` delta
- * tokens from `src/theme/rosewood.css` (zero raw `#hex` literals).
+ * Compares stats, items, or seasonal focus options using real painted item icons
+ * (`resolveItemIcon`) and semantic `+`/`-`/`=` delta tokens (zero `<PlaceholderArt>`,
+ * zero raw `#hex`).
  */
 
 import type { CSSProperties } from "react";
-import { PlaceholderArt } from "./PlaceholderArt.js";
+import { resolveItemIcon } from "./asset_resolvers.js";
 import {
   PILL_BADGE_STYLE,
   SECTION_STYLE,
@@ -32,6 +33,10 @@ export interface ComparisonSubject {
   readonly subtitle?: string;
   readonly badge?: string;
   readonly showPlaceholderArt?: boolean;
+  readonly iconUrl?: string;
+  readonly kind?: string;
+  readonly element?: string;
+  readonly rarity?: number;
 }
 
 export interface FocusComparisonProps {
@@ -54,13 +59,13 @@ function deltaInfo(row: ComparisonMetricRow): {
 } {
   if (typeof row.leftValue !== "number" || typeof row.rightValue !== "number") {
     if (row.leftValue === row.rightValue) {
-      return { text: "=", colorVar: "var(--ttd-bone-muted)" };
+      return { text: "=", colorVar: "var(--ttd-surface-muted)" };
     }
     return { text: "≠", colorVar: "var(--ttd-amber-wood)" };
   }
   const diff = row.rightValue - row.leftValue;
   if (Math.abs(diff) < 1e-6) {
-    return { text: "0", colorVar: "var(--ttd-bone-muted)" };
+    return { text: "0", colorVar: "var(--ttd-surface-muted)" };
   }
   const better = row.higherIsBetter === false ? diff < 0 : diff > 0;
   const sign = diff > 0 ? "+" : "";
@@ -78,7 +83,7 @@ function formatCellValue(value: number | string, unit?: string): string {
   return value;
 }
 
-/** Side-by-side stat/item/focus comparison view with semantic delta highlighting. */
+/** Side-by-side stat/item/focus comparison view with real painted icons and deltas. */
 export function FocusComparison({
   title,
   left,
@@ -100,25 +105,51 @@ export function FocusComparison({
     gap: 8,
     padding: "6px 8px",
     borderRadius: 3,
-    border: `1px solid ${selectedSide === side ? "var(--ttd-amber-wood)" : "var(--ttd-gilt)"}`,
-    backgroundColor: selectedSide === side ? "var(--ttd-parchment-dim)" : "var(--ttd-recess)",
+    border: `1.5px solid ${selectedSide === side ? "var(--ttd-amber-wood)" : "var(--ttd-surface-border)"}`,
+    backgroundColor: selectedSide === side ? "var(--ttd-parchment-dim)" : "var(--ttd-surface-recess)",
     cursor: onSelectSide !== undefined ? "pointer" : "default",
     textAlign: "left",
-    color: "var(--ttd-bone)",
+    color: "var(--ttd-surface-ink)",
     fontFamily: "var(--ttd-font-body)",
   });
 
+  const socketStyle: CSSProperties = {
+    width: 38,
+    height: 38,
+    flexShrink: 0,
+    borderRadius: 3,
+    border: "1px solid var(--ttd-brass-line)",
+    backgroundColor: "var(--ttd-lacquer-deep)",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  };
+
   const renderHeaderCard = (subject: ComparisonSubject, side: "left" | "right") => {
+    const showIcon = subject.showPlaceholderArt === true || subject.iconUrl !== undefined || subject.kind !== undefined;
+    const resolvedIcon =
+      subject.iconUrl ??
+      resolveItemIcon(subject.id, subject.kind ?? subject.title, subject.element, subject.rarity);
+
     const inner = (
       <>
-        {subject.showPlaceholderArt && (
-          <PlaceholderArt width={36} height={36} label="ITEM" title={subject.title} />
+        {showIcon && (
+          <span style={socketStyle}>
+            <img
+              src={resolvedIcon}
+              alt={subject.title}
+              width={32}
+              height={32}
+              style={{ width: 32, height: 32, objectFit: "contain", display: "block" }}
+            />
+          </span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
             <strong
               style={{
-                color: "var(--ttd-brass)",
+                color: "var(--ttd-surface-heading)",
                 fontSize: "var(--ttd-text-small)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -132,7 +163,7 @@ export function FocusComparison({
             )}
           </div>
           {subject.subtitle !== undefined && (
-            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-surface-muted)" }}>
               {subject.subtitle}
             </div>
           )}
@@ -178,9 +209,9 @@ export function FocusComparison({
 
       <div
         style={{
-          border: "1px solid var(--ttd-tile-edge)",
+          border: "1px solid var(--ttd-surface-divider)",
           borderRadius: 3,
-          backgroundColor: "var(--ttd-recess)",
+          backgroundColor: "var(--ttd-surface-recess)",
           overflow: "hidden",
           fontVariantNumeric: "tabular-nums",
         }}
@@ -197,17 +228,17 @@ export function FocusComparison({
                 gap: 6,
                 padding: "4px 8px",
                 fontSize: "var(--ttd-text-compact)",
-                borderTop: idx === 0 ? "none" : "1px solid var(--ttd-tile-edge)",
+                borderTop: idx === 0 ? "none" : "1px solid var(--ttd-surface-divider)",
                 alignItems: "center",
               }}
             >
-              <span style={{ color: "var(--ttd-bone-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ color: "var(--ttd-surface-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {row.label}
               </span>
-              <span style={{ textAlign: "right", color: "var(--ttd-parchment)" }}>
+              <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
                 {formatCellValue(row.leftValue, row.unit)}
               </span>
-              <span style={{ textAlign: "right", color: "var(--ttd-bone)" }}>
+              <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
                 {formatCellValue(row.rightValue, row.unit)}
               </span>
               <span

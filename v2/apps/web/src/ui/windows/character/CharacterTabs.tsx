@@ -5,10 +5,16 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE, PANEL_KPI_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
+import {
+  LineageTreeCanvas,
+  type LineageEdge,
+  type LineageGeneration,
+  type LineageNode,
+} from "../../widgets/LineageTreeCanvas.js";
 import {
   EntityLink,
   formatLt,
@@ -17,12 +23,18 @@ import {
   getWindowL10n,
   humanizeSlug,
   navigateToWindow,
+  resolvePortraitUrl,
   tLabel,
   uiText,
   type UiLang,
 } from "../../components/index.js";
 import { formatSectRank } from "../sect/sect_helpers.js";
-import { formatStatLabel } from "./portrait_resolver.js";
+import {
+  formatStatLabel,
+  getCachedPortraitManifest,
+  loadPortraitManifest,
+  type PortraitManifest,
+} from "./portrait_resolver.js";
 import {
   PARCHMENT_SUBHEAD_STYLE,
   iconSocketStyle,
@@ -332,7 +344,102 @@ export function CharacterEquipmentTab({ data, lang }: { readonly data: Character
   );
 }
 
+function buildLineageGraph(
+  data: CharacterView,
+  lang: UiLang,
+  manifest: PortraitManifest | null,
+): { readonly nodes: LineageNode[]; readonly edges: LineageEdge[] } {
+  const nodes: LineageNode[] = [
+    {
+      id: data.person_id,
+      name: data.name,
+      roleLabel: uiText(lang, "Self", "Bản thân"),
+      realmIndex: data.realm_index,
+      realmLabel: data.realm_name,
+      alive: data.alive,
+      branch: "subject",
+      generation: "self",
+      portraitUrl: resolvePortraitUrl(data, manifest),
+      isSubject: true,
+    },
+  ];
+  const edges: LineageEdge[] = [];
+  const seen = new Set<string>([data.person_id]);
+
+  for (const tie of data.ties) {
+    if (seen.has(tie.target_id)) continue;
+    const rel = tie.relation.toLowerCase();
+    let branch: "blood" | "su_mon" | null = null;
+    let generation: LineageGeneration = "self";
+    let parentToChild = false;
+
+    if (rel.includes("grandmaster") || rel.includes("ancestor")) {
+      branch = rel.includes("ancestor") ? "blood" : "su_mon";
+      generation = "grand";
+      parentToChild = true;
+    } else if (rel.includes("master") || rel.includes("mentor") || rel.includes("teacher")) {
+      branch = "su_mon";
+      generation = "parent";
+      parentToChild = true;
+    } else if (rel.includes("disciple") || rel.includes("student")) {
+      branch = "su_mon";
+      generation = "child";
+    } else if (rel.includes("parent") || rel.includes("father") || rel.includes("mother")) {
+      branch = "blood";
+      generation = "parent";
+      parentToChild = true;
+    } else if (rel.includes("child") || rel.includes("son") || rel.includes("daughter")) {
+      branch = "blood";
+      generation = "child";
+    } else if (rel.includes("spouse") || rel.includes("dao_lu") || rel.includes("partner") || rel.includes("kin") || rel.includes("sibling") || rel.includes("family") || rel.includes("ket_nghia") || rel.includes("sworn")) {
+      branch = "blood";
+      generation = "self";
+    }
+    if (branch === null) continue;
+    seen.add(tie.target_id);
+    nodes.push({
+      id: tie.target_id,
+      name: tie.target_name,
+      roleLabel: humanizeSlug(tie.relation),
+      realmIndex: Math.max(0, data.realm_index),
+      alive: true,
+      branch,
+      generation,
+      portraitUrl: resolvePortraitUrl(
+        {
+          person_id: tie.target_id,
+          name: tie.target_name,
+          age: 40,
+          realm_index: data.realm_index,
+          sect_id: data.sect_id,
+          sect_name: data.sect_name,
+        },
+        manifest,
+      ),
+    });
+    edges.push(
+      parentToChild
+        ? { fromId: tie.target_id, toId: data.person_id, branch }
+        : { fromId: data.person_id, toId: tie.target_id, branch },
+    );
+  }
+  return { nodes, edges };
+}
+
 export function CharacterFateTab({ data, lang }: { readonly data: CharacterView; readonly lang: UiLang }) {
+  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  useEffect(() => {
+    if (manifest !== null) return undefined;
+    let cancelled = false;
+    void loadPortraitManifest().then((loaded) => {
+      if (!cancelled && loaded !== null) setManifest(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [manifest]);
+
+  const lineage = useMemo(() => buildLineageGraph(data, lang, manifest), [data, lang, manifest]);
   const lifePct = data.lifespan_max > 0 ? Math.max(0, Math.min(100, (data.age / data.lifespan_max) * 100)) : 0;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-fate-tab">
@@ -376,6 +483,23 @@ export function CharacterFateTab({ data, lang }: { readonly data: CharacterView;
             );
           })}
         </div>
+      </section>
+
+      <section style={PANEL_SECTION_STYLE} data-testid="character-lineage-section">
+        <div style={PARCHMENT_SUBHEAD_STYLE}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <img src="/assets/icons/ties/kin.png" alt="" width={14} height={14} />
+            {uiText(lang, "FAMILY & SƯ MÔN LINEAGE", "GIA PHẢ & SƯ MÔN")}
+          </span>
+          <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{lineage.nodes.length}</span>
+        </div>
+        <LineageTreeCanvas
+          nodes={lineage.nodes}
+          edges={lineage.edges}
+          locale={lang}
+          height={250}
+          onSelectPerson={(personId) => navigateToWindow("character", personId)}
+        />
       </section>
 
       <section style={PANEL_SECTION_STYLE}>

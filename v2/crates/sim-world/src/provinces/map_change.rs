@@ -103,19 +103,63 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
         }
 
         if !st.open && st.next_open_in == lead {
-            news.push(NewsEntry {
-                category: "realm_rumour".to_owned(),
-                text_markup: format!(
-                    "Rumors say the gate of {} will open in {} seasons.",
+            let h =
+                sim_core::fnv1a_32_str(&format!("rmr:{}:{}:{}", place.id, year, season)) as usize;
+            let text_markup = match h % 6 {
+                0 => format!("{} is rumored to open in {} seasons.", place.name, lead),
+                1 => format!(
+                    "{} stirs toward unsealing within {} seasons.",
                     place.name, lead
                 ),
+                2 => format!(
+                    "{} appears on star charts for {} seasons hence.",
+                    place.name, lead
+                ),
+                3 => format!(
+                    "{} draws wandering elders ahead of a {}-season mark.",
+                    place.name, lead
+                ),
+                4 => format!(
+                    "{} radiates rising qi, likely opening in {} seasons.",
+                    place.name, lead
+                ),
+                _ => format!("{} may admit seekers in {} seasons.", place.name, lead),
+            };
+            news.push(NewsEntry {
+                category: "realm_rumour".to_owned(),
+                text_markup,
                 entity_ids: vec![place.id.clone()],
             });
         } else if st.open && !was_open {
-            let msg = format!(
-                "The gate of {} has opened ({} seasons).",
-                place.name, st.closes_in
-            );
+            let h =
+                sim_core::fnv1a_32_str(&format!("rmo:{}:{}:{}", place.id, year, season)) as usize;
+            let msg = match h % 6 {
+                0 => format!(
+                    "{} parted its seals for {} seasons.",
+                    place.name, st.closes_in
+                ),
+                1 => format!(
+                    "{} lifted its spirit fog ({} seasons).",
+                    place.name, st.closes_in
+                ),
+                2 => format!(
+                    "{} opened its forbidden threshold ({} seasons).",
+                    place.name, st.closes_in
+                ),
+                3 => format!(
+                    "{} yielded ancient wards for {} seasons.",
+                    place.name, st.closes_in
+                ),
+                4 => format!(
+                    "{} drew seekers through a fresh rift ({} seasons).",
+                    place.name, st.closes_in
+                ),
+                _ => format!(
+                    "{} stands unsealed for {} seasons.",
+                    place.name, st.closes_in
+                ),
+            };
+            let msg_vi = format!("Bí cảnh {} khai mở ({} mùa).", place.name, st.closes_in);
             pending_events.push((
                 EventRecord {
                     year: i64::from(year),
@@ -128,6 +172,7 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
                         "cycle": true,
                         "newsworthy": true,
                         "text_key": "history.realm_opened",
+                        "text_vi": msg_vi,
                         "text_params": {
                             "place": place.name,
                             "place_id": place.id,
@@ -143,7 +188,20 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
                 },
             ));
         } else if was_open && !st.open {
-            let msg = format!("The gate of {} has closed.", place.name);
+            let h =
+                sim_core::fnv1a_32_str(&format!("rmc:{}:{}:{}", place.id, year, season)) as usize;
+            let msg = match h % 6 {
+                0 => format!("{} vanished beneath returning mist.", place.name),
+                1 => format!(
+                    "{} locked its ward stones behind departing seekers.",
+                    place.name
+                ),
+                2 => format!("{} closed until the next astral cycle.", place.name),
+                3 => format!("{} dropped silent barriers across its gate.", place.name),
+                4 => format!("{} faded from sight as its rift folded.", place.name),
+                _ => format!("{} sealed every path inward once more.", place.name),
+            };
+            let msg_vi = format!("Bí cảnh {} đã khép cửa.", place.name);
             pending_events.push((
                 EventRecord {
                     year: i64::from(year),
@@ -156,6 +214,7 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
                         "cycle": true,
                         "newsworthy": true,
                         "text_key": "history.realm_closed",
+                        "text_vi": msg_vi,
                         "text_params": {
                             "place": place.name,
                             "place_id": place.id,

@@ -10,8 +10,9 @@
  * a slim Rosewood strip strictly when `?dev=1` is present in the URL.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
+import { playGameSfx, playUiCue, sectIdToAudioKey, updateAudioWorldContext } from "../../audio/index.js";
 import type { L10nStore } from "../../l10n/index.js";
 import {
   formatCultivationHud,
@@ -132,6 +133,25 @@ export function TopHudBar({
   onOpenGameMenu,
 }: TopHudBarProps) {
   const worldLoaded = summary !== null && summary.living_count > 0;
+  const prevTurnRef = useRef<{ year: number; season: number } | null>(null);
+  useEffect(() => {
+    const sectKey = sectIdToAudioKey(player?.sect_id, player?.sect_name);
+    updateAudioWorldContext({
+      onTitleScreen: !worldLoaded,
+      season: summary?.season ?? -1,
+      sectKey,
+      ...(player?.location_name ? { placeName: player.location_name } : {}),
+    });
+    if (worldLoaded && summary !== null) {
+      const prev = prevTurnRef.current;
+      if (prev !== null && (prev.year !== summary.year || prev.season !== summary.season)) {
+        playGameSfx("turn_settle");
+      }
+      prevTurnRef.current = { year: summary.year, season: summary.season };
+    } else {
+      prevTurnRef.current = null;
+    }
+  }, [worldLoaded, summary?.year, summary?.season, player?.sect_id, player?.sect_name, player?.location_name]);
   const stonesText =
     summary !== null ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale) : "—";
   const life =
@@ -227,7 +247,7 @@ export function TopHudBar({
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-commit"
             disabled={busy || !canImport}
-            onClick={onImportY200}
+            onClick={() => { playUiCue("button_click"); onImportY200(); }}
             data-testid="btn-import-y200"
           >
             {busy ? "..." : "Import Y200 World"}
@@ -261,7 +281,7 @@ export function TopHudBar({
           aria-expanded={outlinerOpen}
           title={locale === "vi" ? "Sổ ghi nhớ (Outliner)" : "Toggle Outliner"}
           data-testid="btn-toggle-outliner-bar"
-          onClick={onToggleOutliner}
+          onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}
         >
           <OutlinerIcon />
         </button>
@@ -272,7 +292,7 @@ export function TopHudBar({
           aria-label={`Settings (${locale})`}
           title={`Settings (${locale})`}
           data-testid="btn-open-settings"
-          onClick={onOpenSettings}
+          onClick={() => { playUiCue("button_click"); onOpenSettings(); }}
         >
           ⚙
         </button>
@@ -283,7 +303,7 @@ export function TopHudBar({
           aria-label={locale === "vi" ? "Thực đơn trò chơi" : "Game Menu"}
           title={locale === "vi" ? "Thực đơn (Esc)" : "Game Menu (Esc)"}
           data-testid="btn-open-game-menu"
-          onClick={onOpenGameMenu}
+          onClick={() => { playUiCue("button_click"); onOpenGameMenu(); }}
         >
           <MenuIcon />
         </button>
@@ -363,7 +383,7 @@ export function TopHudBar({
               type="button"
               className="ttd-btn ttd-btn-compact"
               disabled={busy || summary === null}
-              onClick={onCycleLens}
+              onClick={() => { playUiCue("button_click"); onCycleLens(); }}
               data-testid="btn-cycle-lens"
             >
               Cycle Lens
@@ -371,7 +391,7 @@ export function TopHudBar({
             <button
               type="button"
               className={`ttd-btn ttd-btn-compact ${ledgerOpen ? "ttd-btn-active" : ""}`}
-              onClick={onToggleLedger}
+              onClick={() => { playUiCue("button_click"); onToggleLedger(); }}
               data-testid="btn-toggle-ledger-bar"
             >
               Ledger

@@ -10,8 +10,11 @@ pub mod s2_people;
 
 use serde_json::json;
 use sim_core::{PersonId, SimResult};
+use sim_data::GameData;
+use sim_rules::dao::tree::DaoDoGraph;
 use sim_state::{Holder, MoneyCause, WorldDb};
 
+use crate::build_gen::generator::{on_breakthrough, on_stage_up};
 use crate::ties::{apply_widow_transition, enqueue_tie_op};
 
 pub use admission::{
@@ -184,6 +187,46 @@ pub fn npc_death(db: &mut WorldDb, req: &DeathRequest<'_>) -> SimResult<Option<P
     );
 
     Ok(chosen_heir)
+}
+
+/// Applies incremental Dao Do build growth (`build_gen::on_stage_up` / `on_breakthrough`)
+/// for NPCs that advanced in `S2_people`, bounded by `max_per_season` to preserve the Y200 tick budget.
+pub fn apply_s2_build_growth(
+    db: &mut WorldDb,
+    gd: &GameData,
+    graph: &DaoDoGraph,
+    s2_out: &S2Outputs,
+    seed: u64,
+    abs_season: i64,
+    max_per_season: usize,
+) -> (usize, usize) {
+    let mut bt_done = 0usize;
+    let mut su_done = 0usize;
+    let bt_cap = max_per_season.min(s2_out.breakthroughs.len());
+    for &pid in s2_out.breakthroughs.iter().take(bt_cap) {
+        if on_breakthrough(db, pid, graph, gd, seed, abs_season).is_some() {
+            bt_done += 1;
+        }
+    }
+    let rem = max_per_season.saturating_sub(bt_done);
+    // Prioritize higher-realm / cast NPCs for incremental stage-up allocations.
+    let mut stage_cands: Vec<(i64, PersonId)> = s2_out
+        .stage_ups
+        .iter()
+        .copied()
+        .filter_map(|pid| {
+            let p = db.people.get(pid)?;
+            let prio = p.realm_index * 10 + i64::from(p.cast_key.is_some()) * 5;
+            Some((prio, pid))
+        })
+        .collect();
+    stage_cands.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
+    for (_, pid) in stage_cands.into_iter().take(rem) {
+        if on_stage_up(db, pid, graph, gd, seed, abs_season).is_some() {
+            su_done += 1;
+        }
+    }
+    (su_done, bt_done)
 }
 
 /// Releases all living beasts owned by `owner_id`.

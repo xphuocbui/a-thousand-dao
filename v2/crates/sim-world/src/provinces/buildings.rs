@@ -7,10 +7,11 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sim_core::{OrdMap, ProvinceId, SectId, SimError, SimResult, gmath};
-use sim_data::ProvinceRecord;
+use sim_data::{DataVal, GameData, ProvinceRecord};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
 use super::provinces_season::province_config;
+use crate::economy::{data_val_to_json, ord_map_to_json};
 
 /// Parsed `assets/data/province_buildings.json` configuration.
 #[derive(Debug, Clone, Deserialize)]
@@ -47,18 +48,58 @@ pub struct BuildingKindDef {
     pub market_kind: String,
 }
 
-/// Returns cached `province_buildings.json` config parsed via `include_str!`.
+static BUILDING_CFG_CACHE: OnceLock<BuildingConfig> = OnceLock::new();
+
+fn default_building_config() -> BuildingConfig {
+    BuildingConfig {
+        ruin_seasons: 4,
+        start_enabled: true,
+        kinds: OrdMap::new(),
+    }
+}
+
+/// Parses a [`BuildingConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn building_config_from_gd(gd: &GameData) -> BuildingConfig {
+    if gd.province_buildings.kinds.is_empty() && gd.province_buildings.config.is_empty() {
+        return default_building_config();
+    }
+    let ruin_seasons = gd
+        .province_buildings
+        .config
+        .get(&"ruin_seasons".to_owned())
+        .and_then(DataVal::as_i64)
+        .unwrap_or(4);
+    let start_enabled = gd
+        .province_buildings
+        .config
+        .get(&"start_enabled".to_owned())
+        .and_then(DataVal::as_bool)
+        .unwrap_or(true);
+    let kinds: OrdMap<String, BuildingKindDef> =
+        serde_json::from_value(ord_map_to_json(&gd.province_buildings.kinds)).unwrap_or_default();
+    let _ = data_val_to_json;
+    BuildingConfig {
+        ruin_seasons,
+        start_enabled,
+        kinds,
+    }
+}
+
+/// Seeds the cached [`BuildingConfig`] from loaded [`GameData`].
+pub fn init_building_config_from_gd(gd: &GameData) {
+    if !gd.province_buildings.kinds.is_empty() || !gd.province_buildings.config.is_empty() {
+        let _ = BUILDING_CFG_CACHE.set(building_config_from_gd(gd));
+    }
+}
+
+/// Returns cached [`BuildingConfig`] seeded via [`init_building_config_from_gd`].
 #[must_use]
 pub fn building_config() -> &'static BuildingConfig {
-    static CFG: OnceLock<BuildingConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/province_buildings.json");
-        serde_json::from_str(raw).unwrap_or_else(|_| BuildingConfig {
-            ruin_seasons: 4,
-            start_enabled: true,
-            kinds: OrdMap::new(),
-        })
-    })
+    static FALLBACK: OnceLock<BuildingConfig> = OnceLock::new();
+    BUILDING_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_building_config))
 }
 
 /// Cost to raise building `kind` to `next_level` (`cost_lt * growth^(next_level - 1)`).

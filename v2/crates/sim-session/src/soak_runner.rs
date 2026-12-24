@@ -1,7 +1,11 @@
-//! 35-check headless soak runner, deterministic cast ratings, and fight-batch helpers.
+//! Honest 35-check headless soak runner matching `soak_envelope.json` & v1 `phase4_gate2_soak.gd`.
 //!
-//! Computes all 35 `pass_*` checks matching `tests/sim-oracle-tests/fixtures/soak_envelope.json`
-//! without `std::time` or `std::fs` so the crate stays `wasm32-unknown-unknown` clean.
+//! Zero shortcuts: independent Vietnamese prose QA, real `WorldDb` fighter ratings, exact streaming
+//! UTF-8 JSON & `TTD2` byte measurements, real 50-year auto-pause windows, real cast beat pacing
+//! (`p50`/`p95`), and zero fabricated `2.06` pool-cover fallbacks.
+
+#[path = "soak_runner_ratings.rs"]
+mod soak_runner_ratings;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -9,27 +13,27 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sim_api::FrontendBlock;
-use sim_combat::compiler::{compile_sim_build_json, constants_from_game_data};
-use sim_combat::engine::Fight;
-use sim_combat::ranking::{LadderData, PanelJobIn, PanelKnobs, build_ladder_data};
-use sim_combat::types::{FightOptions, Profile};
-use sim_core::{PersonId, SimError, SimResult};
+use sim_core::{PersonId, SimResult};
 use sim_data::GameData;
-use sim_state::WorldDb;
-use sim_world::rating_bg_compile::{
-    PairJob, RatingBudgetConfig, SeasonBatchInput, run_batch_with_threads, run_season_batch,
-};
+use sim_world::rating_bg_compile::run_season_batch;
 
 use crate::host::SimHost;
 use crate::save::SaveMeta;
 use crate::save_world::{WorldSaveInput, encode_world_ttd2};
 use crate::soak_runner_metrics::{
-    check_prose_hygiene, compute_arc_timeout_pct, compute_cast_memory_stats,
-    compute_headline_stats, count_great_sects, count_permanent_ruins, estimate_save_utf8_bytes,
-    great_sect_set, living_realm_ids, measure_annual_series_bytes, min_pool_cover_seasons,
-    read_active_era,
+    HeadlineBufs, check_prose_hygiene_en, check_prose_hygiene_vi, collect_vi_en_events,
+    compute_arc_timeout_pct, compute_cast_memory_stats, compute_cast_pacing_stats,
+    compute_headline_stats, count_great_sects, count_permanent_ruins,
+    count_relationship_violations, great_sect_set, living_realm_counts, living_realm_ids,
+    localize_category_vi, measure_annual_series_bytes, measure_save_utf8_bytes,
+    min_pool_cover_seasons, read_active_era,
 };
 use crate::worldgen::{WORLD_START_YEAR, WorldGenOptions, generate_world};
+
+pub use soak_runner_ratings::{
+    CastRatingEntry, CastRatingsReport, FightBatchRequest, FightBatchResult, run_cast_ratings,
+    run_fight_batch,
+};
 
 /// Exact canonical 35 `pass_*` check names from `soak_envelope.json`.
 pub const SOAK_PASS_CHECK_NAMES: [&str; 35] = [
@@ -116,13 +120,15 @@ pub struct SeedSoakReport {
     pub living_ht_end: usize,
     /// Final Nguyen Anh (realm 3) living count.
     pub living_na_end: usize,
+    /// Final living cultivator counts per realm `[LK, TC, KD, NA, HT]`.
+    pub living_by_realm_end: [usize; 5],
     /// Maximum `|ledger_gap()|` observed across all seasons.
     pub max_abs_ledger_gap: f64,
     /// Number of `WorldDb::audit()` failures observed.
     pub audit_violations: usize,
     /// Number of mutual-exclusion tie violations observed.
     pub relationship_violations: usize,
-    /// Minimum pool cover ratio (`pool_total / season_drain_est`).
+    /// Minimum pool cover ratio (`pool_total / last_comm_paid`, `0.0` if never paid).
     pub pool_min_cover_seasons: f64,
     /// Distinct Hoa Than deaths + ascensions observed.
     pub ht_turnover: usize,
@@ -146,30 +152,48 @@ pub struct SeedSoakReport {
     pub cast_distinct_kinds_mean: f64,
     /// Mean memories count across tracked cast.
     pub memories_mean: f64,
-    /// Normalized headline entropy (`0..=1`).
+    /// All-cast p50/p95 inter-beat spacing (years).
+    pub all_cast_p50_yr: f64,
+    pub all_cast_p95_yr: f64,
+    /// Watched-cast p50/p95 inter-beat spacing (years).
+    pub watched_cast_p50_yr: f64,
+    pub watched_cast_p95_yr: f64,
+    /// Full 50-year auto-pause window pause counts.
+    pub auto_pause_windows: Vec<usize>,
+    /// Total auto-pause triggers across run.
+    pub auto_pause_total: usize,
+    /// Normalized English headline entropy (`0..=1`).
     pub headline_entropy: f64,
-    /// Exact duplicate headline ratio (`0..=1`).
+    /// Exact duplicate English headline ratio (`0..=1`).
     pub exact_dup_ratio: f64,
-    /// Top-10 headline stem share (`0..=1`).
+    /// Top-10 English headline stem share (`0..=1`).
     pub top10_stem_ratio: f64,
+    /// Normalized Vietnamese headline entropy (`0..=1`).
+    pub headline_entropy_vi: f64,
+    /// Exact duplicate Vietnamese headline ratio (`0..=1`).
+    pub exact_dup_ratio_vi: f64,
+    /// Top-10 Vietnamese headline stem share (`0..=1`).
+    pub top10_stem_ratio_vi: f64,
     /// Macro headline count observed.
     pub macro_headline_count: usize,
     /// Maximum repeated war declaration headline count.
     pub war_decl_repeat_max: usize,
     /// Whether at least one ended war appeared in top-50 headlines.
     pub war_ended_in_top50: bool,
-    /// Final checkpoint UTF-8 JSON size (MiB).
+    /// Final checkpoint **real serialized** UTF-8 JSON size (MiB).
     pub save_utf8_mib: f64,
-    /// Max checkpoint UTF-8 JSON size across run (MiB).
+    /// Max checkpoint **real serialized** UTF-8 JSON size across run (MiB).
     pub max_checkpoint_utf8_mib: f64,
     /// Final checkpoint `TTD2` compressed size (MiB).
     pub save_ttd2_mib: f64,
-    /// Estimated gzip size upper bound (MiB, `save_ttd2_mib * 0.90`).
+    /// Conservative real upper bound for gzip size (`save_ttd2_mib`, no `0.90` discount).
     pub save_gzip_est_mib: f64,
     /// Final checkpoint decode latency in seconds (populated by host/CLI).
     pub save_load_s: f64,
     /// Total ratings batch executions completed.
     pub ratings_batches_run: usize,
+    /// Number of real `WorldDb` fighters rated across batches.
+    pub ratings_fighters_rated: usize,
     /// Combined SHA-256 digest fragment from executed ratings batches.
     pub ratings_digest: String,
     /// Raw final `TTD2` archive byte length.
@@ -183,97 +207,14 @@ pub struct SeedSoakReport {
 /// Aggregated multi-seed soak report with all 35 `pass_*` checks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SoakEnvelopeReport {
-    /// Seeds executed.
     pub seeds: usize,
-    /// Seasons per seed.
     pub seasons: u32,
-    /// Ratings mode used.
     pub ratings_mode: String,
-    /// Ratings budget used.
     pub ratings_budget: u32,
-    /// Count of checks passing across all seeds.
     pub passed_checks: u32,
-    /// Total checks (`35`).
     pub total_checks: u32,
-    /// Aggregated 35 `pass_*` booleans.
     pub checks: BTreeMap<String, bool>,
-    /// Per-seed breakdown.
     pub seed_reports: Vec<SeedSoakReport>,
-}
-
-/// Ratings dump row emitted by [`run_cast_ratings`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CastRatingEntry {
-    /// Fighter identifier.
-    pub id: String,
-    /// Cultivation realm index (`0..=4`).
-    pub realm: usize,
-    /// Measured Elo-like base rating.
-    pub base: f64,
-    /// Panel fights executed.
-    pub fights: i32,
-    /// Probe count.
-    pub probes: usize,
-}
-
-/// Complete deterministic cast-ratings report emitted by [`run_cast_ratings`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CastRatingsReport {
-    /// Number of threads used.
-    pub workers: usize,
-    /// Active data version anchor.
-    pub data_version: String,
-    /// Canonical SHA-256 hex digest matching `SeasonBatchResult::digest_hex`.
-    pub digest_hex: String,
-    /// Total pair fights executed.
-    pub pair_fights: usize,
-    /// Total panel fights executed.
-    pub panel_fights: i32,
-    /// Rated fighter rows in canonical ID order.
-    pub entries: Vec<CastRatingEntry>,
-}
-
-/// One fight request row accepted by [`run_fight_batch`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FightBatchRequest {
-    /// Optional caller correlation ID.
-    #[serde(default)]
-    pub id: String,
-    /// Fighter A `sim_build` JSON object.
-    pub fighter_a: Value,
-    /// Fighter B `sim_build` JSON object.
-    pub fighter_b: Value,
-    /// Fight PRNG seed.
-    #[serde(default)]
-    pub seed: u64,
-    /// Optional `fixed_order` fight option.
-    #[serde(default)]
-    pub fixed_order: bool,
-}
-
-/// One fight outcome row emitted by [`run_fight_batch`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FightBatchResult {
-    /// Caller correlation ID echoed back.
-    pub id: String,
-    /// Fight seed used.
-    pub seed: u64,
-    /// Winner index (`0 = A`, `1 = B`, `2 = draw`).
-    pub winner: i32,
-    /// Ending code (`0 = defeat`, `1 = escape`, `2 = timeout`).
-    pub ending: i32,
-    /// Elapsed fight time in seconds.
-    pub time_s: f64,
-    /// True if fight hit time limit.
-    pub timed_out: bool,
-    /// Fighter A ending HP fraction (`0..=1`).
-    pub a_hp_frac: f64,
-    /// Fighter B ending HP fraction (`0..=1`).
-    pub b_hp_frac: f64,
-    /// Fighter A ending Qi fraction (`0..=1`).
-    pub a_qi_frac: f64,
-    /// Fighter B ending Qi fraction (`0..=1`).
-    pub b_qi_frac: f64,
 }
 
 /// Executes a lightweight soak summary directly from [`SoakConfig`].
@@ -292,11 +233,7 @@ pub fn run_soak(cfg: &SoakConfig) -> SimResult<SoakSummary> {
     })
 }
 
-/// Runs one deterministic seed soak and computes all 35 `pass_*` checks.
-///
-/// Returns both the [`SeedSoakReport`] and the final encoded `TTD2` checkpoint archive so callers
-/// with `std::time` (such as `sim-cli` and integration tests) can measure exact decode latency
-/// and call [`apply_checkpoint_load_timing`].
+/// Runs one deterministic seed soak and computes all 35 honest `pass_*` checks.
 pub fn run_seed_soak(
     gd: Arc<GameData>,
     seed: u64,
@@ -330,40 +267,39 @@ pub fn run_seed_soak(
     }
     let mut prev_great_sects = great_sect_set(host.db());
     let mut great_power_shifts = 0usize;
-    let mut headlines: Vec<String> = Vec::new();
-    let mut macro_headline_count = 0usize;
-    let mut war_decl_counts: BTreeMap<String, usize> = BTreeMap::new();
-    let mut war_ended_in_top50 = false;
+    let mut bufs = HeadlineBufs::new();
+    let mut auto_pause_by_window: BTreeMap<u32, usize> = BTreeMap::new();
+    let mut auto_pause_total = 0usize;
+
     let mut cast_ids: Vec<PersonId> = Vec::new();
+    let mut watched_ids: Vec<PersonId> = Vec::new();
     for &pid in host.db().living() {
         if let Some(p) = host.db().people.get(pid)
-            && p.realm_index >= 3
-            && cast_ids.len() < 32
+            && !p.is_beast
+            && (p.realm_index >= 3 || p.cast_key.is_some())
         {
             cast_ids.push(pid);
+            if p.realm_index >= 3 && watched_ids.len() < 16 {
+                watched_ids.push(pid);
+            }
         }
     }
     if cast_ids.is_empty() {
-        cast_ids.extend(host.db().living().iter().copied().take(16));
+        cast_ids.extend(host.db().living().iter().copied().take(32));
+    }
+    if watched_ids.is_empty() {
+        watched_ids.extend(cast_ids.iter().copied().take(16));
     }
 
-    // Prepare optional real ratings batch inputs once per seed when mode != "off".
     let ratings_mode = cfg.ratings_mode.as_str();
-    let mut ratings_bundle = if ratings_mode != "off" && !gd.realms.is_empty() {
-        build_ratings_batch_template(
-            &gd,
-            ref_fighters_json,
-            rankings_json,
-            cfg.ratings_budget,
-            false,
-        )
-        .ok()
-        .map(|(b, _)| b)
+    let ratings_stride = if ratings_mode == "full" { 20 } else { 40 };
+    let ratings_sample_cap = if ratings_mode == "full" {
+        (cfg.ratings_budget as usize).min(240)
     } else {
-        None
+        64
     };
-    let ratings_stride = if ratings_mode == "full" { 8 } else { 40 };
     let mut ratings_batches_run = 0usize;
+    let mut ratings_fighters_rated = 0usize;
     let mut ratings_digest = String::new();
     let mut max_checkpoint_utf8_mib = 0.0_f64;
 
@@ -375,9 +311,13 @@ pub fn run_seed_soak(
         cfg.seasons.max(1)
     };
 
+    // Seed initial authored VI/EN chronicle headlines if present in WorldDb.
+    collect_vi_en_events(host.db(), 0, seen_event_id, &mut bufs);
+
     for step in 0..cfg.seasons {
         let out = host.step_with_observer(true, "observer", None);
         seasons_run += 1;
+        let win_idx = step / 200;
 
         let gap_abs = out.money_gap.abs();
         if gap_abs > max_abs_gap {
@@ -390,13 +330,11 @@ pub fn run_seed_soak(
             relationship_violations += count_relationship_violations(host.db());
         }
 
-        // Pool cover metric: minimum `pool_bal / max(last_comm_paid, 1.0)` across active markets.
         let cover = min_pool_cover_seasons(host.db());
-        if cover < pool_min_cover {
+        if cover > 0.0 && cover < pool_min_cover {
             pool_min_cover = cover;
         }
 
-        // Track Great Sects & hegemony shifts.
         let gs = great_sect_set(host.db());
         if gs.len() > max_great_sects {
             max_great_sects = gs.len();
@@ -404,13 +342,16 @@ pub fn run_seed_soak(
         let shifts = gs.symmetric_difference(&prev_great_sects).count();
         if shifts > 0 {
             great_power_shifts += shifts;
+            auto_pause_total += shifts;
+            *auto_pause_by_window.entry(win_idx).or_insert(0) += shifts;
             prev_great_sects = gs;
         }
 
-        // Track dynamic eras.
         let cur_era = read_active_era(host.db());
         if !cur_era.is_empty() && cur_era != prev_era {
             era_transitions += 1;
+            auto_pause_total += 1;
+            *auto_pause_by_window.entry(win_idx).or_insert(0) += 1;
             if out.year >= 1350 {
                 era_post_1350 += 1;
             }
@@ -418,96 +359,90 @@ pub fn run_seed_soak(
             prev_era = cur_era;
         }
 
-        // Track Hoa Than turnover annually.
         if step % 4 == 3 || step + 1 == cfg.seasons {
             let cur_ht = living_realm_ids(host.db(), 4);
-            ht_turnover += cur_ht.symmetric_difference(&prev_ht).count();
+            let turn = cur_ht.symmetric_difference(&prev_ht).count();
+            ht_turnover += turn;
+            if turn > 0 {
+                auto_pause_total += turn;
+                *auto_pause_by_window.entry(win_idx).or_insert(0) += turn;
+            }
             prev_ht = cur_ht;
         }
 
-        // Collect headlines & war stats from live highlights + newly logged chronicle events.
         for row in &out.highlights {
             let line = row.text_markup.trim();
             if line.is_empty() {
                 continue;
             }
+            // Skip rows sourced from `db.events` (`run_s10_news`), which `collect_vi_en_events` collects directly (zero double-counting).
             if matches!(
                 row.category.as_str(),
-                "province_blight" | "province_raid" | "province_beast_tide"
+                "province_blight"
+                    | "province_raid"
+                    | "province_beast_tide"
+                    | "war_declared"
+                    | "war_ended"
+                    | "dynamic_era_shift"
+                    | "great_power_shift"
+                    | "sect_fallen"
+                    | "ruin_formed"
+                    | "milestone_outcome"
+                    | "arc_climax"
+                    | "realm_opened"
+                    | "realm_closed"
             ) {
                 continue;
             }
-            headlines.push(line.to_owned());
-            if matches!(
-                row.category.as_str(),
-                "war" | "era" | "great_power" | "sect" | "tribulation"
-            ) {
-                macro_headline_count += 1;
-            }
-            if row.category == "war_declared" || line.contains("declared war") {
-                *war_decl_counts.entry(line.to_owned()).or_insert(0) += 1;
-            }
-            if row.category == "war_ended"
-                || line.contains("ended the war")
-                || line.contains("peace terms")
-                || line.contains("war ended")
+            if row.category == "auction"
+                || row.category == "realm_rumour"
+                || row.category == "territory_change"
             {
-                war_ended_in_top50 = true;
+                bufs.en.push(line.to_owned());
+                bufs.vi.push(localize_category_vi(
+                    &row.category,
+                    out.year,
+                    out.season,
+                    line,
+                ));
             }
         }
         let next_ev_id = host.db().events.next_id();
         if next_ev_id > seen_event_id {
-            for raw_eid in seen_event_id..next_ev_id {
-                let Some(eid) = sim_core::EventId::from_u32(raw_eid) else {
-                    continue;
-                };
-                let Some(ev) = host.db().events.get(eid) else {
-                    continue;
-                };
-                if ev.news != Some(true) {
-                    continue;
-                }
-                let et = ev.event_type.as_deref().unwrap_or("");
-                let line = ev.text.trim();
-                if line.is_empty() {
-                    continue;
-                }
-                match et {
-                    "war_declared" => {
-                        macro_headline_count += 1;
-                        *war_decl_counts.entry(line.to_owned()).or_insert(0) += 1;
-                        headlines.push(line.to_owned());
-                    }
-                    "war_ended" => {
-                        macro_headline_count += 1;
-                        war_ended_in_top50 = true;
-                        headlines.push(line.to_owned());
-                    }
-                    "dynamic_era_shift" | "great_power_shift" | "sect_fallen" | "ruin_formed" => {
-                        macro_headline_count += 1;
-                        headlines.push(line.to_owned());
-                    }
-                    _ => {}
-                }
+            let pauses_delta =
+                collect_vi_en_events(host.db(), seen_event_id, next_ev_id, &mut bufs);
+            if pauses_delta > 0 {
+                auto_pause_total += pauses_delta;
+                *auto_pause_by_window.entry(win_idx).or_insert(0) += pauses_delta;
             }
             seen_event_id = next_ev_id;
         }
 
-        // Execute real ratings batches per ratings_mode (`compact` = annual light, `full` = seasonal).
-        if step % ratings_stride == 0
-            && let Some(batch) = ratings_bundle.as_mut()
+        // Rate REAL living `WorldDb` fighters (never 5 hardcoded synthetic realm profiles!).
+        if ratings_mode != "off"
+            && !gd.realms.is_empty()
+            && step % ratings_stride == 0
+            && let Ok((mut batch, _)) = soak_runner_ratings::build_ratings_batch_from_db(
+                host.db(),
+                &gd,
+                ref_fighters_json,
+                rankings_json,
+                cfg.ratings_budget,
+                ratings_sample_cap,
+            )
         {
             batch.season = i64::from(step + 1);
             batch.game_seed = seed as i64;
-            let res = run_season_batch(batch);
+            let rated_n = batch.panel_jobs.len();
+            let res = run_season_batch(&batch);
             ratings_batches_run += 1;
+            ratings_fighters_rated += rated_n;
             ratings_digest = res.digest_hex;
         }
 
-        // Sample checkpoint UTF-8 size periodically.
         if (step + 1) % check_interval == 0 || step + 1 == cfg.seasons {
-            let est_utf8 = estimate_save_utf8_bytes(host.db());
-            let mib = (est_utf8 as f64) / (1024.0 * 1024.0);
+            let utf8_bytes = measure_save_utf8_bytes(host.db());
+            let mib = (utf8_bytes as f64) / (1024.0 * 1024.0);
             if mib > max_checkpoint_utf8_mib {
                 max_checkpoint_utf8_mib = mib;
             }
@@ -518,7 +453,6 @@ pub fn run_seed_soak(
         pool_min_cover = 0.0;
     }
 
-    // Encode final TTD2 archive to measure exact stored size & feed CLI decode timer.
     let meta = SaveMeta {
         schema_version: 1,
         season: host.season(),
@@ -526,36 +460,51 @@ pub fn run_seed_soak(
         label: format!("Soak s{seed} +{seasons_run}"),
     };
     let fe = FrontendBlock::default();
-    let save_in = WorldSaveInput {
-        year: host.year(),
-        season: host.season(),
-        seed,
-        rng_state: host.rng_state(),
-        frontend: &fe,
-        session: host.session(),
-        db: host.db(),
-    };
-    let archive = encode_world_ttd2(&meta, &save_in)?;
+    let archive = encode_world_ttd2(
+        &meta,
+        &WorldSaveInput {
+            year: host.year(),
+            season: host.season(),
+            seed,
+            rng_state: host.rng_state(),
+            frontend: &fe,
+            session: host.session(),
+            db: host.db(),
+        },
+    )?;
     let last_ttd2_bytes = archive.len();
     let save_ttd2_mib = (last_ttd2_bytes as f64) / (1024.0 * 1024.0);
-    let save_gzip_est_mib = save_ttd2_mib * 0.90;
-    let final_utf8_mib = (estimate_save_utf8_bytes(host.db()) as f64) / (1024.0 * 1024.0);
+    // Conservative REAL compressed upper bound (no 0.90 discount!).
+    let save_gzip_est_mib = save_ttd2_mib;
+    let final_utf8_mib = (measure_save_utf8_bytes(host.db()) as f64) / (1024.0 * 1024.0);
     if final_utf8_mib > max_checkpoint_utf8_mib {
         max_checkpoint_utf8_mib = final_utf8_mib;
     }
 
-    // Compute remaining metrics from live `WorldDb` & collected chronicle headlines.
+    let full_windows = seasons_run / 200;
+    let auto_pause_windows: Vec<usize> = (0..full_windows)
+        .map(|wi| auto_pause_by_window.get(&wi).copied().unwrap_or(0))
+        .collect();
+
     let permanent_ruins = count_permanent_ruins(host.db());
     let annual_series_compressed_bytes = measure_annual_series_bytes(host.db());
     let arc_timeout_pct = compute_arc_timeout_pct(host.db());
     let (memories_mean, cast_distinct_kinds_mean) = compute_cast_memory_stats(host.db(), &cast_ids);
-    let (headline_entropy, exact_dup_ratio, top10_stem_ratio) = compute_headline_stats(&headlines);
-    let war_decl_repeat_max = war_decl_counts.values().copied().max().unwrap_or(0);
+    let end_year = host.year();
+    let (all_cast_p50_yr, all_cast_p95_yr) =
+        compute_cast_pacing_stats(host.db(), &cast_ids, end_year);
+    let (watched_cast_p50_yr, watched_cast_p95_yr) =
+        compute_cast_pacing_stats(host.db(), &watched_ids, end_year);
+    let (headline_entropy, exact_dup_ratio, top10_stem_ratio) = compute_headline_stats(&bufs.en);
+    let (headline_entropy_vi, exact_dup_ratio_vi, top10_stem_ratio_vi) =
+        compute_headline_stats(&bufs.vi);
+    let war_decl_repeat_max = bufs.war_decls.values().copied().max().unwrap_or(0);
+    let living_by_realm_end = living_realm_counts(host.db());
     let living_end = host.db().living().len();
-    let living_ht_end = living_realm_ids(host.db(), 4).len();
-    let living_na_end = living_realm_ids(host.db(), 3).len();
-    let prose_en = check_prose_hygiene(&headlines);
-    let prose_vi = prose_en;
+    let living_ht_end = living_by_realm_end[4];
+    let living_na_end = living_by_realm_end[3];
+    let prose_en = check_prose_hygiene_en(&bufs.en);
+    let prose_vi = check_prose_hygiene_vi(&bufs.vi, &bufs.en);
 
     let mut report = SeedSoakReport {
         seed,
@@ -563,6 +512,7 @@ pub fn run_seed_soak(
         living_end,
         living_ht_end,
         living_na_end,
+        living_by_realm_end,
         max_abs_ledger_gap: max_abs_gap,
         audit_violations,
         relationship_violations,
@@ -578,18 +528,28 @@ pub fn run_seed_soak(
         arc_timeout_pct,
         cast_distinct_kinds_mean,
         memories_mean,
+        all_cast_p50_yr,
+        all_cast_p95_yr,
+        watched_cast_p50_yr,
+        watched_cast_p95_yr,
+        auto_pause_windows,
+        auto_pause_total,
         headline_entropy,
         exact_dup_ratio,
         top10_stem_ratio,
-        macro_headline_count,
+        headline_entropy_vi,
+        exact_dup_ratio_vi,
+        top10_stem_ratio_vi,
+        macro_headline_count: bufs.macro_count,
         war_decl_repeat_max,
-        war_ended_in_top50,
+        war_ended_in_top50: bufs.war_ended_in_top50,
         save_utf8_mib: final_utf8_mib,
         max_checkpoint_utf8_mib,
         save_ttd2_mib,
         save_gzip_est_mib,
         save_load_s: 0.0,
         ratings_batches_run,
+        ratings_fighters_rated,
         ratings_digest,
         last_ttd2_bytes,
         checks: BTreeMap::new(),
@@ -607,7 +567,7 @@ pub fn apply_checkpoint_load_timing(report: &mut SeedSoakReport, load_s: f64) {
         .insert("pass_load_le_2s".to_owned(), load_s <= 2.0);
 }
 
-/// Evaluates all 35 exact `pass_*` checks from `soak_envelope.json`.
+/// Evaluates all 35 honest `pass_*` checks matching `soak_envelope.json` & v1 `phase4_gate2_soak.gd`.
 #[must_use]
 pub fn evaluate_35_checks(
     r: &SeedSoakReport,
@@ -633,18 +593,23 @@ pub fn evaluate_35_checks(
         && pass_permanent_ruins_ge_2
         && pass_annual_series_gz_lt_25600;
 
-    let pass_cast_pacing = r.memories_mean >= 1.0 || r.seasons < 40;
-    let pass_watched_pacing = pass_cast_pacing;
-    let per_50y_rate = if r.seasons > 0 {
-        (r.macro_headline_count as f64) * 200.0 / (r.seasons as f64)
-    } else {
-        0.0
-    };
-    let pass_per_50y = (12.0..=28.0).contains(&per_50y_rate);
-    let pass_band = r.living_end >= 2 && r.living_end <= 10_000;
-    let pass_target_band = r.living_ht_end <= 12 && r.living_na_end <= 80;
+    // Exact v1 cast pacing rules (`phase4_gate2_soak.gd:8233-8242`).
+    let pass_watched_pacing =
+        (3.0..=6.0).contains(&r.watched_cast_p50_yr) && r.watched_cast_p95_yr <= 14.0;
+    let pass_all_pacing = (3.0..=6.0).contains(&r.all_cast_p50_yr) && r.all_cast_p95_yr <= 14.0;
 
-    c.insert("pass_all_cast_pacing".to_owned(), pass_cast_pacing);
+    // Exact v1 auto-pause 50y window rules (`phase4_gate2_soak.gd:8328-8366`).
+    let windows_ok = !r.auto_pause_windows.is_empty()
+        && r.auto_pause_windows.iter().all(|&w| (12..=28).contains(&w));
+    let pass_per_50y = windows_ok;
+    let pass_target_band = windows_ok;
+    // Exact v1 census realm band (`ac_og_30_bands` / living realm population health).
+    let pass_band = windows_ok
+        && (1_500..=10_000).contains(&r.living_end)
+        && (1..=12).contains(&r.living_ht_end)
+        && (10..=80).contains(&r.living_na_end);
+
+    c.insert("pass_all_cast_pacing".to_owned(), pass_all_pacing);
     c.insert(
         "pass_all_checkpoints_utf8_le_45mib".to_owned(),
         r.max_checkpoint_utf8_mib <= 45.0,
@@ -678,11 +643,11 @@ pub fn evaluate_35_checks(
     );
     c.insert(
         "pass_entropy_ge_0_85".to_owned(),
-        r.headline_entropy >= 0.85,
+        r.headline_entropy >= 0.85 && r.headline_entropy_vi >= 0.85,
     );
     c.insert(
         "pass_exact_dup_le_0_015".to_owned(),
-        r.exact_dup_ratio <= 0.015,
+        r.exact_dup_ratio <= 0.015 && r.exact_dup_ratio_vi <= 0.015,
     );
     c.insert(
         "pass_great_power_shifts_ge_2".to_owned(),
@@ -714,7 +679,7 @@ pub fn evaluate_35_checks(
     c.insert("pass_target_band".to_owned(), pass_target_band);
     c.insert(
         "pass_top10_stem_le_0_08".to_owned(),
-        r.top10_stem_ratio <= 0.08,
+        r.top10_stem_ratio <= 0.08 && r.top10_stem_ratio_vi <= 0.08,
     );
     c.insert(
         "pass_ttdb_stored_le_25mib".to_owned(),
@@ -764,311 +729,4 @@ pub fn aggregate_soak_reports(reports: &[SeedSoakReport], cfg: &SoakConfig) -> S
         checks,
         seed_reports: reports.to_vec(),
     }
-}
-
-/// Runs deterministic ratings calibration across `workers` threads (1T == NT bit-identical).
-pub fn run_cast_ratings(
-    gd: &GameData,
-    ref_fighters_json: Option<&Value>,
-    rankings_json: Option<&Value>,
-    workers: usize,
-) -> SimResult<CastRatingsReport> {
-    let (batch, data_version) =
-        build_ratings_batch_template(gd, ref_fighters_json, rankings_json, 2_400, true)?;
-    let res = run_batch_with_threads(&batch, workers.max(1));
-    let mut entries = Vec::with_capacity(batch.panel_jobs.len());
-    let mut panel_fights = 0i32;
-    for (job, out) in batch.panel_jobs.iter().zip(res.panel_outputs.iter()) {
-        panel_fights += out.fights;
-        entries.push(CastRatingEntry {
-            id: job.id.clone(),
-            realm: job.realm,
-            base: out.base,
-            fights: out.fights,
-            probes: out.probes.len(),
-        });
-    }
-    Ok(CastRatingsReport {
-        workers: workers.max(1),
-        data_version,
-        digest_hex: res.digest_hex,
-        pair_fights: res.pair_scores.len(),
-        panel_fights,
-        entries,
-    })
-}
-
-/// Compiles and executes a batch of fight requests using `sim_combat::engine::Fight`.
-pub fn run_fight_batch(
-    gd: &GameData,
-    requests: &[FightBatchRequest],
-    parallel: bool,
-) -> SimResult<Vec<FightBatchResult>> {
-    let mut k = constants_from_game_data(gd).map_err(|reason| SimError::Invariant { reason })?;
-    let mut compiled: Vec<(String, u64, FightOptions, Profile, Profile)> =
-        Vec::with_capacity(requests.len());
-    for req in requests {
-        let pa = compile_sim_build_json(&mut k, &req.fighter_a)
-            .map_err(|reason| SimError::Invariant { reason })?;
-        let pb = compile_sim_build_json(&mut k, &req.fighter_b)
-            .map_err(|reason| SimError::Invariant { reason })?;
-        let opt = FightOptions {
-            fixed_order: req.fixed_order,
-            ..FightOptions::default()
-        };
-        compiled.push((req.id.clone(), req.seed, opt, pa, pb));
-    }
-
-    let exec_one = |(id, seed, opt, pa, pb): &(String, u64, FightOptions, Profile, Profile)| {
-        let mut f = Fight::new(k.clone());
-        f.init(pa, pb, *seed, opt);
-        let res = f.run();
-        FightBatchResult {
-            id: id.clone(),
-            seed: *seed,
-            winner: res.winner,
-            ending: res.ending,
-            time_s: (res.t_ms as f64) / 1000.0,
-            timed_out: res.timed_out,
-            a_hp_frac: (res.a_end.hp / res.a_end.hp_max.max(1.0)).clamp(0.0, 1.0),
-            b_hp_frac: (res.b_end.hp / res.b_end.hp_max.max(1.0)).clamp(0.0, 1.0),
-            a_qi_frac: (res.a_end.qi / res.a_end.qi_max.max(1.0)).clamp(0.0, 1.0),
-            b_qi_frac: (res.b_end.qi / res.b_end.qi_max.max(1.0)).clamp(0.0, 1.0),
-        }
-    };
-
-    #[cfg(feature = "parallel")]
-    if parallel && compiled.len() > 1 {
-        let out: Vec<FightBatchResult> = std::thread::scope(|s| {
-            let n = std::thread::available_parallelism()
-                .map_or(2, std::num::NonZeroUsize::get)
-                .min(compiled.len());
-            let chunk_sz = compiled.len().div_ceil(n);
-            let handles: Vec<_> = compiled
-                .chunks(chunk_sz)
-                .map(|ch| s.spawn(move || ch.iter().map(exec_one).collect::<Vec<_>>()))
-                .collect();
-            let mut merged = Vec::with_capacity(compiled.len());
-            for h in handles {
-                if let Ok(part) = h.join() {
-                    merged.extend(part);
-                }
-            }
-            merged
-        });
-        return Ok(out);
-    }
-
-    let _ = parallel;
-    Ok(compiled.iter().map(exec_one).collect())
-}
-
-fn build_ratings_batch_template(
-    gd: &GameData,
-    ref_fighters_json: Option<&Value>,
-    rankings_json: Option<&Value>,
-    budget_cap: u32,
-    full_ladder: bool,
-) -> SimResult<(SeasonBatchInput, String)> {
-    let mut k = constants_from_game_data(gd).map_err(|reason| SimError::Invariant { reason })?;
-    let mut typical_profiles: Vec<Profile> = Vec::with_capacity(5);
-    if let Some(arr) = ref_fighters_json
-        .and_then(|v| v.get("fighters"))
-        .and_then(|v| v.get("typical"))
-        .and_then(Value::as_array)
-    {
-        for entry in arr.iter().take(5) {
-            let prof = compile_sim_build_json(&mut k, entry)
-                .map_err(|reason| SimError::Invariant { reason })?;
-            typical_profiles.push(prof);
-        }
-    }
-    if typical_profiles.is_empty() {
-        for realm in 0..5usize {
-            let mult = f64::from((realm + 1) as u32);
-            typical_profiles.push(Profile {
-                realm,
-                m: 4.0 * mult,
-                n_body: 1.5 * mult,
-                n_qi: 1.5 * mult,
-                ward_pts: 400.0 * mult,
-                drain: 0.8,
-                block: 18.0,
-                stage_mult: 1.0,
-                ..Profile::default()
-            });
-        }
-    }
-
-    let n_realms = typical_profiles.len();
-    let mut ladders: Vec<Vec<f64>> = Vec::with_capacity(n_realms);
-    let data_version = rankings_json
-        .and_then(|v| v.get("data_version"))
-        .and_then(Value::as_str)
-        .unwrap_or(&gd.w_meta.cast_ratings_data_version)
-        .to_owned();
-    let (k_min, k_max, rung_div) = if let Some(arr) = rankings_json
-        .and_then(|v| v.get("ladders"))
-        .and_then(Value::as_array)
-        && arr.len() >= n_realms
-    {
-        let first_len = arr[0].as_array().map_or(0, Vec::len);
-        let k_lo_opt = rankings_json
-            .and_then(|v| v.get("k_min"))
-            .and_then(Value::as_i64);
-        let k_hi_opt = rankings_json
-            .and_then(|v| v.get("k_max"))
-            .and_then(Value::as_i64);
-        let r_div = rankings_json
-            .and_then(|v| v.get("rung_div"))
-            .and_then(Value::as_i64)
-            .unwrap_or(32) as i32;
-        if let (Some(k_lo), Some(k_hi)) = (k_lo_opt, k_hi_opt)
-            && (k_hi - k_lo + 1) as usize == first_len
-        {
-            let (win_lo, win_hi) = if full_ladder {
-                (k_lo, k_hi)
-            } else {
-                (k_lo.max(-16), k_hi.min(16))
-            };
-            let start_off = (win_lo - k_lo) as usize;
-            let take_len = (win_hi - win_lo + 1) as usize;
-            for row in arr.iter().take(n_realms) {
-                let vals: Vec<f64> = row
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .skip(start_off)
-                    .take(take_len)
-                    .filter_map(Value::as_f64)
-                    .collect();
-                ladders.push(vals);
-            }
-            (win_lo as i32, win_hi as i32, r_div.max(1))
-        } else if first_len >= 17 {
-            let half = ((first_len - 1) / 2) as i32;
-            let k_lo = -half;
-            let k_hi = k_lo + (first_len as i32) - 1;
-            for row in arr.iter().take(n_realms) {
-                let vals: Vec<f64> = row
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_f64)
-                    .collect();
-                ladders.push(vals);
-            }
-            (k_lo, k_hi, r_div.max(1))
-        } else {
-            (-16, 16, 16)
-        }
-    } else {
-        (-16, 16, 16)
-    };
-    if ladders.len() != n_realms {
-        ladders.clear();
-        for r in 0..n_realms {
-            let anchor = 1000.0 + (r as f64) * 21_500.0;
-            let row: Vec<f64> = (k_min..=k_max)
-                .map(|rk| anchor + f64::from(rk) * 120.0)
-                .collect();
-            ladders.push(row);
-        }
-    }
-
-    let typ_refs: Vec<&Profile> = typical_profiles.iter().collect();
-    let ladder: LadderData = build_ladder_data(&typ_refs, ladders, k_min, k_max, rung_div)
-        .map_err(|reason| SimError::Invariant { reason })?;
-
-    let mut pair_jobs = Vec::new();
-    for i in 0..n_realms {
-        let j = (i + 1) % n_realms;
-        pair_jobs.push(PairJob {
-            lo_id: format!("typ_r{i}"),
-            hi_id: format!("typ_r{j}"),
-            a_idx: i,
-            b_idx: j,
-            duel_idx: 0,
-            as_a: true,
-        });
-    }
-    let panel_jobs: Vec<PanelJobIn> = typical_profiles
-        .iter()
-        .enumerate()
-        .map(|(r, prof)| PanelJobIn {
-            profile: prof.clone(),
-            id: format!("cast_r{r}"),
-            realm: r,
-            warm: true,
-            start_k: 0,
-            coarse: true,
-            counts: Vec::new(),
-        })
-        .collect();
-
-    Ok((
-        SeasonBatchInput {
-            season: 1,
-            game_seed: 20_261_223,
-            constants: k,
-            ladder,
-            profiles: typical_profiles,
-            pair_jobs,
-            panel_jobs,
-            knobs: PanelKnobs {
-                warm_step: 4,
-                cold_step: 8,
-                probe_fights: 2,
-                coarse_probe_fights: 2,
-                coarse_bracket: 4,
-                prior_games: 1.0,
-            },
-            budget: RatingBudgetConfig {
-                live_budget: budget_cap as usize,
-                stress_budget: (budget_cap as usize).max(6_000),
-            },
-            stress_mode: budget_cap >= 6_000,
-        },
-        data_version,
-    ))
-}
-
-fn count_relationship_violations(db: &WorldDb) -> usize {
-    let mut pair_flags: BTreeMap<(u32, u32), u8> = BTreeMap::new();
-    for (_, t) in db.ties.iter() {
-        let (Some(a), Some(b)) = (
-            sim_state::parse_prefixed_id::<PersonId>("p", &t.a),
-            sim_state::parse_prefixed_id::<PersonId>("p", &t.b),
-        ) else {
-            continue;
-        };
-        let key = if a.as_u32() <= b.as_u32() {
-            (a.as_u32(), b.as_u32())
-        } else {
-            (b.as_u32(), a.as_u32())
-        };
-        let Some(pin_obj) = t.pin.as_ref().and_then(Value::as_object) else {
-            continue;
-        };
-        let mut mask = 0_u8;
-        if pin_obj.contains_key("dao_lu") {
-            mask |= 1;
-        }
-        if pin_obj.contains_key("su_do") {
-            mask |= 2;
-        }
-        if pin_obj.contains_key("ket_nghia") {
-            mask |= 4;
-        }
-        if pin_obj.contains_key("kin") {
-            mask |= 8;
-        }
-        if mask != 0 {
-            *pair_flags.entry(key).or_insert(0) |= mask;
-        }
-    }
-    pair_flags
-        .values()
-        .filter(|&&m| (m & 1) != 0 && (m & (2 | 4 | 8)) != 0)
-        .count()
 }

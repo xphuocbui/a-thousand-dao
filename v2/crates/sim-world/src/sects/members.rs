@@ -5,7 +5,7 @@
 
 use serde_json::{Map, Value};
 use sim_core::{PersonId, SectId, SimError, SimResult};
-use sim_data::StandingRecord;
+use sim_data::{DataVal, GameData, StandingRecord};
 use sim_state::{Holder, MoneyCause, WorldDb};
 
 use crate::ties::add_pinned;
@@ -377,6 +377,135 @@ pub fn dispatch_disciple_errand(
     }
     let _ = change_standing(db, sect_id, disciple_id, 1.0, reward_contrib);
     Ok(SectActionResult::ok("dispatched"))
+}
+
+/// Promotion requirements parsed from `gd.sects_members.config["promotion"]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PromotionStep {
+    pub next_rank: String,
+    pub min_realm: i64,
+    pub cost_contrib: f64,
+    pub min_standing: f64,
+}
+
+/// Resolves promotion step requirements from `gd.sects_members` (with canonical rank fallback).
+#[must_use]
+pub fn promotion_step_from_gd(gd: &GameData, cur_rank: &str) -> Option<PromotionStep> {
+    let next_rank = match cur_rank {
+        "tap_dich" => "ngoai_mon",
+        "ngoai_mon" => "noi_mon",
+        "noi_mon" => "chan_truyen",
+        "chan_truyen" => "truong_lao",
+        _ => return None,
+    };
+    let promo = gd
+        .sects_members
+        .config
+        .get(&"promotion".to_owned())
+        .and_then(|v| v.get(next_rank));
+    let (def_realm, def_contrib, def_st) = match next_rank {
+        "ngoai_mon" => (0, 10.0, 0.0),
+        "noi_mon" => (0, 20.0, 10.0),
+        "chan_truyen" => (1, 50.0, 25.0),
+        "truong_lao" => (2, 100.0, 45.0),
+        _ => (0, 20.0, 10.0),
+    };
+    let min_realm = promo
+        .and_then(|p| p.get("realm_min").or_else(|| p.get("min_realm")))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(def_realm);
+    let cost_contrib = promo
+        .and_then(|p| p.get("contribution").or_else(|| p.get("cost_contrib")))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(def_contrib);
+    let min_standing = promo
+        .and_then(|p| p.get("standing").or_else(|| p.get("min_standing")))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(def_st);
+    Some(PromotionStep {
+        next_rank: next_rank.to_owned(),
+        min_realm,
+        cost_contrib,
+        min_standing,
+    })
+}
+
+/// Returns the authored archetype slug for `sect_key` from `gd.sects_members`.
+#[must_use]
+pub fn sect_archetype_from_gd<'a>(gd: &'a GameData, sect_key: &str) -> Option<&'a str> {
+    gd.sects_members
+        .sect_archetypes
+        .get(&sect_key.to_owned())
+        .map(String::as_str)
+}
+
+/// Returns the teaching manual library for `sect_key` from `gd.sects_teaching`.
+#[must_use]
+pub fn sect_teaching_entries<'a>(gd: &'a GameData, sect_key: &str) -> &'a [DataVal] {
+    gd.sects_teaching
+        .sects
+        .get(&sect_key.to_owned())
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+/// Returns the contribution cost for a manual/item of `tier` from `gd.sects_teaching`.
+#[must_use]
+pub fn teaching_contrib_cost(gd: &GameData, tier: usize) -> f64 {
+    let costs = &gd.sects_teaching.cost_contribution;
+    if costs.is_empty() {
+        return match tier {
+            0 => 5.0,
+            1 => 15.0,
+            2 => 40.0,
+            3 => 100.0,
+            _ => 220.0,
+        };
+    }
+    let idx = tier.min(costs.len() - 1);
+    f64::from(costs[idx].max(1))
+}
+
+/// Returns the authored cong phap pool for `sect_key` from `gd.sects_teaching`.
+#[must_use]
+pub fn sect_cong_phap_pool<'a>(gd: &'a GameData, sect_key: &str) -> &'a [DataVal] {
+    gd.sects_teaching
+        .cong_phap
+        .get(&sect_key.to_owned())
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+/// Returns disciple errand reward parameters `(stones, contrib, seasons)` from `gd.sects_members`.
+#[must_use]
+pub fn disciple_errand_params(
+    gd: &GameData,
+    realm_index: i64,
+    errand_kind: &str,
+) -> (f64, f64, i64) {
+    let cfg = gd.sects_members.config.get(&"disciple_errand".to_owned());
+    let scale = [1.0, 4.0, 20.0, 100.0, 500.0][realm_index.clamp(0, 4) as usize];
+    let base_lt = cfg
+        .and_then(|c| c.get("base_stones").or_else(|| c.get("lt_base")))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(15.0);
+    let base_cp = cfg
+        .and_then(|c| c.get("base_contrib").or_else(|| c.get("contribution")))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(8.0);
+    let base_seas = cfg
+        .and_then(|c| c.get("seasons"))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(2)
+        .max(1);
+    let kind_mult = match errand_kind {
+        "herb_gather" | "gather" => 1.0,
+        "patrol" | "guard" => 1.2,
+        "diplomacy" | "trade" => 1.4,
+        "hunt" | "ruin" => 1.8,
+        _ => 1.0,
+    };
+    (base_lt * scale * kind_mult, base_cp * kind_mult, base_seas)
 }
 
 fn holder_of(db: &WorldDb, pid: PersonId) -> Holder {

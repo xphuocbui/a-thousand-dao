@@ -14,6 +14,8 @@ import {
 import { WebGLHost, type RenderStats } from "../webgl_host.js";
 import { registerSharedWebGLHost, unregisterSharedWebGLHost } from "../webgl_context.js";
 import { MapScene, type MapSceneCallbacks, type MapSceneInfo } from "./map_scene.js";
+import type { AliveLayerStats } from "./map_alive_layer.js";
+import type { ProgressiveCacheStats } from "./map_progressive_cache.js";
 
 export interface CycleReport {
   readonly cyclesCompleted: number;
@@ -28,6 +30,8 @@ export interface MapControls {
   unmount: () => RenderStats;
   getInfo: () => MapSceneInfo;
   getStats: () => RenderStats;
+  getAliveStats: () => AliveLayerStats | null;
+  getCacheStats: () => ProgressiveCacheStats | null;
   getProvinceScreenPoint: (provinceId: number) => readonly [number, number] | null;
   focusTile: (tile: readonly [number, number], zoomPx?: number) => void;
   setBordersVisible: (visible: boolean) => void;
@@ -71,6 +75,7 @@ export function mountMapHost(
   registerSharedWebGLHost(host);
 
   const mapScene = new MapScene(callbacks);
+  mapScene.setRenderer(host.renderer);
   const canvasEventScope = new ResourceScope();
   mapScene.bindCanvasEvents(host.canvas, canvasEventScope);
 
@@ -136,6 +141,8 @@ export function mountMapHost(
     },
     getInfo: () => mapScene.info(),
     getStats: () => host.stats(),
+    getAliveStats: () => mapScene.getAliveStats(),
+    getCacheStats: () => mapScene.getCacheStats(),
     getProvinceScreenPoint: (provinceId: number) => mapScene.getProvinceScreenPoint(provinceId),
     focusTile: (tile: readonly [number, number], zoomPx?: number) => mapScene.focusTile(tile, zoomPx),
     setBordersVisible: (visible: boolean) => mapScene.setBordersVisible(visible),

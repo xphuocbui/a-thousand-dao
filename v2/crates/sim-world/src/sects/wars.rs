@@ -365,10 +365,10 @@ fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season: u32) {
     let pick =
         (sim_core::fnv1a_32_str(&format!("wdecl:{year}:{season}:{a_name}:{d_name}")) as usize) % 4;
     let text = match pick {
-        0 => format!("War drums sounded as {a_name} moved against {d_name} ({goal})."),
-        1 => format!("Banners crossed the border: {a_name} declared war on {d_name}."),
-        2 => format!("Frontier envoys withdrew after {a_name} challenged {d_name} to open war."),
-        _ => format!("Old grievances flared when {a_name} opened hostilities with {d_name}."),
+        0 => format!("{a_name} beat war drums against {d_name} ({goal})."),
+        1 => format!("{a_name} crossed borders and declared war on {d_name}."),
+        2 => format!("{a_name} recalled envoys and challenged {d_name} to open war."),
+        _ => format!("{a_name} reopened old feuds and struck {d_name}."),
     };
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(

@@ -5,12 +5,16 @@
 
 pub mod dialogue_voice;
 pub mod service;
+pub mod verbs;
 
 pub use dialogue_voice::{
-    DialogueLine, HaggleQuoteReq, VoiceProfile, haggle_quote, npc_attitude_band,
-    resolve_voice_profile, select_greeting_line,
+    BilingualLineInput, DialogueLine, HaggleQuoteReq, VoiceProfile, haggle_quote,
+    npc_attitude_band, resolve_voice_profile, select_dialogue_line_bilingual, select_greeting_line,
 };
 pub use service::{
     InteractionOutcome, InteractionVerb, S8InteractionResult, call_sworn_sibling_help,
     co_reside_dao_lu, interact_npc, tick_s8_interaction,
+};
+pub use verbs::{
+    InteractMeta, VerbExecReq, canonical_verb_id, exec_verb_from_data, interact_npc_with_gd,
 };

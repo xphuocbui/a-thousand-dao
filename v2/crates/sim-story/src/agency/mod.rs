@@ -6,6 +6,7 @@
 pub mod ambition;
 pub mod arcs;
 pub mod colocation;
+pub mod config_loader;
 pub mod dynamic_ages;
 pub mod milestones;
 pub mod tier_cadence;
@@ -111,13 +112,64 @@ pub struct AgencyTickResult {
 /// derived strictly from `(ctx.seed, ctx.abs_season, sorted entity IDs)`.
 pub fn tick_s8_3_agency(
     db: &mut WorldDb,
-    _gd: &GameData,
+    gd: &GameData,
     claims: &mut ActorClaims,
     cfg: &AgencyConfig,
     ctx: &mut TickCtx,
 ) -> AgencyTickResult {
+    // Apply real `npc_agency.json` and `npc_emergent_arcs.json` knobs when `gd` is populated.
+    let live_cfg_holder;
+    let active_cfg: &AgencyConfig =
+        if !gd.npc_agency.ambitions.is_empty() || !gd.npc_agency.config.is_empty() {
+            live_cfg_holder = config_loader::agency_config_from_game_data(gd);
+            &live_cfg_holder
+        } else {
+            cfg
+        };
+    tick_s8_3_agency_cached(db, claims, active_cfg, ctx)
+}
+
+/// Pre-configured variant of [`tick_s8_3_agency`] accepting an already-loaded [`AgencyConfig`]
+/// so `WorldTicker` avoids reparsing `npc_agency.json` every season.
+pub fn tick_s8_3_agency_cached(
+    db: &mut WorldDb,
+    claims: &mut ActorClaims,
+    active_cfg: &AgencyConfig,
+    ctx: &mut TickCtx,
+) -> AgencyTickResult {
     let mut res = AgencyTickResult::default();
     let matrix = TravelCostMatrix::from_db(db);
+
+    // 0. Collect God Mode `relic_lure` place IDs only when a lure has been dropped.
+    let has_relic_lure = db
+        .world
+        .w_meta
+        .as_ref()
+        .and_then(|m| m.get(&"has_relic_lure".to_owned()))
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    let relic_lure_places: Vec<String> = if has_relic_lure {
+        db.items
+            .iter()
+            .filter_map(|(_, it)| {
+                let is_lure = it
+                    .extras
+                    .get(&"relic_lure".to_owned())
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false);
+                if is_lure {
+                    it.extras
+                        .get(&"place_id".to_owned())
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::to_owned)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
 
     // 1. Step all in-transit travelers first.
     let tr_res = step_travelers(db, &matrix, ctx.abs_season);
@@ -148,17 +200,11 @@ pub fn tick_s8_3_agency(
         }
     }
 
-    let mut sorted_ambitions: Vec<&AmbitionDef> = cfg.ambitions.iter().collect();
+    let mut sorted_ambitions: Vec<&AmbitionDef> = active_cfg.ambitions.iter().collect();
     sorted_ambitions.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut all_places_ranked: Vec<(&str, sim_core::PlaceId)> = db
-        .places
-        .iter()
-        .map(|(id, p)| (p.id.as_str(), id))
-        .collect();
-    all_places_ranked.sort_by(|a, b| a.0.cmp(b.0));
-    let all_places: Vec<sim_core::PlaceId> =
-        all_places_ranked.into_iter().map(|(_, id)| id).collect();
+    let mut all_places: Vec<sim_core::PlaceId> = db.places.iter().map(|(id, _)| id).collect();
+    all_places.sort_by(|a, b| a.cmp_numeric(*b));
 
     // 3. Evaluate due cultivators under Formula A, B, E, J.
     for pid in living {
@@ -168,8 +214,13 @@ pub fn tick_s8_3_agency(
             };
             let floor = tier_cadence::derived_floor_fast(person, pid, &named_owners);
             let eff = effective_tier(person, floor);
-            let due = should_eval_agent(person, eff, ctx.abs_season, cfg.cadences);
-            let demote = should_demote(person, floor, ctx.abs_season, cfg.demote_idle_seasons);
+            let due = should_eval_agent(person, eff, ctx.abs_season, active_cfg.cadences);
+            let demote = should_demote(
+                person,
+                floor,
+                ctx.abs_season,
+                active_cfg.demote_idle_seasons,
+            );
             if !due && !demote {
                 continue;
             }
@@ -202,8 +253,12 @@ pub fn tick_s8_3_agency(
                     h = ambition::hash_i64_dec(h, ctx.abs_season);
                     h = sim_core::rng::fnv1a_32_continue(h, b":");
                     h = sim_core::rng::fnv1a_32_continue(h, person.id.as_bytes());
-                    let cand_id = all_places[(h as usize) % all_places.len()];
-                    let cand_str = db.places.get(cand_id).map_or("", |p| p.id.as_str());
+                    let cand_str = if !relic_lure_places.is_empty() && goal == "seek_treasure" {
+                        relic_lure_places[(h as usize) % relic_lure_places.len()].as_str()
+                    } else {
+                        let cand_id = all_places[(h as usize) % all_places.len()];
+                        db.places.get(cand_id).map_or("", |p| p.id.as_str())
+                    };
                     if !cand_str.is_empty() && person.location_id.as_deref() != Some(cand_str) {
                         Some(cand_str.to_owned())
                     } else {
@@ -218,6 +273,16 @@ pub fn tick_s8_3_agency(
 
         if eval_due {
             res.evaluated_count += 1;
+            // Honor God Mode `blessed_bloodline` cultivation bonus on evaluated living cultivators.
+            if let Some(p) = db.people.get_mut(pid)
+                && let Some(bb) = p.extras.get(&"blessed_bloodline".to_owned())
+            {
+                let bonus = bb
+                    .get("cult_bonus")
+                    .and_then(serde_json::Value::as_f64)
+                    .unwrap_or(0.15);
+                p.tu_vi += 10.0 * bonus * (1.0 + p.realm_index.max(0) as f64);
+            }
         }
         if should_soft_demote {
             tier_cadence::apply_soft_demotion(db, pid, floor_tier);
@@ -258,7 +323,7 @@ pub fn tick_s8_3_agency(
                 chosen_goal,
                 &matrix,
                 ctx.abs_season,
-                cfg.max_travel_seasons,
+                active_cfg.max_travel_seasons,
             ) {
                 res.traveled_started += 1;
             }
@@ -318,14 +383,14 @@ pub fn tick_s8_3_agency(
     }
 
     // 4. Co-location encounters (sworn-sibling lethal safety enforced).
-    let coloc = resolve_colocations(db, cfg.max_encounters_per_season, ctx);
+    let coloc = resolve_colocations(db, active_cfg.max_encounters_per_season, ctx);
     res.encounters = coloc.encounters;
     res.duels += coloc.duels;
     res.deaths += coloc.deaths;
     res.event_ids.extend(coloc.event_ids);
 
-    // 5. Emergent multi-stage NPC arcs (sworn-sibling non-lethal duel guard enforced).
-    let mut arc_engine = NpcArcEngine::new(cfg.arc_hard_max, cfg.upset_threshold);
+    // 5. Emergent multi-stage NPC arcs (honors `forced_arc_family` & `npc_emergent_arcs.json`).
+    let mut arc_engine = NpcArcEngine::new(active_cfg.arc_hard_max, active_cfg.upset_threshold);
     let arc_res = arc_engine.tick_season(db, claims, ctx);
     res.duels += arc_res.duels;
     res.deaths += arc_res.deaths;

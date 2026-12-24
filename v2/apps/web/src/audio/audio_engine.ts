@@ -240,16 +240,12 @@ export class AudioBusEngine {
 
   /** Unlocks autoplay on user gesture (`pointerdown` / `keydown` / `touchstart`). */
   async unlock(): Promise<void> {
-    if (this.disposed) {
-      return;
-    }
+    if (this.disposed) return;
     const ctx = this.ensureContext();
-    if (ctx === null) {
-      return;
-    }
+    if (ctx === null) return;
     this.unlocked = true;
     if (ctx.state === "suspended") {
-      await ctx.resume();
+      try { await ctx.resume(); } catch { /* autoplay/headless may defer until trusted gesture */ }
     }
   }
 

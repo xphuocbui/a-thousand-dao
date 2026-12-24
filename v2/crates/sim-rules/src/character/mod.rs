@@ -30,5 +30,5 @@ pub use stat_sheet::{
 };
 pub use traits::{
     ALL_KINDS, BASE_ELEMENT_ORDER, TraitEffects, TraitModDef, TraitRow, add_mods, add_mods_numeric,
-    are_compatible, held_traits, own_top_element,
+    are_compatible, are_compatible_gd, effects_from_game_data, held_traits, own_top_element,
 };

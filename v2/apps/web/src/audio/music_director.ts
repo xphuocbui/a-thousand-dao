@@ -368,6 +368,14 @@ export class MusicDirector {
     this.onTrackEnded(slot);
   }
 
+  /** Restarts the active music deck after first user gesture if autoplay blocked initial play. */
+  unlockPlayback(): void {
+    if (this.paused) return;
+    const active = this.decks[this.activeSlot];
+    if (active.src.length > 0 && active.paused) void active.play();
+    else if (this.activePool.length > 0 && !this.isPlaying() && !this.inSilenceGap) this.startNextTrack(this.activePool, this.activeSectKey);
+  }
+
   dispose(): void {
     this.clearTimer("gap");
     this.clearTimer("stinger");

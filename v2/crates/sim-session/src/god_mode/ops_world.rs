@@ -43,6 +43,23 @@ pub(super) fn exec_world_op(
     }
 }
 
+fn person_loc(host: &SimHost, pid: PersonId) -> Option<String> {
+    host.db.people.get(pid).and_then(|p| p.location_id.clone())
+}
+
+fn pending_event_json(
+    id: &str,
+    title: &str,
+    text: &str,
+    choice_labels: impl Iterator<Item = String>,
+) -> Value {
+    let choices: Vec<Value> = choice_labels
+        .enumerate()
+        .map(|(i, label)| json!({"id": format!("c{i}"), "label": label}))
+        .collect();
+    json!({"id": id, "title": title, "text": text, "choices": choices, "source": "god_mode"})
+}
+
 fn op_trigger_event(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
@@ -60,22 +77,47 @@ fn op_trigger_event(
         capture_divine_checkpoint(host, "trigger_event");
     }
     if host.db.ledger.player_id() == Some(pid) {
-        host.session.pending_event = json!({
-            "id": event_id,
-            "title": format!("Divine Decree: {event_id}"),
-            "text": format!("Heaven moves around {pid}."),
-            "choices": [{"id": "accept", "label": "Accept"}, {"id": "refuse", "label": "Decline"}],
-            "source": "god_mode",
-        });
+        let pending = host
+            .game_data
+            .as_deref()
+            .and_then(|gd| {
+                if let Some(ev) = gd.story_events.get_by_key(event_id) {
+                    Some(pending_event_json(&ev.id, &ev.title, &ev.text, ev.choices.iter().map(|c| c.label.clone())))
+                } else {
+                    gd.events_templates.templates.get_by_key(event_id).map(|ev| {
+                        pending_event_json(&ev.id, &ev.title, &ev.text, ev.choices.iter().map(|c| c.label.clone()))
+                    })
+                }
+            })
+            .unwrap_or_else(|| json!({
+                "id": event_id,
+                "title": format!("Divine Decree: {event_id}"),
+                "text": format!("Heaven moves around {pid}."),
+                "choices": [{"id": "accept", "label": "Accept"}, {"id": "refuse", "label": "Decline"}],
+                "source": "god_mode",
+            }));
+        host.session.pending_event = pending;
     }
+    let loc = person_loc(host, pid);
     log_divine_event(
         host,
         "divine_trigger_event",
         vec![pid.to_string()],
         format!("Divine decree triggered event '{event_id}' for {pid}."),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
+        loc,
     );
     Ok(format!("triggered event '{event_id}' for {pid}"))
+}
+
+fn divine_finish(
+    host: &mut SimHost,
+    et: &str,
+    people: Vec<String>,
+    msg: String,
+    loc: Option<String>,
+) -> Result<String, (&'static str, String)> {
+    log_divine_event(host, et, people, msg.clone(), loc);
+    Ok(msg)
 }
 
 fn op_trigger_arc(
@@ -100,14 +142,14 @@ fn op_trigger_arc(
             Value::String(arc_family.to_owned()),
         );
     }
-    log_divine_event(
+    let loc = person_loc(host, pid);
+    divine_finish(
         host,
         "divine_trigger_arc",
         vec![pid.to_string()],
         format!("Divine decree initiated arc '{arc_family}' for {pid}."),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
-    );
-    Ok(format!("triggered arc '{arc_family}' for {pid}"))
+        loc,
+    )
 }
 
 fn op_edit_tie(
@@ -187,14 +229,14 @@ fn op_relocate_npc(
     host.db
         .set_person_location(pid, Some(lid))
         .map_err(|e| ("relocate_failed", e.to_string()))?;
-    log_divine_event(
+    let pk = place_key(lid);
+    divine_finish(
         host,
         "divine_relocate_npc",
         vec![pid.to_string()],
-        format!("Divine decree relocated {pid} to {}.", place_key(lid)),
-        Some(place_key(lid)),
-    );
-    Ok(format!("relocated {pid} to {}", place_key(lid)))
+        format!("Divine decree relocated {pid} to {pk}."),
+        Some(pk),
+    )
 }
 
 fn op_force_duel(
@@ -280,14 +322,13 @@ fn op_trigger_world_cycle(
         "season": host.season,
     }));
     ledger.insert("forced_cycles".to_owned(), Value::Array(cycles));
-    log_divine_event(
+    divine_finish(
         host,
         "divine_world_cycle",
         Vec::new(),
         format!("Divine decree ignited world cycle '{cycle_id}'."),
         None,
-    );
-    Ok(format!("triggered world cycle '{cycle_id}'"))
+    )
 }
 
 fn op_shift_land_qi(
@@ -330,20 +371,27 @@ fn op_shift_land_qi(
     } else {
         1.0
     };
-    log_divine_event(
+    let pk = place_key(lid);
+    divine_finish(
         host,
         "divine_shift_land_qi",
         Vec::new(),
-        format!(
-            "Divine decree shifted Qi density at {} to {new_density:.2}.",
-            place_key(lid)
-        ),
-        Some(place_key(lid)),
-    );
-    Ok(format!(
-        "shifted qi at {} to {new_density:.2}",
-        place_key(lid)
-    ))
+        format!("Divine decree shifted Qi density at {pk} to {new_density:.2}."),
+        Some(pk),
+    )
+}
+
+fn set_sect_rel_entry(host: &mut SimHost, sid: SectId, oid: SectId, rel: &str) {
+    if let Some(s) = host.db.sects.get_mut(sid) {
+        let mut rels = s
+            .relation
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        rels.insert(oid.to_string(), Value::String(rel.to_owned()));
+        s.relation = Some(Value::Object(rels));
+    }
 }
 
 fn op_edit_sect_politics(
@@ -398,79 +446,57 @@ fn op_edit_sect_politics(
                         diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::SendPactEnvoy);
                 }
             }
-            if let Some(s) = host.db.sects.get_mut(sid) {
-                let mut rels = s
-                    .relation
-                    .as_ref()
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                rels.insert(oid.to_string(), Value::String(rel.clone()));
-                s.relation = Some(Value::Object(rels));
-            }
-            if let Some(o) = host.db.sects.get_mut(oid) {
-                let mut rels = o
-                    .relation
-                    .as_ref()
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                rels.insert(sid.to_string(), Value::String(rel.clone()));
-                o.relation = Some(Value::Object(rels));
-            }
-            log_divine_event(
+            set_sect_rel_entry(host, sid, oid, &rel);
+            set_sect_rel_entry(host, oid, sid, &rel);
+            divine_finish(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
                 format!("Divine decree set relation {sid} <-> {oid} = {rel}."),
                 None,
-            );
-            Ok(format!("set relation {sid} <-> {oid} = {rel}"))
+            )
         }
         "force_succession" => {
-            let new_leader = args
+            let nl = args
                 .secondary_id
                 .and_then(|s| s.parse::<PersonId>().ok())
-                .filter(|&pid| host.db.people.get(pid).is_some_and(|p| p.alive));
+                .filter(|&p| host.db.people.get(p).is_some_and(|r| r.alive));
             if let Some(s) = host.db.sects.get_mut(sid) {
-                s.leader_id = new_leader.map(|p| p.to_string());
+                s.leader_id = nl.map(|p| p.to_string());
             }
-            log_divine_event(
+            divine_finish(
                 host,
                 "divine_edit_sect_politics",
-                new_leader.map(|p| vec![p.to_string()]).unwrap_or_default(),
+                nl.map(|p| vec![p.to_string()]).unwrap_or_default(),
                 format!("Divine decree forced succession in {sid}."),
                 None,
-            );
-            Ok(format!("forced succession on {sid}"))
+            )
         }
         "force_rebellion" => {
             if let Some(s) = host.db.sects.get_mut(sid) {
                 s.extras
                     .insert("loyalty_state".to_owned(), json!("rebelling"));
             }
-            log_divine_event(
+            divine_finish(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
                 format!("Divine decree incited rebellion in {sid}."),
                 None,
-            );
-            Ok(format!("forced rebellion on {sid}"))
+            )
         }
         "set_vassal_loyalty" => {
             let loy = args.amount.unwrap_or(50.0).clamp(0.0, 100.0);
             if let Some(s) = host.db.sects.get_mut(sid) {
                 s.extras.insert("loyalty".to_owned(), json!(loy));
             }
-            log_divine_event(
+            divine_finish(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
                 format!("Divine decree set vassal loyalty of {sid} to {loy:.0}."),
                 None,
-            );
-            Ok(format!("set vassal loyalty of {sid} to {loy:.0}"))
+            )
         }
         _ => Err(("invalid_action", format!("Invalid sect action '{action}'."))),
     }
@@ -511,14 +537,13 @@ fn op_edit_sect_treasury(
                 .map_err(|e| ("ledger_error", e.to_string()))?;
         }
     }
-    log_divine_event(
+    divine_finish(
         host,
         "divine_edit_sect_treasury",
         Vec::new(),
         format!("Divine decree adjusted {sid} treasury by {delta:+.0} LT."),
         None,
-    );
-    Ok(format!("adjusted {sid} treasury by {delta:+.0} LT"))
+    )
 }
 
 fn op_set_storyteller_rules(
@@ -537,14 +562,13 @@ fn op_set_storyteller_rules(
         capture_divine_checkpoint(host, "set_storyteller_rules");
     }
     host.storyteller_preset = preset.to_owned();
-    log_divine_event(
+    divine_finish(
         host,
         "divine_storyteller_rules",
         Vec::new(),
         format!("Divine decree shifted storyteller preset to '{preset}'."),
         None,
-    );
-    Ok(format!("set storyteller preset to '{preset}'"))
+    )
 }
 
 fn op_create_cultivator(
@@ -585,20 +609,14 @@ fn op_create_cultivator(
         .insert("god_created".to_owned(), Value::Bool(true));
     host.db.upsert_person(pid, rec);
     let _ = host.db.set_person_location(pid, Some(lid));
-    log_divine_event(
+    let pk = place_key(lid);
+    divine_finish(
         host,
         "divine_create_cultivator",
         vec![pid.to_string()],
-        format!(
-            "Divine decree birthed cultivator {name} ({pid}) at {}.",
-            place_key(lid)
-        ),
-        Some(place_key(lid)),
-    );
-    Ok(format!(
-        "created cultivator {pid} ({name}) at {}",
-        place_key(lid)
-    ))
+        format!("Divine decree birthed cultivator {name} ({pid}) at {pk}."),
+        Some(pk),
+    )
 }
 
 fn op_drop_relic_lure(
@@ -631,22 +649,25 @@ fn op_drop_relic_lure(
         value: Some(1_500.0),
         ..ItemRecord::default()
     };
+    rec.lost = Some(true);
     rec.extras
         .insert("place_id".to_owned(), Value::String(place_key(lid)));
     rec.extras
         .insert("relic_lure".to_owned(), Value::Bool(true));
     host.db.upsert_item(iid, rec);
-    log_divine_event(
+    host.db
+        .world
+        .w_meta
+        .get_or_insert_with(Default::default)
+        .insert("has_relic_lure".to_owned(), Value::Bool(true));
+    let pk = place_key(lid);
+    divine_finish(
         host,
         "divine_relic_lure",
         Vec::new(),
-        format!(
-            "A radiant relic '{name}' ({iid}) descended upon {}.",
-            place_key(lid)
-        ),
-        Some(place_key(lid)),
-    );
-    Ok(format!("dropped relic lure {iid} at {}", place_key(lid)))
+        format!("A radiant relic '{name}' ({iid}) descended upon {pk}."),
+        Some(pk),
+    )
 }
 
 fn op_found_sect(
@@ -711,19 +732,14 @@ fn op_found_sect(
             &MoneyCause::Custom("god_mode".to_owned()),
         );
     }
-    log_divine_event(
+    let pk = place_key(lid);
+    divine_finish(
         host,
         "divine_found_sect",
         vec![founder_pid.to_string()],
-        format!(
-            "Divine decree founded sect '{sect_name}' ({sid}) at {}.",
-            place_key(lid)
-        ),
-        Some(place_key(lid)),
-    );
-    Ok(format!(
-        "founded sect {sid} ({sect_name}) led by {founder_pid}"
-    ))
+        format!("Divine decree founded sect '{sect_name}' ({sid}) at {pk} led by {founder_pid}."),
+        Some(pk),
+    )
 }
 
 fn op_shatter_sect(
@@ -736,14 +752,41 @@ fn op_shatter_sect(
     if take_checkpoint {
         capture_divine_checkpoint(host, "shatter_sect");
     }
-    let (hq, sect_name) = if let Some(s) = host.db.sects.get_mut(sid) {
+    let abs_s = abs_season(host);
+    let (hq, sect_name, held_regions, held_places) = if let Some(s) = host.db.sects.get_mut(sid) {
         s.status = Some("fallen".to_owned());
         s.fell_year = Some(i64::from(host.year));
+        s.extras.insert("fell_abs_season".to_owned(), json!(abs_s));
         s.leader_id = None;
-        (s.hq_place_id.clone(), s.name.clone())
+        let regs = s.regions.clone();
+        let hq = s.hq_place_id.clone();
+        let nm = s.name.clone();
+        let pls: Vec<String> = host
+            .db
+            .places
+            .iter()
+            .filter(|(_, pl)| pl.holder.as_ref().and_then(Value::as_str) == Some(s_str.as_str()))
+            .map(|(_, pl)| pl.id.clone())
+            .collect();
+        (hq, nm, regs, pls)
     } else {
-        (None, s_str.clone())
+        (None, s_str.clone(), Vec::new(), Vec::new())
     };
+    // Release held territories cleanly via `map_change::transfer` (fires `on_holder_changed`).
+    let mut transfer_all = |targets: Vec<String>| {
+        for t in targets {
+            let _ = sim_world::provinces::map_change::transfer(
+                &mut host.db,
+                &t,
+                "",
+                host.year,
+                host.season,
+                sim_world::provinces::map_change::CAUSE_GOD_SHATTER,
+            );
+        }
+    };
+    transfer_all(held_regions);
+    transfer_all(held_places);
     // Close active wars referencing the shattered sect while preserving loyalist `sect_id` (Mutation Bug #6).
     if let Some(w_wars) = host.db.world.w_wars.as_mut()
         && let Some(Value::Array(list)) = w_wars.get_mut(&"wars".to_owned())
@@ -788,12 +831,13 @@ fn op_bless_bloodline(
             }),
         );
     }
+    let loc = person_loc(host, pid);
     log_divine_event(
         host,
         "divine_bless_bloodline",
         vec![pid.to_string()],
         format!("Divine decree blessed the bloodline '{lineage}' of {pid}."),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
+        loc,
     );
     Ok(format!("blessed bloodline '{lineage}' on {pid}"))
 }

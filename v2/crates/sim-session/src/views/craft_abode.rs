@@ -8,7 +8,11 @@ use sim_api::{
     RefiningItemDto, RefiningRecipeDto, TalismanDetailView, TalismanItemDto, TalismanPatternDto,
 };
 use sim_core::{Breakdown, PersonId, PlaceId, SectId};
-use sim_data::GameData;
+use sim_data::{DataVal, GameData};
+use sim_rules::character::linh_can::LinhCan;
+use sim_rules::character::stat_sheet::{SheetContext, build_with_context};
+use sim_rules::crafting::alchemy::{all_recipes_from_gd, recipe_fuel_gd, recipe_odds_gd};
+use sim_rules::crafting::refinery::{RefineRequest, compute_fuel, success_chance as refine_chance};
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
 use super::{json_f64, json_str, len_u32, parse_tile, place_name, resolve_person_id, sect_name};
@@ -16,6 +20,17 @@ use super::{json_f64, json_str, len_u32, parse_tile, place_name, resolve_person_
 /// Builds live [`AbodeDetailView`] from player abode state and hosting place.
 #[must_use]
 pub fn build_abode_detail(session: &SessionState, db: &WorldDb) -> AbodeDetailView {
+    build_abode_detail_with_data(session, db, None)
+}
+
+/// Builds live [`AbodeDetailView`] populated with real `gd.map_works`, `gd.cave_abode`,
+/// and all 28 `gd.items_herbs` definitions.
+#[must_use]
+pub fn build_abode_detail_with_data(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> AbodeDetailView {
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
     let grade = person.and_then(|p| p.abode_grade).unwrap_or(0);
@@ -78,24 +93,72 @@ pub fn build_abode_detail(session: &SessionState, db: &WorldDb) -> AbodeDetailVi
         .and_then(Value::as_array);
     let has_work =
         |id: &str| built_works.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(id)));
-    let works = vec![
-        AbodeWorkDto {
-            work_id: "tu_linh_array".to_owned(),
-            name: "Tu Linh Array".to_owned(),
-            category: "formation".to_owned(),
-            built: grade > 0 || has_work("sect_array"),
-            cost_lt: 200.0 * (grade.max(1) as f64),
-            saved_lt: 0.0,
-        },
-        AbodeWorkDto {
-            work_id: "pill_chamber".to_owned(),
-            name: "Alchemy Chamber".to_owned(),
-            category: "building".to_owned(),
-            built: grade >= 2 || has_work("earth_fire_furnace"),
-            cost_lt: 450.0,
-            saved_lt: 0.0,
-        },
-    ];
+    let works: Vec<AbodeWorkDto> = if let Some(data) = gd
+        && !data.map_works.works.is_empty()
+    {
+        data.map_works
+            .works
+            .iter()
+            .map(|(wid, wval)| {
+                let name = wval
+                    .get("name")
+                    .and_then(DataVal::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(wid)
+                    .to_owned();
+                let category = wval
+                    .get("category")
+                    .or_else(|| wval.get("kind"))
+                    .and_then(DataVal::as_str)
+                    .unwrap_or("work")
+                    .to_owned();
+                let cost_lt = wval
+                    .get("cost_lt")
+                    .or_else(|| wval.get("cost"))
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(200.0 * (grade.max(1) as f64));
+                AbodeWorkDto {
+                    work_id: wid.clone(),
+                    name,
+                    category,
+                    built: has_work(wid),
+                    cost_lt,
+                    saved_lt: 0.0,
+                }
+            })
+            .collect()
+    } else {
+        vec![
+            AbodeWorkDto {
+                work_id: "tu_linh_array".to_owned(),
+                name: "Tu Linh Array".to_owned(),
+                category: "formation".to_owned(),
+                built: grade > 0 || has_work("sect_array"),
+                cost_lt: 200.0 * (grade.max(1) as f64),
+                saved_lt: 0.0,
+            },
+            AbodeWorkDto {
+                work_id: "pill_chamber".to_owned(),
+                name: "Alchemy Chamber".to_owned(),
+                category: "building".to_owned(),
+                built: grade >= 2 || has_work("earth_fire_furnace"),
+                cost_lt: 450.0,
+                saved_lt: 0.0,
+            },
+        ]
+    };
+
+    let known_herbs: Vec<String> = if let Some(data) = gd
+        && !data.items_herbs.herbs.is_empty()
+    {
+        data.items_herbs
+            .herbs
+            .iter()
+            .map(|(_, key, _)| key.to_owned())
+            .collect()
+    } else {
+        Vec::new()
+    };
 
     AbodeDetailView {
         has_abode: grade > 0 || slot_label.is_some(),
@@ -109,11 +172,7 @@ pub fn build_abode_detail(session: &SessionState, db: &WorldDb) -> AbodeDetailVi
         player_balance: db.ledger.balance(&Holder::Player),
         plots,
         works,
-        known_herbs: vec![
-            "spirit_grass".to_owned(),
-            "blood_ginseng".to_owned(),
-            "cloud_lotus".to_owned(),
-        ],
+        known_herbs,
     }
 }
 
@@ -217,15 +276,72 @@ pub fn build_refining_detail(
 
     let mut recipes = Vec::new();
     if let Some(data) = gd {
-        for (_, key, diag) in data.crafting_diagrams.diagrams.iter().take(24) {
+        let dan_lv = person
+            .and_then(|p| p.skills.as_ref())
+            .and_then(|s| s.get(&"dan_dao".to_owned()))
+            .map_or(0, |e| e.level);
+        let khi_lv = person
+            .and_then(|p| p.skills.as_ref())
+            .and_then(|s| s.get(&"luyen_khi".to_owned()))
+            .map_or(0, |e| e.level);
+        let (hoa_p, kim_p, ngo_tinh, alch_stat, ref_stat) = if let Some(p) = person {
+            let lc = LinhCan::from_person(p);
+            let sh = build_with_context(data, p, &SheetContext::default(), &[]);
+            (
+                lc.purity("hoa"),
+                lc.purity("kim"),
+                p.thien_phu.as_ref().map_or(50.0, |t| t.ngo_tinh),
+                sh.total("alchemy_success"),
+                sh.total("refining_success"),
+            )
+        } else {
+            (0.0, 0.0, 50.0, 0.0, 0.0)
+        };
+        let known_rec = person
+            .and_then(|p| p.extras.get(&"known_recipes".to_owned()))
+            .and_then(Value::as_array);
+        for rec in all_recipes_from_gd(data) {
+            let odds = recipe_odds_gd(data, &rec.id, dan_lv, hoa_p, ngo_tinh, alch_stat, 0.0)
+                .map_or(0.5, |b| (b.total / 100.0).clamp(0.0, 1.0));
+            let fuel = recipe_fuel_gd(data, &rec.id, 1.0).unwrap_or(0) as f64;
+            let known = dan_lv + 1 >= rec.min_level
+                || known_rec.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(&rec.id)));
+            recipes.push(RefiningRecipeDto {
+                recipe_id: rec.id,
+                name: rec.name,
+                category: "alchemy".to_owned(),
+                tier: rec.tier.max(1),
+                kiln_fee_lt: fuel,
+                success_rate: odds,
+                known,
+            });
+        }
+        for (_, key, diag) in data.crafting_diagrams.diagrams.iter() {
+            let req = RefineRequest {
+                tier: diag.grade.saturating_sub(1).min(4) as usize,
+                skill_level: khi_lv,
+                hoa_purity: hoa_p,
+                kim_purity: kim_p,
+                ngo_tinh,
+                refining_success: ref_stat,
+                ..RefineRequest::default()
+            };
+            let odds = (refine_chance(data, &req).total / 100.0).clamp(0.0, 1.0);
+            let fuel = compute_fuel(data, &req, 1.0) as f64;
+            let known = person.is_some_and(|p| {
+                p.known_diagrams
+                    .iter()
+                    .chain(p.known_blueprints.iter())
+                    .any(|v| v.as_str() == Some(key))
+            });
             recipes.push(RefiningRecipeDto {
                 recipe_id: key.to_owned(),
                 name: diag.name.clone(),
                 category: "forge".to_owned(),
                 tier: diag.grade.max(1),
-                kiln_fee_lt: 25.0 * f64::from(diag.grade.max(1)),
-                success_rate: 0.78,
-                known: true,
+                kiln_fee_lt: fuel,
+                success_rate: odds,
+                known,
             });
         }
     }
@@ -261,18 +377,30 @@ pub fn build_talisman_detail(
             data.crafting_talismans
                 .talismans
                 .iter()
-                .take(40)
-                .map(|(_, key, t)| TalismanPatternDto {
-                    pattern_id: key.to_owned(),
-                    name: t.name.clone(),
-                    element: t.element.clone(),
-                    tier: t
+                .map(|(_, key, t)| {
+                    let req_pat = t
                         .fields
-                        .get(&"tier".to_owned())
-                        .and_then(|v| v.as_f64())
-                        .map_or(1, |n| n.max(1.0) as u32),
-                    known: true,
-                    is_phu_bao: key.contains("phu_bao"),
+                        .get(&"requires_pattern".to_owned())
+                        .and_then(DataVal::as_bool)
+                        .unwrap_or(false);
+                    let known = !req_pat
+                        || person.is_some_and(|p| {
+                            p.known_talisman_patterns
+                                .iter()
+                                .any(|v| v.as_str() == Some(key))
+                        });
+                    TalismanPatternDto {
+                        pattern_id: key.to_owned(),
+                        name: t.name.clone(),
+                        element: t.element.clone(),
+                        tier: t
+                            .fields
+                            .get(&"tier".to_owned())
+                            .and_then(DataVal::as_f64)
+                            .map_or(1, |n| n.max(1.0) as u32),
+                        known,
+                        is_phu_bao: key.contains("phu_bao"),
+                    }
                 })
                 .collect()
         })
@@ -365,8 +493,18 @@ pub fn build_beasts_detail(session: &SessionState, db: &WorldDb) -> BeastsDetail
                 colony_id: json_str(Some(c), "id").unwrap_or_else(|| format!("col_{idx}")),
                 name: json_str(Some(c), "name").unwrap_or_else(|| format!("Swarm #{}", idx + 1)),
                 species: json_str(Some(c), "species").unwrap_or_else(|| "spirit_insect".to_owned()),
-                population: c.get("count").and_then(Value::as_i64).unwrap_or(10) as i32,
-                mode: json_str(Some(c), "mode").unwrap_or_else(|| "breed".to_owned()),
+                population: c
+                    .get("population")
+                    .or_else(|| c.get("count"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(10) as i32,
+                mode: json_str(Some(c), "mode").unwrap_or_else(|| {
+                    if c.get("dormant").and_then(Value::as_bool) == Some(true) {
+                        "dormant".to_owned()
+                    } else {
+                        "breed".to_owned()
+                    }
+                }),
                 deployed: c.get("deployed").and_then(Value::as_bool).unwrap_or(false),
                 stone_substitute: c
                     .get("stone_substitute")

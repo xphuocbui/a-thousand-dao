@@ -1,60 +1,41 @@
 /**
  * Auto-registered `barter` side panel backed by live `ViewReq::BarterDetail`.
  *
- * Displays counterparty attitude, appraisal balance meter comparing offered vs requested
- * Linh Thach value, toggleable item lists (virtualized past 30 rows), `BarterCommit`,
- * and tier-1 `AuctionExtraOp` trade requests.
+ * Authentic v1 2-column Song-Ming Barter Table with counterparty portrait & regard
+ * meter, painted `resolveItemIcon` offer grids, valuation scale with Linh Thach icon,
+ * auto-balance helper, `barter_commit`, and `barter_tier1`.
  */
 
-import { useState, type CSSProperties } from "react";
-import type { BarterDetailView, BarterItemDto } from "@ttd/bridge-types";
+import { useEffect, useState } from "react";
+import type { BarterDetailView } from "@ttd/bridge-types";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { loadPortraitManifest } from "../character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
   EntityLink,
   FILTER_ROW_STYLE,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
-  STAT_GRID_STYLE,
   SUBTLE_LABEL_STYLE,
-  VirtualList,
   WindowTooltipPortal,
   dispatchWindowCommand,
   formatLt,
-  humanizeSlug,
+  resolvePortraitUrl,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { PANEL_KPI_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { BarterSideColumn } from "./BarterSideColumn.js";
 
 export const route: WindowRouteMeta = {
   kind: "barter",
   surface: "panel",
   hotkey: "v",
   titleKey: "ui.barter.title",
-};
-
-const ROW_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "5px 6px",
-  borderBottom: "1px solid var(--ttd-tile-edge)",
-  fontSize: "var(--ttd-text-compact)",
-};
-
-const METER_TRACK_STYLE: CSSProperties = {
-  height: 10,
-  borderRadius: 4,
-  border: "1px solid var(--ttd-gilt)",
-  backgroundColor: "var(--ttd-recess)",
-  overflow: "hidden",
 };
 
 function BarterPanel(_props: WindowRouteProps) {
@@ -64,6 +45,11 @@ function BarterPanel(_props: WindowRouteProps) {
   const [takeIds, setTakeIds] = useState<readonly string[]>([]);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
+  const [, setManifestReady] = useState(0);
+
+  useEffect(() => {
+    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
+  }, []);
 
   const query = useWindowQuery<BarterDetailView & { readonly kind: "barter_detail" }>(
     "barter_detail",
@@ -76,6 +62,7 @@ function BarterPanel(_props: WindowRouteProps) {
     const res = await fn();
     setBusyCmd(false);
     setCmdStatus(res);
+    playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) {
       setGiveIds([]);
       setTakeIds([]);
@@ -97,32 +84,92 @@ function BarterPanel(_props: WindowRouteProps) {
     .filter((it) => takeIds.includes(it.item_id))
     .reduce((acc, it) => acc + it.value_lt, 0);
   const totalVolume = giveSum + takeSum;
-  const balancePct =
-    totalVolume > 0 ? Math.round((giveSum / totalVolume) * 100) : 50;
+  const balancePct = totalVolume > 0 ? Math.round((giveSum / totalVolume) * 100) : 50;
   const isAcceptable = giveSum + 1e-6 >= takeSum && (giveIds.length > 0 || takeIds.length > 0);
+  const attitudePct = Math.max(0, Math.min(100, ((data?.partner_attitude ?? 0) + 100) / 2));
 
-  const renderItemRow = (
-    item: BarterItemDto,
-    checked: boolean,
-    onToggle: () => void,
-  ) => (
-    <label key={item.item_id} style={{ ...ROW_STYLE, cursor: "pointer" }}>
-      <input type="checkbox" checked={checked} onChange={onToggle} />
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {item.name}
-      </span>
-      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-        {humanizeSlug(item.category)}
-      </span>
-      <span style={{ color: "var(--ttd-amber-wood)", whiteSpace: "nowrap" }}>
-        {formatLt(item.value_lt)}
-      </span>
-    </label>
-  );
+  const autoBalance = (): void => {
+    if (data === null || takeSum <= 0) return;
+    const sorted = [...data.player_items].sort((a, b) => a.value_lt - b.value_lt);
+    const next: string[] = [];
+    let acc = 0;
+    for (const item of sorted) {
+      if (acc >= takeSum) break;
+      next.push(item.item_id);
+      acc += item.value_lt;
+    }
+    setGiveIds(next);
+    playUiCue("button_click");
+  };
+
+  const partnerPortrait =
+    data !== null
+      ? resolvePortraitUrl({
+          person_id: activePartnerId || "npc",
+          name: data.partner_name,
+          age: 40,
+          realm_index: 1,
+          sect_id: null,
+          sect_name: null,
+        })
+      : "/assets/icons/ui/win_character.png";
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-barter">
       <WindowTooltipPortal />
+
+      <header
+        className="ttd-kit-header-ribbon"
+        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
+      >
+        <span className="ttd-kit-crest-socket" style={{ width: 42, height: 42, flexShrink: 0 }}>
+          <img
+            src={partnerPortrait}
+            alt={data?.partner_name ?? ""}
+            width={34}
+            height={34}
+            style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
+          />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2
+            style={{
+              margin: 0,
+              fontFamily: "var(--ttd-font-heading)",
+              fontSize: "var(--ttd-text-large)",
+              color: "var(--ttd-gold-text)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+            data-testid="barter-partner-name"
+          >
+            {data !== null ? data.partner_name : uiText(lang, "Barter Table", "Bàn Trao Đổi")}
+          </h2>
+          {activePartnerId.length > 0 && (
+            <EntityLink
+              entityKey={activePartnerId}
+              label={activePartnerId}
+              targetKind="character"
+              style={{ color: "var(--ttd-gold-tab)", fontSize: "var(--ttd-text-xs)" }}
+            />
+          )}
+        </div>
+        {data !== null && (
+          <span
+            style={{
+              ...PILL_BADGE_STYLE,
+              backgroundColor: "var(--ttd-lacquer-deep)",
+              color: "var(--ttd-gold-tab)",
+              borderColor: "var(--ttd-brass-bright)",
+              gap: 4,
+            }}
+          >
+            <img src="/assets/icons/hud/res_linh_thach.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
+            {formatLt(data.player_balance)}
+          </span>
+        )}
+      </header>
 
       {cmdStatus !== null && (
         <div
@@ -136,51 +183,24 @@ function BarterPanel(_props: WindowRouteProps) {
       )}
 
       {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>
-          {uiText(lang, "Loading Peer Barter...", "Đang tải Trao Đổi Vật Phẩm...")}
-        </div>
+        <div style={NOTICE_STYLE}>{uiText(lang, "Loading Peer Barter...", "Đang tải Trao Đổi Vật Phẩm...")}</div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {query.error}
-        </div>
-      )}
+      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
 
       {data !== null && (
         <>
-          <section style={SECTION_STYLE}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <div>
-                <h2
-                  style={{
-                    margin: 0,
-                    fontFamily: "var(--ttd-font-heading)",
-                    fontSize: "var(--ttd-text-heading)",
-                    color: "var(--ttd-brass)",
-                  }}
-                  data-testid="barter-partner-name"
-                >
-                  {data.partner_name}
-                </h2>
-                {activePartnerId.length > 0 && (
-                  <EntityLink entityKey={activePartnerId} label={activePartnerId} targetKind="character" />
-                )}
-              </div>
-              <span style={PILL_BADGE_STYLE}>
-                {uiText(lang, "Attitude:", "Thái độ:")} {data.partner_attitude}
-              </span>
-            </div>
-
-            {data.partner_ids.length > 1 && (
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
-                <span style={{ color: "var(--ttd-bone-muted)" }}>
-                  {uiText(lang, "Counterparty:", "Đối phương:")}
-                </span>
+          <section style={PANEL_SECTION_STYLE}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              {data.partner_ids.length > 1 && (
                 <select
                   className="ttd-input"
                   value={activePartnerId}
-                  onChange={(ev) => setSelectedPartnerId(ev.target.value)}
+                  aria-label={uiText(lang, "Counterparty", "Đối phương")}
+                  onChange={(ev) => {
+                    setSelectedPartnerId(ev.target.value);
+                    playUiCue("tab_switch");
+                  }}
                 >
                   {data.partner_ids.map((pid) => (
                     <option key={pid} value={pid}>
@@ -188,57 +208,55 @@ function BarterPanel(_props: WindowRouteProps) {
                     </option>
                   ))}
                 </select>
-              </label>
-            )}
-
-            <div style={STAT_GRID_STYLE}>
-              <div style={KPI_BOX_STYLE}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Offering", "Đưa ra")}</span>
-                <span style={KPI_VALUE_STYLE} data-testid="barter-give-total">
-                  {formatLt(giveSum)}
-                </span>
-              </div>
-              <div style={KPI_BOX_STYLE}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Requesting", "Yêu cầu")}</span>
-                <span style={KPI_VALUE_STYLE} data-testid="barter-take-total">
-                  {formatLt(takeSum)}
-                </span>
+              )}
+              <div style={{ flex: 1, minWidth: 120 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)" }}>
+                  <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Regard", "Thái độ")}</span>
+                  <strong style={{ color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums" }}>
+                    {data.partner_attitude}
+                  </strong>
+                </div>
+                <div className="ttd-kit-bar-trough" style={{ height: 7, marginTop: 2 }}>
+                  <div style={{ width: `${attitudePct}%`, height: "100%", backgroundColor: data.partner_attitude >= 0 ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }} />
+                </div>
               </div>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, fontVariantNumeric: "tabular-nums" }}>
+              <div style={PANEL_KPI_STYLE}>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Your Offer", "Đưa ra")}</span>
+                <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="barter-give-total">
+                  {formatLt(giveSum)}
+                </strong>
+              </div>
+              <div style={PANEL_KPI_STYLE}>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Counterparty", "Yêu cầu")}</span>
+                <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="barter-take-total">
+                  {formatLt(takeSum)}
+                </strong>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)" }}>
-                <span style={{ color: "var(--ttd-bone-muted)" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ttd-ink-muted)" }}>
+                  <img src="/assets/icons/ui/medallion_trade_flow.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
                   {uiText(lang, "Appraisal Balance Meter", "Cân Bằng Định Giá")}
                 </span>
-                <span
-                  style={{
-                    color:
-                      totalVolume === 0
-                        ? "var(--ttd-bone-muted)"
-                        : isAcceptable
-                          ? "var(--ttd-jade)"
-                          : "var(--ttd-cinnabar-light)",
-                  }}
-                >
+                <strong style={{ color: totalVolume === 0 ? "var(--ttd-ink-muted)" : isAcceptable ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }}>
                   {totalVolume === 0
                     ? uiText(lang, "Neutral", "Cân bằng")
                     : isAcceptable
                       ? uiText(lang, "Fair / Favorable", "Đạt giá trị")
                       : uiText(lang, "Under-offered", "Chưa đủ giá")}
-                </span>
+                </strong>
               </div>
-              <div style={METER_TRACK_STYLE} data-testid="barter-balance-meter">
+              <div className="ttd-kit-bar-trough" style={{ height: 10 }} data-testid="barter-balance-meter">
                 <div
                   style={{
                     height: "100%",
                     width: `${balancePct}%`,
-                    backgroundColor:
-                      totalVolume === 0
-                        ? "var(--ttd-brass)"
-                        : isAcceptable
-                          ? "var(--ttd-jade)"
-                          : "var(--ttd-cinnabar-light)",
+                    backgroundColor: totalVolume === 0 ? "var(--ttd-brass)" : isAcceptable ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
                   }}
                 />
               </div>
@@ -282,75 +300,54 @@ function BarterPanel(_props: WindowRouteProps) {
               >
                 {uiText(lang, "Tier-1 Offer", "Đổi Bậc 1")}
               </button>
-              <span style={{ marginLeft: "auto", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                {formatLt(data.player_balance)}
-              </span>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={takeSum <= 0 || data.player_items.length === 0}
+                onClick={autoBalance}
+              >
+                {uiText(lang, "Auto-Balance", "Tự cân giá")}
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={giveIds.length === 0 && takeIds.length === 0}
+                onClick={() => {
+                  setGiveIds([]);
+                  setTakeIds([]);
+                }}
+              >
+                {uiText(lang, "Clear", "Xóa chọn")}
+              </button>
             </div>
           </section>
 
-          <section style={SECTION_STYLE}>
-            <h3 style={SECTION_TITLE_STYLE}>
-              <span>{uiText(lang, "Your Offered Items", "Vật Phẩm Của Bạn")}</span>
-              <span style={SUBTLE_LABEL_STYLE}>{data.player_items.length}</span>
-            </h3>
-            {data.player_items.length > 30 ? (
-              <VirtualList
-                items={data.player_items}
-                estimateSize={32}
-                height={180}
-                getItemKey={(it) => it.item_id}
-                renderItem={(it) =>
-                  renderItemRow(it, giveIds.includes(it.item_id), () =>
-                    setGiveIds((prev) => toggleId(prev, it.item_id)),
-                  )
-                }
-              />
-            ) : data.player_items.length === 0 ? (
-              <div style={NOTICE_STYLE}>
-                {uiText(lang, "No unbound items available to offer.", "Không có vật phẩm khả dụng để đưa ra.")}
-              </div>
-            ) : (
-              <div style={{ border: "1px solid var(--ttd-tile-edge)", borderRadius: 3, backgroundColor: "var(--ttd-recess)" }}>
-                {data.player_items.map((it) =>
-                  renderItemRow(it, giveIds.includes(it.item_id), () =>
-                    setGiveIds((prev) => toggleId(prev, it.item_id)),
-                  ),
-                )}
-              </div>
-            )}
-          </section>
-
-          <section style={SECTION_STYLE}>
-            <h3 style={SECTION_TITLE_STYLE}>
-              <span>{uiText(lang, "Peer Items", "Vật Phẩm Đối Phương")}</span>
-              <span style={SUBTLE_LABEL_STYLE}>{data.partner_items.length}</span>
-            </h3>
-            {data.partner_items.length > 30 ? (
-              <VirtualList
-                items={data.partner_items}
-                estimateSize={32}
-                height={180}
-                getItemKey={(it) => it.item_id}
-                renderItem={(it) =>
-                  renderItemRow(it, takeIds.includes(it.item_id), () =>
-                    setTakeIds((prev) => toggleId(prev, it.item_id)),
-                  )
-                }
-              />
-            ) : data.partner_items.length === 0 ? (
-              <div style={NOTICE_STYLE}>
-                {uiText(lang, "Partner has no tradeable items listed.", "Đối phương không có vật phẩm trao đổi.")}
-              </div>
-            ) : (
-              <div style={{ border: "1px solid var(--ttd-tile-edge)", borderRadius: 3, backgroundColor: "var(--ttd-recess)" }}>
-                {data.partner_items.map((it) =>
-                  renderItemRow(it, takeIds.includes(it.item_id), () =>
-                    setTakeIds((prev) => toggleId(prev, it.item_id)),
-                  ),
-                )}
-              </div>
-            )}
-          </section>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+            <BarterSideColumn
+              title={uiText(lang, "Your Offer", "Của Bạn")}
+              items={data.player_items}
+              selectedIds={giveIds}
+              emptyText={uiText(lang, "No tradeable items held.", "Không có vật phẩm khả dụng.")}
+              lang={lang}
+              sideTestId="barter-col-player"
+              onToggle={(id) => {
+                setGiveIds((prev) => toggleId(prev, id));
+                playUiCue("tab_switch");
+              }}
+            />
+            <BarterSideColumn
+              title={uiText(lang, "Counterparty", "Đối Phương")}
+              items={data.partner_items}
+              selectedIds={takeIds}
+              emptyText={uiText(lang, "No items offered by peer.", "Đối phương không có vật phẩm.")}
+              lang={lang}
+              sideTestId="barter-col-partner"
+              onToggle={(id) => {
+                setTakeIds((prev) => toggleId(prev, id));
+                playUiCue("tab_switch");
+              }}
+            />
+          </div>
         </>
       )}
     </div>

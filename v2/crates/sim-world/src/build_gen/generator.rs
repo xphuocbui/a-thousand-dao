@@ -1,14 +1,46 @@
 //! NPC build generator calling `sim_rules::dao::allocator` + `StatSheet`.
 
+use std::sync::Mutex;
+
 use serde_json::Value;
 use sim_core::{GodotPcg32, PersonId};
-use sim_data::GameData;
-use sim_rules::character::stat_sheet::{SheetContext, StatSheet, build_with_context};
+use sim_data::{GameData, ItemRecord};
+use sim_rules::character::stat_sheet::{
+    ModKind, ModSource, SheetContext, StatSheet, build_with_context,
+};
+use sim_rules::character::traits::{TraitEffects, effects_from_game_data};
 use sim_rules::dao::allocator::{AllocProfile, AllocatorConfig, AllocatorInput, allocate_npc};
-use sim_rules::dao::{AllocPlan, tree::DaoDoGraph};
+use sim_rules::dao::{AllocPlan, RootState, tree::DaoDoGraph};
 use sim_state::WorldDb;
 
 use crate::build_gen::cast_builds::extract_root_state;
+
+static BUILD_GEN_CACHE: Mutex<Option<(String, AllocatorConfig, Option<TraitEffects>)>> =
+    Mutex::new(None);
+
+fn cached_cfg_and_traits(gd: &GameData) -> (AllocatorConfig, Option<TraitEffects>) {
+    let first_t = gd.traits.iter().next().map_or("", |(_, k, _)| k);
+    let key = format!(
+        "{}:{}:{}:{}:{}",
+        gd.traits.len(),
+        gd.dao_do_map.nodes.len(),
+        gd.realms.len(),
+        gd.combat_rules.power.len(),
+        first_t
+    );
+    if let Ok(guard) = BUILD_GEN_CACHE.lock()
+        && let Some((k, cfg, tfx)) = guard.as_ref()
+        && k == &key
+    {
+        return (cfg.clone(), tfx.clone());
+    }
+    let cfg = AllocatorConfig::from_game_data(gd);
+    let tfx = (!gd.traits.is_empty()).then(|| effects_from_game_data(gd));
+    if let Ok(mut guard) = BUILD_GEN_CACHE.lock() {
+        *guard = Some((key, cfg.clone(), tfx.clone()));
+    }
+    (cfg, tfx)
+}
 
 /// Generated build plan + derived [`StatSheet`] for an NPC.
 #[derive(Debug, Clone)]
@@ -45,7 +77,7 @@ pub fn generate_npc_build(
     let mut focus: Vec<String> = root.elements.keys().cloned().collect();
     focus.extend(root.variants.keys().cloned());
     let realm_u = person.realm_index.max(0) as u32;
-    let cfg = AllocatorConfig::from_game_data(gd);
+    let (cfg, trait_fx) = cached_cfg_and_traits(gd);
     let input = AllocatorInput {
         initial_open,
         tree_points: points,
@@ -57,9 +89,26 @@ pub fn generate_npc_build(
         op_cap_override: Some(op_cap),
     };
     let plan = allocate_npc(graph, &cfg, &input, rng);
-    let ctx = SheetContext::default();
+    let owned_items: Vec<ItemRecord> = db
+        .items_by_owner(&person.id)
+        .iter()
+        .filter_map(|&iid| db.items.get(iid).cloned())
+        .collect();
+    let mut open_after = person.tree_nodes.clone();
+    for &nid in &plan.opened {
+        if !open_after.contains(&nid) {
+            open_after.push(nid);
+        }
+    }
+    let dao_mods = collect_dao_mods_for_person(graph, gd, &open_after, &extract_root_state(person));
+    let ctx = SheetContext {
+        items: &owned_items,
+        dao_do_mods: &dao_mods,
+        trait_effects: trait_fx.as_ref(),
+        ..SheetContext::default()
+    };
     let sheet = build_with_context(gd, person, &ctx, &[]);
-    let estimated_power = estimate_power(person.realm_index, person.stage, &sheet);
+    let estimated_power = estimate_power(gd, person.realm_index, person.stage, &sheet);
     Some(GeneratedBuild {
         plan,
         sheet,
@@ -67,16 +116,26 @@ pub fn generate_npc_build(
     })
 }
 
-/// Refreshes cached `power` on `pid` from realm/stage and current `StatSheet`.
+/// Refreshes cached `power` on `pid` from realm/stage, traits, owned gear, and current `StatSheet`.
 pub fn refresh_power(db: &mut WorldDb, pid: PersonId, gd: &GameData) -> Option<f64> {
     let (realm, stage, power) = {
         let person = db.people.get(pid)?;
-        let ctx = SheetContext::default();
+        let owned_items: Vec<ItemRecord> = db
+            .items_by_owner(&person.id)
+            .iter()
+            .filter_map(|&iid| db.items.get(iid).cloned())
+            .collect();
+        let (_, trait_fx) = cached_cfg_and_traits(gd);
+        let ctx = SheetContext {
+            items: &owned_items,
+            trait_effects: trait_fx.as_ref(),
+            ..SheetContext::default()
+        };
         let sheet = build_with_context(gd, person, &ctx, &[]);
         (
             person.realm_index,
             person.stage,
-            estimate_power(person.realm_index, person.stage, &sheet),
+            estimate_power(gd, person.realm_index, person.stage, &sheet),
         )
     };
     if let Some(p) = db.people.get_mut(pid) {
@@ -150,15 +209,58 @@ fn apply_plan_to_person(db: &mut WorldDb, pid: PersonId, built: &GeneratedBuild)
     p.power = Some(built.estimated_power);
 }
 
-fn estimate_power(realm_index: i64, stage: i64, sheet: &StatSheet) -> f64 {
-    let base = match realm_index.clamp(0, 4) {
-        0 => 10.0,
-        1 => 40.0,
-        2 => 160.0,
-        3 => 640.0,
-        _ => 2_560.0,
-    };
+fn collect_dao_mods_for_person(
+    graph: &DaoDoGraph,
+    gd: &GameData,
+    open_ids: &[u32],
+    root: &RootState,
+) -> Vec<ModSource> {
+    if open_ids.is_empty() {
+        return Vec::new();
+    }
+    graph
+        .collect_mods(open_ids, root, gd)
+        .into_iter()
+        .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
+        .collect()
+}
+
+fn estimate_power(gd: &GameData, realm_index: i64, stage: i64, sheet: &StatSheet) -> f64 {
+    let r_idx = realm_index.clamp(0, 4) as usize;
+    let base = gd
+        .realms
+        .iter()
+        .nth(r_idx)
+        .map(|(_, _, r)| r.power_base)
+        .filter(|&v| v > 0.0)
+        .unwrap_or(match r_idx {
+            0 => 10.0,
+            1 => 40.0,
+            2 => 160.0,
+            3 => 640.0,
+            _ => 2_560.0,
+        });
+    let weights = &gd.combat_rules.power;
+    let w = |k: &str, d: f64| weights.get(&k.to_owned()).copied().unwrap_or(d);
+    let off_share = w("base_offense_share", 0.5);
+    let def_share = w("base_defense_share", 0.5);
+    let kh_w = w("khi_huyet_weight", 0.02);
+    let ll_w = w("linh_luc_weight", 0.02);
+
     let stage_mult = 1.0 + 0.25 * (stage.max(0) as f64);
-    let dmg_bonus = 1.0 + (sheet.total("damage_pct").max(-50.0) * 0.01);
-    (base * stage_mult * dmg_bonus).max(1.0)
+    let off_mult = 1.0
+        + (sheet.total("attack_pct")
+            + sheet.total("damage_pct")
+            + sheet.total("artifact_power_pct"))
+        .max(-50.0)
+            * 0.01
+        + sheet.total("crit_chance_pct").max(0.0) * 0.004;
+    let def_mult = 1.0
+        + (sheet.total("defense_pct") + sheet.total("resist_pct")).max(-50.0) * 0.01
+        + sheet.total("evade_pct").max(0.0) * 0.005;
+    let pool_bonus = 1.0
+        + sheet.total("khi_huyet_pct").max(-50.0) * 0.01 * (kh_w / 0.02).clamp(0.1, 5.0) * 0.25
+        + sheet.total("linh_luc_pct").max(-50.0) * 0.01 * (ll_w / 0.02).clamp(0.1, 5.0) * 0.25;
+    let combined = (off_share * off_mult + def_share * def_mult).max(0.2);
+    (base * stage_mult * combined * pool_bonus.max(0.5)).max(1.0)
 }

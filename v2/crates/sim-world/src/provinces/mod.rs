@@ -38,7 +38,7 @@ pub use map_production::{
 };
 pub use provinces_season::{ProvEconCache, ProvinceConfig, ProvinceSeasonReport, s6_provinces};
 
-/// Raw `assets/data/items_rarity.json` configuration parsed via `include_str!`.
+/// Item rarity configuration derived from [`GameData::items_rarity`].
 #[derive(Debug, Clone, Deserialize)]
 pub struct ItemRarityConfig {
     pub rarity_max: i64,
@@ -48,20 +48,82 @@ pub struct ItemRarityConfig {
     pub lost_decay_rarity_max: i64,
 }
 
-/// Returns the cached `items_rarity.json` configuration.
+static ITEM_RARITY_CACHE: OnceLock<ItemRarityConfig> = OnceLock::new();
+
+fn default_item_rarity_config() -> ItemRarityConfig {
+    let mut kind_offset = OrdMap::new();
+    for (k, v) in [
+        ("herb", 0),
+        ("material", 1),
+        ("artifact", 1),
+        ("cong_phap", 2),
+        ("artifact_blueprint", 2),
+        ("pill", 1),
+        ("talisman", 1),
+        ("talisman_pattern", 0),
+        ("beast_egg", 0),
+        ("insect_brood", 1),
+        ("treasure", 0),
+    ] {
+        kind_offset.insert(k.to_owned(), v);
+    }
+    ItemRarityConfig {
+        rarity_max: 6,
+        kind_offset,
+        pill_band_edges: vec![20.0, 150.0, 1500.0, 8000.0, 60_000.0],
+        lost_decay_years: 30,
+        lost_decay_rarity_max: 4,
+    }
+}
+
+/// Parses [`ItemRarityConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn item_rarity_config_from_gd(gd: &GameData) -> ItemRarityConfig {
+    if gd.items_rarity.rarity_max == 0 && gd.items_rarity.kind_offset.is_empty() {
+        return default_item_rarity_config();
+    }
+    let mut kind_offset = OrdMap::new();
+    for (k, &v) in gd.items_rarity.kind_offset.iter() {
+        kind_offset.insert(k.clone(), i64::from(v));
+    }
+    ItemRarityConfig {
+        rarity_max: i64::from(gd.items_rarity.rarity_max.max(1)),
+        kind_offset,
+        pill_band_edges: gd
+            .items_rarity
+            .pill_band_edges
+            .iter()
+            .map(|&v| f64::from(v))
+            .collect(),
+        lost_decay_years: i64::from(gd.items_rarity.lost_decay_years.max(1)),
+        lost_decay_rarity_max: i64::from(gd.items_rarity.lost_decay_rarity_max.max(1)),
+    }
+}
+
+/// Seeds cached [`ItemRarityConfig`] from loaded [`GameData`].
+pub fn init_item_rarity_from_gd(gd: &GameData) {
+    if gd.items_rarity.rarity_max > 0 || !gd.items_rarity.kind_offset.is_empty() {
+        let _ = ITEM_RARITY_CACHE.set(item_rarity_config_from_gd(gd));
+    }
+}
+
+/// Seeds all province/abode/building/project/resource/rarity config caches from [`GameData`].
+pub fn init_province_configs_from_gd(gd: &GameData) {
+    init_item_rarity_from_gd(gd);
+    buildings::init_building_config_from_gd(gd);
+    cave_abode::init_cave_abode_from_gd(gd);
+    great_projects::init_great_project_config_from_gd(gd);
+    map_production::init_map_production_from_gd(gd);
+    provinces_season::init_province_config_from_gd(gd);
+}
+
+/// Returns cached [`ItemRarityConfig`] seeded via [`init_item_rarity_from_gd`].
 #[must_use]
 pub fn item_rarity_config() -> &'static ItemRarityConfig {
-    static CFG: OnceLock<ItemRarityConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/items_rarity.json");
-        serde_json::from_str(raw).unwrap_or_else(|_| ItemRarityConfig {
-            rarity_max: 6,
-            kind_offset: OrdMap::new(),
-            pill_band_edges: vec![20.0, 150.0, 1500.0, 8000.0, 60_000.0],
-            lost_decay_years: 30,
-            lost_decay_rarity_max: 4,
-        })
-    })
+    static FALLBACK: OnceLock<ItemRarityConfig> = OnceLock::new();
+    ITEM_RARITY_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_item_rarity_config))
 }
 
 /// Returns the rarity tier (`1..=rarity_max`) of `item` matching `ItemRarity.of`.

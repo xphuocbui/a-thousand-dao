@@ -23,6 +23,7 @@ pub struct ActionCtx<'a> {
     pub year: i32,
     pub season: u32,
     pub seed: u64,
+    pub locale: &'a str,
     pub rng: &'a mut GodotPcg32,
     pub session: &'a mut SessionState,
     pub db: &'a mut WorldDb,

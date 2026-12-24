@@ -234,6 +234,14 @@ export class AmbienceDirector {
     this.engine.setAmbienceDuckDb(inFight ? DEFAULT_FIGHT_DUCK_DB : 0, fadeSec);
   }
 
+  /** Restarts the active ambience deck after first user gesture if autoplay blocked initial play. */
+  unlockPlayback(): void {
+    const active = this.decks[this.activeSlot];
+    if (this.activePool.length > 0 && active.src.length > 0 && active.paused) {
+      void active.play();
+    }
+  }
+
   dispose(): void {
     this.decks[0].dispose();
     this.decks[1].dispose();

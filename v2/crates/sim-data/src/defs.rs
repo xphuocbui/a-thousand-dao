@@ -25,6 +25,39 @@ pub use crate::defs_domain::{
     ItemSetBonusDef, ItemSetDef, ItemSetsDef, MapFeatureDef, StatLabelDef, TalismanDef,
     TribulationBossDef, TribulationRulesDef, WorldMapMetaDef,
 };
+pub use crate::defs_items::{
+    CongPhapTemplateDef, HerbDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef,
+    ItemsRarityDef, ItemsRecipesDef, MaterialDef, NamedItemDef, RecipeDef, RecipeIngredientDef,
+    TreasureDef,
+};
+pub use crate::defs_meta::{
+    AchievementCategoryDef, AchievementDef, CastRatingEntryDef, CastRatingsDef, CodexBookDef,
+    CombatRankingsDef, CombatReferenceFightersDef, CombatRulesDef, DaoDoCapabilityDef,
+    EconomyConfigDef, L10nConfigDef, MetaAchievementsDef, MetaCodexDef, PresentationConfigsDef,
+    SectsMembersDef, SectsTeachingDef, SessionActionsDef, SessionAdvisorDef, TraitsMetaDef,
+    TravelRulesDef,
+};
+pub use crate::defs_social::{
+    ArcFamilyDef, ArcVariantDef, BondLineDef, DynamicAgesDef, InteractionVerbDef, NpcAgencyDef,
+    NpcDialogueLinesDef, NpcEmergentArcsDef, NpcInteractionsDef, NpcRelationshipsDef,
+    QuestOutcomeDef, QuestRulesDef, QuestStageDef, QuestTemplateDef, RegionalRumourDef,
+    WorldFlagLineDef,
+};
+pub use crate::defs_story::{
+    CastLifeEventsDef, CastLifeScenarioDef, CourtshipArcDef, CourtshipStageDef, EventCheckDef,
+    EventChoiceDef, EventOutcomeDef, EventTemplateDef, EventsBudgetsDef, EventsCultivationDef,
+    EventsHooksDef, EventsTemplatesDef, ScenarioOutcomeDef, ScriptedBranchDef, ScriptedEventDef,
+    StoryStageDef, TimedArrivalDef,
+};
+pub use crate::defs_world::{
+    CastBuildDef, CaveAbodeDef, DataValPair, FallenSectDef, FamousSiteDef, GreatProjectKindDef,
+    GreatProjectsDef, HiddenSlotDef, HistoryBeastDef, HistoryEventDef, HistoryPersonDef,
+    HistoryTieDef, LegendaryItemDef, MapResourcesDef, MapWorksDef, PlaceLoreDef,
+    ProvinceBuildingEntryDef, ProvinceBuildingsDef, ProvinceNeighbourDef, ProvincePassDef,
+    ProvincePlaceDef, ProvinceStatsDef, ProvincesRulesDef, StartingGreatProjectDef,
+    TerritoryHistoryDef, TileSecretDef, WorldGenerationDef, WorldHistoryDef, WorldMapConfigDef,
+    WorldNamesDef,
+};
 
 /// Exact `w_meta` version anchors validated against `data_summary.json`.
 #[derive(Debug, Default, Clone, PartialEq, Eq, schemars::JsonSchema)]
@@ -77,6 +110,36 @@ pub struct StaticProvinceDef {
     pub name_han: String,
     /// English gloss.
     pub gloss: String,
+    /// Province lore prose.
+    pub lore: String,
+    /// Total continent grid tiles inside this province.
+    pub tiles: u32,
+    /// Province centre tile `[x, y]`.
+    pub centre: [i32; 2],
+    /// Terrain biome fractions (`biome -> share`).
+    pub land: OrdMap<String, f64>,
+    /// Five-element ambient qi shares (`moc/hoa/tho/kim/thuy -> pct`).
+    pub land_qi: OrdMap<String, f64>,
+    /// Maximum variant element concentrations.
+    pub variant_max: OrdMap<String, f64>,
+    /// River tile count.
+    pub river_tiles: u32,
+    /// Road tile count.
+    pub road_tiles: u32,
+    /// Coastal flag.
+    pub coast: bool,
+    /// Mean elevation in metres.
+    pub elev_mean: f32,
+    /// Max elevation in metres.
+    pub elev_max: f32,
+    /// Embedded place definitions inside this province.
+    pub places: Vec<ProvincePlaceDef>,
+    /// Initial economy, population, buildings, and output stats.
+    pub stats: ProvinceStatsDef,
+    /// Mountain pass connections to other provinces.
+    pub passes_to: Vec<ProvincePassDef>,
+    /// Geographic border adjacency neighbours with shared border tile counts.
+    pub neighbours: Vec<ProvinceNeighbourDef>,
 }
 
 /// Node in the Dao Do v5 constellation map (`dao_do_map.json`, 8,066 nodes).
@@ -241,6 +304,8 @@ pub struct SectTemplateDef {
     pub founded_year: i32,
     /// Element leans.
     pub leans: Vec<String>,
+    /// Remaining authored sect fields (`gloss`, `lineage_elements`, `accepted_variants`, `seat`, `levels`, `tier`, `regions`, `leader`, `doctrine`, `capacity_mult`, `marriage_policy`, `archetype`, etc.).
+    pub extra: OrdMap<String, DataVal>,
 }
 
 /// Static clan template from `world_history.json` (`9` entries).
@@ -250,6 +315,8 @@ pub struct ClanTemplateDef {
     pub id: String,
     /// Display name.
     pub name: String,
+    /// Remaining authored clan fields (`name_han`, `seat`, `patron_sect`, `rival_clans`, `allied_clans`, `specialty`, `lore`).
+    pub extra: OrdMap<String, DataVal>,
 }
 
 /// Static region definition from `world_continent.json` (`20` entries).
@@ -316,7 +383,7 @@ pub struct PlaceDef {
     pub danger: f32,
 }
 
-/// Static story arc header from `events_stories.json` (`342` entries).
+/// Static story arc definition from `events_stories.json` (`342` entries).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct StoryDef {
     /// Canonical story ID.
@@ -333,9 +400,33 @@ pub struct StoryDef {
     pub timeout_seasons: i32,
     /// Number of declared stages.
     pub stage_count: u16,
+    /// Reward budget multiplier.
+    pub budget_mult: f32,
+    /// Maximum item drops across the story.
+    pub items_max: i32,
+    /// Story trigger/start spec (`mode`, `hook`, `conditions`).
+    pub start: DataVal,
+    /// Scoped entity bindings.
+    pub scopes: OrdMap<String, DataVal>,
+    /// Initial story variables.
+    pub variables: OrdMap<String, DataVal>,
+    /// Full ordered stages linking to `story_events`.
+    pub stages: Vec<StoryStageDef>,
+    /// Flags that fail the story.
+    pub fail_flags: Vec<String>,
+    /// Scopes that must remain alive.
+    pub required_living_scopes: Vec<String>,
+    /// Optional handler when a required scope dies.
+    pub on_scope_death: Option<DataVal>,
+    /// Completion chronicle log line.
+    pub log_done: String,
+    /// Failure chronicle log line.
+    pub log_failed: String,
+    /// Timeout chronicle log line.
+    pub log_timeout: String,
 }
 
-/// Static story event header from `events_stories.json` (`1,112` entries).
+/// Static story event definition from `events_stories.json` (`1,112` entries).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct StoryEventDef {
     /// Canonical event ID.
@@ -348,6 +439,22 @@ pub struct StoryEventDef {
     pub weight: f32,
     /// Number of choices.
     pub choice_count: u8,
+    /// Optional per-event NPC eligibility override.
+    pub npc_capable: Option<bool>,
+    /// Allowed place kinds.
+    pub place_kinds: Vec<String>,
+    /// NPC binding selector.
+    pub npc: DataVal,
+    /// Event-local scopes.
+    pub scopes: OrdMap<String, DataVal>,
+    /// Event title.
+    pub title: String,
+    /// Event body prose.
+    pub text: String,
+    /// Chronicle/log template line.
+    pub log: String,
+    /// Full choices with checks, conditions, always effects, success & failure outcomes.
+    pub choices: Vec<EventChoiceDef>,
 }
 
 /// Static cultivation realm definition from `cultivation_realms.json` (`5` entries).
@@ -382,6 +489,28 @@ pub struct TraitDef {
     pub name_vi: String,
     /// Roll weight.
     pub weight: f32,
+    /// Positive stat modifier lines (`personality`, `callings`).
+    pub boon: Vec<DataVal>,
+    /// Negative stat modifier lines (`personality`, `callings`).
+    pub cost: Vec<DataVal>,
+    /// Unified stat modifier rows (`fate`, `gained`, `upbringing`, `path`, `lifestyle`, `health`, `coping`).
+    pub rows: Vec<DataVal>,
+    /// Behavioural tags map or list.
+    pub tags: DataVal,
+    /// Attitude regard modifiers.
+    pub regard: OrdMap<String, DataVal>,
+    /// Decision/AI pull weights.
+    pub pulls: OrdMap<String, DataVal>,
+    /// Unlocked stance/event hooks.
+    pub opens: Vec<String>,
+    /// Liked trait IDs.
+    pub likes: Vec<String>,
+    /// Disliked trait IDs.
+    pub dislikes: Vec<String>,
+    /// Directly opposed trait IDs (`gained`).
+    pub opposed: Vec<String>,
+    /// Remaining category-specific fields (`set`, `pair`, `world_price`, `reads`, `grade`, `trigger`, `meaning`, `stat`, `direction`, `tier_names`, `tier_names_vi`, `tiers`).
+    pub fields: OrdMap<String, DataVal>,
 }
 
 /// Static VFX recipe header from `vfx_recipes.json`.
@@ -416,4 +545,28 @@ pub struct ObserverModeDef {
     pub story_seed_ids: Vec<String>,
     /// Catalog auto-pause trigger count (`17`).
     pub auto_pause_catalog_count: usize,
+    /// Observer clock speeds and autosave intervals.
+    pub clock: OrdMap<String, DataVal>,
+    /// Background rating budget & stride knobs.
+    pub ratings: OrdMap<String, DataVal>,
+    /// Hard caps (watchlists, memorials, replay ring, etc.).
+    pub caps: OrdMap<String, DataVal>,
+    /// Full era boundary definitions (`6`).
+    pub era_boundaries: Vec<DataVal>,
+    /// Full auto-pause catalog rules (`17`).
+    pub auto_pause_catalog: Vec<DataVal>,
+    /// Full auto-pause presets (`3`).
+    pub presets: OrdMap<String, DataVal>,
+    /// Story filtering thresholds.
+    pub story_filters: OrdMap<String, DataVal>,
+    /// Divine intervention bounds (`15`).
+    pub interventions: OrdMap<String, DataVal>,
+    /// Full god mode op definitions (`25`).
+    pub god_mode_ops: Vec<DataVal>,
+    /// Storyteller preset rules and bounds.
+    pub storyteller_rules: OrdMap<String, DataVal>,
+    /// Full story seed templates (`10`).
+    pub story_seeds: Vec<DataVal>,
+    /// Full journal milestone definitions (`10`).
+    pub journal_milestones: Vec<DataVal>,
 }

@@ -230,6 +230,44 @@ export function loadMapStaticData(): Promise<MapStaticData> {
   return cachedStaticPromise;
 }
 
+/** Decodes a painted map JPEG downscaled to `maxWidth` as an `ImageBitmap` (no permanent module cache). */
+export async function loadDownscaledMapBitmap(
+  url: string,
+  maxWidth = 2048,
+): Promise<ImageBitmap | HTMLImageElement | null> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const raw = await createImageBitmap(blob);
+      if (raw.width <= maxWidth) return raw;
+      const targetW = maxWidth;
+      const targetH = Math.max(1, Math.round((raw.height * maxWidth) / raw.width));
+      const resized = await createImageBitmap(raw, {
+        resizeWidth: targetW,
+        resizeHeight: targetH,
+        resizeQuality: "high",
+      });
+      raw.close();
+      return resized;
+    } catch {
+      return null;
+    }
+  }
+  return loadImageElement(url);
+}
+
+/** Loads the far parchment map texture downscaled to `1280px` wide (`~4.4 MiB` vs `126 MiB` full+mips). */
+export function loadFarMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
+  return loadDownscaledMapBitmap(FAR_MAP_URL, 1280);
+}
+
+/** Loads the near relief map texture downscaled to `1280px` wide (`~4.4 MiB` vs `249 MiB` full+mips). */
+export function loadNearMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
+  return loadDownscaledMapBitmap(NEAR_MAP_URL, 1280);
+}
+
 /** Loads and caches the painted far parchment map image (`4608x3072`). */
 export function loadFarMapImage(): Promise<HTMLImageElement | null> {
   if (cachedFarImgPromise === null) {

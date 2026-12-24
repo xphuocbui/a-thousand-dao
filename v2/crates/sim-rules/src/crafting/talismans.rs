@@ -333,3 +333,112 @@ fn pb_f64(gd: &GameData, key: &str, default: f64) -> f64 {
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
 }
+
+/// Returns all talisman template IDs from `gd.crafting_talismans`.
+#[must_use]
+pub fn all_talisman_ids_gd(gd: &GameData) -> Vec<String> {
+    gd.crafting_talismans
+        .talismans
+        .iter()
+        .map(|(_, key, _)| key.to_owned())
+        .collect()
+}
+
+/// Resolves the unit value of `template_id` at `tier` directly from `gd.crafting_talismans`.
+#[must_use]
+pub fn talisman_tier_value_gd(
+    gd: &GameData,
+    template_id: &str,
+    tier: i64,
+    is_phu_bao: bool,
+) -> Option<i64> {
+    let (base_val, is_scaled) =
+        if let Some(t) = gd.crafting_talismans.talismans.get_by_key(template_id) {
+            let bv = t
+                .fields
+                .get(&"base_value".to_owned())
+                .and_then(DataVal::as_f64)
+                .unwrap_or(10.0);
+            let scaled = t
+                .fields
+                .get(&"tier_mode".to_owned())
+                .and_then(DataVal::as_str)
+                .unwrap_or("scaled")
+                == "scaled";
+            (bv, scaled)
+        } else if is_phu_bao {
+            (pb_f64(gd, "base_value", 60.0), true)
+        } else {
+            return None;
+        };
+    let scales = tal_f64_vec(gd, "talisman_value_scale", &[1.0, 6.0, 35.0, 200.0, 1200.0]);
+    let eff_t = tier.max(0) as usize;
+    let val = if is_scaled {
+        round_half_up(base_val * scales[eff_t.min(scales.len().saturating_sub(1))]).max(1)
+    } else {
+        round_half_up(base_val).max(1)
+    };
+    Some(val)
+}
+
+/// Inputs for [`talisman_odds_gd`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TalismanOddsInput<'a> {
+    /// Talisman template ID.
+    pub template_id: &'a str,
+    /// Target tier (`0..=4`).
+    pub tier: i64,
+    /// True when sealing a `phu_bao`.
+    pub is_phu_bao: bool,
+    /// Current Phù Đạo skill level.
+    pub skill_lv: i64,
+    /// Effective soul strength (`than_hon`).
+    pub than_hon: f64,
+    /// Water purity for ink affinity.
+    pub thuy_purity: f64,
+    /// Matching element purity.
+    pub elem_match_purity: f64,
+    /// Effective home altar level.
+    pub altar_level_eff: i64,
+    /// Sheet `talisman_success` bonus (excluding altar).
+    pub talisman_success_total: f64,
+}
+
+/// Computes F1 talisman draw/seal success odds [`Breakdown`] directly from `gd.crafting_talismans`.
+#[must_use]
+pub fn talisman_odds_gd(gd: &GameData, input: &TalismanOddsInput<'_>) -> Option<Breakdown> {
+    let (base_diff, is_scaled) = if let Some(t) = gd
+        .crafting_talismans
+        .talismans
+        .get_by_key(input.template_id)
+    {
+        let bd = t
+            .fields
+            .get(&"difficulty".to_owned())
+            .and_then(DataVal::as_f64)
+            .unwrap_or(50.0);
+        let scaled = t
+            .fields
+            .get(&"tier_mode".to_owned())
+            .and_then(DataVal::as_str)
+            .unwrap_or("scaled")
+            == "scaled";
+        (bd, scaled)
+    } else if input.is_phu_bao {
+        (pb_f64(gd, "base_difficulty", 55.0), true)
+    } else {
+        return None;
+    };
+    let diff_eff = effective_difficulty(gd, base_diff, input.tier, is_scaled, input.is_phu_bao);
+    let altar_bonus =
+        (input.altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_success_per_level", 4.0);
+    Some(success_chance_from_inputs(
+        gd,
+        diff_eff,
+        input.skill_lv,
+        input.than_hon,
+        input.thuy_purity,
+        input.elem_match_purity,
+        input.talisman_success_total + altar_bonus,
+    ))
+}

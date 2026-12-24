@@ -215,7 +215,12 @@ impl SimHost {
                 self.dispatch_fight_playback(fight_id.as_deref())
             }
             ViewReq::SectDetail { sect_id } => {
-                match v_world::build_sect_detail(sect_id.as_deref(), &self.session, &self.db) {
+                match v_world::build_sect_detail_with_data(
+                    sect_id.as_deref(),
+                    &self.session,
+                    &self.db,
+                    self.game_data.as_deref(),
+                ) {
                     Some(view) => Reply::SectDetail(view),
                     None => not_found("no sect available in WorldDb"),
                 }
@@ -259,13 +264,14 @@ impl SimHost {
                 &self.settings.locale,
                 self.game_data.as_deref(),
             )),
-            ViewReq::TitleState => Reply::TitleState(v_life::build_title_state(
+            ViewReq::TitleState => Reply::TitleState(v_life::build_title_state_with_data(
                 self.year,
                 self.season,
                 self.seed,
                 &self.storyteller_preset,
                 &self.session,
                 &self.db,
+                self.game_data.as_deref(),
             )),
             ViewReq::SaveSlots => {
                 Reply::SaveSlots(v_life::build_save_slots(self.year, self.season, self.seed))
@@ -288,9 +294,11 @@ impl SimHost {
             ViewReq::PendingModal => {
                 Reply::PendingModal(v_life::build_pending_modal(&self.session, &self.db))
             }
-            ViewReq::AbodeDetail => {
-                Reply::AbodeDetail(v_craft::build_abode_detail(&self.session, &self.db))
-            }
+            ViewReq::AbodeDetail => Reply::AbodeDetail(v_craft::build_abode_detail_with_data(
+                &self.session,
+                &self.db,
+                self.game_data.as_deref(),
+            )),
             ViewReq::AuctionDetail => {
                 Reply::AuctionDetail(v_craft::build_auction_detail(&self.session, &self.db))
             }

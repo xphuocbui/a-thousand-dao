@@ -164,6 +164,31 @@ pub fn place_diagram_art(
     {
         return err("unknown_art", "You have no such art in your slots.");
     }
+    if let Some(pid) = resolve_person_id(None, ctx.session, ctx.db)
+        && let Some(gd) = ctx.game_data
+        && let Some(diag_id) = ctx.db.people.get(pid).and_then(|p| {
+            let d = match preset_slot {
+                "foreseen" => p.diagram_preset_foreseen.as_ref(),
+                "ambush" => p.diagram_preset_ambush.as_ref(),
+                _ => p.diagram.as_ref(),
+            }?;
+            d.diagram_id.as_deref()
+        })
+        && let Some(ddef) = gd.crafting_diagrams.diagrams.get_by_key(diag_id)
+    {
+        let base_nodes = ddef
+            .fields
+            .get(&"nodes".to_owned())
+            .and_then(sim_data::DataVal::as_list)
+            .map_or(4, <[sim_data::DataVal]>::len);
+        let max_slots = base_nodes.max(1);
+        if slot_index as usize >= max_slots {
+            return err(
+                "invalid_slot",
+                format!("Diagram '{diag_id}' only has {max_slots} slot(s)."),
+            );
+        }
+    }
     update_diagram_field(ctx, preset_slot, |diag| {
         let idx = slot_index as usize;
         if diag.slots.len() <= idx {
@@ -200,8 +225,16 @@ pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     if !known {
         return err("diagram_not_known", "You do not know that formation.");
     }
+    let cur_lv = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.extras.get(&"diagram_levels".to_owned()))
+        .and_then(|m| m.get(diagram_id))
+        .and_then(Value::as_i64)
+        .unwrap_or(1);
     let holder = ctx.holder_of(pid);
-    let cost = 50.0;
+    let cost = 50.0 * (cur_lv as f64);
     if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
         return err(
             "insufficient_stones",
@@ -213,7 +246,22 @@ pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         cost,
         &sim_state::MoneyCause::Custom("raise_diagram".to_owned()),
     );
-    ack("raise_diagram", format!("diagram {diagram_id} raised"))
+    let next_lv = cur_lv + 1;
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        let mut levels = p
+            .extras
+            .get(&"diagram_levels".to_owned())
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        levels.insert(diagram_id.to_owned(), Value::Number(next_lv.into()));
+        p.extras
+            .insert("diagram_levels".to_owned(), Value::Object(levels));
+    }
+    ack(
+        "raise_diagram",
+        format!("diagram {diagram_id} raised to Lv.{next_lv}"),
+    )
 }
 
 pub fn set_art_guard(art_id: &str, guard_mode: &str, ctx: &mut ActionCtx<'_>) -> Reply {

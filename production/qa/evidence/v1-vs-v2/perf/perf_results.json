@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T08:24:20Z",
+  "timestamp": "2026-12-24T12:08:31Z",
   "v1_baseline": {
     "source": "reports\\rebench_w10_clean_800s.json",
     "godot_version": "4.7.1-stable (official)",
@@ -40,16 +40,16 @@
     "dll": "C:\\Users\\xphuo\\IdeaProjects\\my-game-oracle\\bin\\windows\\fight_core_py.dll",
     "fights": 200,
     "unique_profiles_packed": 15,
-    "pack_ms": 2.414,
-    "run_ms": 1.714,
-    "total_ms": 4.128,
-    "fights_per_sec_run": 116672.5,
+    "pack_ms": 2.075,
+    "run_ms": 1.378,
+    "total_ms": 3.452,
+    "fights_per_sec_run": 145180.0,
     "wins": {
       "0": 95,
       "1": 105,
       "2": 0
     },
-    "subprocess_wall_ms": 192.142
+    "subprocess_wall_ms": 167.082
   },
   "v2_validate_data": {
     "active_json_count": 88,
@@ -80,7 +80,7 @@
       "world_data_version": 1,
       "world_history_data_version": "8584e066640e215c"
     },
-    "wall_ms": 314.971
+    "wall_ms": 305.642
   },
   "v2_ttd2_import": {
     "auctions_count": 21,
@@ -103,31 +103,31 @@
     "ties_count": 5806,
     "ttd2_bench": {
       "archive_bytes": 5077809,
-      "decode_ms": 108.782,
-      "encode_ms": 72.19,
+      "decode_ms": 106.953,
+      "encode_ms": 66.395,
       "raw_msgpack_bytes": 12515086,
       "under_100ms_decode": false,
       "under_100ms_encode": true
     },
     "unconsumed_paths": [],
     "year": 1202,
-    "wall_ms": 845.783
+    "wall_ms": 699.456
   },
   "v2_fight_batch_200_serial": {
-    "elapsed_ms": 11.958,
+    "elapsed_ms": 11.605,
     "fights": 200,
     "ok": true,
     "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\fight_batch_200_serial_out.jsonl",
     "parallel": false,
-    "cli_wall_ms": 404.239
+    "cli_wall_ms": 330.264
   },
   "v2_fight_batch_200_parallel": {
-    "elapsed_ms": 6.276,
+    "elapsed_ms": 6.52,
     "fights": 200,
     "ok": true,
     "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\fight_batch_200_parallel_out.jsonl",
     "parallel": true,
-    "cli_wall_ms": 304.757
+    "cli_wall_ms": 312.708
   },
   "v2_fight_ser_par_exact_matches": 200,
   "v2_soaks_800s": {
@@ -170,19 +170,19 @@
         "pass_zero_relationship_violations": true,
         "pass_zero_violations": true
       },
-      "mean_ms_per_season": 9.359,
+      "mean_ms_per_season": 12.385,
       "ok": true,
       "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\soak_800_off.json",
-      "p99_ms_per_season": 9.359,
+      "p99_ms_per_season": 12.385,
       "passed_checks": 35,
-      "peak_rss_mib": 80.9,
+      "peak_rss_mib": 78.9,
       "ratings_budget": 2400,
       "ratings_mode": "off",
       "seasons": 800,
       "seeds": 1,
       "total_checks": 35,
-      "wall_s": 7.551,
-      "cli_wall_s": 8.019
+      "wall_s": 9.995,
+      "cli_wall_s": 10.551
     },
     "compact": {
       "base_seed": "11",
@@ -223,19 +223,19 @@
         "pass_zero_relationship_violations": true,
         "pass_zero_violations": true
       },
-      "mean_ms_per_season": 9.514,
+      "mean_ms_per_season": 14.403,
       "ok": true,
       "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\soak_800_compact.json",
-      "p99_ms_per_season": 9.514,
+      "p99_ms_per_season": 14.403,
       "passed_checks": 35,
-      "peak_rss_mib": 85.9,
+      "peak_rss_mib": 86.2,
       "ratings_budget": 2400,
       "ratings_mode": "compact",
       "seasons": 800,
       "seeds": 1,
       "total_checks": 35,
-      "wall_s": 7.676,
-      "cli_wall_s": 8.126
+      "wall_s": 11.601,
+      "cli_wall_s": 12.231
     },
     "full_6000": {
       "base_seed": "11",
@@ -276,19 +276,19 @@
         "pass_zero_relationship_violations": true,
         "pass_zero_violations": true
       },
-      "mean_ms_per_season": 10.481,
+      "mean_ms_per_season": 13.392,
       "ok": true,
       "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\soak_800_full_6000.json",
-      "p99_ms_per_season": 10.481,
+      "p99_ms_per_season": 13.392,
       "passed_checks": 35,
-      "peak_rss_mib": 86.0,
+      "peak_rss_mib": 84.9,
       "ratings_budget": 6000,
       "ratings_mode": "full",
       "seasons": 800,
       "seeds": 1,
       "total_checks": 35,
-      "wall_s": 8.468,
-      "cli_wall_s": 8.93
+      "wall_s": 10.81,
+      "cli_wall_s": 11.346
     },
     "live_2400": {
       "base_seed": "11",
@@ -329,10 +329,10 @@
         "pass_zero_relationship_violations": true,
         "pass_zero_violations": true
       },
-      "mean_ms_per_season": 9.813,
+      "mean_ms_per_season": 16.257,
       "ok": true,
       "out": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\perf\\soak_800_live_2400.json",
-      "p99_ms_per_season": 9.813,
+      "p99_ms_per_season": 16.257,
       "passed_checks": 35,
       "peak_rss_mib": 85.9,
       "ratings_budget": 2400,
@@ -340,102 +340,107 @@
       "seasons": 800,
       "seeds": 1,
       "total_checks": 35,
-      "wall_s": 7.913,
-      "cli_wall_s": 8.373
+      "wall_s": 13.084,
+      "cli_wall_s": 13.689
     }
   },
   "v2_perf_ratchet_y200_40s": {
     "raw_lines": [
-      "[perf_ratchet] Y200 x40 (observer): mean=8.343ms p50=8.068ms p99=14.508ms max=14.508ms | TTD2 enc=64.51ms dec=97.42ms size=4677775B | RSS(gd=93.5,imp=277.9,40s=283.4,end=17.8)MiB | living=4299",
+      "[perf_ratchet] Y200 x40 (observer): mean=19.029ms p50=18.910ms p99=23.354ms max=23.354ms | TTD2 enc=82.04ms dec=117.98ms size=4757551B | RSS(gd=178.3,imp=405.3,40s=415.4,end=43.4)MiB | living=4317",
       "[perf_ratchet] per-hook mean ms (top 15):"
     ],
-    "mean_ms": 8.343,
-    "p50_ms": 8.068,
-    "p99_ms": 14.508,
-    "max_ms": 14.508,
-    "ttd2_enc_ms": 64.51,
-    "ttd2_dec_ms": 97.42,
-    "ttd2_size_bytes": 4677775,
-    "rss_gd_mib": 93.5,
-    "rss_import_mib": 277.9,
-    "rss_40s_mib": 283.4,
-    "rss_end_mib": 17.8,
-    "living_end": 4299,
+    "mean_ms": 19.029,
+    "p50_ms": 18.91,
+    "p99_ms": 23.354,
+    "max_ms": 23.354,
+    "ttd2_enc_ms": 82.04,
+    "ttd2_dec_ms": 117.98,
+    "ttd2_size_bytes": 4757551,
+    "rss_gd_mib": 178.3,
+    "rss_import_mib": 405.3,
+    "rss_40s_mib": 415.4,
+    "rss_end_mib": 43.4,
+    "living_end": 4317,
     "top_hooks": [
       {
         "hook": "S8_3_agency",
-        "mean_ms": 1.903
-      },
-      {
-        "hook": "S7a_money",
-        "mean_ms": 1.628
-      },
-      {
-        "hook": "S6_provinces",
-        "mean_ms": 0.758
-      },
-      {
-        "hook": "S4_admission",
-        "mean_ms": 0.65
-      },
-      {
-        "hook": "S11_prune",
-        "mean_ms": 0.634
+        "mean_ms": 4.813
       },
       {
         "hook": "S2_people",
-        "mean_ms": 0.54
+        "mean_ms": 4.807
+      },
+      {
+        "hook": "S7a_money",
+        "mean_ms": 1.764
+      },
+      {
+        "hook": "S6_provinces",
+        "mean_ms": 1.227
+      },
+      {
+        "hook": "S4_admission",
+        "mean_ms": 1.204
+      },
+      {
+        "hook": "S11_prune",
+        "mean_ms": 1.105
       },
       {
         "hook": "S8b_ties",
-        "mean_ms": 0.513
-      },
-      {
-        "hook": "S7b_auctions",
-        "mean_ms": 0.434
+        "mean_ms": 0.893
       },
       {
         "hook": "S6_map_prod",
-        "mean_ms": 0.434
+        "mean_ms": 0.89
+      },
+      {
+        "hook": "S7b_auctions",
+        "mean_ms": 0.585
       },
       {
         "hook": "S7_economy",
-        "mean_ms": 0.268
+        "mean_ms": 0.395
       },
       {
         "hook": "S2_spring",
-        "mean_ms": 0.175
+        "mean_ms": 0.383
       },
       {
         "hook": "S3_sects",
-        "mean_ms": 0.13
-      },
-      {
-        "hook": "S8_event_engine",
-        "mean_ms": 0.05
+        "mean_ms": 0.203
       },
       {
         "hook": "S6_beasts",
-        "mean_ms": 0.039
+        "mean_ms": 0.097
       },
       {
-        "hook": "S10b_dynamic_ages",
-        "mean_ms": 0.016
+        "hook": "S8_event_engine",
+        "mean_ms": 0.089
+      },
+      {
+        "hook": "S8_scripted",
+        "mean_ms": 0.043
       }
     ],
-    "command_wall_s": 151.341,
-    "ok": true,
-    "returncode": 0
+    "command_wall_s": 198.974,
+    "ok": false,
+    "returncode": 100,
+    "failure_reason": "Y200 mean tick 19.029ms exceeded 10.0ms ratchet!"
   },
   "v2_nextest_workspace": {
-    "nextest_reported_s": 41.743,
-    "tests_run": 240,
-    "passed": 240,
+    "nextest_reported_s": 62.384,
+    "tests_run": 252,
+    "passed": 252,
     "failed": 0,
     "skipped": 0,
     "suites": {
       "sim-core::primitives_oracle": {
         "passed": 6,
+        "failed": 0
+      },
+      "sim-data::full_85_stems_parity": {
+        "passed": 2,
         "failed": 0
       },
       "sim-data::loader_and_assets": {
@@ -450,16 +455,16 @@
         "passed": 1,
         "failed": 0
       },
-      "sim-rules::rules_core_tests": {
-        "passed": 7,
-        "failed": 0
-      },
       "sim-combat::combat_vectors_oracle": {
         "passed": 4,
         "failed": 0
       },
       "sim-rules::dao_tests": {
         "passed": 6,
+        "failed": 0
+      },
+      "sim-rules::rules_core_tests": {
+        "passed": 7,
         "failed": 0
       },
       "sim-combat::combat_dll_fuzz_oracle": {
@@ -474,6 +479,22 @@
         "passed": 2,
         "failed": 0
       },
+      "sim-session::soak_35_checks": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::lifecycle_saves": {
+        "passed": 4,
+        "failed": 0
+      },
+      "sim-session::action_vectors_oracle": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::wave7a1_combat_trib_dao": {
+        "passed": 7,
+        "failed": 0
+      },
       "sim-state::import_and_ledger": {
         "passed": 5,
         "failed": 0
@@ -482,24 +503,16 @@
         "passed": 6,
         "failed": 0
       },
-      "sim-session::lifecycle_saves": {
-        "passed": 4,
-        "failed": 0
-      },
       "sim-world::world_econ_prune": {
         "passed": 10,
         "failed": 0
       },
-      "sim-session::soak_35_checks": {
-        "passed": 2,
-        "failed": 0
-      },
-      "sim-session::action_vectors_oracle": {
-        "passed": 2,
-        "failed": 0
-      },
       "sim-world::world_sects_ties": {
         "passed": 6,
+        "failed": 0
+      },
+      "sim-session::wave7a2_story_quests_prose": {
+        "passed": 3,
         "failed": 0
       },
       "sim-session::wave3_prebarrier_views": {
@@ -519,15 +532,15 @@
         "failed": 0
       }
     },
-    "command_wall_s": 42.302,
+    "command_wall_s": 68.747,
     "ok": true,
     "returncode": 0
   },
   "v2_desktop_rss_report": {
-    "ok": true,
+    "ok": false,
     "budgetMiB": 1400,
-    "peakPhase": "dao_do",
-    "peakTotalMiB": 1321.34,
+    "peakPhase": "fight",
+    "peakTotalMiB": 1571.86,
     "gpuInfo": {
       "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "vendor": "Google Inc. (AMD)"
@@ -537,289 +550,289 @@
         "phase": "boot_empty",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 135.71
+            "rssMiB": 190.78
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.03
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 310.02
+            "rssMiB": 239.48
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 46.99
+            "rssMiB": 183.43
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 285.5
+            "rssMiB": 524.82
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 218.48
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.74
+            "rssMiB": 90.53
           }
         ],
-        "totalMiB": 1084.44
+        "totalMiB": 1276.06
       },
       {
         "phase": "map_y200",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 124.16
+            "rssMiB": 129.15
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.05
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 335.45
+            "rssMiB": 339.23
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 46.99
+            "rssMiB": 350.26
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 368.65
+            "rssMiB": 384.37
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 329.45
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.75
+            "rssMiB": 90.54
           }
         ],
-        "totalMiB": 1292.45
+        "totalMiB": 1340.6
       },
       {
         "phase": "dao_do",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 125.28
+            "rssMiB": 147.1
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.05
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 347.08
+            "rssMiB": 348.26
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 47.02
+            "rssMiB": 352.38
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 382.61
+            "rssMiB": 419.39
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 331.6
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.75
+            "rssMiB": 90.54
           }
         ],
-        "totalMiB": 1321.34
+        "totalMiB": 1404.72
       },
       {
         "phase": "fight",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 139.83
+            "rssMiB": 146.45
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.14
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 397.7
+            "rssMiB": 388.38
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 47.32
+            "rssMiB": 390.4
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 289.73
+            "rssMiB": 508.95
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 332.91
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.75
+            "rssMiB": 90.55
           }
         ],
-        "totalMiB": 1295.23
+        "totalMiB": 1571.86
       },
       {
         "phase": "character",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 145.3
+            "rssMiB": 133.1
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.15
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 347.98
+            "rssMiB": 381.4
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 47.34
+            "rssMiB": 390.42
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 283.32
+            "rssMiB": 350.05
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 332.95
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.75
+            "rssMiB": 90.55
           }
         ],
-        "totalMiB": 1244.64
+        "totalMiB": 1392.67
       },
       {
         "phase": "sect",
         "rows": [
           {
-            "pid": 12952,
-            "ppid": 41504,
+            "pid": 13388,
+            "ppid": 42800,
             "name": "Ten Thousand Daos.exe",
             "role": "main",
-            "rssMiB": 129.65
+            "rssMiB": 143.66
           },
           {
-            "pid": 14188,
-            "ppid": 12952,
+            "pid": 14132,
+            "ppid": 13388,
+            "name": "Ten Thousand Daos.exe",
+            "role": "utility-sim",
+            "rssMiB": 47.15
+          },
+          {
+            "pid": 40080,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "gpu-process",
-            "rssMiB": 356.23
+            "rssMiB": 382.67
           },
           {
-            "pid": 23956,
-            "ppid": 12952,
+            "pid": 30836,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility-sim",
-            "rssMiB": 47.35
+            "rssMiB": 390.82
           },
           {
-            "pid": 3344,
-            "ppid": 12952,
+            "pid": 41064,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "renderer",
-            "rssMiB": 286.36
+            "rssMiB": 356.16
           },
           {
-            "pid": 41892,
-            "ppid": 12952,
-            "name": "Ten Thousand Daos.exe",
-            "role": "utility-sim",
-            "rssMiB": 332.66
-          },
-          {
-            "pid": 20116,
-            "ppid": 12952,
+            "pid": 42072,
+            "ppid": 13388,
             "name": "Ten Thousand Daos.exe",
             "role": "utility",
-            "rssMiB": 87.75
+            "rssMiB": 90.55
           }
         ],
-        "totalMiB": 1240.02
+        "totalMiB": 1411.01
       }
     ]
   },
@@ -828,15 +841,15 @@
     "productName": "Ten Thousand Daos",
     "version": "0.1.0",
     "executable": "Ten Thousand Daos.exe",
-    "asarBytes": 15428526,
+    "asarBytes": 18466806,
     "nativeFiles": [
       {
         "name": "napi-sim.node",
-        "bytes": 21101568
+        "bytes": 24632832
       },
       {
         "name": "napi-steam.node",
-        "bytes": 641536
+        "bytes": 546304
       },
       {
         "name": "steam_api64.dll",
@@ -858,9 +871,9 @@
   },
   "v2_web_bundle_budget": {
     "ok": true,
-    "core_raw_mib": 8.471,
-    "core_gzip_mib": 2.492,
+    "core_raw_mib": 11.368,
+    "core_gzip_mib": 3.435,
     "budget_gzip_mib": 5.0,
-    "stdout": "=== Web Release Core Bundle (dist/assets/*.{js,css,wasm}) ===\n  sim_wasm_bg-BMdK_VdF.wasm                    raw= 6.882 MiB  gzip= 2.050 MiB\n  index-DPuzHZqM.js                            raw= 1.049 MiB  gzip= 0.284 MiB\n  route-1Cjcp_z-.js                            raw= 0.197 MiB  gzip= 0.052 MiB\n  route-BLxiwF1r.js                            raw= 0.101 MiB  gzip= 0.030 MiB\n  route-Cvn_wTlS.js                            raw= 0.034 MiB  gzip= 0.008 MiB\n  route-CY8ilH84.js                            raw= 0.026 MiB  gzip= 0.007 MiB\n  route-Cpqmn2uM.js                            raw= 0.014 MiB  gzip= 0.005 MiB\n  route-D2X7bt31.js                            raw= 0.015 MiB  gzip= 0.005 MiB\n  route-DsE2SRDz.js                            raw= 0.015 MiB  gzip= 0.004 MiB\n  index-BU8njdXM.css                           raw= 0.016 MiB  gzip= 0.004 MiB\n  route-DrYlh6ob.js                            raw= 0.009 MiB  gzip= 0.003 MiB\n  route-DFUc6h_P.js                            raw= 0.010 MiB  gzip= 0.003 MiB\n  route-CS0llmNP.js                            raw= 0.010 MiB  gzip= 0.003 MiB\n  wasm_worker-BQLPRBf5.js                      raw= 0.008 MiB  gzip= 0.003 MiB\n  route-DPULF2FZ.js                            raw= 0.005 MiB  gzip= 0.002 MiB\n  route-BnTM4vs2.js                            raw= 0.007 MiB  gzip= 0.002 MiB\n  route-BrBxcUgS.js                            raw= 0.008 MiB  gzip= 0.002 MiB\n  route-C3BWdnF7.js                            raw= 0.006 MiB  gzip= 0.002 MiB\n  route-vNYbUNo2.js                            raw= 0.006 MiB  gzip= 0.002 MiB\n  route-kNRynqcA.js                            raw= 0.006 MiB  gzip= 0.002 MiB\n  route-BS8t2Swm.js                            raw= 0.005 MiB  gzip= 0.002 MiB\n  route-Cm_xDr9f.js                            raw= 0.005 MiB  gzip= 0.002 MiB\n  route-D8j7NJFf.js                            raw= 0.005 MiB  gzip= 0.002 MiB\n  route-fEnQ5mMB.js                            raw= 0.004 MiB  gzip= 0.002 MiB\n  route-BNEQVHQH.js                            raw= 0.005 MiB  gzip= 0.002 MiB\n  route-CMd_9spX.css                           raw= 0.008 MiB  gzip= 0.002 MiB\n  sect_helpers-9-O3ElUu.js                     raw= 0.005 MiB  gzip= 0.002 MiB\n  route-iDVTybmr.js                            raw= 0.003 MiB  gzip= 0.001 MiB\n  route-CoP8EZWF.js                            raw= 0.004 MiB  gzip= 0.001 MiB\n  route-CJKwg1jz.js                            raw= 0.002 MiB  gzip= 0.001 MiB\n  rolldown-runtime-BLXQ4ufn.js                 raw= 0.001 MiB  gzip= 0.000 MiB\n  Totals by ext: JS=0.437 MiB (raw 1.565 MiB), CSS=0.005 MiB (raw 0.023 MiB), WASM=2.050 MiB (raw 6.882 MiB)\n  Core Total: raw=8.471 MiB  gzip=2.492 MiB  budget=5.000 MiB\n\n=== Static Local Fonts (dist/fonts/, reported separately) ===\n  noto_serif_cjk_subset.otf                    raw= 3.220 MiB  gzip= 2.711 MiB\n  literata_vf.ttf                              raw= 0.911 MiB  gzip= 0.500 MiB\n  literata_italic_vf.ttf                       raw= 0.861 MiB  gzip= 0.489 MiB\n  cormorant_garamond_vf.ttf                    raw= 1.140 MiB  gzip= 0.315 MiB\n  noto_symbols2_subset.ttf                     raw= 0.007 MiB  gzip= 0.004 MiB\n  Fonts Total: raw=6.140 MiB  gzip=4.018 MiB\n\n[bundle-budget] PASS: core gzip 2.492 MiB <= 5.000 MiB"
+    "stdout": "=== Web Release Core Bundle (dist/assets/*.{js,css,wasm}) ===\n  sim_wasm_bg-CZvXUNIS.wasm                    raw= 9.380 MiB  gzip= 2.888 MiB\n  index-H3c5Ndp4.js                            raw= 1.241 MiB  gzip= 0.333 MiB\n  route-1sSww6Gd.js                            raw= 0.212 MiB  gzip= 0.056 MiB\n  route-CSWrx1GS.js                            raw= 0.133 MiB  gzip= 0.038 MiB\n  route--aWvsBJj.js                            raw= 0.044 MiB  gzip= 0.011 MiB\n  route-Ve9PfSnf.js                            raw= 0.034 MiB  gzip= 0.009 MiB\n  route-Fcu_WN7U.js                            raw= 0.020 MiB  gzip= 0.006 MiB\n  route-B0mDoqpf.js                            raw= 0.017 MiB  gzip= 0.005 MiB\n  route-7s8U6sTA.js                            raw= 0.015 MiB  gzip= 0.005 MiB\n  route-CwbvF9Gx.js                            raw= 0.017 MiB  gzip= 0.005 MiB\n  route-DJ6uth-Z.js                            raw= 0.015 MiB  gzip= 0.005 MiB\n  route-DfWK06Eh.js                            raw= 0.015 MiB  gzip= 0.005 MiB\n  route-DxC-qlii.js                            raw= 0.015 MiB  gzip= 0.005 MiB\n  route-C08m4j8h.js                            raw= 0.014 MiB  gzip= 0.004 MiB\n  index-DaZGKaF3.css                           raw= 0.019 MiB  gzip= 0.004 MiB\n  route-DJhW9FCB.js                            raw= 0.017 MiB  gzip= 0.004 MiB\n  route-dMSdA4sQ.js                            raw= 0.015 MiB  gzip= 0.004 MiB\n  non_combat_fx-CkyxuR1c.js                    raw= 0.012 MiB  gzip= 0.004 MiB\n  route-COODluu1.js                            raw= 0.010 MiB  gzip= 0.004 MiB\n  route-BNAWHuE_.js                            raw= 0.013 MiB  gzip= 0.004 MiB\n  route-BKZcQ7wP.js                            raw= 0.010 MiB  gzip= 0.004 MiB\n  route-Boe4GGcl.js                            raw= 0.010 MiB  gzip= 0.004 MiB\n  route-CgVF0U3Y.js                            raw= 0.010 MiB  gzip= 0.003 MiB\n  route-CjAiDZGi.js                            raw= 0.009 MiB  gzip= 0.003 MiB\n  route-w7npXMOj.js                            raw= 0.011 MiB  gzip= 0.003 MiB\n  route-BQEYLLpe.js                            raw= 0.009 MiB  gzip= 0.003 MiB\n  route-DswNsUMq.js                            raw= 0.008 MiB  gzip= 0.003 MiB\n  wasm_worker-CvUUuKDa.js                      raw= 0.008 MiB  gzip= 0.003 MiB\n  HistoricalChartCanvas-B_qM0x-J.js            raw= 0.007 MiB  gzip= 0.003 MiB\n  route-CsVksFfy.js                            raw= 0.007 MiB  gzip= 0.003 MiB\n  LineageTreeCanvas-DNSgKSwB.js                raw= 0.006 MiB  gzip= 0.002 MiB\n  route-CMd_9spX.css                           raw= 0.008 MiB  gzip= 0.002 MiB\n  sect_helpers-9-O3ElUu.js                     raw= 0.005 MiB  gzip= 0.002 MiB\n  Totals by ext: JS=0.542 MiB (raw 1.961 MiB), CSS=0.006 MiB (raw 0.026 MiB), WASM=2.888 MiB (raw 9.380 MiB)\n  Core Total: raw=11.368 MiB  gzip=3.435 MiB  budget=5.000 MiB\n\n=== Static Local Fonts (dist/fonts/, reported separately) ===\n  noto_serif_cjk_subset.otf                    raw= 3.220 MiB  gzip= 2.711 MiB\n  literata_vf.ttf                              raw= 0.911 MiB  gzip= 0.500 MiB\n  literata_italic_vf.ttf                       raw= 0.861 MiB  gzip= 0.489 MiB\n  cormorant_garamond_vf.ttf                    raw= 1.140 MiB  gzip= 0.315 MiB\n  noto_symbols2_subset.ttf                     raw= 0.007 MiB  gzip= 0.004 MiB\n  Fonts Total: raw=6.140 MiB  gzip=4.018 MiB\n\n[bundle-budget] PASS: core gzip 3.435 MiB <= 5.000 MiB"
   }
 }

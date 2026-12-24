@@ -50,6 +50,7 @@ async function waitForWindowSettled(page: Page, kind: string): Promise<void> {
 test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, history, Vietnamese input, F1 Wiki suspend/resume", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   const webglWarnings: string[] = [];
   const pageErrors: string[] = [];

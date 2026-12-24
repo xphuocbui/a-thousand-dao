@@ -83,6 +83,8 @@ function findSimCliPath() {
     candidates.push(path.join(base, "release", exe));
     candidates.push(path.join(base, "debug", exe));
   }
+  candidates.push(path.join(v2Root, "target", "release", exe));
+  candidates.push(path.join(v2Root, "target", "debug", exe));
   for (const slot of ["slot-0", "slot-1", "slot-2"]) {
     candidates.push(path.join(v2Root, ".targets", slot, "release", exe));
     candidates.push(path.join(v2Root, ".targets", slot, "debug", exe));
@@ -93,7 +95,7 @@ function findSimCliPath() {
     }
   }
   throw new Error(
-    `Could not locate built sim-cli binary in CARGO_TARGET_DIR or v2/.targets/slot-{0,1,2}`,
+    `Could not locate built sim-cli binary in CARGO_TARGET_DIR, v2/target, or v2/.targets/slot-{0,1,2}`,
   );
 }
 
@@ -357,18 +359,22 @@ async function runBrowserSmoke(browserInfo, nativeRef, coreFileCount) {
     await page.goto(PREVIEW_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
 
     // Wait for WASM Worker handshake and initial core game data fetch.
+    // Note: useWorldSession auto-imports Y200 in the background, which unmounts
+    // btn-import-y200 once worldLoaded becomes true.
     await page.waitForFunction(
       () => {
         const tr = document.querySelector('[data-testid="stat-transport"]')?.textContent?.trim();
         const hash = document.querySelector('[data-testid="stat-sim-hash"]')?.textContent?.trim();
+        const living = document.querySelector('[data-testid="stat-living"]')?.textContent?.trim();
         const btn = document.querySelector('[data-testid="btn-import-y200"]');
+        const readyToImport = btn instanceof HTMLButtonElement && !btn.disabled;
+        const alreadyLoaded = living === "5,112";
         return (
           tr === "wasm-worker" &&
           typeof hash === "string" &&
           hash.length > 0 &&
           hash !== "—" &&
-          btn instanceof HTMLButtonElement &&
-          !btn.disabled
+          (readyToImport || alreadyLoaded)
         );
       },
       { timeout: 30_000 },
@@ -380,16 +386,16 @@ async function runBrowserSmoke(browserInfo, nativeRef, coreFileCount) {
       await sleep(100);
     }
     await sleep(300);
-    await page.waitForFunction(
-      () => {
-        const btn = document.querySelector('[data-testid="btn-import-y200"]');
-        return btn instanceof HTMLButtonElement && !btn.disabled;
-      },
-      { timeout: 20_000 },
-    );
 
-    // Import live Y200 world and verify living count + native==WASM sim_hash.
-    await page.locator('[data-testid="btn-import-y200"]').click();
+    // Trigger Y200 import only if background auto-import hasn't already finished.
+    // Atomic evaluate avoids racing TopHudBar unmounting btn-import-y200 mid-click.
+    await page.evaluate(() => {
+      const living = document.querySelector('[data-testid="stat-living"]')?.textContent?.trim();
+      const btn = document.querySelector('[data-testid="btn-import-y200"]');
+      if (living !== "5,112" && btn instanceof HTMLButtonElement && !btn.disabled) {
+        btn.click();
+      }
+    });
     await page.waitForFunction(
       () => {
         const living = document.querySelector('[data-testid="stat-living"]')?.textContent?.trim();

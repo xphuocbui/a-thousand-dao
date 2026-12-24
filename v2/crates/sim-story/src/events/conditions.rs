@@ -81,6 +81,11 @@ pub enum Condition {
     IsPlayer,
     /// Root must not be the active player character.
     IsNpc,
+    /// Extended condition parsed from authored `events_stories` / `events_hooks` / `events_templates`.
+    Custom {
+        cond_type: String,
+        payload: serde_json::Value,
+    },
 }
 
 /// Evaluates `cond` deterministically against `env` and read-only `db`.
@@ -122,6 +127,214 @@ pub fn evaluate_condition(cond: &Condition, env: &ConditionEnv<'_>, db: &WorldDb
         Condition::MinAttitude { value } => env.attitude >= *value,
         Condition::IsPlayer => env.root.is_some_and(|p| p.is_player),
         Condition::IsNpc => env.root.is_some_and(|p| !p.is_player),
+        Condition::Custom { cond_type, payload } => {
+            eval_custom_condition(cond_type, payload, env, db)
+        }
+    }
+}
+
+fn eval_custom_condition(
+    cond_type: &str,
+    payload: &serde_json::Value,
+    env: &ConditionEnv<'_>,
+    db: &WorldDb,
+) -> bool {
+    match cond_type {
+        "stage_min" => {
+            let need = payload
+                .get("value")
+                .or_else(|| payload.get("stage"))
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0);
+            env.root.is_some_and(|p| p.stage >= need)
+        }
+        "year_min" => {
+            let need = payload
+                .get("value")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0);
+            i64::from(env.year) >= need
+        }
+        "year_max" => {
+            let cap = payload
+                .get("value")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(i64::MAX);
+            i64::from(env.year) <= cap
+        }
+        "season_of_year" => {
+            let want = payload
+                .get("value")
+                .or_else(|| payload.get("season"))
+                .and_then(serde_json::Value::as_u64);
+            want.is_none_or(|s| u64::from(env.season) == s)
+        }
+        "sect_rank_min" => {
+            let need = payload
+                .get("value")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0);
+            env.root
+                .and_then(|p| p.sect_rank.as_deref())
+                .is_some_and(|r| u64::from(sim_world::sects::members::rank_order(r)) >= need)
+        }
+        "sect_alignment" => {
+            let want = payload
+                .get("value")
+                .or_else(|| payload.get("alignment"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            env.root
+                .and_then(PersonRecord::parsed_sect_id)
+                .and_then(|sid| db.sects.get(sid))
+                .and_then(|s| s.alignment.as_deref())
+                .is_some_and(|a| a.eq_ignore_ascii_case(want))
+        }
+        "sect_at_war" => {
+            let Some(sid) = env.root.and_then(PersonRecord::parsed_sect_id) else {
+                return false;
+            };
+            let s_str = sid.to_string();
+            db.world
+                .w_wars
+                .as_ref()
+                .and_then(|m| m.get(&"wars".to_owned()))
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|wars| {
+                    wars.iter().any(|w| {
+                        w.get("a").and_then(serde_json::Value::as_str) == Some(s_str.as_str())
+                            || w.get("d").and_then(serde_json::Value::as_str)
+                                == Some(s_str.as_str())
+                    })
+                })
+        }
+        "has_insight" => env.root.is_some_and(|p| p.has_insight.unwrap_or(false)),
+        "origin" => {
+            let want = payload
+                .get("value")
+                .or_else(|| payload.get("origin"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            env.root
+                .and_then(|p| p.origin.as_deref())
+                .is_some_and(|o| o == want)
+        }
+        "place_kind" => {
+            let want = payload
+                .get("value")
+                .or_else(|| payload.get("kind"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            env.root
+                .and_then(|p| p.location_id.as_deref())
+                .and_then(|lid| sim_state::parse_prefixed_id("l", lid))
+                .and_then(|pl| db.places.get(pl))
+                .and_then(|pl| pl.kind.as_deref())
+                .is_some_and(|k| k == want || want == "any")
+        }
+        "region_id" => {
+            let want = payload
+                .get("value")
+                .or_else(|| payload.get("region_id"))
+                .and_then(serde_json::Value::as_i64);
+            let cur = env
+                .root
+                .and_then(|p| p.location_id.as_deref())
+                .and_then(|lid| sim_state::parse_prefixed_id("l", lid))
+                .and_then(|pl| db.places.get(pl))
+                .and_then(|pl| pl.region_id.as_deref());
+            want.is_none_or(|w| cur == Some(format!("r{w}").as_str()))
+        }
+        "var_cmp" => {
+            let name = payload
+                .get("var")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            let op = payload
+                .get("op")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(">=");
+            let rhs = payload
+                .get("value")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0);
+            let lhs = read_var(db, env, name);
+            match op {
+                ">=" => lhs >= rhs,
+                ">" => lhs > rhs,
+                "<=" => lhs <= rhs,
+                "<" => lhs < rhs,
+                "==" | "=" => lhs == rhs,
+                "!=" => lhs != rhs,
+                _ => lhs >= rhs,
+            }
+        }
+        "tie_kind" => {
+            let want = payload
+                .get("kind")
+                .or_else(|| payload.get("value"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            let (Some(rp), Some(op)) = (env.root, env.other) else {
+                return false;
+            };
+            let (Ok(a), Ok(b)) = (
+                rp.id.parse::<sim_core::PersonId>(),
+                op.id.parse::<sim_core::PersonId>(),
+            ) else {
+                return false;
+            };
+            db.tie_by_pair(a, b)
+                .and_then(|tid| db.ties.get(tid))
+                .is_some_and(|t| {
+                    t.pin
+                        .as_ref()
+                        .and_then(serde_json::Value::as_object)
+                        .is_some_and(|m| m.contains_key(want))
+                })
+        }
+        "has_item_tag" => {
+            let tag = payload
+                .get("tag")
+                .or_else(|| payload.get("value"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            db.items_by_owner(&env.root_id).iter().any(|&iid| {
+                db.items.get(iid).is_some_and(|it| {
+                    it.tags
+                        .as_ref()
+                        .and_then(serde_json::Value::as_array)
+                        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(tag)))
+                })
+            })
+        }
+        "player_has_way" => {
+            let way_id = payload
+                .get("way")
+                .or_else(|| payload.get("value"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            env.root.is_some_and(|p| {
+                p.ways_unlocked.as_ref().is_some_and(|v| match v {
+                    serde_json::Value::Object(m) => m.contains_key(way_id),
+                    serde_json::Value::Array(a) => a.iter().any(|x| x.as_str() == Some(way_id)),
+                    _ => false,
+                })
+            })
+        }
+        "chronicle_hidden" => {
+            let cid = payload
+                .get("chronicle_id")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            !has_flag_active(
+                db,
+                "world",
+                &format!("chronicle_uncovered_{cid}"),
+                env.abs_season,
+            )
+        }
+        _ => true,
     }
 }
 

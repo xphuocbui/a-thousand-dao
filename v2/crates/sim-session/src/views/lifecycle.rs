@@ -1,16 +1,28 @@
 //! Live read-only view builders for Title, SaveSlots, Succession, Tribulation, Codex, and PendingModal.
 
+#[path = "lifecycle_codex.rs"]
+mod lifecycle_codex;
+
+pub use lifecycle_codex::build_codex_state;
+
 use serde_json::Value;
 use sim_api::{
-    CodexEntryDto, CodexStateView, HeirCandidateDto, OriginOptionDto, PastLifeDto,
-    PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto, RootOptionDto,
-    SaveSlotDto, SaveSlotsView, StorytellerPresetDto, SuccessionDetailView, TitleStateView,
-    TribulationDetailView, TribulationRewardDto, U64Str,
+    HeirCandidateDto, OriginOptionDto, PendingChoiceDto, PendingModalPayload, PendingModalView,
+    PerkOfferDto, RootOptionDto, SaveSlotDto, SaveSlotsView, StorytellerPresetDto,
+    SuccessionDetailView, TitleStateView, TribulationDetailView, TribulationRewardDto, U64Str,
+};
+use sim_combat::tribulation::{
+    TribulationBossWave, TribulationRunParams, effective_pool_mult, run_tribulation,
+};
+use sim_combat::tribulation_rules::{
+    bosses_for_step, compile_tribulation_boss, compute_tribulation_id, draw_waves_for_step,
+    is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
 };
 use sim_core::PersonId;
-use sim_data::GameData;
+use sim_data::{DataVal, GameData};
 use sim_state::{Holder, SessionState, WorldDb};
 
+use super::fight::{CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env};
 use super::{json_str, len_u32, realm_display_name, resolve_person_id, sect_name};
 
 /// Builds live [`TitleStateView`] from host state and loaded definitions.
@@ -23,6 +35,20 @@ pub fn build_title_state(
     session: &SessionState,
     db: &WorldDb,
 ) -> TitleStateView {
+    build_title_state_with_data(year, season, seed, storyteller_preset, session, db, None)
+}
+
+/// Builds live [`TitleStateView`] reading real origins and storyteller presets from `GameData`.
+#[must_use]
+pub fn build_title_state_with_data(
+    year: i32,
+    season: u32,
+    seed: u64,
+    storyteller_preset: &str,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> TitleStateView {
     let has_active_world = !db.people.is_empty();
     let active_player_name = session
         .player_id
@@ -31,66 +57,165 @@ pub fn build_title_state(
         .and_then(|pid| db.people.get(pid))
         .map(|p| p.name.clone());
 
-    let origins = vec![
-        OriginOptionDto {
-            origin_id: "wandering_scholar".to_owned(),
-            name: "Wandering Scholar".to_owned(),
-            summary: "A literate seeker arriving with modest stones and sharp insight.".to_owned(),
-            unlocked: true,
-            root_hint: Some("balanced".to_owned()),
-        },
-        OriginOptionDto {
-            origin_id: "sect_orphan".to_owned(),
-            name: "Sect Orphan".to_owned(),
-            summary: "Raised near a mountain gate with early access to outer manuals.".to_owned(),
-            unlocked: true,
-            root_hint: Some("dual_earth_wood".to_owned()),
-        },
-        OriginOptionDto {
-            origin_id: "fallen_heir".to_owned(),
-            name: "Fallen Clan Heir".to_owned(),
-            summary: "Carries an heirloom relic and lingering family rivalries.".to_owned(),
-            unlocked: true,
-            root_hint: Some("single_metal".to_owned()),
-        },
-    ];
+    let origins = gd
+        .and_then(|d| {
+            d.character_attributes
+                .sections
+                .get(&"origins".to_owned())
+                .and_then(DataVal::as_list)
+        })
+        .filter(|l| !l.is_empty())
+        .map(|list| {
+            list.iter()
+                .filter_map(|o| {
+                    let origin_id = o.get("id").and_then(DataVal::as_str)?.to_owned();
+                    let name = o
+                        .get("name")
+                        .and_then(DataVal::as_str)
+                        .unwrap_or(&origin_id)
+                        .to_owned();
+                    let summary = o
+                        .get("desc")
+                        .or_else(|| o.get("summary"))
+                        .and_then(DataVal::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    Some(OriginOptionDto {
+                        origin_id,
+                        name,
+                        summary,
+                        unlocked: true,
+                        root_hint: o
+                            .get("root_hint")
+                            .and_then(DataVal::as_str)
+                            .map(str::to_owned),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| {
+            vec![
+                OriginOptionDto {
+                    origin_id: "wandering_scholar".to_owned(),
+                    name: "Wandering Scholar".to_owned(),
+                    summary: "A literate seeker arriving with modest stones and sharp insight."
+                        .to_owned(),
+                    unlocked: true,
+                    root_hint: Some("balanced".to_owned()),
+                },
+                OriginOptionDto {
+                    origin_id: "sect_orphan".to_owned(),
+                    name: "Sect Orphan".to_owned(),
+                    summary: "Raised near a mountain gate with early access to outer manuals."
+                        .to_owned(),
+                    unlocked: true,
+                    root_hint: Some("dual_earth_wood".to_owned()),
+                },
+                OriginOptionDto {
+                    origin_id: "fallen_heir".to_owned(),
+                    name: "Fallen Clan Heir".to_owned(),
+                    summary: "Carries an heirloom relic and lingering family rivalries.".to_owned(),
+                    unlocked: true,
+                    root_hint: Some("single_metal".to_owned()),
+                },
+            ]
+        });
 
-    let roots = vec![
-        RootOptionDto {
-            root_id: "balanced".to_owned(),
-            name: "Three-Element Root".to_owned(),
-            elements_label: "Wood / Fire / Earth".to_owned(),
-        },
-        RootOptionDto {
-            root_id: "dual_earth_wood".to_owned(),
-            name: "Dual Root (Earth & Wood)".to_owned(),
-            elements_label: "Earth / Wood".to_owned(),
-        },
-        RootOptionDto {
-            root_id: "single_metal".to_owned(),
-            name: "Heavenly Metal Root".to_owned(),
-            elements_label: "Metal".to_owned(),
-        },
-    ];
+    let roots = gd
+        .and_then(|d| {
+            d.character_attributes
+                .sections
+                .get(&"linh_can".to_owned())
+                .and_then(|lc| lc.get("tiers").or_else(|| lc.get("presets")))
+                .and_then(DataVal::as_list)
+        })
+        .filter(|l| !l.is_empty())
+        .map(|list| {
+            list.iter()
+                .filter_map(|r| {
+                    let root_id = r.get("id").and_then(DataVal::as_str)?.to_owned();
+                    let name = r
+                        .get("name")
+                        .and_then(DataVal::as_str)
+                        .unwrap_or(&root_id)
+                        .to_owned();
+                    let elements_label = r
+                        .get("elements_label")
+                        .or_else(|| r.get("desc"))
+                        .and_then(DataVal::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    Some(RootOptionDto {
+                        root_id,
+                        name,
+                        elements_label,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| {
+            vec![
+                RootOptionDto {
+                    root_id: "balanced".to_owned(),
+                    name: "Three-Element Root".to_owned(),
+                    elements_label: "Wood / Fire / Earth".to_owned(),
+                },
+                RootOptionDto {
+                    root_id: "dual_earth_wood".to_owned(),
+                    name: "Dual Root (Earth & Wood)".to_owned(),
+                    elements_label: "Earth / Wood".to_owned(),
+                },
+                RootOptionDto {
+                    root_id: "single_metal".to_owned(),
+                    name: "Heavenly Metal Root".to_owned(),
+                    elements_label: "Metal".to_owned(),
+                },
+            ]
+        });
 
-    let storyteller_presets = vec![
-        StorytellerPresetDto {
-            preset_id: "story".to_owned(),
-            name: "Chronicle (Story)".to_owned(),
-            summary: "Steady pacing with readable turning points and gentle auto-pauses."
-                .to_owned(),
-        },
-        StorytellerPresetDto {
-            preset_id: "classic".to_owned(),
-            name: "Classic Jianghu".to_owned(),
-            summary: "Balanced sect competition, breakthroughs, and attrition.".to_owned(),
-        },
-        StorytellerPresetDto {
-            preset_id: "turbulent".to_owned(),
-            name: "Turbulent Era".to_owned(),
-            summary: "Frequent wars, rising hegemons, and sudden tribulation storms.".to_owned(),
-        },
-    ];
+    let storyteller_presets = gd
+        .filter(|d| !d.observer_mode.presets.is_empty())
+        .map(|d| {
+            d.observer_mode
+                .presets
+                .iter()
+                .map(|(pid, pval)| StorytellerPresetDto {
+                    preset_id: pid.clone(),
+                    name: pval
+                        .get("name")
+                        .and_then(DataVal::as_str)
+                        .unwrap_or(pid)
+                        .to_owned(),
+                    summary: pval
+                        .get("desc")
+                        .or_else(|| pval.get("summary"))
+                        .and_then(DataVal::as_str)
+                        .unwrap_or("")
+                        .to_owned(),
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| {
+            vec![
+                StorytellerPresetDto {
+                    preset_id: "story".to_owned(),
+                    name: "Chronicle (Story)".to_owned(),
+                    summary: "Steady pacing with readable turning points and gentle auto-pauses."
+                        .to_owned(),
+                },
+                StorytellerPresetDto {
+                    preset_id: "classic".to_owned(),
+                    name: "Classic Jianghu".to_owned(),
+                    summary: "Balanced sect competition, breakthroughs, and attrition.".to_owned(),
+                },
+                StorytellerPresetDto {
+                    preset_id: "turbulent".to_owned(),
+                    name: "Turbulent Era".to_owned(),
+                    summary: "Frequent wars, rising hegemons, and sudden tribulation storms."
+                        .to_owned(),
+                },
+            ]
+        });
 
     TitleStateView {
         has_active_world,
@@ -192,7 +317,8 @@ pub fn build_succession_detail(session: &SessionState, db: &WorldDb) -> Successi
     }
 }
 
-/// Builds live [`TribulationDetailView`] from player realm and `GameData`.
+/// Builds live [`TribulationDetailView`] using real `sim_combat::tribulation` rules,
+/// wave counts, boss pool matching, reward definitions, and deterministic survival simulation.
 #[must_use]
 pub fn build_tribulation_detail(
     session: &SessionState,
@@ -205,44 +331,123 @@ pub fn build_tribulation_detail(
     let target_realm = (cur_realm + 1).clamp(1, 5);
     let target_name = realm_display_name(gd, target_realm);
 
-    let (boss_id, boss_name, strike_waves) = gd
-        .and_then(|d| {
-            d.tribulation_bosses
-                .iter()
-                .nth(target_realm.saturating_sub(1) as usize)
+    let step_opt = gd.and_then(|d| {
+        step_for_realm(d, cur_realm).or_else(|| {
+            if cur_realm >= 4 {
+                step_by_id(d, "hoa_than_to_ascension")
+            } else {
+                step_by_id(d, "ket_dan_to_nguyen_anh")
+            }
         })
-        .map_or_else(
-            || (None, format!("{target_name} Heavenly Tribulation"), 3_u32),
-            |(_, key, b)| {
-                (
-                    Some(key.to_owned()),
-                    b.name.clone(),
-                    (target_realm as u32).saturating_add(2),
-                )
-            },
-        );
+    });
 
-    let vitality = person.map_or(1.0, |p| p.vitality.clamp(0.0, 1.0));
-    let tam_ma_pen = person.map_or(0.0, |p| (p.tam_ma / 200.0).clamp(0.0, 0.35));
-    let survival_estimate = (0.35 + vitality * 0.45 - tam_ma_pen).clamp(0.05, 0.98);
+    let (boss_id, boss_name, strike_waves, survival_estimate, rewards) =
+        if let (Some(data), Some(step)) = (gd, step_opt.as_ref()) {
+            let pool = bosses_for_step(data, &step.id);
+            let tk_id = compute_tribulation_id(
+                session.seed.parse::<i64>().unwrap_or(1),
+                person.map_or("", |p| p.id.as_str()),
+                &step.id,
+                session.year * 4 + session.season,
+            );
+            let drawn = draw_waves_for_step(&pool, step.wave_count, tk_id);
+            let lead = drawn.first().copied();
+            let real_rewards: Vec<TribulationRewardDto> = reward_choices_from_bosses(&pool)
+                .into_iter()
+                .map(|r| TribulationRewardDto {
+                    reward_id: r.reward_id,
+                    title: r.label,
+                    summary: r.summary,
+                })
+                .collect();
+            let sim_est = if let Some(p) = person
+                && is_tribulation_enabled(data)
+                && session.tribulation_enabled
+                && !drawn.is_empty()
+                && let Ok((k, lib)) = get_or_compile_combat_env(data)
+                && let Ok(player_prof) =
+                    compile_person_profile_with_env(p, db, data, &k, &lib, CompileGraphs::default())
+            {
+                let mut wins = 0_u32;
+                let samples = 3_u32;
+                for s_off in 0..samples {
+                    let s_tk = tk_id.wrapping_add(i64::from(s_off) * 7919);
+                    let s_drawn = draw_waves_for_step(&pool, step.wave_count, s_tk);
+                    let mut waves = Vec::with_capacity(s_drawn.len());
+                    let mut ok_waves = true;
+                    for (idx, bdef) in s_drawn.iter().enumerate() {
+                        let (m_eff, _, _) = effective_pool_mult(
+                            bdef.boss_pool_mult,
+                            step.pool_ramp,
+                            idx + 1,
+                            step.m_cap,
+                        );
+                        let mut k_b = k.clone();
+                        if let Ok(bp) = compile_tribulation_boss(
+                            bdef,
+                            step.to_realm_index.max(0) as usize,
+                            m_eff,
+                            &mut k_b,
+                            &lib,
+                        ) {
+                            waves.push(TribulationBossWave {
+                                boss_id: bdef.id.clone(),
+                                profile: bp,
+                            });
+                        } else {
+                            ok_waves = false;
+                            break;
+                        }
+                    }
+                    if ok_waves && !waves.is_empty() {
+                        let out = run_tribulation(
+                            &player_prof,
+                            &waves,
+                            &TribulationRunParams {
+                                world_seed: session.seed.parse::<i64>().unwrap_or(1),
+                                tribulation_id: s_tk,
+                                start_vitality: p.vitality,
+                                rest_pulses: step.rest_pulses,
+                                ..TribulationRunParams::default()
+                            },
+                            &k,
+                        );
+                        if out.survived {
+                            wins += 1;
+                        }
+                    }
+                }
+                f64::from(wins) / f64::from(samples)
+            } else {
+                0.0
+            };
+            (
+                lead.map(|b| b.id.clone()),
+                lead.map_or_else(|| step.name.clone(), |b| b.name.clone()),
+                len_u32(step.wave_count),
+                sim_est,
+                real_rewards,
+            )
+        } else {
+            (
+                None,
+                format!("{target_name} Heavenly Tribulation"),
+                0,
+                0.0,
+                Vec::new(),
+            )
+        };
 
-    let rewards = vec![
-        TribulationRewardDto {
-            reward_id: "dao_foundation".to_owned(),
-            title: "Tempered Foundation".to_owned(),
-            summary: "Stabilize meridian purity and boost future breakthrough odds.".to_owned(),
-        },
-        TribulationRewardDto {
-            reward_id: "thunder_marrow".to_owned(),
-            title: "Thunder Marrow".to_owned(),
-            summary: "Increase vitality reserve and tribulation resistance.".to_owned(),
-        },
-        TribulationRewardDto {
-            reward_id: "heavenly_insight".to_owned(),
-            title: "Heavenly Insight".to_owned(),
-            summary: "Gain extra Dao Do comprehension points.".to_owned(),
-        },
+    let mut prep_notes = vec![
+        "Equip defensive talismans before triggering breakthrough.".to_owned(),
+        "Reduce heart demon (tam_ma) via meditation to raise survival odds.".to_owned(),
     ];
+    if let Some(step) = step_opt.as_ref() {
+        prep_notes.push(format!(
+            "Step '{}': {} wave(s), {} rest pulse(s) between waves.",
+            step.name, step.wave_count, step.rest_pulses
+        ));
+    }
 
     TribulationDetailView {
         person_id: pid.map(|id| id.to_string()),
@@ -256,113 +461,7 @@ pub fn build_tribulation_detail(
         pending: !session.pending_tribulation_reward.is_null(),
         replay_fight_id: None,
         rewards,
-        prep_notes: vec![
-            "Equip defensive talismans before triggering breakthrough.".to_owned(),
-            "Reduce heart demon (tam_ma) via meditation to raise survival odds.".to_owned(),
-        ],
-    }
-}
-
-/// Builds live [`CodexStateView`] backed by `GameData`, `WorldDb`, and `SessionState::past_lives`.
-#[must_use]
-pub fn build_codex_state(
-    session: &SessionState,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-) -> CodexStateView {
-    let books = vec![
-        "realms",
-        "traits",
-        "glossary",
-        "techniques",
-        "artifacts",
-        "formations",
-        "talismans",
-        "beasts",
-        "sects",
-        "legends",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect();
-
-    let mut entries = Vec::new();
-    if let Some(data) = gd {
-        for (_, key, r) in data.realms.iter() {
-            entries.push(CodexEntryDto {
-                entry_id: format!("realm:{key}"),
-                book: "realms".to_owned(),
-                title: r.name.clone(),
-                summary: format!("Lifespan base {}", r.lifespan),
-                state: "known".to_owned(),
-            });
-        }
-        for (_, key, t) in data.traits.iter().take(40) {
-            entries.push(CodexEntryDto {
-                entry_id: format!("trait:{key}"),
-                book: "traits".to_owned(),
-                title: t.name.clone(),
-                summary: format!("Category: {}", t.category),
-                state: "seen".to_owned(),
-            });
-        }
-        for (_, key, g) in data.glossary.iter().take(40) {
-            entries.push(CodexEntryDto {
-                entry_id: format!("glossary:{key}"),
-                book: "glossary".to_owned(),
-                title: g.en.clone(),
-                summary: if g.context_notes.is_empty() {
-                    g.en_rich_format.clone()
-                } else {
-                    g.context_notes.clone()
-                },
-                state: "known".to_owned(),
-            });
-        }
-    }
-    for (_, s) in db.sects.iter().take(20) {
-        entries.push(CodexEntryDto {
-            entry_id: format!("sect:{}", s.id),
-            book: "sects".to_owned(),
-            title: s.name.clone(),
-            summary: s.alignment.clone().unwrap_or_else(|| "neutral".to_owned()),
-            state: "known".to_owned(),
-        });
-    }
-
-    let past_lives: Vec<PastLifeDto> = session
-        .past_ties
-        .iter()
-        .enumerate()
-        .map(|(idx, val)| PastLifeDto {
-            life_number: (idx + 1) as u32,
-            name: json_str(Some(val), "name").unwrap_or_else(|| format!("Life {}", idx + 1)),
-            origin_id: json_str(Some(val), "origin").unwrap_or_else(|| "wanderer".to_owned()),
-            peak_realm: json_str(Some(val), "realm").unwrap_or_else(|| "Qi Refining".to_owned()),
-            years_lived: val.get("age").and_then(Value::as_f64).unwrap_or(0.0),
-            ending: json_str(Some(val), "death_cause").unwrap_or_else(|| "Recorded".to_owned()),
-        })
-        .collect();
-
-    let total_count = len_u32(entries.len());
-    let discovered_count = len_u32(entries.iter().filter(|e| e.state != "unknown").count());
-
-    CodexStateView {
-        books,
-        discovered_count,
-        total_count,
-        achievements: if db.living().len() >= 5_000 {
-            vec!["Living Continent".to_owned()]
-        } else {
-            Vec::new()
-        },
-        unlocked_origins: vec![
-            "wandering_scholar".to_owned(),
-            "sect_orphan".to_owned(),
-            "fallen_heir".to_owned(),
-        ],
-        entries,
-        past_lives,
+        prep_notes,
     }
 }
 

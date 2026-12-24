@@ -1,11 +1,17 @@
 //! Live `FormationBoard` (50 diagrams) and deterministic `sim-combat` `FightPlayback` builders.
 
-use serde_json::{Value, json};
+#[path = "fight_compile.rs"]
+pub mod fight_compile;
+
+pub use fight_compile::{
+    CompileGraphs, compile_person_profile, compile_person_profile_with_env,
+    get_or_compile_combat_env, person_to_sim_build_full,
+};
+
 use sim_api::{
     DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
     FormationBoardView, LogRowDto, MissedCastDto, U64Str,
 };
-use sim_combat::compiler::{compile_sim_build_json, constants_from_game_data};
 use sim_combat::engine::run_fight;
 use sim_combat::types::{FightOptions, LogKind, Setup, SideEnd};
 use sim_core::{Breakdown, OrdMap, PersonId};
@@ -120,9 +126,10 @@ pub fn run_live_practice_fight(
     let b_id = resolve_opponent(opponent_id, a_id, db).ok_or("no living opponent in WorldDb")?;
     let b_rec = db.people.get(b_id).ok_or("fighter B missing")?;
 
-    let mut k = constants_from_game_data(gd)?;
-    let pa = compile_sim_build_json(&mut k, &person_to_sim_build(a_rec, gd))?;
-    let pb = compile_sim_build_json(&mut k, &person_to_sim_build(b_rec, gd))?;
+    let (k, lib) = get_or_compile_combat_env(gd)?;
+    let graphs = CompileGraphs::default();
+    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs)?;
+    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs)?;
     let opt = FightOptions {
         fixed_order: true,
         log_enabled: true,
@@ -203,154 +210,6 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
         return Some(pid);
     }
     db.living().iter().copied().find(|&id| id != a_id)
-}
-
-fn person_to_sim_build(person: &PersonRecord, gd: &GameData) -> Value {
-    let elem = primary_element(person);
-    let realm = person.realm_index.clamp(0, 4);
-    let mut arts = Vec::new();
-    for (_, _, art) in gd.combat_arts.iter().take(4) {
-        let coef = art
-            .fields
-            .get(&"c".to_owned())
-            .and_then(|v| v.as_f64())
-            .unwrap_or(1.0)
-            .max(0.8);
-        let dtype = art
-            .fields
-            .get(&"dtype".to_owned())
-            .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty())
-            .unwrap_or("elem");
-        let cost = f64::from(art.cost_share).max(0.02);
-        let cd = f64::from(art.cooldown).max(0.8);
-        if art.element == elem || arts.len() < 3 {
-            arts.push(json!({
-                "name": art.id,
-                "c": coef,
-                "cost": cost,
-                "cd": cd,
-                "element": if art.element.is_empty() { elem.as_str() } else { art.element.as_str() },
-                "dtype": dtype,
-                "buff": [],
-                "debuff": [],
-                "heal": 0.0,
-                "qi_restore": 0.0,
-                "cleanse": 0,
-                "m_mult": 1.0,
-                "tags": [],
-                "guards": [],
-                "statuses": [],
-                "split": [],
-                "soul_pct": 0.0,
-                "soul_part": 0.0,
-                "bypass": 0.0,
-                "pool": "qi",
-                "convert": {},
-                "hp_cost": 0.0,
-                "charges": 1,
-                "group": art.group,
-                "steps": [],
-                "empower": [],
-            }));
-        }
-        if arts.len() >= 3 {
-            break;
-        }
-    }
-    if arts.is_empty() {
-        arts.push(json!({
-            "name": "basic_strike",
-            "c": 1.2,
-            "cost": 0.02,
-            "cd": 1.5,
-            "element": elem,
-            "dtype": "phys",
-            "buff": [],
-            "debuff": [],
-            "heal": 0.0,
-            "qi_restore": 0.0,
-            "cleanse": 0,
-            "m_mult": 1.0,
-            "tags": [],
-            "guards": [],
-            "statuses": [],
-            "split": [],
-            "soul_pct": 0.0,
-            "soul_part": 0.0,
-            "bypass": 0.0,
-            "pool": "qi",
-            "convert": {},
-            "hp_cost": 0.0,
-            "charges": 1,
-            "group": "",
-            "steps": [],
-            "empower": [],
-        }));
-    }
-    let stage_mult = 1.0 + (person.stage.clamp(0, 3) as f64) * 0.12;
-    let mut m = serde_json::Map::new();
-    for (k, v) in [
-        ("name", json!(person.name)),
-        ("realm", json!(realm)),
-        ("M", json!(3.0 + realm as f64)),
-        ("layers", Value::Null),
-        ("n_body", json!(1.0 + (person.level.max(0) as f64) * 0.02)),
-        ("n_qi", json!(1.0 + (person.level.max(0) as f64) * 0.02)),
-        ("crit", json!(0.12)),
-        ("crit_mult", json!(1.7)),
-        ("evade", json!(0.08)),
-        ("acc", json!(0.05)),
-        ("ward_pts", json!(0.0)),
-        ("ward_layer", json!(1.0)),
-        ("ward_bill_pct", json!(0.0)),
-        ("drain", json!(0.0)),
-        ("block", json!(0.0)),
-        ("body_pts", json!(0.0)),
-        ("body_block", json!(0.0)),
-        ("bs_mult", json!(1.0)),
-        ("body_shield", json!(0.1)),
-        ("regen_bonus", json!(0.05)),
-        ("hregen", json!(0.0)),
-        ("cost_red", json!(0.0)),
-        ("gain_on_hit", json!(0.0)),
-        ("leech_qi", json!(0.0)),
-        ("leech_hp", json!(0.0)),
-        ("hp_pay", json!(0.0)),
-        ("healing", json!(0.0)),
-        ("cleanse_pulse", json!(0)),
-        ("cleanse_cost", json!(0.0)),
-        ("cleanse_share", json!(0.0)),
-        ("art_speed_pct", json!(0.0)),
-        ("basic_speed_pct", json!(0.0)),
-        ("opening_haste_pct", json!(0.0)),
-        ("basic_coef_add", json!(0.0)),
-        ("reserved", json!(0.0)),
-        ("divine_sense", json!(1.0 + realm as f64)),
-        ("soul_res", json!(0.0)),
-        ("x_soul", json!(0.0)),
-        ("tam_ma", json!(person.tam_ma)),
-        ("timer_resist", json!(0.0)),
-        ("stage_mult", json!(stage_mult)),
-        ("boss", json!(false)),
-        ("refusals", json!(0)),
-        ("resist", json!({})),
-        ("shields", json!([])),
-        ("arts", Value::Array(arts)),
-        ("effects", json!([])),
-        ("counters", json!([])),
-        ("states", json!([])),
-        ("wards", json!([])),
-        ("purity", json!({})),
-        ("companions", json!([])),
-        ("tags", json!([])),
-        ("stack_alias", json!({})),
-        ("stack_dur", json!({})),
-        ("stack_eff", json!({})),
-    ] {
-        m.insert(k.to_owned(), v);
-    }
-    Value::Object(m)
 }
 
 fn fighter_look(side: &str, p: &PersonRecord, end: &SideEnd, db: &WorldDb) -> FighterLookDto {

@@ -1,19 +1,21 @@
 /**
  * Song-Ming silk/rosewood illustrated header and card frame mirroring `illustrated.gd`.
  *
- * Uses strictly semantic CSS custom properties from `src/theme/rosewood.css`
- * (zero raw `#hex`), antique-brass hairline rules, optional `PlaceholderArt`
- * emblem, and recessed parchment/rosewood body well.
+ * Uses `kit.json` ornament pieces (`corner_flourish_brass`, `header_ribbon_wood`,
+ * `divider_brass_filigree`, `crest_socket_realm`), real painted banners/emblems via
+ * `resolveBannerArt`, and semantic CSS variables (zero `<PlaceholderArt>`, zero `#hex`).
  */
 
 import type { CSSProperties, ReactNode } from "react";
-import { PlaceholderArt } from "./PlaceholderArt.js";
+import { resolveBannerArt } from "./asset_resolvers.js";
 
 export interface IllustratedFrameProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly badge?: ReactNode;
   readonly emblemLabel?: string;
+  readonly iconUrl?: string;
+  readonly bannerId?: string;
   readonly realmTone?: number;
   readonly compact?: boolean;
   readonly headerAction?: ReactNode;
@@ -31,12 +33,14 @@ function realmBorderVar(realmTone?: number): string {
   return "var(--ttd-brass)";
 }
 
-/** Framed Song-Ming illustrated Rosewood & antique-brass card container. */
+/** Framed Song-Ming illustrated Rosewood & antique-brass card container with real art. */
 export function IllustratedFrame({
   title,
   subtitle,
   badge,
   emblemLabel,
+  iconUrl,
+  bannerId,
   realmTone,
   compact = false,
   headerAction,
@@ -45,6 +49,9 @@ export function IllustratedFrame({
   testId = "illustrated-frame",
 }: IllustratedFrameProps) {
   const accentBorder = realmBorderVar(realmTone);
+  const emblemSrc =
+    iconUrl ?? (emblemLabel !== undefined ? resolveBannerArt(emblemLabel) : null);
+  const bannerSrc = bannerId !== undefined ? resolveBannerArt(bannerId) : null;
 
   const outerStyle: CSSProperties = {
     position: "relative",
@@ -52,19 +59,13 @@ export function IllustratedFrame({
     flexDirection: "column",
     gap: compact ? 6 : 8,
     padding: compact ? 8 : 11,
-    border: `1px solid ${accentBorder}`,
+    border: `1.5px solid ${accentBorder}`,
     borderRadius: 4,
-    backgroundColor: "var(--ttd-rosewood-elevated)",
+    backgroundColor: "var(--ttd-surface-card)",
+    color: "var(--ttd-surface-ink)",
     boxShadow: "0 4px 14px var(--ttd-shadow)",
+    overflow: "hidden",
     ...style,
-  };
-
-  const ruleStyle: CSSProperties = {
-    height: 1,
-    width: "100%",
-    backgroundImage:
-      "linear-gradient(90deg, transparent, var(--ttd-brass), var(--ttd-gilt), var(--ttd-brass), transparent)",
-    opacity: 0.72,
   };
 
   const wellStyle: CSSProperties = {
@@ -72,21 +73,69 @@ export function IllustratedFrame({
     flexDirection: "column",
     gap: compact ? 6 : 8,
     padding: compact ? 7 : 9,
-    border: "1px solid var(--ttd-tile-edge)",
+    border: "1px solid var(--ttd-surface-divider)",
     borderRadius: 3,
-    backgroundColor: "var(--ttd-recess)",
+    backgroundColor: "var(--ttd-surface-recess)",
   };
 
   return (
-    <section style={outerStyle} data-testid={testId}>
-      <header style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        {emblemLabel !== undefined && (
-          <PlaceholderArt
-            width={compact ? 38 : 48}
-            height={compact ? 38 : 48}
-            label={emblemLabel}
-            title={title}
+    <section className="ttd-kit-card-framed" style={outerStyle} data-testid={testId}>
+      <img
+        src="/assets/ui/ornaments/corner_flourish_brass.png"
+        alt=""
+        aria-hidden="true"
+        className="ttd-kit-corner-tl"
+      />
+      <img
+        src="/assets/ui/ornaments/corner_flourish_brass.png"
+        alt=""
+        aria-hidden="true"
+        className="ttd-kit-corner-tr"
+      />
+
+      {bannerSrc !== null && (
+        <div
+          style={{
+            height: compact ? 58 : 76,
+            borderRadius: 3,
+            overflow: "hidden",
+            border: "1px solid var(--ttd-brass-line)",
+            backgroundColor: "var(--ttd-lacquer-deep)",
+          }}
+        >
+          <img
+            src={bannerSrc}
+            alt={title}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
+        </div>
+      )}
+
+      <header
+        className="ttd-kit-header-ribbon"
+        style={{ display: "flex", alignItems: "center", gap: 10, padding: compact ? "5px 8px" : "6px 10px" }}
+      >
+        {emblemSrc !== null && (
+          <span
+            className="ttd-kit-crest-socket"
+            style={{
+              width: compact ? 38 : 46,
+              height: compact ? 38 : 46,
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src={emblemSrc}
+              alt={title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                borderRadius: 3,
+                display: "block",
+              }}
+            />
+          </span>
         )}
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -96,7 +145,7 @@ export function IllustratedFrame({
                 fontFamily: "var(--ttd-font-heading)",
                 fontSize: compact ? "var(--ttd-text-large)" : "var(--ttd-text-heading)",
                 fontWeight: 600,
-                color: "var(--ttd-brass)",
+                color: "var(--ttd-gold-text)",
                 letterSpacing: "0.025em",
                 lineHeight: 1.15,
               }}
@@ -114,7 +163,12 @@ export function IllustratedFrame({
         {headerAction}
       </header>
 
-      <div style={ruleStyle} aria-hidden="true" />
+      <img
+        src="/assets/ui/ornaments/divider_brass_filigree.png"
+        alt=""
+        aria-hidden="true"
+        style={{ width: "100%", height: 8, objectFit: "contain", opacity: 0.82, display: "block" }}
+      />
 
       <div style={wellStyle}>{children}</div>
     </section>

@@ -1,12 +1,20 @@
 /**
- * Verified v1 Wiki category tabs, real painted entry icon resolver, and clean
- * slug-to-tab classification (`07_wiki.png` parity).
+ * Verified v1 Wiki category tabs, real painted entry icon resolver across all 12+
+ * icon directories (`arts/`, `dao_do/`, `insects/`, `techniques/`, `trade_goods/`,
+ * `items/`, `buildings/`, `wards/`, `traits/`, `ties/`, `symbols/`, `hud/`, `ui/`),
+ * and slug-to-tab classification (`07_wiki.png` parity).
  *
  * Strictly zero raw `#hex` literals — references CSS custom properties from `rosewood.css`.
  */
 
 import type { CSSProperties } from "react";
 import type { WikiEntryDto } from "@ttd/bridge-types";
+import {
+  isDocumentColorblind,
+  resolveElementIcon,
+  resolveItemIcon,
+  stableAssetHash,
+} from "../../components/asset_resolvers.js";
 
 export type WikiTabId =
   | "terms"
@@ -53,8 +61,8 @@ const TERM_ICON_BY_SLUG: Readonly<Record<string, string>> = {
   linh_dien: "/assets/icons/buildings/spirit_fields.png",
   closed_door_stepper: "/assets/icons/buildings/meditation_chamber.png",
   cultivator_aging: "/assets/icons/hud/res_lifespan.png",
-  dao_do: "/assets/icons/ui/win_dao_do.png",
-  the_way: "/assets/icons/ui/win_dao_do.png",
+  dao_do: "/assets/icons/dao_do/_src/start_hon_don.webp",
+  the_way: "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp",
   thien_thu: "/assets/icons/ui/win_codex.png",
   van_dinh_bang: "/assets/icons/ui/win_rankings.png",
   tooltip_pinning: "/assets/icons/ui/win_wiki.png",
@@ -77,12 +85,113 @@ const REALM_ICON_BY_SLUG: readonly [string, string][] = [
   ["spirit_severing", "/assets/icons/symbols/realm_hoa_than.png"],
 ];
 
+/** Verified icons across `arts/`, `techniques/`, `dao_do/_src/`, `wards/`, `buildings/`. */
 const FORMATION_ICONS: readonly string[] = [
   "/assets/icons/items/diagram_manual.png",
   "/assets/icons/buildings/formation_hall.png",
+  "/assets/icons/buildings/gathering_array.png",
+  "/assets/icons/buildings/warding_wall.png",
   "/assets/icons/wards/ward_golden_bell.png",
   "/assets/icons/wards/ward_black_tortoise_shell.png",
   "/assets/icons/wards/ward_soul_guarding_lamp.png",
+  "/assets/icons/wards/ward_fire_shunning_veil.png",
+  "/assets/icons/wards/ward_still_lake_aura.png",
+  "/assets/icons/wards/ward_thousand_layer_cloud.png",
+  "/assets/icons/arts/art_lotus_seal_ground.png",
+  "/assets/icons/arts/art_binding_seal.png",
+  "/assets/icons/arts/art_north_star_writ.png",
+  "/assets/icons/techniques/tech_armillary_array_canon.png",
+  "/assets/icons/dao_do/_src/effect_before_heaven.webp",
+  "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp",
+];
+
+/** Verified combat art icon pool from `assets/icons/arts/`. */
+const ART_ICON_POOL: readonly string[] = [
+  "/assets/icons/arts/art_blade_sword_rain.png",
+  "/assets/icons/arts/art_blade_mirror_trace_cut.png",
+  "/assets/icons/arts/art_feed_the_fire.png",
+  "/assets/icons/arts/art_bind_the_flame.png",
+  "/assets/icons/arts/art_black_frost_seal.png",
+  "/assets/icons/arts/art_lotus_seal_ground.png",
+  "/assets/icons/arts/art_earth_mooring_drop.png",
+  "/assets/icons/arts/art_rolling_thunder.png",
+  "/assets/icons/arts/art_ash_feather_gale.png",
+  "/assets/icons/arts/art_shadow_erosion_cut.png",
+  "/assets/icons/arts/art_binding_seal.png",
+  "/assets/icons/arts/art_laid_ward.png",
+  "/assets/icons/arts/art_answering_palm.png",
+  "/assets/icons/arts/art_iron_fist.png",
+  "/assets/icons/arts/art_bell_of_waking.png",
+  "/assets/icons/arts/art_soul_ledger_chime.png",
+  "/assets/icons/arts/art_north_star_writ.png",
+  "/assets/icons/arts/art_ice_moon_stills_tide.png",
+  "/assets/icons/arts/art_red_sun_descends.png",
+  "/assets/icons/arts/art_heartwood_spear.png",
+];
+
+/** Verified technique icon pool from `assets/icons/techniques/`. */
+const TECHNIQUE_ICON_POOL: readonly string[] = [
+  "/assets/icons/techniques/tech_afterimage_sword_canon.png",
+  "/assets/icons/techniques/tech_asking_blade_canon.png",
+  "/assets/icons/techniques/tech_fire_in_the_thread.png",
+  "/assets/icons/techniques/tech_black_ice_method.png",
+  "/assets/icons/techniques/tech_clear_frost_breath.png",
+  "/assets/icons/techniques/tech_still_water_mirror_canon.png",
+  "/assets/icons/techniques/tech_bellows_and_hearth_breath.png",
+  "/assets/icons/techniques/tech_anvil_thunder_canon.png",
+  "/assets/icons/techniques/tech_gale_courier_scripture.png",
+  "/assets/icons/techniques/tech_cloud_mother_seal.png",
+  "/assets/icons/techniques/tech_frost_pine_ward_canon.png",
+  "/assets/icons/techniques/tech_armillary_array_canon.png",
+  "/assets/icons/techniques/tech_bowing_stars_canon.png",
+  "/assets/icons/techniques/tech_moon_holding_scripture.png",
+  "/assets/icons/techniques/tech_satchel_hall_healing_canon.png",
+  "/assets/icons/techniques/tech_lantern_ward_art.png",
+];
+
+/** Verified Dao Do medallion source icon pool from `assets/icons/dao_do/_src/`. */
+const DAO_DO_SRC_POOL: readonly string[] = [
+  "/assets/icons/dao_do/_src/start_hon_don.webp",
+  "/assets/icons/dao_do/_src/effect_before_heaven.webp",
+  "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp",
+  "/assets/icons/dao_do/_src/keystone_hidden_moon.webp",
+  "/assets/icons/dao_do/_src/keystone_rising_tide.webp",
+  "/assets/icons/dao_do/_src/cap_cap_1.webp",
+  "/assets/icons/dao_do/_src/idea_sword_intent.webp",
+  "/assets/icons/dao_do/_src/effect_wildfire.webp",
+  "/assets/icons/dao_do/_src/idea_water_trigram.webp",
+  "/assets/icons/dao_do/_src/keystone_petrified_heartwood.webp",
+  "/assets/icons/dao_do/_src/idea_earth_veins.webp",
+  "/assets/icons/dao_do/_src/idea_five_metals.webp",
+  "/assets/icons/dao_do/_src/effect_first_thunder.webp",
+  "/assets/icons/dao_do/_src/note_clear_ice.webp",
+  "/assets/icons/dao_do/_src/idea_riding_the_wind.webp",
+  "/assets/icons/dao_do/_src/idea_yin_and_yang.webp",
+  "/assets/icons/dao_do/_src/note_fortune_charm.webp",
+];
+
+/** Exact verified set of `assets/icons/insects/*.png`. */
+const INSECT_ICON_POOL: readonly string[] = [
+  "/assets/icons/insects/bich_doc.png",
+  "/assets/icons/insects/han_tam.png",
+  "/assets/icons/insects/huyet_sat.png",
+  "/assets/icons/insects/loi_cham.png",
+  "/assets/icons/insects/thiet_khai.png",
+  "/assets/icons/insects/thon_linh.png",
+  "/assets/icons/insects/u_anh.png",
+  "/assets/icons/insects/xich_diem.png",
+];
+
+/** Verified representative icons from `assets/icons/trade_goods/`. */
+const TRADE_GOOD_ICON_POOL: readonly string[] = [
+  "/assets/icons/trade_goods/class_herb1.png",
+  "/assets/icons/trade_goods/class_ore1.png",
+  "/assets/icons/trade_goods/class_beast1.png",
+  "/assets/icons/trade_goods/class_special1.png",
+  "/assets/icons/trade_goods/ngung_khi_thao.png",
+  "/assets/icons/trade_goods/linh_thach_khoang.png",
+  "/assets/icons/trade_goods/han_ngoc.png",
+  "/assets/icons/trade_goods/yeu_dan.png",
 ];
 
 const TERM_FALLBACK_POOL: readonly string[] = [
@@ -96,16 +205,9 @@ const TERM_FALLBACK_POOL: readonly string[] = [
   "/assets/icons/symbols/realm_luyen_khi.png",
   "/assets/icons/hud/res_lifespan.png",
   "/assets/icons/hud/season_spring.png",
+  "/assets/icons/dao_do/_src/note_fortune_charm.webp",
+  "/assets/icons/trade_goods/class_special1.png",
 ];
-
-function stableHash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i += 1) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 /** Classifies a live `WikiEntryDto` into one of the 8 exact v1 chapter tabs. */
 export function classifyWikiEntry(entry: WikiEntryDto): WikiTabId {
@@ -139,33 +241,68 @@ export function classifyWikiEntry(entry: WikiEntryDto): WikiTabId {
   if (
     hay.includes("artifact") || hay.includes("pháp bảo") || hay.includes("sword") ||
     hay.includes("kiếm") || hay.includes("pill") || hay.includes("đan") ||
-    hay.includes("talisman") || hay.includes("phù") || hay.includes("robe")
+    hay.includes("talisman") || hay.includes("phù") || hay.includes("robe") ||
+    hay.includes("herb") || hay.includes("trade") || hay.includes("linh thảo") ||
+    hay.includes("insect") || hay.includes("cổ trùng")
   ) {
     return "artifacts";
   }
-  if (cat === "art" || cat === "effect") return "guides";
+  if (cat === "art" || cat === "technique" || cat === "effect") return "guides";
   return "terms";
 }
 
-/** Resolves a guaranteed-existing painted v1 icon URL for any wiki entry tile (zero 404s). */
-export function resolveWikiEntryIcon(entry: WikiEntryDto, tabId: WikiTabId): string {
+/** Resolves a guaranteed-existing painted v1 icon URL across all 12+ icon directories (zero 404s). */
+export function resolveWikiEntryIcon(
+  entry: WikiEntryDto,
+  tabId: WikiTabId,
+  colorblind = isDocumentColorblind(),
+): string {
   const leaf = entry.slug.includes("/") ? (entry.slug.split("/").pop() ?? entry.slug) : entry.slug;
   const leafLow = leaf.toLowerCase();
+  const cat = entry.category.toLowerCase();
+  const hay = `${leafLow} ${entry.title.toLowerCase()} ${cat}`;
+  const h = stableAssetHash(entry.slug);
+
   const direct = TERM_ICON_BY_SLUG[leafLow];
   if (direct !== undefined) return direct;
 
+  // Dedicated coverage for all 5 previously missing icon directories:
+  if (cat === "art" || hay.startsWith("art_") || hay.includes("combat art") || hay.includes("pháp thuật")) {
+    return ART_ICON_POOL[h % ART_ICON_POOL.length] ?? ART_ICON_POOL[0]!;
+  }
+  if (cat === "technique" || hay.startsWith("tech_") || hay.includes("công pháp") || hay.includes("manual")) {
+    return TECHNIQUE_ICON_POOL[h % TECHNIQUE_ICON_POOL.length] ?? TECHNIQUE_ICON_POOL[0]!;
+  }
+  if (hay.includes("insect") || hay.includes("co_trung") || hay.includes("cổ trùng") || hay.includes("swarm")) {
+    return INSECT_ICON_POOL[h % INSECT_ICON_POOL.length] ?? INSECT_ICON_POOL[0]!;
+  }
+  if (hay.includes("dao_do") || hay.includes("đạo đồ") || hay.includes("keystone") || hay.includes("the_way")) {
+    if (hay.includes("moon") || hay.includes("nguyệt")) return "/assets/icons/dao_do/_src/keystone_hidden_moon.webp";
+    if (hay.includes("tide") || hay.includes("triều")) return "/assets/icons/dao_do/_src/keystone_rising_tide.webp";
+    if (hay.includes("bat_quai") || hay.includes("heaven")) return "/assets/icons/dao_do/_src/effect_before_heaven.webp";
+    if (hay.includes("ngu_hanh") || hay.includes("five_phase")) return "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp";
+    return DAO_DO_SRC_POOL[h % DAO_DO_SRC_POOL.length] ?? DAO_DO_SRC_POOL[0]!;
+  }
+  if (hay.includes("trade") || hay.includes("good") || hay.includes("commodity") || hay.includes("market") || hay.includes("thảo dược")) {
+    return TRADE_GOOD_ICON_POOL[h % TRADE_GOOD_ICON_POOL.length] ?? TRADE_GOOD_ICON_POOL[0]!;
+  }
+
   if (tabId === "realms") {
-    const hay = `${leafLow} ${entry.title.toLowerCase()}`;
     const hit = REALM_ICON_BY_SLUG.find(([k]) => hay.includes(k));
     return hit !== undefined ? hit[1] : "/assets/icons/symbols/realm_truc_co.png";
   }
   if (tabId === "elements") {
-    const hay = `${leafLow} ${entry.title.toLowerCase()}`;
-    if (hay.includes("mộc") || hay.includes("moc") || hay.includes("wood")) return "/assets/icons/symbols/elem_moc.png";
-    if (hay.includes("hỏa") || hay.includes("hoa") || hay.includes("fire")) return "/assets/icons/symbols/elem_hoa.png";
-    if (hay.includes("thổ") || hay.includes("tho") || hay.includes("earth")) return "/assets/icons/symbols/elem_tho.png";
-    if (hay.includes("thủy") || hay.includes("thuy") || hay.includes("water")) return "/assets/icons/symbols/elem_thuy.png";
-    return "/assets/icons/symbols/elem_kim.png";
+    if (hay.includes("băng") || hay.includes("ice") || hay.includes("frost")) return resolveElementIcon("bang", colorblind);
+    if (hay.includes("lôi") || hay.includes("thunder") || hay.includes("lightning")) return resolveElementIcon("loi", colorblind);
+    if (hay.includes("phong") || hay.includes("wind")) return resolveElementIcon("phong", colorblind);
+    if (hay.includes("quang") || hay.includes("light")) return resolveElementIcon("quang", colorblind);
+    if (hay.includes("ám") || hay.includes("dark") || hay.includes("shadow")) return resolveElementIcon("am", colorblind);
+    if (hay.includes("hỗn") || hay.includes("chaos")) return resolveElementIcon("hon_don", colorblind);
+    if (hay.includes("mộc") || hay.includes("moc") || hay.includes("wood")) return resolveElementIcon("moc", colorblind);
+    if (hay.includes("hỏa") || hay.includes("hoa") || hay.includes("fire")) return resolveElementIcon("hoa", colorblind);
+    if (hay.includes("thổ") || hay.includes("tho") || hay.includes("earth")) return resolveElementIcon("tho", colorblind);
+    if (hay.includes("thủy") || hay.includes("thuy") || hay.includes("water")) return resolveElementIcon("thuy", colorblind);
+    return resolveElementIcon("kim", colorblind);
   }
   if (tabId === "traits") {
     const pool = [
@@ -174,26 +311,30 @@ export function resolveWikiEntryIcon(entry: WikiEntryDto, tabId: WikiTabId): str
       "/assets/icons/traits/alchemist.png",
       "/assets/icons/traits/sect_raised.png",
       "/assets/icons/traits/formation_master.png",
+      "/assets/icons/traits/brave.png",
+      "/assets/icons/traits/cautious.png",
+      "/assets/icons/traits/content.png",
     ];
-    return pool[stableHash(entry.slug) % pool.length] ?? "/assets/icons/traits/calm.png";
+    return pool[h % pool.length] ?? "/assets/icons/traits/calm.png";
   }
   if (tabId === "ties") {
-    const hay = `${leafLow} ${entry.title.toLowerCase()}`;
     if (hay.includes("feud")) return "/assets/icons/ties/feud.png";
     if (hay.includes("rival")) return "/assets/icons/ties/rival.png";
     if (hay.includes("master")) return "/assets/icons/ties/master.png";
+    if (hay.includes("disciple")) return "/assets/icons/ties/disciple.png";
     if (hay.includes("dao_lu")) return "/assets/icons/ties/dao_lu.png";
+    if (hay.includes("ket_nghia") || hay.includes("sworn")) return "/assets/icons/ties/ket_nghia.png";
     return "/assets/icons/ties/friend.png";
   }
   if (tabId === "artifacts") {
-    const hay = `${leafLow} ${entry.title.toLowerCase()}`;
-    if (hay.includes("pill") || hay.includes("đan")) return "/assets/icons/items/pill_truc_co_dan.png";
-    if (hay.includes("talisman") || hay.includes("phù")) return "/assets/icons/items/talisman_pha_canh.png";
-    if (hay.includes("robe") || hay.includes("bào")) return "/assets/icons/items/artifact_dao_bao.png";
-    return "/assets/icons/items/artifact_phi_kiem.png";
+    return resolveItemIcon(leafLow, entry.title, null, null);
   }
   if (tabId === "formations") {
-    return FORMATION_ICONS[stableHash(entry.slug) % FORMATION_ICONS.length] ?? "/assets/icons/items/diagram_manual.png";
+    if (hay.includes("bat_quai")) return "/assets/icons/dao_do/_src/effect_before_heaven.webp";
+    if (hay.includes("ngu_hanh")) return "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp";
+    if (hay.includes("that_tinh")) return "/assets/icons/arts/art_north_star_writ.png";
+    if (hay.includes("kiem")) return "/assets/icons/arts/art_blade_sword_rain.png";
+    return FORMATION_ICONS[h % FORMATION_ICONS.length] ?? "/assets/icons/items/diagram_manual.png";
   }
   if (tabId === "guides") {
     const pool = [
@@ -203,10 +344,12 @@ export function resolveWikiEntryIcon(entry: WikiEntryDto, tabId: WikiTabId): str
       "/assets/icons/buildings/market_hall.png",
       "/assets/icons/buildings/meditation_chamber.png",
       "/assets/icons/buildings/talisman_hall.png",
+      "/assets/icons/arts/art_bell_of_waking.png",
+      "/assets/icons/techniques/tech_armillary_array_canon.png",
     ];
-    return pool[stableHash(entry.slug) % pool.length] ?? "/assets/icons/buildings/scripture_pavilion.png";
+    return pool[h % pool.length] ?? "/assets/icons/buildings/scripture_pavilion.png";
   }
-  return TERM_FALLBACK_POOL[stableHash(entry.slug) % TERM_FALLBACK_POOL.length] ?? "/assets/icons/ui/win_wiki.png";
+  return TERM_FALLBACK_POOL[h % TERM_FALLBACK_POOL.length] ?? "/assets/icons/ui/win_wiki.png";
 }
 
 /** Shared dark-wood brass-rimmed square icon socket matching `07_wiki.png`. */

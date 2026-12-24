@@ -8,10 +8,11 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, OrdMap, PersonId, PlaceId, SimError, SimResult, fnv1a_64_str, gmath};
-use sim_data::{PlaceRecord, RealmDef};
+use sim_data::{DataVal, GameData, PlaceRecord, RealmDef};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
 use super::great_projects::effective_max_grade;
+use crate::economy::ord_map_to_json;
 
 /// Parsed `assets/data/cave_abode.json` configuration.
 #[derive(Debug, Clone, Deserialize)]
@@ -49,47 +50,130 @@ const fn default_tho_cut() -> f64 {
     0.004
 }
 
-/// Returns cached `cave_abode.json` config parsed via `include_str!`.
+static CAVE_ABODE_CFG_CACHE: OnceLock<CaveAbodeConfig> = OnceLock::new();
+static MAP_WORKS_SUBSET_CACHE: OnceLock<MapWorksSubset> = OnceLock::new();
+
+fn default_cave_abode_config() -> CaveAbodeConfig {
+    let mut grade_cost_frac = OrdMap::new();
+    grade_cost_frac.insert("2".to_owned(), 0.25);
+    grade_cost_frac.insert("3".to_owned(), 0.75);
+    grade_cost_frac.insert("4".to_owned(), 2.0);
+    grade_cost_frac.insert("5".to_owned(), 5.0);
+    CaveAbodeConfig {
+        slots_by_grade: vec![2, 3, 4, 5, 6],
+        level_margin: 2,
+        grade_cost_frac,
+        upkeep_frac: vec![0.0005, 0.001, 0.0025, 0.005, 0.01],
+        grade_fade_seasons: 4,
+        claim_frac: 0.5,
+        top_grade_by_realm: vec![3, 3, 4, 5, 5],
+        npc_reserve_mult: 2.0,
+        npc_raise_p: 0.05,
+        array_fade_seasons: 4,
+        ruin_min_grade: 3,
+        ruin_cap: 40,
+        ruin_search_radius: 6,
+        grade_surcharge: 2.0,
+    }
+}
+
+/// Parses a [`CaveAbodeConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn cave_abode_config_from_gd(gd: &GameData) -> CaveAbodeConfig {
+    if gd.cave_abode.config.is_empty() {
+        return default_cave_abode_config();
+    }
+    serde_json::from_value(ord_map_to_json(&gd.cave_abode.config))
+        .unwrap_or_else(|_| default_cave_abode_config())
+}
+
+/// Seeds the cached `cave_abode` and `map_works` configs from loaded [`GameData`].
+pub fn init_cave_abode_from_gd(gd: &GameData) {
+    if !gd.cave_abode.config.is_empty() {
+        let _ = CAVE_ABODE_CFG_CACHE.set(cave_abode_config_from_gd(gd));
+    }
+    if !gd.map_works.config.is_empty() {
+        let abode_cost_frac = gd
+            .map_works
+            .config
+            .get(&"abode_cost_frac".to_owned())
+            .and_then(DataVal::as_f64)
+            .unwrap_or_else(default_abode_cost_frac);
+        let tho_upkeep_cut_per_purity = gd
+            .map_works
+            .config
+            .get(&"tho_upkeep_cut_per_purity".to_owned())
+            .and_then(DataVal::as_f64)
+            .unwrap_or_else(default_tho_cut);
+        let _ = MAP_WORKS_SUBSET_CACHE.set(MapWorksSubset {
+            abode_cost_frac,
+            tho_upkeep_cut_per_purity,
+        });
+    }
+}
+
+/// Returns cached [`CaveAbodeConfig`] seeded via [`init_cave_abode_from_gd`].
 #[must_use]
 pub fn cave_abode_config() -> &'static CaveAbodeConfig {
-    static CFG: OnceLock<CaveAbodeConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/cave_abode.json");
-        serde_json::from_str(raw).unwrap_or_else(|_| CaveAbodeConfig {
-            slots_by_grade: vec![2, 3, 4, 5, 6],
-            level_margin: 2,
-            grade_cost_frac: OrdMap::new(),
-            upkeep_frac: vec![0.0005, 0.001, 0.0025, 0.005, 0.01],
-            grade_fade_seasons: 4,
-            claim_frac: 0.5,
-            top_grade_by_realm: vec![3, 3, 4, 5, 5],
-            npc_reserve_mult: 2.0,
-            npc_raise_p: 0.05,
-            array_fade_seasons: 4,
-            ruin_min_grade: 3,
-            ruin_cap: 40,
-            ruin_search_radius: 6,
-            grade_surcharge: 2.0,
-        })
-    })
+    static FALLBACK: OnceLock<CaveAbodeConfig> = OnceLock::new();
+    CAVE_ABODE_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_cave_abode_config))
 }
 
 fn map_works_subset() -> &'static MapWorksSubset {
-    static MW: OnceLock<MapWorksSubset> = OnceLock::new();
-    MW.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/map_works.json");
-        serde_json::from_str(raw).unwrap_or(MapWorksSubset {
-            abode_cost_frac: 0.05,
-            tho_upkeep_cut_per_purity: 0.004,
-        })
-    })
+    static FALLBACK: MapWorksSubset = MapWorksSubset {
+        abode_cost_frac: 0.05,
+        tho_upkeep_cut_per_purity: 0.004,
+    };
+    MAP_WORKS_SUBSET_CACHE.get().unwrap_or(&FALLBACK)
+}
+
+/// Reads an abode work definition directly from `gd.map_works.works`.
+#[must_use]
+pub fn work_def<'a>(gd: &'a GameData, work_id: &str) -> Option<&'a DataVal> {
+    gd.map_works.works.get(&work_id.to_owned())
+}
+
+/// Computes the build cost (in linh thach) for level `level` of `work_id` from `gd.map_works`.
+#[must_use]
+pub fn work_cost_lt(gd: &GameData, work_id: &str, level: i64) -> Option<f64> {
+    let def = work_def(gd, work_id)?;
+    let base = def.get("cost_lt").and_then(DataVal::as_f64)?;
+    let growth = def
+        .get("cost_growth")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(2.0);
+    let lv = level.max(1) as f64;
+    Some(gmath::round(base * gmath::pow(growth, lv - 1.0)))
 }
 
 /// Default realm wealth budgets (`linh_thach_max`) matching `events_budgets.json`.
 const REALM_LT_BUDGET_FALLBACK: [f64; 5] = [100.0, 1_000.0, 10_000.0, 100_000.0, 1_000_000.0];
 
-fn realm_budget_max(_realms: &[&RealmDef], realm_index: i64) -> f64 {
+fn realm_budget_max(gd: Option<&GameData>, realms: &[&RealmDef], realm_index: i64) -> f64 {
     let idx = realm_index.max(0) as usize;
+    if let Some(data) = gd {
+        if let Some(rdef) = realms.get(idx)
+            && let Some(val) = data
+                .events_budgets
+                .per_realm
+                .get(&rdef.id)
+                .and_then(|m| m.get(&"linh_thach_max".to_owned()))
+                .and_then(DataVal::as_f64)
+        {
+            return val.max(1.0);
+        }
+        if let Some(val) = data
+            .events_budgets
+            .per_realm
+            .get(&idx.to_string())
+            .and_then(|m| m.get(&"linh_thach_max".to_owned()))
+            .and_then(DataVal::as_f64)
+        {
+            return val.max(1.0);
+        }
+    }
     REALM_LT_BUDGET_FALLBACK[idx.min(REALM_LT_BUDGET_FALLBACK.len() - 1)]
 }
 
@@ -403,7 +487,7 @@ pub fn npc_season(gd: &sim_data::GameData, db: &mut WorldDb, seed_s: &str, abs_s
             continue;
         };
 
-        let bud = realm_budget_max(&realms, realm_idx);
+        let bud = realm_budget_max(Some(gd), &realms, realm_idx);
         let purse = db.ledger.balance(&Holder::Npc(pid));
         let mut g = prev_g;
         let mut raise_cost = 0.0;

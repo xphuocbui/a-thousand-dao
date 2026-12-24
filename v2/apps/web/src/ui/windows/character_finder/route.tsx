@@ -1,33 +1,33 @@
 /**
  * Auto-registered `character_finder` panel backed by live `ViewReq::CharacterFinder`.
  *
- * Virtualizes all 5,000+ living/deceased Y200 NPCs using `@tanstack/react-virtual`
- * (`VirtualList`) with lazy 500-row paging, Vietnamese-safe `<UncontrolledTextInput>`,
- * realm/sect/alive filters, and row click navigation to `character`.
+ * Song-Ming Cultivator Directory virtualizing 6,000+ living/fallen NPCs with lazy
+ * 500-row paging, painted portraits (`resolvePortraitUrl`), realm/sect/alive/watched
+ * filters, client sort modes, Vietnamese-safe search, and Watch/Interact/Inspect verbs.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterFinderRowDto, CharacterFinderView } from "@ttd/bridge-types";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import { loadPortraitManifest } from "../character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   VirtualList,
   WindowTooltipPortal,
+  dispatchWindowCommand,
   fetchWindowView,
-  formatNum,
-  formatRealm,
-  navigateToWindow,
   uiText,
   useWindowLocale,
 } from "../../components/index.js";
+import { PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { FinderRow } from "./FinderRow.js";
 
 export const route: WindowRouteMeta = {
   kind: "character_finder",
@@ -37,6 +37,8 @@ export const route: WindowRouteMeta = {
 };
 
 const PAGE_SIZE = 500;
+
+type FinderSortMode = "rating" | "realm" | "age" | "name";
 
 const REALM_FILTERS: ReadonlyArray<{ readonly id: number | null; readonly en: string; readonly vi: string }> = [
   { id: null, en: "All", vi: "Tất cả" },
@@ -53,10 +55,18 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
   const [realmFilter, setRealmFilter] = useState<number | null>(null);
   const [sectFilter, setSectFilter] = useState<string>("all");
   const [aliveOnly, setAliveOnly] = useState(true);
+  const [watchedOnly, setWatchedOnly] = useState(false);
+  const [sortMode, setSortMode] = useState<FinderSortMode>("rating");
+  const [watchedIds, setWatchedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pageVersion, setPageVersion] = useState(0);
+  const [, setManifestReady] = useState(0);
+
+  useEffect(() => {
+    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
+  }, []);
 
   const filterKey = `${foldedQuery}::${realmFilter ?? "all"}::${sectFilter}::${aliveOnly ? "1" : "0"}`;
   const activeFilterRef = useRef(filterKey);
@@ -82,9 +92,7 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
       }).then(
         (reply) => {
           inflightPagesRef.current.delete(pageIndex);
-          if (activeFilterRef.current !== expectedKey) {
-            return;
-          }
+          if (activeFilterRef.current !== expectedKey) return;
           loadedPagesRef.current.add(pageIndex);
           const base = pageIndex * PAGE_SIZE;
           for (let i = 0; i < reply.rows.length; i += 1) {
@@ -103,9 +111,7 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
         },
         (err: unknown) => {
           inflightPagesRef.current.delete(pageIndex);
-          if (activeFilterRef.current !== expectedKey) {
-            return;
-          }
+          if (activeFilterRef.current !== expectedKey) return;
           setLoading(false);
           setError(err instanceof Error ? err.message : String(err));
         },
@@ -125,18 +131,52 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
     fetchPage(0, filterKey);
   }, [fetchPage, filterKey]);
 
-  const slotIndices = useMemo(
-    () => Array.from({ length: total }, (_, idx) => idx),
-    [total],
-  );
+  const toggleWatch = useCallback((personId: string): void => {
+    setWatchedIds((prev) => {
+      const next = new Set(prev);
+      const willWatch = !next.has(personId);
+      if (willWatch) next.add(personId);
+      else next.delete(personId);
+      void dispatchWindowCommand({
+        kind: "observer_watch",
+        watch_kind: "person",
+        target_id: personId,
+        watched: willWatch,
+      });
+      playUiCue("button_click");
+      return next;
+    });
+  }, []);
 
   const sectOptions = useMemo(() => {
-    // Re-read collected live sect options whenever new pages arrive.
     void pageVersion;
     return Array.from(sectOptionsRef.current.entries())
       .sort((a, b) => a[1].localeCompare(b[1]))
       .slice(0, 60);
   }, [pageVersion]);
+
+  const useLoadedSortView = watchedOnly || sortMode !== "rating";
+
+  const sortedLoadedRows = useMemo(() => {
+    void pageVersion;
+    if (!useLoadedSortView) return [];
+    const list = Array.from(rowsRef.current.values()).filter((r) => !watchedOnly || watchedIds.has(r.person_id));
+    if (sortMode === "realm") {
+      return list.sort((a, b) => b.realm_index - a.realm_index || b.stage - a.stage || (b.rating ?? 0) - (a.rating ?? 0));
+    }
+    if (sortMode === "age") {
+      return list.sort((a, b) => b.age - a.age || b.realm_index - a.realm_index);
+    }
+    if (sortMode === "name") {
+      return list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+  }, [pageVersion, sortMode, useLoadedSortView, watchedIds, watchedOnly]);
+
+  const slotIndices = useMemo(
+    () => Array.from({ length: total }, (_, idx) => idx),
+    [total],
+  );
 
   const renderSlot = (rowIndex: number) => {
     const row = rowsRef.current.get(rowIndex);
@@ -147,63 +187,18 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
         queueMicrotask(() => fetchPage(pageIndex, expectedKey));
       }
       return (
-        <div
-          style={{
-            height: 36,
-            padding: "8px 10px",
-            borderBottom: "1px solid var(--ttd-tile-edge)",
-            fontSize: "var(--ttd-text-xs)",
-            color: "var(--ttd-bone-muted)",
-          }}
-        >
+        <div style={{ height: 52, padding: "14px 10px", borderBottom: "1px solid var(--ttd-parchment-border)", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
           {uiText(lang, "Loading row...", "Đang tải...")}
         </div>
       );
     }
-
     return (
-      <button
-        type="button"
-        data-testid={`finder-row-${row.person_id}`}
-        onClick={() => navigateToWindow("character", row.person_id)}
-        style={{
-          width: "100%",
-          height: 36,
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "4px 8px",
-          border: "none",
-          borderBottom: "1px solid var(--ttd-tile-edge)",
-          backgroundColor: "transparent",
-          color: "var(--ttd-bone)",
-          fontFamily: "var(--ttd-font-body)",
-          fontSize: "var(--ttd-text-compact)",
-          fontVariantNumeric: "tabular-nums",
-          cursor: "pointer",
-          textAlign: "left",
-        }}
-      >
-        <span style={{ width: 52, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass)" }}>
-          {row.person_id}
-        </span>
-        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          <strong style={{ color: row.alive ? "var(--ttd-parchment)" : "var(--ttd-bone-muted)" }}>
-            {row.name}
-          </strong>
-          {row.sect_name !== null && (
-            <span style={{ marginLeft: 5, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-              {row.sect_name}
-            </span>
-          )}
-        </span>
-        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", whiteSpace: "nowrap" }}>
-          {formatRealm(row.realm_index, lang)}
-        </span>
-        <span style={{ minWidth: 42, textAlign: "right", color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-xs)" }}>
-          {row.rating !== null ? formatNum(row.rating, 0) : "—"}
-        </span>
-      </button>
+      <FinderRow
+        row={row}
+        lang={lang}
+        watched={watchedIds.has(row.person_id)}
+        onToggleWatch={toggleWatch}
+      />
     );
   };
 
@@ -211,24 +206,36 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
     <div style={LIST_STACK_STYLE} data-testid="window-character_finder">
       <WindowTooltipPortal />
 
-      <section style={SECTION_STYLE}>
-        <div style={SECTION_TITLE_STYLE}>
-          <span>{uiText(lang, "Cultivator Directory", "Danh Bạ Tu Sĩ")}</span>
-          <span style={PILL_BADGE_STYLE} data-testid="character-finder-total">
-            {total.toLocaleString("en-US")}
-          </span>
+      <header
+        className="ttd-kit-header-ribbon"
+        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
+      >
+        <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
+          <img src="/assets/icons/ui/badge_search_lens.png" alt="" aria-hidden="true" width={22} height={22} style={{ objectFit: "contain" }} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
+            {uiText(lang, "Cultivator Directory", "Danh Bạ Tu Sĩ")}
+          </div>
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+            {uiText(lang, "Search living & fallen cultivators across the realm", "Tra cứu toàn bộ tu sĩ sống và đã mất")}
+          </div>
         </div>
+        <span
+          style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-bright)" }}
+          data-testid="character-finder-total"
+        >
+          {total.toLocaleString("en-US")}
+        </span>
+      </header>
 
+      <section style={PANEL_SECTION_STYLE}>
         <UncontrolledTextInput
           id="character-finder-search"
           className="ttd-input"
           type="search"
           ariaLabel={uiText(lang, "Search cultivators", "Tìm kiếm tu sĩ")}
-          placeholder={uiText(
-            lang,
-            "Search name or person ID...",
-            "Tìm tên hoặc mã nhân vật...",
-          )}
+          placeholder={uiText(lang, "Search name or person ID...", "Tìm tên hoặc mã nhân vật...")}
           debounceMs={90}
           onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)}
         />
@@ -240,7 +247,10 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
               type="button"
               className={`ttd-btn ttd-btn-compact ${realmFilter === rf.id ? "ttd-btn-active" : ""}`}
               data-testid={`finder-realm-${rf.id === null ? "all" : rf.id}`}
-              onClick={() => setRealmFilter(rf.id)}
+              onClick={() => {
+                setRealmFilter(rf.id);
+                playUiCue("tab_switch");
+              }}
             >
               {uiText(lang, rf.en, rf.vi)}
             </button>
@@ -251,9 +261,12 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
           <select
             aria-label={uiText(lang, "Filter by sect", "Lọc theo tông môn")}
             value={sectFilter}
-            onChange={(ev) => setSectFilter(ev.currentTarget.value)}
+            onChange={(ev) => {
+              setSectFilter(ev.currentTarget.value);
+              playUiCue("tab_switch");
+            }}
             className="ttd-input"
-            style={{ flex: 1, minWidth: 140 }}
+            style={{ flex: 1, minWidth: 120 }}
             data-testid="finder-sect-select"
           >
             <option value="all">{uiText(lang, "All Sects", "Mọi Tông Môn")}</option>
@@ -264,53 +277,91 @@ function CharacterFinderPanel(_props: WindowRouteProps) {
             ))}
           </select>
 
+          <select
+            aria-label={uiText(lang, "Sort directory", "Sắp xếp danh bạ")}
+            value={sortMode}
+            onChange={(ev) => {
+              setSortMode(ev.currentTarget.value as FinderSortMode);
+              playUiCue("tab_switch");
+            }}
+            className="ttd-input"
+            style={{ flex: "none", width: 112 }}
+          >
+            <option value="rating">{uiText(lang, "Sort: Power", "Xếp: Lực")}</option>
+            <option value="realm">{uiText(lang, "Sort: Realm", "Xếp: Cảnh")}</option>
+            <option value="age">{uiText(lang, "Sort: Age", "Xếp: Tuổi")}</option>
+            <option value="name">{uiText(lang, "Sort: Name", "Xếp: Tên")}</option>
+          </select>
+
           <button
             type="button"
             className={`ttd-btn ttd-btn-compact ${aliveOnly ? "ttd-btn-active" : ""}`}
             data-testid="finder-alive-toggle"
-            onClick={() => setAliveOnly((prev) => !prev)}
+            onClick={() => {
+              setAliveOnly((prev) => !prev);
+              playUiCue("tab_switch");
+            }}
           >
-            {aliveOnly
-              ? uiText(lang, "Alive Only", "Chỉ Còn Sống")
-              : uiText(lang, "Include Fallen", "Gồm Đã Mất")}
+            {aliveOnly ? uiText(lang, "Alive Only", "Chỉ Sống") : uiText(lang, "All Status", "Cả Đã Mất")}
+          </button>
+
+          <button
+            type="button"
+            className={`ttd-btn ttd-btn-compact ${watchedOnly ? "ttd-btn-active" : ""}`}
+            data-testid="finder-watched-toggle"
+            onClick={() => {
+              setWatchedOnly((prev) => !prev);
+              playUiCue("tab_switch");
+            }}
+          >
+            {uiText(lang, "Watched", "Đang dõi")} ({watchedIds.size})
           </button>
         </div>
 
         <span style={SUBTLE_LABEL_STYLE}>
-          {uiText(
-            lang,
-            "Virtualized live WorldDb index — click row to inspect",
-            "Danh bạ ảo hóa trực tiếp — nhấp dòng để xem nhân vật",
-          )}
+          {uiText(lang, "Virtualized WorldDb roster — click row to inspect", "Danh bạ ảo hóa trực tiếp — nhấp dòng để xem nhân vật")}
         </span>
       </section>
 
       {loading && total === 0 && (
-        <div style={NOTICE_STYLE}>
-          {uiText(lang, "Scanning living continent roster...", "Đang quét danh bạ tu sĩ...")}
-        </div>
+        <div style={NOTICE_STYLE}>{uiText(lang, "Scanning living continent roster...", "Đang quét danh bạ tu sĩ...")}</div>
       )}
 
-      {error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {error}
-        </div>
-      )}
+      {error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{error}</div>}
 
       {(!loading || total > 0) && (
-        <VirtualList
-          items={slotIndices}
-          estimateSize={36}
-          height={420}
-          getItemKey={(idx) => {
-            const row = rowsRef.current.get(idx);
-            return row !== undefined ? row.person_id : `slot-${idx}`;
-          }}
-          renderItem={(idx) => renderSlot(idx)}
-          testId="character-finder-virtual-list"
-          ariaLabel={uiText(lang, "Cultivator directory list", "Danh sách tu sĩ")}
-          emptyState={uiText(lang, "No cultivators match your filter.", "Không có tu sĩ phù hợp.")}
-        />
+        <div style={{ border: "1px solid var(--ttd-parchment-border)", borderRadius: 4, backgroundColor: "var(--ttd-parchment-card)", overflow: "hidden" }}>
+          {useLoadedSortView ? (
+            <VirtualList
+              items={sortedLoadedRows}
+              estimateSize={52}
+              height={420}
+              getItemKey={(r) => r.person_id}
+              renderItem={(r) => (
+                <FinderRow
+                  row={r}
+                  lang={lang}
+                  watched={watchedIds.has(r.person_id)}
+                  onToggleWatch={toggleWatch}
+                />
+              )}
+              testId="character-finder-virtual-list"
+              ariaLabel={uiText(lang, "Cultivator directory list", "Danh sách tu sĩ")}
+              emptyState={uiText(lang, "No cultivators match your filter.", "Không có tu sĩ phù hợp.")}
+            />
+          ) : (
+            <VirtualList
+              items={slotIndices}
+              estimateSize={52}
+              height={420}
+              getItemKey={(idx) => rowsRef.current.get(idx)?.person_id ?? `slot-${idx}`}
+              renderItem={(idx) => renderSlot(idx)}
+              testId="character-finder-virtual-list"
+              ariaLabel={uiText(lang, "Cultivator directory list", "Danh sách tu sĩ")}
+              emptyState={uiText(lang, "No cultivators match your filter.", "Không có tu sĩ phù hợp.")}
+            />
+          )}
+        </div>
       )}
     </div>
   );

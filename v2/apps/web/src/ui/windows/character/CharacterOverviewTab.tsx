@@ -9,7 +9,13 @@
 import { useEffect, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
-import { formatNum, uiText, type UiLang } from "../../components/index.js";
+import {
+  formatNum,
+  isDocumentColorblind,
+  resolveElementIcon,
+  uiText,
+  type UiLang,
+} from "../../components/index.js";
 import {
   ELEMENT_ROOT_SPECS,
   PARCHMENT_SUBHEAD_STYLE,
@@ -421,7 +427,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
           <section style={{ ...PANEL_CARD_STYLE, padding: "6px 7px", gap: 5 }}>
             <div style={PARCHMENT_SUBHEAD_STYLE}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5 }}>
-                <img src="/assets/icons/symbols/elem_kim.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+                <img src={resolveElementIcon("kim", isDocumentColorblind())} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
                 {uiText(lang, "LINH CĂN", "LINH CĂN")}
               </span>
               {hasLiveRoots && activeRoots.length > 0 && (
@@ -465,7 +471,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                         : undefined
                     }
                   >
-                    <img src={el.icon} alt="" width={16} height={16} style={{ objectFit: "contain", opacity: matched ? 1 : 0.45 }} />
+                    <img src={resolveElementIcon(el.key, isDocumentColorblind())} alt="" width={16} height={16} style={{ objectFit: "contain", opacity: matched ? 1 : 0.45 }} />
                     <span style={{ color: matched ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)", fontWeight: matched ? 700 : 500 }}>
                       {el.label}
                     </span>

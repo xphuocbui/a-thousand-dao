@@ -1,14 +1,23 @@
 /**
  * Auto-registered `material_picker` reusable selector modal (`zLayer: "modal"`).
  *
- * Searches live `ViewReq::Inventory` items/materials (rendered with `ItemCardView`)
- * or live `ViewReq::CharacterFinder` companions using Vietnamese-safe `<UncontrolledTextInput>`.
+ * Upgraded to Song-Ming warm parchment with real painted icons & portraits:
+ * - Items / materials via `ItemCardView` (painted `resolveItemIcon` + rarity ribbon)
+ * - Companions via `resolvePortraitUrl` (hydrated from `portraits.json`, realm ring)
+ * Uses strictly painted art and CSS theme variables.
  */
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { CharacterFinderView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
+import { playUiCue } from "../../audio/index.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import {
+  getCachedPortraitManifest,
+  loadPortraitManifest,
+  realmFrameOrnamentUrl,
+  type PortraitManifest,
+} from "../windows/character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
   EntityLink,
@@ -17,10 +26,10 @@ import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  PlaceholderArt,
   VirtualList,
   WindowTooltipPortal,
   formatRealm,
+  resolvePortraitUrl,
   uiText,
   useWindowLocale,
   useWindowQuery,
@@ -45,33 +54,35 @@ const BACKDROP_STYLE: CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  padding: 12,
   zIndex: 85,
   pointerEvents: "auto",
 };
 
-const MODAL_STYLE: CSSProperties = {
-  width: 580,
+const FRAME_STYLE: CSSProperties = {
+  position: "relative",
+  width: 600,
   maxWidth: "calc(100vw - 24px)",
-  maxHeight: "calc(100vh - 48px)",
+  maxHeight: "calc(100vh - 42px)",
   display: "flex",
   flexDirection: "column",
-  gap: 10,
-  padding: "14px 16px",
-  overflowY: "auto",
+  borderRadius: 5,
+  border: "2px solid var(--ttd-brass-bright)",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  boxShadow: "0 16px 38px var(--ttd-shadow)",
+  overflow: "hidden",
 };
 
 const ITEM_CATEGORIES = [
-  { id: "all", en: "All", vi: "Tất cả" },
-  { id: "material", en: "Materials", vi: "Nguyên liệu" },
-  { id: "pill", en: "Pills", vi: "Đan dược" },
-  { id: "artifact", en: "Artifacts", vi: "Pháp bảo" },
-  { id: "manual", en: "Manuals", vi: "Bí tịch" },
+  { id: "all", en: "All", vi: "Tất cả", icon: "/assets/icons/ui/win_inventory.png" },
+  { id: "material", en: "Materials", vi: "Nguyên liệu", icon: "/assets/icons/items/material_tinh_thiet.png" },
+  { id: "pill", en: "Pills", vi: "Đan dược", icon: "/assets/icons/items/pill_tu_khi_dan.png" },
+  { id: "artifact", en: "Artifacts", vi: "Pháp bảo", icon: "/assets/icons/items/artifact_phi_kiem.png" },
+  { id: "manual", en: "Manuals", vi: "Bí tịch", icon: "/assets/icons/items/diagram_manual.png" },
 ] as const;
 
 function parsePayload(raw: unknown): MaterialPickerPayload {
-  if (typeof raw !== "object" || raw === null) {
-    return {};
-  }
+  if (typeof raw !== "object" || raw === null) return {};
   const obj = raw as Record<string, unknown>;
   const mode =
     obj["mode"] === "companion" || obj["mode"] === "material" || obj["mode"] === "item"
@@ -102,6 +113,19 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
   );
   const [foldedSearch, setFoldedSearch] = useState("");
   const [lastPicked, setLastPicked] = useState<string | null>(null);
+  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
+
+  useEffect(() => {
+    if (manifest !== null) return undefined;
+    let cancelled = false;
+    void loadPortraitManifest().then((loaded) => {
+      if (!cancelled && loaded !== null) setManifest(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [manifest]);
 
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     `picker_inv:${category}:${foldedSearch}`,
@@ -130,6 +154,7 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
   );
 
   const handleChoose = (id: string, label: string): void => {
+    playUiCue("button_click");
     setLastPicked(`${label} (${id})`);
     if (cfg.onSelect !== undefined) {
       cfg.onSelect(id, label);
@@ -160,165 +185,207 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
     <div style={BACKDROP_STYLE} role="presentation" onClick={onClose} data-testid="overlay-material_picker-backdrop">
       <WindowTooltipPortal />
       <div
-        className="ttd-panel"
-        style={MODAL_STYLE}
+        className="ttd-kit-card-framed"
+        style={FRAME_STYLE}
         role="dialog"
         aria-modal="true"
         aria-label={cfg.title ?? uiText(lang, "Select Material / Companion", "Chọn Nguyên Liệu / Đồng Hành")}
         data-testid="overlay-material_picker"
         onClick={(ev) => ev.stopPropagation()}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
+        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
+
+        <div className="ttd-window-header" style={{ padding: "8px 12px" }}>
+          <img
+            src={mode === "companion" ? "/assets/icons/ui/bubble_people.png" : "/assets/icons/ui/win_inventory.png"}
+            alt=""
+            width={22}
+            height={22}
+            style={{ objectFit: "contain" }}
+          />
           <h2
             style={{
+              flex: 1,
               margin: 0,
               fontFamily: "var(--ttd-font-heading)",
               fontSize: "var(--ttd-text-heading)",
-              color: "var(--ttd-brass)",
+              color: "var(--ttd-gold-text)",
             }}
           >
             {cfg.title ?? uiText(lang, "Material & Companion Picker", "Chọn Nguyên Liệu & Đồng Hành")}
           </h2>
-          <button type="button" className="ttd-btn ttd-btn-compact" onClick={onClose} data-testid="btn-picker-close">
-            ✕
+          <button type="button" className="ttd-chrome-btn" onClick={onClose} aria-label="Close" data-testid="btn-picker-close">
+            ×
           </button>
         </div>
 
-        <div style={FILTER_ROW_STYLE}>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${mode === "item" ? "ttd-btn-active" : ""}`}
-            data-testid="picker-mode-item"
-            onClick={() => setMode("item")}
-          >
-            {uiText(lang, "Items / Materials", "Vật Phẩm / Nguyên Liệu")}
-          </button>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${mode === "companion" ? "ttd-btn-active" : ""}`}
-            data-testid="picker-mode-companion"
-            onClick={() => setMode("companion")}
-          >
-            {uiText(lang, "Companions", "Đồng Hành")}
-          </button>
-        </div>
-
-        <UncontrolledTextInput
-          id="material-picker-search"
-          type="search"
-          className="ttd-input"
-          ariaLabel={uiText(lang, "Search picker entries", "Tìm kiếm mục chọn")}
-          placeholder={uiText(
-            lang,
-            "Filter by name (Vietnamese safe)...",
-            "Lọc theo tên (hỗ trợ Tiếng Việt)...",
-          )}
-          debounceMs={80}
-          onDebouncedChange={(_raw, folded) => setFoldedSearch(folded)}
-        />
-
-        {lastPicked !== null && (
-          <div style={NOTICE_STYLE} data-testid="picker-selected-notice">
-            {uiText(lang, "Selected:", "Đã chọn:")} {lastPicked}
+        <div className="ttd-parchment-window" style={{ padding: "10px 14px 14px", display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }}>
+          <div style={FILTER_ROW_STYLE}>
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${mode === "item" ? "ttd-btn-active" : ""}`}
+              data-testid="picker-mode-item"
+              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+              onClick={() => {
+                playUiCue("tab_switch");
+                setMode("item");
+              }}
+            >
+              <img src="/assets/icons/ui/win_inventory.png" alt="" width={14} height={14} />
+              {uiText(lang, "Items / Materials", "Vật Phẩm / Nguyên Liệu")}
+            </button>
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${mode === "companion" ? "ttd-btn-active" : ""}`}
+              data-testid="picker-mode-companion"
+              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+              onClick={() => {
+                playUiCue("tab_switch");
+                setMode("companion");
+              }}
+            >
+              <img src="/assets/icons/ui/bubble_people.png" alt="" width={14} height={14} />
+              {uiText(lang, "Companions", "Đồng Hành")}
+            </button>
           </div>
-        )}
 
-        {mode === "item" && (
-          <>
-            <div style={FILTER_ROW_STYLE}>
-              {ITEM_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`ttd-btn ttd-btn-compact ${category === cat.id ? "ttd-btn-active" : ""}`}
-                  onClick={() => setCategory(cat.id)}
-                >
-                  {uiText(lang, cat.en, cat.vi)}
-                </button>
-              ))}
+          <UncontrolledTextInput
+            id="material-picker-search"
+            type="search"
+            className="ttd-input"
+            ariaLabel={uiText(lang, "Search picker entries", "Tìm kiếm mục chọn")}
+            placeholder={uiText(lang, "Filter by name (Vietnamese safe)...", "Lọc theo tên (hỗ trợ Tiếng Việt)...")}
+            debounceMs={80}
+            onDebouncedChange={(_raw, folded) => setFoldedSearch(folded)}
+          />
+
+          {lastPicked !== null && (
+            <div style={NOTICE_STYLE} data-testid="picker-selected-notice">
+              {uiText(lang, "Selected:", "Đã chọn:")} {lastPicked}
             </div>
-            {invQuery.loading && invQuery.data === null && (
-              <div style={NOTICE_STYLE}>
-                {uiText(lang, "Loading inventory...", "Đang tải hành trang...")}
-              </div>
-            )}
-            {invQuery.error !== null && (
-              <div style={ERROR_NOTICE_STYLE} role="alert">{invQuery.error}</div>
-            )}
-            {invQuery.data !== null && (
-              invQuery.data.items.length > 20 ? (
-                <VirtualList
-                  items={invQuery.data.items}
-                  estimateSize={128}
-                  height={320}
-                  getItemKey={(it) => it.id}
-                  renderItem={(it) => renderItemCard(it)}
-                  testId="picker-items-virtual"
-                  emptyState={uiText(lang, "No matching items.", "Không có vật phẩm phù hợp.")}
-                />
-              ) : invQuery.data.items.length === 0 ? (
-                <div style={NOTICE_STYLE}>
-                  {uiText(lang, "No items match this filter.", "Không có vật phẩm phù hợp.")}
-                </div>
-              ) : (
-                <div style={{ ...LIST_STACK_STYLE, maxHeight: 340, overflowY: "auto" }}>
-                  {invQuery.data.items.map((it) => renderItemCard(it))}
-                </div>
-              )
-            )}
-          </>
-        )}
+          )}
 
-        {mode === "companion" && (
-          <>
-            {charQuery.loading && charQuery.data === null && (
-              <div style={NOTICE_STYLE}>
-                {uiText(lang, "Loading cultivators...", "Đang tải danh lục tu sĩ...")}
-              </div>
-            )}
-            {charQuery.error !== null && (
-              <div style={ERROR_NOTICE_STYLE} role="alert">{charQuery.error}</div>
-            )}
-            {charQuery.data !== null && (
-              <VirtualList
-                items={charQuery.data.rows}
-                estimateSize={52}
-                height={320}
-                getItemKey={(r) => r.person_id}
-                emptyState={uiText(lang, "No matching cultivators.", "Không tìm thấy tu sĩ phù hợp.")}
-                testId="picker-companions-virtual"
-                renderItem={(row) => (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "6px 8px",
-                      borderBottom: "1px solid var(--ttd-tile-edge)",
-                      fontSize: "var(--ttd-text-compact)",
+          {mode === "item" && (
+            <>
+              <div style={FILTER_ROW_STYLE}>
+                {ITEM_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`ttd-btn ttd-btn-compact ${category === cat.id ? "ttd-btn-active" : ""}`}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                    onClick={() => {
+                      playUiCue("tab_switch");
+                      setCategory(cat.id);
                     }}
                   >
-                    <PlaceholderArt width={32} height={32} label="NPC" />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <EntityLink entityKey={row.person_id} label={row.name} targetKind="character" />
-                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                        {formatRealm(row.realm_index, lang)} {row.sect_name !== null ? `· ${row.sect_name}` : ""}
-                      </div>
-                    </div>
-                    <span style={PILL_BADGE_STYLE}>{row.person_id}</span>
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      onClick={() => handleChoose(row.person_id, row.name)}
-                    >
-                      {uiText(lang, "Select", "Chọn")}
-                    </button>
+                    <img src={cat.icon} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+                    {uiText(lang, cat.en, cat.vi)}
+                  </button>
+                ))}
+              </div>
+              {invQuery.loading && invQuery.data === null && (
+                <div style={NOTICE_STYLE}>{uiText(lang, "Loading inventory...", "Đang tải hành trang...")}</div>
+              )}
+              {invQuery.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{invQuery.error}</div>}
+              {invQuery.data !== null && (
+                invQuery.data.items.length > 20 ? (
+                  <VirtualList
+                    items={invQuery.data.items}
+                    estimateSize={132}
+                    height={320}
+                    getItemKey={(it) => it.id}
+                    renderItem={(it) => renderItemCard(it)}
+                    testId="picker-items-virtual"
+                    emptyState={uiText(lang, "No matching items.", "Không có vật phẩm phù hợp.")}
+                  />
+                ) : invQuery.data.items.length === 0 ? (
+                  <div style={NOTICE_STYLE}>{uiText(lang, "No items match this filter.", "Không có vật phẩm phù hợp.")}</div>
+                ) : (
+                  <div style={{ ...LIST_STACK_STYLE, maxHeight: 340, overflowY: "auto" }}>
+                    {invQuery.data.items.map((it) => renderItemCard(it))}
                   </div>
-                )}
-              />
-            )}
-          </>
-        )}
+                )
+              )}
+            </>
+          )}
+
+          {mode === "companion" && (
+            <>
+              {charQuery.loading && charQuery.data === null && (
+                <div style={NOTICE_STYLE}>{uiText(lang, "Loading cultivators...", "Đang tải danh lục tu sĩ...")}</div>
+              )}
+              {charQuery.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{charQuery.error}</div>}
+              {charQuery.data !== null && (
+                <VirtualList
+                  items={charQuery.data.rows}
+                  estimateSize={58}
+                  height={330}
+                  getItemKey={(r) => r.person_id}
+                  emptyState={uiText(lang, "No matching cultivators.", "Không tìm thấy tu sĩ phù hợp.")}
+                  testId="picker-companions-virtual"
+                  renderItem={(row) => {
+                    const resolved = resolvePortraitUrl(
+                      {
+                        person_id: row.person_id,
+                        name: row.name,
+                        age: row.age,
+                        realm_index: row.realm_index,
+                        sect_id: row.sect_id,
+                        sect_name: row.sect_name,
+                      },
+                      manifest,
+                    );
+                    const imgSrc = failedUrls.has(resolved) ? "/assets/icons/ui/win_character.png" : resolved;
+                    return (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 9,
+                          padding: "6px 8px",
+                          borderBottom: "1px solid var(--ttd-parchment-border)",
+                          backgroundColor: "var(--ttd-parchment-light)",
+                          fontSize: "var(--ttd-text-compact)",
+                        }}
+                      >
+                        <div style={{ position: "relative", width: 38, height: 38, flexShrink: 0, borderRadius: 4, overflow: "hidden", backgroundColor: "var(--ttd-lacquer-deep)" }}>
+                          <img
+                            src={imgSrc}
+                            alt={row.name}
+                            onError={() => setFailedUrls((prev) => new Set(prev).add(resolved))}
+                            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 18%", display: "block" }}
+                          />
+                          <img
+                            src={realmFrameOrnamentUrl(row.realm_index)}
+                            alt=""
+                            aria-hidden="true"
+                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill", pointerEvents: "none" }}
+                          />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <EntityLink entityKey={row.person_id} label={row.name} targetKind="character" />
+                          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                            {formatRealm(row.realm_index, lang)} {row.sect_name !== null ? `· ${row.sect_name}` : ""}
+                          </div>
+                        </div>
+                        <span style={PILL_BADGE_STYLE}>{row.person_id}</span>
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                          onClick={() => handleChoose(row.person_id, row.name)}
+                        >
+                          {uiText(lang, "Select", "Chọn")}
+                        </button>
+                      </div>
+                    );
+                  }}
+                />
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

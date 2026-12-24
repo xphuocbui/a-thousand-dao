@@ -13,7 +13,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
-import { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
+import { collectFightPreloadStems, dispatchCombatRowAudio } from "../../../audio/combat_cues.js";
+import { createLiveCombatSfxMixer, getAudioRuntime, updateAudioShellContext } from "../../../audio/audio_runtime.js";
+import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
+import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { FightScene, attachFightControls } from "../../../render/fight/fight_scene.js";
 import { collectBeatTimestamps, evalFightFrame, type FightFrameState } from "../../../render/fight/vfx_timeline.js";
 import { shouldSuppressHotkey } from "../../input/index.js";
@@ -143,6 +146,7 @@ export function FightScreen(_props: WindowRouteProps) {
   const sfxRef = useRef<CombatSfxMixer | null>(null);
   const sessionRef = useRef<FightSessionHandle | null>(null);
   const lastAudioRowRef = useRef(-1);
+  const endSfxPlayedRef = useRef(false);
   const tMsRef = useRef(0);
   const playingRef = useRef(true);
   const speedRef = useRef<PlaybackSpeed>(1);
@@ -207,19 +211,23 @@ export function FightScreen(_props: WindowRouteProps) {
       .then(async (handle) => {
         if (cancelled) { await handle.dispose(); return; }
         sessionRef.current = handle;
-        sfxRef.current = new CombatSfxMixer({ recipes: handle.sfxRecipes });
+        sfxRef.current = createLiveCombatSfxMixer(handle.sfxRecipes);
+        updateAudioShellContext({ inFight: true });
         setLoadingMsg("Running live practice duel...");
         const [liveFight, liveBoard] = await Promise.all([
           runPracticeFightLive(handle.client, "20261223"),
           fetchFormationBoardLive(handle.client, "default").catch(() => null),
         ]);
         if (cancelled) return;
+        getAudioRuntime().loader.preloadMany(collectFightPreloadStems(liveFight, handle.sfxRecipes));
+        endSfxPlayedRef.current = false;
         setPlayback(liveFight);
         setFormationView(liveBoard);
         fightSceneRef.current?.setPlayback(liveFight, handle.vfxRecipes);
         tMsRef.current = Math.min(liveFight.duration_ms, 550);
         setTMs(tMsRef.current);
         fightSceneRef.current?.setTimeMs(tMsRef.current);
+        playGameSfx("combat_start");
         setLoadingMsg(null);
       })
       .catch((err: unknown) => {
@@ -227,6 +235,7 @@ export function FightScreen(_props: WindowRouteProps) {
       });
     return () => {
       cancelled = true;
+      updateAudioShellContext({ inFight: false });
       sfxRef.current?.stopAll();
       sfxRef.current = null;
       const h = sessionRef.current;
@@ -257,6 +266,7 @@ export function FightScreen(_props: WindowRouteProps) {
       } else if (tMsRef.current >= (playbackRef.current?.duration_ms ?? 1)) {
         tMsRef.current = 0;
         lastAudioRowRef.current = -1;
+        endSfxPlayedRef.current = false;
         setTMs(0);
         setAutopsyOpen(false);
         setAutopsyDismissedAtEnd(false);
@@ -317,6 +327,8 @@ export function FightScreen(_props: WindowRouteProps) {
       ]);
       stopAudioImmediate(true);
       lastAudioRowRef.current = -1;
+      endSfxPlayedRef.current = false;
+      getAudioRuntime().loader.preloadMany(collectFightPreloadStems(liveFight, h.sfxRecipes));
       setPlayback(liveFight);
       if (liveBoard !== null) setFormationView(liveBoard);
       fightSceneRef.current?.setPlayback(liveFight, h.vfxRecipes);
@@ -325,6 +337,7 @@ export function FightScreen(_props: WindowRouteProps) {
       setAutopsyOpen(false);
       setAutopsyDismissedAtEnd(false);
       setPlaying(true);
+      playGameSfx("combat_start");
       setLoadingMsg(null);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -346,16 +359,23 @@ export function FightScreen(_props: WindowRouteProps) {
       if (!playingRef.current || pb === null || tab !== "fight") return;
       const nextMs = Math.min(pb.duration_ms, tMsRef.current + dtSec * 1000 * speedRef.current);
       if (nextMs !== tMsRef.current) {
+        const mixer = sfxRef.current;
         for (const row of pb.log_rows) {
-          if (row.t_ms > tMsRef.current && row.t_ms <= nextMs && row.index > lastAudioRowRef.current && row.kind === "art") {
+          if (row.t_ms > tMsRef.current && row.t_ms <= nextMs && row.index > lastAudioRowRef.current) {
             lastAudioRowRef.current = row.index;
-            sfxRef.current?.playArt(row.name, { tier: 1 });
+            if (mixer !== null) dispatchCombatRowAudio(mixer, row, pb, playGameSfx);
           }
         }
         tMsRef.current = nextMs;
         fightSceneRef.current?.setTimeMs(nextMs);
         setTMs(nextMs);
-        if (nextMs >= pb.duration_ms) setPlaying(false);
+        if (nextMs >= pb.duration_ms) {
+          setPlaying(false);
+          if (!endSfxPlayedRef.current) {
+            endSfxPlayedRef.current = true;
+            playGameSfx(pb.win_code === "A" ? "combat_win" : "combat_loss");
+          }
+        }
       }
     }, 33);
     return () => window.clearInterval(timer);
@@ -404,7 +424,7 @@ export function FightScreen(_props: WindowRouteProps) {
           type="button"
           className={`ttd-btn ttd-btn-compact ${tab === "formation" ? "ttd-btn-active" : ""}`}
           style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
-          onClick={() => setTab((cur) => (cur === "fight" ? "formation" : "fight"))}
+          onClick={() => { playUiCue("tab_switch"); setTab((cur) => (cur === "fight" ? "formation" : "fight")); }}
           data-testid="btn-tab-formation"
         >
           {tab === "formation" ? "Diagram: Editor" : "Diagram: On"}
@@ -414,7 +434,7 @@ export function FightScreen(_props: WindowRouteProps) {
             type="button"
             className="ttd-btn ttd-btn-compact"
             style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
-            onClick={() => setTab("fight")}
+            onClick={() => { playUiCue("tab_switch"); setTab("fight"); }}
             data-testid="btn-tab-fight"
           >
             Back to Fight Replay

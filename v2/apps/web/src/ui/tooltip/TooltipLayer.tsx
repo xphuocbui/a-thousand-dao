@@ -39,20 +39,8 @@ const CARD_WIDTH = 312;
 const EDGE_MARGIN = 14;
 
 const CARD_STYLE: CSSProperties = {
-  position: "fixed",
   width: CARD_WIDTH,
   maxWidth: "calc(100vw - 28px)",
-  padding: "10px 12px",
-  backgroundColor: "var(--ttd-recess)",
-  border: "1px solid var(--ttd-brass)",
-  borderRadius: 4,
-  boxShadow: "0 10px 28px var(--ttd-shadow)",
-  color: "var(--ttd-bone)",
-  fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-compact)",
-  lineHeight: 1.45,
-  pointerEvents: "auto",
-  zIndex: 90,
 };
 
 const TITLE_STYLE: CSSProperties = {
@@ -237,6 +225,7 @@ export function TooltipLayer({
             key={`${level.key}-${idx}`}
             id={`ttd-tooltip-card-${idx}`}
             role="tooltip"
+            className="ttd-kit-tooltip-card"
             data-testid={`tooltip-card-${idx}`}
             data-tooltip-key={view.key}
             data-locked={level.locked ? "true" : "false"}
@@ -245,12 +234,14 @@ export function TooltipLayer({
               left: pos.left,
               top: pos.top,
               zIndex: 90 + idx,
-              borderColor: level.locked ? "var(--ttd-amber-wood)" : "var(--ttd-brass)",
             }}
             onMouseEnter={() => onPointerLevelChange(idx, "")}
             onMouseLeave={() => onPointerLevelChange(-1, "")}
             onMouseDown={handleMouseDown}
           >
+            {level.locked && (
+              <span className="ttd-kit-tooltip-pin" aria-hidden="true" data-testid={`tooltip-pin-${idx}`} />
+            )}
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
               <div style={{ minWidth: 0 }}>
                 <h3 style={TITLE_STYLE}>{view.title}</h3>
@@ -261,7 +252,8 @@ export function TooltipLayer({
                   {idx + 1}/{chain.depthMax}
                 </span>
                 {level.locked && (
-                  <span style={{ ...BADGE_STYLE, borderColor: "var(--ttd-amber-wood)" }} data-testid={`tooltip-locked-${idx}`}>
+                  <span style={{ ...BADGE_STYLE, borderColor: "var(--ttd-amber-wood)", display: "inline-flex", alignItems: "center", gap: 3 }} data-testid={`tooltip-locked-${idx}`}>
+                    <img src="/assets/ui/ornaments/tooltip_pin_brass.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
                     {label(l10n, "ui.common.locked", "Locked")}
                   </span>
                 )}

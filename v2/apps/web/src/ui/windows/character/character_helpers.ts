@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import type { UiLang } from "../../components/panel_styles.js";
 
-export type CharacterTabId = "overview" | "biography" | "combat" | "equipment" | "fate";
+export type CharacterTabId = "interact" | "overview" | "biography" | "combat" | "equipment" | "fate";
 
 export interface CharacterTabSpec {
   readonly id: CharacterTabId;
@@ -18,8 +18,9 @@ export interface CharacterTabSpec {
   readonly icon: string;
 }
 
-/** Canonical v1 Character tab strip with verified painted icons. */
+/** Canonical v1 Character tab strip with verified painted icons (restores `Interact`). */
 export const CHARACTER_TABS: readonly CharacterTabSpec[] = [
+  { id: "interact", en: "Interact", vi: "Tương tác", icon: "/assets/icons/ui/bubble_people.png" },
   { id: "overview", en: "Overview", vi: "Tổng quan", icon: "/assets/icons/ui/win_character.png" },
   { id: "biography", en: "Biography", vi: "Tiểu sử", icon: "/assets/icons/ui/badge_biography_scroll.png" },
   { id: "combat", en: "Combat", vi: "Chiến đấu", icon: "/assets/icons/ui/badge_combat_jian.png" },

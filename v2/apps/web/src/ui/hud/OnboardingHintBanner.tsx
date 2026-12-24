@@ -1,0 +1,157 @@
+/**
+ * Contextual "teach where it is used" 1-line inline onboarding hint footer
+ * ported from v1 `src/ui/hud/onboarding_hint_banner.gd`.
+ *
+ * Uses Song-Ming Rosewood CSS custom properties strictly (zero raw `#hex`),
+ * `role="status"` / `aria-live="polite"`, verified painted icons, and respects
+ * reduced motion with instant visibility.
+ */
+
+import type { CSSProperties } from "react";
+
+export interface OnboardingHintDescriptor {
+  readonly id: string;
+  readonly text: string;
+  readonly wikiTarget?: string;
+}
+
+export interface OnboardingHintBannerProps {
+  readonly hint: OnboardingHintDescriptor | null;
+  readonly compact?: boolean;
+  readonly locale?: string;
+  readonly onOpenWiki?: (wikiTarget: string) => void;
+  readonly onDismiss: (hintId: string) => void;
+}
+
+const BADGE_ICON = "/assets/icons/ui/status_star.png";
+const WIKI_ICON = "/assets/icons/ui/win_wiki.png";
+
+const CONTAINER_STYLE: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  maxWidth: 680,
+  padding: "5px 10px",
+  borderRadius: 4,
+  backgroundColor: "var(--ttd-lacquer-translucent)",
+  border: "1px solid var(--ttd-brass-bright)",
+  borderTopWidth: 2,
+  boxShadow: "0 4px 12px var(--ttd-shadow)",
+  color: "var(--ttd-gold-text)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-compact)",
+  pointerEvents: "auto",
+};
+
+const BADGE_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+  padding: "2px 7px",
+  borderRadius: 4,
+  backgroundColor: "var(--ttd-lacquer-elevated)",
+  border: "1px solid var(--ttd-brass-line)",
+  color: "var(--ttd-amber-wood)",
+  fontSize: "var(--ttd-text-caption)",
+  fontWeight: 700,
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+};
+
+const MSG_STYLE: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  lineHeight: 1.35,
+  overflow: "hidden",
+  display: "-webkit-box",
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: "vertical",
+};
+
+const ACTION_BTN_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+  padding: "3px 8px",
+  borderRadius: 3,
+  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  color: "var(--ttd-gold-text)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-caption)",
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+};
+
+const DISMISS_BTN_STYLE: CSSProperties = {
+  ...ACTION_BTN_STYLE,
+  backgroundColor: "var(--ttd-ink-gilt)",
+  borderColor: "var(--ttd-brass-bright)",
+  color: "var(--ttd-gold-tab)",
+};
+
+/** Dismissible contextual onboarding hint banner with optional Wiki shortcut. */
+export function OnboardingHintBanner({
+  hint,
+  compact = false,
+  locale = "en",
+  onOpenWiki,
+  onDismiss,
+}: OnboardingHintBannerProps) {
+  if (hint === null || hint.id.trim().length === 0 || hint.text.trim().length === 0) {
+    return null;
+  }
+
+  const badgeLabel = locale === "vi" ? "Gợi ý" : "Hint";
+  const wikiLabel = locale === "vi" ? "Bách khoa (F1)" : "Wiki (F1)";
+  const gotItLabel = locale === "vi" ? "Đã hiểu" : "Got it";
+
+  return (
+    <aside
+      role="status"
+      aria-live="polite"
+      aria-label={`${badgeLabel}: ${hint.text}`}
+      data-testid="onboarding-hint-banner"
+      data-hint-id={hint.id}
+      style={{
+        ...CONTAINER_STYLE,
+        padding: compact ? "3px 8px" : "5px 10px",
+        gap: compact ? 6 : 8,
+        fontSize: compact ? "var(--ttd-text-caption)" : "var(--ttd-text-compact)",
+      }}
+    >
+      <span style={BADGE_STYLE}>
+        <img src={BADGE_ICON} alt="" width={16} height={16} style={{ objectFit: "contain" }} />
+        <span>{badgeLabel}</span>
+      </span>
+
+      <div style={MSG_STYLE} data-testid="onboarding-hint-text">
+        {hint.text}
+      </div>
+
+      {hint.wikiTarget !== undefined && hint.wikiTarget.trim().length > 0 && onOpenWiki !== undefined && (
+        <button
+          type="button"
+          style={ACTION_BTN_STYLE}
+          data-testid="onboarding-hint-wiki"
+          onClick={() => onOpenWiki(hint.wikiTarget!)}
+          title={hint.wikiTarget}
+        >
+          <img src={WIKI_ICON} alt="" width={14} height={14} style={{ objectFit: "contain" }} />
+          <span>{wikiLabel}</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        style={DISMISS_BTN_STYLE}
+        data-testid="onboarding-hint-dismiss"
+        onClick={() => onDismiss(hint.id)}
+      >
+        {gotItLabel}
+      </button>
+    </aside>
+  );
+}

@@ -23,7 +23,6 @@ const VALID_ABODE_WORKS: &[&str] = &[
     "beast_pen",
     "herb_garden",
 ];
-
 const VALID_FORMATIONS: &[&str] = &[
     "tu_linh",
     "thanh_moc",
@@ -37,7 +36,6 @@ const VALID_FORMATIONS: &[&str] = &[
     "ngu_thu_vien",
     "dan_coc",
 ];
-
 const VALID_COLONY_MODES: &[&str] = &["breed", "dormant", "harvest", "guard", "combat"];
 
 /// Dispatches all 9 `Command::AbodeOp` verbs (`claim_abode`, `plant`, `harvest` live in `economy.rs`).
@@ -83,26 +81,10 @@ pub fn handle_beast_colony_op(
     match op.trim() {
         "hatch_beast" => op_hatch_egg(pid, entity_id, false, ctx),
         "hatch_insect" => op_hatch_egg(pid, entity_id, true, ctx),
-        "bind_natal_beast" => op_beast_mut(
-            pid,
-            entity_id,
-            "bind_natal_beast",
-            |b| {
-                b.is_natal = Some(true);
-                "bound natal beast".to_owned()
-            },
-            ctx,
-        ),
-        "unbind_natal_beast" => op_beast_mut(
-            pid,
-            entity_id,
-            "unbind_natal_beast",
-            |b| {
-                b.is_natal = Some(false);
-                "unbound natal beast".to_owned()
-            },
-            ctx,
-        ),
+        "bind_natal_beast" => set_beast_flag(pid, entity_id, "bind_natal_beast", true, true, ctx),
+        "unbind_natal_beast" => {
+            set_beast_flag(pid, entity_id, "unbind_natal_beast", true, false, ctx)
+        }
         "tend_beast" => op_beast_mut(
             pid,
             entity_id,
@@ -114,7 +96,7 @@ pub fn handle_beast_colony_op(
             ctx,
         ),
         "rename_beast" => {
-            let new_name = target_id
+            let nm = target_id
                 .map(str::trim)
                 .unwrap_or("Spirit Beast")
                 .to_owned();
@@ -123,73 +105,51 @@ pub fn handle_beast_colony_op(
                 entity_id,
                 "rename_beast",
                 move |b| {
-                    b.name = new_name.clone();
-                    format!("renamed beast to {new_name}")
+                    b.name = nm.clone();
+                    format!("renamed beast to {nm}")
                 },
                 ctx,
             )
         }
-        "toggle_beast_active" => {
-            let active = value_bool.unwrap_or(true);
-            op_beast_mut(
-                pid,
-                entity_id,
-                "toggle_beast_active",
-                move |b| {
-                    b.active_in_combat = Some(active);
-                    format!("beast active={active}")
-                },
-                ctx,
-            )
-        }
-        "advance_beast" => op_beast_mut(
+        "toggle_beast_active" => set_beast_flag(
             pid,
             entity_id,
-            "advance_beast",
-            |b| {
-                b.stage += 1;
-                if b.stage >= 3 {
-                    b.stage = 0;
-                    b.realm_index = (b.realm_index + 1).min(4);
-                }
-                "advanced beast".to_owned()
-            },
+            "toggle_beast_active",
+            false,
+            value_bool.unwrap_or(true),
             ctx,
         ),
+        "advance_beast" => op_advance_beast(pid, entity_id, ctx),
         "feed_beast_core" => {
             op_feed_beast_core(pid, entity_id, target_id, value_i32.unwrap_or(1), ctx)
         }
         "release_beast" => op_release_beast(pid, entity_id, ctx),
-        "reorder_colony" => op_colony_mut(
-            pid,
-            entity_id,
-            "reorder_colony",
-            |_, _, _| Ok("reordered colony".to_owned()),
-            ctx,
-        ),
+        "reorder_colony" => {
+            op_reorder_colony(pid, entity_id, value_i32.unwrap_or(0).max(0) as usize, ctx)
+        }
         "set_colony_deploy" => {
-            let deploy = value_i32.unwrap_or(0).max(0);
+            let d = value_i32.unwrap_or(0).max(0);
             op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_deploy",
                 move |c, _, _| {
-                    c.insert("deployed".to_owned(), Value::Bool(deploy > 0));
-                    c.insert("deploy_count".to_owned(), json!(deploy));
-                    Ok(format!("set deploy={deploy}"))
+                    c.insert("deployed".to_owned(), Value::Bool(d > 0));
+                    c.insert("deploy_count".to_owned(), json!(d));
+                    Ok(format!("set deploy={d}"))
                 },
                 ctx,
             )
         }
         "set_colony_breed_target" => {
-            let target = value_i32.unwrap_or(10).max(0);
+            let t = value_i32.unwrap_or(10).max(0);
             op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_breed_target",
                 move |c, _, _| {
-                    c.insert("breed_target".to_owned(), json!(target));
-                    Ok(format!("set breed_target={target}"))
+                    c.insert("breed_target".to_owned(), json!(t));
+                    Ok(format!("set breed_target={t}"))
                 },
                 ctx,
             )
@@ -199,14 +159,19 @@ pub fn handle_beast_colony_op(
             if !VALID_COLONY_MODES.contains(&mode) {
                 return err("invalid_mode", format!("invalid colony mode '{mode}'"));
             }
-            let mode_s = mode.to_owned();
+            let ms = mode.to_owned();
             op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_mode",
                 move |c, _, _| {
-                    c.insert("mode".to_owned(), Value::String(mode_s.clone()));
-                    Ok(format!("set mode={mode_s}"))
+                    c.insert("mode".to_owned(), Value::String(ms.clone()));
+                    c.insert("dormant".to_owned(), Value::Bool(ms == "dormant"));
+                    c.insert(
+                        "active".to_owned(),
+                        Value::Bool(matches!(ms.as_str(), "combat" | "guard")),
+                    );
+                    Ok(format!("set mode={ms}"))
                 },
                 ctx,
             )
@@ -224,17 +189,7 @@ pub fn handle_beast_colony_op(
                 ctx,
             )
         }
-        "evolve_swarm" => op_colony_mut(
-            pid,
-            entity_id,
-            "evolve_swarm",
-            |c, _, _| {
-                let r = c.get("realm_index").and_then(Value::as_i64).unwrap_or(0);
-                c.insert("realm_index".to_owned(), json!((r + 1).min(4)));
-                Ok("evolved swarm".to_owned())
-            },
-            ctx,
-        ),
+        "evolve_swarm" => op_evolve_swarm(pid, entity_id, ctx),
         "cull_colony" => {
             let qty = value_i32.unwrap_or(1).max(1) as u64;
             op_colony_mut(
@@ -242,9 +197,13 @@ pub fn handle_beast_colony_op(
                 entity_id,
                 "cull_colony",
                 move |c, _, _| {
-                    let pop = c.get("count").and_then(Value::as_u64).unwrap_or(0);
-                    let next = pop.saturating_sub(qty);
-                    c.insert("count".to_owned(), json!(next));
+                    let next = c
+                        .get("population")
+                        .or_else(|| c.get("count"))
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
+                        .saturating_sub(qty);
+                    c.insert("population".to_owned(), json!(next));
                     Ok(format!("culled {qty} insects ({next} left)"))
                 },
                 ctx,
@@ -258,8 +217,80 @@ pub fn handle_beast_colony_op(
     }
 }
 
+fn set_beast_flag(
+    pid: PersonId,
+    id: &str,
+    op: &str,
+    natal: bool,
+    val: bool,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    op_beast_mut(
+        pid,
+        id,
+        op,
+        move |b| {
+            if natal {
+                b.is_natal = Some(val);
+            } else {
+                b.active_in_combat = Some(val);
+            }
+            format!("{op}={val}")
+        },
+        ctx,
+    )
+}
+
+fn op_reorder_colony(
+    pid: PersonId,
+    entity_id: &str,
+    target_pos: usize,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let Some(p) = ctx.db.people.get_mut(pid) else {
+        return err("no_player", "character missing");
+    };
+    let mut cols = p
+        .insect_colonies
+        .as_ref()
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let Some(pos) = cols
+        .iter()
+        .position(|c| c.get("id").and_then(Value::as_str) == Some(entity_id))
+    else {
+        return err("not_found", "not_found");
+    };
+    let item = cols.remove(pos);
+    let dst = target_pos.min(cols.len());
+    cols.insert(dst, item);
+    p.insect_colonies = Some(Value::Array(cols));
+    ack(
+        "reorder_colony",
+        format!("reordered colony {entity_id} -> {dst}"),
+    )
+}
+
+fn try_burn_lt(
+    ctx: &mut ActionCtx<'_>,
+    pid: PersonId,
+    cost: f64,
+    cause: MoneyCause,
+) -> Option<Reply> {
+    let holder = ctx.holder_of(pid);
+    if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
+        return Some(err(
+            "insufficient_stones",
+            format!("insufficient stones (need {cost:.0} LT)"),
+        ));
+    }
+    let _ = ctx.db.ledger.burn(&holder, cost, &cause);
+    None
+}
+
 fn op_open_abode(
-    pid: sim_core::PersonId,
+    pid: PersonId,
     tile_str: Option<&str>,
     _grade: u32,
     ctx: &mut ActionCtx<'_>,
@@ -271,14 +302,9 @@ fn op_open_abode(
             "Tile 0,0 is not open wilderness (water, or a place stands there).",
         );
     }
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < 100.0 {
-        return err(
-            "insufficient_stones",
-            "insufficient stones to open cave abode",
-        );
+    if let Some(r) = try_burn_lt(ctx, pid, 100.0, MoneyCause::Abode) {
+        return r;
     }
-    let _ = ctx.db.ledger.burn(&holder, 100.0, &MoneyCause::Abode);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.abode_grade = Some(p.abode_grade.unwrap_or(1).max(1));
     }
@@ -318,12 +344,9 @@ fn op_take_residence(pid: sim_core::PersonId, grade: u32, ctx: &mut ActionCtx<'_
             "Residences at this settlement are grade 1 to 4.",
         );
     }
-    let cost = 50.0 * f64::from(grade);
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
-        return err("insufficient_stones", "insufficient stones for residence");
+    if let Some(r) = try_burn_lt(ctx, pid, 50.0 * f64::from(grade), MoneyCause::Abode) {
+        return r;
     }
-    let _ = ctx.db.ledger.burn(&holder, cost, &MoneyCause::Abode);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.abode_grade = Some(i64::from(grade));
     }
@@ -366,11 +389,13 @@ fn op_build_work(
     if !VALID_ABODE_WORKS.contains(&work_id) {
         return err("unknown_work", format!("No work '{work_id}'."));
     }
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < 100.0 {
-        return err("insufficient_stones", "insufficient stones for work");
+    let cost = ctx
+        .game_data
+        .and_then(|gd| sim_world::provinces::cave_abode::work_cost_lt(gd, work_id, 1))
+        .unwrap_or(100.0);
+    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
+        return r;
     }
-    let _ = ctx.db.ledger.burn(&holder, 100.0, &MoneyCause::Works);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut works = p
             .extras
@@ -390,27 +415,65 @@ fn op_fund_building(
     building_opt: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let in_sect = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.parsed_sect_id())
-        .is_some();
-    if !in_sect {
+    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
         return err(
             "no_sect",
             "Province buildings are funded through a sect, and you belong to none.",
         );
-    }
+    };
     let bid = building_opt.map(str::trim).unwrap_or("");
     if bid.is_empty() || bid.starts_with("__") {
         return err("unknown_building", format!("Unknown building '{bid}'."));
     }
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < 50.0 {
-        return err("insufficient_stones", "insufficient stones");
+    let prov_id_opt = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.location_id.as_deref())
+        .and_then(|s| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s))
+        .and_then(|lid| ctx.db.places.get(lid))
+        .and_then(|pl| pl.province_id.clone());
+    let cost = sim_world::provinces::buildings::building_cost(bid, 1).max(50.0);
+    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
+        return r;
     }
-    let _ = ctx.db.ledger.burn(&holder, 50.0, &MoneyCause::Works);
+    if let Some(prov_id_s) = prov_id_opt
+        && let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s)
+        && let Some(prov) = ctx.db.provinces.get_mut(prid)
+    {
+        let mut map = prov
+            .buildings
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let next_lv = map
+            .get(bid)
+            .and_then(|e| e.get("level"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            + 1;
+        let def_opt = sim_world::provinces::buildings::building_config()
+            .kinds
+            .get(&bid.to_owned());
+        map.insert(
+            bid.to_owned(),
+            json!({
+                "kind": bid,
+                "level": next_lv,
+                "ruined": false,
+                "unpaid": 0,
+                "infra": def_opt.map_or(0.0, |d| d.infra),
+                "cap_b": def_opt.map_or(0.0, |d| d.cap_b),
+                "funded_by_sect": sid.to_string(),
+            }),
+        );
+        prov.buildings = Some(Value::Object(map));
+        return ack(
+            "fund_building",
+            format!("funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT)"),
+        );
+    }
     ack("fund_building", format!("funded building '{bid}'"))
 }
 
@@ -430,11 +493,20 @@ fn op_formation_build(
             format!("Cannot build: unknown formation '{fid}'"),
         );
     }
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < 80.0 {
-        return err("insufficient_stones", "insufficient stones");
+    let cost = ctx
+        .game_data
+        .and_then(|gd| {
+            gd.crafting_formations
+                .formations
+                .get_by_key(fid)?
+                .fields
+                .get(&"cost_lt".to_owned())?
+                .as_f64()
+        })
+        .unwrap_or(80.0);
+    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
+        return r;
     }
-    let _ = ctx.db.ledger.burn(&holder, 80.0, &MoneyCause::Abode);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut forms = p
             .extras
@@ -491,13 +563,56 @@ fn op_harvest_and_replant(
         .filter(|s| !s.is_empty())
         .unwrap_or("ngung_khi_thao")
         .to_owned();
+    let mature_age = ctx
+        .game_data
+        .and_then(|gd| gd.items_herbs.herbs.get_by_key(&replant_herb))
+        .map_or(4.0, |h| (h.mature_years * 4.0).max(1.0));
+    let mut harvested_herb: Option<String> = None;
     if let Some(slot) = plots.get_mut(idx) {
-        *slot = json!({"herb_id": replant_herb, "age": 0.0, "mature_age": 4.0});
+        let age = slot.get("age").and_then(Value::as_f64).unwrap_or(0.0);
+        let mature = slot
+            .get("mature_age")
+            .and_then(Value::as_f64)
+            .unwrap_or(4.0);
+        if age >= mature {
+            harvested_herb = slot
+                .get("herb_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+        }
+        *slot =
+            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false});
     } else {
-        plots.push(json!({"herb_id": replant_herb, "age": 0.0, "mature_age": 4.0}));
+        plots.push(
+            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false}),
+        );
     }
     p.extras
         .insert("herb_plots".to_owned(), Value::Array(plots));
+    if let Some(h_id) = harvested_herb
+        && let Some(iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items"))
+    {
+        let (hname, hval) = ctx
+            .game_data
+            .and_then(|gd| gd.items_herbs.herbs.get_by_key(&h_id))
+            .map_or_else(
+                || (h_id.clone(), 12.0),
+                |h| (h.name.clone(), h.base_value.max(1.0)),
+            );
+        ctx.db.upsert_item(
+            iid,
+            sim_data::ItemRecord {
+                id: iid.to_string(),
+                template_id: Some(h_id),
+                name: Some(hname),
+                kind: Some("herb".to_owned()),
+                owner_id: Some(pid.to_string()),
+                qty: Some(1.0),
+                value: Some(hval),
+                ..sim_data::ItemRecord::default()
+            },
+        );
+    }
     ack(
         "harvest_and_replant",
         format!("harvested & replanted plot {plot_index} with {replant_herb}"),
@@ -532,6 +647,15 @@ fn op_hatch_egg(
     }
     let _ = ctx.db.remove_item(iid);
     if is_insect {
+        let species_id = ctx
+            .game_data
+            .and_then(|gd| gd.creatures_linh_trung.config.get(&"species".to_owned()))
+            .and_then(sim_data::DataVal::as_list)
+            .and_then(|l| l.first())
+            .and_then(|s| s.get("id"))
+            .and_then(sim_data::DataVal::as_str)
+            .unwrap_or("spirit_insect")
+            .to_owned();
         if let Some(p) = ctx.db.people.get_mut(pid) {
             let mut cols = p
                 .insect_colonies
@@ -540,39 +664,59 @@ fn op_hatch_egg(
                 .cloned()
                 .unwrap_or_default();
             let cid = format!("col_{}", cols.len() + 1);
-            cols.push(json!({"id": cid, "species": "spirit_insect", "count": 10, "mode": "breed"}));
+            cols.push(json!({
+                "id": cid,
+                "species_id": species_id,
+                "realm_index": 0,
+                "population": 10,
+                "mode": "breed",
+                "active": false,
+                "dormant": false,
+                "dormant_seasons": 0,
+            }));
             p.insect_colonies = Some(Value::Array(cols));
         }
         ack("hatch_insect", format!("hatched brood {egg_id}"))
     } else {
+        let beast_name = ctx
+            .game_data
+            .and_then(|gd| gd.creatures_linh_thu.config.get(&"species".to_owned()))
+            .and_then(sim_data::DataVal::as_list)
+            .and_then(|l| l.first())
+            .and_then(|s| s.get("name"))
+            .and_then(sim_data::DataVal::as_str)
+            .unwrap_or("Spirit Beast")
+            .to_owned();
         let raw_bid = ctx.db.alloc_id("people");
         let Some(bid) = PersonId::from_raw(raw_bid) else {
             return err("alloc_failed", "beast ID allocation failed");
         };
         let beast = sim_data::PersonRecord {
             id: bid.to_string(),
-            name: "Spirit Beast".to_owned(),
+            name: beast_name,
             alive: true,
             is_beast: true,
-            owner_id: Some(p_str),
+            owner_id: Some(p_str.clone()),
             hatched: Some(true),
             loyalty: Some(60.0),
             ..sim_data::PersonRecord::default()
         };
         ctx.db.upsert_person(bid, beast);
+        if let Some(p) = ctx.db.people.get_mut(pid) {
+            p.beasts.push(Value::String(bid.to_string()));
+        }
         ack("hatch_beast", format!("hatched beast {bid} from {egg_id}"))
     }
 }
 
-fn op_beast_mut(
-    pid: sim_core::PersonId,
+fn require_owned_beast(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
     beast_id: &str,
-    action: &str,
-    mutate: impl FnOnce(&mut sim_data::PersonRecord) -> String,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
+    err_code: &'static str,
+) -> Result<PersonId, Box<Reply>> {
     let Some(bid) = parse_person_id(beast_id) else {
-        return err("not_owned", "not_owned");
+        return Err(Box::new(err(err_code, err_code)));
     };
     let p_str = pid.to_string();
     let owned = ctx
@@ -580,9 +724,128 @@ fn op_beast_mut(
         .people
         .get(bid)
         .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p_str.as_str()));
-    if !owned {
-        return err("not_owned", "not_owned");
+    if owned {
+        Ok(bid)
+    } else {
+        Err(Box::new(err(err_code, err_code)))
     }
+}
+
+fn op_advance_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
+        Ok(b) => b,
+        Err(r) => return *r,
+    };
+    let (realm, stage, tu_vi) = ctx
+        .db
+        .people
+        .get(bid)
+        .map_or((0, 0, 0.0), |b| (b.realm_index, b.stage, b.tu_vi));
+    if realm >= 4 && stage >= 3 {
+        return err("max_realm", "beast is already at peak realm");
+    }
+    let need_tu_vi =
+        30.0 * f64::from((realm.max(0) + 1) as u32) * f64::from((stage.max(0) + 1) as u32);
+    let cost_lt = 40.0 * f64::from((realm.max(0) + 1) as u32);
+    if tu_vi + 1e-9 < need_tu_vi {
+        return err(
+            "insufficient_tu_vi",
+            format!("need {need_tu_vi:.0} beast tu_vi"),
+        );
+    }
+    if let Some(r) = try_burn_lt(
+        ctx,
+        pid,
+        cost_lt,
+        MoneyCause::Custom("advance_beast".to_owned()),
+    ) {
+        return r;
+    }
+    if let Some(b) = ctx.db.people.get_mut(bid) {
+        b.tu_vi = (b.tu_vi - need_tu_vi).max(0.0);
+        b.stage += 1;
+        if b.stage >= 3 {
+            b.stage = 0;
+            b.realm_index = (b.realm_index + 1).min(4);
+        }
+    }
+    ack(
+        "advance_beast",
+        format!("advanced beast {beast_id} (paid {cost_lt:.0} LT)"),
+    )
+}
+
+fn op_evolve_swarm(pid: PersonId, colony_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+    let cur = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.insect_colonies.as_ref()?.as_array())
+        .and_then(|cols| {
+            cols.iter()
+                .find(|c| c.get("id").and_then(Value::as_str) == Some(colony_id))
+        })
+        .map(|c| {
+            (
+                c.get("realm_index").and_then(Value::as_i64).unwrap_or(0),
+                c.get("population")
+                    .or_else(|| c.get("count"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0),
+            )
+        });
+    let Some((realm, pop)) = cur else {
+        return err("not_found", "not_found");
+    };
+    if realm >= 4 {
+        return err("max_realm", "swarm is already at peak realm");
+    }
+    let min_pop = 10_u64 * (realm.max(0) as u64 + 1);
+    let cost_lt = 80.0 * f64::from((realm.max(0) + 1) as u32);
+    if pop < min_pop {
+        return err(
+            "insufficient_population",
+            format!("need {min_pop} insects to evolve"),
+        );
+    }
+    if let Some(r) = try_burn_lt(
+        ctx,
+        pid,
+        cost_lt,
+        MoneyCause::Custom("evolve_swarm".to_owned()),
+    ) {
+        return r;
+    }
+    op_colony_mut(
+        pid,
+        colony_id,
+        "evolve_swarm",
+        move |c, _, _| {
+            c.insert("realm_index".to_owned(), json!((realm + 1).min(4)));
+            c.insert(
+                "population".to_owned(),
+                json!(pop.saturating_sub(min_pop / 2).max(1)),
+            );
+            Ok(format!(
+                "evolved swarm to realm {} (paid {cost_lt:.0} LT)",
+                (realm + 1).min(4)
+            ))
+        },
+        ctx,
+    )
+}
+
+fn op_beast_mut(
+    pid: PersonId,
+    beast_id: &str,
+    action: &str,
+    mutate: impl FnOnce(&mut sim_data::PersonRecord) -> String,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
+        Ok(b) => b,
+        Err(r) => return *r,
+    };
     let Some(b) = ctx.db.people.get_mut(bid) else {
         return err("not_owned", "not_owned");
     };
@@ -591,28 +854,21 @@ fn op_beast_mut(
 }
 
 fn op_feed_beast_core(
-    pid: sim_core::PersonId,
+    pid: PersonId,
     beast_id: &str,
     item_opt: Option<&str>,
     qty: i32,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(bid) = parse_person_id(beast_id) else {
-        return err("invalid_beast", "invalid_beast");
+    let bid = match require_owned_beast(ctx, pid, beast_id, "invalid_beast") {
+        Ok(b) => b,
+        Err(r) => return *r,
     };
-    let p_str = pid.to_string();
-    let owned = ctx
-        .db
-        .people
-        .get(bid)
-        .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p_str.as_str()));
-    if !owned {
-        return err("invalid_beast", "invalid_beast");
-    }
     let raw_item = item_opt.map(str::trim).unwrap_or("");
     let Some(iid) = parse_item_id(raw_item) else {
         return err("invalid_item", "invalid_item");
     };
+    let p_str = pid.to_string();
     if ctx
         .db
         .items
@@ -632,19 +888,11 @@ fn op_feed_beast_core(
     )
 }
 
-fn op_release_beast(pid: sim_core::PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(bid) = parse_person_id(beast_id) else {
-        return err("not_owned", "not_owned");
+fn op_release_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+    let bid = match require_owned_beast(ctx, pid, beast_id, "not_owned") {
+        Ok(b) => b,
+        Err(r) => return *r,
     };
-    let p_str = pid.to_string();
-    let owned = ctx
-        .db
-        .people
-        .get(bid)
-        .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p_str.as_str()));
-    if !owned {
-        return err("not_owned", "not_owned");
-    }
     if let Some(b) = ctx.db.people.get_mut(bid) {
         b.owner_id = None;
         b.is_natal = Some(false);

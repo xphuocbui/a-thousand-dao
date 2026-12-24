@@ -18,6 +18,8 @@ pub mod engine;
 pub mod ranking;
 /// Pure multi-wave tribulation runner and talisman settlement planner.
 pub mod tribulation;
+/// Pure `GameData`-backed tribulation rules, wave draw, boss compiler, and reward helpers.
+pub mod tribulation_rules;
 /// Core combat types, enums, profiles, and runtime side state ported from `types.hpp`.
 pub mod types;
 

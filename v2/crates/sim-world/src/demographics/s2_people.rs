@@ -451,6 +451,7 @@ pub fn run_s2_people(
     }
     let mut reg_pop = vec![0usize; db.regions.next_id() as usize + 1];
     let mut prov_pop = vec![0usize; db.provinces.next_id() as usize + 1];
+    let mut sect_counts_dense = vec![[0usize; 5]; db.sects.next_id() as usize + 1];
 
     for pid in living {
         let Some((is_alive, is_player, is_beast, owner_id_s, age, realm_raw, stage, life_bonus)) =
@@ -672,17 +673,10 @@ pub fn run_s2_people(
                 .people
                 .get(pid)
                 .map_or(realm_idx, |p| p.realm_index.clamp(0, 4) as usize);
-            let entry = if let Some(arr) = out.sect_realm_counts.get_mut(&sid) {
-                arr
-            } else {
-                out.sect_realm_counts.insert(sid, [0; 5]);
-                if let Some(arr) = out.sect_realm_counts.get_mut(&sid) {
-                    arr
-                } else {
-                    continue;
-                }
-            };
-            entry[final_r] += 1;
+            let s_idx = sid.as_u32() as usize;
+            if s_idx < sect_counts_dense.len() {
+                sect_counts_dense[s_idx][final_r] += 1;
+            }
         } else {
             out.loose_people.push(pid);
         }
@@ -691,6 +685,13 @@ pub fn run_s2_people(
     if apply_live_macro && living_np < REPLACEMENT_LIVING_FLOOR {
         let spawns = (REPLACEMENT_LIVING_FLOOR - living_np).min(MAX_REPLACEMENTS_PER_SEASON);
         spawn_replacement_disciples(db, spawns, year, season, game_seed, abs_season);
+    }
+    for (raw, arr) in sect_counts_dense.into_iter().enumerate() {
+        if arr != [0; 5]
+            && let Some(sid) = SectId::from_u32(raw as u32)
+        {
+            out.sect_realm_counts.insert(sid, arr);
+        }
     }
     for (raw, c) in reg_pop.into_iter().enumerate() {
         if c > 0

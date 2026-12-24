@@ -1,9 +1,11 @@
 //! Pure alchemy (`luyen dan`) formulas, failure-divider odds, fuel quoting, and [`CraftPlan`].
 
 use sim_core::{Breakdown, OrdMap, gmath};
-use sim_data::GameData;
+use sim_data::{DataVal, GameData, RecipeDef};
 
-use super::herbs::{HerbDef, HerbEquivParams, value_at};
+use super::herbs::{
+    HerbDef, HerbEquivParams, herb_defs_from_gd, herb_equiv_params_from_gd, value_at,
+};
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
 
 /// Recipe tuning constants matching `items_recipes.json`.
@@ -381,5 +383,204 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
         Vec::<ConsumedItem>::new(),
         output,
         chance_bd,
+    )
+}
+
+/// Extracts [`AlchemyConfig`] from `gd.items_recipes.alchemy`.
+#[must_use]
+pub fn alchemy_config_from_gd(gd: &GameData) -> AlchemyConfig {
+    let mut cfg = AlchemyConfig::default();
+    let al = &gd.items_recipes.alchemy;
+    let f = |k: &str, d: f64| al.get(&k.to_owned()).and_then(DataVal::as_f64).unwrap_or(d);
+    cfg.skill_success_per_level = f("skill_success_per_level", cfg.skill_success_per_level);
+    cfg.alchemy_success_per_purity =
+        f("alchemy_success_per_purity", cfg.alchemy_success_per_purity);
+    cfg.ngo_tinh_success_per_point =
+        f("ngo_tinh_success_per_point", cfg.ngo_tinh_success_per_point);
+    cfg.min_success = f("min_success", cfg.min_success);
+    cfg.max_success = f("max_success", cfg.max_success);
+    cfg.fuel_frac = f("fuel_frac", cfg.fuel_frac);
+    cfg.khi_van_crit_per_point = f("khi_van_crit_per_point", cfg.khi_van_crit_per_point);
+    if let Some(v) = al
+        .get(&"crit_extra_yield".to_owned())
+        .and_then(DataVal::as_i64)
+    {
+        cfg.crit_extra_yield = v.max(0) as u32;
+    }
+    if let Some(list) = al
+        .get(&"fuel_frac_by_tier".to_owned())
+        .and_then(DataVal::as_list)
+    {
+        let vals: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
+        if !vals.is_empty() {
+            cfg.fuel_frac_by_tier = vals;
+        }
+    }
+    if let Some(list) = al
+        .get(&"quality_grade_thresholds".to_owned())
+        .and_then(DataVal::as_list)
+    {
+        let vals: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
+        if !vals.is_empty() {
+            cfg.quality_grade_thresholds = vals;
+        }
+    }
+    cfg
+}
+
+/// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`].
+#[must_use]
+pub fn convert_recipe_def(r: &RecipeDef) -> AlchemyRecipe {
+    let mut ingredients = Vec::with_capacity(r.ingredients.len());
+    for ing in &r.ingredients {
+        if let Some(herb_id) = ing.extra.get(&"herb".to_owned()).and_then(DataVal::as_str) {
+            let min_age = ing
+                .extra
+                .get(&"min_age".to_owned())
+                .and_then(DataVal::as_f64)
+                .unwrap_or(1.0);
+            let qty = ing
+                .extra
+                .get(&"qty".to_owned())
+                .and_then(DataVal::as_i64)
+                .unwrap_or(1)
+                .max(1) as u32;
+            ingredients.push(RecipeIngredient::MainHerb {
+                herb_id: herb_id.to_owned(),
+                min_age,
+                qty,
+            });
+        } else {
+            ingredients.push(RecipeIngredient::ElementValue {
+                element: ing.element.clone(),
+                value: ing.value,
+            });
+        }
+    }
+    let tier = (r.min_level.saturating_add(1) / 2).clamp(1, 5);
+    AlchemyRecipe {
+        id: r.id.clone(),
+        name: r.name.clone(),
+        difficulty: r.difficulty,
+        min_level: i64::from(r.min_level),
+        price: r.price,
+        tier,
+        base_yield: r.yield_count.max(1),
+        ingredients,
+    }
+}
+
+/// Looks up one [`AlchemyRecipe`] by ID from `gd.items_recipes`.
+#[must_use]
+pub fn recipe_from_gd(gd: &GameData, recipe_id: &str) -> Option<AlchemyRecipe> {
+    gd.items_recipes
+        .recipes
+        .get_by_key(recipe_id)
+        .map(convert_recipe_def)
+}
+
+/// Returns all authored alchemy recipes from `gd.items_recipes`.
+#[must_use]
+pub fn all_recipes_from_gd(gd: &GameData) -> Vec<AlchemyRecipe> {
+    gd.items_recipes
+        .recipes
+        .iter()
+        .map(|(_, _, r)| convert_recipe_def(r))
+        .collect()
+}
+
+/// Computes alchemy success odds [`Breakdown`] for `recipe_id` directly from `GameData`.
+#[must_use]
+pub fn recipe_odds_gd(
+    gd: &GameData,
+    recipe_id: &str,
+    skill_level: i64,
+    hoa_purity: f64,
+    ngo_tinh: f64,
+    alchemy_success_stat: f64,
+    seat_craft_divider_pts: f64,
+) -> Option<Breakdown> {
+    let recipe = recipe_from_gd(gd, recipe_id)?;
+    let cfg = alchemy_config_from_gd(gd);
+    Some(success_chance(
+        &cfg,
+        gd,
+        AlchemyOddsInput {
+            difficulty: recipe.difficulty,
+            skill_level,
+            hoa_purity,
+            ngo_tinh,
+            alchemy_success_stat,
+            seat_craft_divider_pts,
+        },
+    ))
+}
+
+/// Computes brew fuel in linh thach for `recipe_id` directly from `GameData`.
+#[must_use]
+pub fn recipe_fuel_gd(gd: &GameData, recipe_id: &str, kiln_fuel_mult: f64) -> Option<i64> {
+    let recipe = recipe_from_gd(gd, recipe_id)?;
+    let cfg = alchemy_config_from_gd(gd);
+    Some(fuel_cost(&cfg, &recipe, kiln_fuel_mult))
+}
+
+/// Returns the parsed ingredient requirements for `recipe_id` directly from `GameData`.
+#[must_use]
+pub fn recipe_ingredients_gd(gd: &GameData, recipe_id: &str) -> Option<Vec<RecipeIngredient>> {
+    recipe_from_gd(gd, recipe_id).map(|r| r.ingredients)
+}
+
+/// Bundled inputs for [`plan_craft_gd`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AlchemyCraftGdInput<'a> {
+    /// Recipe ID in `gd.items_recipes`.
+    pub recipe_id: &'a str,
+    /// Current Dan Dao skill level.
+    pub skill_level: i64,
+    /// Fire root purity.
+    pub hoa_purity: f64,
+    /// Effective comprehension (`ngo_tinh`).
+    pub ngo_tinh: f64,
+    /// Sheet `alchemy_success` modifier total.
+    pub alchemy_success_stat: f64,
+    /// Sheet `alchemy_yield` integer bonus.
+    pub alchemy_yield_bonus: u32,
+    /// Available stone balance in purse.
+    pub purse_lt: i64,
+    /// Great Project `dan_lo` Master Kiln state.
+    pub kiln: KilnTerms,
+}
+
+/// Plans one alchemy brew directly from `gd.items_recipes` and `gd.items_herbs`.
+#[must_use]
+pub fn plan_craft_gd(gd: &GameData, input: &AlchemyCraftGdInput<'_>) -> CraftPlan {
+    let Some(recipe) = recipe_from_gd(gd, input.recipe_id) else {
+        return CraftPlan::refused(
+            "unknown_recipe",
+            format!("unknown recipe '{}'", input.recipe_id),
+            0,
+            0,
+            false,
+            Breakdown::new("alchemy_success_pct"),
+        );
+    };
+    let cfg = alchemy_config_from_gd(gd);
+    let herb_defs = herb_defs_from_gd(gd);
+    let equiv_params = herb_equiv_params_from_gd(gd);
+    plan_craft(
+        &cfg,
+        gd,
+        &AlchemyCraftInput {
+            recipe: &recipe,
+            herb_defs: &herb_defs,
+            equiv_params,
+            skill_level: input.skill_level,
+            hoa_purity: input.hoa_purity,
+            ngo_tinh: input.ngo_tinh,
+            alchemy_success_stat: input.alchemy_success_stat,
+            alchemy_yield_bonus: input.alchemy_yield_bonus,
+            purse_lt: input.purse_lt,
+            kiln: input.kiln,
+        },
     )
 }

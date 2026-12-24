@@ -12,9 +12,10 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sim_core::{GodotPcg32, OrdMap, ProvinceId, RegionId, gmath};
-use sim_data::EventRecord;
+use sim_data::{EventRecord, GameData};
 use sim_state::{WorldDb, parse_prefixed_id};
 
+use crate::economy::ord_map_to_json;
 use crate::tick_ctx::NewsEntry;
 
 /// Parsed `assets/data/provinces.json` configuration.
@@ -75,48 +76,98 @@ pub struct ProvinceEventKind {
     pub news: String,
 }
 
-/// Returns cached `provinces.json` config parsed via `include_str!`.
+static PROVINCE_CFG_CACHE: OnceLock<ProvinceConfig> = OnceLock::new();
+
+fn default_province_config() -> ProvinceConfig {
+    let mut base_slots = OrdMap::new();
+    for (k, v) in [
+        ("village", 2),
+        ("market", 3),
+        ("town", 3),
+        ("sect_hall", 3),
+        ("minor_seat", 4),
+        ("city", 5),
+        ("great_seat", 6),
+    ] {
+        base_slots.insert(k.to_owned(), v);
+    }
+    let mut infra0 = OrdMap::new();
+    for (k, v) in [
+        ("village", 100.0),
+        ("market", 200.0),
+        ("town", 200.0),
+        ("sect_hall", 200.0),
+        ("minor_seat", 300.0),
+        ("city", 400.0),
+        ("great_seat", 600.0),
+    ] {
+        infra0.insert(k.to_owned(), v);
+    }
+    ProvinceConfig {
+        provinces_version: 2,
+        secondary_share: 0.35,
+        wild_hops: 6,
+        base_slots,
+        slot_pop_step: 8.0,
+        wild_slots: 1,
+        population: PopulationConfig {
+            cap0: 0.2,
+            g: 0.03,
+            famine_cover: 0.6,
+            f_fam: 0.2,
+            f_war: 0.05,
+            pop_floor: 0.3,
+        },
+        access: AccessConfig {
+            infra0,
+            i_road: 40.0,
+            i_river: 25.0,
+            river_cap: 20,
+            start_access_min: 0.5,
+            raw_kinds: vec![
+                "herb".to_owned(),
+                "ore".to_owned(),
+                "beast".to_owned(),
+                "special".to_owned(),
+            ],
+        },
+        economy_reads_provinces: true,
+        events: ProvinceEventsConfig {
+            strained_access: 0.7,
+            log: true,
+            kinds: OrdMap::new(),
+        },
+    }
+}
+
+/// Parses a [`ProvinceConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn province_config_from_gd(gd: &GameData) -> ProvinceConfig {
+    if gd.provinces_rules.config.is_empty() {
+        return default_province_config();
+    }
+    let mut obj = ord_map_to_json(&gd.provinces_rules.config);
+    if let Value::Object(map) = &mut obj {
+        map.entry("provinces_version".to_owned())
+            .or_insert_with(|| json!(i64::from(gd.provinces_rules.provinces_version.max(1))));
+    }
+    serde_json::from_value(obj).unwrap_or_else(|_| default_province_config())
+}
+
+/// Seeds cached [`ProvinceConfig`] from loaded [`GameData`].
+pub fn init_province_config_from_gd(gd: &GameData) {
+    if !gd.provinces_rules.config.is_empty() {
+        let _ = PROVINCE_CFG_CACHE.set(province_config_from_gd(gd));
+    }
+}
+
+/// Returns cached [`ProvinceConfig`] seeded via [`init_province_config_from_gd`].
 #[must_use]
 pub fn province_config() -> &'static ProvinceConfig {
-    static CFG: OnceLock<ProvinceConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/provinces.json");
-        serde_json::from_str(raw).unwrap_or_else(|_| ProvinceConfig {
-            provinces_version: 2,
-            secondary_share: 0.35,
-            wild_hops: 6,
-            base_slots: OrdMap::new(),
-            slot_pop_step: 8.0,
-            wild_slots: 1,
-            population: PopulationConfig {
-                cap0: 0.2,
-                g: 0.03,
-                famine_cover: 0.6,
-                f_fam: 0.2,
-                f_war: 0.05,
-                pop_floor: 0.3,
-            },
-            access: AccessConfig {
-                infra0: OrdMap::new(),
-                i_road: 40.0,
-                i_river: 25.0,
-                river_cap: 20,
-                start_access_min: 0.5,
-                raw_kinds: vec![
-                    "herb".to_owned(),
-                    "ore".to_owned(),
-                    "beast".to_owned(),
-                    "special".to_owned(),
-                ],
-            },
-            economy_reads_provinces: true,
-            events: ProvinceEventsConfig {
-                strained_access: 0.7,
-                log: true,
-                kinds: OrdMap::new(),
-            },
-        })
-    })
+    static FALLBACK: OnceLock<ProvinceConfig> = OnceLock::new();
+    PROVINCE_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_province_config))
 }
 
 /// Cached per-season province summary consumed by `S7_economy` and `S7a_money`.

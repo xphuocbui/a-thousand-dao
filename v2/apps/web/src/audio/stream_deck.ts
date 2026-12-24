@@ -106,6 +106,7 @@ export function createHtmlAudioStreamDeck(
     const busInput = engine.getBusInput(bus);
     if (ctx !== null && busInput !== null && typeof ctx.createMediaElementSource === "function") {
       gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(clampNum(el.volume, 0, 1), ctx.currentTime);
       gainNode.connect(busInput);
       sourceNode = ctx.createMediaElementSource(el);
       sourceNode.connect(gainNode);

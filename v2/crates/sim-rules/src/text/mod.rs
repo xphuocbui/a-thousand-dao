@@ -1,8 +1,13 @@
 //! Headless prose composer and Tier-2 localization overlay rendering.
 
+pub mod bilingual;
 pub mod prose;
 pub mod tier2;
 
+pub use bilingual::{
+    DialogueRenderReq, RenderedDialogue, compose_arc_beat, compose_evergreen, compose_living_era,
+    compose_marriage, render_dialogue_bilingual, resolve_address, resolve_dialogue_tone,
+};
 pub use prose as prose_composer;
 pub use prose::{
     CALM_LULL_GENERAL_OPENING_INDICES, DRAWN_WAR_EXCLUDED_MARTIAL_CODAS, DRAWN_WAR_OUTCOMES,

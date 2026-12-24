@@ -15,6 +15,7 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sim_core::{OrdMap, PersonId, SectId};
+use sim_data::{DataVal, GameData};
 use sim_state::WorldDb;
 
 pub use barter::{
@@ -238,20 +239,98 @@ pub struct CraftFuelRates {
     pub talisman_ink_frac: f64,
 }
 
-/// Returns cached `economy.json` configuration parsed via `include_str!`.
+/// Converts a [`DataVal`] tree back into a [`serde_json::Value`] for typed deserialization.
+#[must_use]
+pub fn data_val_to_json(dv: &DataVal) -> Value {
+    match dv {
+        DataVal::Null => Value::Null,
+        DataVal::Bool(b) => Value::Bool(*b),
+        DataVal::Int(i) => json!(*i),
+        DataVal::Float(f) => json!(*f),
+        DataVal::Str(s) => Value::String(s.clone()),
+        DataVal::List(items) => Value::Array(items.iter().map(data_val_to_json).collect()),
+        DataVal::Map(map) => {
+            let mut obj = serde_json::Map::new();
+            for (k, v) in map.iter() {
+                obj.insert(k.clone(), data_val_to_json(v));
+            }
+            Value::Object(obj)
+        }
+    }
+}
+
+/// Converts an `OrdMap<String, DataVal>` into a JSON object [`Value`].
+#[must_use]
+pub fn ord_map_to_json(map: &OrdMap<String, DataVal>) -> Value {
+    let mut obj = serde_json::Map::new();
+    for (k, v) in map.iter() {
+        obj.insert(k.clone(), data_val_to_json(v));
+    }
+    Value::Object(obj)
+}
+
+static ECONOMY_CFG_CACHE: OnceLock<EconomyConfig> = OnceLock::new();
+static CRAFT_FUEL_CACHE: OnceLock<CraftFuelRates> = OnceLock::new();
+
+/// Parses an [`EconomyConfig`] directly from loaded [`GameData`] (honoring `AssetSource` overrides).
+#[must_use]
+pub fn economy_config_from_gd(gd: &GameData) -> EconomyConfig {
+    if gd.economy.sections.is_empty() {
+        return fallback_economy_config().clone();
+    }
+    serde_json::from_value(ord_map_to_json(&gd.economy.sections))
+        .unwrap_or_else(|_| fallback_economy_config().clone())
+}
+
+/// Parses [`CraftFuelRates`] directly from loaded [`GameData`] (honoring `AssetSource` overrides).
+#[must_use]
+pub fn craft_fuel_rates_from_gd(gd: &GameData) -> CraftFuelRates {
+    let cfg = economy_config_from_gd(gd);
+    let wf = &cfg.money.workshop_fuel;
+    let alch = gd
+        .items_recipes
+        .alchemy
+        .get(&"fuel_frac".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or(wf.alchemy_fuel_frac_default);
+    let art = gd
+        .crafting_refining
+        .config
+        .get(&"base_fuel_rate".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or(wf.artifact_fuel_rate_default);
+    let tal = gd
+        .crafting_talismans
+        .config
+        .get(&"ink_frac".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or(wf.talisman_ink_frac_default);
+    CraftFuelRates {
+        alchemy_fuel_frac: alch,
+        artifact_base_fuel_rate: art,
+        talisman_ink_frac: tal,
+    }
+}
+
+/// Seeds the process-wide economy and craft-fuel caches from [`GameData`].
+pub fn init_economy_from_gd(gd: &GameData) {
+    if !gd.economy.sections.is_empty() {
+        let _ = ECONOMY_CFG_CACHE.set(economy_config_from_gd(gd));
+    }
+    if !gd.items_recipes.alchemy.is_empty()
+        || !gd.crafting_refining.config.is_empty()
+        || !gd.crafting_talismans.config.is_empty()
+    {
+        let _ = CRAFT_FUEL_CACHE.set(craft_fuel_rates_from_gd(gd));
+    }
+}
+
+/// Returns cached [`EconomyConfig`] seeded via [`init_economy_from_gd`], falling back to defaults.
 #[must_use]
 pub fn economy_config() -> &'static EconomyConfig {
-    static CFG: OnceLock<Option<EconomyConfig>> = OnceLock::new();
-    if let Some(cfg) = CFG
-        .get_or_init(|| {
-            serde_json::from_str(include_str!("../../../../../assets/data/economy.json")).ok()
-        })
-        .as_ref()
-    {
-        cfg
-    } else {
-        fallback_economy_config()
-    }
+    ECONOMY_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| fallback_economy_config())
 }
 
 fn fallback_economy_config() -> &'static EconomyConfig {
@@ -397,40 +476,18 @@ fn fallback_economy_config() -> &'static EconomyConfig {
     })
 }
 
-/// Returns cached craft fuel rates from `items_recipes.json`, `crafting_refining.json`, and `crafting_talismans.json`.
+/// Returns cached craft fuel rates seeded via [`init_economy_from_gd`], falling back to defaults.
 #[must_use]
 pub fn craft_fuel_rates() -> CraftFuelRates {
-    static RATES: OnceLock<CraftFuelRates> = OnceLock::new();
-    *RATES.get_or_init(|| {
-        let wf = &economy_config().money.workshop_fuel;
-        let alch = serde_json::from_str::<Value>(include_str!(
-            "../../../../../assets/data/items_recipes.json"
-        ))
-        .ok()
-        .and_then(|v| {
-            v.get("alchemy")
-                .and_then(|a| a.get("fuel_frac"))
-                .and_then(Value::as_f64)
-        })
-        .unwrap_or(wf.alchemy_fuel_frac_default);
-        let art = serde_json::from_str::<Value>(include_str!(
-            "../../../../../assets/data/crafting_refining.json"
-        ))
-        .ok()
-        .and_then(|v| v.get("base_fuel_rate").and_then(Value::as_f64))
-        .unwrap_or(wf.artifact_fuel_rate_default);
-        let tal = serde_json::from_str::<Value>(include_str!(
-            "../../../../../assets/data/crafting_talismans.json"
-        ))
-        .ok()
-        .and_then(|v| v.get("ink_frac").and_then(Value::as_f64))
-        .unwrap_or(wf.talisman_ink_frac_default);
-        CraftFuelRates {
-            alchemy_fuel_frac: alch,
-            artifact_base_fuel_rate: art,
-            talisman_ink_frac: tal,
-        }
-    })
+    if let Some(rates) = CRAFT_FUEL_CACHE.get() {
+        return *rates;
+    }
+    let wf = &economy_config().money.workshop_fuel;
+    CraftFuelRates {
+        alchemy_fuel_frac: wf.alchemy_fuel_frac_default,
+        artifact_base_fuel_rate: wf.artifact_fuel_rate_default,
+        talisman_ink_frac: wf.talisman_ink_frac_default,
+    }
 }
 
 /// Executes pipeline hook `S1`: updates `w_clock` and opens `MoneyLedger::begin_season`.

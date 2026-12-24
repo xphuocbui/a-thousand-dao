@@ -9,7 +9,10 @@ use super::linh_can::{self, LinhCan};
 use super::stat_sheet::{
     DEFAULT_SEALING_EXHAUSTION_PCT, ModKind, ModSource, SheetContext, StatSheet,
 };
-use super::traits::{add_mods as trait_add_mods, add_mods_numeric as trait_add_mods_numeric};
+use super::traits::{
+    add_mods as trait_add_mods, add_mods_numeric as trait_add_mods_numeric,
+    effects_from_game_data as trait_effects_from_gd,
+};
 use crate::cultivation::cong_phap::{self, CongPhapConfig};
 use crate::cultivation::edges;
 use crate::items::{self, is_artifact_local};
@@ -117,7 +120,13 @@ pub(super) fn run_phases(
 
     // Phase 4: Traits & Tribulation buffs
     sheet.push_phase("phase4_traits_tribulation");
-    if let Some(te) = ctx.trait_effects {
+    let has_person_traits = !person.traits.is_empty() || person.npc_traits.is_some();
+    let owned_te = if ctx.trait_effects.is_none() && has_person_traits && !gd.traits.is_empty() {
+        Some(trait_effects_from_gd(gd))
+    } else {
+        None
+    };
+    if let Some(te) = ctx.trait_effects.or(owned_te.as_ref()) {
         if sheet.is_numeric_mode() {
             for (stat, value, scope) in trait_add_mods_numeric(person, te, &lc) {
                 sheet.add_mod(ModSource::scoped("", stat, value, ModKind::General, scope));

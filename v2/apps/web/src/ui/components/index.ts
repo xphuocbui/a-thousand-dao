@@ -1,7 +1,28 @@
 export { EntityLink, RichMarkupText, type EntityLinkProps, type RichMarkupTextProps } from "./EntityLink.js";
 export { ItemCardView, type ItemCardViewProps } from "./ItemCardView.js";
+export { PlaceLandPlate, type PlaceLandPlateProps } from "./PlaceLandPlate.js";
+export { FocusComparison, type ComparisonMetricRow, type ComparisonSubject, type FocusComparisonProps } from "./FocusComparison.js";
+export { IllustratedFrame, type IllustratedFrameProps } from "./IllustratedFrame.js";
+export { TextPanel, type TextPanelProps, type TextPanelSection } from "./TextPanel.js";
+export { BuildPreflightStrip, type BuildPreflightStripProps, type PreflightBadgeItem, type PreflightIconKind, type PreflightTone } from "./BuildPreflightStrip.js";
 export { PlaceholderArt, type PlaceholderArtProps } from "./PlaceholderArt.js";
 export { VirtualList, type VirtualListProps } from "./VirtualList.js";
+export {
+  PLACE_ART_COUNT,
+  RARITY_RIBBON_URL,
+  WATERMARK_BAGUA_URL,
+  isDocumentColorblind,
+  resolveBannerArt,
+  resolveBeastIcon,
+  resolveBuildingIcon,
+  resolveElementIcon,
+  resolveGreatProjectArt,
+  resolveItemIcon,
+  resolvePlaceArt,
+  resolvePortraitUrl,
+  resolveTieIcon,
+  stableAssetHash,
+} from "./asset_resolvers.js";
 export {
   WindowTooltipPortal,
   hoverWindowTooltip,

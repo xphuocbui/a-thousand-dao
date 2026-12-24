@@ -1,6 +1,7 @@
 //! Pure spirit herb (`linh thao`) Formula B aging/value rules and plot planners.
 
 use sim_core::{Breakdown, OrdMap, gmath};
+use sim_data::{DataVal, GameData};
 
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
 
@@ -180,4 +181,122 @@ pub fn plan_plant_seed(
         meta,
     };
     CraftPlan::approved(0, price, false, Vec::<ConsumedItem>::new(), output, bd)
+}
+
+/// Extracts Formula B [`HerbEquivParams`] from `gd.items_herbs.equivalent`.
+#[must_use]
+pub fn herb_equiv_params_from_gd(gd: &GameData) -> HerbEquivParams {
+    let eq = &gd.items_herbs.equivalent;
+    let f = |k: &str, d: f64| eq.get(&k.to_owned()).and_then(DataVal::as_f64).unwrap_or(d);
+    HerbEquivParams {
+        s: f("s", 0.1),
+        x_k: f("x_k", 3.0),
+        d: f("d", 0.45),
+        k_y: f("K_y", 0.0),
+        d_y: f("D_y", 0.0),
+    }
+}
+
+/// Converts all `gd.items_herbs.herbs` definitions into pure [`HerbDef`] records.
+#[must_use]
+pub fn herb_defs_from_gd(gd: &GameData) -> OrdMap<String, HerbDef> {
+    let mut out = OrdMap::new();
+    for (_, key, h) in gd.items_herbs.herbs.iter() {
+        let elements = if h.element.is_empty() {
+            Vec::new()
+        } else {
+            vec![h.element.clone()]
+        };
+        out.insert(
+            key.to_owned(),
+            HerbDef {
+                id: h.id.clone(),
+                name: h.name.clone(),
+                elements,
+                rarity: i64::from(h.rarity),
+                base_value: h.base_value,
+                mature_years: h.mature_years,
+                seed_price: gmath::roundf(h.seed_price) as i64,
+            },
+        );
+    }
+    out
+}
+
+/// Looks up one herb definition from `gd.items_herbs`.
+#[must_use]
+pub fn herb_def_from_gd(gd: &GameData, herb_id: &str) -> Option<HerbDef> {
+    let h = gd.items_herbs.herbs.get_by_key(herb_id)?;
+    let elements = if h.element.is_empty() {
+        Vec::new()
+    } else {
+        vec![h.element.clone()]
+    };
+    Some(HerbDef {
+        id: h.id.clone(),
+        name: h.name.clone(),
+        elements,
+        rarity: i64::from(h.rarity),
+        base_value: h.base_value,
+        mature_years: h.mature_years,
+        seed_price: gmath::roundf(h.seed_price) as i64,
+    })
+}
+
+/// Computes Formula B value for `herb_id` at `age` directly from `GameData`.
+#[must_use]
+pub fn herb_value_gd(gd: &GameData, herb_id: &str, age: f64) -> Option<f64> {
+    let def = herb_def_from_gd(gd, herb_id)?;
+    Some(value_at(&def, age, herb_equiv_params_from_gd(gd)))
+}
+
+/// Advances herb plot age over `seasons` (1 season = 0.25 years) scaled by `growth_mult * fit_growth`.
+#[must_use]
+pub fn herb_growth_years(
+    gd: &GameData,
+    herb_id: &str,
+    seasons: f64,
+    growth_mult: f64,
+    fit_growth: f64,
+) -> f64 {
+    let _ = gd.items_herbs.herbs.get_by_key(herb_id);
+    (seasons.max(0.0) * 0.25) * growth_mult.max(0.0) * fit_growth.max(0.0)
+}
+
+/// Plans planting a seed looked up directly from `gd.items_herbs` and `gd.cave_abode`.
+#[must_use]
+pub fn plan_plant_seed_gd(
+    gd: &GameData,
+    herb_id: &str,
+    realm_index: i64,
+    free_plot: Option<usize>,
+    plantable: bool,
+    purse_lt: i64,
+) -> CraftPlan {
+    let Some(herb) = herb_def_from_gd(gd, herb_id) else {
+        return CraftPlan::refused(
+            "unknown_herb",
+            format!("unknown herb '{herb_id}'"),
+            0,
+            0,
+            false,
+            Breakdown::new("plant_seed"),
+        );
+    };
+    let seed_rarities: Vec<i64> = gd
+        .cave_abode
+        .config
+        .get(&"seed_rarity_by_realm".to_owned())
+        .and_then(DataVal::as_list)
+        .map(|l| l.iter().filter_map(DataVal::as_i64).collect())
+        .filter(|v: &Vec<i64>| !v.is_empty())
+        .unwrap_or_else(|| vec![2, 3, 4, 5, 6]);
+    plan_plant_seed(
+        &herb,
+        realm_index,
+        &seed_rarities,
+        free_plot,
+        plantable,
+        purse_lt,
+    )
 }

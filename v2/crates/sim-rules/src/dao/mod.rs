@@ -16,7 +16,7 @@ mod way_glimpse;
 pub mod way_tables;
 
 use sim_core::{OrdMap, gmath};
-use sim_data::{DataVal, GameData};
+use sim_data::{DaoDoCapabilityDef, DataVal, GameData, PersonRecord};
 
 /// Dedicated Meridian-Cleansing Pill accepted for Dao Do, Mastery, Side-Tree, and Way respec.
 /// `tay_tuy_dan` (+6 root purity) is intentionally excluded.
@@ -450,4 +450,63 @@ pub fn extract_paren_effect(label: &str) -> Option<&str> {
 #[must_use]
 pub fn accepts_respec_pill(template_id: &str) -> bool {
     template_id == RESPEC_PILL_ID
+}
+
+/// Looks up a Dao Do capability definition (`1..=25`) in `gd.dao_do_capabilities`.
+#[must_use]
+pub fn capability_def(gd: &GameData, cap_id: u32) -> Option<&DaoDoCapabilityDef> {
+    let key = cap_id.to_string();
+    gd.dao_do_capabilities.get_by_key(&key).or_else(|| {
+        gd.dao_do_capabilities
+            .iter()
+            .find_map(|(_, _, c)| (c.id == cap_id).then_some(c))
+    })
+}
+
+/// Reads a numeric parameter from `dao_do_capabilities.json` for `cap_id`.
+#[must_use]
+pub fn capability_param_f64(gd: &GameData, cap_id: u32, key: &str, default: f64) -> f64 {
+    capability_def(gd, cap_id)
+        .and_then(|c| c.params.get(&key.to_owned()))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(default)
+}
+
+/// Extracts all active Dao Do capability IDs held on `person`.
+#[must_use]
+pub fn person_capabilities(person: &PersonRecord) -> Vec<u32> {
+    let mut out = Vec::new();
+    let Some(raw) = &person.capabilities else {
+        return out;
+    };
+    let val = DataVal::from_json(raw);
+    match val {
+        DataVal::List(list) => {
+            for item in list {
+                if let Some(id) = item.as_i64().and_then(|n| u32::try_from(n).ok())
+                    && !out.contains(&id)
+                {
+                    out.push(id);
+                }
+            }
+        }
+        DataVal::Map(map) => {
+            for (k, v) in map.iter() {
+                if v.as_bool() == Some(true)
+                    && let Ok(id) = k.parse::<u32>()
+                    && !out.contains(&id)
+                {
+                    out.push(id);
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Returns `true` when `person` holds Dao Do capability `cap_id`.
+#[must_use]
+pub fn has_capability(person: &PersonRecord, cap_id: u32) -> bool {
+    person_capabilities(person).contains(&cap_id)
 }

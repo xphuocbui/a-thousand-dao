@@ -1,40 +1,39 @@
 /**
  * Auto-registered `relationships` panel backed by live `ViewReq::Relationships`.
  *
- * Shows the 6/16 pinned/soft tie caps, family/sworn/dao-lu/enmity filters,
- * affinity hover tooltips via `TooltipChain`, and live `InteractNpc` verb buttons.
+ * Song-Ming Social Web displaying pinned/soft tie caps, real painted portraits
+ * (`resolvePortraitUrl`), all 11 painted tie icons (`resolveTieIcon`), affinity
+ * `bar_trough` meters, filter tabs (Sworn, Family/Dao Lu, Master/Disciple, Rivals,
+ * Friends), and live `InteractNpc` quick-verbs.
  */
 
-import { useState, type MouseEvent } from "react";
-import type { RelationshipsView, TieRowDto, TooltipView } from "@ttd/bridge-types";
+import { useEffect, useState } from "react";
+import type { RelationshipsView, TieRowDto } from "@ttd/bridge-types";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { loadPortraitManifest } from "../character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
-  EntityLink,
   FILTER_ROW_STYLE,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
-  STAT_GRID_STYLE,
   SUBTLE_LABEL_STYLE,
   WindowTooltipPortal,
   dispatchWindowCommand,
-  formatLt,
-  formatNum,
-  formatRealm,
-  hoverWindowTooltip,
-  humanizeSlug,
-  leaveWindowTooltip,
   uiText,
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../../components/index.js";
+import {
+  PANEL_KPI_STYLE,
+  PANEL_SECTION_STYLE,
+  PANEL_TAB_ACTIVE_STYLE,
+  PANEL_TAB_STYLE,
+} from "../../components/panel_styles.js";
+import { RELATIONSHIP_FILTERS, TieCard, matchesTieFilter } from "./TieCard.js";
 
 export const route: WindowRouteMeta = {
   kind: "relationships",
@@ -43,32 +42,17 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.relationships.title",
 };
 
-const FILTERS = [
-  { id: "all", en: "All", vi: "Tất cả" },
-  { id: "pinned", en: "Pinned", vi: "Ghim" },
-  { id: "family", en: "Family", vi: "Gia tộc" },
-  { id: "sworn", en: "Sworn", vi: "Kết nghĩa" },
-  { id: "dao_lu", en: "Dao Lu", vi: "Đạo lữ" },
-  { id: "enmity", en: "Enmity", vi: "Thù oán" },
-] as const;
-
-function makeAffinityTooltip(tie: TieRowDto): TooltipView {
-  return {
-    key: tie.target_id,
-    title: tie.target_name,
-    subtitle: `${humanizeSlug(tie.category)} · ${humanizeSlug(tie.label)}`,
-    body_markup: `Affinity ${formatNum(tie.affinity, 1)} · Feud ${formatNum(tie.feud_score, 1)} · Debt ${formatLt(tie.debt_lt)} · [[${tie.target_id}|Inspect]]`,
-    breakdown: null,
-    wiki_slug: `person/${tie.target_id}`,
-  };
-}
-
 function RelationshipsPanel({ subject }: WindowRouteProps) {
   const lang = useWindowLocale();
   const resolvedPersonId = useResolvedSubject("relationships", subject);
   const [filter, setFilter] = useState<string>("all");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyTieId, setBusyTieId] = useState<string | null>(null);
+  const [, setManifestReady] = useState(0);
+
+  useEffect(() => {
+    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
+  }, []);
 
   const query = useWindowQuery<RelationshipsView & { readonly kind: "relationships" }>(
     `relationships:${resolvedPersonId || "player"}`,
@@ -89,57 +73,76 @@ function RelationshipsPanel({ subject }: WindowRouteProps) {
     });
     setBusyTieId(null);
     setCmdStatus(res);
-    if (res.ok) {
-      query.refetch();
-    }
+    playUiCue(res.ok ? "button_click" : "refusal");
+    if (res.ok) query.refetch();
   };
 
   const data = query.data;
-  const filteredTies =
-    data === null
-      ? []
-      : data.ties.filter((tie) => {
-          if (filter === "all") return true;
-          if (filter === "pinned") return tie.pinned;
-          return tie.category === filter;
-        });
+  const filteredTies = data === null ? [] : data.ties.filter((t) => matchesTieFilter(t, filter));
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-relationships">
       <WindowTooltipPortal />
 
-      <section style={SECTION_STYLE}>
-        <h3 style={SECTION_TITLE_STYLE}>
-          <span>{uiText(lang, "Bonds & Ties", "Nhân Duyên & Kết Giao")}</span>
-          {data !== null && <span style={PILL_BADGE_STYLE}>{data.person_id}</span>}
-        </h3>
-
+      <header
+        className="ttd-kit-header-ribbon"
+        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
+      >
+        <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
+          <img src="/assets/icons/ui/win_relationships.png" alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
+            {uiText(lang, "Bonds & Social Web", "Nhân Duyên & Kết Giao")}
+          </div>
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+            {uiText(lang, "Sworn siblings, dao companions, masters, kin & rivalries", "Kết nghĩa, đạo lữ, sư đồ, gia tộc và thù oán")}
+          </div>
+        </div>
         {data !== null && (
-          <div style={STAT_GRID_STYLE}>
-            <div style={KPI_BOX_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Pinned Ties", "Định Mệnh (Ghim)")}</span>
-              <span style={KPI_VALUE_STYLE} data-testid="ties-pinned-cap">
+          <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-bright)" }}>
+            {data.person_id}
+          </span>
+        )}
+      </header>
+
+      <section style={PANEL_SECTION_STYLE}>
+        {data !== null && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, fontVariantNumeric: "tabular-nums" }}>
+            <div style={PANEL_KPI_STYLE}>
+              <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <img src="/assets/icons/ui/status_star.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
+                {uiText(lang, "Pinned Ties", "Định Mệnh (Ghim)")}
+              </span>
+              <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }} data-testid="ties-pinned-cap">
                 {data.pinned_count} / {data.pinned_cap}
-              </span>
+              </strong>
             </div>
-            <div style={KPI_BOX_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Soft Ties", "Giao Tình")}</span>
-              <span style={KPI_VALUE_STYLE} data-testid="ties-soft-cap">
-                {data.soft_count} / {data.soft_cap}
+            <div style={PANEL_KPI_STYLE}>
+              <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
+                {uiText(lang, "Soft Ties", "Giao Tình")}
               </span>
+              <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }} data-testid="ties-soft-cap">
+                {data.soft_count} / {data.soft_cap}
+              </strong>
             </div>
           </div>
         )}
 
         <div style={FILTER_ROW_STYLE}>
-          {FILTERS.map((f) => (
+          {RELATIONSHIP_FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
-              className={`ttd-btn ttd-btn-compact ${filter === f.id ? "ttd-btn-active" : ""}`}
+              style={filter === f.id ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
               data-testid={`ties-filter-${f.id}`}
-              onClick={() => setFilter(f.id)}
+              onClick={() => {
+                setFilter(f.id);
+                playUiCue("tab_switch");
+              }}
             >
+              <img src={f.iconUrl} alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
               {uiText(lang, f.en, f.vi)}
             </button>
           ))}
@@ -158,105 +161,24 @@ function RelationshipsPanel({ subject }: WindowRouteProps) {
       )}
 
       {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>
-          {uiText(lang, "Loading ties...", "Đang tải nhân duyên...")}
-        </div>
+        <div style={NOTICE_STYLE}>{uiText(lang, "Loading ties...", "Đang tải nhân duyên...")}</div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {query.error}
-        </div>
-      )}
+      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
 
       {data !== null && (
         <div style={LIST_STACK_STYLE}>
           {filteredTies.length === 0 ? (
-            <div style={NOTICE_STYLE}>
-              {uiText(lang, "No ties in this filter.", "Không có nhân duyên phù hợp.")}
-            </div>
+            <div style={NOTICE_STYLE}>{uiText(lang, "No ties in this filter.", "Không có nhân duyên phù hợp.")}</div>
           ) : (
             filteredTies.map((tie) => (
-              <article
+              <TieCard
                 key={tie.tie_id}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 5,
-                  padding: "7px 8px",
-                  border: `1px solid ${tie.pinned ? "var(--ttd-brass)" : "var(--ttd-tile-edge)"}`,
-                  borderRadius: 4,
-                  backgroundColor: "var(--ttd-rosewood-elevated)",
-                  fontSize: "var(--ttd-text-compact)",
-                }}
-                onMouseEnter={(ev: MouseEvent<HTMLElement>) => {
-                  const rect = ev.currentTarget.getBoundingClientRect();
-                  hoverWindowTooltip(tie.target_id, rect.left, rect.top, makeAffinityTooltip(tie));
-                }}
-                onMouseLeave={leaveWindowTooltip}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                  <EntityLink
-                    entityKey={tie.target_id}
-                    label={tie.target_name}
-                    targetKind="character"
-                  />
-                  <div style={{ display: "flex", gap: 4 }}>
-                    {tie.pinned && (
-                      <span style={{ ...PILL_BADGE_STYLE, color: "var(--ttd-amber-wood)" }}>
-                        {uiText(lang, "Pinned", "Ghim")}
-                      </span>
-                    )}
-                    <span style={PILL_BADGE_STYLE}>{humanizeSlug(tie.label)}</span>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 10, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontVariantNumeric: "tabular-nums" }}>
-                  <span>{formatRealm(tie.target_realm_index, lang)}</span>
-                  <span>
-                    {uiText(lang, "Affinity", "Thiện cảm")}:{" "}
-                    <strong style={{ color: "var(--ttd-jade)" }}>{formatNum(tie.affinity, 0)}</strong>
-                  </span>
-                  {tie.feud_score > 0 && (
-                    <span>
-                      {uiText(lang, "Feud", "Thù")}:{" "}
-                      <strong style={{ color: "var(--ttd-cinnabar-light)" }}>
-                        {formatNum(tie.feud_score, 0)}
-                      </strong>
-                    </span>
-                  )}
-                  {!tie.alive && (
-                    <span style={{ color: "var(--ttd-cinnabar-light)" }}>
-                      {uiText(lang, "Deceased", "Đã mất")}
-                    </span>
-                  )}
-                </div>
-                <div style={FILTER_ROW_STYLE}>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyTieId === tie.tie_id || !tie.alive}
-                    onClick={() => void runVerb(tie, "talk")}
-                  >
-                    {uiText(lang, "Talk", "Đàm đạo")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyTieId === tie.tie_id || !tie.alive}
-                    onClick={() => void runVerb(tie, "gift")}
-                  >
-                    {uiText(lang, "Gift", "Tặng lễ")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyTieId === tie.tie_id || !tie.alive}
-                    onClick={() => void runVerb(tie, "spar")}
-                  >
-                    {uiText(lang, "Spar", "Luận bàn")}
-                  </button>
-                </div>
-              </article>
+                tie={tie}
+                lang={lang}
+                busy={busyTieId === tie.tie_id}
+                onVerb={(t, v) => void runVerb(t, v)}
+              />
             ))
           )}
         </div>

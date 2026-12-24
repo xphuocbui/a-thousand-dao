@@ -34,6 +34,10 @@ export interface FighterLook {
   readonly realmIndex: number;
   readonly element: string;
   readonly portraitPath: string | null;
+  readonly entityId?: string | null | undefined;
+  readonly kind?: "cultivator" | "beast" | "insect" | "tribulation" | undefined;
+  readonly family?: string | null | undefined;
+  readonly phase?: 1 | 2 | undefined;
 }
 
 /** Pose state sampled scrub-exactly at normalized progress `t01`. */

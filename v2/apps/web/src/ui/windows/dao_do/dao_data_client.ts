@@ -257,41 +257,48 @@ export async function bootstrapDaoSession(
   const client = borrowSharedClient(rawClient);
 
   onStatus("Loading Dao Do v5, painted medallions & 301-Way definitions...");
-  const [sharedFiles, edgeStylesText, capsText, iconsText, halosText] = await Promise.all([
-    ensureSharedGameDataLoaded(onStatus),
-    fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}"),
-    fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
-    fetchJsonText(ICONS_JSON_URL).catch(() => "{}"),
-    fetchJsonText(HALOS_JSON_URL).catch(() => "{}"),
-  ]);
-  const mapText = sharedFiles["dao_do_map.json"] ?? (await fetchJsonText("/assets/data/dao_do_map.json"));
-  const masteriesText = sharedFiles["dao_do_masteries.json"] ?? (await fetchJsonText("/assets/data/dao_do_masteries.json"));
-  const sideTreesText = sharedFiles["dao_do_side_trees.json"] ?? (await fetchJsonText("/assets/data/dao_do_side_trees.json"));
-  const daoText = sharedFiles["dao.json"] ?? (await fetchJsonText("/assets/data/dao.json"));
-
-  onStatus("Ensuring live Y200 character state...");
+  await ensureSharedGameDataLoaded(onStatus);
   await ensureSharedWorldLoaded(onStatus);
 
-  onStatus("Fetching 8,066-node DaoDoTopology...");
-  const [topology, state] = await Promise.all([
-    fetchDaoTopology(client),
-    fetchDaoState(client),
-  ]);
-
-  const masteryGroups = parseMasteryGroups(masteriesText);
+  // Fetch and parse large JSON catalogs sequentially so V8 can reclaim each raw string
+  // before allocating the next, keeping desktop peak RSS comfortably under 1,400 MiB.
+  const edgeStyles = parseEdgeStyles(
+    JSON.parse(await fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}")) as unknown,
+  );
+  const capabilitiesById = parseCapabilities(
+    await fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
+  );
+  const iconsCatalog = parseIconsCatalog(
+    JSON.parse(await fetchJsonText(ICONS_JSON_URL).catch(() => "{}")) as unknown,
+  );
+  const haloCatalog = parseHaloCatalog(
+    JSON.parse(await fetchJsonText(HALOS_JSON_URL).catch(() => "{}")) as unknown,
+  );
+  const masteryGroups = parseMasteryGroups(
+    await fetchJsonText("/assets/data/dao_do_masteries.json"),
+  );
   const masteryGroupById = new Map<string, MasteryGroupMeta>();
   for (const g of masteryGroups) masteryGroupById.set(g.id, g);
+  const sideTrees = parseSideTreeCatalog(
+    await fetchJsonText("/assets/data/dao_do_side_trees.json"),
+  );
+  const nodeMetaById = parseNodeMeta(await fetchJsonText("/assets/data/dao_do_map.json"));
+  const ways = parseWayCatalog(await fetchJsonText("/assets/data/dao.json"));
+
+  onStatus("Fetching 8,066-node DaoDoTopology...");
+  const topology = await fetchDaoTopology(client);
+  const state = await fetchDaoState(client);
 
   const catalogs: DaoUiCatalogs = {
-    edgeStyles: parseEdgeStyles(JSON.parse(edgeStylesText) as unknown),
-    iconsCatalog: parseIconsCatalog(JSON.parse(iconsText) as unknown),
-    haloCatalog: parseHaloCatalog(JSON.parse(halosText) as unknown),
+    edgeStyles,
+    iconsCatalog,
+    haloCatalog,
     masteryGroups,
     masteryGroupById,
-    ways: parseWayCatalog(daoText),
-    sideTrees: parseSideTreeCatalog(sideTreesText),
-    nodeMetaById: parseNodeMeta(mapText),
-    capabilitiesById: parseCapabilities(capsText),
+    ways,
+    sideTrees,
+    nodeMetaById,
+    capabilitiesById,
   };
 
   return { client, topology, state, catalogs };

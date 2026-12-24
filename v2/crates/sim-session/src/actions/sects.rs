@@ -2,8 +2,9 @@
 
 use sim_api::Reply;
 use sim_world::sects::members::{
-    adopt_disciple, apply_sect_lever, atone_sect_expulsion, buy_sect_item, join_sect,
-    learn_sect_manual, leave_sect, promote_member,
+    adopt_disciple, apply_sect_lever, atone_sect_expulsion, buy_sect_item, disciple_errand_params,
+    join_sect, learn_sect_manual, leave_sect, promote_member, promotion_step_from_gd, standing_key,
+    teaching_contrib_cost,
 };
 use sim_world::sects::succession::{challenge_sect_head, claim_sect_succession};
 use sim_world::sects::wars::{DiplomacyAction, diplomacy_action};
@@ -58,22 +59,35 @@ pub fn promote_cmd(target_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
         .get(pid)
         .and_then(|p| p.sect_rank.clone())
         .unwrap_or_else(|| "ngoai_mon".to_owned());
-    let (next_rank, min_realm, cost_contrib, min_standing) = match cur_rank.as_str() {
-        "ngoai_mon" => ("noi_mon", 0, 20.0, 10.0),
-        "noi_mon" => ("chan_truyen", 1, 50.0, 25.0),
-        "chan_truyen" => ("truong_lao", 2, 100.0, 45.0),
-        _ => return err("max_rank", "Already at maximum promotable rank."),
+    let step = if let Some(gd) = ctx.game_data {
+        promotion_step_from_gd(gd, &cur_rank)
+    } else {
+        let (next_rank, min_realm, cost_contrib, min_standing) = match cur_rank.as_str() {
+            "ngoai_mon" => ("noi_mon", 0, 20.0, 10.0),
+            "noi_mon" => ("chan_truyen", 1, 50.0, 25.0),
+            "chan_truyen" => ("truong_lao", 2, 100.0, 45.0),
+            _ => return err("max_rank", "Already at maximum promotable rank."),
+        };
+        Some(sim_world::sects::members::PromotionStep {
+            next_rank: next_rank.to_owned(),
+            min_realm,
+            cost_contrib,
+            min_standing,
+        })
+    };
+    let Some(st) = step else {
+        return err("max_rank", "Already at maximum promotable rank.");
     };
     match promote_member(
         ctx.db,
         sid,
         pid,
-        next_rank,
-        min_realm,
-        cost_contrib,
-        min_standing,
+        &st.next_rank,
+        st.min_realm,
+        st.cost_contrib,
+        st.min_standing,
     ) {
-        Ok(res) if res.ok => ack("sect_promote", format!("promoted to {next_rank}")),
+        Ok(res) if res.ok => ack("sect_promote", format!("promoted to {}", st.next_rank)),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
@@ -86,7 +100,7 @@ pub fn atone_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(sid) = parse_sect_id(sect_id) else {
         return err("not_expelled", "not_expelled");
     };
-    let key = format!("{sid}|{pid}");
+    let key = standing_key(sid, pid);
     let expelled = ctx
         .db
         .standing
@@ -169,10 +183,64 @@ pub fn buy_item_cmd(item_id: &str, qty: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
         return err("not_in_sect", "not_in_sect");
     };
-    let cost_lt = 25.0 * f64::from(qty.max(1));
-    let cost_contrib = 5.0 * f64::from(qty.max(1));
+    let q = qty.max(1);
+    let (item_name, item_kind, unit_lt, unit_contrib) = if let Some(gd) = ctx.game_data {
+        if let Some(r) = gd.items_recipes.recipes.get_by_key(item_id) {
+            (
+                r.name.clone(),
+                "pill",
+                r.price.max(20.0),
+                teaching_contrib_cost(gd, 0),
+            )
+        } else if let Some(h) = gd.items_herbs.herbs.get_by_key(item_id) {
+            (
+                h.name.clone(),
+                "herb",
+                h.base_value.max(10.0),
+                teaching_contrib_cost(gd, 0),
+            )
+        } else if let Some(ci) = gd.combat_items.get_by_key(item_id) {
+            (
+                ci.name.clone(),
+                "artifact",
+                50.0,
+                teaching_contrib_cost(gd, 1),
+            )
+        } else {
+            (
+                item_id.to_owned(),
+                "misc",
+                25.0,
+                teaching_contrib_cost(gd, 0),
+            )
+        }
+    } else {
+        (item_id.to_owned(), "misc", 25.0, 5.0)
+    };
+    let cost_lt = unit_lt * f64::from(q);
+    let cost_contrib = unit_contrib * f64::from(q);
     match buy_sect_item(ctx.db, sid, pid, cost_lt, cost_contrib) {
-        Ok(res) if res.ok => ack("sect_buy_item", format!("bought {qty}x {item_id}")),
+        Ok(res) if res.ok => {
+            if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
+                ctx.db.upsert_item(
+                    iid,
+                    sim_data::ItemRecord {
+                        id: iid.to_string(),
+                        template_id: Some(item_id.to_owned()),
+                        name: Some(item_name.clone()),
+                        kind: Some(item_kind.to_owned()),
+                        owner_id: Some(pid.to_string()),
+                        qty: Some(f64::from(q)),
+                        value: Some(unit_lt),
+                        ..sim_data::ItemRecord::default()
+                    },
+                );
+            }
+            ack(
+                "sect_buy_item",
+                format!("bought {q}x {item_name} ({cost_lt:.0} LT, {cost_contrib:.0} contrib)"),
+            )
+        }
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
@@ -185,7 +253,10 @@ pub fn learn_manual_cmd(manual_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
         return err("not_in_sect", "not_in_sect");
     };
-    let res = learn_sect_manual(ctx.db, sid, pid, manual_id, 15.0);
+    let cost_contrib = ctx
+        .game_data
+        .map_or(15.0, |gd| teaching_contrib_cost(gd, 1));
+    let res = learn_sect_manual(ctx.db, sid, pid, manual_id, cost_contrib);
     if res.ok {
         ack("sect_learn_manual", format!("learned {manual_id}"))
     } else {
@@ -248,10 +319,18 @@ pub fn dispatch_errand_cmd(disciple_id: &str, errand_kind: &str, ctx: &mut Actio
     if !is_disciple {
         return err("not_disciple", "not_disciple");
     }
+    let d_realm = ctx.db.people.get(did).map_or(0, |d| d.realm_index);
+    let (_, _, seasons) = ctx.game_data.map_or((15.0, 8.0, 2), |gd| {
+        disciple_errand_params(gd, d_realm, errand_kind)
+    });
     if let Some(d) = ctx.db.people.get_mut(did) {
         d.extras.insert(
             "active_errand".to_owned(),
             serde_json::Value::String(errand_kind.to_owned()),
+        );
+        d.extras.insert(
+            "errand_seasons_left".to_owned(),
+            serde_json::Value::Number(seasons.into()),
         );
     }
     ack(

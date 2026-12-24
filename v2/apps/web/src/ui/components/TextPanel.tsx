@@ -1,13 +1,14 @@
 /**
- * Scrollable rich-markup prose panel mirroring `text_panel.gd`.
+ * Scrollable Song-Ming warm-parchment rich-markup prose panel mirroring `text_panel.gd`.
  *
  * Parses inline `[[key|shown]]` links and `[i]...[/i]` italics exclusively via
- * `parseMarkup` / `RichMarkupText` (zero `dangerouslySetInnerHTML`) and uses only
- * semantic CSS variables from `src/theme/rosewood.css` (zero raw `#hex`).
+ * `parseMarkup` / `RichMarkupText` (zero `dangerouslySetInnerHTML`), adds subtle
+ * Bagua watermark and filigree divider accents, and uses semantic CSS variables only.
  */
 
 import type { CSSProperties, ReactNode } from "react";
 import { RichMarkupText } from "./EntityLink.js";
+import { WATERMARK_BAGUA_URL } from "./asset_resolvers.js";
 import { SECTION_STYLE, SECTION_TITLE_STYLE, SUBTLE_LABEL_STYLE } from "./panel_styles.js";
 
 export interface TextPanelSection {
@@ -28,7 +29,7 @@ export interface TextPanelProps {
   readonly style?: CSSProperties;
 }
 
-/** Scrollable Rosewood prose panel with safe inline markup parsing. */
+/** Scrollable Rosewood/parchment prose panel with safe inline markup and ornaments. */
 export function TextPanel({
   title,
   subtitle,
@@ -44,39 +45,75 @@ export function TextPanel({
   const hasSections = sections !== undefined && sections.length > 0;
 
   return (
-    <section style={{ ...SECTION_STYLE, ...style }} data-testid={testId}>
+    <section
+      style={{ ...SECTION_STYLE, position: "relative", overflow: "hidden", ...style }}
+      data-testid={testId}
+    >
+      <img
+        src={WATERMARK_BAGUA_URL}
+        alt=""
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          right: -18,
+          bottom: -18,
+          width: 112,
+          height: 112,
+          objectFit: "contain",
+          opacity: 0.06,
+          pointerEvents: "none",
+        }}
+      />
+
       {(title !== undefined || subtitle !== undefined) && (
-        <header style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <header style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           {title !== undefined && (
             <h3 style={SECTION_TITLE_STYLE}>
-              <span>{title}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <img
+                  src="/assets/icons/ui/badge_biography_scroll.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={14}
+                  height={14}
+                  style={{ objectFit: "contain" }}
+                />
+                {title}
+              </span>
               {subtitle !== undefined && <span style={SUBTLE_LABEL_STYLE}>{subtitle}</span>}
             </h3>
           )}
           {title === undefined && subtitle !== undefined && (
             <span style={SUBTLE_LABEL_STYLE}>{subtitle}</span>
           )}
+          <img
+            src="/assets/ui/ornaments/divider_brass_filigree.png"
+            alt=""
+            aria-hidden="true"
+            style={{ width: "100%", height: 6, objectFit: "contain", opacity: 0.65, display: "block" }}
+          />
         </header>
       )}
 
       <div
         style={{
+          position: "relative",
           maxHeight,
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",
           gap: 8,
           padding: "8px 10px",
-          border: "1px solid var(--ttd-tile-edge)",
+          border: "1px solid var(--ttd-surface-divider)",
           borderRadius: 3,
-          backgroundColor: "var(--ttd-recess)",
+          backgroundColor: "var(--ttd-surface-recess)",
           fontSize: "var(--ttd-text-compact)",
-          lineHeight: 1.5,
-          color: "var(--ttd-bone)",
+          lineHeight: 1.55,
+          color: "var(--ttd-surface-ink)",
         }}
       >
         {!hasMarkup && !hasSections && (
-          <div style={{ color: "var(--ttd-bone-muted)", fontStyle: "italic" }}>{emptyText}</div>
+          <div style={{ color: "var(--ttd-surface-muted)", fontStyle: "italic" }}>{emptyText}</div>
         )}
 
         {hasMarkup && (
@@ -93,12 +130,14 @@ export function TextPanel({
                 display: "flex",
                 flexDirection: "column",
                 gap: 3,
-                paddingTop: 4,
-                borderTop: "1px solid var(--ttd-tile-edge)",
+                paddingTop: 5,
+                borderTop: "1px solid var(--ttd-surface-divider)",
               }}
             >
               {sec.heading !== undefined && (
-                <div style={{ ...SUBTLE_LABEL_STYLE, color: "var(--ttd-brass)" }}>{sec.heading}</div>
+                <div style={{ ...SUBTLE_LABEL_STYLE, color: "var(--ttd-surface-heading)", fontWeight: 700 }}>
+                  {sec.heading}
+                </div>
               )}
               <div style={{ margin: 0 }}>
                 <RichMarkupText markup={sec.markup} />
@@ -108,7 +147,7 @@ export function TextPanel({
       </div>
 
       {footer !== undefined && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{footer}</div>
+        <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6 }}>{footer}</div>
       )}
     </section>
   );

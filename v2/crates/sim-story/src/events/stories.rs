@@ -170,6 +170,11 @@ pub enum EventEffect {
     },
     /// Mark the choice as offering a Dao Companion oath.
     OfferDaoLu,
+    /// Extended authored effect from `events_stories` / `events_hooks` / `events_templates`.
+    Custom {
+        effect_type: String,
+        payload: serde_json::Value,
+    },
 }
 
 /// Choice resolution check specification.
@@ -189,6 +194,8 @@ pub enum EventCheck {
     },
     /// Combat check delegating outcome odds to caller-supplied rating/power or fallback chance.
     Combat { enemy_id: String, base_prob: f64 },
+    /// Character attribute check (`thien_phu[stat]` vs `difficulty`).
+    Stat { stat: String, difficulty: f64 },
 }
 
 /// Effects applied on success or failure of a choice.
@@ -215,10 +222,16 @@ pub struct EventChoice {
     pub stone_cost: f64,
     /// Check definition.
     pub check: EventCheck,
+    /// Effects executed unconditionally before evaluating check pass/fail.
+    #[serde(default)]
+    pub always: Vec<EventEffect>,
     /// Outcome on check success.
     pub on_success: ChoiceOutcome,
     /// Outcome on check failure.
     pub on_failure: ChoiceOutcome,
+    /// Visibility/availability gate for this choice.
+    #[serde(default)]
+    pub show_conditions: Condition,
 }
 
 /// Full runtime event template matching `events_stories.json` / `events_templates.json`.
@@ -234,6 +247,9 @@ pub struct EventTemplate {
     pub source_domain: String,
     /// Display title.
     pub title: String,
+    /// Body prose text.
+    #[serde(default)]
+    pub text: String,
     /// Log template line supporting `{key}` substitutions.
     pub log: String,
     /// Selection weight (`>= 0.0`).
@@ -315,6 +331,9 @@ pub struct LiveEvent {
     pub story_stage: String,
     /// Title rendered with substitutions.
     pub title: String,
+    /// Body prose rendered with substitutions.
+    #[serde(default)]
+    pub text: String,
     /// Optional log line rendered with substitutions.
     pub log: String,
     /// Hook slug when raised via hook.
@@ -330,73 +349,30 @@ pub struct LiveEvent {
 /// Runtime library indexing all loaded story and event templates deterministically.
 #[derive(Debug, Default, Clone)]
 pub struct TemplateLibrary {
-    /// Stories indexed by canonical `story_id`.
+    /// Stories indexed by canonical `story_id` (`342`).
     pub stories: OrdMap<String, StoryTemplate>,
-    /// Event templates indexed by canonical `event_id`.
+    /// Story event templates indexed by canonical `event_id` (`1,112`).
     pub events: OrdMap<String, EventTemplate>,
+    /// Hook event templates indexed by canonical `event_id` (`915`).
+    pub hook_events: OrdMap<String, EventTemplate>,
+    /// Random/pulse event templates indexed by canonical `event_id` (`224`).
+    pub pulse_events: OrdMap<String, EventTemplate>,
+    /// Cultivation event templates indexed by canonical `event_id` (`1`).
+    pub cultivation_events: OrdMap<String, EventTemplate>,
     /// Hook ID -> ordered event template IDs.
     pub hooks: OrdMap<String, Vec<String>>,
+    /// Per-realm reward budgets loaded from `events_budgets.json`.
+    pub budgets: sim_data::EventsBudgetsDef,
 }
 
 impl TemplateLibrary {
-    /// Builds a [`TemplateLibrary`] populated from `sim_data::GameData`'s `342` stories
-    /// and `1,112` story event headers.
+    /// Builds a [`TemplateLibrary`] populated with FULL authored content from `sim_data::GameData`:
+    /// `342` stories, `1,112` story events, `915` hook templates, `224` pulse templates,
+    /// `1` cultivation template, and `events_budgets`. Also refreshes [`crate::data_cache`].
     #[must_use]
     pub fn from_game_data(gd: &GameData) -> Self {
-        let mut lib = Self::default();
-        for (_, id_key, s) in gd.stories.iter() {
-            let mut stages = Vec::with_capacity(usize::from(s.stage_count));
-            for idx in 0..usize::from(s.stage_count) {
-                stages.push(StoryStage {
-                    id: format!("stage_{idx}"),
-                    event_id: String::new(),
-                    conditions: Condition::Always,
-                    end_status: if idx + 1 == usize::from(s.stage_count) {
-                        "done".to_owned()
-                    } else {
-                        String::new()
-                    },
-                });
-            }
-            lib.stories.insert(
-                id_key.to_owned(),
-                StoryTemplate {
-                    id: s.id.clone(),
-                    name: s.name.clone(),
-                    priority: s.priority,
-                    once_per_world: s.once_per_world,
-                    npc_capable: s.npc_capable,
-                    timeout_seasons: i64::from(s.timeout_seasons),
-                    stages,
-                    ..StoryTemplate::default()
-                },
-            );
-        }
-        for (_, id_key, e) in gd.story_events.iter() {
-            let choice_n = usize::from(e.choice_count);
-            let mut choices = Vec::with_capacity(choice_n);
-            for idx in 0..choice_n {
-                choices.push(EventChoice {
-                    label: format!("choice_{idx}"),
-                    orig_idx: idx,
-                    ..EventChoice::default()
-                });
-            }
-            lib.events.insert(
-                id_key.to_owned(),
-                EventTemplate {
-                    id: e.id.clone(),
-                    kind: e.kind.clone(),
-                    story_id: e.story_id.clone(),
-                    source_domain: "events_stories".to_owned(),
-                    title: e.id.clone(),
-                    weight: f64::from(e.weight).max(0.0),
-                    choices,
-                    ..EventTemplate::default()
-                },
-            );
-        }
-        lib
+        crate::data_cache::install_from_game_data(gd);
+        crate::events::convert::populate_template_library(gd)
     }
 
     /// Inserts or replaces an event template and keeps hook indices up to date.
@@ -428,10 +404,15 @@ impl TemplateLibrary {
         self.stories.get(&story_id.to_owned())
     }
 
-    /// Looks up an event template by ID.
+    /// Looks up an event template across story, hook, pulse, and cultivation pools.
     #[must_use]
     pub fn get_event(&self, event_id: &str) -> Option<&EventTemplate> {
-        self.events.get(&event_id.to_owned())
+        let key = event_id.to_owned();
+        self.events
+            .get(&key)
+            .or_else(|| self.hook_events.get(&key))
+            .or_else(|| self.pulse_events.get(&key))
+            .or_else(|| self.cultivation_events.get(&key))
     }
 }
 
@@ -568,6 +549,7 @@ pub fn materialize_event(
         story_id: tpl.story_id.clone(),
         story_stage: story_stage.to_owned(),
         title: render_text(&tpl.title, &subs),
+        text: render_text(&tpl.text, &subs),
         log: render_text(&tpl.log, &subs),
         hook: if source == "hook" {
             story_stage.to_owned()

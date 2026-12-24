@@ -1,9 +1,9 @@
 /**
  * Reusable Rosewood build pre-flight strip mirroring `build_preflight_strip.gd`.
  *
- * Renders clutter-free pre-flight status badges, vector micro-icons (zero font tofu),
- * zero-offense / padlock warnings, and clickable drill-down navigation using only
- * semantic CSS variables from `src/theme/rosewood.css`.
+ * Uses painted verdict/warning/lock icons (`badge_lock_brass`, `badge_warn_brass`,
+ * `badge_verdict_no`, `badge_verdict_yes`) instead of inline SVGs, with clickable
+ * drill-down navigation and semantic CSS variables (zero raw `#hex`).
  */
 
 import type { CSSProperties } from "react";
@@ -33,6 +33,13 @@ export interface BuildPreflightStripProps {
   readonly onSelectItem?: (item: PreflightBadgeItem) => void;
 }
 
+const PREFLIGHT_ICON_URLS: Readonly<Record<PreflightIconKind, string>> = {
+  lock: "/assets/icons/ui/badge_lock_brass.png",
+  warn: "/assets/icons/ui/badge_warn_brass.png",
+  strike: "/assets/icons/ui/badge_verdict_no.png",
+  ok: "/assets/icons/ui/badge_verdict_yes.png",
+};
+
 function toneVars(tone: PreflightTone): {
   readonly border: string;
   readonly bg: string;
@@ -43,84 +50,30 @@ function toneVars(tone: PreflightTone): {
       return {
         border: "var(--ttd-cinnabar-light)",
         bg: "var(--ttd-cinnabar)",
-        fg: "var(--ttd-bone)",
+        fg: "var(--ttd-gold-text)",
       };
     case "warn":
       return {
         border: "var(--ttd-amber-wood)",
         bg: "var(--ttd-amber-paper)",
-        fg: "var(--ttd-parchment)",
+        fg: "var(--ttd-gold-text)",
       };
     case "ok":
       return {
         border: "var(--ttd-jade)",
         bg: "var(--ttd-jade-dim)",
-        fg: "var(--ttd-parchment)",
+        fg: "var(--ttd-surface-ink)",
       };
     case "neutral":
       return {
-        border: "var(--ttd-gilt)",
-        bg: "var(--ttd-recess)",
-        fg: "var(--ttd-bone)",
+        border: "var(--ttd-brass-line)",
+        bg: "var(--ttd-surface-card)",
+        fg: "var(--ttd-surface-ink)",
       };
   }
 }
 
-function PreflightMicroIcon({
-  kind,
-  color,
-}: {
-  readonly kind: PreflightIconKind;
-  readonly color: string;
-}) {
-  return (
-    <svg
-      width={12}
-      height={12}
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      style={{ flex: "none", display: "block" }}
-    >
-      {kind === "lock" && (
-        <>
-          <path
-            d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7"
-            stroke={color}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-          />
-          <rect x={3} y={7} width={10} height={7} rx={1.5} fill={color} />
-          <circle cx={8} cy={10.5} r={1.2} fill="var(--ttd-recess)" />
-        </>
-      )}
-      {kind === "warn" && (
-        <>
-          <path d="M8 2L14.5 13.5H1.5L8 2Z" fill={color} />
-          <path d="M8 6V9.4" stroke="var(--ttd-recess)" strokeWidth={1.6} strokeLinecap="round" />
-          <circle cx={8} cy={11.5} r={1} fill="var(--ttd-recess)" />
-        </>
-      )}
-      {kind === "strike" && (
-        <>
-          <circle cx={8} cy={8} r={5.8} stroke={color} strokeWidth={1.6} />
-          <path d="M4.2 4.2L11.8 11.8" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
-        </>
-      )}
-      {kind === "ok" && (
-        <path
-          d="M3 8.4L6.5 11.8L13.2 4.5"
-          stroke={color}
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-    </svg>
-  );
-}
-
-/** Displays compact Rosewood pre-flight badges with drill-down click targets. */
+/** Displays compact Rosewood pre-flight badges with painted icons and drill-down links. */
 export function BuildPreflightStrip({
   title,
   items,
@@ -134,9 +87,10 @@ export function BuildPreflightStrip({
     flexDirection: "column",
     gap: compact ? 4 : 6,
     padding: compact ? "5px 7px" : "7px 9px",
-    border: "1px solid var(--ttd-gilt)",
+    border: "1px solid var(--ttd-surface-border)",
     borderRadius: 4,
-    backgroundColor: "var(--ttd-recess)",
+    backgroundColor: "var(--ttd-surface-recess)",
+    color: "var(--ttd-surface-ink)",
   };
 
   const handleClick = (item: PreflightBadgeItem): void => {
@@ -153,7 +107,12 @@ export function BuildPreflightStrip({
   const warnCount = items.filter((it) => it.tone === "warn").length;
 
   return (
-    <div style={stripStyle} data-testid={testId} role="region" aria-label={title ?? uiText(lang, "Preflight checks", "Kiểm tra trước")}>
+    <div
+      style={stripStyle}
+      data-testid={testId}
+      role="region"
+      aria-label={title ?? uiText(lang, "Preflight checks", "Kiểm tra trước")}
+    >
       <div
         style={{
           display: "flex",
@@ -165,7 +124,13 @@ export function BuildPreflightStrip({
         <span style={SUBTLE_LABEL_STYLE}>
           {title ?? uiText(lang, "Pre-Flight Check", "Kiểm Tra Chuẩn Bị")}
         </span>
-        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontVariantNumeric: "tabular-nums" }}>
+        <span
+          style={{
+            fontSize: "var(--ttd-text-xs)",
+            color: "var(--ttd-surface-muted)",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
           {errorCount > 0
             ? `${errorCount} ${uiText(lang, "critical", "nguy cấp")}`
             : warnCount > 0
@@ -175,7 +140,23 @@ export function BuildPreflightStrip({
       </div>
 
       {items.length === 0 ? (
-        <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-jade)" }}>
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: "var(--ttd-text-compact)",
+            color: "var(--ttd-jade)",
+          }}
+        >
+          <img
+            src={PREFLIGHT_ICON_URLS.ok}
+            alt=""
+            aria-hidden="true"
+            width={13}
+            height={13}
+            style={{ objectFit: "contain" }}
+          />
           {uiText(lang, "All readiness checks clear.", "Tất cả kiểm tra đều ổn.")}
         </div>
       ) : (
@@ -202,6 +183,23 @@ export function BuildPreflightStrip({
               textAlign: "left",
             };
 
+            const content = (
+              <>
+                <img
+                  src={PREFLIGHT_ICON_URLS[iconKind]}
+                  alt=""
+                  aria-hidden="true"
+                  width={13}
+                  height={13}
+                  style={{ flexShrink: 0, objectFit: "contain", display: "block" }}
+                />
+                <span>{item.label}</span>
+                {item.detail !== undefined && !compact && (
+                  <span style={{ opacity: 0.85 }}>· {item.detail}</span>
+                )}
+              </>
+            );
+
             if (clickable) {
               return (
                 <button
@@ -213,11 +211,7 @@ export function BuildPreflightStrip({
                   data-tone={item.tone}
                   onClick={() => handleClick(item)}
                 >
-                  <PreflightMicroIcon kind={iconKind} color={palette.border} />
-                  <span>{item.label}</span>
-                  {item.detail !== undefined && !compact && (
-                    <span style={{ opacity: 0.85 }}>· {item.detail}</span>
-                  )}
+                  {content}
                 </button>
               );
             }
@@ -230,11 +224,7 @@ export function BuildPreflightStrip({
                 data-testid={`preflight-badge-${item.id}`}
                 data-tone={item.tone}
               >
-                <PreflightMicroIcon kind={iconKind} color={palette.border} />
-                <span>{item.label}</span>
-                {item.detail !== undefined && !compact && (
-                  <span style={{ opacity: 0.85 }}>· {item.detail}</span>
-                )}
+                {content}
               </span>
             );
           })}

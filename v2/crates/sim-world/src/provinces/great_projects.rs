@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use sim_core::{PersonId, PlaceId, SectId, SimError, SimResult, gmath};
-use sim_data::GreatProjectRecord;
+use sim_data::{DataVal, GameData, GreatProjectKindDef, GreatProjectRecord};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
 /// Standing state constant for an intact great project.
@@ -42,20 +42,231 @@ const fn default_sect_alloc_cap() -> f64 {
     0.50
 }
 
-/// Returns cached `great_projects.json` constants parsed via `include_str!`.
+static GP_CFG_CACHE: OnceLock<GreatProjectConfig> = OnceLock::new();
+
+fn default_great_project_config() -> GreatProjectConfig {
+    GreatProjectConfig {
+        constants: GreatProjectConstants {
+            scar_c: 0.40,
+            base_max_grade: 3,
+            sect_alloc_cap_frac: 0.50,
+        },
+    }
+}
+
+/// Parses [`GreatProjectConfig`] directly from loaded [`GameData`].
+#[must_use]
+pub fn great_project_config_from_gd(gd: &GameData) -> GreatProjectConfig {
+    let scar_c = gd
+        .great_projects
+        .constants
+        .get(&"scar_c".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or_else(default_scar_c);
+    let base_max_grade = gd
+        .great_projects
+        .constants
+        .get(&"base_max_grade".to_owned())
+        .and_then(DataVal::as_i64)
+        .unwrap_or_else(default_base_max_grade);
+    let sect_alloc_cap_frac = gd
+        .great_projects
+        .constants
+        .get(&"sect_alloc_cap_frac".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or_else(default_sect_alloc_cap);
+    GreatProjectConfig {
+        constants: GreatProjectConstants {
+            scar_c,
+            base_max_grade,
+            sect_alloc_cap_frac,
+        },
+    }
+}
+
+/// Seeds cached [`GreatProjectConfig`] from loaded [`GameData`].
+pub fn init_great_project_config_from_gd(gd: &GameData) {
+    if !gd.great_projects.constants.is_empty() {
+        let _ = GP_CFG_CACHE.set(great_project_config_from_gd(gd));
+    }
+}
+
+/// Returns cached [`GreatProjectConfig`] seeded via [`init_great_project_config_from_gd`].
 #[must_use]
 pub fn great_project_config() -> &'static GreatProjectConfig {
-    static CFG: OnceLock<GreatProjectConfig> = OnceLock::new();
-    CFG.get_or_init(|| {
-        let raw = include_str!("../../../../../assets/data/great_projects.json");
-        serde_json::from_str(raw).unwrap_or(GreatProjectConfig {
-            constants: GreatProjectConstants {
-                scar_c: 0.40,
-                base_max_grade: 3,
-                sect_alloc_cap_frac: 0.50,
-            },
+    static FALLBACK: OnceLock<GreatProjectConfig> = OnceLock::new();
+    GP_CFG_CACHE
+        .get()
+        .unwrap_or_else(|| FALLBACK.get_or_init(default_great_project_config))
+}
+
+/// Looks up a full great-project kind definition (including 2-5 stage specs and perk payload).
+#[must_use]
+pub fn project_kind_def<'a>(gd: &'a GameData, kind: &str) -> Option<&'a GreatProjectKindDef> {
+    gd.great_projects.kinds.get_by_key(kind)
+}
+
+/// Returns the maximum stage count authored for `kind` (`2..=5`, default `5`).
+#[must_use]
+pub fn max_stages_for_kind(gd: &GameData, kind: &str) -> i64 {
+    project_kind_def(gd, kind)
+        .map(|def| def.stages.len() as i64)
+        .filter(|&n| n > 0)
+        .unwrap_or(5)
+}
+
+/// Computes the LT cost to advance `kind` to `next_stage` (`c0 * g_stage^(next_stage - 1)`).
+#[must_use]
+pub fn stage_upgrade_cost(gd: &GameData, kind: &str, next_stage: i64) -> f64 {
+    let Some(def) = project_kind_def(gd, kind) else {
+        return 15_000.0 * gmath::pow(2.2, (next_stage.max(1) - 1) as f64);
+    };
+    let c0 = def
+        .fields
+        .get(&"c0".to_owned())
+        .and_then(DataVal::as_f64)
+        .unwrap_or(15_000.0);
+    let g_stage = def
+        .fields
+        .get(&"g_stage".to_owned())
+        .and_then(DataVal::as_f64)
+        .or_else(|| {
+            gd.great_projects
+                .constants
+                .get(&"g_stage".to_owned())
+                .and_then(DataVal::as_f64)
         })
-    })
+        .unwrap_or(2.2);
+    gmath::round(c0 * gmath::pow(g_stage, (next_stage.max(1) - 1) as f64))
+}
+
+/// Evaluates a named `per_stage` multiplier or perk bonus for `rec` from `gd.great_projects`.
+#[must_use]
+pub fn project_per_stage_bonus(gd: &GameData, rec: &GreatProjectRecord, stat: &str) -> f64 {
+    let eff_s = effective_stage(rec);
+    if eff_s <= 0 {
+        return 0.0;
+    }
+    let Some(def) = project_kind_def(gd, &rec.kind) else {
+        return 0.0;
+    };
+    def.fields
+        .get(&"per_stage".to_owned())
+        .and_then(|ps| ps.get(stat))
+        .and_then(DataVal::as_f64)
+        .map_or(0.0, |per| per * (eff_s as f64))
+}
+
+/// Returns the authored perk payload value for `field` when `rec` has reached `>= 2` effective stages.
+#[must_use]
+pub fn project_perk_value(gd: &GameData, rec: &GreatProjectRecord, field: &str) -> Option<f64> {
+    if effective_stage(rec) < 2 {
+        return None;
+    }
+    project_kind_def(gd, &rec.kind)?
+        .perk
+        .get(field)
+        .and_then(DataVal::as_f64)
+}
+
+/// Returns the authored stage description text (`stages[stage-1].what`) for `kind`.
+#[must_use]
+pub fn stage_description(gd: &GameData, kind: &str, stage: i64) -> Option<String> {
+    let def = project_kind_def(gd, kind)?;
+    let idx = stage.max(1) as usize - 1;
+    def.stages
+        .get(idx)?
+        .get("what")
+        .and_then(DataVal::as_str)
+        .map(str::to_owned)
+}
+
+/// Seeds all authored `gd.great_projects.starting_projects` into `db.great_projects`.
+pub fn init_starting_projects(
+    gd: &GameData,
+    db: &mut WorldDb,
+    place_by_continent_id: &sim_core::OrdMap<u32, String>,
+    sect_by_key: &sim_core::OrdMap<String, sim_core::SectId>,
+) -> usize {
+    let mut inserted = 0usize;
+    for sp in &gd.great_projects.starting_projects {
+        let Some(place_id) = place_by_continent_id.get(&sp.continent_id) else {
+            continue;
+        };
+        let founder_sect_id = sect_by_key
+            .get(&sp.founder_sect_key)
+            .map(|sid| sid.to_string());
+        let stage = i64::from(sp.stage.max(1));
+        let max_s = max_stages_for_kind(gd, &sp.kind);
+        let next_cost = if stage < max_s {
+            stage_upgrade_cost(gd, &sp.kind, stage + 1)
+        } else {
+            0.0
+        };
+        let mut extras = sim_core::OrdMap::new();
+        if !sp.custom_name_en.is_empty() {
+            extras.insert(
+                "custom_name_en".to_owned(),
+                serde_json::Value::String(sp.custom_name_en.clone()),
+            );
+        }
+        if !sp.custom_name_vi.is_empty() {
+            extras.insert(
+                "custom_name_vi".to_owned(),
+                serde_json::Value::String(sp.custom_name_vi.clone()),
+            );
+        }
+        if !sp.lore_en.is_empty() {
+            extras.insert(
+                "lore_en".to_owned(),
+                serde_json::Value::String(sp.lore_en.clone()),
+            );
+        }
+        if !sp.lore_vi.is_empty() {
+            extras.insert(
+                "lore_vi".to_owned(),
+                serde_json::Value::String(sp.lore_vi.clone()),
+            );
+        }
+        if let Some(def) = project_kind_def(gd, &sp.kind) {
+            if let Some(fee) = def
+                .fields
+                .get(&"fee_base".to_owned())
+                .and_then(DataVal::as_f64)
+            {
+                extras.insert("use_fee".to_owned(), serde_json::json!(fee.round() as i64));
+            }
+            if let Some(perk_id) = def.perk.get("id").and_then(DataVal::as_str) {
+                extras.insert(
+                    "perk_id".to_owned(),
+                    serde_json::Value::String(perk_id.to_owned()),
+                );
+            }
+        }
+        let rec = GreatProjectRecord {
+            id: place_id.clone(),
+            place_id: place_id.clone(),
+            continent_id: i64::from(sp.continent_id),
+            kind: sp.kind.clone(),
+            stage,
+            damaged_stage: 0,
+            refinement: 0,
+            standing_state: STANDING_INTACT.to_owned(),
+            work_phase: if stage >= max_s {
+                "completed".to_owned()
+            } else {
+                "idle".to_owned()
+            },
+            founder_sect_id,
+            target_cost: next_cost,
+            pool_lt: 0.0,
+            extras,
+            ..GreatProjectRecord::default()
+        };
+        db.great_projects.insert(place_id.clone(), rec);
+        inserted += 1;
+    }
+    inserted
 }
 
 /// Reduction curve `H_red(E, c) = 1 / (1 + c * E)` for battle-scar density loss mitigation.

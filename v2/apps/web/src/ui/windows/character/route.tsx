@@ -30,6 +30,7 @@ import {
   realmIconUrl,
   type CharacterTabId,
 } from "./character_helpers.js";
+import { CharacterInteractTab } from "./CharacterInteractTab.js";
 import { CharacterOverviewTab } from "./CharacterOverviewTab.js";
 import {
   CharacterBiographyTab,
@@ -172,6 +173,14 @@ function CharacterPanel({ subject }: WindowRouteProps) {
           </div>
 
           {/* Tab content */}
+          {activeTab === "interact" && (
+            <CharacterInteractTab
+              data={data}
+              lang={lang}
+              onOpenBiography={() => setActiveTab("biography")}
+              onRefetch={query.refetch}
+            />
+          )}
           {activeTab === "overview" && <CharacterOverviewTab data={data} lang={lang} />}
           {activeTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
           {activeTab === "combat" && <CharacterCombatTab data={data} lang={lang} />}

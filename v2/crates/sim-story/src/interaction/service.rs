@@ -35,6 +35,12 @@ pub enum InteractionVerb {
     RequestSpar,
     /// Check kin/su-do relation status.
     InspectRelation,
+    /// Any of the `36` authored verbs in `npc_interactions.json` (incl. `dao_lu`).
+    Named {
+        verb_id: String,
+        #[serde(default)]
+        param: Option<String>,
+    },
 }
 
 /// Outcome returned by [`interact_npc`], [`co_reside_dao_lu`], or [`call_sworn_sibling_help`].
@@ -183,6 +189,29 @@ pub fn interact_npc(
     let actor_str = actor_id.to_string();
 
     let (delta, moved, line, tie_op) = match verb {
+        InteractionVerb::Named { verb_id, param } => {
+            if let Some(cached) = crate::data_cache::get_cached_story_data()
+                && !cached.npc_interactions.verbs.is_empty()
+            {
+                return crate::interaction::verbs::exec_verb_from_data(
+                    &mut crate::interaction::verbs::VerbExecReq {
+                        db,
+                        interactions: &cached.npc_interactions,
+                        dialogue: &cached.npc_dialogue_lines,
+                        actor_id,
+                        npc_id,
+                        verb_id,
+                        param: param.as_deref(),
+                        year,
+                        season,
+                        abs_season,
+                        locale: "en",
+                    },
+                );
+            }
+            let dl = select_greeting_line(&npc_str, npc, actor_realm, cur_att + 2);
+            (2, 0.0, Some(dl), None)
+        }
         InteractionVerb::Greet => {
             let dl = select_greeting_line(&npc_str, npc, actor_realm, cur_att);
             (2, 0.0, Some(dl), None)
@@ -213,11 +242,7 @@ pub fn interact_npc(
             (gain, paid, None, None)
         }
         InteractionVerb::AskNews => {
-            let dl = DialogueLine {
-                line_key: format!("dialogue.news.{}", npc_attitude_band(cur_att)),
-                band: npc_attitude_band(cur_att).to_owned(),
-                speaker_id: npc_str.clone(),
-            };
+            let dl = select_greeting_line(&npc_str, npc, actor_realm, cur_att);
             (1, 0.0, Some(dl), None)
         }
         InteractionVerb::ProposeSwornBond => {
@@ -234,13 +259,36 @@ pub fn interact_npc(
         InteractionVerb::InspectRelation => {
             let is_kin = shares_kin_relation(&actor_str, actor, &npc_str, npc, false, &[], &[]);
             let dl = DialogueLine {
-                line_key: if is_kin {
-                    "dialogue.relation.kin".to_owned()
-                } else {
-                    format!("dialogue.relation.{}", npc_attitude_band(cur_att))
-                },
+                line_key: if is_kin { "kin" } else { "relation" }.to_owned(),
                 band: npc_attitude_band(cur_att).to_owned(),
                 speaker_id: npc_str.clone(),
+                text: if is_kin {
+                    format!("{} shares a blood or clan bond with you.", npc.name)
+                } else {
+                    format!(
+                        "{} regards you as {}.",
+                        npc.name,
+                        npc_attitude_band(cur_att)
+                    )
+                },
+                text_vi: if is_kin {
+                    format!("{} có mối duyên thân tộc với bạn.", npc.name)
+                } else {
+                    format!(
+                        "{} đối với bạn ở mức {}.",
+                        npc.name,
+                        npc_attitude_band(cur_att)
+                    )
+                },
+                text_en: if is_kin {
+                    format!("{} shares a blood or clan bond with you.", npc.name)
+                } else {
+                    format!(
+                        "{} regards you as {}.",
+                        npc.name,
+                        npc_attitude_band(cur_att)
+                    )
+                },
             };
             (0, 0.0, Some(dl), None)
         }

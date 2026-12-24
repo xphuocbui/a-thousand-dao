@@ -1,31 +1,36 @@
 /**
  * Auto-registered `quests` panel backed by live `ViewReq::QuestsState`.
  *
- * Displays active tracked quests, local quest board offers, and live
- * `QuestAction` (`accept`, `deliver`, `abandon`) dispatch buttons.
+ * Song-Ming Quest Journal featuring Active / Available / Completed tabs, objective
+ * progress bars (`bar_trough`), painted place vistas & reward item icons, deadline
+ * urgency badges, `Ask for Work` (`world_misc_op` `quest_ask_work`), and location jumps.
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { QuestsView } from "@ttd/bridge-types";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   WindowTooltipPortal,
   dispatchWindowCommand,
-  formatLt,
-  humanizeSlug,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../../components/index.js";
+import {
+  PANEL_KPI_STYLE,
+  PANEL_SECTION_STYLE,
+  PANEL_TAB_ACTIVE_STYLE,
+  PANEL_TAB_STYLE,
+} from "../../components/panel_styles.js";
+import { ActiveQuestCard, QuestBoardCard } from "./QuestCards.js";
 
 export const route: WindowRouteMeta = {
   kind: "quests",
@@ -34,8 +39,16 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.quests.title",
 };
 
+type QuestTabId = "active" | "available" | "completed";
+
+function isCompletedStatus(status: string): boolean {
+  const s = status.toLowerCase();
+  return s === "completed" || s === "done" || s === "delivered" || s === "finished" || s === "failed";
+}
+
 function QuestsPanel(_props: WindowRouteProps) {
   const lang = useWindowLocale();
+  const [activeTab, setActiveTab] = useState<QuestTabId>("active");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -50,23 +63,69 @@ function QuestsPanel(_props: WindowRouteProps) {
   ): Promise<void> => {
     setBusyId(questId);
     setCmdStatus(null);
+    const res = await dispatchWindowCommand({ kind: "quest_action", quest_id: questId, action });
+    setBusyId(null);
+    setCmdStatus(res);
+    playUiCue(res.ok ? "button_click" : "refusal");
+    if (res.ok) query.refetch();
+  };
+
+  const askForWork = async (): Promise<void> => {
+    setBusyId("__ask_work__");
+    setCmdStatus(null);
     const res = await dispatchWindowCommand({
-      kind: "quest_action",
-      quest_id: questId,
-      action,
+      kind: "world_misc_op",
+      op: "quest_ask_work",
+      target_id: null,
+      aux_id: null,
+      flag: null,
     });
     setBusyId(null);
     setCmdStatus(res);
-    if (res.ok) {
-      query.refetch();
-    }
+    playUiCue(res.ok ? "button_click" : "refusal");
+    if (res.ok) query.refetch();
   };
 
   const data = query.data;
 
+  const { activeQuests, completedQuests } = useMemo(() => {
+    if (data === null) return { activeQuests: [], completedQuests: [] };
+    return {
+      activeQuests: data.active_quests.filter((q) => !isCompletedStatus(q.status)),
+      completedQuests: data.active_quests.filter((q) => isCompletedStatus(q.status)),
+    };
+  }, [data]);
+
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-quests">
       <WindowTooltipPortal />
+
+      <header
+        className="ttd-kit-header-ribbon"
+        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
+      >
+        <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
+          <img src="/assets/icons/ui/win_quests.png" alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
+            {uiText(lang, "Quest Journal & Boards", "Sổ Nhiệm Vụ & Ủy Thác")}
+          </div>
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+            {uiText(lang, "Active oaths, local commission boards & chronicle deeds", "Lời hứa, bảng ủy thác và công trạng")}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          disabled={busyId === "__ask_work__"}
+          data-testid="btn-quest-ask-work"
+          onClick={() => void askForWork()}
+        >
+          <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
+          {uiText(lang, "Ask for Work", "Hỏi việc")}
+        </button>
+      </header>
 
       {cmdStatus !== null && (
         <div
@@ -80,140 +139,146 @@ function QuestsPanel(_props: WindowRouteProps) {
       )}
 
       {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>
-          {uiText(lang, "Loading quests & boards...", "Đang tải nhiệm vụ...")}
-        </div>
+        <div style={NOTICE_STYLE}>{uiText(lang, "Loading quests & boards...", "Đang tải nhiệm vụ...")}</div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {query.error}
-        </div>
-      )}
+      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
 
       {data !== null && (
         <>
-          <section style={SECTION_STYLE}>
-            <h3 style={SECTION_TITLE_STYLE}>
-              <span>{uiText(lang, "Active Quests", "Nhiệm Vụ Đang Làm")}</span>
-              <span style={SUBTLE_LABEL_STYLE} data-testid="quests-active-count">
-                {data.active_quests.length}
-              </span>
-            </h3>
-            {data.active_quests.length === 0 ? (
-              <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-bone-muted)" }}>
-                {uiText(lang, "No active quests.", "Chưa có nhiệm vụ đang nhận.")}
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {data.active_quests.map((q) => (
-                  <article
-                    key={q.quest_id}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 4,
-                      padding: "6px 8px",
-                      border: "1px solid var(--ttd-tile-edge)",
-                      borderRadius: 3,
-                      backgroundColor: "var(--ttd-recess)",
-                      fontSize: "var(--ttd-text-compact)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}>
-                      <strong style={{ color: "var(--ttd-parchment)" }}>{q.title}</strong>
-                      <span style={PILL_BADGE_STYLE}>{humanizeSlug(q.status)}</span>
-                    </div>
-                    {q.objective.length > 0 && (
-                      <div style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)" }}>
-                        {q.objective}
-                      </div>
-                    )}
-                    <div style={{ display: "flex", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                      <span>
-                        {uiText(lang, "Stage", "Giai đoạn")}: {q.stage}
-                      </span>
-                      {q.deadline_season !== null && (
-                        <span>
-                          · {uiText(lang, "Due", "Hạn")}: S{q.deadline_season}
-                        </span>
-                      )}
-                    </div>
-                    <div style={FILTER_ROW_STYLE}>
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact"
-                        disabled={busyId === q.quest_id}
-                        data-testid={`btn-quest-deliver-${q.quest_id}`}
-                        onClick={() => void runQuestAction(q.quest_id, "deliver")}
-                      >
-                        {uiText(lang, "Deliver", "Giao nộp")}
-                      </button>
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                        disabled={busyId === q.quest_id}
-                        data-testid={`btn-quest-abandon-${q.quest_id}`}
-                        onClick={() => void runQuestAction(q.quest_id, "abandon")}
-                      >
-                        {uiText(lang, "Abandon", "Hủy")}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section style={SECTION_STYLE}>
-            <h3 style={SECTION_TITLE_STYLE}>
-              <span>{uiText(lang, "Quest Boards", "Bảng Ủy Thác")}</span>
-              <span style={SUBTLE_LABEL_STYLE} data-testid="quests-board-count">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, fontVariantNumeric: "tabular-nums" }}>
+            <div style={PANEL_KPI_STYLE}>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active", "Đang làm")}</span>
+              <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="quests-active-count">
+                {activeQuests.length}
+              </strong>
+            </div>
+            <div style={PANEL_KPI_STYLE}>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Available", "Ủy thác")}</span>
+              <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="quests-board-count">
                 {data.board_offers.length}
-              </span>
-            </h3>
-            {data.board_offers.length === 0 ? (
-              <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-bone-muted)" }}>
-                {uiText(lang, "No local board offers posted.", "Hiện không có ủy thác tại chỗ.")}
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {data.board_offers.slice(0, 40).map((offer) => (
-                  <article
-                    key={offer.offer_id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 8,
-                      padding: "6px 8px",
-                      border: "1px solid var(--ttd-tile-edge)",
-                      borderRadius: 3,
-                      backgroundColor: "var(--ttd-recess)",
-                      fontSize: "var(--ttd-text-compact)",
-                    }}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ color: "var(--ttd-parchment)" }}>{offer.title}</div>
-                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-                        {humanizeSlug(offer.kind)} · {offer.board_id} ·{" "}
-                        <span style={{ color: "var(--ttd-amber-wood)" }}>{formatLt(offer.reward_lt)}</span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busyId === offer.offer_id}
-                      data-testid={`btn-quest-accept-${offer.offer_id}`}
-                      onClick={() => void runQuestAction(offer.offer_id, "accept")}
-                    >
-                      {uiText(lang, "Accept", "Nhận")}
-                    </button>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+              </strong>
+            </div>
+            <div style={PANEL_KPI_STYLE}>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Completed", "Hoàn tất")}</span>
+              <strong style={{ color: "var(--ttd-jade)", fontSize: "var(--ttd-text-small)" }}>
+                {completedQuests.length}
+              </strong>
+            </div>
+          </div>
+
+          <div style={FILTER_ROW_STYLE}>
+            <button
+              type="button"
+              style={activeTab === "active" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
+              data-testid="quests-tab-active"
+              onClick={() => {
+                setActiveTab("active");
+                playUiCue("tab_switch");
+              }}
+            >
+              <img src="/assets/icons/ui/badge_biography_scroll.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Active", "Đang làm")} ({activeQuests.length})
+            </button>
+            <button
+              type="button"
+              style={activeTab === "available" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
+              data-testid="quests-tab-available"
+              onClick={() => {
+                setActiveTab("available");
+                playUiCue("tab_switch");
+              }}
+            >
+              <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Available", "Ủy thác")} ({data.board_offers.length})
+            </button>
+            <button
+              type="button"
+              style={activeTab === "completed" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
+              data-testid="quests-tab-completed"
+              onClick={() => {
+                setActiveTab("completed");
+                playUiCue("tab_switch");
+              }}
+            >
+              <img src="/assets/icons/ui/badge_verdict_yes.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Completed", "Đã xong")} ({completedQuests.length})
+            </button>
+          </div>
+
+          {activeTab === "active" && (
+            <section style={PANEL_SECTION_STYLE}>
+              <h3 style={SECTION_TITLE_STYLE}>
+                <span>{uiText(lang, "Active Quests", "Nhiệm Vụ Đang Làm")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{activeQuests.length}</span>
+              </h3>
+              {activeQuests.length === 0 ? (
+                <div style={NOTICE_STYLE}>{uiText(lang, "No active quests. Visit the commission board or ask locals for work.", "Chưa có nhiệm vụ đang nhận. Hãy xem bảng ủy thác hoặc hỏi việc.")}</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {activeQuests.map((q) => (
+                    <ActiveQuestCard
+                      key={q.quest_id}
+                      quest={q}
+                      lang={lang}
+                      busy={busyId === q.quest_id}
+                      onDeliver={(id) => void runQuestAction(id, "deliver")}
+                      onAbandon={(id) => void runQuestAction(id, "abandon")}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "available" && (
+            <section style={PANEL_SECTION_STYLE}>
+              <h3 style={SECTION_TITLE_STYLE}>
+                <span>{uiText(lang, "Quest Boards", "Bảng Ủy Thác")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{data.board_offers.length}</span>
+              </h3>
+              {data.board_offers.length === 0 ? (
+                <div style={NOTICE_STYLE}>{uiText(lang, "No local board offers posted.", "Hiện không có ủy thác tại chỗ.")}</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {data.board_offers.slice(0, 50).map((offer) => (
+                    <QuestBoardCard
+                      key={offer.offer_id}
+                      offer={offer}
+                      lang={lang}
+                      busy={busyId === offer.offer_id}
+                      onAccept={(id) => void runQuestAction(id, "accept")}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "completed" && (
+            <section style={PANEL_SECTION_STYLE}>
+              <h3 style={SECTION_TITLE_STYLE}>
+                <span>{uiText(lang, "Completed & Archived", "Đã Hoàn Tất")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{completedQuests.length}</span>
+              </h3>
+              {completedQuests.length === 0 ? (
+                <div style={NOTICE_STYLE}>{uiText(lang, "No completed quests recorded yet.", "Chưa có nhiệm vụ hoàn tất.")}</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {completedQuests.map((q) => (
+                    <ActiveQuestCard
+                      key={q.quest_id}
+                      quest={q}
+                      lang={lang}
+                      busy={false}
+                      onDeliver={() => undefined}
+                      onAbandon={() => undefined}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>

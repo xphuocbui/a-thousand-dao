@@ -1,9 +1,14 @@
 /**
  * Right-edge 2-column vertical gilt icon rail matching v1 `01_map.png`.
  *
- * Every tile displays a real painted v1 icon from `/assets/icons/ui/` framed in
- * dark lacquered rosewood + antique brass with a tiny gold corner hotkey badge.
- * Preserves `data-testid="shell-window-launchers"` and `btn-open-window-<kind>`.
+ * Includes all 24 playable windows (including the 6 previously unreachable windows:
+ * `world_legends`, `auction`, `refining`, `talismans`, `tribulation`, `succession`)
+ * sized cleanly at `36x36` (`gap: 4px`, 12 rows = `476px`) so both `1280x720` and
+ * `1920x1080` fit with generous clearance above the bottom-right turn dock and zero overflow.
+ *
+ * Every tile displays a real painted icon from `/assets/icons/` framed in dark lacquered
+ * rosewood + antique brass. Preserves `data-testid="shell-window-launchers"` and
+ * `btn-open-window-<kind>`.
  */
 
 import type { CSSProperties } from "react";
@@ -16,7 +21,7 @@ export interface RailLauncherItem {
   readonly surface: "panel" | "full_screen";
 }
 
-/** Canonical 2-column icon rail matching v1's exact layout order and real painted icons. */
+/** Canonical 2-column icon rail covering all 24 windows with verified painted icons. */
 export const SHELL_RAIL_ITEMS: readonly RailLauncherItem[] = [
   { kind: "character", label: "Character", hotkey: "C", icon: "/assets/icons/ui/win_character.png", surface: "panel" },
   { kind: "inventory", label: "Inventory", hotkey: "I", icon: "/assets/icons/ui/win_inventory.png", surface: "panel" },
@@ -36,6 +41,13 @@ export const SHELL_RAIL_ITEMS: readonly RailLauncherItem[] = [
   { kind: "wiki", label: "Wiki", hotkey: "F1", icon: "/assets/icons/ui/win_wiki.png", surface: "panel" },
   { kind: "beasts", label: "Beasts", hotkey: "B", icon: "/assets/icons/ui/win_beasts.png", surface: "panel" },
   { kind: "fight", label: "Fight", icon: "/assets/icons/ui/status_combat.png", surface: "full_screen" },
+  // 6 previously unreachable secondary & workshop/progression windows:
+  { kind: "world_legends", label: "Legends", hotkey: "W", icon: "/assets/icons/ui/badge_world_legends.png", surface: "panel" },
+  { kind: "auction", label: "Auction", hotkey: "U", icon: "/assets/icons/ui/medallion_auction_bell.png", surface: "full_screen" },
+  { kind: "refining", label: "Refining", hotkey: "F", icon: "/assets/icons/symbols/sym_alchemy.png", surface: "full_screen" },
+  { kind: "talismans", label: "Talismans", hotkey: "Y", icon: "/assets/icons/symbols/sym_talisman.png", surface: "full_screen" },
+  { kind: "tribulation", label: "Tribulation", icon: "/assets/icons/symbols/sym_tribulation.png", surface: "full_screen" },
+  { kind: "succession", label: "Succession", icon: "/assets/icons/ui/tp_than_hon.png", surface: "full_screen" },
 ];
 
 const WINDOW_ICON_BY_KIND: Readonly<Record<string, string>> = {
@@ -75,14 +87,21 @@ const RAIL_STYLE: CSSProperties = {
   top: 62,
   right: 10,
   display: "grid",
-  gridTemplateColumns: "repeat(2, 40px)",
-  gap: 5,
+  gridTemplateColumns: "repeat(2, 36px)",
+  gap: 4,
   padding: 0,
   background: "transparent",
   border: "none",
   boxShadow: "none",
   zIndex: 24,
   pointerEvents: "auto",
+  maxHeight: "calc(100vh - 180px)",
+};
+
+const COMPACT_TILE_STYLE: CSSProperties = {
+  width: 36,
+  height: 36,
+  padding: 2,
 };
 
 export interface WindowIconRailProps {
@@ -117,6 +136,7 @@ export function WindowIconRail({
             key={item.kind}
             type="button"
             className={`ttd-rail-btn ${isActive ? "ttd-rail-btn-active" : ""}`}
+            style={COMPACT_TILE_STYLE}
             onClick={() => onOpen(item.kind, item.label, item.surface)}
             title={tooltip}
             aria-label={item.label}
@@ -126,11 +146,11 @@ export function WindowIconRail({
             <img
               src={item.icon}
               alt=""
-              width={32}
-              height={32}
+              width={26}
+              height={26}
               style={{
-                width: 32,
-                height: 32,
+                width: 26,
+                height: 26,
                 objectFit: "contain",
                 display: "block",
               }}

@@ -46,7 +46,9 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
     let mut na = 0usize;
     let mut ht = 0usize;
     for &pid in db1.living() {
-        if let Some(p) = db1.people.get(pid) {
+        if let Some(p) = db1.people.get(pid)
+            && !p.is_beast
+        {
             if p.realm_index == 3 {
                 na += 1;
             } else if p.realm_index == 4 {
@@ -54,8 +56,14 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
             }
         }
     }
-    assert!((20..=35).contains(&na), "expected ~27 NA, got {na}");
-    assert!((1..=6).contains(&ht), "expected ~3 HT, got {ht}");
+    assert!(
+        (20..=35).contains(&na),
+        "expected ~35 authored human NA, got {na}"
+    );
+    assert!(
+        (1..=6).contains(&ht),
+        "expected ~3 authored human HT, got {ht}"
+    );
 
     db1.audit().expect("worldgen db1 audit");
     db2.audit().expect("worldgen db2 audit");

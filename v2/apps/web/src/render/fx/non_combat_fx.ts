@@ -1,29 +1,62 @@
 /**
- * Pure zero-React, WebGLRenderer-safe non-combat FX controller mirroring `non_combat_vfx_fx.gd`.
+ * Pure zero-React, WebGLRenderer-safe non-combat VFX controller mirroring v1 `non_combat_vfx_fx.gd`.
  *
- * Manages breakthrough aura/stamp, mastery chime pulse, seal glow, way unlock,
- * tribulation flash, and divine ripple envelopes with:
+ * Drives all 7 real painted 4x4 flipbooks (`heal_lotus_bloom`, `heal_jade_rain`,
+ * `heal_golden_furnace`, `imp_talisman_detonate`, `imp_cinnabar_seal`,
+ * `imp_ko_heaven_shatter`, `imp_thunder_cloud`) plus rising spark motes, aura columns,
+ * ink rings, and persistent storm-sky / spirit-array / samsara backdrops with:
  * - hard photosensitive cap: `<= 3` flash-class pulses per rolling 1000 ms window,
- * - strict `reduced_motion` mode (calm static glow, zero strobe oscillation),
+ * - strict `reduced_motion` mode (calm static glow, zero flipbook strobe),
  * - deterministic `advance(dtSeconds)` stepping (zero unmanaged timers),
  * - full cleanup on `dispose()` leaving zero orphan DOM nodes.
  */
 
-export type NonCombatFxKind =
-  | "breakthrough_aura"
-  | "breakthrough_stamp"
-  | "mastery_chime"
-  | "seal_glow"
-  | "tribulation_flash"
-  | "divine_ripple"
-  | "way_unlock";
+import {
+  NON_COMBAT_FLIPBOOKS,
+  NON_COMBAT_FLIPBOOK_URLS,
+  NON_COMBAT_FX_SPECS,
+  computeFlipbookFrame,
+  resolveNonCombatFxSpec,
+  rgbTupleToCss,
+  sampleSparkMotes,
+  type FlipbookFrameSample,
+  type LegacyNonCombatFxKind,
+  type NonCombatFlipbookKey,
+  type NonCombatFxKind,
+  type NonCombatFxSpec,
+  type NonCombatScreenCue,
+  type RgbTuple,
+  type SparkMoteSample,
+} from "./non_combat_catalog.js";
+
+export {
+  NON_COMBAT_FLIPBOOKS,
+  NON_COMBAT_FLIPBOOK_URLS,
+  NON_COMBAT_FX_SPECS,
+  computeFlipbookFrame,
+  resolveNonCombatFxSpec,
+  sampleSparkMotes,
+};
+export type {
+  FlipbookFrameSample,
+  LegacyNonCombatFxKind,
+  NonCombatFlipbookKey,
+  NonCombatFxKind,
+  NonCombatFxSpec,
+  NonCombatScreenCue,
+  RgbTuple,
+  SparkMoteSample,
+};
 
 export interface NonCombatFxOptions {
-  readonly durationSec?: number;
-  readonly intensity?: number;
-  readonly reducedMotion?: boolean;
-  readonly centerXNorm?: number;
-  readonly centerYNorm?: number;
+  readonly durationSec?: number | undefined;
+  readonly intensity?: number | undefined;
+  readonly reducedMotion?: boolean | undefined;
+  readonly centerXNorm?: number | undefined;
+  readonly centerYNorm?: number | undefined;
+  readonly flipbookUrl?: string | null | undefined;
+  readonly accentRgb?: RgbTuple | undefined;
+  readonly auraColumn?: boolean | undefined;
 }
 
 export interface ActiveFxInstance {
@@ -35,6 +68,15 @@ export interface ActiveFxInstance {
   readonly reducedMotion: boolean;
   readonly centerXNorm: number;
   readonly centerYNorm: number;
+  readonly flipbookUrl: string | null;
+  readonly cols: number;
+  readonly rows: number;
+  readonly additive: boolean;
+  readonly auraColumn: boolean;
+  readonly sparkCount: number;
+  readonly sizePx: number;
+  readonly accentRgb: RgbTuple;
+  readonly coreRgb: RgbTuple;
 }
 
 export interface FxTriggerResult {
@@ -53,27 +95,20 @@ export const MAX_FLASHES_PER_SECOND = 3;
 export const FLASH_WINDOW_MS = 1000;
 export const MIN_FLASH_GAP_MS = 340;
 
-const FLASH_CLASS_KINDS: ReadonlySet<NonCombatFxKind> = new Set([
-  "tribulation_flash",
-  "breakthrough_stamp",
-  "divine_ripple",
-]);
+type BackdropMode = "storm_sky" | "spirit_array" | "samsara";
 
-const DEFAULT_DURATION_SEC: Readonly<Record<NonCombatFxKind, number>> = {
-  breakthrough_aura: 1.4,
-  breakthrough_stamp: 0.9,
-  mastery_chime: 0.75,
-  seal_glow: 1.1,
-  tribulation_flash: 0.45,
-  divine_ripple: 0.85,
-  way_unlock: 1.25,
-};
+interface PooledFxDom {
+  readonly root: HTMLElement;
+  readonly bloom: HTMLElement;
+  readonly ring: HTMLElement;
+  readonly aura: HTMLElement | null;
+  readonly flipbook: HTMLElement | null;
+  readonly sparks: readonly HTMLElement[];
+}
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
-  if (value <= 0) return 0;
-  if (value >= 1) return 1;
-  return value;
+  return value <= 0 ? 0 : value >= 1 ? 1 : value;
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -91,20 +126,22 @@ export function sampleFxEnvelope(fx: ActiveFxInstance): FxEnvelopeSample {
       strobeAmplitude: 0,
     };
   }
+  const spec = resolveNonCombatFxSpec(fx.kind);
   const fadeIn = smoothstep(0.0, 0.16, t);
   const fadeOut = 1 - smoothstep(0.55, 1.0, t);
   const alpha = fadeIn * fadeOut * fx.intensity;
-  const scale = fx.kind === "divine_ripple" || fx.kind === "breakthrough_aura"
-    ? 0.85 + 0.35 * t
-    : 0.96 + 0.08 * Math.sin(t * Math.PI);
+  const scale =
+    fx.kind === "divine_ripple" || fx.kind === "breakthrough_aura" || fx.kind === "breakthrough"
+      ? 0.85 + 0.35 * t
+      : 0.96 + 0.08 * Math.sin(t * Math.PI);
   return {
     alpha,
     scale,
-    strobeAmplitude: FLASH_CLASS_KINDS.has(fx.kind) ? Math.min(0.45, alpha * 0.65) : 0,
+    strobeAmplitude: spec.flashClass ? Math.min(0.45, alpha * 0.65) : 0,
   };
 }
 
-/** Zero-React controller coordinating non-combat aura, chime, stamp, and flash effects. */
+/** Zero-React controller coordinating all 7 painted flipbooks and non-combat FX cues. */
 export class NonCombatFxController {
   private nextId = 1;
   private disposed = false;
@@ -113,7 +150,9 @@ export class NonCombatFxController {
   private readonly flashTimestampsMs: number[] = [];
   private readonly active: ActiveFxInstance[] = [];
   private overlayRoot: HTMLElement | null = null;
-  private readonly nodeById = new Map<number, HTMLElement>();
+  private backdropNode: HTMLElement | null = null;
+  private backdropMode: BackdropMode | null = null;
+  private readonly domById = new Map<number, PooledFxDom>();
 
   constructor(reducedMotion = false) {
     this.reducedMotionDefault = reducedMotion;
@@ -127,7 +166,7 @@ export class NonCombatFxController {
     return this.reducedMotionDefault;
   }
 
-  /** Attaches a non-interactive (`pointer-events: none`) container for optional visual FX nodes. */
+  /** Attaches a non-interactive (`pointer-events: none`) container for visual FX layers. */
   attachOverlay(parent: HTMLElement): void {
     if (this.disposed) return;
     this.detachOverlay();
@@ -143,24 +182,33 @@ export class NonCombatFxController {
   }
 
   detachOverlay(): void {
-    for (const node of this.nodeById.values()) {
-      node.remove();
+    for (const dom of this.domById.values()) {
+      dom.root.remove();
     }
-    this.nodeById.clear();
+    this.domById.clear();
+    if (this.backdropNode !== null) {
+      this.backdropNode.remove();
+      this.backdropNode = null;
+      this.backdropMode = null;
+    }
     if (this.overlayRoot !== null) {
       this.overlayRoot.remove();
       this.overlayRoot = null;
     }
   }
 
-  /** Triggers a non-combat FX envelope while enforcing the `<= 3 flash/s` safety cap. */
-  trigger(kind: NonCombatFxKind, options: NonCombatFxOptions = {}, nowMs?: number): FxTriggerResult {
+  /** Triggers any legacy FX kind or screen cue while enforcing `<= 3 flash/s`. */
+  trigger(
+    kind: NonCombatFxKind,
+    options: NonCombatFxOptions = {},
+    nowMs?: number,
+  ): FxTriggerResult {
     if (this.disposed) {
       return { triggered: false, id: null, reason: "disposed" };
     }
+    const spec = resolveNonCombatFxSpec(kind);
     const ts = nowMs ?? this.clockMs;
-    const isFlash = FLASH_CLASS_KINDS.has(kind);
-    if (isFlash) {
+    if (spec.flashClass) {
       this.pruneFlashWindow(ts);
       const lastTs = this.flashTimestampsMs[this.flashTimestampsMs.length - 1];
       if (
@@ -174,19 +222,87 @@ export class NonCombatFxController {
 
     const id = this.nextId;
     this.nextId += 1;
+    const reducedMotion = options.reducedMotion ?? this.reducedMotionDefault;
+    const durationSec = Math.max(
+      0.1,
+      options.durationSec ?? (reducedMotion ? Math.min(0.45, spec.durationSec) : spec.durationSec),
+    );
     const instance: ActiveFxInstance = {
       id,
       kind,
       elapsedSec: 0,
-      durationSec: Math.max(0.1, options.durationSec ?? DEFAULT_DURATION_SEC[kind]),
+      durationSec,
       intensity: clamp01(options.intensity ?? 1),
-      reducedMotion: options.reducedMotion ?? this.reducedMotionDefault,
-      centerXNorm: clamp01(options.centerXNorm ?? 0.5),
-      centerYNorm: clamp01(options.centerYNorm ?? 0.45),
+      reducedMotion,
+      centerXNorm: clamp01(options.centerXNorm ?? spec.centerXNorm),
+      centerYNorm: clamp01(options.centerYNorm ?? spec.centerYNorm),
+      flipbookUrl: options.flipbookUrl !== undefined ? options.flipbookUrl : spec.flipbookUrl,
+      cols: spec.cols,
+      rows: spec.rows,
+      additive: spec.additive,
+      auraColumn: options.auraColumn ?? spec.auraColumn,
+      sparkCount: spec.sparkCount,
+      sizePx: spec.sizePx,
+      accentRgb: options.accentRgb ?? spec.accentRgb,
+      coreRgb: spec.coreRgb,
     };
     this.active.push(instance);
-    this.syncOverlayNode(instance);
+    if (spec.persistentBackdrop !== "none") {
+      this.mountBackdrop(spec.persistentBackdrop, instance.accentRgb, reducedMotion);
+    }
+    this.syncDom(instance);
     return { triggered: true, id, reason: "ok" };
+  }
+
+  /** Convenience alias matching v1 screen-cue terminology (`breakthrough`, `alchemy`, etc.). */
+  triggerCue(
+    cue: NonCombatScreenCue,
+    options: NonCombatFxOptions = {},
+    nowMs?: number,
+  ): FxTriggerResult {
+    return this.trigger(cue, options, nowMs);
+  }
+
+  /** Mounts or updates the storm-sky backdrop for Heavenly Tribulation screens. */
+  attachStormSkyBackdrop(reducedMotion?: boolean): void {
+    const spec = resolveNonCombatFxSpec("tribulation");
+    this.mountBackdrop("storm_sky", spec.accentRgb, reducedMotion ?? this.reducedMotionDefault);
+  }
+
+  /** Mounts or updates the rotating Cave Abode spirit-array layer (`tierLevel: 1..5`). */
+  attachSpiritArrayLayer(tierLevel = 1, reducedMotion?: boolean): void {
+    const spec = resolveNonCombatFxSpec("spirit_array");
+    const clampedTier = Math.min(5, Math.max(1, Math.floor(tierLevel)));
+    this.mountBackdrop(
+      "spirit_array",
+      spec.accentRgb,
+      reducedMotion ?? this.reducedMotionDefault,
+      0.18 + 0.038 * (clampedTier - 1),
+    );
+  }
+
+  /** Mounts or updates the slow Samsara succession backdrop. */
+  attachSamsaraBackdrop(reducedMotion?: boolean): void {
+    const spec = resolveNonCombatFxSpec("samsara_backdrop");
+    this.mountBackdrop("samsara", spec.accentRgb, reducedMotion ?? this.reducedMotionDefault, 0.22);
+  }
+
+  /** Fires a single rate-limited tribulation lightning flash using `imp_thunder_cloud.webp`. */
+  triggerLightningFlash(options: NonCombatFxOptions = {}, nowMs?: number): FxTriggerResult {
+    return this.trigger("tribulation_flash", options, nowMs);
+  }
+
+  /** Fires a rate-limited gold-seal rim ripple matching v1 `play_divine_ripple`. */
+  playDivineRipple(options: NonCombatFxOptions = {}, nowMs?: number): FxTriggerResult {
+    return this.trigger("divine_ripple", options, nowMs);
+  }
+
+  /** Returns the current 4x4 sprite-sheet frame metadata for an active FX instance. */
+  getFlipbookFrame(fxId: number): FlipbookFrameSample | null {
+    const found = this.active.find((item) => item.id === fxId);
+    if (found === undefined || found.flipbookUrl === null || found.reducedMotion) return null;
+    const progress = clamp01(found.elapsedSec / Math.max(0.05, found.durationSec));
+    return computeFlipbookFrame(progress, found.cols, found.rows);
   }
 
   /** Deterministically advances active FX envelopes and drops completed ones. */
@@ -202,15 +318,15 @@ export class NonCombatFxController {
       const nextElapsed = current.elapsedSec + dt;
       if (nextElapsed >= current.durationSec) {
         this.active.splice(i, 1);
-        const node = this.nodeById.get(current.id);
-        if (node !== undefined) {
-          node.remove();
-          this.nodeById.delete(current.id);
+        const dom = this.domById.get(current.id);
+        if (dom !== undefined) {
+          dom.root.remove();
+          this.domById.delete(current.id);
         }
       } else {
         const updated: ActiveFxInstance = { ...current, elapsedSec: nextElapsed };
         this.active[i] = updated;
-        this.syncOverlayNode(updated);
+        this.syncDom(updated);
       }
     }
   }
@@ -219,12 +335,16 @@ export class NonCombatFxController {
     return this.active;
   }
 
+  getActiveBackdrop(): BackdropMode | null {
+    return this.backdropMode;
+  }
+
   getRecentFlashCount(nowMs?: number): number {
     this.pruneFlashWindow(nowMs ?? this.clockMs);
     return this.flashTimestampsMs.length;
   }
 
-  /** Releases all active instances and removes any attached overlay nodes cleanly. */
+  /** Releases all active instances and removes all overlay/backdrop DOM nodes cleanly. */
   dispose(): void {
     this.disposed = true;
     this.active.length = 0;
@@ -241,31 +361,124 @@ export class NonCombatFxController {
     }
   }
 
-  private syncOverlayNode(fx: ActiveFxInstance): void {
+  private mountBackdrop(
+    mode: BackdropMode,
+    accentRgb: RgbTuple,
+    reducedMotion: boolean,
+    opacity = 0.28,
+  ): void {
+    this.backdropMode = mode;
     if (this.overlayRoot === null) return;
-    let node = this.nodeById.get(fx.id);
-    if (node === undefined) {
-      node = this.overlayRoot.ownerDocument.createElement("div");
-      node.setAttribute("data-fx-kind", fx.kind);
-      node.setAttribute("data-reduced-motion", fx.reducedMotion ? "true" : "false");
+    const doc = this.overlayRoot.ownerDocument;
+    if (this.backdropNode === null) {
+      const node = doc.createElement("div");
+      node.setAttribute("data-fx-backdrop", mode);
       node.style.position = "absolute";
-      node.style.left = `${(fx.centerXNorm * 100).toFixed(1)}%`;
-      node.style.top = `${(fx.centerYNorm * 100).toFixed(1)}%`;
-      node.style.width = "220px";
-      node.style.height = "220px";
-      node.style.borderRadius = "50%";
-      node.style.border = fx.kind === "tribulation_flash"
-        ? "2px solid var(--ttd-cinnabar-light)"
-        : fx.kind === "seal_glow"
-          ? "2px solid var(--ttd-jade)"
-          : "2px solid var(--ttd-brass)";
+      node.style.inset = "0";
       node.style.pointerEvents = "none";
-      node.style.transformOrigin = "center center";
-      this.overlayRoot.appendChild(node);
-      this.nodeById.set(fx.id, node);
+      node.style.zIndex = "0";
+      this.overlayRoot.insertBefore(node, this.overlayRoot.firstChild);
+      this.backdropNode = node;
     }
+    this.backdropNode.setAttribute("data-fx-backdrop", mode);
+    this.backdropNode.setAttribute("data-reduced-motion", reducedMotion ? "true" : "false");
+    const c1 = rgbTupleToCss(accentRgb, mode === "storm_sky" ? 0.30 : opacity);
+    const c0 = rgbTupleToCss([0.06, 0.05, 0.09], mode === "storm_sky" ? 0.72 : 0.08);
+    this.backdropNode.style.background = `radial-gradient(circle at 50% 45%, ${c1} 0%, ${c0} 72%)`;
+  }
+
+  private syncDom(fx: ActiveFxInstance): void {
+    if (this.overlayRoot === null) return;
+    const doc = this.overlayRoot.ownerDocument;
+    let dom = this.domById.get(fx.id);
+    if (dom === undefined) {
+      const root = doc.createElement("div");
+      root.setAttribute("data-fx-kind", fx.kind);
+      root.setAttribute("data-reduced-motion", fx.reducedMotion ? "true" : "false");
+      if (fx.flipbookUrl !== null) root.setAttribute("data-fx-flipbook", fx.flipbookUrl);
+      root.style.position = "absolute";
+      root.style.left = `${(fx.centerXNorm * 100).toFixed(1)}%`;
+      root.style.top = `${(fx.centerYNorm * 100).toFixed(1)}%`;
+      root.style.width = `${fx.sizePx}px`;
+      root.style.height = `${fx.sizePx}px`;
+      root.style.pointerEvents = "none";
+      root.style.transformOrigin = "center center";
+
+      let aura: HTMLElement | null = null;
+      if (fx.auraColumn) {
+        aura = doc.createElement("div");
+        aura.style.position = "absolute";
+        aura.style.inset = "-24% 18%";
+        aura.style.background = `linear-gradient(0deg, ${rgbTupleToCss(fx.accentRgb, 0)} 0%, ${rgbTupleToCss(fx.accentRgb, 0.34)} 50%, ${rgbTupleToCss(fx.coreRgb, 0)} 100%)`;
+        aura.style.mixBlendMode = "screen";
+        root.appendChild(aura);
+      }
+
+      const bloom = doc.createElement("div");
+      bloom.style.position = "absolute";
+      bloom.style.inset = "0";
+      bloom.style.borderRadius = "50%";
+      bloom.style.background = `radial-gradient(circle, ${rgbTupleToCss(fx.coreRgb, 0.52)} 0%, ${rgbTupleToCss(fx.accentRgb, 0.28)} 42%, ${rgbTupleToCss(fx.accentRgb, 0)} 74%)`;
+      bloom.style.mixBlendMode = "screen";
+      root.appendChild(bloom);
+
+      const ring = doc.createElement("div");
+      ring.style.position = "absolute";
+      ring.style.inset = "8%";
+      ring.style.borderRadius = "50%";
+      ring.style.border = `2px solid ${rgbTupleToCss(fx.accentRgb, 0.85)}`;
+      root.appendChild(ring);
+
+      let flipbook: HTMLElement | null = null;
+      if (!fx.reducedMotion && fx.flipbookUrl !== null) {
+        flipbook = doc.createElement("div");
+        flipbook.style.position = "absolute";
+        flipbook.style.inset = "0";
+        flipbook.style.backgroundImage = `url("${fx.flipbookUrl}")`;
+        flipbook.style.backgroundRepeat = "no-repeat";
+        flipbook.style.backgroundSize = `${fx.cols * 100}% ${fx.rows * 100}%`;
+        flipbook.style.mixBlendMode = fx.additive ? "screen" : "normal";
+        root.appendChild(flipbook);
+      }
+
+      const sparks: HTMLElement[] = [];
+      for (let i = 0; i < fx.sparkCount; i += 1) {
+        const dot = doc.createElement("div");
+        dot.style.position = "absolute";
+        dot.style.left = "50%";
+        dot.style.top = "50%";
+        dot.style.borderRadius = "50%";
+        dot.style.backgroundColor = rgbTupleToCss(fx.coreRgb, 0.9);
+        dot.style.boxShadow = `0 0 8px ${rgbTupleToCss(fx.accentRgb, 0.65)}`;
+        root.appendChild(dot);
+        sparks.push(dot);
+      }
+
+      this.overlayRoot.appendChild(root);
+      dom = { root, bloom, ring, aura, flipbook, sparks };
+      this.domById.set(fx.id, dom);
+    }
+
     const env = sampleFxEnvelope(fx);
-    node.style.opacity = env.alpha.toFixed(3);
-    node.style.transform = `translate(-50%, -50%) scale(${env.scale.toFixed(3)})`;
+    const t = clamp01(fx.elapsedSec / Math.max(0.05, fx.durationSec));
+    dom.root.style.opacity = env.alpha.toFixed(3);
+    dom.root.style.transform = `translate(-50%, -50%) scale(${env.scale.toFixed(3)})`;
+    dom.ring.style.transform = `scale(${(0.75 + 0.5 * t).toFixed(3)})`;
+    if (dom.flipbook !== null) {
+      const frame = computeFlipbookFrame(t, fx.cols, fx.rows);
+      dom.flipbook.style.backgroundPosition = `${frame.bgPosXPercent.toFixed(2)}% ${frame.bgPosYPercent.toFixed(2)}%`;
+      dom.flipbook.style.opacity = frame.opacity.toFixed(3);
+    }
+    const motes = sampleSparkMotes(fx.id * 1.73, dom.sparks.length, t, fx.reducedMotion);
+    for (let i = 0; i < dom.sparks.length; i += 1) {
+      const dot = dom.sparks[i];
+      const m = motes[i];
+      if (dot === undefined || m === undefined) continue;
+      const d = m.radiusPx * 2;
+      dot.style.width = `${d.toFixed(1)}px`;
+      dot.style.height = `${d.toFixed(1)}px`;
+      dot.style.opacity = m.alpha.toFixed(3);
+      dot.style.transform = `translate(${m.xOffsetPct.toFixed(1)}%, ${m.yOffsetPct.toFixed(1)}%)`;
+    }
   }
 }

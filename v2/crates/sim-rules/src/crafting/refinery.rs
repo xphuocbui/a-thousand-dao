@@ -4,7 +4,7 @@
 //! `gp_fee > 0`, `total_lt = fuel + gp_fee` MUST be checked BEFORE execution and refused if
 //! `purse < total_lt` (never silently dropping `gp_fee` or executing underfunded).
 
-use sim_core::{Breakdown, OrdMap, gmath};
+use sim_core::{Breakdown, GodotPcg32, OrdMap, gmath};
 use sim_data::{DataVal, GameData};
 
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
@@ -563,4 +563,187 @@ fn ref_f64_vec(gd: &GameData, key: &str, defaults: &[f64]) -> Vec<f64> {
         }
     }
     defaults.to_vec()
+}
+
+/// Returns all artifact base IDs from `gd.items_artifacts.bases`.
+#[must_use]
+pub fn artifact_bases_from_gd(gd: &GameData) -> Vec<String> {
+    gd.items_artifacts
+        .bases
+        .iter()
+        .filter_map(|b| b.get("id").and_then(DataVal::as_str).map(str::to_owned))
+        .collect()
+}
+
+/// Returns the number of affixes rolled on an artifact of `grade` from `gd.items_artifacts.grades`.
+#[must_use]
+pub fn artifact_affix_count_for_grade(gd: &GameData, grade: usize) -> usize {
+    gd.items_artifacts
+        .grades
+        .get(grade)
+        .and_then(|g| g.get("affixes"))
+        .and_then(DataVal::as_i64)
+        .map_or(grade.min(4), |n| n.max(0) as usize)
+}
+
+/// Returns the `[f64; 5]` tier value scale array from `gd.items_artifacts.tiers`.
+#[must_use]
+pub fn tier_value_scales_from_gd(gd: &GameData) -> [f64; 5] {
+    let mut out = [1.0, 4.0, 15.0, 60.0, 240.0];
+    for (i, t) in gd.items_artifacts.tiers.iter().enumerate().take(5) {
+        if let Some(vs) = t.get("value_scale").and_then(DataVal::as_f64) {
+            out[i] = vs;
+        }
+    }
+    out
+}
+
+/// Returns the `[f64; 4]` grade power multipliers from `gd.items_artifacts.grades`.
+#[must_use]
+pub fn grade_power_mults_from_gd(gd: &GameData) -> [f64; 4] {
+    let mut out = [1.0, 1.3, 1.7, 2.3];
+    for (i, g) in gd.items_artifacts.grades.iter().enumerate().take(4) {
+        if let Some(pm) = g.get("power_mult").and_then(DataVal::as_f64) {
+            out[i] = pm;
+        }
+    }
+    out
+}
+
+/// Rolled artifact affix record emitted from `items_artifacts.json`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RolledAffix {
+    /// Affix definition ID.
+    pub id: String,
+    /// Display word token.
+    pub word: String,
+    /// Target stat key.
+    pub stat: String,
+    /// Rolled and tier-scaled numeric value.
+    pub value: f64,
+    /// Optional scope tags.
+    pub scope: Vec<String>,
+}
+
+/// Deterministically rolls up to `count` unique affixes from `gd.items_artifacts.affixes`,
+/// respecting `exclude_roles` and scaling magnitudes by `affix_tier_scale[tier]`.
+#[must_use]
+pub fn roll_affixes_gd(
+    gd: &GameData,
+    tier: usize,
+    roles: &[String],
+    count: usize,
+    rng: &mut GodotPcg32,
+) -> Vec<RolledAffix> {
+    if count == 0 || gd.items_artifacts.affixes.is_empty() {
+        return Vec::new();
+    }
+    let scale = gd
+        .items_artifacts
+        .affix_tier_scale
+        .get(tier)
+        .copied()
+        .unwrap_or(1.0);
+    let mut pool: Vec<(&DataVal, f64)> = gd
+        .items_artifacts
+        .affixes
+        .iter()
+        .filter_map(|a| {
+            let excl = a.get("exclude_roles").and_then(DataVal::as_list);
+            let blocked = excl.is_some_and(|list| {
+                list.iter()
+                    .filter_map(DataVal::as_str)
+                    .any(|ex| roles.iter().any(|r| r == ex))
+            });
+            if blocked {
+                return None;
+            }
+            let w = a
+                .get("weight")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(1.0)
+                .max(0.0);
+            (w > 0.0).then_some((a, w))
+        })
+        .collect();
+
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        if pool.is_empty() {
+            break;
+        }
+        let total_w: f64 = pool.iter().map(|(_, w)| *w).sum();
+        if total_w <= 0.0 {
+            break;
+        }
+        let mut pick = f64::from(rng.randf()) * total_w;
+        let mut chosen_idx = pool.len() - 1;
+        for (i, (_, w)) in pool.iter().enumerate() {
+            pick -= *w;
+            if pick <= 0.0 {
+                chosen_idx = i;
+                break;
+            }
+        }
+        let (aff, _) = pool.remove(chosen_idx);
+        let id = aff
+            .get("id")
+            .and_then(DataVal::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let word = aff
+            .get("word")
+            .and_then(DataVal::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let stat = aff
+            .get("stat")
+            .and_then(DataVal::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let min_v = aff.get("min").and_then(DataVal::as_f64).unwrap_or(0.0);
+        let max_v = aff
+            .get("max")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(min_v)
+            .max(min_v);
+        let raw = min_v + f64::from(rng.randf()) * (max_v - min_v);
+        let value = gmath::roundf(raw * scale * 100.0) / 100.0;
+        let scope = aff
+            .get("scope")
+            .and_then(DataVal::as_list)
+            .map(|l| {
+                l.iter()
+                    .filter_map(DataVal::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !stat.is_empty() {
+            out.push(RolledAffix {
+                id,
+                word,
+                stat,
+                value,
+                scope,
+            });
+        }
+    }
+    out
+}
+
+/// Computes both refining odds [`Breakdown`] and strict kiln [`KilnQuote`] for `req`.
+#[must_use]
+pub fn recipe_quote_gd(gd: &GameData, req: &RefineRequest) -> (Breakdown, KilnQuote) {
+    let odds = success_chance(gd, req);
+    let fuel_with_gp = compute_fuel(gd, req, if req.gp_active { req.gp_fuel_mult } else { 1.0 });
+    let fuel_no_gp = compute_fuel(gd, req, 1.0);
+    let quote = quote_gp_kiln_strict(
+        req.purse_lt,
+        req.gp_active,
+        req.gp_fee,
+        fuel_with_gp,
+        fuel_no_gp,
+    );
+    (odds, quote)
 }

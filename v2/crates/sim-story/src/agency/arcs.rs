@@ -201,7 +201,24 @@ impl NpcArcEngine {
                 }
                 let raw_eid = db.alloc_id("events");
                 if let Some(eid) = EventId::from_u32(raw_eid) {
-                    let text = format!("arc_climax:{}:{}:{}", arc.id, arc.family, duel.winner);
+                    let w_name = db
+                        .people
+                        .get(duel.winner)
+                        .map_or_else(|| duel.winner.to_string(), |p| p.name.clone());
+                    let l_name = db
+                        .people
+                        .get(duel.loser)
+                        .map_or_else(|| duel.loser.to_string(), |p| p.name.clone());
+                    let (text_vi, text) = sim_rules::text::ProseComposer::compose_arc_beat(
+                        &arc.id,
+                        &arc.family,
+                        &w_name,
+                        &l_name,
+                        duel.lethal,
+                    );
+                    let mut tp = OrdMap::new();
+                    tp.insert("vi".to_owned(), Value::String(text_vi));
+                    tp.insert("en".to_owned(), Value::String(text.clone()));
                     db.upsert_event(
                         eid,
                         EventRecord {
@@ -211,6 +228,7 @@ impl NpcArcEngine {
                             event_type: Some("arc_climax".to_owned()),
                             kind: Some(arc.family.clone()),
                             text: text.clone(),
+                            text_params: Some(tp),
                             news: Some(true),
                             people: vec![
                                 Value::String(pa.to_string()),
@@ -236,6 +254,51 @@ impl NpcArcEngine {
                 arc.state = "RESOLVED".to_owned();
                 claims.release(pa, Some(&arc.id));
                 claims.release(pb, Some(&arc.id));
+            }
+        }
+
+        // Honor God Mode `extras["forced_arc_family"]` on living people immediately.
+        let forced_requests: Vec<(PersonId, String)> = db
+            .living()
+            .iter()
+            .copied()
+            .filter_map(|pid| {
+                let p = db.people.get(pid)?;
+                let fam = p
+                    .extras
+                    .get(&"forced_arc_family".to_owned())
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())?
+                    .to_owned();
+                Some((pid, fam))
+            })
+            .collect();
+        for (pa, fam) in forced_requests {
+            if let Some(p) = db.people.get_mut(pa) {
+                p.extras.shift_remove(&"forced_arc_family".to_owned());
+            }
+            let partner = db.living().iter().copied().find(|&pid| {
+                pid != pa
+                    && db
+                        .people
+                        .get(pid)
+                        .is_some_and(|p| p.alive && !p.is_beast && !p.is_player)
+                    && !is_protected_sworn_sibling_pair(db, pa, pid)
+            });
+            if let Some(pb) = partner {
+                let arc_id = format!("arc_forced_{}_{}", ctx.abs_season, pa.as_u32());
+                let _ = claims.try_claim(pa, &arc_id, ctx.abs_season + 16);
+                let _ = claims.try_claim(pb, &arc_id, ctx.abs_season + 16);
+                arcs.push(ArcRecord {
+                    id: arc_id,
+                    family: fam,
+                    state: "SEEDED".to_owned(),
+                    lead_a: pa.to_string(),
+                    lead_b: pb.to_string(),
+                    stage: 1,
+                    stage_started_season: ctx.abs_season,
+                });
+                res.seeded += 1;
             }
         }
 

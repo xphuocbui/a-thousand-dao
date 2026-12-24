@@ -31,6 +31,7 @@ import {
   formatNum,
   humanizeSlug,
   navigateToWindow,
+  resolveItemIcon,
   uiText,
   useResolvedSubject,
   useWindowLocale,
@@ -43,7 +44,6 @@ import {
   formatMarketTitle,
   formatPriceDelta,
   marketIconSocketStyle,
-  resolveItemIconUrl,
   type MarketCategoryFilter,
   type MarketListing,
   type MarketSortMode,
@@ -51,6 +51,7 @@ import {
 } from "./market_helpers.js";
 import { MarketDetailPane } from "./MarketDetailPane.js";
 import { MarketListPane } from "./MarketListPane.js";
+import { MarketShadowDeskTab } from "./MarketShadowDeskTab.js";
 
 export const route: WindowRouteMeta = {
   kind: "market",
@@ -69,6 +70,7 @@ const TABS: ReadonlyArray<{
   { id: "sell", en: "Sell", vi: "Bán", icon: "/assets/icons/hud/res_linh_thach.png" },
   { id: "pavilion", en: "Pavilion", vi: "Bảo các", icon: "/assets/icons/ui/win_provinces.png" },
   { id: "auctions", en: "Auctions", vi: "Đấu giá", icon: "/assets/icons/ui/medallion_auction_bell.png" },
+  { id: "shadow_desk", en: "Shadow", vi: "Chợ Đen", icon: "/assets/icons/symbols/elem_am.png" },
 ];
 
 function MarketPanel({ subject }: WindowRouteProps) {
@@ -260,8 +262,8 @@ function MarketPanel({ subject }: WindowRouteProps) {
             </div>
           </div>
 
-          {/* 4 v1 tabs */}
-          <div role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
+          {/* 5 v1 tabs (incl. restored Shadow Desk / Chợ Đen) */}
+          <div role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 3 }}>
             {TABS.map((t) => {
               const active = activeTab === t.id;
               return (
@@ -390,7 +392,7 @@ function MarketPanel({ subject }: WindowRouteProps) {
                         }}
                       >
                         <span style={marketIconSocketStyle(30)}>
-                          <img src={resolveItemIconUrl(it.kind, it.name)} alt="" width={26} height={26} style={{ objectFit: "contain" }} />
+                          <img src={resolveItemIcon(it.template_id ?? it.id, it.kind, it.element, it.rarity)} alt="" width={26} height={26} style={{ objectFit: "contain" }} />
                         </span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</div>
@@ -518,6 +520,17 @@ function MarketPanel({ subject }: WindowRouteProps) {
                 ))}
               </div>
             </section>
+          )}
+          {/* SHADOW DESK (Chợ Đen / Hắc Thị) */}
+          {activeTab === "shadow_desk" && (
+            <MarketShadowDeskTab
+              marketId={data.market_id}
+              showcaseLots={data.showcase_lots}
+              inventoryItems={invQuery.data?.items ?? []}
+              busy={busyCmd}
+              lang={lang}
+              onRunAction={runAction}
+            />
           )}
         </>
       )}

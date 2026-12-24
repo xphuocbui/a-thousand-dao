@@ -1,51 +1,51 @@
 {
-  "timestamp": "2026-12-24T08:27:05Z",
+  "timestamp": "2026-12-24T12:12:48Z",
   "resolution": "1280x720",
   "v1": {
     "ok": true,
-    "wall_s": 32.255,
+    "wall_s": 42.923,
     "shots": {
       "map": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\01_map.png",
         "width": 1280,
         "height": 720,
-        "bytes": 1467378
+        "bytes": 1443844
       },
       "character": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\02_character.png",
         "width": 1280,
         "height": 720,
-        "bytes": 967915
+        "bytes": 967854
       },
       "dao_do": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\03_dao_do.png",
         "width": 1280,
         "height": 720,
-        "bytes": 482366
+        "bytes": 482005
       },
       "combat": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\04_combat.png",
         "width": 1280,
         "height": 720,
-        "bytes": 648048
+        "bytes": 648082
       },
       "sect": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\05_sect.png",
         "width": 1280,
         "height": 720,
-        "bytes": 962878
+        "bytes": 962622
       },
       "market": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\06_market.png",
         "width": 1280,
         "height": 720,
-        "bytes": 930692
+        "bytes": 930909
       },
       "wiki": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\07_wiki.png",
         "width": 1280,
         "height": 720,
-        "bytes": 943927
+        "bytes": 943864
       }
     },
     "audit_summary": {
@@ -53,7 +53,7 @@
       "mode": "mortal",
       "ok": false,
       "resolution": "1280x720",
-      "run_id": "capture_screen-20261224T082609Z-d1b3b9",
+      "run_id": "capture_screen-20261224T121147Z-8ec5e2",
       "scene": "res://src/ui/greybox/map_screen.tscn",
       "schema": "ttd.layout_audit.v1",
       "seed": 7,
@@ -257,69 +257,69 @@
   "v2": {
     "ok": true,
     "baseUrl": "http://127.0.0.1:4175",
-    "bootMs": 4980,
+    "bootMs": 6137,
     "shots": {
       "map": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\map.png",
-        "bytes": 1476407,
-        "captureMs": 2566,
+        "bytes": 1443151,
+        "captureMs": 3272,
         "width": 1280,
         "height": 720,
-        "meanLum": 138.41,
-        "stdDevLum": 53.79,
+        "meanLum": 135.12,
+        "stdDevLum": 55.34,
         "overflowX": false,
-        "bootMs": 4980
+        "bootMs": 6137
       },
       "character": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\character.png",
-        "bytes": 1190840,
-        "captureMs": 2281,
+        "bytes": 1162840,
+        "captureMs": 2711,
         "width": 1280,
         "height": 720,
-        "meanLum": 141.86,
-        "stdDevLum": 69.2,
+        "meanLum": 138.88,
+        "stdDevLum": 70.79,
         "overflowX": false
       },
       "sect": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\sect.png",
-        "bytes": 1148896,
-        "captureMs": 2281,
+        "bytes": 1122020,
+        "captureMs": 2863,
         "width": 1280,
         "height": 720,
-        "meanLum": 143.25,
-        "stdDevLum": 67.59,
+        "meanLum": 140.35,
+        "stdDevLum": 69.27,
         "overflowX": false,
         "rosterRows": 844
       },
       "market": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\market.png",
-        "bytes": 1151566,
-        "captureMs": 2530,
+        "bytes": 1126059,
+        "captureMs": 2679,
         "width": 1280,
         "height": 720,
-        "meanLum": 144.35,
-        "stdDevLum": 70.09,
+        "meanLum": 141.5,
+        "stdDevLum": 71.58,
         "overflowX": false
       },
       "wiki": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\wiki.png",
-        "bytes": 1127888,
-        "captureMs": 2357,
+        "bytes": 1102317,
+        "captureMs": 2838,
         "width": 1280,
         "height": 720,
-        "meanLum": 146.48,
-        "stdDevLum": 70.66,
+        "meanLum": 143.41,
+        "stdDevLum": 72.43,
         "overflowX": false,
-        "wikiTotal": 640
+        "wikiTotal": 15779
       },
       "dao_do": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\dao_do.png",
-        "bytes": 502325,
-        "captureMs": 92,
+        "bytes": 294542,
+        "captureMs": 190,
         "width": 1280,
         "height": 720,
-        "meanLum": 26.57,
-        "stdDevLum": 42.06,
+        "meanLum": 17.23,
+        "stdDevLum": 23.51,
         "overflowX": false,
         "nodeCount": 8066,
         "edgeCount": 8933,
@@ -328,16 +328,16 @@
       },
       "combat": {
         "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\combat.png",
-        "bytes": 717806,
-        "captureMs": 721,
+        "bytes": 710587,
+        "captureMs": 860,
         "width": 1280,
         "height": 720,
-        "meanLum": 32.16,
-        "stdDevLum": 32.94,
+        "meanLum": 38.59,
+        "stdDevLum": 43.49,
         "overflowX": false,
         "shaderCount": 17,
-        "durationMs": 1000,
-        "captureAtMs": 550,
+        "durationMs": 5000,
+        "captureAtMs": 2750,
         "escClosed": true,
         "hasLegacyFightBackOverlap": false
       }
@@ -345,10 +345,10 @@
     "consoleErrors": [],
     "webglWarnings": [],
     "pageErrors": [],
-    "wall_s": 32.577,
+    "wall_s": 35.722,
     "vite_preview_probe": {
       "checked": true,
-      "bundle_path": "/assets/index-DPuzHZqM.js",
+      "bundle_path": "/assets/index-H3c5Ndp4.js",
       "http_status": 200,
       "shadowed": false
     },
@@ -359,7 +359,7 @@
       "id": "map",
       "title": "Map + Rosewood HUD",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\map_v1_vs_v2.png",
-      "bytes": 2999238,
+      "bytes": 2942377,
       "width": 2592,
       "height": 810
     },
@@ -367,7 +367,7 @@
       "id": "character",
       "title": "Character / StatSheet",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\character_v1_vs_v2.png",
-      "bytes": 2174442,
+      "bytes": 2142917,
       "width": 2592,
       "height": 810
     },
@@ -375,7 +375,7 @@
       "id": "dao_do",
       "title": "Dao Do (8,066-node Constellation)",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\dao_do_v1_vs_v2.png",
-      "bytes": 993649,
+      "bytes": 785284,
       "width": 2592,
       "height": 810
     },
@@ -383,7 +383,7 @@
       "id": "combat",
       "title": "Combat / Fight P4a + Formation",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\combat_v1_vs_v2.png",
-      "bytes": 1370826,
+      "bytes": 1363329,
       "width": 2592,
       "height": 810
     },
@@ -391,7 +391,7 @@
       "id": "sect",
       "title": "Sect Overview & Roster",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\sect_v1_vs_v2.png",
-      "bytes": 2128835,
+      "bytes": 2103180,
       "width": 2592,
       "height": 810
     },
@@ -399,7 +399,7 @@
       "id": "market",
       "title": "Local Market",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\market_v1_vs_v2.png",
-      "bytes": 2097053,
+      "bytes": 2072717,
       "width": 2592,
       "height": 810
     },
@@ -407,7 +407,7 @@
       "id": "wiki",
       "title": "Wiki / Dao Codex (F1)",
       "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\wiki_v1_vs_v2.png",
-      "bytes": 2092766,
+      "bytes": 2066760,
       "width": 2592,
       "height": 810
     }

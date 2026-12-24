@@ -29,6 +29,7 @@ import { DaoDoMinimap } from "./DaoDoMinimap.js";
 import { DaoDoToolbar, type DaoTabId } from "./DaoDoToolbar.js";
 import { MasteryPopover } from "./MasteryPopover.js";
 import { SideTreePanel } from "./SideTreePanel.js";
+import { WayGlimpseModal } from "./WayGlimpseModal.js";
 import { WayPanel } from "./WayPanel.js";
 import {
   bootstrapDaoSession, fetchDaoState, fetchWayGraph, sendDaoCommand,
@@ -67,7 +68,7 @@ export function DaoDoScreen() {
   const [elementFilter, setElementFilter] = useState("all");
   const [matchCursor, setMatchCursor] = useState(0);
   const [masteryMode, setMasteryMode] = useState(false);
-  const [payWithPill, setPayWithPill] = useState(true);
+  const [payWithPill, setPayWithPill] = useState(false);
 
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
   const [hoverNodeId, setHoverNodeId] = useState<number | null>(null);
@@ -77,6 +78,8 @@ export function DaoDoScreen() {
 
   const [activeWay, setActiveWay] = useState<DaoWayGraphView | null>(null);
   const [selectedWayNodeId, setSelectedWayNodeId] = useState<number | null>(null);
+  const [glimpseModalSlot, setGlimpseModalSlot] = useState<number | null>(null);
+  const [glimpseModalOpen, setGlimpseModalOpen] = useState(false);
   const [viewportRect, setViewportRect] = useState<WorldRect>(DEFAULT_RECT);
   const [cameraInfo, setCameraInfo] = useState<DaoCameraState | null>(null);
   const [tooltipVersion, setTooltipVersion] = useState(0);
@@ -513,9 +516,24 @@ export function DaoDoScreen() {
             selectedWayNode={selectedWayNode} payWithPill={payWithPill} busy={busy}
             onSelectWay={(wid) => void loadWay(wid)}
             onGlimpse={(slot) => void runCommand({ kind: "way_glimpse", slot_index: slot }, true)}
+            onOpenGlimpseModal={(slot) => { setGlimpseModalSlot(slot ?? null); setGlimpseModalOpen(true); }}
             onApplyNode={(wid, nid) => void runCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true)}
             onUnallocateNode={(wid, nid) => void runCommand({ kind: "way_unallocate", way_id: wid, node_id: nid, pay_with_pill: payWithPill }, true)}
             onTogglePill={setPayWithPill}
+          />
+        )}
+
+        {glimpseModalOpen && daoState !== null && bundle !== null && (
+          <WayGlimpseModal
+            offers={daoState.glimpse_offers}
+            waysCatalog={bundle.catalogs.ways}
+            activeWay={activeWay}
+            initialSlot={glimpseModalSlot}
+            unspentPoints={daoState.budget.unspent}
+            busy={busy}
+            onCommitGlimpse={(slot) => void runCommand({ kind: "way_glimpse", slot_index: slot }, true)}
+            onInspectWay={(wid) => void loadWay(wid)}
+            onClose={() => setGlimpseModalOpen(false)}
           />
         )}
 

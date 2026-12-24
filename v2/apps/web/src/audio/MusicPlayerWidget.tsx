@@ -11,6 +11,8 @@ import { useEffect, useState, type ChangeEvent, type CSSProperties } from "react
 import type { L10nStore } from "../l10n/l10n.js";
 import type { AudioBusEngine } from "./audio_engine.js";
 import type { MusicDirector, MusicDirectorState } from "./music_director.js";
+import { getAudioRuntime, setRuntimeUserPaused } from "./audio_runtime.js";
+import { playUiCue } from "./ui_cues.js";
 
 export interface MusicPlayerWidgetProps {
   readonly director: MusicDirector;
@@ -154,14 +156,19 @@ export function MusicPlayerWidget({
       : label(l10n, "ui.audio.idle", "—");
 
   const handlePlayPause = (): void => {
-    director.setPaused(!state.paused);
+    playUiCue("button_click");
+    const nextPaused = !state.paused;
+    if (getAudioRuntime().getMusicDirector() === director) setRuntimeUserPaused(nextPaused);
+    else director.setPaused(nextPaused);
   };
 
   const handleSkip = (): void => {
+    playUiCue("button_click");
     director.skipTrack();
   };
 
   const handleMute = (): void => {
+    playUiCue("button_click");
     const next = !muted;
     setMuted(next);
     engine.setMasterMute(next);
@@ -171,6 +178,7 @@ export function MusicPlayerWidget({
     const next = Math.round(Math.min(100, Math.max(0, Number(ev.target.value))));
     setVolumePct(next);
     engine.setBusVolumePct("Music", next);
+    playUiCue("slider_tick");
   };
 
   const tooltip =
@@ -181,6 +189,8 @@ export function MusicPlayerWidget({
       className={className}
       data-testid="music-player-widget"
       data-pool={state.activePool}
+      data-track-title={trackTitle}
+      data-paused={String(state.paused)}
       style={compact ? COMPACT_PILL_STYLE : PILL_STYLE}
       role="region"
       aria-label={label(l10n, "ui.audio.player_title", "Music Player")}

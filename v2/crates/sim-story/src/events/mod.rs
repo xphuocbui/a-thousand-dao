@@ -5,6 +5,8 @@
 //! follow-up cancellation across all dispatch paths.
 
 pub mod conditions;
+pub mod convert;
+mod effects_apply;
 pub mod engine;
 pub mod resolver;
 pub mod stories;
@@ -20,7 +22,7 @@ pub use engine::{
 };
 pub use resolver::{
     MercyChoice, MercyOutcome, PerkOffer, PerkOutcome, ResolveOutcome, choose_mercy, commit_perk,
-    resolve_choice,
+    resolve_choice, resolve_choice_with_gd,
 };
 pub use stories::{
     ChoiceOutcome, EventCheck, EventChoice, EventEffect, EventTemplate, FollowupSpec, LiveEvent,

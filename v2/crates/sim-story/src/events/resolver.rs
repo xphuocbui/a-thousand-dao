@@ -3,10 +3,11 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, PersonId, SectId, gmath};
-use sim_data::{EventFlagRecord, EventFollowupRecord};
+use sim_data::{EventFlagRecord, EventFollowupRecord, GameData};
 use sim_state::{Holder, MoneyCause, WorldDb};
 use sim_world::{memories::record_memory, sects::apply_sect_event_effect, ties::enqueue_tie_op};
 
+use crate::events::effects_apply::{CustomEffectCtx, apply_custom_effect};
 use crate::events::stories::{
     EventCheck, EventEffect, LiveEvent, choice_offers_dao_lu, is_dao_lu_eligible_for_template,
 };
@@ -98,6 +99,31 @@ pub fn resolve_choice(
     _season: u32,
     abs_season: i64,
 ) -> ResolveOutcome {
+    resolve_choice_inner(db, None, rng, event, choice_index, year, abs_season)
+}
+
+/// Resolves `choice_index` using [`GameData`] for per-realm budgets and item catalogues.
+pub fn resolve_choice_with_gd(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    rng: &mut GodotPcg32,
+    event: &LiveEvent,
+    choice_index: usize,
+    year: i32,
+    abs_season: i64,
+) -> ResolveOutcome {
+    resolve_choice_inner(db, gd, rng, event, choice_index, year, abs_season)
+}
+
+fn resolve_choice_inner(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    rng: &mut GodotPcg32,
+    event: &LiveEvent,
+    choice_index: usize,
+    year: i32,
+    abs_season: i64,
+) -> ResolveOutcome {
     let Some(choice) = event.choices.get(choice_index) else {
         return ResolveOutcome {
             ok: false,
@@ -170,8 +196,23 @@ pub fn resolve_choice(
         }
     }
 
-    let root_realm = db.people.get(root_pid).map_or(0, |p| p.realm_index);
-    let success = evaluate_check(&choice.check, root_realm, rng);
+    let (root_realm, stat_score_fn_val) = match db.people.get(root_pid) {
+        Some(p) => (p.realm_index, p.thien_phu.clone().unwrap_or_default()),
+        None => (0, sim_data::records_entities::ThienPhuRecord::default()),
+    };
+    let mut ctx = EffectCtx {
+        root_pid,
+        root_holder: &root_holder,
+        event,
+        year,
+        abs_season,
+        gd,
+    };
+    // Execute unconditional `always` effects before check outcome (matches v1 event_resolver.gd).
+    for eff in &choice.always {
+        apply_effect(db, rng, &ctx, eff, &mut out);
+    }
+    let success = evaluate_check(&choice.check, root_realm, &stat_score_fn_val, rng);
     out.success = success;
     let outcome = if success {
         &choice.on_success
@@ -179,16 +220,9 @@ pub fn resolve_choice(
         &choice.on_failure
     };
     out.text = outcome.text.clone();
-
-    let ctx = EffectCtx {
-        root_pid,
-        root_holder: &root_holder,
-        event,
-        year,
-        abs_season,
-    };
+    ctx.abs_season = abs_season;
     for eff in &outcome.effects {
-        apply_effect(db, &ctx, eff, &mut out);
+        apply_effect(db, rng, &ctx, eff, &mut out);
     }
     out
 }
@@ -306,7 +340,12 @@ pub fn commit_perk(db: &mut WorldDb, offer: &PerkOffer, perk_id: &str) -> PerkOu
     }
 }
 
-fn evaluate_check(check: &EventCheck, root_realm: i64, rng: &mut GodotPcg32) -> bool {
+fn evaluate_check(
+    check: &EventCheck,
+    root_realm: i64,
+    thien_phu: &sim_data::records_entities::ThienPhuRecord,
+    rng: &mut GodotPcg32,
+) -> bool {
     match check {
         EventCheck::None => true,
         EventCheck::Chance { base_prob } => {
@@ -323,6 +362,11 @@ fn evaluate_check(check: &EventCheck, root_realm: i64, rng: &mut GodotPcg32) -> 
         EventCheck::Combat { base_prob, .. } => {
             f64::from(rng.randf()) < gmath::clamp_f64(*base_prob, 0.05, 0.95)
         }
+        EventCheck::Stat { stat, difficulty } => {
+            let val = thien_phu.get(stat).unwrap_or(50.0) + (root_realm.max(0) as f64) * 6.0;
+            let prob = gmath::clamp_f64(0.5 + (val - *difficulty) * 0.015, 0.08, 0.95);
+            f64::from(rng.randf()) < prob
+        }
     }
 }
 
@@ -332,10 +376,12 @@ struct EffectCtx<'a> {
     event: &'a LiveEvent,
     year: i32,
     abs_season: i64,
+    gd: Option<&'a GameData>,
 }
 
 fn apply_effect(
     db: &mut WorldDb,
+    rng: &mut GodotPcg32,
     ctx: &EffectCtx<'_>,
     eff: &EventEffect,
     out: &mut ResolveOutcome,
@@ -545,6 +591,19 @@ fn apply_effect(
                 );
                 out.lines.push(format!("dao_lu:{}", event.npc_id));
             }
+        }
+        EventEffect::Custom {
+            effect_type,
+            payload,
+        } => {
+            let cctx = CustomEffectCtx {
+                gd: ctx.gd,
+                root_pid,
+                root_holder,
+                event,
+                abs_season,
+            };
+            apply_custom_effect(db, rng, &cctx, effect_type, payload, out);
         }
     }
 }

@@ -347,37 +347,119 @@ fn handle_craft(
     qty: u32,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let valid_recipe = ctx.game_data.is_some_and(|gd| {
-        gd.combat_items.get_by_key(recipe_id).is_some()
-            || gd
-                .crafting_talismans
-                .talismans
-                .get_by_key(recipe_id)
-                .is_some()
-            || gd
-                .crafting_diagrams
-                .diagrams
-                .get_by_key(recipe_id)
-                .is_some()
-            || gd
-                .crafting_formations
-                .formations
-                .get_by_key(recipe_id)
-                .is_some()
-    });
-    if !valid_recipe {
+    let Some(gd) = ctx.game_data else {
+        return err("unknown_recipe", format!("Unknown recipe '{recipe_id}'."));
+    };
+    let recipe_opt = gd.items_recipes.recipes.get_by_key(recipe_id);
+    let combat_item_opt = gd.combat_items.get_by_key(recipe_id);
+    let tal_opt = gd.crafting_talismans.talismans.get_by_key(recipe_id);
+    let diag_opt = gd.crafting_diagrams.diagrams.get_by_key(recipe_id);
+    let form_opt = gd.crafting_formations.formations.get_by_key(recipe_id);
+    if recipe_opt.is_none()
+        && combat_item_opt.is_none()
+        && tal_opt.is_none()
+        && diag_opt.is_none()
+        && form_opt.is_none()
+    {
         return err("unknown_recipe", format!("Unknown recipe '{recipe_id}'."));
     }
-    let cost = 25.0 * f64::from(qty);
+    let fuel_frac = gd
+        .items_recipes
+        .alchemy
+        .get(&"fuel_frac".to_owned())
+        .and_then(sim_data::DataVal::as_f64)
+        .unwrap_or(0.05);
+    let (item_name, item_kind, unit_val, yield_each, diff) = if let Some(r) = recipe_opt {
+        (
+            r.name.clone(),
+            "pill",
+            r.price.max(20.0),
+            r.yield_count.max(1),
+            r.difficulty,
+        )
+    } else if let Some(t) = tal_opt {
+        (t.name_en.clone(), "talisman", 25.0, 1, 45.0)
+    } else if let Some(ci) = combat_item_opt {
+        (ci.name.clone(), "artifact", 50.0, 1, 45.0)
+    } else if let Some(d) = diag_opt {
+        (d.name.clone(), "diagram_manual", 60.0, 1, 50.0)
+    } else if let Some(f) = form_opt {
+        (f.name.clone(), "formation", 50.0, 1, 50.0)
+    } else {
+        (recipe_id.to_owned(), "misc", 25.0, 1, 45.0)
+    };
+    let cost = if recipe_opt.is_some() {
+        (unit_val * f64::from(yield_each) * fuel_frac * f64::from(qty))
+            .max(5.0)
+            .round()
+    } else {
+        25.0 * f64::from(qty)
+    };
     let holder: Holder = ctx.holder_of(pid);
     if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
         return err("insufficient_stones", "insufficient stones for fuel");
+    }
+    // Consume matching recipe ingredients if player carries them.
+    if let Some(r) = recipe_opt {
+        let p_str = pid.to_string();
+        let owned = ctx.db.items_by_owner(&p_str);
+        let mut to_consume = Vec::new();
+        for ing in &r.ingredients {
+            if !ing.usual.is_empty()
+                && let Some(&iid) = owned.iter().find(|&&id| {
+                    ctx.db
+                        .items
+                        .get(id)
+                        .is_some_and(|it| it.template_id.as_deref() == Some(ing.usual.as_str()))
+                })
+            {
+                to_consume.push(iid);
+            }
+        }
+        for iid in to_consume {
+            let _ = ctx.db.remove_item(iid);
+        }
     }
     let _ = ctx
         .db
         .ledger
         .burn(&holder, cost, &MoneyCause::Custom("burn_craft".to_owned()));
-    ack("craft", format!("crafted {qty}x {recipe_id}"))
+    // Roll crafting success odds and grant real crafted item(s).
+    let ngo_tinh = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.thien_phu.as_ref())
+        .map_or(50.0, |tp| tp.ngo_tinh);
+    let odds = (0.65 + (ngo_tinh - diff) * 0.008).clamp(0.25, 0.96);
+    let mut succeeded = 0u32;
+    for _ in 0..qty {
+        if f64::from(ctx.rng.randf()) <= odds {
+            succeeded += 1;
+        }
+    }
+    if succeeded > 0
+        && let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
+    {
+        ctx.db.upsert_item(
+            iid,
+            sim_data::ItemRecord {
+                id: iid.to_string(),
+                template_id: Some(recipe_id.to_owned()),
+                name: Some(item_name.clone()),
+                kind: Some(item_kind.to_owned()),
+                owner_id: Some(pid.to_string()),
+                qty: Some(f64::from(succeeded * yield_each)),
+                value: Some(unit_val),
+                tier: Some(1),
+                ..sim_data::ItemRecord::default()
+            },
+        );
+    }
+    ack(
+        "craft",
+        format!("crafted {succeeded}/{qty}x {item_name} (paid {cost:.0} LT)"),
+    )
 }
 
 fn handle_slot_talisman(
@@ -414,10 +496,17 @@ fn handle_slot_talisman(
         }
     }
     if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(
-            "slotted_talisman".to_owned(),
-            Value::String(template_id.to_owned()),
-        );
+        let mut list = p
+            .slotted_talismans
+            .as_ref()
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let entry = Value::String(template_id.to_owned());
+        if !list.contains(&entry) {
+            list.push(entry);
+        }
+        p.slotted_talismans = Some(Value::Array(list));
     }
     ack("slot_talisman", format!("slotted {template_id}"))
 }
@@ -457,12 +546,17 @@ fn handle_tier_raise(pid: sim_core::PersonId, item_id: &str, ctx: &mut ActionCtx
 fn handle_plant_herb(pid: sim_core::PersonId, herb_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let known_herb = !herb_id.is_empty()
         && !herb_id.starts_with("__")
-        && ctx
-            .game_data
-            .is_some_and(|gd| gd.combat_items.get_by_key(herb_id).is_some());
+        && ctx.game_data.is_some_and(|gd| {
+            gd.items_herbs.herbs.get_by_key(herb_id).is_some()
+                || gd.combat_items.get_by_key(herb_id).is_some()
+        });
     if !known_herb {
         return err("unknown_herb", format!("Unknown herb '{herb_id}'."));
     }
+    let mature_age = ctx
+        .game_data
+        .and_then(|gd| gd.items_herbs.herbs.get_by_key(herb_id))
+        .map_or(4.0, |h| (h.mature_years * 4.0).max(1.0));
     let Some(p) = ctx.db.people.get_mut(pid) else {
         return err("no_player", "character missing");
     };
@@ -475,7 +569,8 @@ fn handle_plant_herb(pid: sim_core::PersonId, herb_id: &str, ctx: &mut ActionCtx
     plots.push(json!({
         "herb_id": herb_id,
         "age": 0.0,
-        "mature_age": 4.0,
+        "mature_age": mature_age,
+        "ripe": false,
     }));
     p.extras
         .insert("herb_plots".to_owned(), Value::Array(plots));
@@ -487,39 +582,77 @@ fn handle_harvest_herb(
     plot_idx_str: &str,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let idx: usize = plot_idx_str.parse().unwrap_or(0);
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
+    let Ok(idx) = plot_idx_str.parse::<usize>() else {
+        return err("invalid_plot", format!("Invalid plot '{plot_idx_str}'."));
     };
-    let mut plots = p
-        .extras
-        .get(&"herb_plots".to_owned())
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let Some(plot) = plots.get(idx) else {
-        return err("invalid_plot", format!("Plot {idx} is empty."));
+    let (herb, age, mature) = {
+        let Some(p) = ctx.db.people.get(pid) else {
+            return err("no_player", "character missing");
+        };
+        let Some(plots) = p
+            .extras
+            .get(&"herb_plots".to_owned())
+            .and_then(Value::as_array)
+        else {
+            return err("invalid_plot", format!("Plot {idx} is empty."));
+        };
+        let Some(plot) = plots.get(idx) else {
+            return err("invalid_plot", format!("Plot {idx} is empty."));
+        };
+        (
+            plot.get("herb_id")
+                .and_then(Value::as_str)
+                .unwrap_or("ngung_khi_thao")
+                .to_owned(),
+            plot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
+            plot.get("mature_age")
+                .and_then(Value::as_f64)
+                .unwrap_or(4.0),
+        )
     };
-    let age = plot.get("age").and_then(Value::as_f64).unwrap_or(0.0);
-    let mature = plot
-        .get("mature_age")
-        .and_then(Value::as_f64)
-        .unwrap_or(4.0);
-    let herb = plot
-        .get("herb_id")
-        .and_then(Value::as_str)
-        .unwrap_or("herb")
-        .to_owned();
     if age < mature {
         return err(
             "not_mature",
             format!("Plot {idx}: {herb} is not mature yet."),
         );
     }
-    plots.remove(idx);
-    p.extras
-        .insert("herb_plots".to_owned(), Value::Array(plots));
-    ack("harvest", format!("harvested {herb} from plot {idx}"))
+    if let Some(p) = ctx.db.people.get_mut(pid)
+        && let Some(Value::Array(plots)) = p.extras.get_mut(&"herb_plots".to_owned())
+        && idx < plots.len()
+    {
+        plots.remove(idx);
+    }
+    // Grant real herb ItemRecord from `gd.items_herbs`.
+    let (hname, hval, hrarity) = ctx
+        .game_data
+        .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
+        .map_or_else(
+            || (herb.clone(), 12.0, 1_i64),
+            |h| {
+                (
+                    h.name.clone(),
+                    h.base_value.max(1.0),
+                    i64::from(h.rarity.max(1)),
+                )
+            },
+        );
+    if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
+        ctx.db.upsert_item(
+            iid,
+            sim_data::ItemRecord {
+                id: iid.to_string(),
+                template_id: Some(herb.clone()),
+                name: Some(hname.clone()),
+                kind: Some("herb".to_owned()),
+                owner_id: Some(pid.to_string()),
+                qty: Some(1.0),
+                value: Some(hval),
+                rarity: Some(hrarity),
+                ..sim_data::ItemRecord::default()
+            },
+        );
+    }
+    ack("harvest", format!("harvested {hname} from plot {idx}"))
 }
 
 fn handle_set_beast_active(

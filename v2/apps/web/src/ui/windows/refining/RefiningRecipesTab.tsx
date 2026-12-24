@@ -1,0 +1,255 @@
+/**
+ * Forge & Alchemy recipe table tab with painted icons, kiln fee, success gauge, and material chips.
+ */
+
+import type { RefiningRecipeDto } from "@ttd/bridge-types";
+import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import {
+  FILTER_ROW_STYLE,
+  NOTICE_STYLE,
+  SECTION_STYLE,
+  SUBTLE_LABEL_STYLE,
+  TABLE_CELL_STYLE,
+  TABLE_STYLE,
+  dispatchWindowCommand,
+  formatLt,
+  formatNum,
+  humanizeSlug,
+  resolveItemIcon,
+  uiText,
+  type UiLang,
+  type WindowCommandResult,
+} from "../../components/index.js";
+import {
+  REFINING_LT_ICON,
+  REFINING_SOCKET_STYLE,
+  resolveRecipeIcon,
+} from "./refining_helpers.js";
+
+export interface RefiningRecipesTabProps {
+  readonly mode: "forge" | "alchemy";
+  readonly recipes: readonly RefiningRecipeDto[];
+  readonly selectedMaterials: readonly string[];
+  readonly onRemoveMaterial: (id: string) => void;
+  readonly onFilterChange: (folded: string) => void;
+  readonly customName: string;
+  readonly onCustomNameCommit: (val: string) => void;
+  readonly busyCmd: boolean;
+  readonly lang: UiLang;
+  readonly onRunAction: (
+    fn: () => Promise<WindowCommandResult>,
+    fxCue?: "alchemy" | "refining" | "craft_masterwork",
+    sfxCue?: "craft_forge" | "craft_pill",
+  ) => Promise<void>;
+}
+
+/** Displays filtered Forge or Alchemy recipes with real painted icons and success-rate gauges. */
+export function RefiningRecipesTab({
+  mode,
+  recipes,
+  selectedMaterials,
+  onRemoveMaterial,
+  onFilterChange,
+  customName,
+  onCustomNameCommit,
+  busyCmd,
+  lang,
+  onRunAction,
+}: RefiningRecipesTabProps) {
+  return (
+    <section style={SECTION_STYLE}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <UncontrolledTextInput
+          id="refining-recipe-search"
+          type="search"
+          className="ttd-input"
+          ariaLabel={uiText(lang, "Search recipes", "Tìm công thức")}
+          placeholder={uiText(lang, "Filter blueprints...", "Lọc đồ phổ...")}
+          debounceMs={80}
+          onDebouncedChange={(_raw, folded) => onFilterChange(folded)}
+        />
+        <UncontrolledTextInput
+          id="refining-custom-name"
+          className="ttd-input"
+          ariaLabel={uiText(lang, "Custom artifact name", "Tên pháp bảo tùy chọn")}
+          placeholder={uiText(lang, "Named forge label...", "Tên đặt khi rèn...")}
+          onCommit={onCustomNameCommit}
+        />
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          disabled={busyCmd}
+          onClick={() =>
+            void onRunAction(
+              () =>
+                dispatchWindowCommand({
+                  kind: "refining_op",
+                  op: customName.length > 0 ? "named_forge" : "custom_forge",
+                  item_id: null,
+                  recipe_id: recipes[0]?.recipe_id ?? null,
+                  tier: recipes[0]?.tier ?? 1,
+                  material_ids: [...selectedMaterials],
+                  extra_key: customName.length > 0 ? customName : null,
+                }),
+              customName.length > 0 ? "craft_masterwork" : "refining",
+              "craft_forge",
+            )
+          }
+        >
+          {customName.length > 0
+            ? uiText(lang, "Named Forge", "Rèn Đặt Tên")
+            : uiText(lang, "Custom Forge", "Rèn Tùy Biến")}
+        </button>
+      </div>
+
+      {selectedMaterials.length > 0 && (
+        <div style={FILTER_ROW_STYLE}>
+          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Materials:", "Nguyên liệu:")}</span>
+          {selectedMaterials.map((mid) => (
+            <button
+              key={mid}
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", fontSize: "var(--ttd-text-xs)" }}
+              onClick={() => onRemoveMaterial(mid)}
+            >
+              <img src={resolveItemIcon(mid, "material")} alt="" aria-hidden="true" width={14} height={14} />
+              <span>{humanizeSlug(mid)} ✕</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {recipes.length === 0 ? (
+        <div style={NOTICE_STYLE}>
+          {uiText(lang, "No recipes match your filter.", "Không tìm thấy công thức phù hợp.")}
+        </div>
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <table style={TABLE_STYLE}>
+            <thead>
+              <tr style={{ color: "var(--ttd-ink-gilt)", borderBottom: "1px solid var(--ttd-sepia-line)" }}>
+                <th style={TABLE_CELL_STYLE}>{uiText(lang, "Recipe", "Công thức")}</th>
+                <th style={TABLE_CELL_STYLE}>{uiText(lang, "Tier", "Bậc")}</th>
+                <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    <img src={REFINING_LT_ICON} alt="" aria-hidden="true" width={11} height={11} />
+                    {uiText(lang, "Kiln Fee", "Phí lò")}
+                  </span>
+                </th>
+                <th style={{ ...TABLE_CELL_STYLE, minWidth: 110, textAlign: "right" }}>
+                  {uiText(lang, "Success Rate", "Tỷ lệ")}
+                </th>
+                <th style={TABLE_CELL_STYLE}>{uiText(lang, "Action", "Thao tác")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recipes.map((rec) => {
+                const ratePct = Math.max(0, Math.min(100, rec.success_rate * 100));
+                return (
+                  <tr key={rec.recipe_id} data-testid={`refining-recipe-${rec.recipe_id}`}>
+                    <td style={TABLE_CELL_STYLE}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ ...REFINING_SOCKET_STYLE, width: 34, height: 34 }}>
+                          <img
+                            src={resolveRecipeIcon(rec)}
+                            alt={rec.name}
+                            width={28}
+                            height={28}
+                            style={{ objectFit: "contain" }}
+                          />
+                        </span>
+                        <div>
+                          <div style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>{rec.name}</div>
+                          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                            {humanizeSlug(rec.category)} ·{" "}
+                            {rec.known ? uiText(lang, "Known", "Đã học") : uiText(lang, "Locked", "Chưa học")}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={TABLE_CELL_STYLE}>T{rec.tier}</td>
+                    <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+                      {formatLt(rec.kiln_fee_lt)}
+                    </td>
+                    <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-end" }}>
+                        <span
+                          style={{
+                            color: ratePct >= 65 ? "var(--ttd-jade)" : "var(--ttd-ink-gilt)",
+                            fontWeight: 600,
+                            fontSize: "var(--ttd-text-xs)",
+                          }}
+                        >
+                          {formatNum(ratePct, 0)}%
+                        </span>
+                        <div className="ttd-kit-bar-trough" style={{ width: 88, height: 8 }}>
+                          <div
+                            style={{
+                              height: "100%",
+                              width: `${ratePct.toFixed(0)}%`,
+                              backgroundColor:
+                                ratePct >= 65
+                                  ? "var(--ttd-cult-bar-fill)"
+                                  : "var(--ttd-brass-bright)",
+                              borderRadius: 2,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td style={TABLE_CELL_STYLE}>
+                      <div style={FILTER_ROW_STYLE}>
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                          disabled={busyCmd}
+                          onClick={() =>
+                            void onRunAction(
+                              () =>
+                                dispatchWindowCommand({
+                                  kind: "craft_action",
+                                  action: "craft",
+                                  recipe_id: rec.recipe_id,
+                                  qty: 1,
+                                  target_item_id: null,
+                                }),
+                              mode === "alchemy" ? "alchemy" : "refining",
+                              mode === "alchemy" ? "craft_pill" : "craft_forge",
+                            )
+                          }
+                        >
+                          {uiText(lang, "Craft", "Luyện")}
+                        </button>
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact"
+                          disabled={busyCmd}
+                          onClick={() =>
+                            void onRunAction(() =>
+                              dispatchWindowCommand({
+                                kind: "refining_op",
+                                op: "learn_blueprint",
+                                item_id: null,
+                                recipe_id: rec.recipe_id,
+                                tier: rec.tier,
+                                material_ids: [],
+                                extra_key: null,
+                              }),
+                            )
+                          }
+                        >
+                          {uiText(lang, "Learn", "Học")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

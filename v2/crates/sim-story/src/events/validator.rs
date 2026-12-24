@@ -333,9 +333,16 @@ pub fn roll_npc_events(
     living_npcs.sort_by(|a, b| a.cmp_numeric(*b));
     let pulse_candidates: Vec<&EventTemplate> = engine
         .templates
-        .events
+        .pulse_events
         .values()
-        .filter(|e| e.weight > 0.0 && e.story_id.is_empty())
+        .chain(
+            engine
+                .templates
+                .events
+                .values()
+                .filter(|e| e.story_id.is_empty()),
+        )
+        .filter(|e| e.weight > 0.0)
         .collect();
     if living_npcs.is_empty() || pulse_candidates.is_empty() {
         return (event_ids, news);

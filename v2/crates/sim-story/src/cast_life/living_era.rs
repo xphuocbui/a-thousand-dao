@@ -74,6 +74,9 @@ pub fn tick_s8_living_era(db: &mut WorldDb, ctx: &mut TickCtx) -> LivingEraResul
 
     let raw_eid = db.alloc_id("events");
     if let Some(eid) = EventId::from_u32(raw_eid) {
+        let mut text_params = OrdMap::new();
+        text_params.insert("vi".to_owned(), Value::String(payload.text_vi.clone()));
+        text_params.insert("en".to_owned(), Value::String(payload.text.clone()));
         db.upsert_event(
             eid,
             EventRecord {
@@ -84,6 +87,7 @@ pub fn tick_s8_living_era(db: &mut WorldDb, ctx: &mut TickCtx) -> LivingEraResul
                 kind: Some(payload.ev_type.to_owned()),
                 text: payload.text.clone(),
                 text_key: Some(payload.text_key.to_owned()),
+                text_params: Some(text_params),
                 news: Some(true),
                 people: payload
                     .people
@@ -133,6 +137,7 @@ struct EraPayload {
     ev_type: &'static str,
     text_key: &'static str,
     text: String,
+    text_vi: String,
     people: Vec<String>,
     places: Vec<String>,
 }
@@ -179,17 +184,17 @@ fn build_dao_congress(db: &WorldDb, year: i32) -> Option<EraPayload> {
         }
     }
     let (_, sid, sname, hq) = best_great.or(best_any)?;
-    let text = match (fnv1a_32_str(&format!("dc:{year}:{sname}")) as usize) % 5 {
-        0 => format!("{sname} convened envoys across the realm for the {year} Dao Congress."),
-        1 => format!("{year} saw elders gather at {sname} to debate ancient scripture."),
-        2 => format!("Under {sname}'s banner, a grand convocation opened in {year}."),
-        3 => format!("Pilgrims converged on {sname} for the Dao assembly ({year})."),
-        _ => format!("At {sname}, lanterns lined the peaks for the {year} Congress."),
-    };
+    let (text_vi, text) = sim_rules::text::ProseComposer::compose_living_era(
+        &format!("dc:{sid}"),
+        "era_dao_congress",
+        &sname,
+        year,
+    );
     Some(EraPayload {
         ev_type: "era_dao_congress",
         text_key: "history.era_dao_congress",
         text,
+        text_vi,
         people: vec![sid.to_string()],
         places: if hq.is_empty() { Vec::new() } else { vec![hq] },
     })
@@ -220,17 +225,17 @@ fn build_apex_cultivator(db: &WorldDb, year: i32) -> Option<EraPayload> {
         }
     }
     let (_, _, pid, pname) = best?;
-    let text = match (fnv1a_32_str(&format!("ap:{year}:{pname}")) as usize) % 5 {
-        0 => format!("{pname} was hailed foremost among cultivators in {year}."),
-        1 => format!("{year} chroniclers named {pname} peerless beneath heaven."),
-        2 => format!("Across {year}, disciples recounted {pname}'s soaring renown."),
-        3 => format!("Near and far, sects weighed {pname}'s rising strength ({year})."),
-        _ => format!("Songs honoring {pname}'s unmatched Dao echoed through {year}."),
-    };
+    let (text_vi, text) = sim_rules::text::ProseComposer::compose_living_era(
+        &format!("ap:{pid}"),
+        "era_apex_cultivator",
+        &pname,
+        year,
+    );
     Some(EraPayload {
         ev_type: "era_apex_cultivator",
         text_key: "history.era_apex_cultivator",
         text,
+        text_vi,
         people: vec![pid.to_string()],
         places: Vec::new(),
     })
@@ -243,29 +248,17 @@ fn build_spirit_vein_surge(db: &WorldDb, year: i32, seed: u64, era_idx: i32) -> 
     }
     let idx = (fnv1a_32_str(&format!("{seed}:vein_surge:{era_idx}")) as usize) % places.len();
     let (_, pl) = places[idx];
-    let text = match (fnv1a_32_str(&format!("vs:{year}:{}", pl.name)) as usize) % 5 {
-        0 => format!(
-            "{} felt spiritual veins surge beneath its peaks in {year}.",
-            pl.name
-        ),
-        1 => format!(
-            "{} glowed with mist as fresh qi welled up ({year}).",
-            pl.name
-        ),
-        2 => format!(
-            "{} drew wandering alchemists after a vein surge ({year}).",
-            pl.name
-        ),
-        3 => format!(
-            "{} awakened deep meridians, calling seekers in {year}.",
-            pl.name
-        ),
-        _ => format!("{year} brought swelling crystal springs near {}.", pl.name),
-    };
+    let (text_vi, text) = sim_rules::text::ProseComposer::compose_living_era(
+        &format!("vs:{}", pl.id),
+        "era_spirit_vein_surge",
+        &pl.name,
+        year,
+    );
     Some(EraPayload {
         ev_type: "era_spirit_vein_surge",
         text_key: "history.era_spirit_vein_surge",
         text,
+        text_vi,
         people: Vec::new(),
         places: vec![pl.id.clone()],
     })
@@ -278,32 +271,17 @@ fn build_frontier_omen(db: &WorldDb, year: i32, seed: u64, era_idx: i32) -> Opti
     }
     let idx = (fnv1a_32_str(&format!("{seed}:frontier_omen:{era_idx}")) as usize) % regions.len();
     let (_, reg) = regions[idx];
-    let text = match (fnv1a_32_str(&format!("fo:{year}:{}", reg.name)) as usize) % 5 {
-        0 => format!(
-            "{} frontier skies burned with crimson clouds in {year}.",
-            reg.name
-        ),
-        1 => format!(
-            "{} star-readers traced strange omens overhead ({year}).",
-            reg.name
-        ),
-        2 => format!(
-            "{} border patrols reported eerie qi tides in {year}.",
-            reg.name
-        ),
-        3 => format!(
-            "{} ancient bells rang unbidden along the marches ({year}).",
-            reg.name
-        ),
-        _ => format!(
-            "{year} opened with shifting fortunes foretold for {}.",
-            reg.name
-        ),
-    };
+    let (text_vi, text) = sim_rules::text::ProseComposer::compose_living_era(
+        &format!("fo:{}", reg.id),
+        "era_frontier_omen",
+        &reg.name,
+        year,
+    );
     Some(EraPayload {
         ev_type: "era_frontier_omen",
         text_key: "history.era_frontier_omen",
         text,
+        text_vi,
         people: Vec::new(),
         places: vec![reg.id.clone()],
     })

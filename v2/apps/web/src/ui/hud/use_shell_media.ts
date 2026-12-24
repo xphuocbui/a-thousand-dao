@@ -1,15 +1,22 @@
 /**
- * Initializes real Lane 2D `L10nStore` (`.po` catalogs) and 5-bus `AudioBusEngine` +
- * `MusicDirector` (from `/assets/data/audio_config.json`) with zero mock payloads.
+ * Initializes real Lane 2D `L10nStore` (`.po` catalogs) and connects the
+ * shared singleton `AudioRuntime` (5-bus `AudioBusEngine`, `MusicDirector` 9 pools,
+ * `AmbienceDirector` 5 pools, `AudioCueRouter`, and first-gesture unlock).
+ *
+ * Uses the singleton runtime so React 19 StrictMode remounts never dispose an
+ * active `AudioContext`, and never boots stuck in `director.setPaused(true)`.
  */
 
 import { useEffect, useRef, useState } from "react";
 import {
-  AudioBusEngine,
-  MusicDirector,
+  FALLBACK_AUDIO_CONFIG,
+  getAudioRuntime,
   parseAudioConfig,
-  type AudioConfig,
+  type AmbienceDirector,
+  type AudioBusEngine,
+  type AudioRuntime,
   type BusName,
+  type MusicDirector,
 } from "../../audio/index.js";
 import { L10nStore, PSEUDO_LOCALE } from "../../l10n/index.js";
 
@@ -17,42 +24,11 @@ export interface ShellMediaBundle {
   readonly l10n: L10nStore;
   readonly audioEngine: AudioBusEngine;
   readonly musicDirector: MusicDirector | null;
+  readonly ambienceDirector: AmbienceDirector | null;
+  readonly audioRuntime: AudioRuntime;
   readonly l10nReady: boolean;
   readonly localeVersion: number;
 }
-
-const DEFAULT_FALLBACK_AUDIO_CONFIG: AudioConfig = {
-  schemaVersion: 1,
-  buses: ["Master", "Music", "Ambience", "SFX", "UI"],
-  supportedExtensions: [".ogg"],
-  music: {
-    gapMinSec: 4,
-    gapMaxSec: 12,
-    fadeSec: 2.2,
-    interruptFadeSec: 0.9,
-    longRemainingSec: 30,
-    defaultMinRepeatGap: 5,
-    pools: {},
-    tracks: [],
-  },
-  ambience: {
-    fadeSec: 2.5,
-    rotateSec: 120,
-    volumeDb: -8,
-    trackVolumesDb: {},
-    pools: {},
-  },
-  sfx: {
-    poolSize: 8,
-    folder: "audio/sfx",
-    cues: {},
-  },
-  ui: {
-    poolSize: 4,
-    folder: "audio/ui",
-    cues: {},
-  },
-};
 
 /** Applies live 5-bus volume & mute values onto `AudioBusEngine`. */
 export function applyAudioVolumes(
@@ -68,10 +44,10 @@ export function applyAudioVolumes(
   engine.setBusVolumePct("UI", volumes.UI);
 }
 
-/** Loads real `en.po` (and lazy-loads target locales) plus `audio_config.json`. */
+/** Loads real `en.po` (and target locales) plus `audio_config.json` into the live `AudioRuntime`. */
 export function useShellMedia(activeLocale: string): ShellMediaBundle {
   const l10nRef = useRef<L10nStore | null>(null);
-  const engineRef = useRef<AudioBusEngine | null>(null);
+  const runtimeRef = useRef<AudioRuntime | null>(null);
   if (l10nRef.current === null) {
     l10nRef.current = new L10nStore({
       enabledLocales: ["vi", "en", "zh_CN"],
@@ -79,25 +55,26 @@ export function useShellMedia(activeLocale: string): ShellMediaBundle {
       catalogBaseUrl: "/assets/l10n/ui",
     });
   }
-  if (engineRef.current === null) {
-    engineRef.current = new AudioBusEngine({
-      initialVolumes: { Master: 100, Music: 80, Ambience: 70, SFX: 90, UI: 85 },
-      initialMute: false,
-    });
+  if (runtimeRef.current === null) {
+    runtimeRef.current = getAudioRuntime();
   }
 
-  const [musicDirector, setMusicDirector] = useState<MusicDirector | null>(null);
+  const runtime = runtimeRef.current;
+  const [musicDirector, setMusicDirector] = useState<MusicDirector | null>(() =>
+    runtime.getMusicDirector(),
+  );
+  const [ambienceDirector, setAmbienceDirector] = useState<AmbienceDirector | null>(() =>
+    runtime.getAmbienceDirector(),
+  );
   const [l10nReady, setL10nReady] = useState(false);
   const [localeVersion, setLocaleVersion] = useState(0);
 
   useEffect(() => {
     const l10n = l10nRef.current;
-    const engine = engineRef.current;
-    if (l10n === null || engine === null) {
+    if (l10n === null) {
       return undefined;
     }
     let cancelled = false;
-    let director: MusicDirector | null = null;
 
     void l10n
       .loadLocale("en")
@@ -112,47 +89,36 @@ export function useShellMedia(activeLocale: string): ShellMediaBundle {
         // Keep functional fallback labels if static catalog fetch is unavailable.
       });
 
-    void fetch("/assets/data/audio_config.json")
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return res.json() as Promise<unknown>;
-      })
-      .then((raw) => {
-        if (cancelled) {
-          return;
-        }
-        const cfg = parseAudioConfig(raw as Record<string, unknown>);
-        director = new MusicDirector({
-          config: cfg,
-          engine,
-          assetPrefix: "/assets/",
-          useTimers: true,
+    if (runtime.isConfigured()) {
+      setMusicDirector(runtime.getMusicDirector());
+      setAmbienceDirector(runtime.getAmbienceDirector());
+    } else {
+      void fetch("/assets/data/audio_config.json")
+        .then(async (res) => {
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          return res.json() as Promise<unknown>;
+        })
+        .then((raw) => {
+          if (cancelled) return;
+          const cfg = parseAudioConfig(raw as Record<string, unknown>);
+          runtime.configure(cfg);
+          setMusicDirector(runtime.getMusicDirector());
+          setAmbienceDirector(runtime.getAmbienceDirector());
+        })
+        .catch(() => {
+          if (cancelled) return;
+          runtime.configure(FALLBACK_AUDIO_CONFIG);
+          setMusicDirector(runtime.getMusicDirector());
+          setAmbienceDirector(runtime.getAmbienceDirector());
         });
-        director.setPaused(true); // Start paused silently until user unmutes/plays.
-        setMusicDirector(director);
-      })
-      .catch(() => {
-        if (cancelled) {
-          return;
-        }
-        director = new MusicDirector({
-          config: DEFAULT_FALLBACK_AUDIO_CONFIG,
-          engine,
-          assetPrefix: "/assets/",
-          useTimers: false,
-        });
-        director.setPaused(true);
-        setMusicDirector(director);
-      });
+    }
 
     return () => {
       cancelled = true;
-      director?.dispose();
-      engine.dispose();
     };
-  }, []);
+  }, [runtime]);
 
   useEffect(() => {
     const l10n = l10nRef.current;
@@ -182,8 +148,10 @@ export function useShellMedia(activeLocale: string): ShellMediaBundle {
 
   return {
     l10n: l10nRef.current,
-    audioEngine: engineRef.current,
+    audioEngine: runtime.engine,
     musicDirector,
+    ambienceDirector,
+    audioRuntime: runtime,
     l10nReady,
     localeVersion,
   };

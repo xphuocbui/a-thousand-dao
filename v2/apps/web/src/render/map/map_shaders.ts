@@ -1,10 +1,6 @@
 /**
  * Pure WebGL/GLSL shaders for the 705-province Song ink-wash campaign atlas.
- *
- * Ports `src/ui/map/canvas_map_terrain.gdshader`, `ui_hud.json` paper sea palette
- * (`shallow_col #cfe0dd`, `mid_col #b4cdd2`, `deep_col #93b2c0`), and
- * `src/ui/map/border_mesh.gd` using standard WebGL `ShaderMaterial` GLSL with exact
- * linear->sRGB output encoding (`#include <colorspace_fragment>`).
+ * `map_essence_weave` and living-layer shaders live in `./map_essence_weave_shader.ts`.
  */
 
 /** Terrain + oversized outer sea quad vertex shader passing tile UVs (`y=0` top in `vTileUv`). */
@@ -19,10 +15,10 @@ export const TERRAIN_VERT = /* glsl */ `
 
 /**
  * Luminous Song ink-wash terrain & edge-to-edge sea shader:
- * - Covers 100% of the viewport & pan margin with pale celadon-blue parchment ocean
- * - Properly encodes linear working space back to sRGB via \`#include <colorspace_fragment>\`
- * - Uses dual-sided coastal SDF (\`uCoastTex\`) for crisp ink shorelines & soft shallow halos
- * - Blends muted pastel mineral sect washes over painted parchment while preserving dark ink ridges
+ * - Preserves v1's luminous Song pastel parchment continent and soft ink-wash blue-grey ocean
+ * - Consumes `continent_11_grid.bin`, `continent_11_qi.bin`, and `assets/map/terrain/*` textures
+ *   for connected rivers, subtle baked relief hillshade, drifting cloud shadows, alpine snow
+ *   hatching, terrain-integrated Linh Khí veins, trade roads, and danger aura
  */
 export const TERRAIN_FRAG = /* glsl */ `
   uniform sampler2D uFallbackTex;
@@ -31,10 +27,16 @@ export const TERRAIN_FRAG = /* glsl */ `
   uniform sampler2D uIdTex;
   uniform sampler2D uCoastTex;
   uniform sampler2D uPaletteTex;
+  uniform sampler2D uQiColorTex;
+  uniform sampler2D uQiFlowTex;
+  uniform sampler2D uElevRoadTempTex;
+  uniform sampler2D uRiverTex;
+  uniform sampler2D uReliefTex;
   uniform float uHasFarTex;
   uniform float uHasNearTex;
   uniform float uHasIdGrid;
   uniform float uHasCoastTex;
+  uniform float uHasTerrainExtra;
   uniform float uBordersOn;
   uniform float uPxPerTile;
   uniform float uTime;
@@ -42,6 +44,13 @@ export const TERRAIN_FRAG = /* glsl */ `
   uniform float uHoverProvId;
   uniform float uSelectedProvId;
   uniform float uSeasonSnow;
+  uniform float uQiStrength;
+  uniform float uReliefStrength;
+  uniform float uRiverStrength;
+  uniform float uRoadOverlay;
+  uniform float uDangerOverlay;
+  uniform float uElevTint;
+  uniform float uCloudShadow;
   uniform vec2 uGridSize;
   uniform float uPaletteWidth;
 
@@ -104,7 +113,6 @@ export const TERRAIN_FRAG = /* glsl */ `
     float shelfT = smoothstep(0.0, 9.5, shoreDistTiles);
     vec3 sea = mix(midCol, deepCol, clamp(shelfT * 0.72 + (1.0 - nBroad) * 0.28, 0.0, 1.0));
 
-    // Delicate Song-atlas parchment tooth & stippled sea ink contour (matching v1/01_map.png).
     float rippleWave = sin(tilePos.x * 0.28 + nBroad * 6.2 + animClock * 0.35)
                      * cos(tilePos.y * 0.36 + nMottle * 4.5 - animClock * 0.25);
     float stipple = smoothstep(0.56, 0.94, nGrain * 0.62 + nFine * 0.38);
@@ -112,7 +120,6 @@ export const TERRAIN_FRAG = /* glsl */ `
     sea = mix(sea, srgbToLin(vec3(0.39, 0.52, 0.61)), stipple * 0.22);
     sea = mix(sea, srgbToLin(vec3(0.86, 0.92, 0.92)), smoothstep(0.60, 0.94, nBroad) * 0.20);
 
-    // Subtle soft shallow-water coastal halo hugging the shoreline.
     float halo = 1.0 - smoothstep(0.0, 4.2, shoreDistTiles);
     sea = mix(sea, shallowCol, halo * 0.42);
     float foam = 1.0 - smoothstep(0.0, 0.95, shoreDistTiles);
@@ -127,11 +134,11 @@ export const TERRAIN_FRAG = /* glsl */ `
     bool insideGrid = vTileUv.x >= 0.0 && vTileUv.x <= 1.0 && vTileUv.y >= 0.0 && vTileUv.y <= 1.0;
     vec2 clampTileUv = clamp(vTileUv, 0.0, 1.0);
     vec2 sampleUv = vec2(clampTileUv.x, 1.0 - clampTileUv.y);
+    vec2 tilePos = clampTileUv * uGridSize;
 
     float outsideDistTiles = length(max(vec2(0.0) - vTileUv, vec2(0.0)) + max(vTileUv - vec2(1.0), vec2(0.0)))
                            * max(uGridSize.x, uGridSize.y);
 
-    // Sample coastal SDF (127 = land shore, 128 = sea shore, each 8 units = 1 tile).
     float coastVal = (uHasCoastTex > 0.5 && insideGrid) ? texture2D(uCoastTex, clampTileUv).r * 255.0 : 255.0;
     float seaDistTiles = insideGrid ? max(0.0, (coastVal - 127.5) / 8.0) : (outsideDistTiles + 12.0);
     float landDistTiles = insideGrid ? max(0.0, (127.5 - coastVal) / 8.0) : 0.0;
@@ -159,22 +166,97 @@ export const TERRAIN_FRAG = /* glsl */ `
           float luma = dot(land, vec3(0.299, 0.587, 0.114));
           float inkPreserve = smoothstep(0.06, 0.34, luma);
 
+          // Sample real baked terrain / relief / river / temp / road / qi maps when decoded.
+          float rv = 0.0;
+          vec3 rl = vec3(0.5, 0.0, 0.5);
+          vec4 ert = vec4(0.15, 0.0, 0.5, 0.0);
+          vec4 qiC = vec4(0.0);
+          vec4 qiF = vec4(0.0);
+          if (uHasTerrainExtra > 0.5) {
+            rv = texture2D(uRiverTex, clampTileUv).r;
+            rl = texture2D(uReliefTex, clampTileUv).rgb;
+            ert = texture2D(uElevRoadTempTex, clampTileUv);
+            qiC = texture2D(uQiColorTex, clampTileUv);
+            qiF = texture2D(uQiFlowTex, clampTileUv);
+
+            // Restrained baked multi-light hillshade relief matching Song ink shading.
+            float shade = clamp(rl.r * 2.0, 0.72, 1.24);
+            land *= mix(1.0, shade, uReliefStrength);
+
+            // Subtle hypsometric elevation wash for Geography / Terrain lens.
+            if (uElevTint > 0.005) {
+              vec3 lowCol = srgbToLin(vec3(0.52, 0.68, 0.44));
+              vec3 midElev = srgbToLin(vec3(0.76, 0.72, 0.54));
+              vec3 highCol = srgbToLin(vec3(0.64, 0.58, 0.52));
+              vec3 elevCol = ert.r < 0.45
+                ? mix(lowCol, midElev, ert.r / 0.45)
+                : mix(midElev, highCol, clamp((ert.r - 0.45) / 0.45, 0.0, 1.0));
+              land = mix(land, elevCol, uElevTint * inkPreserve);
+            }
+          }
+
           vec4 tint = texture2D(uPaletteTex, vec2((provId + 0.5) / uPaletteWidth, 0.5));
           float washStrength = tint.a * mix(0.32, 1.0, inkPreserve) * mix(0.95, 0.58, zoomBlend);
-          // Value-preserving watercolor wash: keeps pastel brightness & distinct sect hues crisp.
           vec3 watercolor = mix(tint.rgb, tint.rgb * clamp(0.76 + 0.44 * luma, 0.64, 1.16), 0.36);
           land = mix(land, watercolor, washStrength);
 
+          // Seasonal alpine snow with delicate blue-ink diagonal hatching (temp.bin + uSeasonSnow).
           if (uSeasonSnow > 0.001) {
-            float snowMask = smoothstep(0.30, 0.72, luma) * uSeasonSnow * 0.26;
-            land = mix(land, srgbToLin(vec3(0.94, 0.94, 0.91)), snowMask);
+            float nzSnow = valueNoise(tilePos * 0.14) * 2.0 - 1.0;
+            float tempC = uHasTerrainExtra > 0.5 ? (ert.b * 127.5 - 50.0) : (20.0 - luma * 24.0);
+            float snowMask = uHasTerrainExtra > 0.5
+              ? (1.0 - smoothstep(-6.0, 3.0, tempC - uSeasonSnow * 8.0 + nzSnow * 1.4)) * uSeasonSnow * 0.72
+              : smoothstep(0.30, 0.72, luma) * uSeasonSnow * 0.26;
+            float hatch = smoothstep(0.78, 0.94, sin((tilePos.x * 0.9 + tilePos.y * 0.5) * 3.8 + nzSnow * 1.8) * 0.5 + 0.5);
+            vec3 snowTint = mix(srgbToLin(vec3(0.94, 0.94, 0.91)), srgbToLin(vec3(0.56, 0.66, 0.78)), hatch * 0.34);
+            land = mix(land, snowTint, snowMask * inkPreserve);
+          }
+
+          // Connected river lines with gentle animated shimmer (river.bin).
+          if (uHasTerrainExtra > 0.5 && uRiverStrength > 0.005) {
+            float riverMask = smoothstep(0.26, 0.46, rv) * uRiverStrength;
+            if (riverMask > 0.004) {
+              float flow = valueNoise(tilePos * 0.65 + vec2(animClock * 0.08, animClock * 0.05)) - 0.5;
+              vec3 riverCol = srgbToLin(vec3(0.28, 0.52, 0.62)) * (1.0 + flow * 0.28);
+              land = mix(land, riverCol, riverMask * 0.78);
+            }
+          }
+
+          // Data-driven Silk Road / Trade Network overlay (ROAD layer from continent_11_grid.bin).
+          if (uHasTerrainExtra > 0.5 && uRoadOverlay > 0.005 && ert.g > 0.12) {
+            float roadMask = smoothstep(0.15, 0.40, ert.g) * uRoadOverlay;
+            vec3 roadCol = srgbToLin(vec3(0.78, 0.46, 0.16));
+            land = mix(land, roadCol, roadMask * 0.65);
+          }
+
+          // Danger / Beast heat aura from real DAN1..3 danger layer in continent_11_qi.bin.
+          if (uHasTerrainExtra > 0.5 && uDangerOverlay > 0.005 && qiF.a > 0.05) {
+            float danMask = smoothstep(0.08, 0.78, qiF.a) * uDangerOverlay * inkPreserve;
+            vec3 danCol = srgbToLin(vec3(0.76, 0.18, 0.14));
+            land = mix(land, danCol, danMask * 0.48);
+          }
+
+          // Terrain-integrated Linh Khi veins + valley whisper mist (continent_11_qi.bin).
+          if (uHasTerrainExtra > 0.5 && uQiStrength > 0.005) {
+            float qiAmt = qiC.a * uQiStrength * inkPreserve;
+            if (qiAmt > 0.01) {
+              vec2 drift = vec2(animClock * 0.018, -animClock * 0.014);
+              float n1 = valueNoise(tilePos * 0.085 + drift);
+              float n2 = valueNoise(tilePos * 0.19 - drift * 1.4 + vec2(3.7, 7.1));
+              float ridge = pow(clamp(1.0 - abs(n1 * 2.0 - 1.0), 0.0, 1.0), 3.4) * 0.7
+                          + pow(clamp(1.0 - abs(n2 * 2.0 - 1.0), 0.0, 1.0), 4.2) * 0.5;
+              vec3 qLin = srgbToLin(qiC.rgb);
+              vec3 qCore = mix(qLin, srgbToLin(vec3(0.98, 0.99, 0.96)), 0.42);
+              float valleyMist = qiF.r * smoothstep(0.28, 0.76, n1) * 0.10;
+              land = mix(land, qLin, clamp(qiAmt * (0.06 + valleyMist), 0.0, 0.24));
+              land = mix(land, qCore, clamp(qiAmt * ridge * 0.34, 0.0, 0.34));
+            }
           }
 
           bool isCoast = (idL < 0.5) || (idR < 0.5) || (idU < 0.5) || (idD < 0.5);
           bool isSeam = (abs(idL - provId) > 0.5) || (abs(idR - provId) > 0.5)
                      || (abs(idU - provId) > 0.5) || (abs(idD - provId) > 0.5);
 
-          // Crisp warm sepia-espresso ink coastline along true land edge.
           float coastInk = (1.0 - smoothstep(0.0, 1.0, landDistTiles)) * 0.48;
           land = mix(land, srgbToLin(vec3(0.20, 0.14, 0.09)), coastInk);
           if (isCoast) {
@@ -191,7 +273,6 @@ export const TERRAIN_FRAG = /* glsl */ `
 
           outCol = land;
         } else {
-          // Blend subtle paper texture grain from map_far_paper into the bright blue-grey Song sea.
           float edgeFade = smoothstep(0.0, 0.045, min(min(clampTileUv.x, 1.0 - clampTileUv.x), min(clampTileUv.y, 1.0 - clampTileUv.y)));
           float seaTexLuma = dot(paintedCol, vec3(0.299, 0.587, 0.114));
           vec3 grainedSea = outCol * mix(1.0, clamp(seaTexLuma / 0.44, 0.86, 1.14), 0.38 * edgeFade);
@@ -202,19 +283,21 @@ export const TERRAIN_FRAG = /* glsl */ `
       }
     }
 
+    // Gentle drifting cloud shadows across land & sea (alive_layer, static when reduced motion).
+    if (uCloudShadow > 0.001) {
+      vec2 cw = tilePos * 0.016 + vec2(0.42, 0.12) * 0.016 * animClock;
+      float cl = valueNoise(cw) * 0.65 + valueNoise(cw * 2.3 + vec2(4.1, 7.9)) * 0.35;
+      outCol *= 1.0 - smoothstep(0.58, 0.78, cl) * uCloudShadow;
+    }
+
     gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-/**
- * Screen-constant extruded border mesh vertex shader (\`border_mesh.gd\` port).
- * Attributes:
- * - \`position\`: polyline endpoint in world space \`(x, y, 0.025)\`
- * - \`aNormal\`: segment unit normal in world XY
- * - \`aArcSide\`: \`x = arc length in tiles\`, \`y = side (-1..+1)\`
- * - \`aKind\`: \`0 = region dashed\`, \`1 = province dash-dot\`, \`2 = holder bold solid\`
- */
+export { ESSENCE_WEAVE_FRAG, ESSENCE_WEAVE_VERT } from "./map_essence_weave_shader.js";
+
+/** Screen-constant extruded border mesh vertex shader (\`border_mesh.gd\` port). */
 export const BORDER_VERT = /* glsl */ `
   attribute vec2 aNormal;
   attribute vec2 aArcSide;
@@ -390,7 +473,6 @@ export const SYMBOL_VERT = /* glsl */ `
     vec2 cellMax = vec2((col + 1.0) * cell - gutter, 1.0 - row * cell - gutter);
     vAtlasUv = mix(cellMin, cellMax, uv);
 
-    // Anchor painted citadel/palace silhouette at bottom-center slightly above the ground tile.
     vec3 localPos = vec3((uv.x - 0.5) * worldSide, (uv.y - 0.14) * worldSide, 0.0);
     vec4 worldPos = modelMatrix * instanceMatrix * vec4(localPos, 1.0);
     gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -411,7 +493,6 @@ export const SYMBOL_FRAG = /* glsl */ `
       discard;
     }
     vec4 tex = texture2D(uAtlasTex, vAtlasUv);
-    // Subtle dark-ink ground contact oval underneath the monument plinth.
     vec2 sc = (vLocalUv - vec2(0.5, 0.14)) * vec2(2.6, 8.2);
     float shadow = exp(-dot(sc, sc) * 1.9) * 0.34;
     vec3 col = mix(vec3(0.03, 0.018, 0.010), tex.rgb, tex.a);

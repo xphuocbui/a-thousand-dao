@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import type { MarketPriceDto, MarketShowcaseLotDto } from "@ttd/bridge-types";
 import type { UiLang } from "../../components/index.js";
 
-export type MarketTabId = "buy" | "sell" | "pavilion" | "auctions";
+export type MarketTabId = "buy" | "sell" | "pavilion" | "auctions" | "shadow_desk";
 export type MarketCategoryFilter = "all" | "gear" | "herb" | "ore" | "beast" | "special" | "art" | "pill";
 export type MarketSortMode = "default" | "price_asc" | "price_desc" | "delta_desc" | "stock_desc";
 

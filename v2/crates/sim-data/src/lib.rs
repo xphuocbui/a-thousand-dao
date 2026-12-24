@@ -11,9 +11,20 @@ pub mod defs;
 pub mod defs_combat;
 pub mod defs_dao;
 pub mod defs_domain;
+pub mod defs_items;
+pub mod defs_meta;
+pub mod defs_social;
+pub mod defs_story;
+pub mod defs_world;
 mod ingest_combat;
 mod ingest_dao;
 mod ingest_domain;
+mod ingest_items;
+mod ingest_meta;
+mod ingest_social;
+mod ingest_story;
+mod ingest_util;
+mod ingest_world;
 pub mod l10n;
 pub mod loader;
 pub mod records;
@@ -40,6 +51,39 @@ pub use defs::{
     SectTemplateDef, SheetFromDef, SideTreeNodeDef, SideTreeTemplateDef, StartTargetsDef,
     StatLabelDef, StaticProvinceDef, StoryDef, StoryEventDef, TalismanDef, TraitDef,
     TribulationBossDef, TribulationRulesDef, VfxRecipeDef, WMetaAnchors, WorldMapMetaDef,
+};
+pub use defs_items::{
+    CongPhapTemplateDef, HerbDef, ItemsArtifactsDef, ItemsCongPhapDef, ItemsHerbsDef,
+    ItemsRarityDef, ItemsRecipesDef, MaterialDef, NamedItemDef, RecipeDef, RecipeIngredientDef,
+    TreasureDef,
+};
+pub use defs_meta::{
+    AchievementCategoryDef, AchievementDef, CastRatingEntryDef, CastRatingsDef, CodexBookDef,
+    CombatRankingsDef, CombatReferenceFightersDef, CombatRulesDef, DaoDoCapabilityDef,
+    EconomyConfigDef, L10nConfigDef, MetaAchievementsDef, MetaCodexDef, PresentationConfigsDef,
+    SectsMembersDef, SectsTeachingDef, SessionActionsDef, SessionAdvisorDef, TraitsMetaDef,
+    TravelRulesDef,
+};
+pub use defs_social::{
+    ArcFamilyDef, ArcVariantDef, BondLineDef, DynamicAgesDef, InteractionVerbDef, NpcAgencyDef,
+    NpcDialogueLinesDef, NpcEmergentArcsDef, NpcInteractionsDef, NpcRelationshipsDef,
+    QuestOutcomeDef, QuestRulesDef, QuestStageDef, QuestTemplateDef, RegionalRumourDef,
+    WorldFlagLineDef,
+};
+pub use defs_story::{
+    CastLifeEventsDef, CastLifeScenarioDef, CourtshipArcDef, CourtshipStageDef, EventCheckDef,
+    EventChoiceDef, EventOutcomeDef, EventTemplateDef, EventsBudgetsDef, EventsCultivationDef,
+    EventsHooksDef, EventsTemplatesDef, ScenarioOutcomeDef, ScriptedBranchDef, ScriptedEventDef,
+    StoryStageDef, TimedArrivalDef,
+};
+pub use defs_world::{
+    CastBuildDef, CaveAbodeDef, DataValPair, FallenSectDef, FamousSiteDef, GreatProjectKindDef,
+    GreatProjectsDef, HiddenSlotDef, HistoryBeastDef, HistoryEventDef, HistoryPersonDef,
+    HistoryTieDef, LegendaryItemDef, MapResourcesDef, MapWorksDef, PlaceLoreDef,
+    ProvinceBuildingEntryDef, ProvinceBuildingsDef, ProvinceNeighbourDef, ProvincePassDef,
+    ProvincePlaceDef, ProvinceStatsDef, ProvincesRulesDef, StartingGreatProjectDef,
+    TerritoryHistoryDef, TileSecretDef, WorldGenerationDef, WorldHistoryDef, WorldMapConfigDef,
+    WorldNamesDef,
 };
 pub use l10n::{L10nOverlay, L10nOverlayLoader, Locale};
 #[cfg(not(target_arch = "wasm32"))]

@@ -165,20 +165,59 @@ class CdpClient {
   }
 }
 
-async function waitSelector(cdp, selector, timeoutMs = 20000) {
-  const ok = await cdp.eval(`
-    (async () => {
-      const end = Date.now() + ${timeoutMs};
-      while (Date.now() < end) {
-        if (document.querySelector(${JSON.stringify(selector)})) return true;
-        await new Promise((r) => setTimeout(r, 100));
+function isTransientContextError(err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.includes("Execution context was destroyed") ||
+    msg.includes("Cannot find context with specified id") ||
+    msg.includes("Inspected target navigated or closed")
+  );
+}
+
+async function waitForAppReady(cdp, timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const state = await cdp.eval(`
+        ({
+          url: String(window.location?.href || ""),
+          readyState: String(document?.readyState || ""),
+        })
+      `);
+      if (
+        state &&
+        typeof state.url === "string" &&
+        state.url.startsWith("app://local/") &&
+        state.readyState === "complete"
+      ) {
+        return state;
       }
-      return false;
-    })()
-  `);
-  if (!ok) {
-    throw new Error(`Timed out waiting for selector: ${selector}`);
+    } catch (err) {
+      if (!isTransientContextError(err)) {
+        throw err;
+      }
+    }
+    await sleep(150);
   }
+  throw new Error(`Timed out waiting for app://local/ document readyState === "complete"`);
+}
+
+async function waitSelector(cdp, selector, timeoutMs = 20000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const found = await cdp.eval(`Boolean(document.querySelector(${JSON.stringify(selector)}))`);
+      if (found) {
+        return;
+      }
+    } catch (err) {
+      if (!isTransientContextError(err)) {
+        throw err;
+      }
+    }
+    await sleep(120);
+  }
+  throw new Error(`Timed out waiting for selector: ${selector}`);
 }
 
 async function clickTestId(cdp, testId) {
@@ -228,6 +267,7 @@ async function main() {
   try {
     const target = await waitForCdpTarget(DEBUG_PORT, 30000);
     cdp = new CdpClient(target.webSocketDebuggerUrl);
+    await waitForAppReady(cdp, 30000);
     await waitSelector(cdp, '[data-testid="btn-import-y200"]', 30000);
     await cdp.eval(`
       (async () => {
