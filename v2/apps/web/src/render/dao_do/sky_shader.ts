@@ -88,11 +88,18 @@ vec3 starLayer(vec2 px, float cellSize, float density, float baseSize, float bri
   float r = baseSize * mix(0.65, 1.38, hSz);
   float core = exp(-(distPx * distPx) / max(r * r * 0.42, 0.08));
   float halo = exp(-(distPx * distPx) / max(r * r * 3.2, 0.5)) * 0.24;
+  float glint = 0.0;
+  if (baseSize > 1.25 && hSz > 0.72) {
+    vec2 ad = abs(dv);
+    float armX = exp(-ad.y * ad.y * 4.2) * exp(-ad.x * 0.36);
+    float armY = exp(-ad.x * ad.x * 4.2) * exp(-ad.y * 0.36);
+    glint = (armX + armY) * 0.25 * smoothstep(0.72, 1.0, hSz);
+  }
   float twinkle = mix(1.0, 0.72 + 0.28 * sin(uTime * mix(0.85, 2.0, hSz) + hPh * 6.2831853), motion);
-  float intensity = (core + halo) * mix(0.45, 1.0, hSz) * brightMul * twinkle;
+  float intensity = (core + halo + glint) * mix(0.45, 1.0, hSz) * brightMul * twinkle;
   vec3 tint = vec3(0.98, 0.95, 0.88);
   if (hCol < 0.36) tint = vec3(1.0, 0.86, 0.60);
-  else if (hCol > 0.68) tint = vec3(0.74, 0.86, 1.0);
+  else if (hCol > 0.68) tint = vec3(0.74, 0.88, 1.0);
   return tint * intensity;
 }
 
@@ -108,11 +115,11 @@ void main() {
   float motion = 1.0 - clamp(uReducedMotion, 0.0, 1.0);
   bool cb = uColorblind > 0.5;
 
-  // Deep obsidian celestial vignette tinted slightly warm to harmonize with Rosewood UI chrome.
+  // Deep midnight-ink celestial obsidian backdrop so ivory silk edges & gold medallions pop sharply.
   vec2 cuv = (vUv - 0.5) * vec2(1.65, 1.85);
   float vr = length(cuv);
-  vec3 col = mix(vec3(0.055, 0.075, 0.130), vec3(0.028, 0.040, 0.078), smoothstep(0.0, 0.58, vr));
-  col = mix(col, vec3(0.012, 0.018, 0.036), smoothstep(0.48, 1.18, vr));
+  vec3 col = mix(vec3(0.042, 0.058, 0.105), vec3(0.020, 0.029, 0.058), smoothstep(0.0, 0.60, vr));
+  col = mix(col, vec3(0.009, 0.013, 0.028), smoothstep(0.48, 1.18, vr));
 
   float drift = uTime * 0.014 * motion;
   vec2 np = wp * 0.018;
@@ -126,48 +133,54 @@ void main() {
 
   if (uIsWayMode < 0.5) {
     vec3 neb = vec3(0.0);
-    neb += nebulaContrib(wp, vec2(0.0, 54.0) * spread, 62.0, fireTint, 0.13, cloudMod);
-    neb += nebulaContrib(wp, vec2(54.0, 18.0) * spread, 60.0, vec3(0.76, 0.57, 0.28), 0.12, cloudMod);
-    neb += nebulaContrib(wp, vec2(32.0, -44.0) * spread, 60.0, vec3(0.85, 0.73, 0.34), 0.12, cloudMod);
-    neb += nebulaContrib(wp, vec2(-34.0, -47.0) * spread, 60.0, vec3(0.26, 0.54, 0.88), 0.13, cloudMod);
-    neb += nebulaContrib(wp, vec2(-53.0, 16.0) * spread, 62.0, woodTint, 0.12, cloudMod);
-    neb += nebulaContrib(wp, vec2(0.0, 122.0) * spread, 50.0, vec3(0.95, 0.84, 0.41), 0.12, cloudMod);
-    neb += nebulaContrib(wp, vec2(0.0, -106.0) * spread, 52.0, vec3(0.45, 0.47, 0.75), 0.12, cloudMod);
-    neb += nebulaContrib(wp, vec2(-120.0, -37.0) * spread, 50.0, vec3(0.64, 0.45, 0.91), 0.12, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, 54.0) * spread, 62.0, fireTint, 0.09, cloudMod);
+    neb += nebulaContrib(wp, vec2(54.0, 18.0) * spread, 60.0, vec3(0.76, 0.57, 0.28), 0.08, cloudMod);
+    neb += nebulaContrib(wp, vec2(32.0, -44.0) * spread, 60.0, vec3(0.85, 0.73, 0.34), 0.08, cloudMod);
+    neb += nebulaContrib(wp, vec2(-34.0, -47.0) * spread, 60.0, vec3(0.26, 0.54, 0.88), 0.09, cloudMod);
+    neb += nebulaContrib(wp, vec2(-53.0, 16.0) * spread, 62.0, woodTint, 0.08, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, 122.0) * spread, 50.0, vec3(0.95, 0.84, 0.41), 0.09, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, -106.0) * spread, 52.0, vec3(0.45, 0.47, 0.75), 0.09, cloudMod);
+    neb += nebulaContrib(wp, vec2(-120.0, -37.0) * spread, 50.0, vec3(0.64, 0.45, 0.91), 0.09, cloudMod);
     col += neb;
 
     float rWorld = length(wp);
     float gateF = clamp(uGateOpen, 0.0, 1.0);
     float voidMask = 1.0 - smoothstep(30.5, 42.2, rWorld);
     if (voidMask > 0.001) {
-      float wellDepth = mix(0.80, 0.48, gateF) * voidMask;
-      col = mix(col, vec3(0.008, 0.012, 0.028), clamp(wellDepth, 0.0, 0.88));
+      float wellDepth = mix(0.82, 0.50, gateF) * voidMask;
+      col = mix(col, vec3(0.007, 0.011, 0.025), clamp(wellDepth, 0.0, 0.90));
     }
 
     float pxW = 1.0 / safeScale;
-    float ringFade = 1.0 - smoothstep(55.0, 100.0, safeScale);
+    float ringFade = 1.0 - smoothstep(68.0, 120.0, safeScale);
     if (ringFade > 0.005) {
-      float halfW = 0.65 * pxW;
-      float thinW = 0.45 * pxW;
+      float halfW = 0.70 * pxW;
+      float thinW = 0.48 * pxW;
       float tau = 6.2831853;
-      float sealOuter = aaLine(abs(rWorld - 31.8 * spread), halfW * 1.15, pxW) * 0.22;
-      float sealInner = aaLine(abs(rWorld - 30.85 * spread), thinW, pxW) * 0.12;
+      float sealOuter = aaLine(abs(rWorld - 31.8 * spread), halfW * 1.15, pxW) * 0.24;
+      float sealInner = aaLine(abs(rWorld - 30.85 * spread), thinW, pxW) * 0.14;
       float angBagua = atan(wp.y, wp.x);
       float arc8 = abs(fract(angBagua * 8.0 / tau + 0.5) - 0.5) * (tau / 8.0) * max(rWorld, 0.001);
       float bandSeal = 1.0 - smoothstep(1.6, 2.3, abs(rWorld - 31.32 * spread));
-      float sealA = max(max(sealOuter, sealInner), aaLine(arc8, halfW, pxW) * bandSeal * 0.18) * mix(1.0, 0.52, gateF) * ringFade;
-      col = mix(col, vec3(0.76, 0.74, 0.68), clamp(sealA, 0.0, 0.26));
+      float sealA = max(max(sealOuter, sealInner), aaLine(arc8, halfW, pxW) * bandSeal * 0.19) * mix(1.0, 0.52, gateF) * ringFade;
+      col = mix(col, vec3(0.76, 0.78, 0.84), clamp(sealA, 0.0, 0.28));
 
+      // Sweeping orbital astrolabe rings visible both zoomed-in (03_dao_do.png diagonal silver arcs) and zoomed-out.
+      float orbitA = max(
+        aaLine(abs(rWorld - 24.5 * spread), thinW * 1.1, pxW) * 0.12,
+        aaLine(abs(rWorld - 44.0 * spread), thinW * 1.1, pxW) * 0.10
+      );
       float rA = max(
         aaLine(abs(rWorld - 68.0 * spread), halfW, pxW) * 0.18,
         aaLine(abs(rWorld - 94.0 * spread), halfW, pxW) * 0.18
       );
       rA = max(rA, aaLine(abs(rWorld - 132.0 * spread), thinW, pxW) * 0.10);
+      rA = max(rA, orbitA);
       float ang = angBagua - 1.5707963;
       float arc5 = abs(fract(ang * 5.0 / tau + 0.5) - 0.5) * (tau / 5.0) * max(rWorld, 0.001);
-      float merMask = smoothstep(32.5 * spread, 35.0 * spread, rWorld) * (1.0 - smoothstep(138.0 * spread, 156.0 * spread, rWorld));
-      rA = max(rA, aaLine(arc5, thinW, pxW) * merMask * 0.09);
-      col = mix(col, vec3(0.84, 0.64, 0.34), clamp(rA * ringFade, 0.0, 0.25));
+      float merMask = smoothstep(20.0 * spread, 26.0 * spread, rWorld) * (1.0 - smoothstep(138.0 * spread, 156.0 * spread, rWorld));
+      rA = max(rA, aaLine(arc5, thinW, pxW) * merMask * 0.11);
+      col = mix(col, vec3(0.72, 0.78, 0.88), clamp(rA * ringFade, 0.0, 0.24));
     }
   } else {
     // 301-Way subtle brass meridian compass centered on the constellation.
@@ -183,8 +196,8 @@ void main() {
   }
 
   vec2 panPx = uCenter * safeScale;
-  col += starLayer(localPx + panPx * 0.03, 38.0, 0.34, 0.95, 0.36, motion, 3.7);
-  col += starLayer(localPx + panPx * 0.07, 84.0, 0.22, 1.5, 0.58, motion, 19.1);
+  col += starLayer(localPx + panPx * 0.03, 38.0, 0.36, 0.95, 0.38, motion, 3.7);
+  col += starLayer(localPx + panPx * 0.07, 84.0, 0.24, 1.55, 0.62, motion, 19.1);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -211,7 +224,7 @@ export function createSkyLayer(scope: ResourceScope): SkyLayerHandle {
     depthWrite: false,
     uniforms: {
       uCenter: { value: new THREE.Vector2(0, 0) },
-      uScale: { value: 4.0 },
+      uScale: { value: 36.0 },
       uViewSize: { value: new THREE.Vector2(1280, 720) },
       uTime: { value: 0 },
       uReducedMotion: { value: 0 },

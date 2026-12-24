@@ -30,6 +30,9 @@ export interface MapControls {
   getStats: () => RenderStats;
   getProvinceScreenPoint: (provinceId: number) => readonly [number, number] | null;
   focusTile: (tile: readonly [number, number], zoomPx?: number) => void;
+  setBordersVisible: (visible: boolean) => void;
+  setTravelersVisible: (visible: boolean) => void;
+  setNamesVisible: (visible: boolean) => void;
   runCycles: (cycles: number) => CycleReport;
 }
 
@@ -46,6 +49,9 @@ export interface MapHostHandle {
   setSnapshot(snap: MapSnapshotView | null): void;
   setReducedMotion(flag: boolean): void;
   setColorblind(flag: boolean): void;
+  setBordersVisible(visible: boolean): void;
+  setTravelersVisible(visible: boolean): void;
+  setNamesVisible(visible: boolean): void;
   setSelectedProvince(provinceId: number): void;
   focusTile(tile: readonly [number, number], zoomPx?: number): void;
   zoomIn(): void;
@@ -132,6 +138,9 @@ export function mountMapHost(
     getStats: () => host.stats(),
     getProvinceScreenPoint: (provinceId: number) => mapScene.getProvinceScreenPoint(provinceId),
     focusTile: (tile: readonly [number, number], zoomPx?: number) => mapScene.focusTile(tile, zoomPx),
+    setBordersVisible: (visible: boolean) => mapScene.setBordersVisible(visible),
+    setTravelersVisible: (visible: boolean) => mapScene.setTravelersVisible(visible),
+    setNamesVisible: (visible: boolean) => mapScene.setNamesVisible(visible),
     runCycles: (cycles: number) => {
       host.stopLoop();
       let peakGeometries = 0;
@@ -168,6 +177,9 @@ export function mountMapHost(
     setSnapshot: (snap) => mapScene.setSnapshot(snap),
     setReducedMotion: (flag) => mapScene.setReducedMotion(flag),
     setColorblind: (flag) => mapScene.setColorblind(flag),
+    setBordersVisible: (visible) => mapScene.setBordersVisible(visible),
+    setTravelersVisible: (visible) => mapScene.setTravelersVisible(visible),
+    setNamesVisible: (visible) => mapScene.setNamesVisible(visible),
     setSelectedProvince: (provinceId) => mapScene.setSelectedProvince(provinceId),
     focusTile: (tile, zoomPx) => mapScene.focusTile(tile, zoomPx),
     zoomIn: () => mapScene.zoomStep(1.28),

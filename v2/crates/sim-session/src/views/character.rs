@@ -5,9 +5,11 @@ use sim_api::{
     CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
     InventoryView, ItemCardDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
 };
-use sim_core::{OrdMap, PersonId, text_norm};
+use sim_core::{Breakdown, OrdMap, PersonId, text_norm};
 use sim_data::{GameData, ItemRecord, PersonRecord};
-use sim_rules::character::{SheetContext, build_with_context, lifespan_max};
+use sim_rules::character::{
+    LinhCan, SheetContext, base_thien_phu, build_with_context, effective_talent, lifespan_max,
+};
 use sim_rules::items;
 use sim_state::{SessionState, WorldDb};
 
@@ -30,6 +32,23 @@ const FALLBACK_STATS: [&str; 12] = [
     "khi_huyet_max",
     "linh_luc_regen",
     "lifespan_max",
+];
+
+const TALENT_ROWS: [(&str, &str); 6] = [
+    ("ngo_tinh", "Ngộ tính"),
+    ("can_cot", "Căn cốt"),
+    ("than_hon", "Thần hồn"),
+    ("khi_van", "Khí vận"),
+    ("dao_tam", "Đạo tâm"),
+    ("mi_luc", "Mị lực"),
+];
+
+const LINH_CAN_ROWS: [(&str, &str); 5] = [
+    ("moc", "Linh căn · Mộc"),
+    ("hoa", "Linh căn · Hỏa"),
+    ("tho", "Linh căn · Thổ"),
+    ("kim", "Linh căn · Kim"),
+    ("thuy", "Linh căn · Thủy"),
 ];
 
 /// Builds a live [`CharacterView`] backed by `WorldDb` and `sim_rules::character::build_with_context`.
@@ -61,7 +80,8 @@ pub fn build_character_detail(
         ..SheetContext::default()
     };
     let sheet = build_with_context(gd, person, &ctx, &[]);
-    let stats = collect_stat_rows(gd, &sheet);
+    let linh_can = LinhCan::from_person(person);
+    let stats = collect_stat_rows(gd, person, &sheet, &linh_can);
 
     let cong_phap = build_cong_phap_slots(person);
     let slot_map = equipped_slot_map(person);
@@ -260,15 +280,19 @@ pub fn build_inventory(
 
 fn collect_stat_rows(
     gd: &GameData,
+    person: &PersonRecord,
     sheet: &sim_rules::character::StatSheet,
+    linh_can: &LinhCan,
 ) -> Vec<StatSheetRowDto> {
     let mut keys: Vec<String> = if !gd.character_stat_labels.labels.is_empty() {
         gd.character_stat_labels.labels.keys().cloned().collect()
     } else {
         FALLBACK_STATS.iter().map(|s| (*s).to_owned()).collect()
     };
+    keys.retain(|k| !TALENT_ROWS.iter().any(|(tk, _)| *tk == k.as_str()));
     keys.sort();
-    keys.into_iter()
+    let mut rows: Vec<StatSheetRowDto> = keys
+        .into_iter()
         .take(48)
         .map(|key| {
             let meta = gd.character_stat_labels.labels.get(&key);
@@ -284,7 +308,60 @@ fn collect_stat_rows(
                 breakdown,
             }
         })
-        .collect()
+        .collect();
+
+    for (key, fallback_label) in TALENT_ROWS {
+        let meta = gd.character_stat_labels.labels.get(&key.to_owned());
+        let label = meta.map_or_else(
+            || fallback_label.to_owned(),
+            |m| humanize_stat_or_art_label(m.name.as_str()),
+        );
+        let base = base_thien_phu(person, key);
+        let mod_bd = sheet.explain(key);
+        let total = if base > 0.0 || mod_bd.total != 0.0 {
+            effective_talent(gd, person, sheet, key)
+        } else {
+            0.0
+        };
+        let mut breakdown = Breakdown::new(key);
+        breakdown.base("innate", base);
+        for step in &mod_bd.steps {
+            breakdown.add(step.label_key.clone(), step.value);
+        }
+        if (breakdown.total - total).abs() > 1e-9 {
+            breakdown.add("clamp", total - breakdown.total);
+        }
+        rows.push(StatSheetRowDto {
+            key: key.to_owned(),
+            label,
+            unit: "flat".to_owned(),
+            total,
+            breakdown,
+        });
+    }
+
+    for (el, label) in LINH_CAN_ROWS {
+        let key = format!("linh_can_{el}");
+        let el_owned = el.to_owned();
+        let has_root = linh_can.has(el);
+        let base_purity = linh_can.elements.get(&el_owned).copied().unwrap_or(0.0);
+        let road_purity = linh_can.road.get(&el_owned).copied().unwrap_or(0.0);
+        let total = if has_root { linh_can.purity(el) } else { 0.0 };
+        let mut breakdown = Breakdown::new(&key);
+        breakdown.base("innate", if has_root { base_purity } else { 0.0 });
+        if has_root && road_purity != 0.0 {
+            breakdown.add("dao_do_road", road_purity);
+        }
+        rows.push(StatSheetRowDto {
+            key,
+            label: label.to_owned(),
+            unit: "flat".to_owned(),
+            total,
+            breakdown,
+        });
+    }
+
+    rows
 }
 
 fn build_cong_phap_slots(person: &PersonRecord) -> Vec<CongPhapSlotDto> {
@@ -500,4 +577,50 @@ fn build_set_bonuses(
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim_data::records_entities::ThienPhuRecord;
+
+    #[test]
+    fn collect_stat_rows_emits_live_talents_and_linh_can_purities() {
+        let gd = GameData::empty();
+        let person = PersonRecord {
+            id: "p_test".to_owned(),
+            thien_phu: Some(ThienPhuRecord {
+                ngo_tinh: 33.0,
+                can_cot: 67.0,
+                than_hon: 34.0,
+                khi_van: 33.0,
+                dao_tam: 48.0,
+                mi_luc: 31.0,
+                nghi_luc: 0.0,
+            }),
+            linh_can: Some(serde_json::json!({
+                "elements": { "tho": 45.0, "kim": 35.0 },
+                "variants": {},
+                "road": { "tho": 5.0 },
+            })),
+            ..PersonRecord::default()
+        };
+
+        let sheet = build_with_context(&gd, &person, &SheetContext::default(), &[]);
+        let lc = LinhCan::from_person(&person);
+        let rows = collect_stat_rows(&gd, &person, &sheet, &lc);
+
+        let find = |k: &str| rows.iter().find(|r| r.key == k).map(|r| r.total);
+        assert_eq!(find("ngo_tinh"), Some(33.0));
+        assert_eq!(find("can_cot"), Some(67.0));
+        assert_eq!(find("than_hon"), Some(34.0));
+        assert_eq!(find("khi_van"), Some(33.0));
+        assert_eq!(find("dao_tam"), Some(48.0));
+        assert_eq!(find("mi_luc"), Some(31.0));
+        assert_eq!(find("linh_can_tho"), Some(50.0));
+        assert_eq!(find("linh_can_kim"), Some(35.0));
+        assert_eq!(find("linh_can_moc"), Some(0.0));
+        assert_eq!(find("linh_can_hoa"), Some(0.0));
+        assert_eq!(find("linh_can_thuy"), Some(0.0));
+    }
 }

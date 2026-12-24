@@ -195,14 +195,26 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   const wikiInput = page.locator("#wiki-search-input");
   await wikiInput.fill("đạo");
   await expect(wikiInput).toHaveValue("đạo");
-  await page.waitForTimeout(300);
+  await expect
+    .poll(
+      async () =>
+        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim()),
+      { timeout: 10_000 },
+    )
+    .toBeLessThan(wikiCountBefore);
   const wikiCountFiltered = Number(
     ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
   );
   expect(wikiCountFiltered).toBeGreaterThan(0);
   expect(wikiCountFiltered).toBeLessThan(wikiCountBefore);
   await wikiInput.fill("");
-  await page.waitForTimeout(300);
+  await expect
+    .poll(
+      async () =>
+        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim()),
+      { timeout: 10_000 },
+    )
+    .toBe(wikiCountBefore);
   const wikiCountAfter = Number(
     ((await page.getByTestId("wiki-total").textContent()) ?? "0").trim(),
   );

@@ -5,18 +5,18 @@
  * projected DOM labels, minimap viewport box, and GLSL shaders agree to sub-pixel precision.
  */
 
-import type { DaoCameraState, WorldBounds, WorldRect } from "./types.js";
+import { DEFAULT_OPEN_SCALE, type DaoCameraState, type WorldBounds, type WorldRect } from "./types.js";
 
 export const DRAG_THRESHOLD_PX = 4;
 
 const DEFAULT_MIN_SCALE = 0.8;
-const DEFAULT_MAX_SCALE = 96.0;
+const DEFAULT_MAX_SCALE = 110.0;
 const FIT_MARGIN_FACTOR = 0.88;
 
 export class DaoCameraController {
   private centerX = 0;
   private centerY = 0;
-  private scale = 4.0;
+  private scale = DEFAULT_OPEN_SCALE;
   private viewportWidth = 1280;
   private viewportHeight = 720;
   private minScale = DEFAULT_MIN_SCALE;
@@ -36,7 +36,7 @@ export class DaoCameraController {
       10,
     );
     this.minScale = Math.max(0.25, Math.min(this.viewportWidth, this.viewportHeight) / (span * 2.2));
-    this.maxScale = Math.max(64, this.minScale * 80);
+    this.maxScale = Math.max(96, this.minScale * 110);
   }
 
   fitBounds(bounds: WorldBounds = this.bounds): void {
@@ -48,6 +48,40 @@ export class DaoCameraController {
     const sx = (this.viewportWidth * FIT_MARGIN_FACTOR) / w;
     const sy = (this.viewportHeight * FIT_MARGIN_FACTOR) / h;
     this.scale = this.clampScale(Math.min(sx, sy));
+  }
+
+  /** Zooms nicely onto the player's marks (or single active start node at `openScale`). */
+  focusPoints(xs: readonly number[], ys: readonly number[], openScale = DEFAULT_OPEN_SCALE): void {
+    if (xs.length === 0 || xs.length !== ys.length) {
+      return;
+    }
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    let sumX = 0;
+    let sumY = 0;
+    for (let i = 0; i < xs.length; i += 1) {
+      const x = xs[i] ?? 0;
+      const y = ys[i] ?? 0;
+      sumX += x;
+      sumY += y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const cx = sumX / xs.length;
+    const cy = sumY / xs.length;
+    const spanX = Math.max(maxX - minX, 0);
+    const spanY = Math.max(maxY - minY, 0);
+    if (xs.length === 1 || (spanX < 10 && spanY < 7)) {
+      this.focusWorld(cx, cy, openScale);
+      return;
+    }
+    const sx = (this.viewportWidth * 0.72) / Math.max(spanX + 8, 12);
+    const sy = (this.viewportHeight * 0.72) / Math.max(spanY + 6, 8);
+    this.focusWorld(cx, cy, Math.min(openScale, Math.min(sx, sy)));
   }
 
   panByScreenDelta(dxPx: number, dyPx: number): void {

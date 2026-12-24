@@ -31,6 +31,7 @@ export interface BorderPolyline {
 export interface MapStaticData {
   readonly idGrid: Uint16Array;
   readonly idRgba: Uint8Array;
+  readonly coastDist: Uint8Array;
   readonly provinces: readonly ProvinceStaticMeta[];
   readonly provinceById: ReadonlyMap<number, ProvinceStaticMeta>;
   readonly borderLines: readonly BorderPolyline[];
@@ -69,7 +70,76 @@ function packIdGridToRgba(idGrid: Uint16Array): Uint8Array {
   return rgba;
 }
 
-function loadImageElement(url: string): Promise<HTMLImageElement | null> {
+/**
+ * Builds an unsigned dual-sided coastal distance field (`R8`, `0..255`) from `idGrid`
+ * using a fast two-pass chamfer transform:
+ * - `127` = land edge, `0` = deep interior land (`>= ~15.8` tiles inland)
+ * - `128` = sea edge, `255` = deep open sea (`>= ~15.8` tiles offshore)
+ */
+function buildCoastDistanceField(idGrid: Uint16Array): Uint8Array {
+  const w = MAP_GRID_WIDTH;
+  const h = MAP_GRID_HEIGHT;
+  const n = w * h;
+  const inf = 1e4;
+  const distToSea = new Float32Array(n);
+  const distToLand = new Float32Array(n);
+
+  for (let i = 0; i < n; i += 1) {
+    const isLand = (idGrid[i] ?? 0) > 0;
+    distToSea[i] = isLand ? inf : 0;
+    distToLand[i] = isLand ? 0 : inf;
+  }
+
+  const sweep = (buf: Float32Array): void => {
+    const diag = 1.4142;
+    for (let y = 0; y < h; y += 1) {
+      const ro = y * w;
+      for (let x = 0; x < w; x += 1) {
+        const i = ro + x;
+        let d = buf[i] ?? inf;
+        if (x > 0) d = Math.min(d, (buf[i - 1] ?? inf) + 1);
+        if (y > 0) {
+          d = Math.min(d, (buf[i - w] ?? inf) + 1);
+          if (x > 0) d = Math.min(d, (buf[i - w - 1] ?? inf) + diag);
+          if (x + 1 < w) d = Math.min(d, (buf[i - w + 1] ?? inf) + diag);
+        }
+        buf[i] = d;
+      }
+    }
+    for (let y = h - 1; y >= 0; y -= 1) {
+      const ro = y * w;
+      for (let x = w - 1; x >= 0; x -= 1) {
+        const i = ro + x;
+        let d = buf[i] ?? inf;
+        if (x + 1 < w) d = Math.min(d, (buf[i + 1] ?? inf) + 1);
+        if (y + 1 < h) {
+          d = Math.min(d, (buf[i + w] ?? inf) + 1);
+          if (x + 1 < w) d = Math.min(d, (buf[i + w + 1] ?? inf) + diag);
+          if (x > 0) d = Math.min(d, (buf[i + w - 1] ?? inf) + diag);
+        }
+        buf[i] = d;
+      }
+    }
+  };
+
+  sweep(distToSea);
+  sweep(distToLand);
+
+  const out = new Uint8Array(n);
+  const scale = 8;
+  for (let i = 0; i < n; i += 1) {
+    if ((idGrid[i] ?? 0) > 0) {
+      const d = Math.max(0, (distToSea[i] ?? 0) - 0.5);
+      out[i] = Math.max(0, Math.min(127, Math.round(127 - d * scale)));
+    } else {
+      const d = Math.max(0, (distToLand[i] ?? 0) - 0.5);
+      out[i] = Math.max(128, Math.min(255, Math.round(128 + d * scale)));
+    }
+  }
+  return out;
+}
+
+export function loadImageElement(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.decoding = "async";
@@ -110,6 +180,7 @@ export function loadMapStaticData(): Promise<MapStaticData> {
       idGrid[i] = view.getUint16(i * 2, true);
     }
     const idRgba = packIdGridToRgba(idGrid);
+    const coastDist = buildCoastDistanceField(idGrid);
 
     const provinces: ProvinceStaticMeta[] = [];
     const provinceById = new Map<number, ProvinceStaticMeta>();
@@ -147,6 +218,7 @@ export function loadMapStaticData(): Promise<MapStaticData> {
     return {
       idGrid,
       idRgba,
+      coastDist,
       provinces,
       provinceById,
       borderLines,
@@ -174,7 +246,7 @@ export function loadNearMapImage(): Promise<HTMLImageElement | null> {
   return cachedNearImgPromise;
 }
 
-/** Creates a synchronous painted parchment fallback canvas so frame 0 renders non-blank. */
+/** Creates a synchronous luminous Song ink-wash sea fallback canvas so frame 0 renders cleanly. */
 export function buildParchmentFallbackCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -184,15 +256,15 @@ export function buildParchmentFallbackCanvas(): HTMLCanvasElement {
     return canvas;
   }
 
-  const grad = ctx.createRadialGradient(256, 171, 20, 256, 171, 310);
-  grad.addColorStop(0, "rgb(218, 201, 162)");
-  grad.addColorStop(0.65, "rgb(186, 165, 126)");
-  grad.addColorStop(1, "rgb(104, 88, 66)");
+  const grad = ctx.createRadialGradient(256, 171, 24, 256, 171, 320);
+  grad.addColorStop(0, "rgb(207, 224, 221)");
+  grad.addColorStop(0.55, "rgb(180, 205, 210)");
+  grad.addColorStop(1, "rgb(147, 178, 192)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Subtle cartographic graticule lines for immediate visual structure.
-  ctx.strokeStyle = "rgba(62, 46, 28, 0.22)";
+  ctx.strokeStyle = "rgba(62, 52, 38, 0.14)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= canvas.width; x += 64) {
     ctx.beginPath();

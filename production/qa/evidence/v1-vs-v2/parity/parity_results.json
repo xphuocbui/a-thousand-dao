@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T06:02:59Z",
+  "timestamp": "2026-12-24T08:25:55Z",
   "oracle": {
     "tag": "oracle-ref-v1",
     "commit": "ec1fde9a9fcd358b0eb50dce418c4b3ee3c01f03",
@@ -124,7 +124,7 @@
   },
   "esc_router_live_test": {
     "ok": true,
-    "wall_s": 0.078,
+    "wall_s": 0.08,
     "mentions_40960": true,
     "stdout_tail": [
       "[PASS] EscRouter truth table: 40960 / 40960 exact matches",
@@ -134,9 +134,9 @@
     ]
   },
   "nextest_workspace": {
-    "nextest_reported_s": 43.476,
-    "tests_run": 238,
-    "passed": 238,
+    "nextest_reported_s": 41.743,
+    "tests_run": 240,
+    "passed": 240,
     "failed": 0,
     "skipped": 0,
     "suites": {
@@ -156,24 +156,24 @@
         "passed": 1,
         "failed": 0
       },
+      "sim-rules::rules_core_tests": {
+        "passed": 7,
+        "failed": 0
+      },
       "sim-combat::combat_vectors_oracle": {
         "passed": 4,
+        "failed": 0
+      },
+      "sim-rules::dao_tests": {
+        "passed": 6,
         "failed": 0
       },
       "sim-combat::combat_dll_fuzz_oracle": {
         "passed": 1,
         "failed": 0
       },
-      "sim-rules::rules_core_tests": {
-        "passed": 7,
-        "failed": 0
-      },
       "sim-combat::combat_mechanics_ranking_oracle": {
         "passed": 2,
-        "failed": 0
-      },
-      "sim-rules::dao_tests": {
-        "passed": 6,
         "failed": 0
       },
       "sim-session::adversarial_fuzz": {
@@ -184,12 +184,16 @@
         "passed": 5,
         "failed": 0
       },
+      "sim-story::story_engine": {
+        "passed": 6,
+        "failed": 0
+      },
       "sim-session::lifecycle_saves": {
         "passed": 4,
         "failed": 0
       },
-      "sim-story::story_engine": {
-        "passed": 6,
+      "sim-world::world_econ_prune": {
+        "passed": 10,
         "failed": 0
       },
       "sim-session::soak_35_checks": {
@@ -198,10 +202,6 @@
       },
       "sim-session::action_vectors_oracle": {
         "passed": 2,
-        "failed": 0
-      },
-      "sim-world::world_econ_prune": {
-        "passed": 10,
         "failed": 0
       },
       "sim-world::world_sects_ties": {
@@ -227,22 +227,22 @@
     }
   },
   "nextest_sim_session_parallel": {
-    "nextest_reported_s": 40.779,
-    "tests_run": 20,
-    "passed": 20,
+    "nextest_reported_s": 41.101,
+    "tests_run": 22,
+    "passed": 22,
     "failed": 0,
     "skipped": 0,
     "suites": {
       "sim-session::lifecycle_saves": {
-        "passed": 2,
-        "failed": 0
-      },
-      "sim-session::action_vectors_oracle": {
-        "passed": 2,
+        "passed": 4,
         "failed": 0
       },
       "sim-session::soak_35_checks": {
         "passed": 1,
+        "failed": 0
+      },
+      "sim-session::action_vectors_oracle": {
+        "passed": 2,
         "failed": 0
       },
       "sim-session::wave3_prebarrier_views": {
@@ -262,7 +262,7 @@
         "failed": 0
       }
     },
-    "command_wall_s": 112.153,
+    "command_wall_s": 94.836,
     "ok": true,
     "returncode": 0
   }

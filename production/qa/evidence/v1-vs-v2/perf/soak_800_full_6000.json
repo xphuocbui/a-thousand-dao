@@ -37,11 +37,11 @@
     "pass_zero_relationship_violations": true,
     "pass_zero_violations": true
   },
-  "mean_ms_per_season": 10.587,
+  "mean_ms_per_season": 10.481,
   "ok": true,
-  "p99_ms_per_season": 10.587,
+  "p99_ms_per_season": 10.481,
   "passed_checks": 35,
-  "peak_rss_mib": 85.6,
+  "peak_rss_mib": 86.0,
   "ratings_budget": 6000,
   "ratings_mode": "full",
   "seasons": 800,
@@ -111,7 +111,7 @@
       "ratings_digest": "5783bae396725030f1f4adba76f4cc153a1ef868f2bdc6009f09bc5ff1fd4ce1",
       "relationship_violations": 0,
       "save_gzip_est_mib": 1.017568302154541,
-      "save_load_s": 0.0725195,
+      "save_load_s": 0.0832703,
       "save_ttd2_mib": 1.130631446838379,
       "save_utf8_mib": 19.368022918701172,
       "seasons": 800,
@@ -123,7 +123,7 @@
   ],
   "seeds": 1,
   "total_checks": 35,
-  "wall_ms": 8542.387,
-  "wall_s": 8.542,
+  "wall_ms": 8468.446,
+  "wall_s": 8.468,
   "workers": 1
 }

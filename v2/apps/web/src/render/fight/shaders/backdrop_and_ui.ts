@@ -19,6 +19,8 @@ export const DUEL_SCROLL_BACKDROP_FRAG = /* glsl */ `
   uniform vec3 uVignetteColor;
   uniform vec3 uTribPrimary;
   uniform vec3 uTribShadow;
+  uniform float uRectAspect;
+  uniform float uTexAspect;
   varying vec2 vUv;
 
   float hash21(vec2 p) {
@@ -77,9 +79,20 @@ export const DUEL_SCROLL_BACKDROP_FRAG = /* glsl */ `
       float pulse = (uReducedMotion > 0.5) ? 0.52 : (0.46 + 0.54 * abs(sin(uTime * 1.15 + uv.x * 3.2) * cos(uTime * 1.75 + 0.9)));
       col += pri * veins * (0.24 + 0.22 * pulse);
     } else if (uUseTexture > 0.5) {
-      vec4 tex = texture2D(uTexture, uv);
+      // Three.js textures have flipY=true while FIGHT_QUAD_VERT flips vUv.y to Godot top-down;
+      // flip back here and apply aspect-preserving cover framing so courtyards stay crisp.
+      vec2 imgUv = vec2(uv.x, 1.0 - uv.y);
+      float rRatio = max(uRectAspect, 0.2) / max(uTexAspect, 0.2);
+      if (rRatio > 1.0) {
+        imgUv.y = (imgUv.y - 0.5) / rRatio + 0.5;
+      } else {
+        imgUv.x = (imgUv.x - 0.5) * rRatio + 0.5;
+      }
+      vec4 tex = texture2D(uTexture, clamp(imgUv, vec2(0.0), vec2(1.0)));
       float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-      col = mix(tex.rgb, vec3(lum), uDesaturate) * uExposure;
+      vec3 graded = mix(tex.rgb, vec3(lum), uDesaturate) * uExposure;
+      // Subtle warm Song-Ming dusk atmosphere wash so the painted arena harmonizes with rosewood UI.
+      col = mix(graded, graded * vec3(1.08, 0.99, 0.90) + vec3(0.03, 0.02, 0.01), 0.32);
     } else {
       vec3 washTop = vec3(0.145, 0.106, 0.082);
       vec3 washBot = vec3(0.212, 0.149, 0.106);
@@ -94,10 +107,10 @@ export const DUEL_SCROLL_BACKDROP_FRAG = /* glsl */ `
       col = mix(col, col * 0.55, nearMask * 0.74);
     }
 
-    vec2 centered = (uv - vec2(0.5)) * vec2(1.35, 1.45);
-    float radVig = smoothstep(0.32, 1.08, length(centered));
-    float tbVig = smoothstep(0.28, 0.50, abs(uv.y - 0.5));
-    float vig = clamp(max(radVig, tbVig * 0.85) * uVignetteStrength * 0.82, 0.0, 0.88);
+    vec2 centered = (uv - vec2(0.5)) * vec2(1.18, 1.28);
+    float radVig = smoothstep(0.46, 1.18, length(centered));
+    float tbVig = smoothstep(0.36, 0.52, abs(uv.y - 0.5));
+    float vig = clamp(max(radVig, tbVig * 0.68) * uVignetteStrength * 0.72, 0.0, 0.64);
     col = mix(col, uVignetteColor, vig);
     gl_FragColor = vec4(col, 1.0);
   }

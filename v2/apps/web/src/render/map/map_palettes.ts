@@ -1,9 +1,10 @@
 /**
  * Cartographic palettes and 705-province RGBA DataTexture packing.
  *
- * Normalized RGB tuples (0..1) mirrored verbatim from `src/ui/map/map_view.gd:113-138`
- * so both standard and colour-blind modes maintain perceptual contrast over parchment
- * without placing raw hex strings outside `rosewood.css`.
+ * Luminous Song-atlas pastel mineral pigments harmonized with `ui_hud.json`
+ * (`sect_colours`, `political_alpha: 0.35`, `sect_realms_alpha: 0.42`) and `v1/01_map.png`
+ * so the painted parchment relief, mountains, and forests remain airy and crisp underneath.
+ * Strictly zero raw hex strings outside `rosewood.css`.
  */
 
 import type { MapProvinceCell } from "@ttd/bridge-types";
@@ -42,49 +43,49 @@ export function normalizeLensId(lens: string): MapLensId {
   }
 }
 
-/** Standard 9-colour Great Sect primary palette (`map_view.gd:113-123`). */
+/** Luminous muted Song-ink 9-colour Great Sect pastel palette (`01_map.png` + `ui_hud.json`). */
 export const SECT_REALM_PALETTE: readonly RgbNorm[] = [
-  [0.769, 0.118, 0.165], // 1. Cinnabar Crimson
-  [0.133, 0.247, 0.659], // 2. Deep Cobalt Indigo
-  [0.878, 0.831, 0.094], // 3. Imperial Yellow-Gold
-  [0.494, 0.149, 0.678], // 4. Royal Amethyst
-  [0.039, 0.478, 0.447], // 5. Deep Teal Jade
-  [0.871, 0.408, 0.063], // 6. Burnt Vermilion Amber
-  [0.533, 0.690, 0.086], // 7. Warm Olive-Lime
-  [0.788, 0.141, 0.588], // 8. Vivid Mulberry Rose
-  [0.071, 0.690, 0.800], // 9. Bright Turquoise Cyan
+  [0.775, 0.455, 0.405], // 1. Dusty Terracotta Rose (Phượng Minh)
+  [0.525, 0.625, 0.745], // 2. Pale Frost Slate Blue (Băng Tâm)
+  [0.805, 0.705, 0.345], // 3. Warm Imperial Ochre-Gold (Thiên Xu)
+  [0.640, 0.515, 0.675], // 4. Muted Wisteria Lavender (Thính Vũ)
+  [0.365, 0.615, 0.540], // 5. Celadon Seafoam Sage-Teal (Tùng Đào)
+  [0.835, 0.640, 0.400], // 6. Warm Sandy Apricot-Ochre (Lạc Hà)
+  [0.495, 0.675, 0.360], // 7. Soft Moss Sage Green (Thúy Vi)
+  [0.740, 0.485, 0.560], // 8. Soft Dusty Mulberry
+  [0.415, 0.690, 0.735], // 9. Pale Mist Cerulean
 ];
 
-/** Colour-blind safe 9-colour Great Sect palette (`map_view.gd:124-134`). */
+/** Colour-blind safe 9-colour pastel-balanced Great Sect palette preserving high CVD separation. */
 export const SECT_REALM_PALETTE_CB: readonly RgbNorm[] = [
-  [0.000, 0.369, 0.761], // 1. Deep Cobalt Blue
-  [0.863, 0.525, 0.000], // 2. Rich Amber-Gold
-  [0.973, 0.722, 0.816], // 3. Light Rose-Blush Pink
-  [0.110, 0.682, 0.910], // 4. Crisp Sky Cyan
-  [0.400, 0.078, 0.000], // 5. Deep Mahogany Oxblood
-  [0.000, 0.573, 0.431], // 6. Jade Teal Green
-  [1.000, 0.969, 0.376], // 7. Bright Imperial Yellow
-  [0.110, 0.071, 0.329], // 8. Deep Royal Indigo
-  [0.361, 0.078, 0.196], // 9. Deep Oxblood Wine
+  [0.240, 0.510, 0.800], // 1. Clear Cobalt Blue
+  [0.880, 0.630, 0.220], // 2. Warm Amber Gold
+  [0.945, 0.725, 0.808], // 3. Rose Blush
+  [0.360, 0.755, 0.905], // 4. Sky Cyan
+  [0.620, 0.305, 0.245], // 5. Muted Terracotta Oxblood
+  [0.220, 0.650, 0.530], // 6. Jade Teal
+  [0.955, 0.900, 0.480], // 7. Soft Imperial Yellow
+  [0.365, 0.340, 0.640], // 8. Dusty Royal Indigo
+  [0.655, 0.340, 0.460], // 9. Muted Wine Rose
 ];
 
-/** Extended 4-colour palette for minor/additional sects (`map_view.gd:135-136`). */
+/** Extended 4-colour pastel mineral palette for minor/additional sects. */
 export const SECT_EXT_PALETTE: readonly RgbNorm[] = [
-  [0.710, 0.322, 0.361],
-  [0.290, 0.435, 0.647],
-  [0.612, 0.420, 0.176],
-  [0.322, 0.545, 0.180],
+  [0.745, 0.565, 0.545],
+  [0.525, 0.616, 0.710],
+  [0.725, 0.627, 0.443],
+  [0.553, 0.663, 0.467],
 ];
 
 export const SECT_EXT_PALETTE_CB: readonly RgbNorm[] = [
-  [0.118, 0.118, 0.941],
-  [0.882, 0.941, 0.647],
-  [0.353, 0.353, 0.529],
-  [0.706, 0.294, 0.118],
+  [0.420, 0.480, 0.860],
+  [0.860, 0.910, 0.680],
+  [0.540, 0.550, 0.675],
+  [0.785, 0.490, 0.310],
 ];
 
-export const MINOR_COLOR: RgbNorm = [0.486, 0.478, 0.447];
-export const MINOR_COLOR_CB: RgbNorm = [0.533, 0.533, 0.533];
+export const MINOR_COLOR: RgbNorm = [0.690, 0.675, 0.620];
+export const MINOR_COLOR_CB: RgbNorm = [0.680, 0.680, 0.650];
 
 function lerpRgb(a: RgbNorm, b: RgbNorm, t: number): RgbNorm {
   const k = Math.min(1, Math.max(0, t));
@@ -99,18 +100,17 @@ function heatRamp(norm: number, lens: MapLensId, colorblind: boolean): RgbNorm {
   const t = Math.pow(Math.min(1, Math.max(0, norm)), 0.72);
   if (lens === "qi_density") {
     return colorblind
-      ? lerpRgb([0.84, 0.80, 0.68], [0.00, 0.45, 0.75], t)
-      : lerpRgb([0.84, 0.80, 0.68], [0.08, 0.68, 0.56], t);
+      ? lerpRgb([0.88, 0.85, 0.75], [0.22, 0.58, 0.84], t)
+      : lerpRgb([0.88, 0.85, 0.75], [0.26, 0.74, 0.64], t);
   }
   if (lens === "population") {
     return colorblind
-      ? lerpRgb([0.88, 0.84, 0.72], [0.82, 0.42, 0.00], t)
-      : lerpRgb([0.88, 0.84, 0.72], [0.78, 0.22, 0.16], t);
+      ? lerpRgb([0.90, 0.87, 0.77], [0.85, 0.52, 0.16], t)
+      : lerpRgb([0.90, 0.87, 0.77], [0.82, 0.38, 0.30], t);
   }
-  // tax_base / prosperity
   return colorblind
-    ? lerpRgb([0.86, 0.82, 0.70], [0.95, 0.80, 0.12], t)
-    : lerpRgb([0.86, 0.82, 0.70], [0.88, 0.64, 0.10], t);
+    ? lerpRgb([0.89, 0.86, 0.76], [0.95, 0.82, 0.28], t)
+    : lerpRgb([0.89, 0.86, 0.76], [0.88, 0.69, 0.24], t);
 }
 
 /** Resolves the display tint RGB for a single province cell under the active lens. */
@@ -122,26 +122,26 @@ export function resolveProvinceColor(
   if (cell === undefined) {
     return {
       rgb: colorblind ? MINOR_COLOR_CB : MINOR_COLOR,
-      alpha: 0.22,
+      alpha: 0.20,
     };
   }
   if (lens !== "sect_realms") {
     const rgb = heatRamp(cell.metric_norm, lens, colorblind);
-    const alpha = 0.24 + 0.52 * Math.min(1, Math.max(0, cell.metric_norm));
+    const alpha = 0.26 + 0.44 * Math.min(1, Math.max(0, cell.metric_norm));
     return { rgb, alpha };
   }
   const slot = cell.color_slot;
   if (slot >= 1 && slot <= 9) {
     const pal = colorblind ? SECT_REALM_PALETTE_CB : SECT_REALM_PALETTE;
-    return { rgb: pal[slot - 1] ?? MINOR_COLOR, alpha: 0.46 };
+    return { rgb: pal[slot - 1] ?? MINOR_COLOR, alpha: colorblind ? 0.62 : 0.56 };
   }
   if (slot >= 10 && slot <= 13) {
     const ext = colorblind ? SECT_EXT_PALETTE_CB : SECT_EXT_PALETTE;
-    return { rgb: ext[slot - 10] ?? MINOR_COLOR, alpha: 0.36 };
+    return { rgb: ext[slot - 10] ?? MINOR_COLOR, alpha: colorblind ? 0.50 : 0.44 };
   }
   return {
     rgb: colorblind ? MINOR_COLOR_CB : MINOR_COLOR,
-    alpha: 0.20,
+    alpha: 0.22,
   };
 }
 
@@ -158,14 +158,13 @@ export function fillProvincePaletteBuffer(
   const normLens = normalizeLensId(lens);
   buffer.fill(0);
 
-  // Fill baseline unclaimed tint for ids 1..=705 before applying live snapshot entries.
   const baseColor = colorblind ? MINOR_COLOR_CB : MINOR_COLOR;
   for (let id = 1; id <= MAX_PROVINCE_ID; id += 1) {
     const off = id * 4;
     buffer[off] = Math.round(baseColor[0] * 255);
     buffer[off + 1] = Math.round(baseColor[1] * 255);
     buffer[off + 2] = Math.round(baseColor[2] * 255);
-    buffer[off + 3] = Math.round(0.20 * 255);
+    buffer[off + 3] = Math.round(0.16 * 255);
   }
 
   for (let i = 0; i < provinces.length; i += 1) {

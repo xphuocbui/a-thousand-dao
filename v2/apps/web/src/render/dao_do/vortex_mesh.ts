@@ -1,0 +1,229 @@
+/**
+ * Hand-painted additive PoE halo renderer for the active Dao Do Start Vortex
+ * (`daodo_halo_earth_seal.webp`, `daodo_halo_11_m_metal_blade.webp`,
+ * `daodo_halo_water_lotus.webp`, etc. from `assets/data/dao_do_halos.json`)
+ * plus a lazy on-demand Awakening Pulse burst (`daodo_halo_60_awakening_pulse.webp`).
+ *
+ * Uses `THREE.AdditiveBlending`, `generateMipmaps = false`, `#include <colorspace_fragment>`,
+ * and owns every geometry/material strictly inside `ResourceScope`.
+ */
+
+import * as THREE from "three";
+import type { ResourceScope } from "../resource_scope.js";
+
+const HALO_QUAD_VERT = /* glsl */ `
+uniform vec2 uCenter;
+uniform float uScale;
+uniform vec2 uViewSize;
+uniform vec2 uHaloWorld;
+uniform float uHaloRadius;
+uniform float uRotation;
+
+varying vec2 vUv;
+
+void main() {
+  float radPx = max(uHaloRadius * uScale, 16.0);
+  float c = cos(uRotation);
+  float s = sin(uRotation);
+  vec2 rotPos = vec2(
+    position.x * c - position.y * s,
+    position.x * s + position.y * c
+  );
+  vec2 centerPx = (uHaloWorld - uCenter) * uScale + uViewSize * 0.5;
+  vec2 cornerPx = centerPx + rotPos * radPx;
+  vec2 ndc = (cornerPx / uViewSize) * 2.0 - 1.0;
+  ndc.y = -ndc.y;
+
+  vUv = position.xy * 0.5 + 0.5;
+  gl_Position = vec4(ndc, 0.42, 1.0);
+}
+`;
+
+const HALO_QUAD_FRAG = /* glsl */ `
+precision highp float;
+
+varying vec2 vUv;
+
+uniform sampler2D uHaloTex;
+uniform float uHasTex;
+uniform float uAlpha;
+uniform float uGain;
+uniform float uScale;
+
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+
+  float zoomFade = smoothstep(1.2, 6.0, uScale);
+  if (uHasTex < 0.5) {
+    // Subtle calm ring while the real painted WebP halo streams on frame 0.
+    float ring = exp(-abs(r - 0.52) * 18.0) * 0.22 * zoomFade * uAlpha;
+    if (ring < 0.01) discard;
+    gl_FragColor = vec4(vec3(0.42, 0.52, 0.72) * ring, ring);
+    #include <colorspace_fragment>
+    return;
+  }
+
+  vec3 rgb = texture2D(uHaloTex, vUv).rgb;
+  float edgeMask = smoothstep(1.0, 0.86, r);
+  float strength = uAlpha * uGain * zoomFade * edgeMask;
+  vec3 outCol = rgb * strength;
+  float peak = max(outCol.r, max(outCol.g, outCol.b));
+  if (peak < 0.004) discard;
+  gl_FragColor = vec4(outCol, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+/** Exact v1 Start halo radius (`icon_d.start * 3.10 * 0.5` ≈ 2.77 world units). */
+export const START_HALO_RADIUS_WORLD = 1.79 * 3.15 * 0.5;
+
+export interface VortexMeshHandle {
+  readonly mesh: THREE.Mesh;
+  readonly material: THREE.ShaderMaterial;
+  readonly pulseMesh: THREE.Mesh;
+  readonly pulseMaterial: THREE.ShaderMaterial;
+  readonly activeHaloUrl: () => string | null;
+  setAnchor(
+    worldX: number,
+    worldY: number,
+    haloUrl: string | null,
+    haloTex: THREE.Texture | null,
+    visible: boolean,
+  ): void;
+  setHaloTexture(url: string, tex: THREE.Texture | null): void;
+  showPulse(
+    worldX: number,
+    worldY: number,
+    radiusWorld: number,
+    alpha: number,
+    rotation: number,
+    tex: THREE.Texture | null,
+  ): void;
+  hidePulse(): void;
+}
+
+function createHaloQuadGeometry(scope: ResourceScope): THREE.BufferGeometry {
+  const geom = scope.createBufferGeometry();
+  const quad = new Float32Array([
+    -1, -1, 0,
+     1, -1, 0,
+     1,  1, 0,
+    -1,  1, 0,
+  ]);
+  geom.setAttribute("position", new THREE.BufferAttribute(quad, 3));
+  geom.setIndex([0, 1, 2, 0, 2, 3]);
+  return geom;
+}
+
+function createAdditiveHaloMaterial(
+  scope: ResourceScope,
+  fallbackTex: THREE.DataTexture,
+  radiusWorld: number,
+  alpha: number,
+  gain: number,
+): THREE.ShaderMaterial {
+  return scope.createShaderMaterial({
+    vertexShader: HALO_QUAD_VERT,
+    fragmentShader: HALO_QUAD_FRAG,
+    side: THREE.DoubleSide,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      uCenter: { value: new THREE.Vector2(0, 0) },
+      uScale: { value: 36.0 },
+      uViewSize: { value: new THREE.Vector2(1280, 720) },
+      uHaloWorld: { value: new THREE.Vector2(0, 0) },
+      uHaloRadius: { value: radiusWorld },
+      uRotation: { value: 0 },
+      uHaloTex: { value: fallbackTex },
+      uHasTex: { value: 0 },
+      uAlpha: { value: alpha },
+      uGain: { value: gain },
+    },
+  });
+}
+
+/** Creates the active Start Vortex painted additive halo + optional Awakening Pulse quad. */
+export function createVortexMesh(
+  scope: ResourceScope,
+  fallbackTex: THREE.DataTexture,
+): VortexMeshHandle {
+  const geom = createHaloQuadGeometry(scope);
+  const material = createAdditiveHaloMaterial(scope, fallbackTex, START_HALO_RADIUS_WORLD, 0.90, 1.18);
+  const mesh = new THREE.Mesh(geom, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+
+  const pulseMaterial = createAdditiveHaloMaterial(scope, fallbackTex, 2.2, 0.0, 1.25);
+  const pulseMesh = new THREE.Mesh(geom, pulseMaterial);
+  pulseMesh.frustumCulled = false;
+  pulseMesh.visible = false;
+  pulseMesh.renderOrder = 5;
+
+  let currentUrl: string | null = null;
+
+  const setAnchor = (
+    worldX: number,
+    worldY: number,
+    haloUrl: string | null,
+    haloTex: THREE.Texture | null,
+    visible: boolean,
+  ): void => {
+    currentUrl = haloUrl;
+    mesh.visible = visible && haloUrl !== null;
+    const anchor = material.uniforms["uHaloWorld"];
+    if (anchor !== undefined) {
+      (anchor.value as THREE.Vector2).set(worldX, worldY);
+    }
+    const uTex = material.uniforms["uHaloTex"];
+    const uHas = material.uniforms["uHasTex"];
+    if (uTex !== undefined) uTex.value = haloTex ?? fallbackTex;
+    if (uHas !== undefined) uHas.value = haloTex !== null ? 1 : 0;
+  };
+
+  const setHaloTexture = (url: string, tex: THREE.Texture | null): void => {
+    if (currentUrl !== url) return;
+    const uTex = material.uniforms["uHaloTex"];
+    const uHas = material.uniforms["uHasTex"];
+    if (uTex !== undefined) uTex.value = tex ?? fallbackTex;
+    if (uHas !== undefined) uHas.value = tex !== null ? 1 : 0;
+  };
+
+  const showPulse = (
+    worldX: number,
+    worldY: number,
+    radiusWorld: number,
+    alpha: number,
+    rotation: number,
+    tex: THREE.Texture | null,
+  ): void => {
+    pulseMesh.visible = tex !== null && alpha > 0.01;
+    if (!pulseMesh.visible) return;
+    (pulseMaterial.uniforms["uHaloWorld"]!.value as THREE.Vector2).set(worldX, worldY);
+    pulseMaterial.uniforms["uHaloRadius"]!.value = radiusWorld;
+    pulseMaterial.uniforms["uAlpha"]!.value = alpha;
+    pulseMaterial.uniforms["uRotation"]!.value = rotation;
+    pulseMaterial.uniforms["uHaloTex"]!.value = tex;
+    pulseMaterial.uniforms["uHasTex"]!.value = 1;
+  };
+
+  const hidePulse = (): void => {
+    pulseMesh.visible = false;
+  };
+
+  return {
+    mesh,
+    material,
+    pulseMesh,
+    pulseMaterial,
+    activeHaloUrl: () => currentUrl,
+    setAnchor,
+    setHaloTexture,
+    showPulse,
+    hidePulse,
+  };
+}

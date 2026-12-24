@@ -1,87 +1,141 @@
 /**
- * Full-screen Fight P4a Arena & Formation Board host.
+ * Full-screen Fight Arena & Formation Board mirroring v1 `04_combat.png`.
  *
  * Mounts `FightScene` onto the single persistent `WebGLHost` singleton (`useWebGLHost()`),
- * drives live deterministic `RunPracticeFight` against Y200 `SimHost`, integrates
- * `CombatSfxMixer` (stopping & restoring duck within `<= 30 ms` on pause/seek),
- * and cleanly restores the campaign `MapScene` on unmount.
+ * drives live deterministic `RunPracticeFight` against Y200 `SimHost`, displays:
+ * - Duel strip + 3-column Side A / `VS` / Side B Vitals Header (red Health, blue Spiritual Power)
+ * - Painted Song-Ming arena backdrop + real painted portraits + 17 GLSL VFX shaders
+ * - Bold floating damage numbers & crimson `DEFEATED` stamps on KO
+ * - Centered Autopsy Verdict Card on `Ended` / `Skip to result` / `Autopsy`
+ * - Dual bottom Formation Boards + `WARDS` / `ITEMS` / `BUFFS` / `DEBUFFS` trays + stats
+ * - Single-row exact v1 Playback Bar + `Fight Log (L)` drawer
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { FightPlaybackView } from "@ttd/bridge-types";
+import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
 import { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import { FightScene, attachFightControls } from "../../../render/fight/fight_scene.js";
-import {
-  collectBeatTimestamps,
-  evalFightFrame,
-  type FightFrameState,
-} from "../../../render/fight/vfx_timeline.js";
+import { collectBeatTimestamps, evalFightFrame, type FightFrameState } from "../../../render/fight/vfx_timeline.js";
 import { shouldSuppressHotkey } from "../../input/index.js";
 import { useWebGLHost } from "../../shell/ShellWindowHosts.js";
 import type { WindowRouteProps } from "../../shell/window_registry.js";
 import { AutopsyPanel } from "./AutopsyPanel.js";
+import { FightBottomTrays } from "./FightBottomTrays.js";
+import { FightLogDrawer } from "./FightLogDrawer.js";
+import {
+  COMBAT_JIAN_ICON,
+  SYM_ATK_ICON,
+  SYM_DEF_ICON,
+  buildMiniFormationPreview,
+  buildVerdictSummary,
+  computeFighterTraySummary,
+  elementIconUrl,
+  realmIconUrl,
+  realmLabel,
+  type FighterTraySummary,
+} from "./fight_dashboard_data.js";
 import { FormationBoard } from "./FormationBoard.js";
 import {
   bootstrapFightSession,
+  fetchFormationBoardLive,
   runPracticeFightLive,
   type FightSessionHandle,
 } from "./game_data_loader.js";
 import { PlaybackBar, type PlaybackSpeed } from "./PlaybackBar.js";
 
 const ROOT_STYLE: CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  zIndex: 1,
-  display: "flex",
-  flexDirection: "column",
-  backgroundColor: "var(--ttd-rosewood)",
-  color: "var(--ttd-bone)",
-  fontFamily: "var(--ttd-font-body)",
+  position: "absolute", inset: 0, zIndex: 1, display: "flex", flexDirection: "column",
+  backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-bone)", fontFamily: "var(--ttd-font-body)",
 };
 
-const TOPBAR_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  padding: "6px 12px",
-  backgroundColor: "var(--ttd-recess)",
-  borderBottom: "1px solid var(--ttd-brass)",
-  zIndex: 20,
+const DUEL_STRIP_STYLE: CSSProperties = {
+  height: 30, flexShrink: 0, display: "flex", alignItems: "center", gap: 8, padding: "0 10px",
+  backgroundColor: "var(--ttd-lacquer-bg)", borderBottom: "1px solid var(--ttd-brass-line)", zIndex: 20,
 };
 
-const STAGE_WRAP_STYLE: CSSProperties = {
-  flex: 1,
-  position: "relative",
-  overflow: "hidden",
+const VITALS_ROW_STYLE: CSSProperties = {
+  height: 66, flexShrink: 0, display: "grid", gridTemplateColumns: "1fr 44px 1fr", alignItems: "center",
+  gap: 8, padding: "4px 12px", backgroundColor: "var(--ttd-recess)", borderBottom: "1.5px solid var(--ttd-brass-bright)", zIndex: 19,
 };
 
-const HUD_CARD_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 10,
-  width: 268,
-  padding: "8px 10px",
-  backgroundColor: "var(--ttd-recess-translucent)",
-  border: "1px solid var(--ttd-brass)",
-  borderRadius: 4,
-  zIndex: 12,
-  pointerEvents: "none",
+const VS_BADGE_STYLE: CSSProperties = {
+  width: 38, height: 32, display: "inline-flex", alignItems: "center", justifyContent: "center", margin: "0 auto",
+  borderRadius: 3, border: "1.5px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-lacquer-bg)",
+  color: "var(--ttd-gold-text)", fontFamily: "var(--ttd-font-heading)", fontWeight: 700, fontSize: "var(--ttd-text-small)", letterSpacing: "0.06em",
 };
 
-function Bar({ ratio, fillVar, label }: { readonly ratio: number; readonly fillVar: string; readonly label: string }) {
+const STAGE_WRAP_STYLE: CSSProperties = { flex: 1, minHeight: 220, position: "relative", overflow: "hidden" };
+
+const DEFEATED_STAMP_STYLE: CSSProperties = {
+  position: "absolute", bottom: "20%", transform: "translateX(-50%)", padding: "4px 12px", borderRadius: 2,
+  backgroundColor: "var(--ttd-crimson-lacquer)", border: "1.5px solid var(--ttd-brass-bright)", color: "var(--ttd-gold-text)",
+  fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, letterSpacing: "0.14em",
+  boxShadow: "0 4px 14px var(--ttd-shadow)", zIndex: 13, pointerEvents: "none",
+};
+
+function VitalBar({
+  label, cur, max, alignRight, fill,
+}: { readonly label: string; readonly cur: number; readonly max: number; readonly alignRight?: boolean; readonly fill: string }) {
+  const pct = Math.round(Math.min(1, Math.max(0, cur / Math.max(1, max))) * 100);
   return (
-    <div style={{ marginTop: 4 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-        <span>{label}</span>
-        <span>{Math.round(ratio * 100)}%</span>
-      </div>
-      <div style={{ height: 7, borderRadius: 2, backgroundColor: "var(--ttd-tile-edge)", overflow: "hidden" }}>
-        <div style={{ width: `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`, height: "100%", backgroundColor: fillVar }} />
+    <div style={{ position: "relative", height: 15, borderRadius: 2, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-lacquer-deep)", overflow: "hidden" }}>
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: alignRight ? undefined : 0, right: alignRight ? 0 : undefined, width: `${pct}%`, background: fill }} />
+      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", justifyContent: alignRight ? "flex-end" : "flex-start", padding: "0 6px", fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-gold-text)", fontVariantNumeric: "tabular-nums", textShadow: "0 1px 3px var(--ttd-lacquer-deep), 0 0 2px var(--ttd-lacquer-deep)" }}>
+        {label} {cur.toLocaleString()} / {max.toLocaleString()}
       </div>
     </div>
   );
 }
 
-/** Fight P4a Arena + Formation Board Screen. */
+function FighterHeader({
+  side, name, realmIndex, element, stance, tray, isPlayer,
+}: {
+  readonly side: "A" | "B"; readonly name: string; readonly realmIndex: number; readonly element: string;
+  readonly stance: string; readonly tray: FighterTraySummary; readonly isPlayer?: boolean;
+}) {
+  const right = side === "B";
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }} data-testid={`fight-hud-${side.toLowerCase()}`}>
+      <div style={{ display: "flex", alignItems: "center", flexDirection: right ? "row-reverse" : "row", gap: 6, minWidth: 0 }}>
+        <img src={elementIconUrl(element)} alt={element} width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <img src={realmIconUrl(realmIndex)} alt={realmLabel(realmIndex)} title={realmLabel(realmIndex)} width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <strong style={{ color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-small)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {name}{isPlayer ? " (You)" : ""}
+        </strong>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+          <img src={SYM_ATK_ICON} alt="" width={11} height={11} style={{ objectFit: "contain" }} />{tray.atkScore}
+          <img src={SYM_DEF_ICON} alt="" width={11} height={11} style={{ objectFit: "contain", marginLeft: 3 }} />{tray.defScore}
+        </span>
+        <span
+          style={{
+            marginLeft: right ? 0 : "auto", marginRight: right ? "auto" : 0,
+            fontSize: "var(--ttd-text-xs)", padding: "0 5px", border: "1px solid var(--ttd-brass-line)",
+            borderRadius: 2, backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-amber-wood)", textTransform: "uppercase", flexShrink: 0,
+          }}
+          data-testid={`fight-stance-${side.toLowerCase()}`}
+        >
+          {stance}
+        </span>
+      </div>
+      <VitalBar
+        label="Health"
+        cur={tray.hpCur}
+        max={tray.hpMax}
+        alignRight={right}
+        fill={right ? "linear-gradient(270deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))" : "linear-gradient(90deg, var(--ttd-cinnabar), var(--ttd-crimson-hover))"}
+      />
+      <VitalBar
+        label="Spiritual Power"
+        cur={tray.qiCur}
+        max={tray.qiMax}
+        alignRight={right}
+        fill={right ? "linear-gradient(270deg, var(--ttd-player-paper), var(--ttd-rarity-2))" : "linear-gradient(90deg, var(--ttd-player-paper), var(--ttd-rarity-2))"}
+      />
+    </div>
+  );
+}
+
+/** Fight Arena + dual Formation/Tray dashboard + centered Verdict Card. */
 export function FightScreen(_props: WindowRouteProps) {
   const webglHost = useWebGLHost();
   const canvasSlotRef = useRef<HTMLDivElement | null>(null);
@@ -96,17 +150,24 @@ export function FightScreen(_props: WindowRouteProps) {
 
   const [tab, setTab] = useState<"fight" | "formation">("fight");
   const [autopsyOpen, setAutopsyOpen] = useState(false);
+  const [autopsyDismissedAtEnd, setAutopsyDismissedAtEnd] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState<string | null>("Bootstrapping live SimHost...");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [playback, setPlayback] = useState<FightPlaybackView | null>(null);
+  const [formationView, setFormationView] = useState<FormationBoardView | null>(null);
   const [tMs, setTMs] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [autoPace, setAutoPace] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [muted, setMuted] = useState(false);
   const [seedSeq, setSeedSeq] = useState(1);
 
   const beats = useMemo(() => collectBeatTimestamps(playback), [playback]);
+  const verdict = useMemo(() => buildVerdictSummary(playback), [playback]);
+  const isEnded = playback !== null && tMs >= Math.max(0, playback.duration_ms - 15);
+  const showVerdict = autopsyOpen || (isEnded && !autopsyDismissedAtEnd);
 
   useEffect(() => { playingRef.current = playing; }, [playing]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
@@ -115,67 +176,55 @@ export function FightScreen(_props: WindowRouteProps) {
   // Mount `FightScene` onto the single shared persistent `WebGLHost` (zero extra WebGL contexts).
   useEffect(() => {
     const slot = canvasSlotRef.current;
-    if (webglHost === null || slot === null) {
-      return undefined;
-    }
+    if (webglHost === null || slot === null) return undefined;
     const scene = new FightScene();
     fightSceneRef.current = scene;
     webglHost.attach(slot);
     webglHost.mountScene(scene);
     webglHost.startLoop();
     const detachControls = attachFightControls(webglHost, scene);
-
     return () => {
       detachControls();
       fightSceneRef.current = null;
       webglHost.unmountScene();
       const mapStage = document.querySelector<HTMLElement>('[data-testid="webgl-stage"]');
-      if (mapStage !== null) {
-        webglHost.attach(mapStage);
-      }
+      if (mapStage !== null) webglHost.attach(mapStage);
       const win = window as { __ttdMapControls?: { mountMap: () => unknown } };
       win.__ttdMapControls?.mountMap();
     };
   }, [webglHost]);
 
-  // Keep canvas visibility aligned with active tab.
   useEffect(() => {
-    if (webglHost === null || canvasSlotRef.current === null || tab !== "fight") {
-      return;
+    if (webglHost !== null && canvasSlotRef.current !== null && tab === "fight") {
+      webglHost.attach(canvasSlotRef.current);
     }
-    webglHost.attach(canvasSlotRef.current);
   }, [tab, webglHost]);
 
-  // Bootstrap real live Y200 `SimHost` WASM worker + `vfx_recipes.json` + `sfx_recipes.json`.
+  // Bootstrap real live Y200 `SimHost` WASM worker + `vfx_recipes.json` + `sfx_recipes.json` + live formation.
   useEffect(() => {
     let cancelled = false;
-    void bootstrapFightSession((msg) => {
-      if (!cancelled) setLoadingMsg(msg);
-    })
+    void bootstrapFightSession((msg) => { if (!cancelled) setLoadingMsg(msg); })
       .then(async (handle) => {
-        if (cancelled) {
-          await handle.dispose();
-          return;
-        }
+        if (cancelled) { await handle.dispose(); return; }
         sessionRef.current = handle;
         sfxRef.current = new CombatSfxMixer({ recipes: handle.sfxRecipes });
         setLoadingMsg("Running live practice duel...");
-        const liveFight = await runPracticeFightLive(handle.client, "20261223");
+        const [liveFight, liveBoard] = await Promise.all([
+          runPracticeFightLive(handle.client, "20261223"),
+          fetchFormationBoardLive(handle.client, "default").catch(() => null),
+        ]);
         if (cancelled) return;
         setPlayback(liveFight);
+        setFormationView(liveBoard);
         fightSceneRef.current?.setPlayback(liveFight, handle.vfxRecipes);
-        tMsRef.current = Math.min(liveFight.duration_ms, 850);
+        tMsRef.current = Math.min(liveFight.duration_ms, 550);
         setTMs(tMsRef.current);
         fightSceneRef.current?.setTimeMs(tMsRef.current);
         setLoadingMsg(null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setErrorMsg(err instanceof Error ? err.message : String(err));
-          setLoadingMsg(null);
-        }
+        if (!cancelled) { setErrorMsg(err instanceof Error ? err.message : String(err)); setLoadingMsg(null); }
       });
-
     return () => {
       cancelled = true;
       sfxRef.current?.stopAll();
@@ -194,6 +243,12 @@ export function FightScreen(_props: WindowRouteProps) {
     if (scrubbing) mixer.setScrubbing(false);
   }, []);
 
+  const handleBackToMap = useCallback((): void => {
+    const hostBack = document.querySelector<HTMLButtonElement>('[data-testid="btn-fullscreen-back"]');
+    if (hostBack !== null) hostBack.click();
+    else window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  }, []);
+
   const handleTogglePlay = useCallback((): void => {
     setPlaying((prev) => {
       const next = !prev;
@@ -203,6 +258,8 @@ export function FightScreen(_props: WindowRouteProps) {
         tMsRef.current = 0;
         lastAudioRowRef.current = -1;
         setTMs(0);
+        setAutopsyOpen(false);
+        setAutopsyDismissedAtEnd(false);
       }
       return next;
     });
@@ -220,6 +277,7 @@ export function FightScreen(_props: WindowRouteProps) {
     lastAudioRowRef.current = -1;
     tMsRef.current = clamped;
     setTMs(clamped);
+    if (clamped < maxMs - 15) setAutopsyDismissedAtEnd(false);
     fightSceneRef.current?.setTimeMs(clamped);
   }, [stopAudioImmediate]);
 
@@ -232,9 +290,7 @@ export function FightScreen(_props: WindowRouteProps) {
       handleScrub(nxt);
     } else {
       let prev = 0;
-      for (const b of beats) {
-        if (b < cur - 5) prev = b;
-      }
+      for (const b of beats) if (b < cur - 5) prev = b;
       handleScrub(prev);
     }
   }, [beats, handleScrub, stopAudioImmediate]);
@@ -242,6 +298,7 @@ export function FightScreen(_props: WindowRouteProps) {
   const handleSkipToEnd = useCallback((): void => {
     setPlaying(false);
     handleScrub(playbackRef.current?.duration_ms ?? 0);
+    setAutopsyDismissedAtEnd(false);
     setAutopsyOpen(true);
   }, [handleScrub]);
 
@@ -254,13 +311,19 @@ export function FightScreen(_props: WindowRouteProps) {
     try {
       const nextSeed = String(20261223 + seedSeq * 7919);
       setSeedSeq((s) => s + 1);
-      const liveFight = await runPracticeFightLive(h.client, nextSeed);
+      const [liveFight, liveBoard] = await Promise.all([
+        runPracticeFightLive(h.client, nextSeed),
+        fetchFormationBoardLive(h.client, "default").catch(() => null),
+      ]);
       stopAudioImmediate(true);
       lastAudioRowRef.current = -1;
       setPlayback(liveFight);
+      if (liveBoard !== null) setFormationView(liveBoard);
       fightSceneRef.current?.setPlayback(liveFight, h.vfxRecipes);
       tMsRef.current = 0;
       setTMs(0);
+      setAutopsyOpen(false);
+      setAutopsyDismissedAtEnd(false);
       setPlaying(true);
       setLoadingMsg(null);
     } catch (err: unknown) {
@@ -269,15 +332,9 @@ export function FightScreen(_props: WindowRouteProps) {
     }
   }, [seedSeq, stopAudioImmediate]);
 
-  useEffect(() => {
-    fightSceneRef.current?.setReducedMotion(reducedMotion);
-  }, [reducedMotion]);
+  useEffect(() => { fightSceneRef.current?.setReducedMotion(reducedMotion); }, [reducedMotion]);
+  useEffect(() => { sfxRef.current?.setMuted(muted); }, [muted]);
 
-  useEffect(() => {
-    sfxRef.current?.setMuted(muted);
-  }, [muted]);
-
-  // Deterministic playback clock advancing `FightScene` + `CombatSfxMixer`.
   useEffect(() => {
     let last = performance.now();
     const timer = window.setInterval(() => {
@@ -298,208 +355,205 @@ export function FightScreen(_props: WindowRouteProps) {
         tMsRef.current = nextMs;
         fightSceneRef.current?.setTimeMs(nextMs);
         setTMs(nextMs);
-        if (nextMs >= pb.duration_ms) {
-          setPlaying(false);
-        }
+        if (nextMs >= pb.duration_ms) setPlaying(false);
       }
     }, 33);
     return () => window.clearInterval(timer);
   }, [tab]);
 
-  // Scoped playback keyboard shortcuts (`Space`, `1/2/3/4`) when mounted & not typing.
+  // Scoped playback keyboard shortcuts (`Space`, `1/2/3/4`, `L`) when mounted & not typing.
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
       const activeEl = document.activeElement;
       const isRangeSlider = activeEl instanceof HTMLInputElement && activeEl.type === "range";
       if (tab !== "fight" || (!isRangeSlider && shouldSuppressHotkey(ev))) return;
-      if (ev.key === " ") {
-        ev.preventDefault();
-        handleTogglePlay();
-      } else if (ev.key === "1") handleSelectSpeed(0.5);
+      if (ev.key === " ") { ev.preventDefault(); handleTogglePlay(); }
+      else if (ev.key === "1") handleSelectSpeed(0.5);
       else if (ev.key === "2") handleSelectSpeed(1);
       else if (ev.key === "3") handleSelectSpeed(2);
       else if (ev.key === "4") handleSelectSpeed(4);
+      else if (ev.key === "l" || ev.key === "L") { ev.preventDefault(); setLogOpen((v) => !v); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleSelectSpeed, handleTogglePlay, tab]);
 
   const frame: FightFrameState = useMemo(
-    () =>
-      evalFightFrame(playback, sessionRef.current?.vfxRecipes ?? null, tMs, {
-        reducedMotion,
-      }),
+    () => evalFightFrame(playback, sessionRef.current?.vfxRecipes ?? null, tMs, { reducedMotion }),
     [playback, reducedMotion, tMs],
   );
+  const trayA = useMemo(() => computeFighterTraySummary(playback, "A", tMs, frame.sideAHp, frame.sideAQi), [playback, tMs, frame.sideAHp, frame.sideAQi]);
+  const trayB = useMemo(() => computeFighterTraySummary(playback, "B", tMs, frame.sideBHp, frame.sideBQi), [playback, tMs, frame.sideBHp, frame.sideBQi]);
+  const formationA = useMemo(() => buildMiniFormationPreview(formationView, playback, "A"), [formationView, playback]);
+  const formationB = useMemo(() => buildMiniFormationPreview(null, playback, "B"), [playback]);
 
   return (
     <section style={ROOT_STYLE} data-testid="fight-screen" aria-label="Fight Arena">
-      <header style={TOPBAR_STYLE}>
-        <div style={{ display: "flex", gap: 4 }}>
+      <header style={DUEL_STRIP_STYLE}>
+        <img src={COMBAT_JIAN_ICON} alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <span style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-text)", whiteSpace: "nowrap" }}>
+          Practice fight (a preview: nothing changes)
+        </span>
+        <span style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-bone-muted)", fontVariantNumeric: "tabular-nums" }}>
+          {((playback?.duration_ms ?? 0) / 1000).toFixed(1)} s
+        </span>
+        <span style={{ fontSize: "var(--ttd-text-xs)", padding: "1px 6px", borderRadius: 3, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-recess)", color: "var(--ttd-parchment)" }}>
+          {isEnded ? "Ended" : playing ? "Playing" : "Paused"}
+        </span>
+        <button
+          type="button"
+          className={`ttd-btn ttd-btn-compact ${tab === "formation" ? "ttd-btn-active" : ""}`}
+          style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+          onClick={() => setTab((cur) => (cur === "fight" ? "formation" : "fight"))}
+          data-testid="btn-tab-formation"
+        >
+          {tab === "formation" ? "Diagram: Editor" : "Diagram: On"}
+        </button>
+        {tab === "formation" && (
           <button
             type="button"
-            className={`ttd-btn ttd-btn-compact ${tab === "fight" ? "ttd-btn-active" : ""}`}
+            className="ttd-btn ttd-btn-compact"
+            style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
             onClick={() => setTab("fight")}
             data-testid="btn-tab-fight"
           >
-            Fight Replay
+            Back to Fight Replay
           </button>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${tab === "formation" ? "ttd-btn-active" : ""}`}
-            onClick={() => setTab("formation")}
-            data-testid="btn-tab-formation"
-          >
-            Formation Board
-          </button>
-        </div>
-
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={sessionRef.current === null || loadingMsg !== null}
-            onClick={() => void handleRunNewDuel()}
-            data-testid="btn-run-practice-fight"
-          >
-            New Practice Duel
-          </button>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${autopsyOpen ? "ttd-btn-active" : ""}`}
-            onClick={() => setAutopsyOpen((v) => !v)}
-            data-testid="btn-toggle-autopsy"
-          >
-            Autopsy
-          </button>
-        </div>
+        )}
+        <span style={{ marginLeft: "auto", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: isEnded ? "var(--ttd-brass-bright)" : "var(--ttd-bone-muted)", whiteSpace: "nowrap" }}>
+          {isEnded ? verdict.headline : `${playback?.side_a.name ?? "Fighter A"} vs ${playback?.side_b.name ?? "Fighter B"}`}
+        </span>
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+          disabled={sessionRef.current === null || loadingMsg !== null}
+          onClick={() => void handleRunNewDuel()}
+          data-testid="btn-run-practice-fight"
+        >
+          New Practice Duel
+        </button>
+        <button
+          type="button"
+          className={`ttd-btn ttd-btn-compact ${showVerdict ? "ttd-btn-active" : ""}`}
+          style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+          onClick={() => {
+            if (showVerdict) { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); }
+            else { setAutopsyOpen(true); setAutopsyDismissedAtEnd(false); }
+          }}
+          data-testid="btn-toggle-autopsy"
+        >
+          Autopsy
+        </button>
       </header>
+
+      {tab === "fight" && (
+        <div style={VITALS_ROW_STYLE}>
+          <FighterHeader side="A" name={playback?.side_a.name ?? "Fighter A"} realmIndex={playback?.side_a.realm_index ?? 0} element={playback?.side_a.element ?? "earth"} stance={frame.sideAStance} tray={trayA} isPlayer />
+          <div style={VS_BADGE_STYLE}>VS</div>
+          <FighterHeader side="B" name={playback?.side_b.name ?? "Fighter B"} realmIndex={playback?.side_b.realm_index ?? 0} element={playback?.side_b.element ?? "metal"} stance={frame.sideBStance} tray={trayB} />
+        </div>
+      )}
 
       <div style={STAGE_WRAP_STYLE}>
         <div ref={canvasSlotRef} style={{ position: "absolute", inset: 0 }} data-testid="fight-webgl-slot" />
 
         {tab === "fight" && (
           <>
-            {/* Side A HUD Card */}
-            <div style={{ ...HUD_CARD_STYLE, left: 12 }} data-testid="fight-hud-a">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-small)" }}>
-                  {playback?.side_a.name ?? "Fighter A"}
-                </strong>
-                <span style={{ fontSize: "var(--ttd-text-xs)", padding: "1px 5px", border: "1px solid var(--ttd-brass)", borderRadius: 2, color: "var(--ttd-amber-wood)", textTransform: "uppercase" }} data-testid="fight-stance-a">
-                  {frame.sideAStance}
-                </span>
-              </div>
-              <Bar ratio={frame.sideAHp} fillVar="var(--ttd-cinnabar-light)" label="HP" />
-              <Bar ratio={frame.sideAQi} fillVar="var(--ttd-player-wood)" label="Qi" />
-            </div>
+            {frame.poseA.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: "14%" }}>DEFEATED</div>}
+            {frame.poseB.kind === "ko" && <div style={{ ...DEFEATED_STAMP_STYLE, left: "86%" }}>DEFEATED</div>}
 
-            {/* Side B HUD Card */}
-            <div style={{ ...HUD_CARD_STYLE, right: 12 }} data-testid="fight-hud-b">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-small)" }}>
-                  {playback?.side_b.name ?? "Fighter B"}
-                </strong>
-                <span style={{ fontSize: "var(--ttd-text-xs)", padding: "1px 5px", border: "1px solid var(--ttd-brass)", borderRadius: 2, color: "var(--ttd-amber-wood)", textTransform: "uppercase" }} data-testid="fight-stance-b">
-                  {frame.sideBStance}
-                </span>
-              </div>
-              <Bar ratio={frame.sideBHp} fillVar="var(--ttd-foe-wood)" label="HP" />
-              <Bar ratio={frame.sideBQi} fillVar="var(--ttd-jade)" label="Qi" />
-            </div>
-
-            {/* Projected floating damage numbers */}
             <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 14 }} aria-hidden="true">
               {frame.floatingNumbers.map((fn) => (
                 <span
                   key={fn.id}
                   style={{
                     position: "absolute",
-                    left: `${fn.screenX01 * 100}%`,
-                    top: `${fn.screenY01 * 100}%`,
-                    transform: `translate(-50%, -50%) scale(${fn.scale})`,
+                    left: fn.side === "A" ? "21%" : "79%",
+                    top: `${Math.min(72, Math.max(12, fn.screenY01 * 88))}%`,
+                    transform: `translate(-50%, -50%) scale(${fn.scale * 1.15})`,
                     opacity: fn.opacity,
                     fontFamily: "var(--ttd-font-heading)",
                     fontWeight: 700,
                     fontSize: fn.kind === "ko" ? "var(--ttd-text-title)" : "var(--ttd-text-heading)",
-                    color: fn.kind === "heal" ? "var(--ttd-jade)" : fn.kind === "evade" ? "var(--ttd-player-wood)" : "var(--ttd-parchment)",
-                    textShadow: "0 2px 6px var(--ttd-recess)",
+                    color: fn.kind === "heal" ? "var(--ttd-jade)" : fn.kind === "evade" ? "var(--ttd-player-wood)" : fn.kind === "ward" ? "var(--ttd-amber-wood)" : "var(--ttd-cinnabar-light)",
+                    textShadow: "0 2px 6px var(--ttd-recess), 0 0 2px var(--ttd-recess)",
                   }}
                 >
-                  {fn.text}
+                  {fn.kind === "damage" || fn.kind === "crit" ? `-${fn.text}` : fn.text}
                 </span>
               ))}
             </div>
 
-            {autopsyOpen && <AutopsyPanel playback={playback} onClose={() => setAutopsyOpen(false)} />}
+            {showVerdict && (
+              <AutopsyPanel
+                playback={playback}
+                onClose={() => { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); }}
+                onOpenFightLog={() => setLogOpen((v) => !v)}
+                onBackToMap={handleBackToMap}
+                onNewDuel={() => void handleRunNewDuel()}
+              />
+            )}
+
+            {logOpen && (
+              <FightLogDrawer playback={playback} tMs={tMs} onSeekMs={handleScrub} onClose={() => setLogOpen(false)} />
+            )}
           </>
         )}
 
         {tab === "formation" && (
-          <FormationBoard
-            client={sessionRef.current?.client ?? null}
-            onRunPractice={() => void handleRunNewDuel()}
-          />
+          <FormationBoard client={sessionRef.current?.client ?? null} onRunPractice={() => void handleRunNewDuel()} />
         )}
 
         {loadingMsg !== null && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              backgroundColor: "var(--ttd-backdrop)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 30,
-              color: "var(--ttd-parchment)",
-              fontSize: "var(--ttd-text-large)",
-            }}
-            data-testid="fight-loading"
-          >
+          <div style={{ position: "absolute", inset: 0, backgroundColor: "var(--ttd-backdrop)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 30, color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-large)" }} data-testid="fight-loading">
             {loadingMsg}
           </div>
         )}
 
         {errorMsg !== null && (
-          <div
-            role="alert"
-            style={{
-              position: "absolute",
-              top: 12,
-              left: "50%",
-              transform: "translateX(-50%)",
-              padding: "6px 12px",
-              backgroundColor: "var(--ttd-cinnabar)",
-              border: "1px solid var(--ttd-cinnabar-light)",
-              borderRadius: 4,
-              zIndex: 32,
-            }}
-            data-testid="fight-error"
-          >
+          <div role="alert" style={{ position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)", padding: "6px 12px", backgroundColor: "var(--ttd-cinnabar)", border: "1px solid var(--ttd-cinnabar-light)", borderRadius: 4, zIndex: 32 }} data-testid="fight-error">
             {errorMsg}
           </div>
         )}
       </div>
 
       {tab === "fight" && (
-        <PlaybackBar
-          playing={playing}
-          speed={speed}
-          tMs={tMs}
-          durationMs={playback?.duration_ms ?? 1000}
-          reducedMotion={reducedMotion}
-          muted={muted}
-          flashesInWindow={frame.flashesInWindow}
-          activeArchetype={frame.activeArchetype}
-          onTogglePlay={handleTogglePlay}
-          onSelectSpeed={handleSelectSpeed}
-          onStepBeat={handleStepBeat}
-          onScrub={handleScrub}
-          onSkipToEnd={handleSkipToEnd}
-          onToggleReducedMotion={() => setReducedMotion((v) => !v)}
-          onToggleMute={() => setMuted((v) => !v)}
-        />
+        <>
+          <FightBottomTrays
+            sideAName={playback?.side_a.name ?? "Fighter A"}
+            sideBName={playback?.side_b.name ?? "Fighter B"}
+            trayA={trayA}
+            trayB={trayB}
+            formationA={formationA}
+            formationB={formationB}
+            qiLowA={trayA.qiCur <= Math.max(1, Math.round(trayA.qiMax * 0.1))}
+            qiLowB={trayB.qiCur <= Math.max(1, Math.round(trayB.qiMax * 0.1))}
+            onOpenFormationEditor={() => setTab("formation")}
+          />
+          <PlaybackBar
+            playing={playing}
+            speed={speed}
+            autoPace={autoPace}
+            tMs={tMs}
+            durationMs={playback?.duration_ms ?? 1000}
+            reducedMotion={reducedMotion}
+            muted={muted}
+            logOpen={logOpen}
+            flashesInWindow={frame.flashesInWindow}
+            activeArchetype={frame.activeArchetype}
+            onTogglePlay={handleTogglePlay}
+            onSelectSpeed={handleSelectSpeed}
+            onToggleAutoPace={() => setAutoPace((v) => !v)}
+            onStepBeat={handleStepBeat}
+            onScrub={handleScrub}
+            onSkipToEnd={handleSkipToEnd}
+            onToggleLog={() => setLogOpen((v) => !v)}
+            onBackToMap={handleBackToMap}
+            onToggleReducedMotion={() => setReducedMotion((v) => !v)}
+            onToggleMute={() => setMuted((v) => !v)}
+          />
+        </>
       )}
     </section>
   );

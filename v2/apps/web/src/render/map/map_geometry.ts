@@ -13,22 +13,28 @@ import {
   tileToWorld,
 } from "./map_camera.js";
 
-/** Builds the centered 3:2 map terrain quad matching the 540x360 continent grid. */
+/**
+ * Builds the oversized edge-to-edge terrain + ocean quad covering `[-1.5W..+2.5W]`
+ * so the pale Song ink-wash sea fills every viewport aspect ratio and pan margin cleanly
+ * while UV `[0..1]` remains locked to the `540x360` continent grid.
+ */
 export function createTerrainQuadGeometry(scope: ResourceScope): THREE.BufferGeometry {
   const geom = scope.createBufferGeometry();
   const hw = MAP_WORLD_WIDTH * 0.5;
   const hh = MAP_WORLD_HEIGHT * 0.5;
+  const padX = MAP_WORLD_WIDTH * 1.5;
+  const padY = MAP_WORLD_HEIGHT * 1.5;
   const positions = new Float32Array([
-    -hw, -hh, 0,
-     hw, -hh, 0,
-     hw,  hh, 0,
-    -hw,  hh, 0,
+    -hw - padX, -hh - padY, 0,
+     hw + padX, -hh - padY, 0,
+     hw + padX,  hh + padY, 0,
+    -hw - padX,  hh + padY, 0,
   ]);
   const uvs = new Float32Array([
-    0, 0,
-    1, 0,
-    1, 1,
-    0, 1,
+    -1.5, -1.5,
+     2.5, -1.5,
+     2.5,  2.5,
+    -1.5,  2.5,
   ]);
   const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
   geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -162,11 +168,11 @@ export function createBorderLinesGeometry(
       writeVert(bx, by, arc + segLen, -1);
 
       indices[iCursor] = base;
-      indices[iCursor + 1] = base + 1;
-      indices[iCursor + 2] = base + 2;
+      indices[iCursor + 1] = base + 2;
+      indices[iCursor + 2] = base + 1;
       indices[iCursor + 3] = base;
-      indices[iCursor + 4] = base + 2;
-      indices[iCursor + 5] = base + 3;
+      indices[iCursor + 4] = base + 3;
+      indices[iCursor + 5] = base + 2;
       iCursor += 6;
       arc += segLen;
     }

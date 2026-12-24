@@ -13,6 +13,7 @@ import { UncontrolledTextInput } from "../input/index.js";
 export const OUTLINER_PINS_MAX = 12;
 
 export interface OutlinerPanelProps {
+  readonly open: boolean;
   readonly items: readonly OutlinerEntry[];
   readonly pinnedIds: readonly string[];
   readonly selectedProvinceId: number;
@@ -24,18 +25,19 @@ export interface OutlinerPanelProps {
   readonly onJumpTile: (tile: readonly [number, number], pinId: string) => void;
   readonly onHoverPin: (pinId: string, x: number, y: number) => void;
   readonly onLeavePin: () => void;
+  readonly onClose: () => void;
 }
 
 const RAIL_STYLE: CSSProperties = {
   position: "absolute",
-  top: 64,
-  right: 10,
+  top: 62,
+  right: 104,
   width: 242,
-  maxHeight: "calc(100vh - 150px)",
+  maxHeight: "calc(100vh - 180px)",
   display: "flex",
   flexDirection: "column",
   padding: "8px 10px",
-  zIndex: 18,
+  zIndex: 26,
   overflow: "hidden",
 };
 
@@ -83,6 +85,7 @@ function label(l10n: L10nStore | undefined, key: string, fallback: string): stri
 
 /** Right-rail pinned entities panel with cap enforcement (`<= 12`). */
 export function OutlinerPanel({
+  open,
   items,
   pinnedIds,
   selectedProvinceId,
@@ -94,9 +97,12 @@ export function OutlinerPanel({
   onJumpTile,
   onHoverPin,
   onLeavePin,
+  onClose,
 }: OutlinerPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
   const [draftPin, setDraftPin] = useState("");
+  if (!open) {
+    return null;
+  }
   const atCap = pinnedIds.length >= OUTLINER_PINS_MAX;
   const selKey = selectedProvinceId > 0 ? `v${selectedProvinceId}` : "";
   const selPinned = selKey.length > 0 && pinnedIds.includes(selKey);
@@ -104,7 +110,7 @@ export function OutlinerPanel({
   return (
     <aside
       className="ttd-panel"
-      style={{ ...RAIL_STYLE, width: collapsed ? 164 : 242 }}
+      style={RAIL_STYLE}
       aria-label="Outliner Rail"
       data-testid="outliner-panel"
     >
@@ -135,139 +141,135 @@ export function OutlinerPanel({
           type="button"
           className="ttd-btn ttd-btn-compact"
           style={{ padding: "1px 6px" }}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((prev) => !prev)}
+          aria-label="Close outliner"
+          onClick={onClose}
           data-testid="btn-toggle-outliner"
         >
-          {collapsed ? "▸" : "▾"}
+          ×
         </button>
       </div>
 
-      {!collapsed && (
-        <>
-          {selKey.length > 0 && (
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              style={{ marginTop: 6, width: "100%" }}
-              disabled={busy || (!selPinned && atCap)}
-              data-testid="btn-pin-selected"
-              onClick={() => (selPinned ? onRemovePin(selKey) : onAddPin(selKey))}
-            >
-              {selPinned ? `Unpin ${selectedProvinceName}` : `Pin ${selectedProvinceName}`}
-            </button>
-          )}
+      {selKey.length > 0 && (
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          style={{ marginTop: 6, width: "100%" }}
+          disabled={busy || (!selPinned && atCap)}
+          data-testid="btn-pin-selected"
+          onClick={() => (selPinned ? onRemovePin(selKey) : onAddPin(selKey))}
+        >
+          {selPinned ? `Unpin ${selectedProvinceName}` : `Pin ${selectedProvinceName}`}
+        </button>
+      )}
 
-          <div style={LIST_STYLE} data-testid="outliner-list">
-            {items.length === 0 ? (
-              <div
+      <div style={LIST_STYLE} data-testid="outliner-list">
+        {items.length === 0 ? (
+          <div
+            style={{
+              fontSize: "var(--ttd-text-xs)",
+              color: "var(--ttd-bone-muted)",
+              padding: "8px 2px",
+              textAlign: "center",
+            }}
+          >
+            {label(l10n, "ui.outliner.nothing_pinned_yet", "Nothing pinned yet.")}
+          </div>
+        ) : (
+          items.slice(0, OUTLINER_PINS_MAX).map((entry) => (
+            <div
+              key={entry.pin_id}
+              style={ITEM_STYLE}
+              data-testid={`outliner-item-${entry.pin_id}`}
+              onMouseEnter={(ev) => onHoverPin(entry.pin_id, ev.clientX, ev.clientY)}
+              onMouseLeave={onLeavePin}
+            >
+              <button
+                type="button"
                 style={{
-                  fontSize: "var(--ttd-text-xs)",
-                  color: "var(--ttd-bone-muted)",
-                  padding: "8px 2px",
-                  textAlign: "center",
+                  flex: 1,
+                  minWidth: 0,
+                  border: "none",
+                  background: "transparent",
+                  color: "var(--ttd-bone)",
+                  textAlign: "left",
+                  padding: 0,
+                  cursor: entry.tile !== null ? "pointer" : "default",
+                  fontFamily: "inherit",
+                  fontSize: "inherit",
+                }}
+                onClick={() => {
+                  if (entry.tile !== null) {
+                    onJumpTile(entry.tile, entry.pin_id);
+                  }
                 }}
               >
-                {label(l10n, "ui.outliner.nothing_pinned_yet", "Nothing pinned yet.")}
-              </div>
-            ) : (
-              items.slice(0, OUTLINER_PINS_MAX).map((entry) => (
                 <div
-                  key={entry.pin_id}
-                  style={ITEM_STYLE}
-                  data-testid={`outliner-item-${entry.pin_id}`}
-                  onMouseEnter={(ev) => onHoverPin(entry.pin_id, ev.clientX, ev.clientY)}
-                  onMouseLeave={onLeavePin}
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    color: "var(--ttd-parchment)",
+                  }}
                 >
-                  <button
-                    type="button"
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--ttd-bone)",
-                      textAlign: "left",
-                      padding: 0,
-                      cursor: entry.tile !== null ? "pointer" : "default",
-                      fontFamily: "inherit",
-                      fontSize: "inherit",
-                    }}
-                    onClick={() => {
-                      if (entry.tile !== null) {
-                        onJumpTile(entry.tile, entry.pin_id);
-                      }
-                    }}
-                  >
-                    <div
-                      style={{
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        color: "var(--ttd-parchment)",
-                      }}
-                    >
-                      {entry.title}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "var(--ttd-text-xs)",
-                        color: "var(--ttd-bone-muted)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {entry.subtitle ?? entry.kind}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    style={{ padding: "1px 5px" }}
-                    disabled={busy}
-                    aria-label={`Unpin ${entry.title}`}
-                    data-testid={`outliner-unpin-${entry.pin_id}`}
-                    onClick={() => onRemovePin(entry.pin_id)}
-                  >
-                    ×
-                  </button>
+                  {entry.title}
                 </div>
-              ))
-            )}
-          </div>
+                <div
+                  style={{
+                    fontSize: "var(--ttd-text-xs)",
+                    color: "var(--ttd-bone-muted)",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {entry.subtitle ?? entry.kind}
+                </div>
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                style={{ padding: "1px 5px" }}
+                disabled={busy}
+                aria-label={`Unpin ${entry.title}`}
+                data-testid={`outliner-unpin-${entry.pin_id}`}
+                onClick={() => onRemovePin(entry.pin_id)}
+              >
+                ×
+              </button>
+            </div>
+          ))
+        )}
+      </div>
 
-          <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
-            <UncontrolledTextInput
-              placeholder="Pin ID (v1, p5267)..."
-              ariaLabel="Pin ID"
-              maxLengthCommit={48}
-              onDebouncedChange={(raw) => setDraftPin(raw.trim())}
-              onCommit={(val) => {
-                const clean = val.trim();
-                if (clean.length > 0 && !atCap) {
-                  onAddPin(clean);
-                }
-              }}
-              className="ttd-outliner-input"
-            />
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              style={{ ...INPUT_STYLE, flex: "none", padding: "3px 7px", cursor: "pointer" }}
-              disabled={busy || atCap || draftPin.length === 0}
-              data-testid="btn-add-pin"
-              onClick={() => {
-                if (draftPin.length > 0) {
-                  onAddPin(draftPin);
-                }
-              }}
-            >
-              +
-            </button>
-          </div>
-        </>
-      )}
+      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+        <UncontrolledTextInput
+          placeholder="Pin ID (v1, p5267)..."
+          ariaLabel="Pin ID"
+          maxLengthCommit={48}
+          onDebouncedChange={(raw) => setDraftPin(raw.trim())}
+          onCommit={(val) => {
+            const clean = val.trim();
+            if (clean.length > 0 && !atCap) {
+              onAddPin(clean);
+            }
+          }}
+          className="ttd-outliner-input"
+        />
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          style={{ ...INPUT_STYLE, flex: "none", padding: "3px 7px", cursor: "pointer" }}
+          disabled={busy || atCap || draftPin.length === 0}
+          data-testid="btn-add-pin"
+          onClick={() => {
+            if (draftPin.length > 0) {
+              onAddPin(draftPin);
+            }
+          }}
+        >
+          +
+        </button>
+      </div>
     </aside>
   );
 }

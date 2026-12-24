@@ -35,7 +35,7 @@ test("Wave 1 Spine: WASM Worker imports real Y200 world, renders 5,112 living / 
     pageErrors.push(err.message);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?dev=1", { waitUntil: "domcontentloaded" });
 
   // Wait for WebGL canvas AND real WASM Web Worker handshake.
   await page.waitForFunction(() => {

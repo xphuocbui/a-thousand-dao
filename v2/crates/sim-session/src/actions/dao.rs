@@ -28,8 +28,12 @@ pub fn choose_start(start_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     };
     let mut open = extract_open_tree_nodes(person);
     if !open.contains(&start_id) {
-        open.insert(0, start_id);
-        person.tree_nodes = open;
+        if open.len() <= 1 {
+            person.tree_nodes = vec![start_id];
+        } else {
+            open.insert(0, start_id);
+            person.tree_nodes = open;
+        }
     }
     ack("dao_choose_start", format!("start node {start_id} set"))
 }
@@ -373,4 +377,74 @@ pub fn way_unallocate(
     person.way_nodes_open = Some(Value::Object(obj));
     person.tree_points = Some(person.tree_points.unwrap_or(0) + 1);
     ack("way_unallocate", format!("refunded {way_id}:{node_id}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim_core::{GodotPcg32, IdKey, PersonId};
+    use sim_data::PersonRecord;
+    use sim_state::{SessionState, WorldDb};
+
+    #[test]
+    fn choose_start_replaces_single_existing_start_node() {
+        let mut db = WorldDb::default();
+        let pid = PersonId::from_raw(1).expect("nonzero person id");
+        let person = PersonRecord {
+            id: pid.to_string(),
+            is_player: true,
+            tree_nodes: vec![69],
+            ..PersonRecord::default()
+        };
+        db.people.insert(pid, person);
+
+        let mut session = SessionState {
+            player_id: pid.to_string(),
+            ..SessionState::default()
+        };
+        let mut rng = GodotPcg32::from_seed(1);
+        let mut observer_mode = false;
+        let mut storyteller_preset = String::new();
+        let mut storyteller_overrides = std::collections::BTreeMap::new();
+        let mut watched_targets = sim_core::OrdMap::new();
+        let mut pinned_replays = Vec::new();
+        let mut active_diagram_preset = String::new();
+        let mut ctx = ActionCtx {
+            year: 1200,
+            season: 0,
+            seed: 1,
+            rng: &mut rng,
+            session: &mut session,
+            db: &mut db,
+            game_data: None,
+            dao_graph: None,
+            mastery_idx: None,
+            way_catalog: None,
+            observer_mode: &mut observer_mode,
+            storyteller_preset: &mut storyteller_preset,
+            storyteller_overrides: &mut storyteller_overrides,
+            watched_targets: &mut watched_targets,
+            pinned_replays: &mut pinned_replays,
+            active_diagram_preset: &mut active_diagram_preset,
+        };
+
+        let reply = choose_start(42, &mut ctx);
+        assert!(matches!(reply, Reply::ActionAck { .. }));
+        assert_eq!(
+            ctx.db.people.get(pid).expect("player present").tree_nodes,
+            vec![42]
+        );
+
+        // With multiple allocated nodes, existing entries remain preserved.
+        ctx.db
+            .people
+            .get_mut(pid)
+            .expect("player present")
+            .tree_nodes = vec![42, 704];
+        let _ = choose_start(77, &mut ctx);
+        assert_eq!(
+            ctx.db.people.get(pid).expect("player present").tree_nodes,
+            vec![77, 42, 704]
+        );
+    }
 }

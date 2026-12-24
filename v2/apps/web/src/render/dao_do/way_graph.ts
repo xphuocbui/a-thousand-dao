@@ -6,9 +6,18 @@
 import type { DaoDoTopologyView, DaoWayGraphView } from "@ttd/bridge-types";
 import { buildCsrAdjacency } from "./grid_picker.js";
 import {
+  EDGE_FLAG_CURVED,
+  EDGE_FLAG_GATE,
+  EDGE_FLAG_MOTIF,
+  EDGE_FLAG_TRUNK,
   NODE_FLAG_GATED,
+  NODE_KIND_KEYSTONE,
+  NODE_KIND_NOTABLE,
+  NODE_KIND_ROAD,
+  NODE_KIND_START,
   VISUAL_SPREAD,
   areaCodeForSlug,
+  glyphCodeForNode,
   nodeKindCode,
   parseRuntimeRgbBytes,
   type ClusterHull,
@@ -16,33 +25,44 @@ import {
   type WorldBounds,
 } from "./types.js";
 
-/** Parsed edge motif colors from `assets/data/dao_do_edge_styles.json`. */
+/** Parsed edge motif colors and circular arc centers from `assets/data/dao_do_edge_styles.json`. */
 export interface EdgeStyleMap {
   readonly colors: Map<string, readonly [number, number, number]>;
+  readonly arcs: Map<string, readonly [number, number]>;
 }
 
 function edgeStyleKey(a: number, b: number): string {
   return a <= b ? `${a}:${b}` : `${b}:${a}`;
 }
 
-/** Parses `dao_do_edge_styles.json` color table without `#hex` literals in TS source. */
+/** Parses `dao_do_edge_styles.json` colors & circular arcs without `#hex` literals in TS source. */
 export function parseEdgeStyles(raw: unknown): EdgeStyleMap {
   const colors = new Map<string, readonly [number, number, number]>();
-  if (typeof raw !== "object" || raw === null || !("colors" in raw)) {
-    return { colors };
+  const arcs = new Map<string, readonly [number, number]>();
+  if (typeof raw !== "object" || raw === null) {
+    return { colors, arcs };
   }
-  const colorTable = (raw as { readonly colors?: unknown }).colors;
-  if (typeof colorTable !== "object" || colorTable === null) {
-    return { colors };
-  }
-  for (const [k, v] of Object.entries(colorTable)) {
-    if (typeof v !== "string") continue;
-    const rgb = parseRuntimeRgbBytes(v);
-    if (rgb !== null) {
-      colors.set(k, rgb);
+  const obj = raw as { readonly colors?: unknown; readonly arcs?: unknown };
+  if (typeof obj.colors === "object" && obj.colors !== null) {
+    for (const [k, v] of Object.entries(obj.colors)) {
+      if (typeof v !== "string") continue;
+      const rgb = parseRuntimeRgbBytes(v);
+      if (rgb !== null) {
+        colors.set(k, rgb);
+      }
     }
   }
-  return { colors };
+  if (typeof obj.arcs === "object" && obj.arcs !== null) {
+    for (const [k, v] of Object.entries(obj.arcs)) {
+      if (!Array.isArray(v) || v.length < 2) continue;
+      const cx = v[0];
+      const cy = v[1];
+      if (typeof cx === "number" && typeof cy === "number" && Number.isFinite(cx) && Number.isFinite(cy)) {
+        arcs.set(k, [cx * VISUAL_SPREAD, cy * VISUAL_SPREAD]);
+      }
+    }
+  }
+  return { colors, arcs };
 }
 
 function computeBounds(posX: Float32Array, posY: Float32Array): WorldBounds {
@@ -64,10 +84,14 @@ function computeBounds(posX: Float32Array, posY: Float32Array): WorldBounds {
   return { minX, maxX, minY, maxY };
 }
 
+/** Optional per-node primary stat hint map to pick accurate SDF glyph emblems. */
+export type NodeStatHintMap = ReadonlyMap<number, string>;
+
 /** Builds a `GraphScenePayload` for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls. */
 export function buildMainGraphPayload(
   topo: DaoDoTopologyView,
   edgeStyles?: EdgeStyleMap | null,
+  statHints?: NodeStatHintMap | null,
 ): GraphScenePayload {
   const n = topo.node_count;
   const e = topo.edge_count;
@@ -78,8 +102,10 @@ export function buildMainGraphPayload(
   const posY = new Float32Array(n);
   const kindCodes = new Uint8Array(n);
   const areaCodes = new Uint8Array(n);
+  const glyphCodes = new Uint8Array(n);
   const clusterIds = new Int32Array(n);
   const flags = new Uint8Array(n);
+  const primaryStats: string[] = new Array<string>(n).fill("");
   let startDenseIndex = 0;
 
   for (let i = 0; i < n; i += 1) {
@@ -89,11 +115,15 @@ export function buildMainGraphPayload(
     posX[i] = (topo.node_x[i] ?? 0) * VISUAL_SPREAD;
     posY[i] = (topo.node_y[i] ?? 0) * VISUAL_SPREAD;
     const kc = nodeKindCode(topo.node_kinds[i] ?? "small");
+    const area = topo.node_areas[i] ?? "exact";
+    const statHint = statHints?.get(id) ?? "";
+    primaryStats[i] = statHint;
     kindCodes[i] = kc;
-    areaCodes[i] = areaCodeForSlug(topo.node_areas[i] ?? "exact");
+    areaCodes[i] = areaCodeForSlug(area);
+    glyphCodes[i] = glyphCodeForNode(area, kc, statHint || undefined);
     clusterIds[i] = topo.node_clusters[i] ?? 0;
     flags[i] = topo.node_flags[i] ?? 0;
-    if (kc === 4 && startDenseIndex === 0) {
+    if (kc === NODE_KIND_START && startDenseIndex === 0) {
       startDenseIndex = i;
     }
   }
@@ -102,6 +132,7 @@ export function buildMainGraphPayload(
   const edgeToDense = new Int32Array(e);
   const edgeFlags = new Uint8Array(e);
   const edgeMotifRgb = edgeStyles !== undefined && edgeStyles !== null ? new Uint8Array(e * 3) : null;
+  const edgeArcCenters = edgeStyles !== undefined && edgeStyles !== null ? new Float32Array(e * 2) : null;
 
   for (let i = 0; i < e; i += 1) {
     const rf = topo.edge_from[i] ?? 0;
@@ -115,15 +146,54 @@ export function buildMainGraphPayload(
     const gA = ((flags[df] ?? 0) & NODE_FLAG_GATED) !== 0;
     const gB = ((flags[dt] ?? 0) & NODE_FLAG_GATED) !== 0;
     if (gA !== gB) {
-      fl |= 1;
+      fl |= EDGE_FLAG_GATE;
     }
+
+    const kA = kindCodes[df] ?? 0;
+    const kB = kindCodes[dt] ?? 0;
+    const isSpineTrunk =
+      kA === NODE_KIND_START ||
+      kB === NODE_KIND_START ||
+      (kA === NODE_KIND_ROAD && kB === NODE_KIND_ROAD) ||
+      (kA === NODE_KIND_ROAD && kB === NODE_KIND_NOTABLE) ||
+      (kB === NODE_KIND_ROAD && kA === NODE_KIND_NOTABLE) ||
+      kA === NODE_KIND_KEYSTONE ||
+      kB === NODE_KIND_KEYSTONE;
+
+    const sk = edgeStyleKey(rf, rt);
     if (edgeStyles !== undefined && edgeStyles !== null && edgeMotifRgb !== null) {
-      const rgb = edgeStyles.colors.get(edgeStyleKey(rf, rt));
+      const rgb = edgeStyles.colors.get(sk);
       if (rgb !== undefined) {
-        fl |= 2;
+        fl |= EDGE_FLAG_MOTIF;
         edgeMotifRgb[i * 3] = rgb[0];
         edgeMotifRgb[i * 3 + 1] = rgb[1];
         edgeMotifRgb[i * 3 + 2] = rgb[2];
+        const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        if (lum >= 195) {
+          fl |= EDGE_FLAG_TRUNK;
+        }
+      } else if (isSpineTrunk) {
+        // Elevate structural highway / notable / start spines to luminous ivory silk threads like v1.
+        fl |= EDGE_FLAG_TRUNK;
+      }
+    } else if (isSpineTrunk) {
+      fl |= EDGE_FLAG_TRUNK;
+    }
+
+    if (edgeStyles !== undefined && edgeStyles !== null && edgeArcCenters !== null) {
+      const arc = edgeStyles.arcs.get(sk);
+      if (arc !== undefined) {
+        const ax = posX[df] ?? 0;
+        const ay = posY[df] ?? 0;
+        const bx = posX[dt] ?? 0;
+        const by = posY[dt] ?? 0;
+        const ra = Math.hypot(ax - arc[0], ay - arc[1]);
+        const rb = Math.hypot(bx - arc[0], by - arc[1]);
+        if (ra >= 0.25 * VISUAL_SPREAD && ra <= 500 * VISUAL_SPREAD && Math.abs(ra - rb) < 0.14) {
+          fl |= EDGE_FLAG_CURVED;
+          edgeArcCenters[i * 2] = arc[0];
+          edgeArcCenters[i * 2 + 1] = arc[1];
+        }
       }
     }
     edgeFlags[i] = fl;
@@ -157,6 +227,7 @@ export function buildMainGraphPayload(
     posY,
     kindCodes,
     areaCodes,
+    glyphCodes,
     clusterIds,
     flags,
     names: topo.node_names,
@@ -164,6 +235,7 @@ export function buildMainGraphPayload(
     edgeFromDense,
     edgeToDense,
     edgeMotifRgb,
+    edgeArcCenters,
     edgeFlags,
     adjOff,
     adjDst,
@@ -171,6 +243,7 @@ export function buildMainGraphPayload(
     clusterIndexById,
     nonKeystoneClusterCount: topo.non_keystone_cluster_count,
     keystoneClusterCount: topo.keystone_cluster_count,
+    primaryStats,
     bounds: computeBounds(posX, posY),
     startDenseIndex,
   };
@@ -186,10 +259,12 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
   const posY = new Float32Array(n);
   const kindCodes = new Uint8Array(n);
   const areaCodes = new Uint8Array(n);
+  const glyphCodes = new Uint8Array(n);
   const clusterIds = new Int32Array(n);
   const flags = new Uint8Array(n);
   const names: string[] = [];
   const areas: string[] = [];
+  const primaryStats: string[] = new Array<string>(n).fill("");
   let startDenseIndex = 0;
 
   for (let i = 0; i < n; i += 1) {
@@ -200,8 +275,12 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     posX[i] = (nd?.x ?? 0) * 1.4;
     posY[i] = (nd?.y ?? 0) * 1.4;
     const kc = nodeKindCode(nd?.kind ?? "s");
+    const firstMod = nd?.mod_summaries?.[0] ?? "";
+    const statMatch = /^([a-z0-9_]+)\s*[:+-]/i.exec(firstMod);
+    primaryStats[i] = statMatch?.[1] ?? "";
     kindCodes[i] = kc;
     areaCodes[i] = categoryAreaCode(way.category);
+    glyphCodes[i] = glyphCodeForNode(way.category, kc, firstMod || undefined);
     clusterIds[i] = 0;
     flags[i] = nd?.effect !== null && nd?.effect !== undefined ? 4 : 0;
     names.push(nd?.label ?? `Node #${id}`);
@@ -221,7 +300,7 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     const ed = way.edges[i];
     edgeFromDense[i] = denseByRaw.get(ed?.from ?? 0) ?? 0;
     edgeToDense[i] = denseByRaw.get(ed?.to ?? 0) ?? 0;
-    edgeFlags[i] = 2;
+    edgeFlags[i] = EDGE_FLAG_MOTIF;
     edgeMotifRgb[i * 3] = accentRgb[0];
     edgeMotifRgb[i * 3 + 1] = accentRgb[1];
     edgeMotifRgb[i * 3 + 2] = accentRgb[2];
@@ -240,6 +319,7 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     posY,
     kindCodes,
     areaCodes,
+    glyphCodes,
     clusterIds,
     flags,
     names,
@@ -247,6 +327,7 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     edgeFromDense,
     edgeToDense,
     edgeMotifRgb,
+    edgeArcCenters: null,
     edgeFlags,
     adjOff,
     adjDst,
@@ -254,6 +335,13 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     clusterIndexById: new Map(),
     nonKeystoneClusterCount: 0,
     keystoneClusterCount: 0,
+    primaryStats,
+    wayMeta: {
+      wayId: way.way_id,
+      category: way.category,
+      element: null,
+      accentSrgb: [accentRgb[0] / 255, accentRgb[1] / 255, accentRgb[2] / 255],
+    },
     bounds: computeBounds(posX, posY),
     startDenseIndex,
   };

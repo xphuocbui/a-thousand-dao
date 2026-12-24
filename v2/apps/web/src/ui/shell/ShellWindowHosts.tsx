@@ -37,6 +37,11 @@ import {
 import { overlayRegistry } from "./overlay_registry.js";
 import { computePanelDrawerWidthPx } from "./ui_windows_config.js";
 import {
+  SHELL_RAIL_ITEMS,
+  WindowIconRail,
+  resolveWindowIconUrl,
+} from "./WindowIconRail.js";
+import {
   canWindowGoBack,
   canWindowGoForward,
   currentWindowEntry,
@@ -148,26 +153,8 @@ export const SHELL_WINDOW_HOTKEYS: Readonly<
   w: { kind: "world_legends", label: "Legends" },
 };
 
-/** Canonical launcher order for Wave 3 windows and full-screen views. */
-export const SHELL_LAUNCHER_ITEMS: ReadonlyArray<{
-  readonly kind: string;
-  readonly label: string;
-  readonly hotkey?: string;
-  readonly surface: "panel" | "full_screen";
-}> = [
-  { kind: "character", label: "Character", hotkey: "C", surface: "panel" },
-  { kind: "inventory", label: "Items", hotkey: "I", surface: "panel" },
-  { kind: "sect", label: "Sect", hotkey: "S", surface: "panel" },
-  { kind: "provinces", label: "Provinces", hotkey: "P", surface: "panel" },
-  { kind: "rankings", label: "Rankings", hotkey: "R", surface: "panel" },
-  { kind: "market", label: "Market", hotkey: "M", surface: "panel" },
-  { kind: "quests", label: "Quests", hotkey: "J", surface: "panel" },
-  { kind: "news", label: "News", hotkey: "N", surface: "panel" },
-  { kind: "relationships", label: "Ties", hotkey: "L", surface: "panel" },
-  { kind: "wiki", label: "Wiki", hotkey: "F1", surface: "panel" },
-  { kind: "dao_do", label: "Dao Do", hotkey: "T", surface: "full_screen" },
-  { kind: "fight", label: "Fight", surface: "full_screen" },
-];
+/** Canonical launcher order mirrored from `WindowIconRail` for legacy imports. */
+export const SHELL_LAUNCHER_ITEMS = SHELL_RAIL_ITEMS;
 
 export interface ShellWindowHostsProps {
   readonly sessionContext: SimSessionContextValue;
@@ -175,35 +162,20 @@ export interface ShellWindowHostsProps {
   readonly dispatchWindow: Dispatch<WindowHostAction>;
   readonly fullScreenState: FullScreenHostState;
   readonly dispatchFullScreen: Dispatch<FullScreenHostAction>;
+  readonly devStripOpen?: boolean;
   readonly children: ReactNode;
 }
 
-const LAUNCHER_STRIP_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 62,
-  left: 336,
-  right: 260,
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 4,
-  padding: "3px 6px",
-  zIndex: 24,
-  pointerEvents: "auto",
-};
-
 const DRAWER_STYLE: CSSProperties = {
   position: "absolute",
-  top: 96,
-  right: 10,
-  bottom: 62,
-  width: 440,
-  maxWidth: "calc(100vw - 24px)",
+  top: 56,
+  left: 10,
+  bottom: 142,
+  width: 580,
+  maxWidth: "calc(100vw - 116px)",
   display: "flex",
   flexDirection: "column",
   zIndex: 40,
-  overflow: "hidden",
 };
 
 const FULLSCREEN_STYLE: CSSProperties = {
@@ -212,7 +184,7 @@ const FULLSCREEN_STYLE: CSSProperties = {
   zIndex: 45,
   display: "flex",
   flexDirection: "column",
-  backgroundColor: "var(--ttd-rosewood)",
+  backgroundColor: "var(--ttd-lacquer-deep)",
   pointerEvents: "auto",
 };
 
@@ -281,6 +253,7 @@ export function ShellWindowHosts({
   dispatchWindow,
   fullScreenState,
   dispatchFullScreen,
+  devStripOpen = false,
   children,
 }: ShellWindowHostsProps) {
   const drawerScrollRef = useRef<HTMLDivElement | null>(null);
@@ -343,64 +316,44 @@ export function ShellWindowHosts({
     }
   };
 
+  const topClearancePx = devStripOpen ? 90 : 56;
   const drawerStyle: CSSProperties =
     activePanel !== null
-      ? { ...DRAWER_STYLE, width: computePanelDrawerWidthPx(viewportWidth, activePanel.kind) }
-      : DRAWER_STYLE;
+      ? {
+          ...DRAWER_STYLE,
+          top: topClearancePx,
+          width: Math.min(
+            Math.max(560, computePanelDrawerWidthPx(viewportWidth, activePanel.kind)),
+            Math.max(420, viewportWidth - 116),
+          ),
+        }
+      : { ...DRAWER_STYLE, top: topClearancePx };
 
   return (
     <SimSessionContext.Provider value={sessionContext}>
     <WebGLHostProvider>
       {children}
 
-      <nav
-        className="ttd-panel"
-        style={LAUNCHER_STRIP_STYLE}
-        aria-label="Window Launchers"
-        data-testid="shell-window-launchers"
-      >
-        {SHELL_LAUNCHER_ITEMS.map((item) => {
-          const isActive =
-            item.surface === "full_screen"
-              ? activeFull?.kind === item.kind
-              : activePanel?.kind === item.kind;
-          return (
-            <button
-              key={item.kind}
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${isActive ? "ttd-btn-active" : ""}`}
-              style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)" }}
-              onClick={() => handleOpenLauncher(item.kind, item.label, item.surface)}
-              title={item.hotkey !== undefined ? `${item.label} (${item.hotkey})` : item.label}
-              data-testid={`btn-open-window-${item.kind}`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
+      <WindowIconRail
+        activePanelKind={activePanel?.kind ?? null}
+        activeFullKind={activeFull?.kind ?? null}
+        topOffsetPx={devStripOpen ? 90 : 62}
+        onOpen={handleOpenLauncher}
+      />
 
       {activePanel !== null && (
         <aside
-          className="ttd-panel"
+          className="ttd-window-frame"
           style={drawerStyle}
           aria-label={activePanel.title || activePanel.kind}
           data-testid="window-host-drawer"
           data-window-kind={activePanel.kind}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 10px",
-              borderBottom: "1px solid var(--ttd-gilt)",
-              backgroundColor: "var(--ttd-rosewood-elevated)",
-            }}
-          >
+          <div className="ttd-window-keyfret" aria-hidden="true" />
+          <div className="ttd-window-header">
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact"
+              className="ttd-chrome-btn"
               disabled={!canWindowGoBack(windowState)}
               onClick={() =>
                 dispatchWindow({
@@ -410,12 +363,13 @@ export function ShellWindowHosts({
               }
               data-testid="btn-window-back"
               aria-label="Back"
+              title="Back (Alt+Left)"
             >
-              ←
+              ‹
             </button>
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact"
+              className="ttd-chrome-btn"
               disabled={!canWindowGoForward(windowState)}
               onClick={() =>
                 dispatchWindow({
@@ -425,15 +379,40 @@ export function ShellWindowHosts({
               }
               data-testid="btn-window-forward"
               aria-label="Forward"
+              title="Forward (Alt+Right)"
             >
-              →
+              ›
             </button>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 28,
+                height: 28,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 3,
+                backgroundColor: "var(--ttd-lacquer-deep)",
+                border: "1px solid var(--ttd-brass-bright)",
+                flexShrink: 0,
+              }}
+            >
+              <img
+                src={resolveWindowIconUrl(activePanel.kind)}
+                alt=""
+                width={22}
+                height={22}
+                style={{ objectFit: "contain" }}
+              />
+            </span>
             <strong
               style={{
                 flex: 1,
                 fontFamily: "var(--ttd-font-heading)",
-                color: "var(--ttd-brass)",
-                fontSize: "var(--ttd-text-large)",
+                color: "var(--ttd-gold-text)",
+                fontSize: "var(--ttd-text-heading)",
+                fontWeight: 600,
+                letterSpacing: "0.02em",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -444,25 +423,27 @@ export function ShellWindowHosts({
             </strong>
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact"
+              className="ttd-chrome-btn"
               onClick={handleClosePanel}
               data-testid="btn-window-close"
               aria-label="Close"
+              title="Close (Esc)"
             >
-              ✕
+              ×
             </button>
           </div>
           <div
             ref={drawerScrollRef}
+            className="ttd-parchment-window"
             style={{ flex: 1, overflowY: "auto", padding: 10 }}
           >
             {panelRoute.loading && (
-              <div style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-small)" }}>
+              <div style={{ color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-small)" }}>
                 Loading {activePanel.kind}...
               </div>
             )}
             {panelRoute.error !== null && (
-              <div style={{ color: "var(--ttd-cinnabar-light)", fontSize: "var(--ttd-text-small)" }}>
+              <div style={{ color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-small)" }}>
                 {panelRoute.error}
               </div>
             )}
@@ -484,16 +465,7 @@ export function ShellWindowHosts({
           data-testid="full-screen-host"
           data-fullscreen-kind={activeFull.kind}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 12px",
-              borderBottom: "1px solid var(--ttd-brass)",
-              backgroundColor: "var(--ttd-recess)",
-            }}
-          >
+          <div className="ttd-window-header" style={{ padding: "6px 12px", gap: 8 }}>
             {isFullScreenBackVisible(fullScreenState) && (
               <button
                 type="button"
@@ -504,10 +476,17 @@ export function ShellWindowHosts({
                 ← Back to map
               </button>
             )}
+            <img
+              src={resolveWindowIconUrl(activeFull.kind)}
+              alt=""
+              width={24}
+              height={24}
+              style={{ objectFit: "contain", flexShrink: 0 }}
+            />
             <strong
               style={{
                 fontFamily: "var(--ttd-font-heading)",
-                color: "var(--ttd-brass)",
+                color: "var(--ttd-gold-text)",
                 fontSize: "var(--ttd-text-heading)",
               }}
               data-testid="fullscreen-host-title"

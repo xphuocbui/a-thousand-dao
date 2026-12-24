@@ -1,9 +1,8 @@
 /**
- * Live Fight P4a `ManagedScene` running all 17 ported GLSL shaders, two `FighterVisual`
- * portrait cards, and pooled `InstancedMesh` motes/props strictly inside `ResourceScope`.
- *
- * Mounts onto the single persistent `WebGLHost` (`webgl_context.ts`) with zero extra WebGL
- * contexts and guarantees `Δgeometries === 0 && Δtextures === 0` across 30+ mount/unmount cycles.
+ * Live Fight P4a `ManagedScene` running all 17 ported GLSL shaders, real painted Song-Ming
+ * arena backdrop (`arena_sect_courtyard.png` / `arena_pine_ridge.png` / `arena_tribulation_sky.png`),
+ * two real painted `FighterVisual` portrait cards, and pooled `InstancedMesh` motes/props
+ * strictly inside `ResourceScope` (`Δgeometries === 0 && Δtextures === 0`).
  */
 
 import * as THREE from "three";
@@ -18,7 +17,13 @@ import {
   setV3,
   type FightMeshBank,
 } from "./fight_mesh_bank.js";
-import { PortraitCardVisual, type FighterVisual } from "./fighter_visual.js";
+import {
+  PORTRAIT_CARD_H,
+  PORTRAIT_CARD_W,
+  PortraitCardVisual,
+  type FighterVisual,
+} from "./fighter_visual.js";
+import { resolveArenaBackdropUrl } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
 import { loadImageCached, type VfxRecipesBundle } from "./vfx_recipes_loader.js";
 import {
@@ -79,6 +84,9 @@ export class FightScene implements ManagedScene {
   private reducedMotion = false;
   private colorblind = false;
   private elapsedSeconds = 0;
+  private stageAspect = 3.1;
+  private flankOffsetX = 4.65;
+  private cardScale = 1.24;
   private lastFrame: FightFrameState | null = null;
   private disposed = false;
   private mountToken = 0;
@@ -98,9 +106,11 @@ export class FightScene implements ManagedScene {
 
     this.bank = createFightMeshBank(scope, scene);
 
-    // Mount two 4-method `FighterVisual` instances (P4a portrait cards above ward/aura layers).
-    const cardA = new PortraitCardVisual(SIDE_A_BASE, 0.25);
-    const cardB = new PortraitCardVisual(SIDE_B_BASE, 0.25);
+    // Mount two 4-method `FighterVisual` instances (real painted portrait cards above aura/ward).
+    const cardA = new PortraitCardVisual({ x: -this.flankOffsetX, y: SIDE_A_BASE.y }, 0.25);
+    const cardB = new PortraitCardVisual({ x: this.flankOffsetX, y: SIDE_B_BASE.y }, 0.25);
+    cardA.setBaseLayout({ x: -this.flankOffsetX, y: 0 }, this.cardScale);
+    cardB.setBaseLayout({ x: this.flankOffsetX, y: 0 }, this.cardScale);
     this.sideA = cardA;
     this.sideB = cardB;
     scene.add(cardA.group);
@@ -160,25 +170,38 @@ export class FightScene implements ManagedScene {
     renderer.getSize(size);
     if (size.x > 0 && size.y > 0) {
       camera.aspect = size.x / size.y;
+      this.stageAspect = camera.aspect;
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
       const dist = Math.max(DUEL_HALF_Y / tanHalfFov, DUEL_HALF_X / camera.aspect / tanHalfFov);
       camera.position.z = dist;
       camera.updateProjectionMatrix();
 
-      // Compute exact frustum coverage at background/domain depth (`z = -2.0` / `-1.2`) for edge-to-edge fill.
+      // Anchor portraits cleanly on the outer flanks so the center remains open for clashes & Verdict card.
+      const visibleHalfY = dist * tanHalfFov;
+      const visibleHalfX = visibleHalfY * camera.aspect;
+      const targetCardH = visibleHalfY * 2 * 0.72;
+      this.cardScale = Math.min(1.48, Math.max(0.92, targetCardH / PORTRAIT_CARD_H));
+      const cardHalfW = PORTRAIT_CARD_W * 0.5 * this.cardScale;
+      const flankIdeal = Math.max(visibleHalfX - cardHalfW - visibleHalfX * 0.055, 3.6);
+      this.flankOffsetX = Math.min(visibleHalfX - cardHalfW * 0.85, Math.max(3.6, flankIdeal));
+      this.sideA?.setBaseLayout({ x: -this.flankOffsetX, y: 0.02 }, this.cardScale);
+      this.sideB?.setBaseLayout({ x: this.flankOffsetX, y: 0.02 }, this.cardScale);
+
+      // Compute exact frustum coverage at background/domain depth (`z = -2.0` / `-1.2`).
       const bd = this.bank?.meshes.get("backdrop");
+      const bdMat = this.bank?.mats.get("backdrop");
       if (bd !== undefined) {
         const bgDist = dist - bd.position.z;
-        const bgH = 2 * bgDist * tanHalfFov * 1.06;
-        bd.scale.set(bgH * camera.aspect * 1.06, bgH, 1);
+        const bgH = 2 * bgDist * tanHalfFov * 1.03;
+        bd.scale.set(bgH * camera.aspect * 1.03, bgH, 1);
+        setF(bdMat, "uRectAspect", camera.aspect);
       }
       const dom = this.bank?.meshes.get("domain");
       if (dom !== undefined) {
         const dmDist = dist - dom.position.z;
-        const dmH = 2 * dmDist * tanHalfFov * 1.06;
-        dom.scale.set(dmH * camera.aspect * 1.06, dmH, 1);
-        const uAspect = this.bank?.mats.get("domain")?.uniforms["uRectAspect"];
-        if (uAspect !== undefined) uAspect.value = camera.aspect;
+        const dmH = 2 * dmDist * tanHalfFov * 1.04;
+        dom.scale.set(dmH * camera.aspect * 1.04, dmH, 1);
+        setF(this.bank?.mats.get("domain"), "uRectAspect", camera.aspect);
       }
     }
     renderer.render(scene, camera);
@@ -248,6 +271,7 @@ export class FightScene implements ManagedScene {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
       this.textureCache.set(url, tex);
+      this.applyFrameState();
     });
     return null;
   }
@@ -261,6 +285,8 @@ export class FightScene implements ManagedScene {
     });
     this.lastFrame = f;
     const rm = this.reducedMotion ? 1 : 0;
+    const sideAPos = { x: -this.flankOffsetX, y: 0.02 };
+    const sideBPos = { x: this.flankOffsetX, y: 0.02 };
 
     if (this.cameraRef !== null) {
       this.cameraRef.position.x = f.shakeX;
@@ -269,7 +295,22 @@ export class FightScene implements ManagedScene {
     this.sideA?.pose(f.poseA, f.poseT01);
     this.sideB?.pose(f.poseB, f.poseT01);
 
+    // Load real painted Song-Ming arena backdrop (`arena_sect_courtyard.png` / `arena_pine_ridge.png` / tribulation).
     const bdMat = bank.mats.get("backdrop");
+    const bdUrl = resolveArenaBackdropUrl(f.isTribulation, this.playback?.seed ?? "default");
+    const bdTex = this.ensureTexture(bdUrl);
+    if (bdTex !== null && bdMat?.uniforms["uTexture"] !== undefined) {
+      bdMat.uniforms["uTexture"].value = bdTex;
+      const img = bdTex.image as HTMLImageElement | undefined;
+      if (img !== undefined && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        setF(bdMat, "uTexAspect", img.naturalWidth / img.naturalHeight);
+      }
+    }
+    setF(bdMat, "uUseTexture", bdTex !== null ? 1 : 0);
+    setF(bdMat, "uRectAspect", this.stageAspect);
+    setF(bdMat, "uExposure", 1.12);
+    setF(bdMat, "uDesaturate", 0.10);
+    setF(bdMat, "uVignetteStrength", 0.30);
     setF(bdMat, "uTime", this.elapsedSeconds);
     setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
     setF(bdMat, "uReducedMotion", rm);
@@ -292,10 +333,11 @@ export class FightScene implements ManagedScene {
     const daoMat = bank.mats.get("dao");
     if (daoMesh !== undefined) {
       daoMesh.visible = f.daoArray.active;
-      daoMesh.position.set(f.daoArray.x, f.daoArray.y, -0.45);
+      const daoX = f.daoArray.x === SIDE_A_BASE.x ? sideAPos.x : f.daoArray.x === SIDE_B_BASE.x ? sideBPos.x : 0;
+      daoMesh.position.set(daoX, f.daoArray.y, -0.45);
       daoMesh.scale.setScalar(f.daoArray.scale);
     }
-    setF(daoMat, "uOpacity", koActive ? 0.34 : 0.72);
+    setF(daoMat, "uOpacity", koActive ? 0.28 : 0.62);
     setF(daoMat, "uTime", this.elapsedSeconds); setF(daoMat, "uProgress", f.daoArray.progress);
     setF(daoMat, "uReducedMotion", rm); setF(daoMat, "uSymmetryN", f.daoArray.symmetryN);
     setF(daoMat, "uInnerMotif", f.daoArray.motif); setF(daoMat, "uOuterBandStyle", f.daoArray.outerBand);
@@ -303,20 +345,28 @@ export class FightScene implements ManagedScene {
     setV3(daoMat, "uPrimaryColor", f.daoArray.palette.mid); setV3(daoMat, "uAccentColor", f.daoArray.palette.mid);
     setV3(daoMat, "uCoreColor", f.daoArray.palette.core);
 
-    for (const [key, base, aura, ward] of [["A", SIDE_A_BASE, f.auraA, f.sideAWard], ["B", SIDE_B_BASE, f.auraB, f.sideBWard]] as const) {
+    for (const [key, base, aura, ward] of [["A", sideAPos, f.auraA, f.sideAWard], ["B", sideBPos, f.auraB, f.sideBWard]] as const) {
       const aMesh = bank.meshes.get(`aura${key}`);
       const aMat = bank.mats.get(`aura${key}`);
-      if (aMesh !== undefined) { aMesh.visible = aura.active; aMesh.position.set(base.x, base.y, -0.25); aMesh.scale.set(3.8, 4.9, 1); }
+      if (aMesh !== undefined) {
+        aMesh.visible = aura.active;
+        aMesh.position.set(base.x, base.y, -0.25);
+        aMesh.scale.set(3.8 * this.cardScale, 4.9 * this.cardScale, 1);
+      }
       setF(aMat, "uTime", this.elapsedSeconds); setF(aMat, "uMode", aura.mode); setF(aMat, "uProgress", aura.progress);
       setF(aMat, "uReducedMotion", rm); setV3(aMat, "uInkColor", aura.palette.ink); setV3(aMat, "uMidColor", aura.palette.mid); setV3(aMat, "uCoreColor", aura.palette.core);
 
       const wMesh = bank.meshes.get(`ward${key}`);
       const wMat = bank.mats.get(`ward${key}`);
-      // Keep ward/KO mandalas behind portrait cards (`z = -0.12, renderOrder = 4`) so nameplates stay crisp.
-      if (wMesh !== undefined) { wMesh.visible = ward.active; wMesh.position.set(base.x, base.y, -0.12); wMesh.scale.set(3.15, 3.9, 1); wMesh.renderOrder = 4; }
+      if (wMesh !== undefined) {
+        wMesh.visible = ward.active;
+        wMesh.position.set(base.x, base.y, -0.12);
+        wMesh.scale.set(3.2 * this.cardScale, 4.1 * this.cardScale, 1);
+        wMesh.renderOrder = 4;
+      }
       const wt = this.ensureTexture(ward.textureUrl);
       if (wt !== null && wMat?.uniforms["uShellTex"] !== undefined) wMat.uniforms["uShellTex"].value = wt;
-      setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.32 : 0.56);
+      setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.30 : 0.54);
       setF(wMat, "uUseShellTex", wt !== null ? 1 : 0); setF(wMat, "uTime", this.elapsedSeconds);
       setF(wMat, "uCrackLevel", ward.crackLevel); setF(wMat, "uAbsorbPulse", ward.absorbPulse); setF(wMat, "uShatterProgress", ward.shatterProgress);
       setF(wMat, "uColourblindDashed", this.colorblind ? 1 : 0); setF(wMat, "uReducedMotion", rm);
@@ -340,7 +390,7 @@ export class FightScene implements ManagedScene {
       rgMesh.renderOrder = koActive ? 4 : 8;
       rgMesh.scale.setScalar(f.inkRing.scale);
     }
-    setF(rgMat, "uOpacity", koActive ? 0.36 : 0.82);
+    setF(rgMat, "uOpacity", koActive ? 0.34 : 0.78);
     setF(rgMat, "uProgress", f.inkRing.progress); setF(rgMat, "uRingCount", f.inkRing.count); setF(rgMat, "uReducedMotion", rm);
     setV3(rgMat, "uRingColor", f.inkRing.palette.mid); setV3(rgMat, "uCoreColor", f.inkRing.palette.core);
 
@@ -384,7 +434,7 @@ export class FightScene implements ManagedScene {
       blmMesh.scale.setScalar(f.bloom.scale);
     }
     setF(blmMat, "uProgress", f.bloom.progress); setF(blmMat, "uMode", f.bloom.mode); setF(blmMat, "uReducedMotion", rm);
-    setF(blmMat, "uOpacity", koActive ? 0.28 : f.flashIntensity > 0 ? Math.min(0.95, 0.4 + f.flashIntensity * 0.55) : 0.35);
+    setF(blmMat, "uOpacity", koActive ? 0.24 : f.flashIntensity > 0 ? Math.min(0.92, 0.36 + f.flashIntensity * 0.5) : 0.32);
     setV3(blmMat, "uMidColor", f.bloom.palette.mid); setV3(blmMat, "uCoreColor", f.bloom.palette.core);
 
     const fbTex = f.flipbook.active ? this.ensureTexture(f.flipbook.url) : null;
@@ -396,7 +446,7 @@ export class FightScene implements ManagedScene {
       fbMesh.scale.setScalar(f.flipbook.scale);
     }
     if (fbTex !== null && fbMat?.uniforms["uTexture"] !== undefined) fbMat.uniforms["uTexture"].value = fbTex;
-    setF(fbMat, "uOpacity", koActive ? 0.48 : 0.92);
+    setF(fbMat, "uOpacity", koActive ? 0.36 : 0.85);
     setF(fbMat, "uProgress", f.flipbook.progress);
     const fbNormMesh = bank.meshes.get("flipbook");
     if (fbNormMesh !== undefined) fbNormMesh.visible = false;

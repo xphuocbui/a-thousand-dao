@@ -4,6 +4,7 @@
  * Strictly uses Rosewood CSS custom properties from `src/theme/rosewood.css` (zero raw hex).
  * Displays localized track title (`title_vi` in `vi`, cleared cleanly during silence gaps),
  * play/pause, next, mute, and Music bus volume slider (`0..100`).
+ * Supports `compact` mode for tight top-bar docking matching v1 `01_map.png`.
  */
 
 import { useEffect, useState, type ChangeEvent, type CSSProperties } from "react";
@@ -18,21 +19,33 @@ export interface MusicPlayerWidgetProps {
   readonly locale?: string;
   readonly initialVolumePct?: number;
   readonly className?: string;
+  readonly compact?: boolean;
 }
 
 const PILL_STYLE: CSSProperties = {
+  position: "relative",
   display: "inline-flex",
   alignItems: "center",
-  gap: "6px",
-  padding: "3px 8px",
-  backgroundColor: "var(--ttd-rosewood)",
-  border: "1px solid var(--ttd-brass)",
+  gap: "5px",
+  padding: "3px 7px",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  border: "1px solid var(--ttd-brass-bright)",
   borderRadius: "14px",
-  color: "var(--ttd-bone)",
+  color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
   fontSize: "var(--ttd-text-small)",
   lineHeight: 1.2,
   maxWidth: "312px",
+  boxShadow: "inset 0 1px 3px rgba(0, 0, 0, 0.5)",
+};
+
+const COMPACT_PILL_STYLE: CSSProperties = {
+  ...PILL_STYLE,
+  gap: "3px",
+  padding: "2px 6px",
+  height: "30px",
+  borderRadius: "15px",
+  maxWidth: "none",
 };
 
 const ICON_BTN_STYLE: CSSProperties = {
@@ -42,12 +55,12 @@ const ICON_BTN_STYLE: CSSProperties = {
   width: "22px",
   height: "22px",
   padding: 0,
-  backgroundColor: "var(--ttd-recess)",
-  border: "1px solid var(--ttd-brass)",
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  border: "1px solid var(--ttd-brass-line)",
   borderRadius: "4px",
-  color: "var(--ttd-bone)",
+  color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
-  fontSize: "12px",
+  fontSize: "11px",
   cursor: "pointer",
 };
 
@@ -73,11 +86,27 @@ const VOLUME_ROW_STYLE: CSSProperties = {
   marginLeft: "4px",
 };
 
+const VOLUME_POPOVER_STYLE: CSSProperties = {
+  position: "absolute",
+  top: "calc(100% + 6px)",
+  right: 0,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "6px",
+  padding: "6px 10px",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  border: "1px solid var(--ttd-brass-bright)",
+  borderRadius: "4px",
+  boxShadow: "0 8px 20px var(--ttd-shadow)",
+  zIndex: 45,
+};
+
 const PCT_STYLE: CSSProperties = {
   minWidth: "34px",
   textAlign: "right",
   fontVariantNumeric: "tabular-nums",
-  color: "var(--ttd-brass)",
+  color: "var(--ttd-brass-bright)",
+  fontSize: "var(--ttd-text-compact)",
 };
 
 function label(
@@ -102,6 +131,7 @@ export function MusicPlayerWidget({
   locale,
   initialVolumePct = 80,
   className,
+  compact = false,
 }: MusicPlayerWidgetProps) {
   const [state, setState] = useState<MusicDirectorState>(() => director.state());
   const [expanded, setExpanded] = useState(true);
@@ -143,14 +173,18 @@ export function MusicPlayerWidget({
     engine.setBusVolumePct("Music", next);
   };
 
+  const tooltip =
+    state.activePool.length > 0 ? `${statusText} (${state.activePool})` : statusText;
+
   return (
     <div
       className={className}
       data-testid="music-player-widget"
       data-pool={state.activePool}
-      style={PILL_STYLE}
+      style={compact ? COMPACT_PILL_STYLE : PILL_STYLE}
       role="region"
       aria-label={label(l10n, "ui.audio.player_title", "Music Player")}
+      title={compact ? tooltip : undefined}
     >
       <button
         type="button"
@@ -168,16 +202,11 @@ export function MusicPlayerWidget({
 
       {expanded && (
         <>
-          <span
-            style={TITLE_STYLE}
-            title={
-              state.activePool.length > 0
-                ? `${statusText} (${state.activePool})`
-                : statusText
-            }
-          >
-            {statusText}
-          </span>
+          {!compact && (
+            <span style={TITLE_STYLE} title={tooltip}>
+              {statusText}
+            </span>
+          )}
 
           <button
             type="button"
@@ -226,7 +255,7 @@ export function MusicPlayerWidget({
           </button>
 
           {volumeOpen && (
-            <span style={VOLUME_ROW_STYLE}>
+            <span style={compact ? VOLUME_POPOVER_STYLE : VOLUME_ROW_STYLE}>
               <input
                 type="range"
                 min={0}
@@ -235,7 +264,7 @@ export function MusicPlayerWidget({
                 value={volumePct}
                 aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")}
                 onChange={handleVolumeChange}
-                style={{ width: "76px" }}
+                style={{ width: "86px" }}
               />
               <span style={PCT_STYLE}>{volumePct}%</span>
             </span>

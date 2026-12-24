@@ -83,16 +83,21 @@ export class MapMarkerLayers {
   private readonly beacon: MarkerLayer;
 
   constructor(scope: ResourceScope, scene: THREE.Scene, reducedMotion: boolean) {
-    this.prov = buildMarkerLayer(scope, scene, 0.07, MAX_PROVINCE_ID, 0.04, 0.03, 0.28, false, reducedMotion);
-    this.place = buildMarkerLayer(scope, scene, 0.06, MAX_PLACE_INSTANCES, 0.06, 0.0, 0.62, false, reducedMotion);
-    this.traveler = buildMarkerLayer(scope, scene, 0.14, MAX_TRAVELER_INSTANCES, 0.08, 0.10, 0.88, true, reducedMotion);
-    this.beacon = buildMarkerLayer(scope, scene, 0.34, 2, 0.11, 0.14, 0.96, false, reducedMotion);
+    this.prov = buildMarkerLayer(scope, scene, 0.06, MAX_PROVINCE_ID, 0.04, 0.02, 0.14, false, reducedMotion);
+    this.place = buildMarkerLayer(scope, scene, 0.05, MAX_PLACE_INSTANCES, 0.045, 0.0, 0.24, false, reducedMotion);
+    this.traveler = buildMarkerLayer(scope, scene, 0.15, MAX_TRAVELER_INSTANCES, 0.08, 0.10, 0.90, true, reducedMotion);
+    this.beacon = buildMarkerLayer(scope, scene, 0.30, 2, 0.10, 0.12, 0.92, false, reducedMotion);
   }
 
-  /** Scales marker legibility by zoom so the painted continent breathes cleanly at continent zoom. */
+  /** Toggles traveler cluster ring visibility directly. */
+  setTravelersVisible(visible: boolean): void {
+    this.traveler.mesh.visible = visible;
+  }
+
+  /** Scales marker legibility by zoom so painted citadels & parchment breathe cleanly at continent zoom. */
   setZoomOpacity(pxPerTile: number): void {
-    const provOpacity = Math.min(0.76, Math.max(0.18, (pxPerTile - 1.2) * 0.14 + 0.18));
-    const placeOpacity = Math.min(0.90, Math.max(0.38, (pxPerTile - 1.5) * 0.15 + 0.38));
+    const provOpacity = Math.min(0.42, Math.max(0.06, (pxPerTile - 2.6) * 0.10 + 0.06));
+    const placeOpacity = Math.min(0.58, Math.max(0.08, (pxPerTile - 3.2) * 0.14 + 0.08));
     const pOp = this.prov.material.uniforms["uOpacity"];
     const plOp = this.place.material.uniforms["uOpacity"];
     if (pOp !== undefined) pOp.value = provOpacity;

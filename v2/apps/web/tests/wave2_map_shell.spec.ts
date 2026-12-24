@@ -118,8 +118,20 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   await expect(page.getByTestId("stat-map-lens")).toHaveText("qi_density");
   expect((await page.getByTestId("stat-sim-hash").textContent())?.trim()).toBe(hashBefore);
 
-  // Click real province row `v1` -> opens locked TooltipView with BreakdownTable + [[r8|r8]] link.
-  await page.locator('[data-testid="province-table"] tbody tr').first().click();
+  // Click real province directly on the WebGL map -> opens locked TooltipView with BreakdownTable + [[wiki]] link.
+  const provScreen = await page.evaluate(() => {
+    const controls = window.__ttdMapControls;
+    if (controls === undefined) return null;
+    for (const id of [1, 10, 100, 101, 200, 300]) {
+      const pt = controls.getProvinceScreenPoint(id);
+      if (pt !== null && pt[0] > 120 && pt[0] < 1100 && pt[1] > 80 && pt[1] < 580) {
+        return { id, x: pt[0], y: pt[1] };
+      }
+    }
+    return null;
+  });
+  expect(provScreen).not.toBeNull();
+  await page.mouse.click(provScreen!.x, provScreen!.y);
   await expect(page.getByTestId("tooltip-card-0")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("tooltip-locked-0")).toBeVisible();
   await expect(page.getByTestId("breakdown-table")).toBeVisible();
@@ -135,11 +147,25 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("tooltip-card-0")).toHaveCount(0);
 
-  // Pin `v1` to Outliner -> persists via UpdateFrontend with invariant sim_hash!
-  await page.getByTestId("btn-pin-v1").click();
+  // Open Outliner from the top-bar icon button (closed by default on clean v1 map), then pin `v1` -> invariant sim_hash!
+  await page.getByTestId("btn-toggle-outliner-bar").click();
+  await expect(page.getByTestId("outliner-panel")).toBeVisible();
+  await page.getByLabel("Pin ID").fill("v1");
+  await page.getByTestId("btn-add-pin").click();
   await expect(page.getByTestId("outliner-item-v1")).toBeVisible();
   await expect(page.getByTestId("outliner-count")).toHaveText("1/12");
   expect((await page.getByTestId("stat-sim-hash").textContent())?.trim()).toBe(hashBefore);
+  await page.getByTestId("btn-toggle-outliner").click();
+  await expect(page.getByTestId("outliner-panel")).toHaveCount(0);
+
+  // Verify bottom-left portrait dock opens the left-docked warm parchment Character window, then close cleanly.
+  await page.getByTestId("player-portrait-dock").click();
+  await expect(page.getByTestId("window-host-drawer")).toBeVisible({ timeout: 10_000 });
+  const drawerBox = await page.getByTestId("window-host-drawer").boundingBox();
+  expect(drawerBox).not.toBeNull();
+  expect(drawerBox!.x).toBeLessThan(40);
+  await page.getByTestId("btn-window-close").click();
+  await expect(page.getByTestId("window-host-drawer")).toHaveCount(0);
 
   // Open Settings modal -> switch en -> vi -> zh_CN cleanly, zero [MISSING: or raw {token}.
   await page.getByTestId("btn-open-settings").click();

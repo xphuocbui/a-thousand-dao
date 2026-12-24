@@ -1,8 +1,14 @@
 /**
- * Shared Rosewood semantic CSS-variable style helpers and value formatters.
+ * Shared Song-Ming Rosewood + Warm Parchment semantic style helpers and formatters.
  *
  * Strictly references custom properties defined in `src/theme/rosewood.css` —
  * zero raw `#hex` literals anywhere in `src/ui/components/` or `src/ui/windows/`.
+ *
+ * Context-aware `--ttd-surface-*` tokens ensure every ledger window inside
+ * `.ttd-parchment-window` inherits warm cream parchment + dark espresso ink,
+ * while dark celestial/lacquer overlays (Dao Do, Fight, Game Menu) keep high-contrast
+ * dark lacquer surfaces. Explicit `PANEL_*_STYLE` helpers always use the warm
+ * parchment palette directly for Wave 6 window overhauls.
  */
 
 import type { CSSProperties } from "react";
@@ -91,7 +97,7 @@ export function humanizeSlug(raw: string): string {
     .join(" ");
 }
 
-/** Maps item rarity tier (`0..=5`) onto Rosewood semantic color CSS variables. */
+/** Maps item rarity tier (`0..=5`) onto semantic color CSS variables. */
 export function rarityColorVar(rarity: number): string {
   if (rarity >= 5) return "var(--ttd-cinnabar-light)";
   if (rarity >= 4) return "var(--ttd-amber-wood)";
@@ -111,7 +117,7 @@ export function rarityLabel(rarity: number, lang: UiLang = "en"): string {
   return names[Math.max(0, Math.min(5, Math.trunc(rarity)))] ?? "Mortal";
 }
 
-/** Maps diplomatic status onto Rosewood semantic color CSS variables. */
+/** Maps diplomatic status onto semantic color CSS variables. */
 export function diplomacyColorVar(status: string): string {
   switch (status.toLowerCase()) {
     case "war":
@@ -127,14 +133,19 @@ export function diplomacyColorVar(status: string): string {
   }
 }
 
+/* =========================================================================
+ * Context-Aware Shared Styles (Parchment inside side panels, Lacquer outside)
+ * ========================================================================= */
+
 export const SECTION_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: 8,
   padding: "8px 10px",
-  border: "1px solid var(--ttd-gilt)",
+  border: "1px solid var(--ttd-surface-border)",
   borderRadius: 4,
-  backgroundColor: "var(--ttd-rosewood-elevated)",
+  backgroundColor: "var(--ttd-surface-card)",
+  color: "var(--ttd-surface-ink)",
 };
 
 export const SECTION_TITLE_STYLE: CSSProperties = {
@@ -142,7 +153,7 @@ export const SECTION_TITLE_STYLE: CSSProperties = {
   fontFamily: "var(--ttd-font-heading)",
   fontSize: "var(--ttd-text-large)",
   fontWeight: 600,
-  color: "var(--ttd-brass)",
+  color: "var(--ttd-surface-heading)",
   letterSpacing: "0.02em",
   display: "flex",
   alignItems: "center",
@@ -152,7 +163,7 @@ export const SECTION_TITLE_STYLE: CSSProperties = {
 
 export const SUBTLE_LABEL_STYLE: CSSProperties = {
   fontSize: "var(--ttd-text-xs)",
-  color: "var(--ttd-bone-muted)",
+  color: "var(--ttd-surface-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.04em",
 };
@@ -166,19 +177,20 @@ export const STAT_GRID_STYLE: CSSProperties = {
 
 export const KPI_BOX_STYLE: CSSProperties = {
   padding: "5px 8px",
-  border: "1px solid var(--ttd-tile-edge)",
+  border: "1px solid var(--ttd-surface-divider)",
   borderRadius: 3,
-  backgroundColor: "var(--ttd-recess)",
+  backgroundColor: "var(--ttd-surface-recess)",
   display: "flex",
   flexDirection: "column",
   gap: 2,
   minWidth: 0,
+  color: "var(--ttd-surface-ink)",
 };
 
 export const KPI_VALUE_STYLE: CSSProperties = {
   fontSize: "var(--ttd-text-small)",
   fontWeight: 600,
-  color: "var(--ttd-amber-wood)",
+  color: "var(--ttd-surface-accent)",
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
@@ -189,10 +201,10 @@ export const PILL_BADGE_STYLE: CSSProperties = {
   alignItems: "center",
   padding: "1px 6px",
   borderRadius: 3,
-  border: "1px solid var(--ttd-gilt)",
-  backgroundColor: "var(--ttd-recess)",
+  border: "1px solid var(--ttd-surface-border)",
+  backgroundColor: "var(--ttd-surface-badge-bg)",
   fontSize: "var(--ttd-text-xs)",
-  color: "var(--ttd-parchment)",
+  color: "var(--ttd-surface-badge-fg)",
   whiteSpace: "nowrap",
   lineHeight: 1.35,
 };
@@ -213,17 +225,17 @@ export const LIST_STACK_STYLE: CSSProperties = {
 export const NOTICE_STYLE: CSSProperties = {
   padding: "6px 8px",
   borderRadius: 3,
-  border: "1px solid var(--ttd-gilt)",
-  backgroundColor: "var(--ttd-recess)",
+  border: "1px solid var(--ttd-surface-border)",
+  backgroundColor: "var(--ttd-surface-recess)",
   fontSize: "var(--ttd-text-compact)",
-  color: "var(--ttd-bone)",
+  color: "var(--ttd-surface-ink)",
 };
 
 export const ERROR_NOTICE_STYLE: CSSProperties = {
   ...NOTICE_STYLE,
-  borderColor: "var(--ttd-cinnabar-light)",
-  backgroundColor: "var(--ttd-cinnabar)",
-  color: "var(--ttd-bone)",
+  borderColor: "var(--ttd-brass-bright)",
+  backgroundColor: "var(--ttd-crimson-lacquer)",
+  color: "var(--ttd-gold-text)",
 };
 
 export const TABLE_STYLE: CSSProperties = {
@@ -235,7 +247,91 @@ export const TABLE_STYLE: CSSProperties = {
 
 export const TABLE_CELL_STYLE: CSSProperties = {
   padding: "4px 6px",
-  borderBottom: "1px solid var(--ttd-tile-edge)",
+  borderBottom: "1px solid var(--ttd-surface-divider)",
   textAlign: "left",
   verticalAlign: "middle",
+};
+
+/* =========================================================================
+ * Explicit Warm Parchment Panel Helpers (Wave 6 Window Standard)
+ * ========================================================================= */
+
+export const PANEL_SECTION_STYLE: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 8,
+  padding: "8px 10px",
+  border: "1px solid var(--ttd-sepia-line)",
+  borderRadius: 4,
+  backgroundColor: "var(--ttd-parchment-card)",
+  color: "var(--ttd-ink-dark)",
+};
+
+export const PANEL_CARD_STYLE: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 6,
+  padding: "8px 10px",
+  border: "1px solid var(--ttd-parchment-border)",
+  borderRadius: 3,
+  backgroundColor: "var(--ttd-parchment-light)",
+  color: "var(--ttd-ink-dark)",
+};
+
+export const PANEL_KPI_STYLE: CSSProperties = {
+  padding: "5px 8px",
+  border: "1px solid var(--ttd-parchment-border)",
+  borderRadius: 3,
+  backgroundColor: "var(--ttd-parchment-recess)",
+  color: "var(--ttd-ink-dark)",
+  display: "flex",
+  flexDirection: "column",
+  gap: 2,
+  minWidth: 0,
+};
+
+export const PANEL_BUTTON_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 6,
+  padding: "5px 10px",
+  borderRadius: 3,
+  border: "1px solid var(--ttd-sepia-line)",
+  backgroundColor: "var(--ttd-parchment-tab)",
+  color: "var(--ttd-ink-dark)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-compact)",
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
+export const PANEL_BUTTON_ACTIVE_STYLE: CSSProperties = {
+  ...PANEL_BUTTON_STYLE,
+  borderColor: "var(--ttd-brass-bright)",
+  backgroundColor: "var(--ttd-tab-active-bg)",
+  color: "var(--ttd-tab-active-fg)",
+};
+
+export const PANEL_TAB_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 5,
+  padding: "4px 10px",
+  borderRadius: 3,
+  border: "1px solid var(--ttd-sepia-line)",
+  backgroundColor: "var(--ttd-parchment-tab)",
+  color: "var(--ttd-ink-dark)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-compact)",
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+
+export const PANEL_TAB_ACTIVE_STYLE: CSSProperties = {
+  ...PANEL_TAB_STYLE,
+  borderColor: "var(--ttd-brass-bright)",
+  backgroundColor: "var(--ttd-tab-active-bg)",
+  color: "var(--ttd-tab-active-fg)",
 };

@@ -128,10 +128,17 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   await expect(page.getByTestId("btn-fight-speed-1")).toHaveClass(/ttd-btn-active/);
 
   // Step-beat forward/backward and Skip-to-Result opening Autopsy BreakdownTable.
+  if ((await page.getByTestId("btn-fight-play-pause").textContent())?.trim() === "Pause") {
+    await page.getByTestId("btn-fight-play-pause").click();
+  }
+  await page.evaluate(() => window.__ttdFightControls?.setTimeMs(0));
+  await page.getByTestId("input-fight-scrub").fill("0");
+  await expect(page.getByTestId("fight-time-readout")).toContainText("0.0 /");
   const tBefore = await page.getByTestId("fight-time-readout").textContent();
   await page.getByTestId("btn-fight-step-next").click();
-  const tAfterStep = await page.getByTestId("fight-time-readout").textContent();
-  expect(tAfterStep).not.toBe(tBefore);
+  await expect
+    .poll(async () => page.getByTestId("fight-time-readout").textContent())
+    .not.toBe(tBefore);
 
   await page.getByTestId("btn-fight-step-prev").click();
   await page.getByTestId("btn-fight-skip-result").click();

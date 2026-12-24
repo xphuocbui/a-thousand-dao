@@ -15,6 +15,14 @@ import type {
   WireRequest,
 } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../../client/port_protocol.js";
+import {
+  HALOS_JSON_URL,
+  ICONS_JSON_URL,
+  parseHaloCatalog,
+  parseIconsCatalog,
+  type DaoHaloCatalog,
+  type DaoIconsCatalog,
+} from "../../../render/dao_do/medallion_atlas.js";
 import { parseEdgeStyles, type EdgeStyleMap } from "../../../render/dao_do/way_graph.js";
 import {
   borrowSharedClient,
@@ -65,6 +73,8 @@ export interface DaoNodeMetaEntry {
 
 export interface DaoUiCatalogs {
   readonly edgeStyles: EdgeStyleMap;
+  readonly iconsCatalog: DaoIconsCatalog;
+  readonly haloCatalog: DaoHaloCatalog;
   readonly masteryGroups: readonly MasteryGroupMeta[];
   readonly masteryGroupById: Map<string, MasteryGroupMeta>;
   readonly ways: readonly WayCatalogEntry[];
@@ -246,11 +256,13 @@ export async function bootstrapDaoSession(
   const rawClient = await waitForSharedClient();
   const client = borrowSharedClient(rawClient);
 
-  onStatus("Loading Dao Do v5 & 301-Way definitions...");
-  const [sharedFiles, edgeStylesText, capsText] = await Promise.all([
+  onStatus("Loading Dao Do v5, painted medallions & 301-Way definitions...");
+  const [sharedFiles, edgeStylesText, capsText, iconsText, halosText] = await Promise.all([
     ensureSharedGameDataLoaded(onStatus),
     fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}"),
     fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
+    fetchJsonText(ICONS_JSON_URL).catch(() => "{}"),
+    fetchJsonText(HALOS_JSON_URL).catch(() => "{}"),
   ]);
   const mapText = sharedFiles["dao_do_map.json"] ?? (await fetchJsonText("/assets/data/dao_do_map.json"));
   const masteriesText = sharedFiles["dao_do_masteries.json"] ?? (await fetchJsonText("/assets/data/dao_do_masteries.json"));
@@ -272,6 +284,8 @@ export async function bootstrapDaoSession(
 
   const catalogs: DaoUiCatalogs = {
     edgeStyles: parseEdgeStyles(JSON.parse(edgeStylesText) as unknown),
+    iconsCatalog: parseIconsCatalog(JSON.parse(iconsText) as unknown),
+    haloCatalog: parseHaloCatalog(JSON.parse(halosText) as unknown),
     masteryGroups,
     masteryGroupById,
     ways: parseWayCatalog(daoText),

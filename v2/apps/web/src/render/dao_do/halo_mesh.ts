@@ -1,18 +1,35 @@
 /**
- * Single `InstancedMesh` rendering cluster mastery halos (862 non-keystone + 58 keystone-only on live v5).
+ * Cluster mastery ring `InstancedMesh` + viewport-culled pool of v1's real
+ * hand-painted additive PoE halos (`daodo_halo_*.webp`) for visible Keystones,
+ * allocated Notables, committed Mastery clusters, and 301-Way Start/Capstone nodes.
  *
- * Uses one tiny `clusterTex` RGBA `DataTexture` to glow unlocked/committed/hovered clusters
- * with zero per-frame allocations and zero `#hex` literals.
+ * Uses one tiny `clusterTex` RGBA `DataTexture`, one shared quad `BufferGeometry`,
+ * `THREE.AdditiveBlending`, `#include <colorspace_fragment>`, and lazy 256x256
+ * textures registered solely inside `ResourceScope`.
  */
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
 import {
+  ICON_DIAMETER_BY_FRAME,
+  resolveClusterHaloUrl,
+  resolveNodeHaloUrl,
+  resolveWayNodeHaloUrl,
+  type DaoHaloCatalog,
+  type HaloTextureCache,
+} from "./medallion_atlas.js";
+import {
   MASTERY_GROUP_RGB,
+  NODE_KIND_KEYSTONE,
+  NODE_KIND_NOTABLE,
+  NODE_KIND_START,
   chooseTextureDims,
   type GraphScenePayload,
   type GraphStateOverlay,
+  type WorldRect,
 } from "./types.js";
+
+const MAX_PAINTED_HALOS = 24;
 
 const HALO_VERT = /* glsl */ `
 attribute vec2 aClusterPos;
@@ -89,131 +106,401 @@ void main() {
   float isKeystone = step(0.5, vMeta.a);
 
   vec3 col = isKeystone > 0.5 ? vec3(0.91, 0.42, 0.24) : groupColor(gIdx);
-  float baseAlpha = isKeystone > 0.5 ? 0.08 : 0.055;
+  float baseAlpha = isKeystone > 0.5 ? 0.055 : 0.032;
   float ringAlpha = 0.0;
 
   if (stateCode > 2.5) {
-    // Mastery committed!
-    baseAlpha = 0.22;
-    ringAlpha = exp(-abs(d - 0.86) * 26.0) * 0.65;
-    col = mix(col, vec3(0.98, 0.86, 0.46), 0.45);
-  } else if (stateCode > 1.5) {
-    // Mastery slot unlocked / eligible!
     baseAlpha = 0.14;
-    ringAlpha = exp(-abs(d - 0.86) * 28.0) * (0.36 + uMasteryMode * 0.30);
+    ringAlpha = exp(-abs(d - 0.88) * 30.0) * 0.58;
+    col = mix(col, vec3(0.98, 0.86, 0.46), 0.48);
+  } else if (stateCode > 1.5) {
+    baseAlpha = 0.09;
+    ringAlpha = exp(-abs(d - 0.88) * 32.0) * (0.28 + uMasteryMode * 0.34);
   } else if (uMasteryMode > 0.5) {
-    baseAlpha = 0.025;
+    baseAlpha = 0.015;
   }
 
   if (isHover > 0.5) {
-    baseAlpha = max(baseAlpha, 0.18);
-    ringAlpha = max(ringAlpha, exp(-abs(d - 0.88) * 22.0) * 0.75);
+    baseAlpha = max(baseAlpha, 0.13);
+    ringAlpha = max(ringAlpha, exp(-abs(d - 0.88) * 24.0) * 0.72);
   }
 
-  float softDisc = pow(1.0 - d, 2.0) * baseAlpha;
-  float faintRing = exp(-abs(d - 0.86) * 32.0) * (isKeystone > 0.5 ? 0.22 : 0.12);
-  float zoomFade = smoothstep(0.6, 2.8, uScale);
+  float softDisc = pow(1.0 - d, 2.4) * baseAlpha;
+  float faintRing = exp(-abs(d - 0.88) * 38.0) * (isKeystone > 0.5 ? 0.18 : 0.08);
+  float zoomFade = smoothstep(0.6, 2.8, uScale) * (1.0 - 0.55 * smoothstep(22.0, 40.0, uScale) * (stateCode > 1.5 || isHover > 0.5 ? 0.0 : 1.0));
   float a = (softDisc + faintRing + ringAlpha) * zoomFade;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(col, clamp(a, 0.0, 0.72));
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.65));
 }
 `;
 
-export interface HaloMeshHandle {
-  readonly mesh: THREE.InstancedMesh;
-  readonly material: THREE.ShaderMaterial;
-  readonly clusterTex: THREE.DataTexture;
-  uploadClusters(payload: GraphScenePayload, overlay: GraphStateOverlay): void;
+const PAINTED_VERT = /* glsl */ `
+uniform vec2 uCenter;
+uniform float uScale;
+uniform vec2 uViewSize;
+uniform vec2 uHaloWorld;
+uniform float uHaloRadius;
+uniform float uRotation;
+
+varying vec2 vUv;
+
+void main() {
+  float radPx = max(uHaloRadius * uScale, 6.0);
+  float c = cos(uRotation);
+  float s = sin(uRotation);
+  vec2 rp = vec2(position.x * c - position.y * s, position.x * s + position.y * c);
+  vec2 centerPx = (uHaloWorld - uCenter) * uScale + uViewSize * 0.5;
+  vec2 cornerPx = centerPx + rp * radPx;
+  vec2 ndc = (cornerPx / uViewSize) * 2.0 - 1.0;
+  ndc.y = -ndc.y;
+  vUv = position.xy * 0.5 + 0.5;
+  gl_Position = vec4(ndc, 0.44, 1.0);
+}
+`;
+
+const PAINTED_FRAG = /* glsl */ `
+precision highp float;
+
+varying vec2 vUv;
+
+uniform sampler2D uHaloTex;
+uniform float uAlpha;
+uniform float uScale;
+
+void main() {
+  float r = length(vUv * 2.0 - 1.0);
+  if (r > 1.0) discard;
+  float zoomFade = smoothstep(2.0, 9.0, uScale);
+  float edgeMask = smoothstep(1.0, 0.85, r);
+  vec3 rgb = texture2D(uHaloTex, vUv).rgb * (uAlpha * zoomFade * edgeMask);
+  float peak = max(rgb.r, max(rgb.g, rgb.b));
+  if (peak < 0.004) discard;
+  gl_FragColor = vec4(rgb, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+interface PaintedCandidate {
+  readonly priority: number;
+  readonly wx: number;
+  readonly wy: number;
+  readonly radiusWorld: number;
+  readonly alpha: number;
+  readonly rot: number;
+  readonly url: string;
 }
 
-/** Creates the single `InstancedMesh` rendering all cluster halos in `payload`. */
+interface PaintedSlot {
+  readonly mesh: THREE.Mesh;
+  readonly material: THREE.ShaderMaterial;
+}
+
+export interface HaloMeshHandle {
+  readonly mesh: THREE.InstancedMesh | null;
+  readonly material: THREE.ShaderMaterial | null;
+  readonly clusterTex: THREE.DataTexture | null;
+  readonly paintedGroup: THREE.Group;
+  uploadClusters(payload: GraphScenePayload, overlay: GraphStateOverlay): void;
+  syncCamera(cx: number, cy: number, scale: number, vw: number, vh: number, masteryMode: boolean): void;
+  syncPaintedHalos(
+    payload: GraphScenePayload,
+    overlay: GraphStateOverlay,
+    rect: WorldRect,
+    haloCatalog: DaoHaloCatalog | null,
+    haloCache: HaloTextureCache | null,
+    renderer: THREE.WebGLRenderer | null,
+    onLoaded: () => void,
+    onSettled?: () => void,
+  ): void;
+}
+
+/** Creates the cluster mastery indicator mesh + pooled hand-painted additive halo quads. */
 export function createHaloMesh(
   scope: ResourceScope,
   payload: GraphScenePayload,
-): HaloMeshHandle | null {
+  fallbackTex: THREE.DataTexture,
+): HaloMeshHandle {
   const count = payload.clusters.length;
-  if (count === 0) {
-    return null;
+  let clusterMesh: THREE.InstancedMesh | null = null;
+  let clusterMat: THREE.ShaderMaterial | null = null;
+  let clusterTex: THREE.DataTexture | null = null;
+  let clusterBytes: Uint8Array | null = null;
+
+  if (count > 0) {
+    const { width, height } = chooseTextureDims(count, 32);
+    clusterBytes = new Uint8Array(width * height * 4);
+    clusterTex = scope.createDataTexture(
+      clusterBytes,
+      width,
+      height,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType,
+    );
+    clusterTex.magFilter = THREE.NearestFilter;
+    clusterTex.minFilter = THREE.NearestFilter;
+    clusterTex.flipY = false;
+    clusterTex.needsUpdate = true;
+
+    const geom = scope.createBufferGeometry();
+    const quad = new Float32Array([
+      -1, -1, 0, 1, -1, 0, 1, 1, 0,
+      -1, -1, 0, 1, 1, 0, -1, 1, 0,
+    ]);
+    geom.setAttribute("position", new THREE.BufferAttribute(quad, 3));
+
+    const posBuf = new Float32Array(count * 2);
+    const radBuf = new Float32Array(count);
+    const idxBuf = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+      const hull = payload.clusters[i];
+      posBuf[i * 2] = hull?.cx ?? 0;
+      posBuf[i * 2 + 1] = hull?.cy ?? 0;
+      radBuf[i] = Math.max((hull?.radius ?? 4) * 0.48, 2.2);
+      idxBuf[i] = i;
+    }
+
+    geom.setAttribute("aClusterPos", new THREE.InstancedBufferAttribute(posBuf, 2));
+    geom.setAttribute("aClusterRadius", new THREE.InstancedBufferAttribute(radBuf, 1));
+    geom.setAttribute("aClusterIdx", new THREE.InstancedBufferAttribute(idxBuf, 1));
+
+    const paletteUniform = MASTERY_GROUP_RGB.map(([r, g, b]) => new THREE.Vector3(r, g, b));
+    clusterMat = scope.createShaderMaterial({
+      vertexShader: HALO_VERT,
+      fragmentShader: HALO_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uCenter: { value: new THREE.Vector2(0, 0) },
+        uScale: { value: 4.0 },
+        uViewSize: { value: new THREE.Vector2(1280, 720) },
+        uClusterTex: { value: clusterTex },
+        uClusterTexSize: { value: new THREE.Vector2(width, height) },
+        uMasteryMode: { value: 0 },
+        uGroupPalette: { value: paletteUniform },
+      },
+    });
+
+    clusterMesh = scope.own(new THREE.InstancedMesh(geom, clusterMat, count));
+    clusterMesh.frustumCulled = false;
+    clusterMesh.renderOrder = 1;
   }
-  const { width, height } = chooseTextureDims(count, 32);
-  const bytes = new Uint8Array(width * height * 4);
-  const clusterTex = scope.createDataTexture(
-    bytes,
-    width,
-    height,
-    THREE.RGBAFormat,
-    THREE.UnsignedByteType,
+
+  // Fixed pool of 24 lightweight additive quads sharing 1 single BufferGeometry.
+  const paintedGroup = new THREE.Group();
+  const sharedQuad = scope.createBufferGeometry();
+  sharedQuad.setAttribute(
+    "position",
+    new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
   );
-  clusterTex.magFilter = THREE.NearestFilter;
-  clusterTex.minFilter = THREE.NearestFilter;
-  clusterTex.flipY = false;
-  clusterTex.needsUpdate = true;
-
-  const geom = scope.createBufferGeometry();
-  const quad = new Float32Array([
-    -1, -1, 0, 1, -1, 0, 1, 1, 0,
-    -1, -1, 0, 1, 1, 0, -1, 1, 0,
-  ]);
-  geom.setAttribute("position", new THREE.BufferAttribute(quad, 3));
-
-  const posBuf = new Float32Array(count * 2);
-  const radBuf = new Float32Array(count);
-  const idxBuf = new Float32Array(count);
-  for (let i = 0; i < count; i += 1) {
-    const hull = payload.clusters[i];
-    posBuf[i * 2] = hull?.cx ?? 0;
-    posBuf[i * 2 + 1] = hull?.cy ?? 0;
-    // Scale cluster radius conservatively so rings hug tightly around member nodes.
-    radBuf[i] = Math.max((hull?.radius ?? 4) * 0.48, 2.2);
-    idxBuf[i] = i;
+  sharedQuad.setIndex([0, 1, 2, 0, 2, 3]);
+  const slots: PaintedSlot[] = [];
+  for (let i = 0; i < MAX_PAINTED_HALOS; i += 1) {
+    const mat = scope.createShaderMaterial({
+      vertexShader: PAINTED_VERT,
+      fragmentShader: PAINTED_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uCenter: { value: new THREE.Vector2(0, 0) },
+        uScale: { value: 36.0 },
+        uViewSize: { value: new THREE.Vector2(1280, 720) },
+        uHaloWorld: { value: new THREE.Vector2(0, 0) },
+        uHaloRadius: { value: 1.5 },
+        uRotation: { value: 0 },
+        uHaloTex: { value: fallbackTex },
+        uAlpha: { value: 0 },
+      },
+    });
+    const m = new THREE.Mesh(sharedQuad, mat);
+    m.frustumCulled = false;
+    m.visible = false;
+    m.renderOrder = 3;
+    paintedGroup.add(m);
+    slots.push({ mesh: m, material: mat });
   }
-
-  geom.setAttribute("aClusterPos", new THREE.InstancedBufferAttribute(posBuf, 2));
-  geom.setAttribute("aClusterRadius", new THREE.InstancedBufferAttribute(radBuf, 1));
-  geom.setAttribute("aClusterIdx", new THREE.InstancedBufferAttribute(idxBuf, 1));
-
-  const paletteUniform = MASTERY_GROUP_RGB.map(([r, g, b]) => new THREE.Vector3(r, g, b));
-  const material = scope.createShaderMaterial({
-    vertexShader: HALO_VERT,
-    fragmentShader: HALO_FRAG,
-    side: THREE.DoubleSide,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: {
-      uCenter: { value: new THREE.Vector2(0, 0) },
-      uScale: { value: 4.0 },
-      uViewSize: { value: new THREE.Vector2(1280, 720) },
-      uClusterTex: { value: clusterTex },
-      uClusterTexSize: { value: new THREE.Vector2(width, height) },
-      uMasteryMode: { value: 0 },
-      uGroupPalette: { value: paletteUniform },
-    },
-  });
-
-  const mesh = scope.own(new THREE.InstancedMesh(geom, material, count));
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
 
   const uploadClusters = (graph: GraphScenePayload, overlay: GraphStateOverlay): void => {
+    if (clusterBytes === null || clusterTex === null) return;
     for (let i = 0; i < graph.clusters.length; i += 1) {
       const hull = graph.clusters[i];
       if (hull === undefined) continue;
       let state = 0;
-      if (overlay.activeMasteryClusters.has(hull.clusterId)) {
-        state = 3;
-      } else if (overlay.unlockedMasteryClusters.has(hull.clusterId)) {
-        state = 2;
-      }
+      if (overlay.activeMasteryClusters.has(hull.clusterId)) state = 3;
+      else if (overlay.unlockedMasteryClusters.has(hull.clusterId)) state = 2;
       const hover = overlay.hoveredClusterId === hull.clusterId ? 1 : 0;
       const o = i * 4;
-      bytes[o] = state;
-      bytes[o + 1] = hover;
-      bytes[o + 2] = hull.groupIndex % 19;
-      bytes[o + 3] = hull.isKeystone ? 255 : 0;
+      clusterBytes[o] = state;
+      clusterBytes[o + 1] = hover;
+      clusterBytes[o + 2] = hull.groupIndex % 19;
+      clusterBytes[o + 3] = hull.isKeystone ? 255 : 0;
     }
     clusterTex.needsUpdate = true;
   };
 
-  return { mesh, material, clusterTex, uploadClusters };
+  const syncCamera = (
+    cx: number,
+    cy: number,
+    scale: number,
+    vw: number,
+    vh: number,
+    masteryMode: boolean,
+  ): void => {
+    if (clusterMat !== null) {
+      (clusterMat.uniforms["uCenter"]!.value as THREE.Vector2).set(cx, cy);
+      clusterMat.uniforms["uScale"]!.value = scale;
+      (clusterMat.uniforms["uViewSize"]!.value as THREE.Vector2).set(vw, vh);
+      clusterMat.uniforms["uMasteryMode"]!.value = masteryMode ? 1 : 0;
+    }
+    for (let i = 0; i < slots.length; i += 1) {
+      const s = slots[i]!;
+      (s.material.uniforms["uCenter"]!.value as THREE.Vector2).set(cx, cy);
+      s.material.uniforms["uScale"]!.value = scale;
+      (s.material.uniforms["uViewSize"]!.value as THREE.Vector2).set(vw, vh);
+    }
+  };
+
+  const syncPaintedHalos = (
+    graph: GraphScenePayload,
+    overlay: GraphStateOverlay,
+    rect: WorldRect,
+    haloCatalog: DaoHaloCatalog | null,
+    haloCache: HaloTextureCache | null,
+    renderer: THREE.WebGLRenderer | null,
+    onLoaded: () => void,
+    onSettled?: () => void,
+  ): void => {
+    for (let i = 0; i < slots.length; i += 1) {
+      slots[i]!.mesh.visible = false;
+    }
+    if (haloCatalog === null || haloCache === null) return;
+
+    const pad = 5.5;
+    const minX = rect.minX - pad;
+    const maxX = rect.maxX + pad;
+    const minY = rect.minY - pad;
+    const maxY = rect.maxY + pad;
+    const masteryDim = overlay.masteryMode ? 0.42 : 1.0;
+    const candidates: PaintedCandidate[] = [];
+
+    if (graph.mode === "main") {
+      // 1. Committed Mastery cluster interior halos.
+      const grpMap = overlay.masteryGroupsByCluster;
+      if (grpMap !== undefined && overlay.activeMasteryClusters.size > 0) {
+        for (const hull of graph.clusters) {
+          if (!overlay.activeMasteryClusters.has(hull.clusterId)) continue;
+          if (hull.cx < minX || hull.cx > maxX || hull.cy < minY || hull.cy > maxY) continue;
+          const gid = grpMap.get(hull.clusterId) ?? "";
+          const url = resolveClusterHaloUrl(haloCatalog, gid);
+          if (url === null) continue;
+          const diam = Math.min(11.5, Math.max(4.2, hull.radius * 1.45));
+          candidates.push({
+            priority: 0,
+            wx: hull.cx,
+            wy: hull.cy,
+            radiusWorld: diam * 0.5,
+            alpha: 0.72 * masteryDim,
+            rot: (hull.clusterId % 2 === 0 ? 1 : -1) * 0.2,
+            url,
+          });
+        }
+      }
+      // 2. Allocated notables/keystones + subtle ambient aura on visible unallocated keystones.
+      for (let i = 0; i < graph.nodeCount; i += 1) {
+        const rawId = graph.rawIds[i] ?? -1;
+        const kc = graph.kindCodes[i] ?? 0;
+        if (kc !== NODE_KIND_NOTABLE && kc !== NODE_KIND_KEYSTONE && kc !== NODE_KIND_START) continue;
+        if (rawId === overlay.startId) continue; // Rendered by vortex_mesh.ts.
+        const wx = graph.posX[i] ?? 0;
+        const wy = graph.posY[i] ?? 0;
+        if (wx < minX || wx > maxX || wy < minY || wy > maxY) continue;
+        const isOpen = overlay.openIds.has(rawId);
+        const isMajor = kc === NODE_KIND_START || kc === NODE_KIND_KEYSTONE;
+        if (!isOpen && !isMajor) continue;
+        const url = resolveNodeHaloUrl(
+          haloCatalog,
+          rawId,
+          kc,
+          graph.areas[i] ?? "exact",
+          graph.primaryStats?.[i] || null,
+        );
+        if (url === null) continue;
+        const baseD =
+          kc === NODE_KIND_START
+            ? (ICON_DIAMETER_BY_FRAME["start"] ?? 1.79)
+            : kc === NODE_KIND_KEYSTONE
+              ? (ICON_DIAMETER_BY_FRAME["keystone"] ?? 1.62)
+              : (ICON_DIAMETER_BY_FRAME["notable"] ?? 1.02);
+        candidates.push({
+          priority: isOpen ? (isMajor ? 1 : 2) : 3,
+          wx,
+          wy,
+          radiusWorld: baseD * (isMajor ? (isOpen ? 3.05 : 2.65) : 2.05) * 0.5,
+          alpha: (isOpen ? (isMajor ? 0.92 : 0.85) : 0.42) * masteryDim,
+          rot: ((i % 7) - 3) * 0.14,
+          url,
+        });
+      }
+    } else if (graph.wayMeta !== undefined) {
+      // 301-Way: active Way Start + visible Capstones use real hand-painted additive halos.
+      for (let i = 0; i < graph.nodeCount; i += 1) {
+        const kc = graph.kindCodes[i] ?? 0;
+        if (kc !== NODE_KIND_START && kc !== NODE_KIND_KEYSTONE) continue;
+        const wx = graph.posX[i] ?? 0;
+        const wy = graph.posY[i] ?? 0;
+        if (wx < minX || wx > maxX || wy < minY || wy > maxY) continue;
+        const url = resolveWayNodeHaloUrl(haloCatalog, graph.wayMeta, kc);
+        if (url === null) continue;
+        const isStart = kc === NODE_KIND_START;
+        const baseD = isStart
+          ? (ICON_DIAMETER_BY_FRAME["start"] ?? 1.79)
+          : (ICON_DIAMETER_BY_FRAME["keystone"] ?? 1.62);
+        candidates.push({
+          priority: isStart ? 0 : 2,
+          wx,
+          wy,
+          radiusWorld: baseD * (isStart ? 3.05 : 2.55) * 0.5,
+          alpha: isStart ? 0.84 : 0.50,
+          rot: (i % 5) * 0.22,
+          url,
+        });
+      }
+    }
+
+    candidates.sort((a, b) => a.priority - b.priority);
+    const limit = Math.min(candidates.length, MAX_PAINTED_HALOS);
+    const requestedUrls = new Set<string>();
+    for (let i = 0; i < limit; i += 1) {
+      const c = candidates[i]!;
+      const tex = haloCache.get(c.url);
+      if (tex === null) {
+        if (!requestedUrls.has(c.url)) {
+          requestedUrls.add(c.url);
+          haloCache.request(c.url, renderer, onLoaded, onSettled);
+        }
+        continue;
+      }
+      const slot = slots[i]!;
+      slot.mesh.visible = true;
+      (slot.material.uniforms["uHaloWorld"]!.value as THREE.Vector2).set(c.wx, c.wy);
+      slot.material.uniforms["uHaloRadius"]!.value = c.radiusWorld;
+      slot.material.uniforms["uRotation"]!.value = c.rot;
+      slot.material.uniforms["uHaloTex"]!.value = tex;
+      slot.material.uniforms["uAlpha"]!.value = c.alpha;
+    }
+  };
+
+  return {
+    mesh: clusterMesh,
+    material: clusterMat,
+    clusterTex,
+    paintedGroup,
+    uploadClusters,
+    syncCamera,
+    syncPaintedHalos,
+  };
 }

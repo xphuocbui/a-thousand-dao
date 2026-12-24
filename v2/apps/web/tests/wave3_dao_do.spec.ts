@@ -114,8 +114,7 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
   const idleAfter = await page.evaluate(() => window.__ttdDaoDoStats!().renderCount);
   expect(idleAfter).toBe(idleBefore);
 
-  // Focus near Earth Start (#69) gently zoomed out so the full constellation + halos shine in screenshot.
-  await page.evaluate(() => window.__ttdDaoDoControls?.fitView());
+  // Capture the default zoomed-in Start Vortex view BEFORE calling fitView() for the whole-tree check.
   await page.waitForTimeout(200);
 
   fs.mkdirSync(path.dirname(DAO_DO_PNG), { recursive: true });
@@ -125,6 +124,10 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
   expect(mainStats.width).toBe(1280);
   expect(mainStats.height).toBe(720);
   expect(mainStats.stdDev).toBeGreaterThan(5);
+
+  // Verify whole-tree framing via fitView().
+  await page.evaluate(() => window.__ttdDaoDoControls?.fitView());
+  await page.waitForTimeout(200);
 
   // Test Vietnamese folded search ("hon don" matches "Hỗn Độn").
   const searchInput = page.getByLabel("Search Dao Do nodes");

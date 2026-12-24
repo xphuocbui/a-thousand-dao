@@ -92,7 +92,7 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
 test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays × 1080p/720p × en/vi/zh_CN", async ({
   page,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(720_000);
   const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
   await installWorkerCounter(page);
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });

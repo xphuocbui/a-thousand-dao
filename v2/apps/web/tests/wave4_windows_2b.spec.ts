@@ -65,30 +65,48 @@ async function installWave4DTestHost(page: Page): Promise<void> {
     type RuntimeMod = typeof import("../src/ui/components/window_runtime.js");
     type FocusMod = typeof import("../src/ui/components/FocusComparison.js");
 
-    const metaRes = await fetch("/node_modules/.vite/deps/_metadata.json");
-    const meta = (await metaRes.json()) as {
-      browserHash: string;
-      optimized: Record<string, { file: string }>;
-    };
-    const depUrl = (pkg: string): string => {
-      const entry = meta.optimized[pkg];
-      if (entry === undefined) {
-        throw new Error(`Vite optimized dep missing: ${pkg}`);
-      }
-      return `/node_modules/.vite/deps/${entry.file}?v=${meta.browserHash}`;
+    const resUrls = performance.getEntriesByType("resource").map((r) => r.name);
+    const findUrl = (re: RegExp, fallback: string): string => {
+      const hit = resUrls.find((u) => re.test(u));
+      if (hit === undefined) return fallback;
+      const p = new URL(hit);
+      return `${p.pathname}${p.search}`;
     };
 
     const dynImport = (url: string): Promise<unknown> => import(/* @vite-ignore */ url);
-    const reactMod = (await dynImport(depUrl("react"))) as { default?: ReactMod } & ReactMod;
+    const reactMod = (await dynImport(
+      findUrl(/\/node_modules\/\.vite\/deps\/react\.js(\?|$)/, "/node_modules/.vite/deps/react.js"),
+    )) as { default?: ReactMod } & ReactMod;
     const React = reactMod.default ?? reactMod;
-    const reactDomMod = (await dynImport(depUrl("react-dom/client"))) as { default?: ReactDomMod } & ReactDomMod;
+    const reactDomMod = (await dynImport(
+      findUrl(
+        /\/node_modules\/\.vite\/deps\/react-dom_client\.js(\?|$)/,
+        "/node_modules/.vite/deps/react-dom_client.js",
+      ),
+    )) as { default?: ReactDomMod } & ReactDomMod;
     const ReactDOM = reactDomMod.default ?? reactDomMod;
 
-    const { windowRegistry } = (await dynImport("/src/ui/shell/window_registry.ts")) as WindowRegMod;
-    const { overlayRegistry } = (await dynImport("/src/ui/shell/overlay_registry.ts")) as OverlayRegMod;
-    const { routeEsc } = (await dynImport("/src/ui/shell/esc_router.ts")) as EscRouterMod;
-    const { ensureWindowClient } = (await dynImport("/src/ui/components/window_runtime.ts")) as RuntimeMod;
-    const { FocusComparison } = (await dynImport("/src/ui/components/FocusComparison.tsx")) as FocusMod;
+    const { windowRegistry } = (await dynImport(
+      findUrl(/\/src\/ui\/shell\/window_registry\.ts(\?|$)/, "/src/ui/shell/window_registry.ts"),
+    )) as WindowRegMod;
+    const { overlayRegistry } = (await dynImport(
+      findUrl(/\/src\/ui\/shell\/overlay_registry\.ts(\?|$)/, "/src/ui/shell/overlay_registry.ts"),
+    )) as OverlayRegMod;
+    const { routeEsc } = (await dynImport(
+      findUrl(/\/src\/ui\/shell\/esc_router\.ts(\?|$)/, "/src/ui/shell/esc_router.ts"),
+    )) as EscRouterMod;
+    const { ensureWindowClient } = (await dynImport(
+      findUrl(
+        /\/src\/ui\/components\/window_runtime\.ts(\?|$)/,
+        "/src/ui/components/window_runtime.ts",
+      ),
+    )) as RuntimeMod;
+    const { FocusComparison } = (await dynImport(
+      findUrl(
+        /\/src\/ui\/components\/FocusComparison\.tsx(\?|$)/,
+        "/src/ui/components/FocusComparison.tsx",
+      ),
+    )) as FocusMod;
 
     await ensureWindowClient();
 

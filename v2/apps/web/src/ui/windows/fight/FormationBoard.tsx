@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { FormationBoardView } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../../client/port_protocol.js";
+import { SYM_FORMATION_ICON, artIconUrl } from "./fight_dashboard_data.js";
 import { fetchFormationBoardLive, postFightWire } from "./game_data_loader.js";
 
 const PRESETS = ["default", "foreseen", "ambush"] as const;
@@ -205,6 +206,14 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
               <marker id="ttd-feed-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ttd-player-wood)" />
               </marker>
+              {(view?.slots ?? []).map((slot) => {
+                const p = slotCoord(slot.slot_index, view?.slots.length ?? 1);
+                return (
+                  <clipPath key={`clip-${slot.slot_index}`} id={`ttd-board-clip-${slot.slot_index}`}>
+                    <circle cx={p.x} cy={p.y} r={34} />
+                  </clipPath>
+                );
+              })}
             </defs>
             <circle cx={260} cy={185} r={155} fill="none" stroke="var(--ttd-gilt)" strokeWidth={1.5} strokeDasharray="6 4" />
             <circle cx={260} cy={185} r={118} fill="none" stroke="var(--ttd-brass-dim)" strokeWidth={1} />
@@ -250,22 +259,47 @@ export function FormationBoard({ client, onRunPractice }: FormationBoardProps) {
                     stroke={isSel ? "var(--ttd-parchment)" : "var(--ttd-brass)"}
                     strokeWidth={isSel ? 3 : 2}
                   />
+                  {slot.art_id && (
+                    <image
+                      href={artIconUrl(slot.art_id)}
+                      x={pos.x - 34}
+                      y={pos.y - 34}
+                      width={68}
+                      height={68}
+                      opacity={0.78}
+                      clipPath={`url(#ttd-board-clip-${slot.slot_index})`}
+                      preserveAspectRatio="xMidYMid slice"
+                      onError={(ev) => {
+                        ev.currentTarget.setAttribute("href", SYM_FORMATION_ICON);
+                      }}
+                    />
+                  )}
+                  <rect
+                    x={pos.x - 54}
+                    y={pos.y + 10}
+                    width={108}
+                    height={25}
+                    rx={3}
+                    fill="var(--ttd-recess-translucent)"
+                    stroke="var(--ttd-brass-dim)"
+                    strokeWidth={0.8}
+                  />
                   <text
                     x={pos.x}
-                    y={pos.y - 4}
+                    y={pos.y + 20}
                     textAnchor="middle"
                     fill="var(--ttd-parchment)"
-                    fontSize={10}
+                    fontSize={9}
                     fontFamily="var(--ttd-font-body)"
                   >
-                    {slot.art_name ? slot.art_name.slice(0, 12) : `Slot ${slot.slot_index + 1}`}
+                    {slot.art_name ? slot.art_name.split(" (")[0]?.slice(0, 18) : `Slot ${slot.slot_index + 1}`}
                   </text>
                   <text
                     x={pos.x}
-                    y={pos.y + 12}
+                    y={pos.y + 30}
                     textAnchor="middle"
-                    fill="var(--ttd-bone-muted)"
-                    fontSize={9}
+                    fill="var(--ttd-amber-wood)"
+                    fontSize={8.5}
                   >
                     {slot.condition ?? "open"}
                   </text>

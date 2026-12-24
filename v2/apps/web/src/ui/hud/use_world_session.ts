@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type {
+  CharacterView,
   Command,
   FrontendBlock,
   Locale,
@@ -49,6 +50,7 @@ import {
   waitForSharedClient,
 } from "../shell/shared_session.js";
 import type { ObserverSpeed } from "../turn/TurnControls.js";
+import { parseRealmCurves, type RealmCurveSpec } from "./hud_format.js";
 import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
 
 export {
@@ -145,6 +147,22 @@ export function useWorldSession() {
   const [statusMessage, setStatusMessage] = useState("Connecting simulation host...");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeOverlays, setActiveOverlays] = useState<ActiveOverlayEntry[]>([]);
+  const [realmSpecs, setRealmSpecs] = useState<readonly RealmCurveSpec[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/assets/data/cultivation_realms.json")
+      .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
+      .then((raw) => {
+        if (!cancelled && raw !== null) {
+          setRealmSpecs(parseRealmCurves(raw));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const bumpRevision = useCallback(() => {
     tooltipCacheRef.current.clear();
@@ -283,6 +301,31 @@ export function useWorldSession() {
     decode: (json) => {
       const r = parseWireReply(json);
       if (r.kind !== "province_list") throw new Error(`Unexpected reply kind: ${r.kind}`);
+      return r;
+    },
+  });
+
+  const playerId = summary?.player_id ?? null;
+  const playerReq = useMemo(
+    () =>
+      playerId !== null && playerId.length > 0
+        ? makeWireEnvelope(
+            { kind: "view", view: { kind: "character_detail", person_id: playerId }, locale: wireLocale },
+            wireLocale,
+          )
+        : null,
+    [playerId, wireLocale],
+  );
+  const playerViewState = useView<CharacterView>({
+    client: playerReq !== null ? client : null,
+    revision,
+    locale: wireLocale,
+    requestKey: `hud_player:${playerId ?? "none"}`,
+    request: playerReq ?? summaryReq,
+    isBusy: busy,
+    decode: (json) => {
+      const r = parseWireReply(json);
+      if (r.kind !== "character_detail") throw new Error(`Unexpected reply kind: ${r.kind}`);
       return r;
     },
   });
@@ -440,6 +483,8 @@ export function useWorldSession() {
     travelerScope,
     mapSnapshot: mapView.data,
     provinces: provincesView.data,
+    playerView: playerId !== null && playerId.length > 0 ? playerViewState.data : null,
+    realmSpecs,
     fetchTooltipDetail,
     getCachedTooltip,
     updateFrontend,

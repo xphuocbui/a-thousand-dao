@@ -37,7 +37,7 @@ const y200Path = path.join(v2Root, "tests", "sim-oracle-tests", "fixtures", "y20
 
 const PREVIEW_PORT = 4176;
 const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
-const SEASON_NAMES = ["Spr", "Sum", "Aut", "Win"];
+const SEASON_NAMES = ["Spring", "Summer", "Autumn", "Winter"];
 const SEASONS_TO_STEP = 4;
 
 const WEBGL_ERROR_RE = /webgl|three\.webgl|shader error|gl_invalid|context lost/i;
@@ -49,8 +49,8 @@ function sleep(ms) {
 }
 
 function formatYearSeason(year, season) {
-  const name = SEASON_NAMES[((season % 4) + 4) % 4] ?? "Spr";
-  return `Y${year} · ${name}`;
+  const name = SEASON_NAMES[((Math.trunc(season) % 4) + 4) % 4] ?? "Spring";
+  return `${name}, year ${year}`;
 }
 
 function runBundleBudget() {

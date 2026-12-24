@@ -1,7 +1,8 @@
 /**
- * Accented Vietnamese sect rank formatters and Rosewood crest/banner metadata.
+ * Accented Vietnamese sect rank formatters, Great Sects catalog (real Y200 IDs +
+ * verified painted mountain banner thumbnails), and warm-parchment helpers (`05_sect.png` parity).
  *
- * Strictly zero raw `#hex` literals (uses CSS variables from `src/theme/rosewood.css`).
+ * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
 export interface SectVisualMeta {
@@ -10,7 +11,110 @@ export interface SectVisualMeta {
   readonly accentVar: string;
   readonly bannerUrl: string;
   readonly alignmentLabel: string;
+  readonly specialtyEn: string;
+  readonly specialtyVi: string;
 }
+
+export interface GreatSectCatalogEntry {
+  readonly sectId: string;
+  readonly key: string;
+  readonly name: string;
+  readonly hanzi: string;
+  readonly alignmentEn: string;
+  readonly alignmentVi: string;
+  readonly specialtyEn: string;
+  readonly specialtyVi: string;
+  readonly seatLabel: string;
+  readonly bannerUrl: string;
+}
+
+/** The 7 canonical Great Sects in Y200 with verified painted banner imagery. */
+export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
+  {
+    sectId: "s1",
+    key: "thien_xu",
+    name: "Thiên Xu Tông",
+    hanzi: "天樞宗",
+    alignmentEn: "Neutral",
+    alignmentVi: "Trung Lập",
+    specialtyEn: "Formation Master",
+    specialtyVi: "Trận Sư",
+    seatLabel: "Thiên Xu Tông · Thiên Tuyền Nguyên",
+    bannerUrl: "/assets/art/ui_banners/arena_sect_courtyard.png",
+  },
+  {
+    sectId: "s2",
+    key: "tung_dao",
+    name: "Tùng Đào Cung",
+    hanzi: "松濤宮",
+    alignmentEn: "Righteous",
+    alignmentVi: "Chính Đạo",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
+    seatLabel: "Tùng Đào Cung · Thâm Tùng Hải",
+    bannerUrl: "/assets/art/ui_banners/arena_pine_ridge.png",
+  },
+  {
+    sectId: "s3",
+    key: "lac_ha",
+    name: "Lạc Hà Tông",
+    hanzi: "落霞宗",
+    alignmentEn: "Neutral",
+    alignmentVi: "Trung Lập",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
+    seatLabel: "Lạc Hà Tông · Lạc Hà Sơn",
+    bannerUrl: "/assets/art/ui_banners/event_sect.png",
+  },
+  {
+    sectId: "s4",
+    key: "thinh_vu",
+    name: "Thính Vũ Lâu",
+    hanzi: "聽雨樓",
+    alignmentEn: "Demonic",
+    alignmentVi: "Ma Đạo",
+    specialtyEn: "Sword Cultivator",
+    specialtyVi: "Kiếm Tu",
+    seatLabel: "Thính Vũ Lâu · Thính Vũ Lĩnh",
+    bannerUrl: "/assets/art/ui_banners/arc_sect_schism.png",
+  },
+  {
+    sectId: "s5",
+    key: "bang_tam",
+    name: "Băng Tâm Các",
+    hanzi: "冰心閣",
+    alignmentEn: "Righteous",
+    alignmentVi: "Chính Đạo",
+    specialtyEn: "Sword Cultivator",
+    specialtyVi: "Kiếm Tu",
+    seatLabel: "Băng Tâm Các · Hàn Băng Cốc",
+    bannerUrl: "/assets/art/ui_banners/arena_tribulation_sky.png",
+  },
+  {
+    sectId: "s6",
+    key: "thuy_vi",
+    name: "Thúy Vi Tông",
+    hanzi: "翠微宗",
+    alignmentEn: "Righteous",
+    alignmentVi: "Chính Đạo",
+    specialtyEn: "Alchemist",
+    specialtyVi: "Đan Sư",
+    seatLabel: "Thúy Vi Tông · Thúy Vi Phong",
+    bannerUrl: "/assets/art/ui_banners/event_spirit_vein.png",
+  },
+  {
+    sectId: "s7",
+    key: "phuong_minh",
+    name: "Phượng Minh Cung",
+    hanzi: "鳳鳴宮",
+    alignmentEn: "Righteous",
+    alignmentVi: "Chính Đạo",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
+    seatLabel: "Phượng Minh Cung · Phượng Minh Cốc",
+    bannerUrl: "/assets/art/ui_banners/event_hermitage.png",
+  },
+];
 
 const RANK_LABELS: Readonly<Record<string, string>> = {
   tong_chu: "Tông Chủ",
@@ -60,44 +164,58 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
   thien_xu: {
     hanzi: "天樞宗",
     sealGlyph: "樞",
-    accentVar: "var(--ttd-amber-wood)",
+    accentVar: "var(--ttd-ink-gilt)",
     bannerUrl: "/assets/art/ui_banners/arena_sect_courtyard.png",
+    specialtyEn: "Formation Master",
+    specialtyVi: "Trận Sư",
   },
   tung_dao: {
     hanzi: "松濤宮",
     sealGlyph: "濤",
-    accentVar: "var(--ttd-jade)",
+    accentVar: "var(--ttd-delta-pos)",
     bannerUrl: "/assets/art/ui_banners/arena_pine_ridge.png",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
   },
   lac_ha: {
     hanzi: "落霞宗",
     sealGlyph: "霞",
-    accentVar: "var(--ttd-foe-wood)",
+    accentVar: "var(--ttd-foe-paper)",
     bannerUrl: "/assets/art/ui_banners/event_sect.png",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
   },
   thinh_vu: {
     hanzi: "聽雨樓",
     sealGlyph: "雨",
-    accentVar: "var(--ttd-cinnabar-light)",
+    accentVar: "var(--ttd-delta-neg)",
     bannerUrl: "/assets/art/ui_banners/arc_sect_schism.png",
+    specialtyEn: "Sword Cultivator",
+    specialtyVi: "Kiếm Tu",
   },
   bang_tam: {
     hanzi: "冰心閣",
     sealGlyph: "冰",
-    accentVar: "var(--ttd-player-wood)",
+    accentVar: "var(--ttd-player-paper)",
     bannerUrl: "/assets/art/ui_banners/arena_tribulation_sky.png",
+    specialtyEn: "Sword Cultivator",
+    specialtyVi: "Kiếm Tu",
   },
   thuy_vi: {
     hanzi: "翠微宗",
     sealGlyph: "翠",
-    accentVar: "var(--ttd-jade)",
+    accentVar: "var(--ttd-delta-pos)",
     bannerUrl: "/assets/art/ui_banners/event_spirit_vein.png",
+    specialtyEn: "Alchemist",
+    specialtyVi: "Đan Sư",
   },
   phuong_minh: {
     hanzi: "鳳鳴宮",
     sealGlyph: "鳳",
-    accentVar: "var(--ttd-brass)",
-    bannerUrl: "/assets/art/ui_banners/event_sect.png",
+    accentVar: "var(--ttd-ink-gilt)",
+    bannerUrl: "/assets/art/ui_banners/event_hermitage.png",
+    specialtyEn: "Spell Cultivator",
+    specialtyVi: "Pháp Tu",
   },
 };
 
@@ -140,7 +258,7 @@ export function formatSectAlignment(raw: string | null | undefined): string {
   return ALIGNMENT_LABELS[key] ?? "Trung Lập";
 }
 
-/** Resolves banner imagery, Hanzi title, seal glyph, and Rosewood accent token for a sect. */
+/** Resolves banner imagery, Hanzi title, seal glyph, and paper-ink accent token for a sect. */
 export function resolveSectVisualMeta(
   sectKey: string,
   sectName: string,
@@ -151,10 +269,10 @@ export function resolveSectVisualMeta(
   const alignNorm = alignment.trim().toLowerCase();
   const fallbackAccent =
     alignNorm === "ma" || alignNorm === "demonic"
-      ? "var(--ttd-cinnabar-light)"
+      ? "var(--ttd-delta-neg)"
       : alignNorm === "chinh" || alignNorm === "righteous"
-        ? "var(--ttd-jade)"
-        : "var(--ttd-brass)";
+        ? "var(--ttd-delta-pos)"
+        : "var(--ttd-ink-gilt)";
   const initialGlyph = (sectName.trim()[0] ?? "宗").toUpperCase();
   return {
     hanzi: matched?.hanzi ?? "",
@@ -162,5 +280,7 @@ export function resolveSectVisualMeta(
     accentVar: matched?.accentVar ?? fallbackAccent,
     bannerUrl: matched?.bannerUrl ?? "/assets/art/ui_banners/event_sect.png",
     alignmentLabel: formatSectAlignment(alignment),
+    specialtyEn: matched?.specialtyEn ?? "Cultivation Sect",
+    specialtyVi: matched?.specialtyVi ?? "Tông Môn Tu Luyện",
   };
 }

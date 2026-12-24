@@ -1,10 +1,15 @@
 /**
- * Top bar, build-delta ribbon, and filter/plan toolbar for `DaoDoScreen`.
+ * Exact 3-row Rosewood Dao Do toolbar matching v1 `03_dao_do.png`:
+ * - Row 1: `Đạo Đồ` | `Side-Trees (N)` | `The Way (Đạo)` | budget pill | `Mastery: M/N` | Search `<` `>` | `Apply (0)` | `Reset` | `Respec`
+ * - Row 2: `Filter: All | Notable | Keystone | Mastery | Cap` | element select | `Tẩy Mạch Đan` | `Mastery Mode`
+ * - Row 3 (before first mark): `Start (until your first mark): Earth start | Metal start | Water start`
  *
  * Strictly uses Rosewood CSS custom properties (`var(--ttd-...)`), zero `three`, zero `#hex`.
  */
 
+import type { RefObject } from "react";
 import type { DaoDoView } from "@ttd/bridge-types";
+import { PRIMARY_START_OPTIONS } from "../../../render/dao_do/types.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { useWindowLocale } from "../../components/window_runtime.js";
 import { DAO_ELEMENT_FILTERS, type DaoKindFilter } from "./dao_filters.js";
@@ -21,17 +26,17 @@ const KIND_CHIPS: ReadonlyArray<{ readonly id: DaoKindFilter; readonly label: st
 
 export interface DaoDoToolbarProps {
   readonly activeTab: DaoTabId;
-  readonly nodeCountLabel: string | number;
   readonly daoState: DaoDoView | null;
   readonly errorMsg: string | null;
   readonly busy: boolean;
+  readonly searchInputRef: RefObject<HTMLInputElement | null>;
   readonly kindFilter: DaoKindFilter;
   readonly elementFilter: string;
   readonly hasActiveFilter: boolean;
   readonly matchCount: number;
   readonly masteryMode: boolean;
   readonly masteryCount: number;
-  readonly selectedNodeId: number | null;
+  readonly masteryActiveCount: number;
   readonly plannedCount: number;
   readonly canRespecSelected: boolean;
   readonly payWithPill: boolean;
@@ -42,8 +47,7 @@ export interface DaoDoToolbarProps {
   readonly onSetElementFilter: (elem: string) => void;
   readonly onToggleMasteryMode: () => void;
   readonly onOpenMasteryPopover: () => void;
-  readonly onFitView: () => void;
-  readonly onChooseStart: () => void;
+  readonly onSelectStart: (startId: number) => void;
   readonly onClearPlan: () => void;
   readonly onAllocatePlan: () => void;
   readonly onRespecSelected: () => void;
@@ -52,17 +56,17 @@ export interface DaoDoToolbarProps {
 
 export function DaoDoToolbar({
   activeTab,
-  nodeCountLabel,
   daoState,
   errorMsg,
   busy,
+  searchInputRef,
   kindFilter,
   elementFilter,
   hasActiveFilter,
   matchCount,
   masteryMode,
   masteryCount,
-  selectedNodeId,
+  masteryActiveCount,
   plannedCount,
   canRespecSelected,
   payWithPill,
@@ -73,8 +77,7 @@ export function DaoDoToolbar({
   onSetElementFilter,
   onToggleMasteryMode,
   onOpenMasteryPopover,
-  onFitView,
-  onChooseStart,
+  onSelectStart,
   onClearPlan,
   onAllocatePlan,
   onRespecSelected,
@@ -82,8 +85,13 @@ export function DaoDoToolbar({
 }: DaoDoToolbarProps) {
   const locale = useWindowLocale();
   const pillLabel = locale === "zh_CN" ? "洗脉丹" : "Tẩy Mạch Đan";
+  const sideTreeCount = Math.max(daoState?.side_trees.length ?? 0, 1);
+  const canChooseStart =
+    activeTab === "dao_do" && (daoState === null || daoState.open_nodes.length <= 1);
+  const activeStartId = daoState?.start_id ?? 69;
+
   return (
-    <>
+    <div className="dao-chrome">
       <header className="dao-topbar">
         <div className="dao-tabs">
           <button
@@ -92,7 +100,7 @@ export function DaoDoToolbar({
             data-testid="tab-dao-do"
             onClick={() => onSwitchTab("dao_do")}
           >
-            Đạo Đồ ({nodeCountLabel})
+            Đạo Đồ
           </button>
           <button
             type="button"
@@ -100,7 +108,7 @@ export function DaoDoToolbar({
             data-testid="tab-side-trees"
             onClick={() => onSwitchTab("side_trees")}
           >
-            Side-Trees
+            Side-Trees ({sideTreeCount})
           </button>
           <button
             type="button"
@@ -108,55 +116,102 @@ export function DaoDoToolbar({
             data-testid="tab-the-way"
             onClick={() => onSwitchTab("the_way")}
           >
-            301-Way
+            The Way (Đạo)
           </button>
         </div>
 
         <div className="dao-budget-pill" data-testid="dao-budget-pill">
-          <span>
-            Total <span className="dao-budget-accent">{daoState?.budget.total ?? 0}</span>
+          <span className="dao-budget-accent">
+            <span data-testid="dao-unspent">{daoState?.budget.unspent ?? 0}</span> points unspent
           </span>
-          <span>Open {daoState?.budget.open ?? 0}</span>
+          <span className="dao-budget-sep">·</span>
+          <span>Đạo Đồ {daoState?.budget.open ?? 0}</span>
+          <span className="dao-budget-sep">·</span>
           <span>Side {daoState?.budget.side ?? 0}</span>
+          <span className="dao-budget-sep">·</span>
           <span>Way {daoState?.budget.way ?? 0}</span>
-          <span>
-            Unspent{" "}
-            <span className="dao-budget-accent" data-testid="dao-unspent">
-              {daoState?.budget.unspent ?? 0}
-            </span>
+          <span className="dao-sr-only" data-testid="dao-open-count">
+            {daoState?.open_nodes.length ?? 0}
           </span>
         </div>
 
-        <span
-          className={`dao-gate-pill ${daoState?.chaos_gate_open ? "dao-gate-open" : ""}`}
-          data-testid="dao-chaos-gate"
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact dao-mastery-pill"
+          data-testid="btn-open-mastery-popover"
+          onClick={onOpenMasteryPopover}
         >
-          Chaos Gate: {daoState?.chaos_gate_open ? "OPEN" : "SEALED"}
-        </span>
+          Mastery: {masteryActiveCount}/{masteryCount}
+        </button>
 
-        {daoState !== null && (
-          <span className="dao-muted" style={{ marginLeft: "auto" }}>
-            Open: <strong data-testid="dao-open-count">{daoState.open_nodes.length}</strong>
-            {daoState.start_id !== null ? ` · Start #${daoState.start_id}` : ""}
-          </span>
+        {activeTab === "dao_do" && (
+          <div className="dao-topbar-right">
+            <div className="dao-search-wrap">
+              <UncontrolledTextInput
+                type="search"
+                inputRef={searchInputRef}
+                className="ttd-input dao-search-input"
+                placeholder="Search (Ctrl+F)"
+                ariaLabel="Search Dao Do nodes"
+                onDebouncedChange={(_raw, folded) => onSearchChange(folded)}
+              />
+              {hasActiveFilter && (
+                <span className="dao-match-badge" data-testid="dao-match-count">
+                  {matchCount}
+                </span>
+              )}
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-step-btn"
+                aria-label="Previous search match"
+                disabled={!hasActiveFilter || matchCount === 0}
+                onClick={() => onStepMatch(-1)}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-step-btn"
+                aria-label="Next search match"
+                disabled={!hasActiveFilter || matchCount === 0}
+                onClick={() => onStepMatch(1)}
+              >
+                &gt;
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${plannedCount > 0 ? "ttd-btn-commit" : ""}`}
+              disabled={busy || plannedCount === 0}
+              data-testid="btn-dao-allocate"
+              onClick={onAllocatePlan}
+            >
+              {plannedCount > 0 ? `Allocate (${plannedCount})` : "Apply (0)"}
+            </button>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={plannedCount === 0 && !canRespecSelected}
+              data-testid="btn-dao-clear-plan"
+              onClick={onClearPlan}
+            >
+              Reset
+            </button>
+            {canRespecSelected && (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={busy}
+                data-testid="btn-dao-respec"
+                onClick={onRespecSelected}
+              >
+                Respec
+              </button>
+            )}
+          </div>
         )}
       </header>
-
-      <div className="dao-delta-ribbon" data-testid="dao-delta-ribbon">
-        <strong>Build Delta:</strong>
-        {(daoState?.build_deltas ?? []).length === 0 ? (
-          <span>
-            No stat modifiers active yet — plan nodes from Start #{daoState?.start_id ?? "?"}.
-          </span>
-        ) : (
-          daoState?.build_deltas.map((d) => (
-            <span key={d.stat} className="dao-delta-chip">
-              {d.stat}: {d.delta >= 0 ? "+" : ""}
-              {d.delta.toFixed(1)}
-            </span>
-          ))
-        )}
-      </div>
 
       {errorMsg !== null && (
         <div className="dao-error-banner" role="alert" data-testid="dao-error">
@@ -166,132 +221,42 @@ export function DaoDoToolbar({
 
       {activeTab === "dao_do" && (
         <div className="dao-toolbar">
-          <div className="dao-search-wrap">
-            <UncontrolledTextInput
-              type="search"
-              className="ttd-input"
-              placeholder="Search nodes..."
-              ariaLabel="Search Dao Do nodes"
-              onDebouncedChange={(_raw, folded) => onSearchChange(folded)}
-            />
-            {hasActiveFilter && (
-              <>
-                <span className="dao-muted" data-testid="dao-match-count">
-                  {matchCount}
-                </span>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  onClick={() => onStepMatch(-1)}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  onClick={() => onStepMatch(1)}
-                >
-                  ›
-                </button>
-              </>
-            )}
-          </div>
-
           <div className="dao-row">
+            <span className="dao-filter-label">Filter:</span>
             {KIND_CHIPS.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
-                className={`ttd-btn ttd-btn-compact ${kindFilter === chip.id ? "ttd-btn-active" : ""}`}
+                className={`ttd-btn ttd-btn-compact dao-chip-btn ${kindFilter === chip.id ? "ttd-btn-active" : ""}`}
                 data-testid={`dao-filter-${chip.id}`}
                 onClick={() => onSetKindFilter(chip.id)}
               >
                 {chip.label}
               </button>
             ))}
+            <select
+              className="dao-select"
+              aria-label="Filter element"
+              data-testid="dao-element-filter"
+              value={elementFilter}
+              onChange={(ev) => onSetElementFilter(ev.target.value)}
+            >
+              {DAO_ELEMENT_FILTERS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <span
+              className={`dao-gate-pill ${daoState?.chaos_gate_open ? "dao-gate-open" : ""}`}
+              data-testid="dao-chaos-gate"
+            >
+              Chaos Gate: {daoState?.chaos_gate_open ? "OPEN" : "SEALED"}
+            </span>
           </div>
 
-          <select
-            className="dao-select"
-            aria-label="Filter element"
-            data-testid="dao-element-filter"
-            value={elementFilter}
-            onChange={(ev) => onSetElementFilter(ev.target.value)}
-          >
-            {DAO_ELEMENT_FILTERS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`}
-            data-testid="btn-mastery-mode"
-            onClick={onToggleMasteryMode}
-          >
-            Mastery Mode
-          </button>
-
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            data-testid="btn-open-mastery-popover"
-            onClick={onOpenMasteryPopover}
-          >
-            Masteries ({masteryCount})
-          </button>
-
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            data-testid="btn-dao-fit"
-            onClick={onFitView}
-          >
-            Fit (0)
-          </button>
-
-          <div className="dao-row" style={{ marginLeft: "auto" }}>
-            {selectedNodeId !== null && daoState?.start_id === null && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={busy}
-                data-testid="btn-dao-choose-start"
-                onClick={onChooseStart}
-              >
-                Choose Start
-              </button>
-            )}
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={plannedCount === 0}
-              data-testid="btn-dao-clear-plan"
-              onClick={onClearPlan}
-            >
-              Clear ({plannedCount})
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={busy || plannedCount === 0}
-              data-testid="btn-dao-allocate"
-              onClick={onAllocatePlan}
-            >
-              Allocate ({plannedCount})
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={busy || !canRespecSelected}
-              data-testid="btn-dao-respec"
-              onClick={onRespecSelected}
-            >
-              Respec
-            </button>
-            <label className="dao-pill-toggle">
+          <div className="dao-toolbar-right">
+            <label className="dao-pill-toggle dao-pill-chip">
               <input
                 type="checkbox"
                 data-testid="toggle-dao-pill"
@@ -300,9 +265,42 @@ export function DaoDoToolbar({
               />
               {pillLabel}
             </label>
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`}
+              data-testid="btn-mastery-mode"
+              onClick={onToggleMasteryMode}
+            >
+              Mastery Mode
+            </button>
           </div>
         </div>
       )}
-    </>
+
+      {canChooseStart && (
+        <div className="dao-start-row" data-testid="dao-start-row">
+          <span className="dao-start-label">Start (until your first mark):</span>
+          {PRIMARY_START_OPTIONS.map((opt) => {
+            const isActive = activeStartId === opt.id;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                className={`ttd-btn ttd-btn-compact dao-start-btn ${isActive ? "ttd-btn-active" : ""}`}
+                disabled={busy}
+                data-testid={`btn-dao-start-${opt.key}`}
+                aria-pressed={isActive}
+                onClick={() => {
+                  if (!isActive) onSelectStart(opt.id);
+                }}
+              >
+                {opt.label}
+                {isActive ? " ✓" : ""}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

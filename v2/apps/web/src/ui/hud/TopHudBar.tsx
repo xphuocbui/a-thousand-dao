@@ -1,261 +1,384 @@
 /**
- * Compact Rosewood top HUD bar bound to live `WorldSummaryView` & `MapSnapshotView`.
+ * Authentic v1 Song-Ming Rosewood top HUD bar (`01_map.png`).
  *
- * Preserves all `wave1_spine.spec.ts` `data-testid`s while keeping total height
- * cleanly below `HUD_TOP_BAR_EXCLUSION_Y = 78 px` at `1280x720`.
+ * Shows ONLY clean player vitals (Spirit Stones, Lifespan, Realm/Cultivation bar),
+ * the docked Music Player deck, full readable Season & Year plaque, and square
+ * carved brass buttons for Outliner, Settings, and Game Menu.
+ *
+ * Dev telemetry (`transport`, `ledger_gap`, `sim_hash`, `provinces`, `sects`) stays
+ * hidden inside `.ttd-sr-only` for screen readers & E2E verification, and expands into
+ * a slim Rosewood strip strictly when `?dev=1` is present in the URL.
  */
 
 import type { CSSProperties, ReactNode } from "react";
-import type { ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
+import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
 import type { L10nStore } from "../../l10n/index.js";
+import {
+  formatCultivationHud,
+  formatDateLong,
+  formatLifespanLeft,
+  formatStoneCount,
+  seasonIconUrl,
+  type RealmCurveSpec,
+} from "./hud_format.js";
 
 export interface TopHudBarProps {
   readonly transport: ClientTransport;
   readonly summary: WorldSummaryView | null;
+  readonly player: CharacterView | null;
+  readonly realmSpecs: readonly RealmCurveSpec[];
   readonly activeLens: string;
   readonly locale: string;
   readonly statusMessage: string;
   readonly busy: boolean;
   readonly canImport: boolean;
-  readonly lensMenuOpen: boolean;
+  readonly devMode: boolean;
+  readonly outlinerOpen: boolean;
+  readonly ledgerOpen: boolean;
   readonly l10n?: L10nStore;
   readonly musicWidget?: ReactNode;
-  readonly onToggleLensMenu: () => void;
+  readonly onToggleOutliner: () => void;
+  readonly onToggleLedger: () => void;
   readonly onCycleLens: () => void;
   readonly onImportY200: () => void;
   readonly onOpenSettings: () => void;
+  readonly onOpenGameMenu: () => void;
 }
 
-const BAR_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 8,
-  left: 10,
-  right: 10,
-  height: 48,
-  display: "flex",
-  flexWrap: "nowrap",
+const VITAL_ICON_STYLE: CSSProperties = {
+  width: 24,
+  height: 24,
+  objectFit: "contain",
+  flexShrink: 0,
+  filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7))",
+};
+
+const CULT_TRACK_STYLE: CSSProperties = {
+  width: 78,
+  height: 7,
+  borderRadius: 3,
+  backgroundColor: "var(--ttd-recess)",
+  border: "1px solid var(--ttd-brass-line)",
+  overflow: "hidden",
+  flexShrink: 0,
+};
+
+const DEV_KV_STYLE: CSSProperties = {
+  display: "inline-flex",
   alignItems: "center",
-  gap: 6,
-  padding: "4px 10px",
-  zIndex: 30,
-  overflow: "hidden",
+  gap: 4,
+  whiteSpace: "nowrap",
 };
 
-const CHIP_STYLE: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  flex: "0 1 auto",
-  minWidth: 0,
-  padding: "0 8px",
-  borderLeft: "1px solid var(--ttd-gilt)",
-  fontVariantNumeric: "tabular-nums",
-  overflow: "hidden",
-};
-
-const LABEL_STYLE: CSSProperties = {
-  fontSize: "var(--ttd-text-xs)",
+const DEV_LABEL_STYLE: CSSProperties = {
   color: "var(--ttd-bone-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.04em",
-  whiteSpace: "nowrap",
-  lineHeight: 1.1,
 };
 
-const VALUE_STYLE: CSSProperties = {
-  fontSize: "var(--ttd-text-compact)",
-  fontWeight: 600,
+const DEV_VAL_STYLE: CSSProperties = {
   color: "var(--ttd-amber-wood)",
-  whiteSpace: "nowrap",
-  lineHeight: 1.2,
+  fontWeight: 600,
 };
 
 function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }
 
-function seasonLabel(season: number): string {
-  const names = ["Spr", "Sum", "Aut", "Win"];
-  return `${names[((season % 4) + 4) % 4] ?? "Spr"}`;
+function OutlinerIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+      <rect x={2} y={3} width={14} height={12} rx={1.5} fill="none" stroke="currentColor" strokeWidth={1.5} />
+      <line x1={9} y1={3} x2={9} y2={15} stroke="currentColor" strokeWidth={1.3} />
+      <line x1={4.5} y1={6.5} x2={7} y2={6.5} stroke="currentColor" strokeWidth={1.2} />
+      <line x1={4.5} y1={9.5} x2={7} y2={9.5} stroke="currentColor" strokeWidth={1.2} />
+      <line x1={11} y1={6.5} x2={13.5} y2={6.5} stroke="currentColor" strokeWidth={1.2} />
+      <line x1={11} y1={9.5} x2={13.5} y2={9.5} stroke="currentColor" strokeWidth={1.2} />
+    </svg>
+  );
 }
 
-/** Single-row Rosewood top telemetry & action bar. */
+function MenuIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+      <line x1={3} y1={4.5} x2={15} y2={4.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <line x1={3} y1={9} x2={15} y2={9} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <line x1={3} y1={13.5} x2={15} y2={13.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Single-row carved Song-Ming Rosewood top HUD bar matching v1 `01_map.png`. */
 export function TopHudBar({
   transport,
   summary,
+  player,
+  realmSpecs,
   activeLens,
   locale,
   statusMessage,
   busy,
   canImport,
-  lensMenuOpen,
+  devMode,
+  outlinerOpen,
+  ledgerOpen,
   l10n: _l10n,
   musicWidget,
-  onToggleLensMenu,
+  onToggleOutliner,
+  onToggleLedger,
   onCycleLens,
   onImportY200,
   onOpenSettings,
+  onOpenGameMenu,
 }: TopHudBarProps) {
+  const worldLoaded = summary !== null && summary.living_count > 0;
+  const stonesText =
+    summary !== null ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale) : "—";
+  const life =
+    player !== null ? formatLifespanLeft(player.age, player.lifespan_max, locale) : null;
+  const cult = formatCultivationHud(player, realmSpecs, locale);
+  const dateText =
+    summary !== null ? formatDateLong(summary.year, summary.season, locale) : "—";
+  const seasonSrc = seasonIconUrl(summary?.season ?? 0);
+
   return (
-    <header
-      className="ttd-panel"
-      style={BAR_STYLE}
-      aria-label="Campaign World Telemetry"
-      data-testid="top-hud-bar"
-    >
-      <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 6, paddingRight: 4, minWidth: 138 }}>
-        <img
-          src="/assets/icons/hud/res_sect.png"
-          alt=""
-          width={22}
-          height={22}
-          style={{
-            borderRadius: 3,
-            border: "1px solid var(--ttd-gilt)",
-            backgroundColor: "var(--ttd-recess)",
-            objectFit: "cover",
-            flexShrink: 0,
-          }}
-        />
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              fontFamily: "var(--ttd-font-heading)",
-              fontSize: 15,
-              fontWeight: 700,
-              color: "var(--ttd-brass)",
-              letterSpacing: "0.02em",
-              lineHeight: 1.05,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Ten Thousand Daos
+    <>
+      <header
+        className="ttd-topbar"
+        aria-label="Campaign World HUD"
+        data-testid="top-hud-bar"
+      >
+        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Realm & Cultivation */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexShrink: 1 }}>
+          <div className="ttd-topbar-vital" title={locale === "vi" ? "Linh thạch" : "Spirit Stones"}>
+            <img src="/assets/icons/hud/res_linh_thach.png" alt="" style={VITAL_ICON_STYLE} />
+            <span data-testid="hud-stones">{stonesText}</span>
           </div>
+
+          <span className="ttd-topbar-divider" aria-hidden="true" />
+
           <div
-            style={{
-              fontSize: "var(--ttd-text-xs)",
-              color: "var(--ttd-bone-muted)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              maxWidth: 126,
-            }}
-            data-testid="hud-status"
-            title={statusMessage}
+            className="ttd-topbar-vital"
+            title={
+              player !== null
+                ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
+                : locale === "vi"
+                  ? "Thọ nguyên"
+                  : "Lifespan"
+            }
           >
-            {statusMessage}
+            <img src="/assets/icons/hud/res_lifespan.png" alt="" style={VITAL_ICON_STYLE} />
+            <span
+              data-testid="hud-lifespan"
+              style={life?.warning ? { color: "var(--ttd-delta-neg-wood)" } : undefined}
+            >
+              {life !== null ? life.text : "—"}
+            </span>
+          </div>
+
+          <span className="ttd-topbar-divider" aria-hidden="true" />
+
+          <div
+            className="ttd-topbar-vital"
+            style={{ gap: 8, maxWidth: 360, overflow: "hidden" }}
+            title={cult.label}
+          >
+            <img src="/assets/icons/hud/res_cultivation.png" alt="" style={VITAL_ICON_STYLE} />
+            <span
+              style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              data-testid="hud-cultivation"
+            >
+              {cult.label}
+            </span>
+            {worldLoaded && (
+              <>
+                <span style={CULT_TRACK_STYLE} aria-hidden="true">
+                  <span
+                    style={{
+                      display: "block",
+                      width: `${cult.pct}%`,
+                      height: "100%",
+                      backgroundColor: "var(--ttd-cult-bar-fill)",
+                    }}
+                  />
+                </span>
+                {cult.deltaText.length > 0 && (
+                  <span
+                    style={{
+                      fontSize: "var(--ttd-text-caption)",
+                      color: "var(--ttd-delta-pos-wood)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ▲ {cult.deltaText}
+                  </span>
+                )}
+              </>
+            )}
           </div>
         </div>
-      </div>
 
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Transport</span>
-        <span style={VALUE_STYLE} data-testid="stat-transport">
-          {transport}
-        </span>
-      </div>
+        {/* Center flexible gap showing the Song-Ming carved key-fret meander strip */}
+        <div style={{ flex: 1, minWidth: 16 }} aria-hidden="true" />
 
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Year / Season</span>
-        <span style={VALUE_STYLE} data-testid="stat-year-season">
-          {summary !== null ? `Y${summary.year} · ${seasonLabel(summary.season)}` : "—"}
-        </span>
-      </div>
+        {/* Show load CTA cleanly only before a world is imported (or in ?dev=1) */}
+        {(!worldLoaded || devMode) && (
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            disabled={busy || !canImport}
+            onClick={onImportY200}
+            data-testid="btn-import-y200"
+          >
+            {busy ? "..." : "Import Y200 World"}
+          </button>
+        )}
 
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Living</span>
-        <span style={VALUE_STYLE} data-testid="stat-living">
-          {summary !== null ? formatCount(summary.living_count) : "—"}
-        </span>
-      </div>
+        {/* Right-center docked Music Player deck matching v1 */}
+        {musicWidget !== undefined && <div className="ttd-music-topbar">{musicWidget}</div>}
 
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Provinces</span>
-        <span style={VALUE_STYLE} data-testid="stat-provinces">
-          {summary !== null ? formatCount(summary.province_count) : "—"}
-        </span>
-      </div>
-
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Sects</span>
-        <span style={VALUE_STYLE} data-testid="stat-sects">
-          {summary !== null ? formatCount(summary.sect_count) : "—"}
-        </span>
-      </div>
-
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Ledger Gap</span>
-        <span style={VALUE_STYLE} data-testid="stat-ledger-gap">
-          {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
-        </span>
-      </div>
-
-      <div style={{ ...CHIP_STYLE, maxWidth: 126 }}>
-        <span style={LABEL_STYLE}>Sim Hash</span>
-        <span
-          style={{
-            ...VALUE_STYLE,
-            fontSize: "var(--ttd-text-xs)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            maxWidth: 110,
-          }}
-          data-testid="stat-sim-hash"
-          title={summary?.sim_hash ?? ""}
+        {/* Season & Year Cartouche matching v1 */}
+        <div
+          className="ttd-topbar-cartouche"
+          data-testid="stat-year-season"
+          title={statusMessage}
         >
-          {summary !== null ? summary.sim_hash : "—"}
-        </span>
-      </div>
+          <img
+            src={seasonSrc}
+            alt=""
+            width={22}
+            height={22}
+            style={{ objectFit: "contain", flexShrink: 0 }}
+          />
+          <span>{dateText}</span>
+        </div>
 
-      <div style={CHIP_STYLE}>
-        <span style={LABEL_STYLE}>Lens</span>
-        <span style={VALUE_STYLE} data-testid="stat-map-lens">
-          {activeLens}
-        </span>
-      </div>
-
-      <div style={{ marginLeft: "auto", flex: "none", display: "flex", alignItems: "center", gap: 5 }}>
-        {musicWidget}
-
+        {/* Square framed top-right control icons: Outliner, Settings, Game Menu */}
         <button
           type="button"
-          className={`ttd-btn ttd-btn-compact ${lensMenuOpen ? "ttd-btn-active" : ""}`}
-          disabled={busy || summary === null}
-          onClick={onToggleLensMenu}
-          data-testid="btn-lens-menu"
+          className={`ttd-topbar-icon-btn ${outlinerOpen ? "ttd-btn-active" : ""}`}
+          aria-label={locale === "vi" ? "Sổ ghi nhớ" : "Outliner"}
+          aria-expanded={outlinerOpen}
+          title={locale === "vi" ? "Sổ ghi nhớ (Outliner)" : "Toggle Outliner"}
+          data-testid="btn-toggle-outliner-bar"
+          onClick={onToggleOutliner}
         >
-          Lenses ▾
+          <OutlinerIcon />
         </button>
 
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
-          disabled={busy || summary === null}
-          onClick={onCycleLens}
-          data-testid="btn-cycle-lens"
-        >
-          Cycle Lens
-        </button>
-
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          onClick={onOpenSettings}
-          data-testid="btn-open-settings"
+          className="ttd-topbar-icon-btn"
+          aria-label={`Settings (${locale})`}
           title={`Settings (${locale})`}
+          data-testid="btn-open-settings"
+          onClick={onOpenSettings}
         >
-          Settings
+          ⚙
         </button>
 
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-          disabled={busy || !canImport}
-          onClick={onImportY200}
-          data-testid="btn-import-y200"
+          className="ttd-topbar-icon-btn"
+          aria-label={locale === "vi" ? "Thực đơn trò chơi" : "Game Menu"}
+          title={locale === "vi" ? "Thực đơn (Esc)" : "Game Menu (Esc)"}
+          data-testid="btn-open-game-menu"
+          onClick={onOpenGameMenu}
         >
-          {busy ? "..." : "Import Y200 World"}
+          <MenuIcon />
         </button>
-      </div>
-    </header>
+
+        {/* Hidden screen-reader / E2E telemetry metadata (zero visual clutter in player view) */}
+        {!devMode && (
+          <div className="ttd-sr-only" aria-hidden="true">
+            <span data-testid="hud-status">{statusMessage}</span>
+            <span data-testid="stat-transport">{transport}</span>
+            <span data-testid="stat-living">
+              {summary !== null ? formatCount(summary.living_count) : "—"}
+            </span>
+            <span data-testid="stat-provinces">
+              {summary !== null ? formatCount(summary.province_count) : "—"}
+            </span>
+            <span data-testid="stat-sects">
+              {summary !== null ? formatCount(summary.sect_count) : "—"}
+            </span>
+            <span data-testid="stat-ledger-gap">
+              {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
+            </span>
+            <span data-testid="stat-sim-hash">
+              {summary !== null ? summary.sim_hash : "—"}
+            </span>
+            <span data-testid="stat-map-lens">{activeLens}</span>
+          </div>
+        )}
+      </header>
+
+      {/* Collapsible Developer Telemetry Strip — rendered ONLY when ?dev=1 */}
+      {devMode && (
+        <div className="ttd-dev-strip" data-testid="dev-telemetry-strip" role="status">
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Status</span>
+            <span style={DEV_VAL_STYLE} data-testid="hud-status">{statusMessage}</span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Transport</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-transport">{transport}</span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Living</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-living">
+              {summary !== null ? formatCount(summary.living_count) : "—"}
+            </span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Provinces</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-provinces">
+              {summary !== null ? formatCount(summary.province_count) : "—"}
+            </span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Sects</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-sects">
+              {summary !== null ? formatCount(summary.sect_count) : "—"}
+            </span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Gap</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-ledger-gap">
+              {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
+            </span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Hash</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-sim-hash">
+              {summary !== null ? summary.sim_hash : "—"}
+            </span>
+          </span>
+          <span style={DEV_KV_STYLE}>
+            <span style={DEV_LABEL_STYLE}>Lens</span>
+            <span style={DEV_VAL_STYLE} data-testid="stat-map-lens">{activeLens}</span>
+          </span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={busy || summary === null}
+              onClick={onCycleLens}
+              data-testid="btn-cycle-lens"
+            >
+              Cycle Lens
+            </button>
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${ledgerOpen ? "ttd-btn-active" : ""}`}
+              onClick={onToggleLedger}
+              data-testid="btn-toggle-ledger-bar"
+            >
+              Ledger
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

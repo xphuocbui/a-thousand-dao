@@ -5,20 +5,39 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--ttd-recess);
-  color: var(--ttd-bone);
+  background-color: var(--ttd-lacquer-deep);
+  color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
+}
+
+.dao-chrome {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ttd-lacquer-deep);
+  background-image:
+    linear-gradient(180deg, var(--ttd-lacquer-bg), var(--ttd-lacquer-deep)),
+    url("/assets/ui/textures/tex_rosewood.png");
+  background-size: 256px 256px;
+  border-bottom: 1.5px solid var(--ttd-brass-bright);
+  box-shadow: 0 4px 14px var(--ttd-shadow);
+  z-index: 6;
 }
 
 .dao-topbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 12px;
-  background-color: var(--ttd-recess-translucent);
-  border-bottom: 1px solid var(--ttd-gilt);
-  z-index: 6;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--ttd-tile-edge);
+}
+
+.dao-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  flex-wrap: wrap;
 }
 
 .dao-tabs {
@@ -30,14 +49,14 @@
 .dao-budget-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--ttd-brass);
-  background-color: var(--ttd-rosewood-elevated);
-  font-size: var(--ttd-text-compact);
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-recess);
+  font-size: var(--ttd-text-caption);
   font-variant-numeric: tabular-nums;
-  color: var(--ttd-parchment);
+  color: var(--ttd-bone-muted);
   white-space: nowrap;
 }
 
@@ -46,12 +65,36 @@
   font-weight: 600;
 }
 
+.dao-budget-sep {
+  color: var(--ttd-brass-line);
+}
+
+.dao-mastery-pill {
+  border-color: var(--ttd-brass-line);
+  background-color: var(--ttd-recess);
+  color: var(--ttd-gold-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .dao-gate-pill {
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 3px;
-  font-size: var(--ttd-text-xs);
-  border: 1px solid var(--ttd-gilt);
+  font-size: var(--ttd-text-caption);
+  border: 1px solid var(--ttd-brass-line);
   color: var(--ttd-bone-muted);
+  background-color: var(--ttd-recess);
   white-space: nowrap;
 }
 
@@ -61,52 +104,88 @@
   background-color: var(--ttd-jade-dim);
 }
 
-.dao-delta-ribbon {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 12px;
-  font-size: var(--ttd-text-xs);
-  background-color: var(--ttd-rosewood);
-  border-bottom: 1px solid var(--ttd-tile-edge);
-  color: var(--ttd-bone-muted);
-  overflow-x: auto;
-  white-space: nowrap;
-  z-index: 5;
-}
-
-.dao-delta-chip {
-  color: var(--ttd-jade);
-  font-variant-numeric: tabular-nums;
-}
-
 .dao-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 5px 12px;
-  background-color: var(--ttd-recess-translucent);
-  border-bottom: 1px solid var(--ttd-gilt);
-  z-index: 5;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--ttd-tile-edge);
+}
+
+.dao-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.dao-filter-label {
+  font-size: var(--ttd-text-caption);
+  color: var(--ttd-bone-muted);
+  white-space: nowrap;
+}
+
+.dao-chip-btn {
+  padding: 2px 7px;
+  font-size: var(--ttd-text-caption);
+}
+
+.dao-start-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 10px 5px 10px;
+}
+
+.dao-start-label {
+  font-size: var(--ttd-text-compact);
+  color: var(--ttd-gold-text);
+  white-space: nowrap;
+}
+
+.dao-start-btn {
+  border-color: var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
 }
 
 .dao-search-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-width: 200px;
-  max-width: 260px;
+  gap: 3px;
+}
+
+.dao-search-input {
+  width: 148px;
+  flex: none;
+  padding: 3px 7px;
+  font-size: var(--ttd-text-caption);
+}
+
+.dao-match-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-jade);
+  color: var(--ttd-jade);
+  font-size: var(--ttd-text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-step-btn {
+  padding: 3px 6px;
+  min-width: 22px;
 }
 
 .dao-select {
-  padding: 3px 6px;
+  padding: 2px 6px;
   border-radius: 3px;
-  border: 1px solid var(--ttd-gilt);
+  border: 1px solid var(--ttd-brass-line);
   background-color: var(--ttd-recess);
-  color: var(--ttd-bone);
+  color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-compact);
+  font-size: var(--ttd-text-caption);
 }
 
 .dao-body {
@@ -123,7 +202,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background-color: var(--ttd-recess);
+  background-color: var(--ttd-lacquer-deep);
   cursor: grab;
 }
 
@@ -146,9 +225,9 @@
   padding: 1px 5px;
   border-radius: 2px;
   background-color: var(--ttd-recess-translucent);
-  border: 1px solid var(--ttd-gilt);
-  color: var(--ttd-bone);
-  font-size: var(--ttd-text-xs);
+  border: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-caption);
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
@@ -161,8 +240,8 @@
 }
 
 .dao-node-label-start {
-  border-color: var(--ttd-parchment);
-  color: var(--ttd-parchment);
+  border-color: var(--ttd-gold-tab);
+  color: var(--ttd-gold-tab);
 }
 
 .dao-node-label-match {
@@ -175,12 +254,43 @@
   color: var(--ttd-amber-wood);
 }
 
+.dao-zoom-pill {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ttd-brass-line);
+  background-color: var(--ttd-recess-translucent);
+  box-shadow: 0 6px 18px var(--ttd-shadow);
+  z-index: 4;
+}
+
+.dao-zoom-step-btn {
+  min-width: 28px;
+  padding: 4px 7px;
+  border-color: var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
+  font-size: var(--ttd-text-small);
+  line-height: 1.1;
+}
+
+.dao-zoom-label-btn {
+  padding: 4px 10px;
+  border-color: var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
+  font-size: var(--ttd-text-compact);
+}
+
 .dao-sidebar {
   width: 320px;
   max-width: 38vw;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--ttd-brass);
+  border-left: 1px solid var(--ttd-brass-bright);
   background-color: var(--ttd-recess-translucent);
   overflow-y: auto;
   padding: 10px;
@@ -191,8 +301,8 @@
 .dao-card {
   padding: 8px 10px;
   border-radius: 4px;
-  border: 1px solid var(--ttd-gilt);
-  background-color: var(--ttd-rosewood-elevated);
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
   font-size: var(--ttd-text-compact);
 }
 
@@ -200,7 +310,7 @@
   margin: 0 0 4px 0;
   font-family: var(--ttd-font-heading);
   font-size: var(--ttd-text-large);
-  color: var(--ttd-brass);
+  color: var(--ttd-brass-bright);
 }
 
 .dao-list-item {
@@ -212,34 +322,34 @@
   padding: 6px 8px;
   border-radius: 3px;
   border: 1px solid var(--ttd-tile-edge);
-  background-color: var(--ttd-rosewood);
-  color: var(--ttd-bone);
+  background-color: var(--ttd-lacquer-bg);
+  color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-compact);
   cursor: pointer;
 }
 
 .dao-list-item:hover {
-  background-color: var(--ttd-rosewood-hover);
+  background-color: var(--ttd-lacquer-hover);
   border-color: var(--ttd-brass-dim);
 }
 
 .dao-list-item-active {
-  background-color: var(--ttd-gilt);
+  background-color: var(--ttd-brass-line);
   border-color: var(--ttd-amber-wood);
-  color: var(--ttd-parchment);
+  color: var(--ttd-gold-tab);
 }
 
 .dao-minimap {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 168px;
-  height: 126px;
-  border-radius: 4px;
-  border: 1px solid var(--ttd-brass);
+  right: 16px;
+  bottom: 16px;
+  width: 186px;
+  height: 140px;
+  border-radius: 3px;
+  border: 1.5px solid var(--ttd-brass-bright);
   background-color: var(--ttd-recess-translucent);
-  box-shadow: 0 6px 18px var(--ttd-shadow);
+  box-shadow: 0 8px 22px var(--ttd-shadow);
   overflow: hidden;
   z-index: 4;
   cursor: crosshair;
@@ -247,13 +357,13 @@
 
 .dao-status-bar {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
-  padding: 4px 10px;
+  left: 16px;
+  bottom: 58px;
+  padding: 3px 9px;
   border-radius: 3px;
-  border: 1px solid var(--ttd-gilt);
+  border: 1px solid var(--ttd-brass-line);
   background-color: var(--ttd-recess-translucent);
-  font-size: var(--ttd-text-xs);
+  font-size: var(--ttd-text-caption);
   color: var(--ttd-bone-muted);
   font-variant-numeric: tabular-nums;
   z-index: 4;
@@ -269,7 +379,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 4px;
-  border: 1px solid var(--ttd-brass);
+  border: 1px solid var(--ttd-brass-bright);
   background-color: var(--ttd-recess-translucent);
   box-shadow: 0 10px 28px var(--ttd-shadow);
   z-index: 12;
@@ -281,8 +391,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--ttd-gilt);
-  background-color: var(--ttd-rosewood-elevated);
+  border-bottom: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
 }
 
 .dao-popover-body {
@@ -298,19 +408,19 @@
   font-size: var(--ttd-text-compact);
   background-color: var(--ttd-cinnabar);
   border-bottom: 1px solid var(--ttd-cinnabar-light);
-  color: var(--ttd-bone);
+  color: var(--ttd-gold-text);
   z-index: 6;
 }
 
 .dao-muted {
   color: var(--ttd-bone-muted);
-  font-size: var(--ttd-text-xs);
+  font-size: var(--ttd-text-caption);
 }
 
 .dao-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
@@ -318,10 +428,17 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--ttd-text-xs);
-  color: var(--ttd-parchment);
+  font-size: var(--ttd-text-caption);
+  color: var(--ttd-gold-text);
   white-space: nowrap;
   cursor: pointer;
+}
+
+.dao-pill-chip {
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
 }
 
 .dao-loading-overlay {
@@ -331,7 +448,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--ttd-backdrop);
-  color: var(--ttd-brass);
+  color: var(--ttd-brass-bright);
   font-family: var(--ttd-font-heading);
   font-size: var(--ttd-text-heading);
   z-index: 20;
@@ -345,7 +462,7 @@
   flex-direction: column;
   padding: 16px;
   overflow-y: auto;
-  background-color: var(--ttd-rosewood);
+  background-color: var(--ttd-lacquer-bg);
   z-index: 5;
   gap: 12px;
 }

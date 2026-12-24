@@ -1,6 +1,8 @@
 /**
  * Interactive SVG minimap for the 8,066-node Dao Do constellation (and any 301-Way graph).
  *
+ * Matches v1's dark celestial corner plate with full constellation silhouette,
+ * golden allocated/start marks, and crisp brass viewport rectangle.
  * Uses zero WebGL contexts and Rosewood CSS variables ONLY (zero `#hex` literals).
  */
 
@@ -17,9 +19,9 @@ export interface DaoDoMinimapProps {
   readonly onJumpWorld: (wx: number, wy: number) => void;
 }
 
-const MAP_W = 168;
-const MAP_H = 126;
-const PAD = 6;
+const MAP_W = 186;
+const MAP_H = 140;
+const PAD = 8;
 
 export function DaoDoMinimap({
   payload,
@@ -40,8 +42,8 @@ export function DaoDoMinimap({
     const toX = (wx: number) => offX + (wx - minX) * scale;
     const toY = (wy: number) => offY + (wy - minY) * scale;
 
-    // Sample up to 600 evenly distributed points for crisp lightweight minimap dots.
-    const stride = Math.max(1, Math.floor(payload.nodeCount / 600));
+    // Sample up to 1,400 evenly distributed nodes for a faithful ornate silhouette.
+    const stride = Math.max(1, Math.floor(payload.nodeCount / 1400));
     const dots: Array<{ readonly x: number; readonly y: number; readonly key: number }> = [];
     for (let i = 0; i < payload.nodeCount; i += stride) {
       dots.push({
@@ -57,10 +59,14 @@ export function DaoDoMinimap({
     return null;
   }
 
-  const vx = layout.toX(viewportRect.minX);
-  const vy = layout.toY(viewportRect.minY);
-  const vw = Math.max(8, (viewportRect.maxX - viewportRect.minX) * layout.scale);
-  const vh = Math.max(8, (viewportRect.maxY - viewportRect.minY) * layout.scale);
+  const rawVx = layout.toX(viewportRect.minX);
+  const rawVy = layout.toY(viewportRect.minY);
+  const rawVw = (viewportRect.maxX - viewportRect.minX) * layout.scale;
+  const rawVh = (viewportRect.maxY - viewportRect.minY) * layout.scale;
+  const vx = Math.max(1, Math.min(MAP_W - 10, rawVx));
+  const vy = Math.max(1, Math.min(MAP_H - 8, rawVy));
+  const vw = Math.max(9, Math.min(MAP_W - vx - 1, rawVw));
+  const vh = Math.max(7, Math.min(MAP_H - vy - 1, rawVh));
 
   const handleClick = (ev: MouseEvent<HTMLDivElement>): void => {
     const rect = ev.currentTarget.getBoundingClientRect();
@@ -106,9 +112,10 @@ export function DaoDoMinimap({
             key={d.key}
             x={d.x}
             y={d.y}
-            width={1.4}
-            height={1.4}
-            fill="var(--ttd-brass-dim)"
+            width={1.35}
+            height={1.35}
+            fill="var(--ttd-parchment-border)"
+            opacity={0.72}
           />
         ))}
         {openDots.map((d) => (
@@ -116,7 +123,7 @@ export function DaoDoMinimap({
             key={d.id}
             cx={d.x}
             cy={d.y}
-            r={2.5}
+            r={2.4}
             fill="var(--ttd-amber-wood)"
           />
         ))}
@@ -126,8 +133,8 @@ export function DaoDoMinimap({
           width={vw}
           height={vh}
           fill="none"
-          stroke="var(--ttd-parchment)"
-          strokeWidth={1.2}
+          stroke="var(--ttd-brass-bright)"
+          strokeWidth={1.5}
         />
       </svg>
     </div>

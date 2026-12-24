@@ -1,7 +1,9 @@
 /**
- * Screen-space cartographic atlas labels projected from `MapScene`.
+ * Screen-space cartographic calligraphy labels projected from `MapScene`.
  *
- * Strictly zero `three` imports and zero raw `#hex` values (Rosewood CSS variables only).
+ * Matches `v1/01_map.png` (`map_view.gd:_realm_name_style`): bold luminous ivory serif
+ * lettering with crisp dark-ink `paint-order: stroke fill` halo directly over the map —
+ * zero opaque rectangular boxes, zero `three` imports, zero raw `#hex` literals.
  */
 
 import type { CSSProperties } from "react";
@@ -23,19 +25,18 @@ const SECT_LABEL_STYLE: CSSProperties = {
   position: "absolute",
   left: 0,
   top: 0,
-  padding: "2px 8px",
-  borderRadius: 3,
-  backgroundColor: "var(--ttd-recess-translucent)",
-  border: "1px solid var(--ttd-brass)",
-  boxShadow: "0 2px 8px var(--ttd-shadow)",
   fontFamily: "var(--ttd-font-heading)",
-  fontSize: 13,
+  fontSize: 21,
   fontWeight: 700,
   letterSpacing: "0.06em",
   textTransform: "uppercase",
-  color: "var(--ttd-parchment)",
+  textAlign: "center",
+  color: "var(--ttd-parchment-light)",
+  WebkitTextStroke: "4.5px var(--ttd-recess)",
+  paintOrder: "stroke fill",
+  textShadow: "0 2px 3px var(--ttd-recess), 0 0 8px var(--ttd-shadow)",
   whiteSpace: "nowrap",
-  lineHeight: 1.2,
+  lineHeight: 1.08,
 };
 
 const REGION_LABEL_STYLE: CSSProperties = {
@@ -43,32 +44,37 @@ const REGION_LABEL_STYLE: CSSProperties = {
   left: 0,
   top: 0,
   fontFamily: "var(--ttd-font-heading)",
-  fontSize: 11,
+  fontSize: 13,
   fontWeight: 600,
-  letterSpacing: "0.05em",
-  color: "var(--ttd-bone)",
-  textShadow: "0 1px 3px var(--ttd-recess), 0 0 6px var(--ttd-recess)",
+  letterSpacing: "0.06em",
+  textAlign: "center",
+  color: "var(--ttd-gold-text)",
+  WebkitTextStroke: "3px var(--ttd-recess)",
+  paintOrder: "stroke fill",
+  textShadow: "0 1px 3px var(--ttd-recess)",
   whiteSpace: "nowrap",
-  lineHeight: 1.1,
-  opacity: 0.9,
+  lineHeight: 1.12,
+  opacity: 0.94,
 };
 
 const SEAT_LABEL_STYLE: CSSProperties = {
   position: "absolute",
   left: 0,
   top: 0,
-  padding: "1px 5px",
-  borderRadius: 2,
-  backgroundColor: "var(--ttd-recess-translucent)",
-  border: "1px solid var(--ttd-gilt)",
   fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-xs)",
-  color: "var(--ttd-amber-wood)",
+  fontSize: "var(--ttd-text-caption)",
+  fontWeight: 600,
+  letterSpacing: "0.02em",
+  textAlign: "center",
+  color: "var(--ttd-gold-tab)",
+  WebkitTextStroke: "2.5px var(--ttd-recess)",
+  paintOrder: "stroke fill",
+  textShadow: "0 1px 2px var(--ttd-recess)",
   whiteSpace: "nowrap",
   lineHeight: 1.15,
 };
 
-/** Renders decluttered great-sect, region, and zoomed-in seat labels over the campaign map. */
+/** Renders box-free calligraphic great-sect, region, and zoomed-in seat labels over the map. */
 export function MapFloatingLabels({ labels }: MapFloatingLabelsProps) {
   if (labels.length === 0) return null;
   return (
@@ -89,7 +95,9 @@ export function MapFloatingLabels({ labels }: MapFloatingLabelsProps) {
               transform: `translate(${label.screenX}px, ${label.screenY}px) translate(-50%, -50%)`,
             }}
           >
-            {label.text}
+            {label.lines.map((line, idx) => (
+              <div key={idx}>{line}</div>
+            ))}
           </div>
         );
       })}

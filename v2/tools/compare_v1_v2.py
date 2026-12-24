@@ -1100,7 +1100,7 @@ try {{
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
 
-  // 6. Dao Do (8,066-node constellation)
+  // 6. Dao Do (8,066-node constellation — default zoomed-in Start Vortex view matching v1 03_dao_do.png)
   await page.getByTestId("btn-open-window-dao_do").click();
   await page.getByTestId("dao-do-screen").waitFor({{ state: "visible", timeout: 20000 }});
   await page.waitForFunction(() => {{
@@ -1109,7 +1109,6 @@ try {{
     const s = fn();
     return s.mode === "main" && s.nodeCount === 8066 && s.render.mounted;
   }}, {{ timeout: 60000 }});
-  await page.evaluate(() => window.__ttdDaoDoControls?.fitView());
   await page.waitForTimeout(450);
   const daoStats = await page.evaluate(() => window.__ttdDaoDoStats?.() ?? null);
   await snap("dao_do", {{ nodeCount: daoStats?.nodeCount, edgeCount: daoStats?.edgeCount, clusterCount: daoStats?.clusterCount }});
@@ -1325,7 +1324,7 @@ def write_report(
     visuals: dict[str, Any] | None,
 ) -> None:
     lines: list[str] = [
-        "# Ten Thousand Daos — Live v1 vs v2 Comparison Report (Wave 5 Lane 5B)",
+        "# Ten Thousand Daos — Live v1 vs v2 Comparison Report (Wave 6 Final Integration)",
         "",
         f"- **Generated:** `{_now_iso()}` by `v2/tools/compare_v1_v2.py`",
         f"- **Evidence Root:** `{evidence_dir}`",

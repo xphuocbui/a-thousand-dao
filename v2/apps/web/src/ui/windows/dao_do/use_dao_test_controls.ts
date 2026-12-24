@@ -26,6 +26,7 @@ export interface DaoDoTestControls {
   readonly openMastery: (clusterId: number) => void;
   readonly switchTab: (tab: DaoTabId) => void;
   readonly fitView: () => void;
+  readonly focusMyMarks: () => void;
   readonly focusNode: (rawId: number, scale?: number) => boolean;
 }
 
@@ -125,6 +126,7 @@ export function useDaoTestControls({
       openMastery: onOpenMastery,
       switchTab: onSwitchTab,
       fitView: () => sceneRef.current?.fitView(),
+      focusMyMarks: () => sceneRef.current?.focusMyMarks(),
       focusNode: (rawId: number, scale?: number) => sceneRef.current?.focusNode(rawId, scale) ?? false,
     };
     return () => {

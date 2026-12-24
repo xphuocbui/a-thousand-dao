@@ -2,7 +2,8 @@
  * Full-screen Dao Do (8,066 nodes / 8,933 edges) + Side-Trees + 301-Way orchestrator.
  *
  * Mounts `DaoDoScene` onto the single persistent `WebGLHost` (zero extra WebGL contexts,
- * on-demand rendering with 0 idle frames, `<= 60` pooled DOM notable labels).
+ * opens zoomed onto the glowing Start Vortex, on-demand rendering with 0 idle frames,
+ * `<= 60` pooled DOM notable labels).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import type { DaoDoView, DaoWayGraphView, TooltipView } from "@ttd/bridge-types"
 import { DaoDoScene, MAX_PROJECTED_LABELS } from "../../../render/dao_do/dao_scene.js";
 import { computeShortestPath } from "../../../render/dao_do/grid_picker.js";
 import {
+  DEFAULT_OPEN_SCALE,
   NODE_KIND_KEYSTONE,
   NODE_KIND_START,
   type DaoCameraState,
@@ -43,6 +45,7 @@ const DEFAULT_RECT: WorldRect = { minX: -200, maxX: 200, minY: -200, maxY: 200 }
 export function DaoDoScreen() {
   const webglHost = useWebGLHost();
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const sceneRef = useRef<DaoDoScene | null>(null);
   const bundleRef = useRef<DaoBootstrapBundle | null>(null);
   const mainPayloadRef = useRef<GraphScenePayload | null>(null);
@@ -54,6 +57,7 @@ export function DaoDoScreen() {
   const [daoState, setDaoState] = useState<DaoDoView | null>(null);
   const [activeTab, setActiveTab] = useState<DaoTabId>("dao_do");
   const [loadingMsg, setLoadingMsg] = useState("Initializing Dao Do...");
+  const [atlasPending, setAtlasPending] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,14 +104,20 @@ export function DaoDoScreen() {
     void bootstrapDaoSession((msg) => { if (!cancelled) setLoadingMsg(msg); }).then(
       (loaded) => {
         if (cancelled) { void loaded.client.dispose(); return; }
-        mainPayloadRef.current = buildMainGraphPayload(loaded.topology, loaded.catalogs.edgeStyles);
+        const statHints = new Map<number, string>();
+        for (const [id, meta] of loaded.catalogs.nodeMetaById) {
+          const firstStat = meta.statKeys[0];
+          if (firstStat !== undefined) statHints.set(id, firstStat);
+        }
+        mainPayloadRef.current = buildMainGraphPayload(
+          loaded.topology,
+          loaded.catalogs.edgeStyles,
+          statHints,
+        );
         bundleRef.current = loaded;
         setBundle(loaded);
         setDaoState(loaded.state);
-        setLoadingMsg("");
-        setStatusMsg(
-          `Loaded ${loaded.topology.node_count} nodes · ${loaded.topology.edge_count} edges · ${loaded.topology.cluster_ids.length} clusters`,
-        );
+        setLoadingMsg("Loading painted Dao Do medallions...");
       },
       (err: unknown) => {
         if (!cancelled) { setErrorMsg(err instanceof Error ? err.message : String(err)); setLoadingMsg(""); }
@@ -119,6 +129,22 @@ export function DaoDoScreen() {
       bundleRef.current = null;
       if (b !== null) void b.client.dispose();
     };
+  }, []);
+
+  // Bind Ctrl+F cleanly to focus the Dao Do search input.
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
+        const input = searchInputRef.current;
+        if (input !== null) {
+          ev.preventDefault();
+          input.focus();
+          input.select();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const activePayload = activeTab === "the_way" ? wayPayloadRef.current : mainPayloadRef.current;
@@ -145,6 +171,12 @@ export function DaoDoScreen() {
     const s = new Set<number>();
     for (const m of daoState?.masteries ?? []) if (m.open_nodes_in_cluster > 0) s.add(m.cluster_id);
     return s;
+  }, [daoState?.masteries]);
+
+  const masteryGroupsByCluster = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const m of daoState?.masteries ?? []) map.set(m.cluster_id, m.group_id);
+    return map;
   }, [daoState?.masteries]);
 
   const openNodeTooltip = useCallback((rawId: number, sx: number, sy: number, lockCard: boolean) => {
@@ -234,12 +266,36 @@ export function DaoDoScreen() {
     };
   }, [applyProjectedLabels, webglHost]);
 
+  const initialStartIdRef = useRef<number | null>(null);
+  initialStartIdRef.current = daoState?.start_id ?? null;
+
   useEffect(() => {
     const scene = sceneRef.current;
     if (scene === null || bundle === null) return;
-    if (activeTab === "dao_do" && mainPayloadRef.current !== null) scene.setGraphPayload(mainPayloadRef.current, true);
-    else if (activeTab === "the_way" && wayPayloadRef.current !== null) scene.setGraphPayload(wayPayloadRef.current, true);
+    scene.setAssetCatalogs(bundle.catalogs.iconsCatalog, bundle.catalogs.haloCatalog, () => {
+      setAtlasPending(false);
+      setLoadingMsg("");
+    });
+  }, [bundle]);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (scene === null || bundle === null) return;
+    if (activeTab === "dao_do" && mainPayloadRef.current !== null) {
+      scene.setGraphPayload(mainPayloadRef.current, true, initialStartIdRef.current);
+    } else if (activeTab === "the_way" && wayPayloadRef.current !== null) {
+      scene.setGraphPayload(wayPayloadRef.current, true);
+    }
   }, [activeTab, activeWay, bundle]);
+
+  useEffect(() => {
+    if (bundle === null || !atlasPending) return undefined;
+    const timer = window.setTimeout(() => {
+      setAtlasPending(false);
+      setLoadingMsg("");
+    }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [atlasPending, bundle]);
 
   useEffect(() => {
     const scene = sceneRef.current;
@@ -256,6 +312,7 @@ export function DaoDoScreen() {
       chaosGateOpen: daoState?.chaos_gate_open ?? false,
       activeMasteryClusters,
       unlockedMasteryClusters,
+      masteryGroupsByCluster,
       hoveredClusterId,
       reducedMotion: false,
       colorblind: false,
@@ -263,8 +320,8 @@ export function DaoDoScreen() {
     });
   }, [
     activeMasteryClusters, activePayload, activeTab, activeWay?.start_id, daoState?.chaos_gate_open,
-    daoState?.start_id, filterResult.matchIds, hoverNodeId, hoveredClusterId, masteryMode,
-    openSet, plannedRoute, selectedNodeId, unlockedMasteryClusters,
+    daoState?.start_id, filterResult.matchIds, hoverNodeId, hoveredClusterId, masteryGroupsByCluster,
+    masteryMode, openSet, plannedRoute, selectedNodeId, unlockedMasteryClusters,
   ]);
 
   const loadWay = useCallback(async (wayId: string) => {
@@ -329,24 +386,24 @@ export function DaoDoScreen() {
     const next = (matchCursor + delta + list.length) % list.length;
     setMatchCursor(next);
     const id = list[next];
-    if (id !== undefined) { sceneRef.current?.focusNode(id, Math.max(cameraInfo?.scale ?? 8, 9)); setSelectedNodeId(id); }
+    if (id !== undefined) { sceneRef.current?.focusNode(id, Math.max(cameraInfo?.scale ?? 18, 22)); setSelectedNodeId(id); }
   };
 
   return (
     <div className="dao-root" data-testid="dao-do-screen">
       <DaoDoToolbar
         activeTab={activeTab}
-        nodeCountLabel={bundle?.topology.node_count ?? "8,066"}
         daoState={daoState}
         errorMsg={errorMsg}
         busy={busy}
+        searchInputRef={searchInputRef}
         kindFilter={kindFilter}
         elementFilter={elementFilter}
         hasActiveFilter={filterResult.matchIds !== null}
         matchCount={filterResult.orderedMatches.length}
         masteryMode={masteryMode}
         masteryCount={daoState?.masteries.length ?? 0}
-        selectedNodeId={selectedNodeId}
+        masteryActiveCount={activeMasteryClusters.size}
         plannedCount={plannedRoute.length}
         canRespecSelected={canRespecSelected}
         payWithPill={payWithPill}
@@ -357,12 +414,21 @@ export function DaoDoScreen() {
         onSetElementFilter={setElementFilter}
         onToggleMasteryMode={() => setMasteryMode((v) => !v)}
         onOpenMasteryPopover={() => setMasteryPopoverCluster(daoState?.masteries[0]?.cluster_id ?? bundle?.topology.cluster_ids[0] ?? 1)}
-        onFitView={() => sceneRef.current?.fitView()}
-        onChooseStart={() => { if (selectedNodeId !== null) void runCommand({ kind: "dao_choose_start", start_id: selectedNodeId }); }}
-        onClearPlan={() => setPlannedRoute([])}
+        onSelectStart={(startId) => {
+          void runCommand({ kind: "dao_choose_start", start_id: startId }).then((ok) => {
+            if (ok) sceneRef.current?.focusNode(startId, DEFAULT_OPEN_SCALE);
+          });
+        }}
+        onClearPlan={() => { setPlannedRoute([]); setStatusMsg(""); }}
         onAllocatePlan={() => {
           const plan = plannedRoute.slice();
-          void runCommand({ kind: "dao_allocate_plan", node_ids: plan }).then((ok) => { if (ok) setPlannedRoute([]); });
+          void runCommand({ kind: "dao_allocate_plan", node_ids: plan }).then((ok) => {
+            if (ok) {
+              const lastId = plan[plan.length - 1];
+              if (lastId !== undefined) sceneRef.current?.triggerAwakening(lastId);
+              setPlannedRoute([]);
+            }
+          });
         }}
         onRespecSelected={() => {
           if (selectedNodeId !== null) void runCommand({ kind: "dao_respec_subtree", root_node_id: selectedNodeId, pay_with_pill: payWithPill });
@@ -377,17 +443,59 @@ export function DaoDoScreen() {
               <div key={idx} ref={(el) => { labelPoolRefs.current[idx] = el; }} className="dao-node-label" style={{ display: "none" }} />
             ))}
           </div>
+
+          {activeTab !== "side_trees" && (
+            <div className="dao-zoom-pill" data-testid="dao-zoom-controls">
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-zoom-step-btn"
+                data-testid="btn-dao-zoom-out"
+                aria-label="Zoom out"
+                onClick={() => sceneRef.current?.zoomStep(1 / 1.28)}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-zoom-step-btn"
+                data-testid="btn-dao-zoom-in"
+                aria-label="Zoom in"
+                onClick={() => sceneRef.current?.zoomStep(1.28)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-zoom-label-btn"
+                data-testid="btn-dao-fit"
+                onClick={() => sceneRef.current?.fitView()}
+              >
+                Whole tree
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact dao-zoom-label-btn"
+                data-testid="btn-dao-my-marks"
+                onClick={() => sceneRef.current?.focusMyMarks(openSet, DEFAULT_OPEN_SCALE)}
+              >
+                My marks
+              </button>
+            </div>
+          )}
+
+          {statusMsg.length > 0 && activeTab !== "side_trees" && (
+            <div className="dao-status-bar" data-testid="dao-status-bar">
+              {statusMsg}
+            </div>
+          )}
+
           {activeTab !== "side_trees" && (
             <DaoDoMinimap
               payload={activePayload} viewportRect={viewportRect} openIds={openSet}
               onJumpWorld={(wx, wy) => sceneRef.current?.focusWorld(wx, wy)}
             />
           )}
-          {statusMsg.length > 0 && activeTab !== "side_trees" && (
-            <div className="dao-status-bar" data-testid="dao-status-bar">
-              {statusMsg}{cameraInfo !== null ? ` · zoom ${cameraInfo.scale.toFixed(1)}×` : ""}
-            </div>
-          )}
+
           {masteryPopoverCluster !== null && bundle !== null && activeTab === "dao_do" && (
             <MasteryPopover
               clusterId={masteryPopoverCluster} catalogs={bundle.catalogs} slot={selectedMasterySlot}

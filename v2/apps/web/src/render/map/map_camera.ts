@@ -72,9 +72,9 @@ export class MapCameraController {
   /** Resets view to frame the continent boldly between top launchers and bottom turn dock. */
   reset(): void {
     this.pxPerTile = this.fitZoomPx();
-    this.centerTileX = MAP_GRID_WIDTH * 0.5;
-    // Slight upward shift centers landmass below top HUD/launchers and above bottom turn dock.
-    this.centerTileY = MAP_GRID_HEIGHT * 0.455;
+    this.centerTileX = MAP_GRID_WIDTH * 0.49;
+    // Slight vertical shift frames all 7 Great Sects & surrounding archipelago clearly.
+    this.centerTileY = MAP_GRID_HEIGHT * 0.475;
     this.clamp();
   }
 

@@ -13,10 +13,30 @@ export const NODE_KIND_NOTABLE = 2;
 export const NODE_KIND_KEYSTONE = 3;
 export const NODE_KIND_START = 4;
 
+/** Inner SDF glyph emblem IDs encoded per node instance (`aNodeGlyph`). */
+export const GLYPH_STAR = 0;
+export const GLYPH_SWORD = 1;
+export const GLYPH_FLAME = 2;
+export const GLYPH_DROP = 3;
+export const GLYPH_MOUNTAIN = 4;
+export const GLYPH_LOTUS = 5;
+export const GLYPH_BAGUA = 6;
+export const GLYPH_LIGHTNING = 7;
+export const GLYPH_EYE_SUN = 8;
+export const GLYPH_CRESCENT = 9;
+export const GLYPH_SHIELD = 10;
+
 /** Node flag bitfield matching `DaoDoTopologyView.node_flags`. */
 export const NODE_FLAG_GATED = 1;
 export const NODE_FLAG_HAS_CAP = 2;
 export const NODE_FLAG_HAS_EFFECT = 4;
+
+/** Edge flag bitfield encoded into `edgeTex.a`. */
+export const EDGE_FLAG_GATE = 1;
+export const EDGE_FLAG_MOTIF = 2;
+export const EDGE_FLAG_ROUTE = 4;
+export const EDGE_FLAG_CURVED = 8;
+export const EDGE_FLAG_TRUNK = 16;
 
 /** Node allocation states written to `stateTex.r` (0..255). */
 export const NODE_STATE_UNALLOCATED = 0;
@@ -37,6 +57,23 @@ export const NODE_HI_MASTERY_CLUSTER = 128;
 
 /** Visual spread matching frozen oracle `dao_do_canvas.gd` (`VISUAL_SPREAD = 1.30`). */
 export const VISUAL_SPREAD = 1.30;
+
+/** Default zoomed-in opening scale framing ~60-90 rich nodes around the Start Vortex. */
+export const DEFAULT_OPEN_SCALE = 36.0;
+
+/** Primary start selector options shown before first allocated mark (matching v1 StartRow). */
+export interface DaoStartOption {
+  readonly id: number;
+  readonly key: string;
+  readonly label: string;
+  readonly element: string;
+}
+
+export const PRIMARY_START_OPTIONS: readonly DaoStartOption[] = [
+  { id: 69, key: "tho", label: "Earth start", element: "el:tho" },
+  { id: 104, key: "kim", label: "Metal start", element: "el:kim" },
+  { id: 133, key: "thuy", label: "Water start", element: "el:thuy" },
+];
 
 /** Compact axis-aligned bounding box in world space. */
 export interface WorldBounds {
@@ -68,6 +105,7 @@ export interface GraphScenePayload {
   readonly posY: Float32Array;
   readonly kindCodes: Uint8Array;
   readonly areaCodes: Uint8Array;
+  readonly glyphCodes: Uint8Array;
   readonly clusterIds: Int32Array;
   readonly flags: Uint8Array;
   readonly names: readonly string[];
@@ -76,7 +114,9 @@ export interface GraphScenePayload {
   readonly edgeToDense: Int32Array;
   /** Optional RGB motif triplets `[r, g, b]` in `0..255` per edge (`edgeCount * 3`). */
   readonly edgeMotifRgb: Uint8Array | null;
-  /** Bit flags per edge (`1` = Chaos gate crossing, `2` = has motif color). */
+  /** Optional circular arc centers `[cx, cy]` in spread world units (`edgeCount * 2`). */
+  readonly edgeArcCenters: Float32Array | null;
+  /** Bit flags per edge (`EDGE_FLAG_*`). */
   readonly edgeFlags: Uint8Array;
   /** CSR adjacency offsets (`nodeCount + 1`). */
   readonly adjOff: Int32Array;
@@ -86,6 +126,15 @@ export interface GraphScenePayload {
   readonly clusterIndexById: Map<number, number>;
   readonly nonKeystoneClusterCount: number;
   readonly keystoneClusterCount: number;
+  /** Optional primary mod stat hint per dense node for halo classification & 301-Way icon lookup. */
+  readonly primaryStats?: readonly string[];
+  /** Optional 301-Way metadata used for deterministic painted medallion & halo lookup. */
+  readonly wayMeta?: {
+    readonly wayId: string;
+    readonly category: string;
+    readonly element: string | null;
+    readonly accentSrgb: readonly [number, number, number];
+  };
   readonly bounds: WorldBounds;
   readonly startDenseIndex: number;
 }
@@ -103,6 +152,7 @@ export interface GraphStateOverlay {
   readonly chaosGateOpen: boolean;
   readonly activeMasteryClusters: ReadonlySet<number>;
   readonly unlockedMasteryClusters: ReadonlySet<number>;
+  readonly masteryGroupsByCluster?: ReadonlyMap<number, string>;
   readonly hoveredClusterId: number | null;
   readonly reducedMotion: boolean;
   readonly colorblind: boolean;
@@ -159,6 +209,10 @@ export interface DaoSceneStats {
   readonly lastStateUploadMs: number;
   readonly renderCount: number;
   readonly labelCount: number;
+  readonly atlasReady: boolean;
+  readonly sheetsLoaded: number;
+  readonly halosLoaded: number;
+  readonly haloUrlsLoaded: readonly string[];
   readonly camera: DaoCameraState;
   readonly render: RenderStats;
 }
@@ -174,7 +228,7 @@ export interface DaoSceneCallbacks {
   ) => void;
 }
 
-/** Canonical area slug -> palette index (`0..15`). */
+/** Canonical area slug -> palette index (`0..10`). */
 export function areaCodeForSlug(area: string): number {
   switch (area) {
     case "el:hoa":
@@ -207,6 +261,89 @@ export function areaCodeForSlug(area: string): number {
   }
 }
 
+/** Assigns a crisp thematic SDF glyph emblem ID based on stat hint, area, and node kind. */
+export function glyphCodeForNode(
+  area: string,
+  kindCode: number,
+  primaryStat?: string,
+): number {
+  if (kindCode === NODE_KIND_START) return GLYPH_BAGUA;
+  if (primaryStat !== undefined && primaryStat.length > 0) {
+    if (
+      primaryStat.includes("attack") ||
+      primaryStat.includes("pierce") ||
+      primaryStat.includes("pen") ||
+      primaryStat.includes("sword")
+    ) {
+      return GLYPH_SWORD;
+    }
+    if (primaryStat.includes("crit") || primaryStat.includes("accuracy")) {
+      return GLYPH_EYE_SUN;
+    }
+    if (
+      primaryStat.includes("block") ||
+      primaryStat.includes("defense") ||
+      primaryStat.includes("shield") ||
+      primaryStat.includes("ward") ||
+      primaryStat.includes("resist")
+    ) {
+      return GLYPH_SHIELD;
+    }
+    if (primaryStat.includes("speed") || primaryStat.includes("tempo")) {
+      return GLYPH_LIGHTNING;
+    }
+    if (primaryStat.includes("evade") || primaryStat.includes("escape")) {
+      return GLYPH_CRESCENT;
+    }
+    if (
+      primaryStat.includes("health") ||
+      primaryStat.includes("regen") ||
+      primaryStat.includes("healing") ||
+      primaryStat.includes("lifespan")
+    ) {
+      return GLYPH_LOTUS;
+    }
+    if (primaryStat.includes("linh_luc") || primaryStat.includes("cold")) {
+      return GLYPH_DROP;
+    }
+    if (
+      primaryStat.includes("breakthrough") ||
+      primaryStat.includes("cultivation") ||
+      primaryStat.includes("ngo_tinh") ||
+      primaryStat.includes("dao_tam")
+    ) {
+      return GLYPH_BAGUA;
+    }
+  }
+  switch (area) {
+    case "el:hoa":
+    case "border:moc:hoa":
+      return GLYPH_FLAME;
+    case "el:tho":
+    case "border:hoa:tho":
+      return GLYPH_MOUNTAIN;
+    case "el:kim":
+    case "border:tho:kim":
+      return GLYPH_SWORD;
+    case "el:thuy":
+    case "border:kim:thuy":
+      return GLYPH_DROP;
+    case "el:moc":
+    case "border:thuy:moc":
+      return GLYPH_LOTUS;
+    case "var:quang":
+      return GLYPH_EYE_SUN;
+    case "var:am":
+      return GLYPH_CRESCENT;
+    case "var:loi":
+      return GLYPH_LIGHTNING;
+    case "chaos":
+      return GLYPH_BAGUA;
+    default:
+      return GLYPH_STAR;
+  }
+}
+
 /** Converts a node kind string (`"start"`, `"keystone"`, `"notable"`, `"road"`, `"small"`, or Way char codes). */
 export function nodeKindCode(kind: string): number {
   switch (kind) {
@@ -227,17 +364,17 @@ export function nodeKindCode(kind: string): number {
   }
 }
 
-/** Base world diameter per node kind (scaled inversely by `VISUAL_SPREAD` matching oracle). */
+/** Base world radius per node kind sized to match v1 `dao_do_canvas.gd` (`icon_d * 0.5`). */
 export function nodeWorldRadius(kindCode: number): number {
   switch (kindCode) {
     case NODE_KIND_START:
-      return 0.90;
+      return 0.895;
     case NODE_KIND_KEYSTONE:
-      return 0.80;
+      return 0.81;
     case NODE_KIND_NOTABLE:
-      return 0.52;
+      return 0.51;
     case NODE_KIND_ROAD:
-      return 0.28;
+      return 0.265;
     default:
       return 0.34;
   }
@@ -248,17 +385,17 @@ export function nodeWorldRadius(kindCode: number): number {
  * Slots: 0=exact/brass, 1=fire, 2=earth, 3=metal, 4=water, 5=wood, 6=light, 7=dark, 8=thunder, 9=wind, 10=chaos.
  */
 export const AREA_PALETTE_RGB: readonly [number, number, number][] = [
-  [0.79, 0.64, 0.35],
-  [0.91, 0.42, 0.24],
-  [0.78, 0.61, 0.35],
-  [0.87, 0.76, 0.40],
-  [0.33, 0.60, 0.89],
-  [0.36, 0.75, 0.45],
-  [0.94, 0.85, 0.48],
-  [0.56, 0.58, 0.77],
-  [0.68, 0.50, 0.94],
-  [0.48, 0.80, 0.72],
-  [0.78, 0.77, 0.82],
+  [0.84, 0.67, 0.36],
+  [0.92, 0.32, 0.22],
+  [0.82, 0.56, 0.26],
+  [0.86, 0.78, 0.48],
+  [0.24, 0.62, 0.94],
+  [0.26, 0.76, 0.50],
+  [0.96, 0.86, 0.48],
+  [0.62, 0.44, 0.84],
+  [0.68, 0.46, 0.96],
+  [0.42, 0.84, 0.74],
+  [0.80, 0.32, 0.72],
 ];
 
 /** Okabe-Ito colorblind replacements for fire (1) and wood (5). */

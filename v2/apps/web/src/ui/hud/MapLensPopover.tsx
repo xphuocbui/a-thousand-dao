@@ -35,9 +35,10 @@ export interface MapLensPopoverProps {
 
 const POPOVER_STYLE: CSSProperties = {
   position: "absolute",
-  top: 56,
-  right: 12,
-  width: 248,
+  bottom: 92,
+  left: "50%",
+  transform: "translateX(-50%)",
+  width: 268,
   padding: 10,
   zIndex: 45,
 };

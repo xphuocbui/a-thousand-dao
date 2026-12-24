@@ -1,35 +1,28 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { ProvinceRow, TooltipView } from "@ttd/bridge-types";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import type { ProvinceRow, TooltipView, TravelerScope } from "@ttd/bridge-types";
 import { MusicPlayerWidget } from "./audio/index.js";
 import { mountMapHost, type MapHostHandle } from "./render/map/map_host.js";
 import type { MapFloatingLabel } from "./render/map/map_labels.js";
+import { MapBottomBar } from "./ui/hud/MapBottomBar.js";
 import { MapFloatingLabels } from "./ui/hud/MapFloatingLabels.js";
 import { MAP_LENS_OPTIONS, MapLensPopover } from "./ui/hud/MapLensPopover.js";
+import { PlayerPortraitDock } from "./ui/hud/PlayerPortraitDock.js";
 import { PROVINCE_PAGE_SIZE, ProvinceLedgerPanel } from "./ui/hud/ProvinceLedgerPanel.js";
 import { TopHudBar } from "./ui/hud/TopHudBar.js";
+import { useShellHotkeys } from "./ui/hud/use_shell_hotkeys.js";
 import { applyAudioVolumes, useShellMedia } from "./ui/hud/use_shell_media.js";
 import {
   makePlaceholderTip,
   numericProvId,
   useWorldSession,
 } from "./ui/hud/use_world_session.js";
-import {
-  handleEscapeBlurFirst,
-  isImeComposingEvent,
-  isTextInputActive,
-  shouldSuppressHotkey,
-} from "./ui/input/index.js";
 import { OUTLINER_PINS_MAX, OutlinerPanel } from "./ui/outliner/OutlinerPanel.js";
 import { SettingsModal } from "./ui/settings/SettingsModal.js";
-import { routeEsc } from "./ui/shell/esc_router.js";
 import {
   createFullScreenHostState,
   fullScreenHostReducer,
-  isHostedFullScreenKind,
 } from "./ui/shell/full_screen_host.js";
-import { overlayRegistry } from "./ui/shell/overlay_registry.js";
-import { SHELL_WINDOW_HOTKEYS, ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
-import { windowRegistry } from "./ui/shell/window_registry.js";
+import { ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
 import { createWindowHostState, windowHostReducer } from "./ui/shell/window_host.js";
 import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
 import { TooltipChain } from "./ui/tooltip/tooltip_chain.js";
@@ -40,6 +33,8 @@ const SPEED_INTERVAL_MS: Readonly<Record<ObserverSpeed, number>> = {
   "2x": 450,
   "4x": 225,
 };
+
+const TRAVELER_ORDER: readonly TravelerScope[] = ["off", "watched", "all"];
 
 export function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -52,12 +47,34 @@ export function App() {
     content: TooltipView | null;
   }>({ level: -1, word: "", source: "", content: null });
 
+  const devMode = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("dev") === "1",
+    [],
+  );
+
   const session = useWorldSession();
-  const { settings, activeLocale, summary, activeLens, activeSpeed, mapSnapshot, provinces } = session;
+  const {
+    settings,
+    activeLocale,
+    summary,
+    activeLens,
+    activeSpeed,
+    mapSnapshot,
+    provinces,
+    playerView,
+    realmSpecs,
+  } = session;
   const { l10n, audioEngine, musicDirector } = useShellMedia(activeLocale);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [lensMenuOpen, setLensMenuOpen] = useState(false);
+  const [outlinerOpen, setOutlinerOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(devMode);
+  const [showBorders, setShowBorders] = useState(true);
+  const [showNames, setShowNames] = useState(true);
+  const [turnFocus, setTurnFocus] = useState("cultivate");
   const [observerRunning, setObserverRunning] = useState(false);
   const [hoverLabel, setHoverLabel] = useState("");
   const [mapLabels, setMapLabels] = useState<readonly MapFloatingLabel[]>([]);
@@ -202,6 +219,18 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    mapHostRef.current?.setBordersVisible(showBorders);
+  }, [showBorders]);
+
+  useEffect(() => {
+    mapHostRef.current?.setTravelersVisible(session.travelerScope !== "off");
+  }, [session.travelerScope]);
+
+  useEffect(() => {
+    mapHostRef.current?.setNamesVisible(showNames);
+  }, [showNames]);
+
   const handleNextSeason = useCallback(async (): Promise<void> => {
     tooltipChainRef.current.closeAll();
     bumpTooltip();
@@ -217,144 +246,25 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [activeSpeed, handleNextSeason, observerRunning, session.busy]);
 
-  // Global Escape router (`routeEsc`) & keyboard Q/F2 tooltip shortcut.
-  useEffect(() => {
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      const overlayIds = session.activeOverlays.map((o) => o.id);
-      const hasModalOverlay = overlayRegistry.hasOpenLayer(overlayIds, "modal");
-      const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
-      if (ev.key === "Escape") {
-        const activeEl = document.activeElement;
-        const isNonTextInput =
-          !isImeComposingEvent(ev) &&
-          activeEl instanceof HTMLInputElement &&
-          (activeEl.type === "range" ||
-            activeEl.type === "checkbox" ||
-            activeEl.type === "radio" ||
-            activeEl.type === "button");
-        const outcome = routeEsc({
-          modal_open: settingsOpen || lensMenuOpen || hasModalOverlay,
-          text_input_active: isNonTextInput ? false : isTextInputActive(ev),
-          tooltip_open: tooltipChainRef.current.isOpen(),
-          running: observerRunning,
-          panel_open: windowState.visible,
-          z7_open: fullScreenState.visible || hasZ7Overlay,
-          focus: tooltipChainRef.current.isLocked() ? "tooltip" : "",
-        });
-        if (outcome === "modal") {
-          if (hasModalOverlay) {
-            const topModal = [...session.activeOverlays]
-              .reverse()
-              .find((o) => overlayRegistry.get(o.id)?.zLayer === "modal");
-            if (topModal !== undefined) session.closeOverlay(topModal.id);
-          } else {
-            setSettingsOpen(false);
-            setLensMenuOpen(false);
-          }
-        } else if (outcome === "tooltip") {
-          tooltipChainRef.current.closeTop();
-          bumpTooltip();
-        } else if (outcome === "stop") {
-          setObserverRunning(false);
-        } else if (outcome === "panel") {
-          const closingWiki = windowState.history[windowState.at]?.kind === "wiki";
-          dispatchWindow({ type: "close" });
-          if (closingWiki && fullScreenState.wikiSuspendedFull) {
-            dispatchFullScreen({ type: "resume_from_wiki" });
-          }
-        } else if (outcome === "z7") {
-          if (hasZ7Overlay) {
-            const topZ7 = [...session.activeOverlays]
-              .reverse()
-              .find((o) => overlayRegistry.get(o.id)?.zLayer === "z7");
-            if (topZ7 !== undefined) session.closeOverlay(topZ7.id);
-          } else {
-            dispatchFullScreen({ type: "escape" });
-          }
-        } else if (outcome === "text_blur") {
-          handleEscapeBlurFirst(ev);
-        } else if (outcome === "menu") {
-          session.openOverlay("game_menu");
-        }
-        return;
-      }
-      if (ev.key === "F1" && !ev.isComposing && ev.keyCode !== 229) {
-        ev.preventDefault();
-        if (fullScreenState.visible) {
-          dispatchFullScreen({ type: "suspend_for_wiki", wikiOpened: true });
-        }
-        dispatchWindow({ type: "push", kind: "wiki", title: "Wiki" });
-        return;
-      }
-      if (shouldSuppressHotkey(ev) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) {
-        return;
-      }
-      if ((ev.key === "q" || ev.key === "Q" || ev.key === "F2") && selectedProv.id > 0) {
-        ev.preventDefault();
-        const key = `v${selectedProv.id}`;
-        void loadTooltip(key).then((tip) => {
-          if (tip !== null) {
-            tooltipChainRef.current.openKeyboard(key, tip);
-            bumpTooltip();
-          }
-        });
-        return;
-      }
-      if (ev.key.length === 1) {
-        const lowerKey = ev.key.toLowerCase();
-        const matchedOverlay = overlayRegistry.findByHotkey(lowerKey);
-        if (matchedOverlay !== null) {
-          ev.preventDefault();
-          if (session.activeOverlays.some((o) => o.id === matchedOverlay.id)) {
-            session.closeOverlay(matchedOverlay.id);
-          } else {
-            session.openOverlay(matchedOverlay.id);
-          }
-          return;
-        }
-        const matchedWindow = SHELL_WINDOW_HOTKEYS[lowerKey];
-        if (matchedWindow !== undefined) {
-          ev.preventDefault();
-          void windowRegistry.loadByKind(matchedWindow.kind).then((loaded) => {
-            if (loaded === null) return;
-            if (loaded.surface === "full_screen" && isHostedFullScreenKind(loaded.kind)) {
-              if (fullScreenState.visible && fullScreenState.active?.kind === loaded.kind) {
-                dispatchFullScreen({ type: "request_back" });
-              } else {
-                dispatchFullScreen({ type: "open", kind: loaded.kind });
-              }
-            } else {
-              if (fullScreenState.wikiSuspendedFull) {
-                dispatchFullScreen({
-                  type: "dismiss_suspended_for_window",
-                  windowKind: loaded.kind,
-                });
-              }
-              dispatchWindow({ type: "push", kind: loaded.kind, title: matchedWindow.label });
-            }
-          });
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    bumpTooltip,
-    fullScreenState.active?.kind,
-    fullScreenState.visible,
-    fullScreenState.wikiSuspendedFull,
-    lensMenuOpen,
-    loadTooltip,
-    observerRunning,
-    selectedProv.id,
-    session.activeOverlays,
-    session.closeOverlay,
-    session.openOverlay,
+  useShellHotkeys({
+    tooltipChainRef,
+    activeOverlays: session.activeOverlays,
     settingsOpen,
-    windowState.at,
-    windowState.history,
-    windowState.visible,
-  ]);
+    lensMenuOpen,
+    observerRunning,
+    selectedProvId: selectedProv.id,
+    windowState,
+    fullScreenState,
+    dispatchWindow,
+    dispatchFullScreen,
+    closeOverlay: session.closeOverlay,
+    openOverlay: session.openOverlay,
+    setSettingsOpen,
+    setLensMenuOpen,
+    setObserverRunning,
+    loadTooltip,
+    bumpTooltip,
+  });
 
   const handleTogglePin = (pinId: string): void => {
     if (summary === null) return;
@@ -379,6 +289,23 @@ export function App() {
     handleSelectLens(MAP_LENS_OPTIONS[(idx + 1) % MAP_LENS_OPTIONS.length]?.id ?? "sect_realms");
   };
 
+  const handleCycleTravelers = (): void => {
+    if (summary === null) return;
+    const idx = TRAVELER_ORDER.indexOf(session.travelerScope);
+    const nextScope = TRAVELER_ORDER[(idx + 1) % TRAVELER_ORDER.length] ?? "off";
+    void session.updateFrontend({
+      ...summary.frontend,
+      map_traveler_filter: { ...summary.frontend.map_traveler_filter, observer: nextScope },
+    });
+  };
+
+  const handleOpenCharacter = (): void => {
+    if (fullScreenState.wikiSuspendedFull) {
+      dispatchFullScreen({ type: "dismiss_suspended_for_window", windowKind: "character" });
+    }
+    dispatchWindow({ type: "push", kind: "character", title: "Character" });
+  };
+
   const handleSelectProvinceRow = (row: ProvinceRow, x: number, y: number): void => {
     const numId = numericProvId(row.id);
     if (numId > 0) {
@@ -401,25 +328,44 @@ export function App() {
       dispatchWindow={dispatchWindow}
       fullScreenState={fullScreenState}
       dispatchFullScreen={dispatchFullScreen}
+      devStripOpen={devMode}
     >
     <main className="ttd-shell" data-theme="rosewood" data-locale={activeLocale}>
       <div ref={stageRef} className="ttd-stage" data-testid="webgl-stage" />
-      <MapFloatingLabels labels={mapLabels} />
+      <MapFloatingLabels labels={showNames ? mapLabels : []} />
 
       <TopHudBar
         transport={session.transport}
         summary={summary}
+        player={playerView}
+        realmSpecs={realmSpecs}
         activeLens={activeLens}
         locale={activeLocale}
         statusMessage={session.statusMessage}
         busy={session.busy}
         canImport={session.canImport}
-        lensMenuOpen={lensMenuOpen}
+        devMode={devMode}
+        outlinerOpen={outlinerOpen}
+        ledgerOpen={ledgerOpen}
         l10n={l10n}
-        onToggleLensMenu={() => setLensMenuOpen((prev) => !prev)}
+        musicWidget={
+          musicDirector !== null ? (
+            <MusicPlayerWidget
+              director={musicDirector}
+              engine={audioEngine}
+              l10n={l10n}
+              locale={activeLocale}
+              initialVolumePct={settings.audio_music}
+              compact
+            />
+          ) : undefined
+        }
+        onToggleOutliner={() => setOutlinerOpen((prev) => !prev)}
+        onToggleLedger={() => setLedgerOpen((prev) => !prev)}
         onCycleLens={handleCycleLens}
         onImportY200={() => void session.importY200()}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenGameMenu={() => session.openOverlay("game_menu")}
       />
 
       <MapLensPopover
@@ -446,14 +392,15 @@ export function App() {
           data-testid="hud-error"
           style={{
             position: "absolute",
-            top: 64,
-            left: 338,
+            top: devMode ? 90 : 60,
+            left: "50%",
+            transform: "translateX(-50%)",
             maxWidth: 420,
             padding: "6px 10px",
-            backgroundColor: "var(--ttd-cinnabar)",
-            border: "1px solid var(--ttd-cinnabar-light)",
+            backgroundColor: "var(--ttd-crimson-lacquer)",
+            border: "1px solid var(--ttd-brass-bright)",
             borderRadius: 4,
-            color: "var(--ttd-bone)",
+            color: "var(--ttd-gold-text)",
             fontSize: "var(--ttd-text-compact)",
             zIndex: 35,
           }}
@@ -463,6 +410,7 @@ export function App() {
       )}
 
       <ProvinceLedgerPanel
+        open={ledgerOpen}
         provinces={provinces}
         provinceOffset={session.provinceOffset}
         busy={session.busy}
@@ -476,9 +424,11 @@ export function App() {
         }}
         onSelectProvince={handleSelectProvinceRow}
         onTogglePin={handleTogglePin}
+        onClose={() => setLedgerOpen(false)}
       />
 
       <OutlinerPanel
+        open={outlinerOpen}
         items={mapSnapshot?.outliner_items ?? []}
         pinnedIds={summary?.frontend.outliner_pins ?? []}
         selectedProvinceId={selectedProv.id}
@@ -512,26 +462,49 @@ export function App() {
         onLeavePin={() => {
           pointerHitRef.current = { level: -1, word: "", source: "", content: null };
         }}
+        onClose={() => setOutlinerOpen(false)}
       />
 
-      {musicDirector !== null && (
-        <div className="ttd-music-dock">
-          <MusicPlayerWidget
-            director={musicDirector}
-            engine={audioEngine}
-            l10n={l10n}
-            locale={activeLocale}
-            initialVolumePct={settings.audio_music}
-          />
-        </div>
-      )}
+      <PlayerPortraitDock
+        player={playerView}
+        locale={activeLocale}
+        onOpenCharacter={handleOpenCharacter}
+      />
+
+      <MapBottomBar
+        activeLens={activeLens}
+        travelerScope={session.travelerScope}
+        showBorders={showBorders}
+        showNames={showNames}
+        lensMenuOpen={lensMenuOpen}
+        disabled={session.busy || summary === null}
+        locale={activeLocale}
+        onSelectLens={handleSelectLens}
+        onToggleLensMenu={() => setLensMenuOpen((prev) => !prev)}
+        onCycleTravelers={handleCycleTravelers}
+        onToggleBorders={() => setShowBorders((prev) => !prev)}
+        onToggleNames={() => setShowNames((prev) => !prev)}
+        onRegionView={() => {
+          if (mapSnapshot?.player_tile !== null && mapSnapshot?.player_tile !== undefined) {
+            mapHostRef.current?.focusTile(mapSnapshot.player_tile, 10);
+            return;
+          }
+          mapHostRef.current?.zoomIn();
+        }}
+        onZoomIn={() => mapHostRef.current?.zoomIn()}
+        onZoomOut={() => mapHostRef.current?.zoomOut()}
+        onResetView={() => mapHostRef.current?.resetView()}
+      />
 
       <TurnControls
         running={observerRunning}
         speed={activeSpeed}
+        focus={turnFocus}
         busy={session.busy}
         hoverLabel={hoverLabel}
+        locale={activeLocale}
         l10n={l10n}
+        onChangeFocus={setTurnFocus}
         onNextSeason={() => void handleNextSeason()}
         onToggleRunning={() => setObserverRunning((prev) => !prev)}
         onSelectSpeed={(speed) => {
@@ -539,9 +512,6 @@ export function App() {
             void session.updateFrontend({ ...summary.frontend, observer_last_run_speed: speed });
           }
         }}
-        onZoomIn={() => mapHostRef.current?.zoomIn()}
-        onZoomOut={() => mapHostRef.current?.zoomOut()}
-        onResetView={() => mapHostRef.current?.resetView()}
       />
 
       <SettingsModal
