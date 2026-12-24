@@ -97,15 +97,32 @@ pub fn tick_s8_marriages(
         if (pa.realm_index - pb.realm_index).abs() > 1 {
             continue;
         }
+        let (a_name, b_name) = (pa.name.clone(), pb.name.clone());
         let a_str = a.to_string();
         let b_str = b.to_string();
         if let Some(pa_mut) = db.people.get_mut(a) {
             pa_mut.spouse_id = Some(b_str.clone());
             pa_mut.marital_status = Some("married".to_owned());
+            if pa_mut.memories.len() < 18 {
+                pa_mut.memories.push(json!({
+                    "yr": ctx.year,
+                    "s": ctx.season,
+                    "kind": "dao_lu_bond",
+                    "other_id": b_str,
+                }));
+            }
         }
         if let Some(pb_mut) = db.people.get_mut(b) {
             pb_mut.spouse_id = Some(a_str.clone());
             pb_mut.marital_status = Some("married".to_owned());
+            if pb_mut.memories.len() < 18 {
+                pb_mut.memories.push(json!({
+                    "yr": ctx.year,
+                    "s": ctx.season,
+                    "kind": "dao_lu_bond",
+                    "other_id": a_str,
+                }));
+            }
         }
         enqueue_tie_op(
             db,
@@ -120,7 +137,29 @@ pub fn tick_s8_marriages(
 
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
-            let text = format!("marriage:{a_str}:{b_str}");
+            let text = match (sim_core::fnv1a_32_str(&format!("mar:{}:{a_str}:{b_str}", ctx.year))
+                as usize)
+                % 6
+            {
+                0 => format!(
+                    "{a_name} and {b_name} bound their Dao vows in {}.",
+                    ctx.year
+                ),
+                1 => format!("{a_name} shared jade cups to wed {b_name} ({}).", ctx.year),
+                2 => format!("{b_name} pledged lifelong Dao companionship to {a_name}."),
+                3 => format!(
+                    "{a_name} welcomed {b_name} beneath red silk in {}.",
+                    ctx.year
+                ),
+                4 => format!(
+                    "{b_name}'s lineage joined {a_name}'s house during {}.",
+                    ctx.year
+                ),
+                _ => format!(
+                    "{a_name} lit marriage lanterns beside {b_name} ({}).",
+                    ctx.year
+                ),
+            };
             db.upsert_event(
                 eid,
                 EventRecord {

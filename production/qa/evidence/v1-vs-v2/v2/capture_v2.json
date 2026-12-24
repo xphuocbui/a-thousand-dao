@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "baseUrl": "http://127.0.0.1:4175",
+  "bootMs": 4594,
+  "shots": {
+    "map": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\map.png",
+      "bytes": 1338341,
+      "captureMs": 1539,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 74.74,
+      "stdDevLum": 43.24,
+      "overflowX": false,
+      "bootMs": 4594
+    },
+    "character": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\character.png",
+      "bytes": 894876,
+      "captureMs": 1242,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 55.26,
+      "stdDevLum": 43.32,
+      "overflowX": false
+    },
+    "sect": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\sect.png",
+      "bytes": 930188,
+      "captureMs": 1285,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 54.86,
+      "stdDevLum": 44.42,
+      "overflowX": false,
+      "rosterRows": 844
+    },
+    "market": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\market.png",
+      "bytes": 898500,
+      "captureMs": 1209,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 55.76,
+      "stdDevLum": 44.37,
+      "overflowX": false
+    },
+    "wiki": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\wiki.png",
+      "bytes": 930541,
+      "captureMs": 1266,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 55.87,
+      "stdDevLum": 46.33,
+      "overflowX": false,
+      "wikiTotal": 640
+    },
+    "dao_do": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\dao_do.png",
+      "bytes": 377547,
+      "captureMs": 68,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 25.1,
+      "stdDevLum": 39.52,
+      "overflowX": false,
+      "nodeCount": 8066,
+      "edgeCount": 8933,
+      "clusterCount": 920,
+      "escClosed": true
+    },
+    "combat": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\combat.png",
+      "bytes": 162249,
+      "captureMs": 487,
+      "width": 1280,
+      "height": 720,
+      "meanLum": 28.45,
+      "stdDevLum": 27.03,
+      "overflowX": false,
+      "shaderCount": 17,
+      "durationMs": 1000,
+      "captureAtMs": 550,
+      "escClosed": true,
+      "hasLegacyFightBackOverlap": false
+    }
+  },
+  "consoleErrors": [],
+  "webglWarnings": [],
+  "pageErrors": []
+}

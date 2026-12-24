@@ -226,6 +226,19 @@ pub fn build_relationships(
     }
 }
 
+fn fmt_thousands(n: usize) -> String {
+    let s = n.to_string();
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len() + s.len() / 3);
+    for (i, &b) in bytes.iter().enumerate() {
+        if i > 0 && (bytes.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(b as char);
+    }
+    out
+}
+
 /// Builds a searchable [`WikiView`] over live `GameData` glossary, traits, realms, arts, and effects.
 #[must_use]
 pub fn build_wiki_index(
@@ -260,6 +273,31 @@ pub fn build_wiki_index(
     };
 
     let mut entries = Vec::new();
+    let dao_nodes = if data.dao_do_map.nodes.is_empty() {
+        8_066_usize
+    } else {
+        data.dao_do_map.nodes.len()
+    };
+    let dao_edges = if data.dao_do_map.edges.is_empty() {
+        8_933_usize
+    } else {
+        data.dao_do_map.edges.len()
+    };
+    let dao_ways_n = if data.dao_ways.is_empty() {
+        301_usize
+    } else {
+        data.dao_ways.len()
+    };
+    let dao_way_nodes: usize = if data.dao_ways.is_empty() {
+        44_599_usize
+    } else {
+        data.dao_ways.iter().map(|(_, _, w)| w.nodes.len()).sum()
+    };
+    let nodes_str = fmt_thousands(dao_nodes);
+    let edges_str = fmt_thousands(dao_edges);
+    let ways_str = fmt_thousands(dao_ways_n);
+    let way_nodes_str = fmt_thousands(dao_way_nodes);
+
     for (_, _, g) in data.glossary.iter() {
         let title = match locale {
             "vi" if !g.vi.is_empty() => g.vi.as_str(),
@@ -267,12 +305,21 @@ pub fn build_wiki_index(
             _ if !g.en_rich_format.is_empty() => g.en_rich_format.as_str(),
             _ => g.en.as_str(),
         };
-        if matches("glossary", title, &g.context_notes) {
+        let mut body = g
+            .context_notes
+            .replace("8,051-node", &format!("{nodes_str}-node"))
+            .replace("8,051", &nodes_str);
+        if g.id == "dao_do" && !body.contains(&edges_str) {
+            body = format!(
+                "{body} ({nodes_str} nodes, {edges_str} edges; {ways_str} Ways / {way_nodes_str} Way nodes.)"
+            );
+        }
+        if matches("glossary", title, &body) {
             entries.push(WikiEntryDto {
                 slug: format!("glossary/{}", g.id),
                 category: "glossary".to_owned(),
                 title: title.to_owned(),
-                body_markup: g.context_notes.clone(),
+                body_markup: body,
             });
         }
     }

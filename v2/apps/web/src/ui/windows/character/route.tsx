@@ -6,10 +6,19 @@
  * relationship ties summary, and Formation Board / Dao Do quick links.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
+import { formatSectRank } from "../sect/sect_helpers.js";
+import {
+  formatStatLabel,
+  getCachedPortraitManifest,
+  loadPortraitManifest,
+  realmFrameOrnamentUrl,
+  resolveCharacterPortraitUrl,
+  type PortraitManifest,
+} from "./portrait_resolver.js";
 import {
   EntityLink,
   FILTER_ROW_STYLE,
@@ -18,7 +27,6 @@ import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  PlaceholderArt,
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   STAT_GRID_STYLE,
@@ -43,6 +51,103 @@ export const route: WindowRouteMeta = {
   hotkey: "c",
   titleKey: "ui.character.title",
 };
+
+function CharacterPortraitFrame({ data }: { readonly data: CharacterView }) {
+  const [manifest, setManifest] = useState<PortraitManifest | null>(() =>
+    getCachedPortraitManifest(),
+  );
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (manifest !== null) return undefined;
+    let cancelled = false;
+    void loadPortraitManifest().then((loaded) => {
+      if (!cancelled && loaded !== null) setManifest(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [manifest]);
+
+  const portraitUrl = resolveCharacterPortraitUrl(data, manifest);
+  const showImg = portraitUrl !== null && portraitUrl !== failedUrl;
+  const monogram = (data.name.trim()[0] ?? "道").toUpperCase();
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: 72,
+        height: 92,
+        flexShrink: 0,
+        borderRadius: 4,
+        overflow: "hidden",
+        border: "1px solid var(--ttd-brass)",
+        backgroundColor: "var(--ttd-recess)",
+        boxShadow: "0 3px 10px var(--ttd-shadow)",
+      }}
+      data-testid="character-portrait"
+    >
+      {showImg ? (
+        <img
+          src={portraitUrl}
+          alt={data.name}
+          onError={() => setFailedUrl(portraitUrl)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "50% 18%",
+            display: "block",
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            position: "relative",
+            background: "radial-gradient(circle at 50% 35%, var(--ttd-rosewood-hover), var(--ttd-recess))",
+          }}
+          aria-hidden="true"
+        >
+          <svg width={56} height={56} viewBox="0 0 56 56">
+            <circle cx={28} cy={28} r={24} fill="var(--ttd-recess)" stroke="var(--ttd-brass)" strokeWidth={1.5} />
+            <circle cx={28} cy={28} r={19} fill="none" stroke="var(--ttd-gilt)" strokeWidth={1} />
+          </svg>
+          <span
+            style={{
+              position: "absolute",
+              fontFamily: "var(--ttd-font-heading)",
+              fontSize: 22,
+              fontWeight: 700,
+              color: "var(--ttd-parchment)",
+            }}
+          >
+            {monogram}
+          </span>
+        </div>
+      )}
+      <img
+        src={realmFrameOrnamentUrl(data.realm_index)}
+        alt=""
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "fill",
+          pointerEvents: "none",
+          opacity: 0.72,
+        }}
+      />
+    </div>
+  );
+}
 
 function CharacterPanel({ subject }: WindowRouteProps) {
   const lang = useWindowLocale();
@@ -81,12 +186,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
         <>
           <section style={SECTION_STYLE}>
             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-              <PlaceholderArt
-                width={64}
-                height={76}
-                label="PORTRAIT"
-                title={uiText(lang, "Character portrait placeholder", "Khung chân dung tạm")}
-              />
+              <CharacterPortraitFrame data={data} />
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
                   <h2
@@ -139,7 +239,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                         targetKind="sect"
                       />
                       {data.sect_rank !== null && data.sect_rank.trim().length > 0 && data.sect_rank !== "none"
-                        ? ` (${humanizeSlug(data.sect_rank)})`
+                        ? ` (${formatSectRank(data.sect_rank)})`
                         : ""}
                     </>
                   )}
@@ -252,7 +352,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                       data-testid={`stat-row-${row.key}`}
                       onClick={() => setExpandedStat(isOpen ? null : row.key)}
                     >
-                      <span>{row.label}</span>
+                      <span>{formatStatLabel(row.label)}</span>
                       <span style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
                         {formatNum(row.total, 2)}
                         {row.unit === "pct" ? "%" : ""} {isOpen ? "▾" : "▸"}

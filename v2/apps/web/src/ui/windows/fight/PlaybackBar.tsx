@@ -59,6 +59,15 @@ function fmtSec(ms: number): string {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
+function fmtArchetype(raw: string): string {
+  if (!raw || raw === "idle") return "Idle";
+  return raw
+    .split(/[_-]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 /** Scrub-exact Fight P4a playback control bar. */
 export function PlaybackBar({
   playing,
@@ -170,7 +179,7 @@ export function PlaybackBar({
       </span>
 
       <span style={BADGE_STYLE} data-testid="fight-archetype-badge">
-        {activeArchetype}
+        {fmtArchetype(activeArchetype)}
       </span>
     </div>
   );

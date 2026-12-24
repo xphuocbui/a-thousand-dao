@@ -47,7 +47,7 @@ export function PlaceholderArt({
     backgroundColor: "var(--ttd-recess-translucent)",
     border: "1px solid magenta",
     color: "var(--ttd-bone)",
-    fontSize: 7,
+    fontSize: "var(--ttd-text-xs)",
     fontWeight: 700,
     letterSpacing: "0.03em",
     lineHeight: 1.1,

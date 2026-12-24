@@ -27,7 +27,7 @@ pub fn living_era_index_for_year(seed: u64, year: i32) -> i32 {
     if year < LIVING_ERA_START_YEAR {
         return -1;
     }
-    let span = 10 + (fnv1a_32_str(&format!("{seed}:era_span")) % 4) as i32;
+    let span = 5 + (fnv1a_32_str(&format!("{seed}:era_span")) % 2) as i32;
     let delta = year - LIVING_ERA_START_YEAR;
     if delta % span == 0 { delta / span } else { -1 }
 }
@@ -106,8 +106,19 @@ pub fn tick_s8_living_era(db: &mut WorldDb, ctx: &mut TickCtx) -> LivingEraResul
         );
         res.event_id = Some(eid);
         res.kind = Some(payload.ev_type.to_owned());
+        if let Some(first_ent) = payload.people.first()
+            && let Ok(pid) = first_ent.parse::<PersonId>()
+            && let Some(p) = db.people.get_mut(pid)
+            && p.memories.len() < 18
+        {
+            p.memories.push(json!({
+                "yr": ctx.year,
+                "s": ctx.season,
+                "kind": payload.ev_type,
+            }));
+        }
         ctx.news.push(NewsEntry {
-            category: "living_era".to_owned(),
+            category: "era".to_owned(),
             text_markup: payload.text,
             entity_ids: payload.people,
         });
@@ -168,10 +179,17 @@ fn build_dao_congress(db: &WorldDb, year: i32) -> Option<EraPayload> {
         }
     }
     let (_, sid, sname, hq) = best_great.or(best_any)?;
+    let text = match (fnv1a_32_str(&format!("dc:{year}:{sname}")) as usize) % 5 {
+        0 => format!("{sname} convened envoys across the realm for the {year} Dao Congress."),
+        1 => format!("{year} saw elders gather at {sname} to debate ancient scripture."),
+        2 => format!("Under {sname}'s banner, a grand convocation opened in {year}."),
+        3 => format!("Pilgrims converged on {sname} for the Dao assembly ({year})."),
+        _ => format!("At {sname}, lanterns lined the peaks for the {year} Congress."),
+    };
     Some(EraPayload {
         ev_type: "era_dao_congress",
         text_key: "history.era_dao_congress",
-        text: format!("era_dao_congress:{year}:{sname}"),
+        text,
         people: vec![sid.to_string()],
         places: if hq.is_empty() { Vec::new() } else { vec![hq] },
     })
@@ -202,10 +220,17 @@ fn build_apex_cultivator(db: &WorldDb, year: i32) -> Option<EraPayload> {
         }
     }
     let (_, _, pid, pname) = best?;
+    let text = match (fnv1a_32_str(&format!("ap:{year}:{pname}")) as usize) % 5 {
+        0 => format!("{pname} was hailed foremost among cultivators in {year}."),
+        1 => format!("{year} chroniclers named {pname} peerless beneath heaven."),
+        2 => format!("Across {year}, disciples recounted {pname}'s soaring renown."),
+        3 => format!("Near and far, sects weighed {pname}'s rising strength ({year})."),
+        _ => format!("Songs honoring {pname}'s unmatched Dao echoed through {year}."),
+    };
     Some(EraPayload {
         ev_type: "era_apex_cultivator",
         text_key: "history.era_apex_cultivator",
-        text: format!("era_apex_cultivator:{year}:{pname}"),
+        text,
         people: vec![pid.to_string()],
         places: Vec::new(),
     })
@@ -218,10 +243,29 @@ fn build_spirit_vein_surge(db: &WorldDb, year: i32, seed: u64, era_idx: i32) -> 
     }
     let idx = (fnv1a_32_str(&format!("{seed}:vein_surge:{era_idx}")) as usize) % places.len();
     let (_, pl) = places[idx];
+    let text = match (fnv1a_32_str(&format!("vs:{year}:{}", pl.name)) as usize) % 5 {
+        0 => format!(
+            "{} felt spiritual veins surge beneath its peaks in {year}.",
+            pl.name
+        ),
+        1 => format!(
+            "{} glowed with mist as fresh qi welled up ({year}).",
+            pl.name
+        ),
+        2 => format!(
+            "{} drew wandering alchemists after a vein surge ({year}).",
+            pl.name
+        ),
+        3 => format!(
+            "{} awakened deep meridians, calling seekers in {year}.",
+            pl.name
+        ),
+        _ => format!("{year} brought swelling crystal springs near {}.", pl.name),
+    };
     Some(EraPayload {
         ev_type: "era_spirit_vein_surge",
         text_key: "history.era_spirit_vein_surge",
-        text: format!("era_spirit_vein_surge:{year}:{}", pl.name),
+        text,
         people: Vec::new(),
         places: vec![pl.id.clone()],
     })
@@ -234,10 +278,32 @@ fn build_frontier_omen(db: &WorldDb, year: i32, seed: u64, era_idx: i32) -> Opti
     }
     let idx = (fnv1a_32_str(&format!("{seed}:frontier_omen:{era_idx}")) as usize) % regions.len();
     let (_, reg) = regions[idx];
+    let text = match (fnv1a_32_str(&format!("fo:{year}:{}", reg.name)) as usize) % 5 {
+        0 => format!(
+            "{} frontier skies burned with crimson clouds in {year}.",
+            reg.name
+        ),
+        1 => format!(
+            "{} star-readers traced strange omens overhead ({year}).",
+            reg.name
+        ),
+        2 => format!(
+            "{} border patrols reported eerie qi tides in {year}.",
+            reg.name
+        ),
+        3 => format!(
+            "{} ancient bells rang unbidden along the marches ({year}).",
+            reg.name
+        ),
+        _ => format!(
+            "{year} opened with shifting fortunes foretold for {}.",
+            reg.name
+        ),
+    };
     Some(EraPayload {
         ev_type: "era_frontier_omen",
         text_key: "history.era_frontier_omen",
-        text: format!("era_frontier_omen:{year}:{}", reg.name),
+        text,
         people: Vec::new(),
         places: vec![reg.id.clone()],
     })

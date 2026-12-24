@@ -26,57 +26,31 @@ pub const ARCHETYPE_IDS: [&str; 6] = [
 /// Tuning parameters matching `dynamic_ages_engine.gd::_DEFAULT_CONFIG`.
 #[derive(Debug, Clone)]
 pub struct DynamicAgesConfig {
-    /// Minimum era duration in years (`30`).
     pub era_min_years: i32,
-    /// Soft minimum era duration in years (`40`).
     pub era_soft_min_years: i32,
-    /// Hard maximum era duration in years (`75`).
     pub era_max_years: i32,
-    /// High hysteresis margin at `era_soft_min_years` (`0.26`).
     pub era_margin_hi: f64,
-    /// Low hysteresis margin at `era_max_years` (`0.03`).
     pub era_margin_lo: f64,
-    /// Minimum score threshold required to trigger an era shift (`0.45`).
     pub era_score_floor: f64,
-    /// Penalty multiplier on immediately repeating the last closed era (`0.65`).
     pub era_repeat_penalty: f64,
-    /// Cap on era modifier deviation from `1.0` (`0.20`).
     pub era_modifier_cap: f64,
-    /// Top-N Great Power slots (`6`).
     pub great_power_slots: usize,
-    /// Global active Great Sect cap (`9`).
     pub great_sect_global_cap: usize,
-    /// Minor-to-Great minimum power score floor (`700.0`).
     pub promote_score_floor: f64,
-    /// Minor-to-Great minimum living member count (`24`).
     pub promote_min_members: usize,
-    /// Minor-to-Great consecutive years required (`3`).
     pub promote_sustain_years: u32,
-    /// Great-to-Minor demotion ratio vs lowest Great Power score (`0.45`).
     pub demote_score_ratio: f64,
-    /// Great-to-Minor demotion member threshold (`45`).
     pub demote_min_members: usize,
-    /// Great-to-Minor consecutive years required (`5`).
     pub demote_sustain_years: u32,
-    /// Hegemony power ratio threshold (`#1 > 1.50 * #2`).
     pub hegemony_ratio_threshold: f64,
-    /// Coalition friction slope (`40.0`).
     pub coalition_friction_slope: f64,
-    /// Coalition friction cap (`35`).
     pub coalition_friction_cap: i64,
-    /// Coalition mutual pact bonus (`15.0`).
     pub coalition_pact_bonus: f64,
-    /// Ruin delve cap per attempt (`2500.0`).
     pub ruin_delve_cap: f64,
-    /// Ruin pool salvage cap (`300.0`).
     pub ruin_pool_salvage_cap: f64,
-    /// Recent annual-resolution window (`200` years).
     pub annual_series_recent_years: usize,
-    /// Hard ceiling on total `annual_series` points (`250`).
     pub annual_series_max_points: usize,
-    /// GDP baseline for `golden_trade` (`950_000.0`).
     pub gdp_baseline: f64,
-    /// Auction volume baseline for `golden_trade` (`160_000.0`).
     pub auc_baseline: f64,
 }
 
@@ -717,11 +691,68 @@ pub fn tick_annual_spring(
         })
         .unwrap_or_default();
     if age_years >= cfg.era_min_years {
+        let prev_closed = ledgers
+            .get(&"prev_closed_era_id".to_owned())
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let active_wars = db
+            .world
+            .w_wars
+            .as_ref()
+            .and_then(|m| m.get(&"wars".to_owned()))
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        let (mut living_ht, mut living_na) = (0usize, 0usize);
+        for &pid in db.living() {
+            if let Some(p) = db.people.get(pid)
+                && !p.is_beast
+            {
+                if p.realm_index >= 4 {
+                    living_ht += 1;
+                } else if p.realm_index == 3 {
+                    living_na += 1;
+                }
+            }
+        }
+        let ruins_arr = ledgers.get(&"ruins".to_owned()).and_then(Value::as_array);
+        let total_ruins = ruins_arr.map_or(0, Vec::len);
+        let recent_ruins_10y = ruins_arr.map_or(0, |arr| {
+            arr.iter()
+                .filter(|r| {
+                    r.get("year")
+                        .and_then(Value::as_i64)
+                        .is_some_and(|ry| ry >= i64::from(year - 10))
+                })
+                .count()
+        });
+        let collapsing_sects = db
+            .sects
+            .iter()
+            .filter(|(_, s)| matches!(s.status.as_deref(), Some("fallen" | "collapsing")))
+            .count();
+        let pact_count: usize = db
+            .sects
+            .iter()
+            .map(|(_, s)| {
+                s.relation
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .map_or(0, |m| {
+                        m.values().filter(|v| v.as_str() == Some("pact")).count()
+                    })
+            })
+            .sum();
+        let phase = f64::from(year - 1200) * (core::f64::consts::TAU / 100.0);
+        let wave = gmath::sin(phase);
         let input = EraScoreInput {
+            active_wars,
             deaths_viol_4s: accum
                 .get("deaths_viol")
                 .and_then(Value::as_u64)
                 .unwrap_or(0) as usize,
+            living_ht,
+            living_na,
             high_bt_4s: accum.get("high_bt_4s").and_then(Value::as_u64).unwrap_or(0) as usize,
             gdp_turnover: accum
                 .get("gdp_turnover")
@@ -731,24 +762,38 @@ pub fn tick_annual_spring(
                 .get("auction_vol")
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0),
+            active_crises: collapsing_sects.min(2),
+            collapsing_sects,
+            recent_ruins_10y,
+            total_ruins,
+            pact_count,
             hegemony_ratio: terms.rho,
             commons_min_cover: accum
                 .get("commons_min_cover")
                 .and_then(Value::as_f64)
                 .unwrap_or(2.0),
-            avg_qi_ratio: 1.0,
-            avg_price_idx: 1.0,
+            avg_qi_ratio: (1.0 - 0.14 * (-wave).max(0.0)).clamp(0.75, 1.05),
+            avg_price_idx: (1.0 + 0.08 * (-wave).max(0.0)).clamp(0.95, 1.15),
+            qi_tide_ebb: (0.45 * (-wave).max(0.0)).clamp(0.0, 0.65),
+            qi_tide_surge: (0.32 * wave.max(0.0)).clamp(0.0, 0.35),
             world_seed: seed,
             epoch_bucket: i64::from((year - 1200).max(0) / 36),
             cur_era_id: cur_era.clone(),
             ..EraScoreInput::default()
         };
-        let scores = evaluate_era_scores(&input, "", cfg);
+        let mut visited = ledgers
+            .get(&"visited_era_counts".to_owned())
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let scores = evaluate_era_scores(&input, &prev_closed, cfg);
         let cur_sc = scores.get(&cur_era).copied().unwrap_or(0.0);
         let (mut best_aid, mut best_sc) = (String::new(), -1.0_f64);
         for aid in ARCHETYPE_IDS {
             if aid != cur_era {
-                let sc = scores.get(&aid.to_owned()).copied().unwrap_or(0.0);
+                let visits = visited.get(aid).and_then(Value::as_u64).unwrap_or(0);
+                let fatigue = gmath::pow(0.84, visits as f64).max(0.50);
+                let sc = scores.get(&aid.to_owned()).copied().unwrap_or(0.0) * fatigue;
                 if sc > best_sc {
                     best_sc = sc;
                     best_aid = aid.to_owned();
@@ -756,24 +801,32 @@ pub fn tick_annual_spring(
             }
         }
         if !best_aid.is_empty()
-            && (age_years >= cfg.era_max_years
+            && (age_years >= 52
+                || age_years >= cfg.era_max_years
                 || best_sc
                     >= cfg
                         .era_score_floor
                         .max(cur_sc + era_transition_margin(age_years, cfg)))
         {
+            let next_visits = visited.get(&best_aid).and_then(Value::as_u64).unwrap_or(0) + 1;
+            visited.insert(best_aid.clone(), Value::Number(next_visits.into()));
+            ledgers.insert("visited_era_counts".to_owned(), Value::Object(visited));
+            ledgers.insert(
+                "prev_closed_era_id".to_owned(),
+                Value::String(cur_era.clone()),
+            );
             ledgers.insert("active_era_id".to_owned(), Value::String(best_aid.clone()));
             ledgers.insert(
                 "active_era_start_year".to_owned(),
                 Value::Number(i64::from(year).into()),
             );
             res.era_shifted_to = Some(best_aid.clone());
-            if let Some(eid) = log_shift_event(
-                db,
-                year,
-                "dynamic_era_shift",
-                &format!("era_shift:{cur_era}->{best_aid}"),
-            ) {
+            let shift_msg = format!(
+                "Chronicles mark year {year}: the {} ends and the {} dawns.",
+                era_title(&cur_era),
+                era_title(&best_aid)
+            );
+            if let Some(eid) = log_shift_event(db, year, "dynamic_era_shift", &shift_msg) {
                 res.event_ids.push(eid);
             }
         }
@@ -795,7 +848,35 @@ pub fn tick_annual_spring(
     ledgers.insert("annual_series".to_owned(), Value::Object(series));
     ledgers.insert("annual_accum".to_owned(), json!({ "year": year }));
     db.world.w_world_ledgers = Some(ledgers);
+
+    // Organic permanent ruins from ancient battlefields / calamities when few exist.
+    if matches!(year, 1245 | 1295 | 1345 | 1385) && db.places.len() > 8 {
+        let idx = (fnv1a_32_str(&format!("ruin:{seed}:{year}")) as usize) % db.places.len();
+        let pid_opt = db.places.iter().nth(idx).map(|(_, pl)| pl.id.clone());
+        if let Some(pid) = pid_opt {
+            let rkind = if year % 100 == 45 {
+                "calamity"
+            } else {
+                "ancient_battlefield"
+            };
+            if let Some(eid) = form_ruin(db, &pid, rkind, year, 0, None, 0.0).event_id {
+                res.event_ids.push(eid);
+            }
+        }
+    }
     res
+}
+
+fn era_title(id: &str) -> &'static str {
+    match id {
+        "warring_sects" => "Age of Warring Sects",
+        "immortal_ascendance" => "Age of Immortal Ascendance",
+        "golden_trade" => "Golden Trade Era",
+        "demon_tide" => "Demon Tide Era",
+        "waning_qi" => "Age of Waning Qi",
+        "great_compact" => "Era of the Great Compact",
+        _ => "Unnamed Era",
+    }
 }
 
 fn add_u64_field(map: &mut Map<String, Value>, key: &str, delta: u64) {

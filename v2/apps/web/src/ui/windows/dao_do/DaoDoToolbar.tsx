@@ -6,6 +6,7 @@
 
 import type { DaoDoView } from "@ttd/bridge-types";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import { useWindowLocale } from "../../components/window_runtime.js";
 import { DAO_ELEMENT_FILTERS, type DaoKindFilter } from "./dao_filters.js";
 
 export type DaoTabId = "dao_do" | "side_trees" | "the_way";
@@ -79,6 +80,8 @@ export function DaoDoToolbar({
   onRespecSelected,
   onTogglePill,
 }: DaoDoToolbarProps) {
+  const locale = useWindowLocale();
+  const pillLabel = locale === "zh_CN" ? "洗脉丹" : "Tẩy Mạch Đan";
   return (
     <>
       <header className="dao-topbar">
@@ -89,7 +92,7 @@ export function DaoDoToolbar({
             data-testid="tab-dao-do"
             onClick={() => onSwitchTab("dao_do")}
           >
-            Dao Do ({nodeCountLabel})
+            Đạo Đồ ({nodeCountLabel})
           </button>
           <button
             type="button"
@@ -295,7 +298,7 @@ export function DaoDoToolbar({
                 checked={payWithPill}
                 onChange={(ev) => onTogglePill(ev.target.checked)}
               />
-              tay_mach_dan
+              {pillLabel}
             </label>
           </div>
         </div>

@@ -11,8 +11,10 @@ use sim_rules::character::{SheetContext, build_with_context, lifespan_max};
 use sim_rules::items;
 use sim_state::{SessionState, WorldDb};
 
+pub use super::resolve_portrait_path;
 use super::{
-    equipped_slot_map, len_u32, place_name, realm_display_name, resolve_person_id, sect_name,
+    equipped_slot_map, humanize_stat_or_art_label, len_u32, place_name, realm_display_name,
+    resolve_person_id, sect_name, sect_rank_label,
 };
 
 const FALLBACK_STATS: [&str; 12] = [
@@ -108,7 +110,11 @@ pub fn build_character_detail(
         tam_ma: person.tam_ma,
         sect_id: person.sect_id.clone(),
         sect_name: sect_name(db, person.sect_id.as_deref()),
-        sect_rank: person.sect_rank.clone(),
+        sect_rank: person
+            .sect_rank
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(sect_rank_label),
         location_id: person.location_id.clone(),
         location_name: place_name(db, person.location_id.as_deref()),
         balance_lt: db.ledger.person_balance(pid),
@@ -266,7 +272,8 @@ fn collect_stat_rows(
         .take(48)
         .map(|key| {
             let meta = gd.character_stat_labels.labels.get(&key);
-            let label = meta.map_or_else(|| key.replace('_', " "), |m| m.name.clone());
+            let raw_label = meta.map_or_else(|| key.as_str(), |m| m.name.as_str());
+            let label = humanize_stat_or_art_label(raw_label);
             let unit = meta.map_or_else(|| "flat".to_owned(), |m| m.unit.clone());
             let breakdown = sheet.explain(&key);
             StatSheetRowDto {
@@ -289,7 +296,10 @@ fn build_cong_phap_slots(person: &PersonRecord) -> Vec<CongPhapSlotDto> {
             .map(|d| d.name.as_str())
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
-            .or_else(|| tid.map(str::to_owned))
+            .or_else(|| {
+                tid.filter(|s| !s.trim().is_empty())
+                    .map(humanize_stat_or_art_label)
+            })
             .unwrap_or_else(|| "Empty".to_owned());
         let layer = tech.and_then(|t| t.layer).unwrap_or(0).max(0) as u32;
         let elements = tech
@@ -328,7 +338,7 @@ fn build_traits(person: &PersonRecord, gd: &GameData) -> Vec<TraitRowDto> {
             dst.push(TraitRowDto {
                 id: tid.to_owned(),
                 category: cat.to_owned(),
-                name: tid.replace('_', " "),
+                name: humanize_stat_or_art_label(tid),
             });
         }
     };
@@ -376,7 +386,7 @@ fn build_traits(person: &PersonRecord, gd: &GameData) -> Vec<TraitRowDto> {
                 out.push(TraitRowDto {
                     id: tid.to_owned(),
                     category: "trait".to_owned(),
-                    name: tid.replace('_', " "),
+                    name: humanize_stat_or_art_label(tid),
                 });
             }
         }

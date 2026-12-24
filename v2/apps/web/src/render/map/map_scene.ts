@@ -36,7 +36,14 @@ import {
   createTerrainQuadGeometry,
   updateBorderKinds,
 } from "./map_geometry.js";
+import {
+  buildMapLabelAnchors,
+  projectMapLabels,
+  type LabelAnchor,
+  type MapFloatingLabel,
+} from "./map_labels.js";
 import { MapMarkerLayers } from "./map_markers.js";
+export type { MapFloatingLabel } from "./map_labels.js";
 import {
   PALETTE_TEX_WIDTH,
   fillProvincePaletteBuffer,
@@ -71,6 +78,7 @@ export interface MapSceneCallbacks {
   readonly onProvinceHover?: (ev: MapHoverEvent | null) => void;
   readonly onProvinceClick?: (ev: MapClickEvent) => void;
   readonly onNavigationStarted?: () => void;
+  readonly onLabelsUpdate?: (labels: readonly MapFloatingLabel[]) => void;
 }
 
 export interface MapSceneInfo {
@@ -104,6 +112,10 @@ export class MapScene implements ManagedScene {
   private paletteTex: THREE.DataTexture | null = null;
 
   private staticData: MapStaticData | null = null;
+  private labelAnchors: readonly LabelAnchor[] = [];
+  private lastLabelKey = "";
+  private hasFittedViewport = false;
+  private userMovedCamera = false;
   private snapshot: MapSnapshotView | null = null;
   private reducedMotion = false;
   private colorblind = false;
@@ -134,6 +146,9 @@ export class MapScene implements ManagedScene {
 
     camera.near = 0.05;
     camera.far = 200;
+    this.hasFittedViewport = false;
+    this.userMovedCamera = false;
+    this.lastLabelKey = "";
     this.cameraCtrl.setViewport(1280, 720, true);
     this.syncCameraToThree();
 
@@ -229,6 +244,7 @@ export class MapScene implements ManagedScene {
           this.callbacks.onNavigationStarted?.();
         }
         if (this.dragMoved) {
+          this.userMovedCamera = true;
           this.cameraCtrl.panByScreenDelta(dx, dy);
           this.syncCameraToThree();
         }
@@ -264,6 +280,7 @@ export class MapScene implements ManagedScene {
       "wheel",
       (ev) => {
         ev.preventDefault();
+        this.userMovedCamera = true;
         const rect = canvas.getBoundingClientRect();
         this.cameraCtrl.setViewport(rect.width, rect.height, false);
         this.cameraCtrl.zoomAtScreen(ev.clientX - rect.left, ev.clientY - rect.top, ev.deltaY < 0 ? 1.16 : 1 / 1.16);
@@ -332,17 +349,20 @@ export class MapScene implements ManagedScene {
   }
 
   focusTile(tile: readonly [number, number], targetZoomPx?: number): void {
+    this.userMovedCamera = true;
     this.cameraCtrl.focusTile(tile[0], tile[1], targetZoomPx);
     this.syncCameraToThree();
   }
 
   zoomStep(factor: number): void {
+    this.userMovedCamera = true;
     const snap = this.cameraCtrl.snapshot();
     this.cameraCtrl.zoomAtScreen(snap.viewportWidth * 0.5, snap.viewportHeight * 0.5, factor);
     this.syncCameraToThree();
   }
 
   resetView(): void {
+    this.userMovedCamera = false;
     this.cameraCtrl.reset();
     this.syncCameraToThree();
   }
@@ -395,7 +415,9 @@ export class MapScene implements ManagedScene {
     const size = new THREE.Vector2();
     renderer.getSize(size);
     if (size.x > 0 && size.y > 0) {
-      this.cameraCtrl.setViewport(size.x, size.y, false);
+      const autoFit = !this.hasFittedViewport && !this.userMovedCamera;
+      this.hasFittedViewport = true;
+      this.cameraCtrl.setViewport(size.x, size.y, autoFit);
       this.syncCameraToThree();
     }
     renderer.render(scene, camera);
@@ -405,6 +427,8 @@ export class MapScene implements ManagedScene {
     this.disposed = true;
     this.mountToken += 1;
     this.pressedKeys.clear();
+    this.lastLabelKey = "";
+    this.callbacks.onLabelsUpdate?.([]);
     this.scope = null;
     this.sceneRef = null;
     this.cameraRef = null;
@@ -492,10 +516,13 @@ export class MapScene implements ManagedScene {
     if (this.paletteTex !== null) this.paletteTex.needsUpdate = true;
 
     if (this.staticData !== null) {
+      this.labelAnchors = buildMapLabelAnchors(this.staticData, this.snapshot);
+      this.lastLabelKey = "";
       const regionByProv = new Map<number, number>();
       for (const p of this.staticData.provinces) regionByProv.set(p.id, p.region);
       updateBorderKinds(this.borderGeom, this.staticData.borderLines, regionByProv, provinces);
       this.markers?.updateProvinces(this.staticData, provinces, lens, this.colorblind);
+      this.emitLabelsIfChanged();
     }
     this.markers?.updatePlaces(this.snapshot?.places ?? []);
     this.markers?.updateTravelers(this.snapshot?.travelers ?? []);
@@ -559,5 +586,15 @@ export class MapScene implements ManagedScene {
       if (bProvA !== undefined) bProvA.value = Math.min(0.72, Math.max(0.0, (snap.pxPerTile - 2.0) / 3.5));
       if (bRegA !== undefined) bRegA.value = Math.min(0.78, Math.max(0.32, 0.35 + (snap.pxPerTile - 1.5) * 0.08));
     }
+    this.emitLabelsIfChanged();
+  }
+
+  private emitLabelsIfChanged(): void {
+    if (this.callbacks.onLabelsUpdate === undefined || this.labelAnchors.length === 0) return;
+    const snap = this.cameraCtrl.snapshot();
+    const key = `${Math.round(snap.centerTileX * 10)}:${Math.round(snap.centerTileY * 10)}:${Math.round(snap.pxPerTile * 100)}:${Math.round(snap.viewportWidth)}x${Math.round(snap.viewportHeight)}:${this.labelAnchors.length}`;
+    if (key === this.lastLabelKey) return;
+    this.lastLabelKey = key;
+    this.callbacks.onLabelsUpdate(projectMapLabels(this.labelAnchors, this.cameraCtrl));
   }
 }

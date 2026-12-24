@@ -2,6 +2,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ProvinceRow, TooltipView } from "@ttd/bridge-types";
 import { MusicPlayerWidget } from "./audio/index.js";
 import { mountMapHost, type MapHostHandle } from "./render/map/map_host.js";
+import type { MapFloatingLabel } from "./render/map/map_labels.js";
+import { MapFloatingLabels } from "./ui/hud/MapFloatingLabels.js";
 import { MAP_LENS_OPTIONS, MapLensPopover } from "./ui/hud/MapLensPopover.js";
 import { PROVINCE_PAGE_SIZE, ProvinceLedgerPanel } from "./ui/hud/ProvinceLedgerPanel.js";
 import { TopHudBar } from "./ui/hud/TopHudBar.js";
@@ -11,7 +13,12 @@ import {
   numericProvId,
   useWorldSession,
 } from "./ui/hud/use_world_session.js";
-import { handleEscapeBlurFirst, isTextInputActive, shouldSuppressHotkey } from "./ui/input/index.js";
+import {
+  handleEscapeBlurFirst,
+  isImeComposingEvent,
+  isTextInputActive,
+  shouldSuppressHotkey,
+} from "./ui/input/index.js";
 import { OUTLINER_PINS_MAX, OutlinerPanel } from "./ui/outliner/OutlinerPanel.js";
 import { SettingsModal } from "./ui/settings/SettingsModal.js";
 import { routeEsc } from "./ui/shell/esc_router.js";
@@ -53,6 +60,7 @@ export function App() {
   const [lensMenuOpen, setLensMenuOpen] = useState(false);
   const [observerRunning, setObserverRunning] = useState(false);
   const [hoverLabel, setHoverLabel] = useState("");
+  const [mapLabels, setMapLabels] = useState<readonly MapFloatingLabel[]>([]);
   const [selectedProv, setSelectedProv] = useState<{ id: number; name: string }>({ id: 0, name: "" });
   const [tooltipVersion, setTooltipVersion] = useState(0);
   const [tooltipAnchor, setTooltipAnchor] = useState<TooltipAnchor>({ x: 360, y: 120 });
@@ -181,6 +189,9 @@ export function App() {
             latestRef.current.bumpTooltip();
           }
         },
+        onLabelsUpdate: (labels) => {
+          setMapLabels(labels);
+        },
       },
       forceSpike,
     );
@@ -213,9 +224,17 @@ export function App() {
       const hasModalOverlay = overlayRegistry.hasOpenLayer(overlayIds, "modal");
       const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
       if (ev.key === "Escape") {
+        const activeEl = document.activeElement;
+        const isNonTextInput =
+          !isImeComposingEvent(ev) &&
+          activeEl instanceof HTMLInputElement &&
+          (activeEl.type === "range" ||
+            activeEl.type === "checkbox" ||
+            activeEl.type === "radio" ||
+            activeEl.type === "button");
         const outcome = routeEsc({
           modal_open: settingsOpen || lensMenuOpen || hasModalOverlay,
-          text_input_active: isTextInputActive(ev),
+          text_input_active: isNonTextInput ? false : isTextInputActive(ev),
           tooltip_open: tooltipChainRef.current.isOpen(),
           running: observerRunning,
           panel_open: windowState.visible,
@@ -385,6 +404,7 @@ export function App() {
     >
     <main className="ttd-shell" data-theme="rosewood" data-locale={activeLocale}>
       <div ref={stageRef} className="ttd-stage" data-testid="webgl-stage" />
+      <MapFloatingLabels labels={mapLabels} />
 
       <TopHudBar
         transport={session.transport}

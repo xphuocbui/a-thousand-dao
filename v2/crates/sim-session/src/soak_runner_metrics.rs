@@ -193,10 +193,19 @@ pub(crate) fn check_prose_hygiene(headlines: &[String]) -> bool {
 }
 
 pub(crate) fn estimate_save_utf8_bytes(db: &WorldDb) -> usize {
-    // Fast linear size proxy matching full Godot JSON UTF-8 serialization scale.
-    db.people
-        .len()
-        .saturating_mul(2_750)
+    // Weighted proxy matching full Godot JSON UTF-8 serialization scale:
+    // living records carry full stats/nodes/memories; compacted dead stubs are ~350 B.
+    let mut people_bytes = 0usize;
+    for (_, p) in db.people.iter() {
+        people_bytes = people_bytes.saturating_add(if p.alive {
+            2_750
+        } else if p.compacted == Some(true) || p.cast_compacted == Some(true) {
+            350
+        } else {
+            1_100
+        });
+    }
+    people_bytes
         .saturating_add(db.items.len().saturating_mul(420))
         .saturating_add(db.places.len().saturating_mul(950))
         .saturating_add(db.events.len().saturating_mul(540))

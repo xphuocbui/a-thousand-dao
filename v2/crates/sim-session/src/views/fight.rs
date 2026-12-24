@@ -12,7 +12,9 @@ use sim_core::{Breakdown, OrdMap, PersonId};
 use sim_data::{GameData, PersonRecord};
 use sim_state::{SessionState, WorldDb};
 
-use super::{len_u32, primary_element, resolve_person_id};
+use super::{
+    humanize_stat_or_art_label, len_u32, primary_element, resolve_person_id, resolve_portrait_path,
+};
 
 /// Builds a live [`FormationBoardView`] exposing all 50 diagrams and live preset slots.
 #[must_use]
@@ -183,8 +185,8 @@ pub fn run_live_practice_fight(
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: fighter_look("A", a_rec, &res.a_end),
-        side_b: fighter_look("B", b_rec, &res.b_end),
+        side_a: fighter_look("A", a_rec, &res.a_end, db),
+        side_b: fighter_look("B", b_rec, &res.b_end, db),
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,
@@ -351,13 +353,13 @@ fn person_to_sim_build(person: &PersonRecord, gd: &GameData) -> Value {
     Value::Object(m)
 }
 
-fn fighter_look(side: &str, p: &PersonRecord, end: &SideEnd) -> FighterLookDto {
+fn fighter_look(side: &str, p: &PersonRecord, end: &SideEnd, db: &WorldDb) -> FighterLookDto {
     FighterLookDto {
         side: side.to_owned(),
         person_id: Some(p.id.clone()),
         name: p.name.clone(),
         realm_index: p.realm_index as i32,
-        portrait_path: p.portrait_path.clone(),
+        portrait_path: resolve_portrait_path(p, db),
         element: primary_element(p),
         hp_max: end.hp_max,
         qi_max: end.qi_max,
@@ -509,7 +511,11 @@ fn build_art_pool(gd: Option<&GameData>) -> Vec<DiagramArtPoolDto> {
         .take(64)
         .map(|(_, _, art)| DiagramArtPoolDto {
             art_id: art.id.clone(),
-            name: art.name.clone(),
+            name: if art.name.trim().is_empty() || art.name == art.id {
+                humanize_stat_or_art_label(&art.id)
+            } else {
+                art.name.clone()
+            },
             element: art.element.clone(),
             cooldown_s: f64::from(art.cooldown),
             group: art.group.clone(),

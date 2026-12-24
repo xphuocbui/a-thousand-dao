@@ -98,9 +98,9 @@ export class FightScene implements ManagedScene {
 
     this.bank = createFightMeshBank(scope, scene);
 
-    // Mount two 4-method `FighterVisual` instances (P4a portrait cards).
-    const cardA = new PortraitCardVisual(SIDE_A_BASE, 0.0);
-    const cardB = new PortraitCardVisual(SIDE_B_BASE, 0.0);
+    // Mount two 4-method `FighterVisual` instances (P4a portrait cards above ward/aura layers).
+    const cardA = new PortraitCardVisual(SIDE_A_BASE, 0.25);
+    const cardB = new PortraitCardVisual(SIDE_B_BASE, 0.25);
     this.sideA = cardA;
     this.sideB = cardB;
     scene.add(cardA.group);
@@ -287,6 +287,7 @@ export class FightScene implements ManagedScene {
       setV3(domMat, "uSecondaryColor", f.domainWash.palette.core);
     }
 
+    const koActive = f.poseA.kind === "ko" || f.poseB.kind === "ko";
     const daoMesh = bank.meshes.get("dao");
     const daoMat = bank.mats.get("dao");
     if (daoMesh !== undefined) {
@@ -294,6 +295,7 @@ export class FightScene implements ManagedScene {
       daoMesh.position.set(f.daoArray.x, f.daoArray.y, -0.45);
       daoMesh.scale.setScalar(f.daoArray.scale);
     }
+    setF(daoMat, "uOpacity", koActive ? 0.34 : 0.72);
     setF(daoMat, "uTime", this.elapsedSeconds); setF(daoMat, "uProgress", f.daoArray.progress);
     setF(daoMat, "uReducedMotion", rm); setF(daoMat, "uSymmetryN", f.daoArray.symmetryN);
     setF(daoMat, "uInnerMotif", f.daoArray.motif); setF(daoMat, "uOuterBandStyle", f.daoArray.outerBand);
@@ -304,15 +306,17 @@ export class FightScene implements ManagedScene {
     for (const [key, base, aura, ward] of [["A", SIDE_A_BASE, f.auraA, f.sideAWard], ["B", SIDE_B_BASE, f.auraB, f.sideBWard]] as const) {
       const aMesh = bank.meshes.get(`aura${key}`);
       const aMat = bank.mats.get(`aura${key}`);
-      if (aMesh !== undefined) { aMesh.visible = aura.active; aMesh.position.set(base.x, base.y, -0.18); aMesh.scale.set(3.8, 4.9, 1); }
+      if (aMesh !== undefined) { aMesh.visible = aura.active; aMesh.position.set(base.x, base.y, -0.25); aMesh.scale.set(3.8, 4.9, 1); }
       setF(aMat, "uTime", this.elapsedSeconds); setF(aMat, "uMode", aura.mode); setF(aMat, "uProgress", aura.progress);
       setF(aMat, "uReducedMotion", rm); setV3(aMat, "uInkColor", aura.palette.ink); setV3(aMat, "uMidColor", aura.palette.mid); setV3(aMat, "uCoreColor", aura.palette.core);
 
       const wMesh = bank.meshes.get(`ward${key}`);
       const wMat = bank.mats.get(`ward${key}`);
-      if (wMesh !== undefined) { wMesh.visible = ward.active; wMesh.position.set(base.x + (key === "A" ? 0.65 : -0.65), base.y, 0.85); wMesh.scale.set(2.4, 3.6, 1); }
+      // Keep ward/KO mandalas behind portrait cards (`z = -0.12, renderOrder = 4`) so nameplates stay crisp.
+      if (wMesh !== undefined) { wMesh.visible = ward.active; wMesh.position.set(base.x, base.y, -0.12); wMesh.scale.set(3.15, 3.9, 1); wMesh.renderOrder = 4; }
       const wt = this.ensureTexture(ward.textureUrl);
       if (wt !== null && wMat?.uniforms["uShellTex"] !== undefined) wMat.uniforms["uShellTex"].value = wt;
+      setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.32 : 0.56);
       setF(wMat, "uUseShellTex", wt !== null ? 1 : 0); setF(wMat, "uTime", this.elapsedSeconds);
       setF(wMat, "uCrackLevel", ward.crackLevel); setF(wMat, "uAbsorbPulse", ward.absorbPulse); setF(wMat, "uShatterProgress", ward.shatterProgress);
       setF(wMat, "uColourblindDashed", this.colorblind ? 1 : 0); setF(wMat, "uReducedMotion", rm);
@@ -330,7 +334,13 @@ export class FightScene implements ManagedScene {
     setV3(blMat, "uInkColor", f.bladeArc.palette.ink); setV3(blMat, "uMidColor", f.bladeArc.palette.mid); setV3(blMat, "uCoreColor", f.bladeArc.palette.core);
 
     const rgMesh = bank.meshes.get("inkRing"); const rgMat = bank.mats.get("inkRing");
-    if (rgMesh !== undefined) { rgMesh.visible = f.inkRing.active; rgMesh.position.set(f.inkRing.x, f.inkRing.y, 1.5); rgMesh.scale.setScalar(f.inkRing.scale); }
+    if (rgMesh !== undefined) {
+      rgMesh.visible = f.inkRing.active;
+      rgMesh.position.set(f.inkRing.x, f.inkRing.y, koActive ? -0.06 : 1.5);
+      rgMesh.renderOrder = koActive ? 4 : 8;
+      rgMesh.scale.setScalar(f.inkRing.scale);
+    }
+    setF(rgMat, "uOpacity", koActive ? 0.36 : 0.82);
     setF(rgMat, "uProgress", f.inkRing.progress); setF(rgMat, "uRingCount", f.inkRing.count); setF(rgMat, "uReducedMotion", rm);
     setV3(rgMat, "uRingColor", f.inkRing.palette.mid); setV3(rgMat, "uCoreColor", f.inkRing.palette.core);
 
@@ -367,15 +377,26 @@ export class FightScene implements ManagedScene {
     setF(psMat, "uTime", this.elapsedSeconds); setV3(psMat, "uPrimaryColor", f.daoArray.palette.mid); setV3(psMat, "uCoreColor", f.daoArray.palette.core);
 
     const blmMesh = bank.meshes.get("bloom"); const blmMat = bank.mats.get("bloom");
-    if (blmMesh !== undefined) { blmMesh.visible = f.bloom.active; blmMesh.position.set(f.bloom.x, f.bloom.y, 2.02); blmMesh.scale.setScalar(f.bloom.scale); }
+    if (blmMesh !== undefined) {
+      blmMesh.visible = f.bloom.active;
+      blmMesh.position.set(f.bloom.x, f.bloom.y, koActive ? -0.04 : 2.02);
+      blmMesh.renderOrder = koActive ? 5 : 13;
+      blmMesh.scale.setScalar(f.bloom.scale);
+    }
     setF(blmMat, "uProgress", f.bloom.progress); setF(blmMat, "uMode", f.bloom.mode); setF(blmMat, "uReducedMotion", rm);
-    setF(blmMat, "uOpacity", f.flashIntensity > 0 ? Math.min(0.95, 0.4 + f.flashIntensity * 0.55) : 0.35);
+    setF(blmMat, "uOpacity", koActive ? 0.28 : f.flashIntensity > 0 ? Math.min(0.95, 0.4 + f.flashIntensity * 0.55) : 0.35);
     setV3(blmMat, "uMidColor", f.bloom.palette.mid); setV3(blmMat, "uCoreColor", f.bloom.palette.core);
 
     const fbTex = f.flipbook.active ? this.ensureTexture(f.flipbook.url) : null;
     const fbMesh = bank.meshes.get("flipbookAdd"); const fbMat = bank.mats.get("flipbookAdd");
-    if (fbMesh !== undefined) { fbMesh.visible = fbTex !== null; fbMesh.position.set(f.flipbook.x, f.flipbook.y, 2.08); fbMesh.scale.setScalar(f.flipbook.scale); }
+    if (fbMesh !== undefined) {
+      fbMesh.visible = fbTex !== null;
+      fbMesh.position.set(f.flipbook.x, f.flipbook.y, koActive ? -0.02 : 2.08);
+      fbMesh.renderOrder = koActive ? 5 : 15;
+      fbMesh.scale.setScalar(f.flipbook.scale);
+    }
     if (fbTex !== null && fbMat?.uniforms["uTexture"] !== undefined) fbMat.uniforms["uTexture"].value = fbTex;
+    setF(fbMat, "uOpacity", koActive ? 0.48 : 0.92);
     setF(fbMat, "uProgress", f.flipbook.progress);
     const fbNormMesh = bank.meshes.get("flipbook");
     if (fbNormMesh !== undefined) fbNormMesh.visible = false;

@@ -37,12 +37,56 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 
+import {
+  formatSectRank,
+  resolveSectVisualMeta,
+  type SectVisualMeta,
+} from "./sect_helpers.js";
+
 export const route: WindowRouteMeta = {
   kind: "sect",
   surface: "panel",
   hotkey: "s",
   titleKey: "ui.sect.title",
 };
+
+function SectCrestEmblem({ meta }: { readonly meta: SectVisualMeta }) {
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: 50,
+        height: 50,
+        flexShrink: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+      aria-hidden="true"
+    >
+      <svg width={50} height={50} viewBox="0 0 50 50">
+        <circle cx={25} cy={25} r={23} fill="var(--ttd-recess)" stroke={meta.accentVar} strokeWidth={2} />
+        <circle cx={25} cy={25} r={18.5} fill="var(--ttd-rosewood-elevated)" stroke="var(--ttd-gilt)" strokeWidth={1} />
+        <path
+          d="M25 5 L28 11 L25 9 L22 11 Z M25 45 L28 39 L25 41 L22 39 Z M5 25 L11 22 L9 25 L11 28 Z M45 25 L39 22 L41 25 L39 28 Z"
+          fill={meta.accentVar}
+        />
+      </svg>
+      <span
+        style={{
+          position: "absolute",
+          fontFamily: "var(--ttd-font-heading)",
+          fontSize: 20,
+          fontWeight: 700,
+          color: meta.accentVar,
+          lineHeight: 1,
+        }}
+      >
+        {meta.sealGlyph}
+      </span>
+    </div>
+  );
+}
 
 function SectPanel({ subject }: WindowRouteProps) {
   const lang = useWindowLocale();
@@ -70,38 +114,51 @@ function SectPanel({ subject }: WindowRouteProps) {
   };
 
   const data = query.data;
+  const visualMeta =
+    data !== null ? resolveSectVisualMeta(data.key, data.name, data.alignment) : null;
 
-  const renderMember = (m: SectMemberRowDto) => (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 6,
-        padding: "5px 8px",
-        borderBottom: "1px solid var(--ttd-tile-edge)",
-        fontSize: "var(--ttd-text-compact)",
-        fontVariantNumeric: "tabular-nums",
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        <EntityLink
-          entityKey={m.person_id}
-          label={m.name}
-          targetKind="character"
-        />
+  const renderMember = (m: SectMemberRowDto) => {
+    const rankLabel = formatSectRank(m.rank);
+    const isSenior = rankLabel === "Tông Chủ" || rankLabel === "Đại Trưởng Lão" || rankLabel === "Trưởng Lão";
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 6,
+          padding: "5px 8px",
+          borderBottom: "1px solid var(--ttd-tile-edge)",
+          fontSize: "var(--ttd-text-compact)",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        <div style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <EntityLink
+            entityKey={m.person_id}
+            label={m.name}
+            targetKind="character"
+          />
+        </div>
+        <span
+          style={{
+            ...PILL_BADGE_STYLE,
+            padding: "0 5px",
+            borderColor: isSenior ? "var(--ttd-brass)" : "var(--ttd-gilt)",
+            color: rankLabel === "Tông Chủ" ? "var(--ttd-amber-wood)" : isSenior ? "var(--ttd-parchment)" : "var(--ttd-bone-muted)",
+          }}
+        >
+          {rankLabel}
+        </span>
+        <span style={{ color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-xs)" }}>
+          {formatRealm(m.realm_index, lang)}
+        </span>
+        <span style={{ color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-xs)" }}>
+          {formatNum(m.age, 0)}y
+        </span>
       </div>
-      <span style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)" }}>
-        {humanizeSlug(m.rank)}
-      </span>
-      <span style={{ color: "var(--ttd-parchment)", fontSize: "var(--ttd-text-xs)" }}>
-        {formatRealm(m.realm_index, lang)}
-      </span>
-      <span style={{ color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-xs)" }}>
-        {formatNum(m.age, 0)}y
-      </span>
-    </div>
-  );
+    );
+  };
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-sect">
@@ -130,40 +187,72 @@ function SectPanel({ subject }: WindowRouteProps) {
         </div>
       )}
 
-      {data !== null && (
+      {data !== null && visualMeta !== null && (
         <>
           <section style={SECTION_STYLE}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <h2
-                style={{
-                  margin: 0,
-                  fontFamily: "var(--ttd-font-heading)",
-                  fontSize: "var(--ttd-text-heading)",
-                  color: "var(--ttd-brass)",
-                }}
-                data-testid="sect-name"
-              >
-                {data.name}
-              </h2>
-              <span style={PILL_BADGE_STYLE}>{data.sect_id}</span>
-            </div>
-
-            <div style={FILTER_ROW_STYLE}>
-              <span style={PILL_BADGE_STYLE}>{humanizeSlug(data.sect_kind)}</span>
-              <span style={PILL_BADGE_STYLE}>{humanizeSlug(data.alignment)}</span>
-              <span
-                style={{
-                  ...PILL_BADGE_STYLE,
-                  color: data.status === "active" ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
-                }}
-              >
-                {humanizeSlug(data.status)}
-              </span>
-              {data.hegemony_rank > 0 && (
-                <span style={{ ...PILL_BADGE_STYLE, color: "var(--ttd-amber-wood)" }}>
-                  #{data.hegemony_rank}
-                </span>
-              )}
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 10px",
+                borderRadius: 4,
+                overflow: "hidden",
+                border: `1px solid ${visualMeta.accentVar}`,
+                backgroundColor: "var(--ttd-recess)",
+                backgroundImage: `linear-gradient(90deg, var(--ttd-recess-translucent) 45%, var(--ttd-backdrop) 100%), url("${visualMeta.bannerUrl}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <SectCrestEmblem meta={visualMeta} />
+              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontFamily: "var(--ttd-font-heading)",
+                      fontSize: "var(--ttd-text-heading)",
+                      color: "var(--ttd-brass)",
+                      textShadow: "0 1px 4px var(--ttd-recess)",
+                      lineHeight: 1.1,
+                    }}
+                    data-testid="sect-name"
+                  >
+                    {data.name}
+                    {visualMeta.hanzi.length > 0 && (
+                      <span
+                        style={{
+                          marginLeft: 6,
+                          fontSize: "var(--ttd-text-small)",
+                          color: "var(--ttd-bone-muted)",
+                          fontWeight: 500,
+                        }}
+                      >
+                        {visualMeta.hanzi}
+                      </span>
+                    )}
+                  </h2>
+                  {data.hegemony_rank > 0 && (
+                    <span style={{ ...PILL_BADGE_STYLE, borderColor: visualMeta.accentVar, color: visualMeta.accentVar }}>
+                      #{data.hegemony_rank}
+                    </span>
+                  )}
+                </div>
+                <div style={FILTER_ROW_STYLE}>
+                  <span style={PILL_BADGE_STYLE}>{humanizeSlug(data.sect_kind)}</span>
+                  <span style={PILL_BADGE_STYLE}>{visualMeta.alignmentLabel}</span>
+                  <span
+                    style={{
+                      ...PILL_BADGE_STYLE,
+                      color: data.status === "active" ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
+                    }}
+                  >
+                    {humanizeSlug(data.status)}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div style={STAT_GRID_STYLE}>

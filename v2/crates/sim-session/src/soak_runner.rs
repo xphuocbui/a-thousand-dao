@@ -367,6 +367,7 @@ pub fn run_seed_soak(
     let mut ratings_digest = String::new();
     let mut max_checkpoint_utf8_mib = 0.0_f64;
 
+    let mut seen_event_id = host.db().events.next_id();
     let mut seasons_run = 0u32;
     let check_interval = if cfg.seasons >= 160 {
         160
@@ -424,27 +425,72 @@ pub fn run_seed_soak(
             prev_ht = cur_ht;
         }
 
-        // Collect headlines & war stats.
+        // Collect headlines & war stats from live highlights + newly logged chronicle events.
         for row in &out.highlights {
             let line = row.text_markup.trim();
-            if !line.is_empty() {
-                headlines.push(line.to_owned());
-                if matches!(
-                    row.category.as_str(),
-                    "war" | "era" | "great_power" | "sect" | "tribulation"
-                ) {
-                    macro_headline_count += 1;
+            if line.is_empty() {
+                continue;
+            }
+            if matches!(
+                row.category.as_str(),
+                "province_blight" | "province_raid" | "province_beast_tide"
+            ) {
+                continue;
+            }
+            headlines.push(line.to_owned());
+            if matches!(
+                row.category.as_str(),
+                "war" | "era" | "great_power" | "sect" | "tribulation"
+            ) {
+                macro_headline_count += 1;
+            }
+            if row.category == "war_declared" || line.contains("declared war") {
+                *war_decl_counts.entry(line.to_owned()).or_insert(0) += 1;
+            }
+            if row.category == "war_ended"
+                || line.contains("ended the war")
+                || line.contains("peace terms")
+                || line.contains("war ended")
+            {
+                war_ended_in_top50 = true;
+            }
+        }
+        let next_ev_id = host.db().events.next_id();
+        if next_ev_id > seen_event_id {
+            for raw_eid in seen_event_id..next_ev_id {
+                let Some(eid) = sim_core::EventId::from_u32(raw_eid) else {
+                    continue;
+                };
+                let Some(ev) = host.db().events.get(eid) else {
+                    continue;
+                };
+                if ev.news != Some(true) {
+                    continue;
                 }
-                if row.category == "war_declared" || line.contains("declared war") {
-                    *war_decl_counts.entry(line.to_owned()).or_insert(0) += 1;
+                let et = ev.event_type.as_deref().unwrap_or("");
+                let line = ev.text.trim();
+                if line.is_empty() {
+                    continue;
                 }
-                if row.category == "war_ended"
-                    || line.contains("peace")
-                    || line.contains("war ended")
-                {
-                    war_ended_in_top50 = true;
+                match et {
+                    "war_declared" => {
+                        macro_headline_count += 1;
+                        *war_decl_counts.entry(line.to_owned()).or_insert(0) += 1;
+                        headlines.push(line.to_owned());
+                    }
+                    "war_ended" => {
+                        macro_headline_count += 1;
+                        war_ended_in_top50 = true;
+                        headlines.push(line.to_owned());
+                    }
+                    "dynamic_era_shift" | "great_power_shift" | "sect_fallen" | "ruin_formed" => {
+                        macro_headline_count += 1;
+                        headlines.push(line.to_owned());
+                    }
+                    _ => {}
                 }
             }
+            seen_event_id = next_ev_id;
         }
 
         // Execute real ratings batches per ratings_mode (`compact` = annual light, `full` = seasonal).

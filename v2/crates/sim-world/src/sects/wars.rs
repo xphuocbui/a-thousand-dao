@@ -80,6 +80,7 @@ pub fn open_war(db: &mut WorldDb, war: &WarRecord) {
         "started_season": war.started_season,
     }));
     wars_map.insert("wars".to_owned(), Value::Array(list));
+    open_war_log(db, war, year_hint(war), war.started_season);
     set_relation_pair(db, war.attacker, war.defender, "war");
 }
 
@@ -203,6 +204,7 @@ pub fn conclude_war(
         }
     }
     set_relation_pair(db, victor, loser, "truce");
+    log_war_ended(db, victor, loser, year, season);
     check_fall(db, loser, victor, year, season)
 }
 
@@ -343,6 +345,97 @@ pub fn sanitize_fallen_roster(db: &mut WorldDb, sect_id: SectId) {
     if let Some(s) = db.sects.get_mut(sect_id) {
         s.members = clean;
         s.leader_id = valid_leader;
+    }
+}
+
+fn year_hint(war: &WarRecord) -> i32 {
+    war.started_year
+}
+
+fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season: u32) {
+    let a_name = db
+        .sects
+        .get(war.attacker)
+        .map_or_else(|| war.attacker.to_string(), |s| s.name.clone());
+    let d_name = db
+        .sects
+        .get(war.defender)
+        .map_or_else(|| war.defender.to_string(), |s| s.name.clone());
+    let goal = &war.goal;
+    let pick =
+        (sim_core::fnv1a_32_str(&format!("wdecl:{year}:{season}:{a_name}:{d_name}")) as usize) % 4;
+    let text = match pick {
+        0 => format!("War drums sounded as {a_name} moved against {d_name} ({goal})."),
+        1 => format!("Banners crossed the border: {a_name} declared war on {d_name}."),
+        2 => format!("Frontier envoys withdrew after {a_name} challenged {d_name} to open war."),
+        _ => format!("Old grievances flared when {a_name} opened hostilities with {d_name}."),
+    };
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("war_declared".to_owned()),
+                kind: Some("war_declared".to_owned()),
+                text,
+                news: Some(true),
+                people: vec![
+                    json!(war.attacker.to_string()),
+                    json!(war.defender.to_string()),
+                ],
+                data: Some(json!({
+                    "category": "war_declared",
+                    "attacker": war.attacker.to_string(),
+                    "defender": war.defender.to_string(),
+                    "goal": goal,
+                    "newsworthy": true,
+                })),
+                ..EventRecord::default()
+            },
+        );
+    }
+}
+
+fn log_war_ended(db: &mut WorldDb, victor: SectId, loser: SectId, year: i32, season: u32) {
+    let v_name = db
+        .sects
+        .get(victor)
+        .map_or_else(|| victor.to_string(), |s| s.name.clone());
+    let l_name = db
+        .sects
+        .get(loser)
+        .map_or_else(|| loser.to_string(), |s| s.name.clone());
+    let pick =
+        (sim_core::fnv1a_32_str(&format!("wend:{year}:{season}:{v_name}:{l_name}")) as usize) % 4;
+    let text = match pick {
+        0 => format!("{v_name} sealed peace in {year}; {l_name} ended the war."),
+        1 => format!("{l_name} conceded peace terms to {v_name} as bells rang ({year})."),
+        2 => format!("{v_name} and {l_name} closed hostilities under a truce ({year})."),
+        _ => format!("{year} closed with {v_name} forcing peace upon {l_name}."),
+    };
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("war_ended".to_owned()),
+                kind: Some("war_ended".to_owned()),
+                text,
+                news: Some(true),
+                people: vec![json!(victor.to_string()), json!(loser.to_string())],
+                data: Some(json!({
+                    "category": "war_ended",
+                    "victor": victor.to_string(),
+                    "loser": loser.to_string(),
+                    "newsworthy": true,
+                })),
+                ..EventRecord::default()
+            },
+        );
     }
 }
 

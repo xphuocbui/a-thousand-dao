@@ -21,6 +21,9 @@ import {
   subscribeSharedWebGLHost,
 } from "../../render/webgl_context.js";
 import type { WebGLHost } from "../../render/webgl_host.js";
+import type { L10nStore } from "../../l10n/index.js";
+import type { UiLang } from "../components/panel_styles.js";
+import { getWindowL10n, useWindowLocale } from "../components/window_runtime.js";
 import {
   SimSessionContext,
   type SimSessionContextValue,
@@ -60,6 +63,73 @@ export function WebGLHostProvider({ children }: { readonly children: ReactNode }
     () => null,
   );
   return <WebGLHostContext.Provider value={host}>{children}</WebGLHostContext.Provider>;
+}
+
+const RAW_TOKEN_RE = /\{[A-Za-z_][A-Za-z0-9_]*\}/;
+
+interface FullScreenTitleSpec {
+  readonly l10nKey?: string;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh_CN: string;
+}
+
+const FULL_SCREEN_TITLES: Readonly<Record<string, FullScreenTitleSpec>> = {
+  abode: { en: "Cave Abode", vi: "Động Phủ", zh_CN: "洞府" },
+  auction: {
+    l10nKey: "ui.auction.auction_house",
+    en: "Grand Auction House",
+    vi: "Đấu Giá Hành",
+    zh_CN: "拍卖行",
+  },
+  dao_do: { l10nKey: "ui.dao_do.ao_o", en: "Đạo Đồ", vi: "Đạo Đồ", zh_CN: "道图" },
+  refining: {
+    l10nKey: "ui.places.artifact_refining",
+    en: "Artifact Refining",
+    vi: "Luyện Bảo",
+    zh_CN: "炼宝",
+  },
+  talismans: { l10nKey: "ui.dyn.talismans", en: "Talismans", vi: "Phù lục", zh_CN: "符箓" },
+  tribulation: {
+    l10nKey: "ui.dyn.heavenly_tribulation",
+    en: "Heavenly Tribulation",
+    vi: "Thiên Kiếp",
+    zh_CN: "天劫",
+  },
+  succession: { en: "Succession", vi: "Luân Hồi Kế Thừa", zh_CN: "轮回传承" },
+  fight: { en: "Fight Arena", vi: "Đấu Pháp Trường", zh_CN: "斗法场" },
+};
+
+/** Resolves a localized display title for a full-screen route kind (never raw snake_case). */
+export function resolveFullScreenTitle(
+  kind: string,
+  locale: UiLang,
+  l10n?: L10nStore,
+): string {
+  const spec = FULL_SCREEN_TITLES[kind];
+  if (spec === undefined) {
+    return kind
+      .split(/[._-]+/)
+      .filter((part) => part.length > 0)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+  }
+  if (spec.l10nKey !== undefined && l10n !== undefined) {
+    const activeCatalog = l10n.getCatalog(locale);
+    if (activeCatalog?.entries.has(spec.l10nKey) === true) {
+      const translated = l10n.t(spec.l10nKey);
+      if (
+        translated.length > 0 &&
+        !translated.startsWith("[MISSING:") &&
+        !RAW_TOKEN_RE.test(translated)
+      ) {
+        return translated;
+      }
+    }
+  }
+  if (locale === "vi") return spec.vi;
+  if (locale === "zh_CN") return spec.zh_CN;
+  return spec.en;
 }
 
 /** Canonical single-letter hotkeys mapped to `windowRegistry` route kinds (Wave 4). */
@@ -214,11 +284,15 @@ export function ShellWindowHosts({
   children,
 }: ShellWindowHostsProps) {
   const drawerScrollRef = useRef<HTMLDivElement | null>(null);
+  const activeLocale = useWindowLocale();
+  const l10n = getWindowL10n();
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1280,
   );
   const activePanel = currentWindowEntry(windowState);
   const activeFull = fullScreenState.visible ? fullScreenState.active : null;
+  const activeFullTitle =
+    activeFull !== null ? resolveFullScreenTitle(activeFull.kind, activeLocale, l10n) : "";
 
   const panelRoute = useLoadedRouteComponent(activePanel?.kind ?? null);
   const fullRoute = useLoadedRouteComponent(activeFull?.kind ?? null);
@@ -406,7 +480,7 @@ export function ShellWindowHosts({
       {activeFull !== null && (
         <section
           style={FULLSCREEN_STYLE}
-          aria-label={activeFull.kind}
+          aria-label={activeFullTitle}
           data-testid="full-screen-host"
           data-fullscreen-kind={activeFull.kind}
         >
@@ -436,8 +510,9 @@ export function ShellWindowHosts({
                 color: "var(--ttd-brass)",
                 fontSize: "var(--ttd-text-heading)",
               }}
+              data-testid="fullscreen-host-title"
             >
-              {activeFull.kind.replace(/_/g, " ")}
+              {activeFullTitle}
             </strong>
             <button
               type="button"
@@ -452,7 +527,7 @@ export function ShellWindowHosts({
           <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
             {fullRoute.loading && (
               <div style={{ padding: 16, color: "var(--ttd-bone-muted)" }}>
-                Loading {activeFull.kind}...
+                Loading {activeFullTitle}...
               </div>
             )}
             {fullRoute.error !== null && (

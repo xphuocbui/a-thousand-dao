@@ -103,16 +103,16 @@ export const TERRAIN_FRAG = /* glsl */ `
 
         baseCol = tinted;
       } else {
-        // Sea & drifting water shimmer (frozen under reduced motion).
+        // Cartographic sea tint letting painted parchment grain read through cleanly.
         float wave = sin(vTileUv.x * 160.0 + animClock * 0.75 + sin(vTileUv.y * 90.0) * 1.4)
                    * cos(vTileUv.y * 120.0 - animClock * 0.55);
-        float glint = smoothstep(0.55, 0.98, wave) * 0.045;
-        vec3 seaWash = vec3(0.08, 0.19, 0.28);
-        baseCol = mix(baseCol, seaWash, 0.18) + vec3(0.65, 0.78, 0.82) * glint;
+        float glint = smoothstep(0.55, 0.98, wave) * 0.055;
+        vec3 seaWash = vec3(0.32, 0.46, 0.54);
+        baseCol = mix(baseCol, seaWash, 0.24) + vec3(0.76, 0.86, 0.90) * glint;
 
         bool nearLand = (idL > 0.5) || (idR > 0.5) || (idU > 0.5) || (idD > 0.5);
         if (nearLand) {
-          baseCol = mix(baseCol, vec3(0.84, 0.88, 0.86), 0.30);
+          baseCol = mix(baseCol, vec3(0.90, 0.92, 0.88), 0.36);
         }
       }
     } else {

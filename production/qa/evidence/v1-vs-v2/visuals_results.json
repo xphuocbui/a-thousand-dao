@@ -1,0 +1,421 @@
+{
+  "timestamp": "2026-12-24T06:03:55Z",
+  "resolution": "1280x720",
+  "v1": {
+    "ok": true,
+    "wall_s": 27.901,
+    "shots": {
+      "map": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\01_map.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 1467762
+      },
+      "character": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\02_character.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 967923
+      },
+      "dao_do": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\03_dao_do.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 482118
+      },
+      "combat": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\04_combat.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 648023
+      },
+      "sect": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\05_sect.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 962704
+      },
+      "market": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\06_market.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 930727
+      },
+      "wiki": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1\\07_wiki.png",
+        "width": 1280,
+        "height": 720,
+        "bytes": 943819
+      }
+    },
+    "audit_summary": {
+      "locale": "en",
+      "mode": "mortal",
+      "ok": false,
+      "resolution": "1280x720",
+      "run_id": "capture_screen-20261224T060310Z-0ac64e",
+      "scene": "res://src/ui/greybox/map_screen.tscn",
+      "schema": "ttd.layout_audit.v1",
+      "seed": 7,
+      "shots": [
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/01_map.png",
+          "target": "map"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/02_character.png",
+          "target": "character"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/03_dao_do.png",
+          "target": "dao_do"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 3,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 3,
+              "samples": [
+                {
+                  "a": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_4(Button)",
+                  "b": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_3(Button)",
+                  "intersection": "[1108,539,10x20]"
+                },
+                {
+                  "a": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_4(Button)",
+                  "b": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_2(Button)",
+                  "intersection": "[1129,539,10x20]"
+                },
+                {
+                  "a": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_4(Button)",
+                  "b": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_1(Button)",
+                  "intersection": "[1108,527,32x7]"
+                }
+              ]
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/04_combat.png",
+          "target": "combat"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/05_sect.png",
+          "target": "sect"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/06_market.png",
+          "target": "market"
+        },
+        {
+          "audit": {
+            "blank_frame": false,
+            "clipped_labels": {
+              "count": 0,
+              "samples": []
+            },
+            "finding_count": 0,
+            "offscreen_controls": {
+              "count": 0,
+              "samples": []
+            },
+            "overlapping_buttons": {
+              "count": 0,
+              "samples": []
+            },
+            "untranslated_keys": {
+              "count": 0,
+              "samples": []
+            }
+          },
+          "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v1/07_wiki.png",
+          "target": "wiki"
+        }
+      ],
+      "totals": {
+        "blank_frames": 0,
+        "clipped_labels": 0,
+        "finding_count": 3,
+        "offscreen_controls": 0,
+        "overlapping_buttons": 3,
+        "shots_audited": 7,
+        "untranslated_keys": 0
+      }
+    }
+  },
+  "v2": {
+    "ok": true,
+    "baseUrl": "http://127.0.0.1:4175",
+    "bootMs": 4594,
+    "shots": {
+      "map": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\map.png",
+        "bytes": 1338341,
+        "captureMs": 1539,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 74.74,
+        "stdDevLum": 43.24,
+        "overflowX": false,
+        "bootMs": 4594
+      },
+      "character": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\character.png",
+        "bytes": 894876,
+        "captureMs": 1242,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 55.26,
+        "stdDevLum": 43.32,
+        "overflowX": false
+      },
+      "sect": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\sect.png",
+        "bytes": 930188,
+        "captureMs": 1285,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 54.86,
+        "stdDevLum": 44.42,
+        "overflowX": false,
+        "rosterRows": 844
+      },
+      "market": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\market.png",
+        "bytes": 898500,
+        "captureMs": 1209,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 55.76,
+        "stdDevLum": 44.37,
+        "overflowX": false
+      },
+      "wiki": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\wiki.png",
+        "bytes": 930541,
+        "captureMs": 1266,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 55.87,
+        "stdDevLum": 46.33,
+        "overflowX": false,
+        "wikiTotal": 640
+      },
+      "dao_do": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\dao_do.png",
+        "bytes": 377547,
+        "captureMs": 68,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 25.1,
+        "stdDevLum": 39.52,
+        "overflowX": false,
+        "nodeCount": 8066,
+        "edgeCount": 8933,
+        "clusterCount": 920,
+        "escClosed": true
+      },
+      "combat": {
+        "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\v2\\combat.png",
+        "bytes": 162249,
+        "captureMs": 487,
+        "width": 1280,
+        "height": 720,
+        "meanLum": 28.45,
+        "stdDevLum": 27.03,
+        "overflowX": false,
+        "shaderCount": 17,
+        "durationMs": 1000,
+        "captureAtMs": 550,
+        "escClosed": true,
+        "hasLegacyFightBackOverlap": false
+      }
+    },
+    "consoleErrors": [],
+    "webglWarnings": [],
+    "pageErrors": [],
+    "wall_s": 24.432,
+    "vite_preview_probe": {
+      "checked": true,
+      "bundle_path": "/assets/index-BxNJO02r.js",
+      "http_status": 200,
+      "shadowed": false
+    },
+    "served_via": "vite-preview"
+  },
+  "contact_sheets": [
+    {
+      "id": "map",
+      "title": "Map + Rosewood HUD",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\map_v1_vs_v2.png",
+      "bytes": 2845153,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "character",
+      "title": "Character / StatSheet",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\character_v1_vs_v2.png",
+      "bytes": 1865098,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "dao_do",
+      "title": "Dao Do (8,066-node Constellation)",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\dao_do_v1_vs_v2.png",
+      "bytes": 865518,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "combat",
+      "title": "Combat / Fight P4a + Formation",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\combat_v1_vs_v2.png",
+      "bytes": 825782,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "sect",
+      "title": "Sect Overview & Roster",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\sect_v1_vs_v2.png",
+      "bytes": 1897532,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "market",
+      "title": "Local Market",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\market_v1_vs_v2.png",
+      "bytes": 1833707,
+      "width": 2592,
+      "height": 810
+    },
+    {
+      "id": "wiki",
+      "title": "Wiki / Dao Codex (F1)",
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game\\production\\qa\\evidence\\v1-vs-v2\\wiki_v1_vs_v2.png",
+      "bytes": 1886033,
+      "width": 2592,
+      "height": 810
+    }
+  ],
+  "oracle_git": {
+    "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game-oracle",
+    "head": "ec1fde9a9",
+    "clean": true,
+    "porcelain": ""
+  }
+}

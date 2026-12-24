@@ -68,12 +68,27 @@ export function formatSeason(season: number, lang: UiLang = "en"): string {
   return lang === "vi" ? (SEASON_NAMES_VI[idx] ?? "Xuân") : (SEASON_NAMES_EN[idx] ?? "Spring");
 }
 
-/** Turns a snake_case or dotted identifier into clean display text. */
+/** Turns a snake_case or dotted identifier into clean display text without mangling Unicode. */
 export function humanizeSlug(raw: string): string {
-  return raw
-    .replace(/[._:/-]+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return "";
+  }
+  if (
+    /\s/.test(trimmed) ||
+    /\P{ASCII}/u.test(trimmed) ||
+    (/[A-Z]/.test(trimmed) && !trimmed.includes("_"))
+  ) {
+    return trimmed;
+  }
+  const normalized = trimmed.replace(/[._:/-]+/g, " ").trim();
+  if (normalized.length === 0) {
+    return "";
+  }
+  return normalized
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 /** Maps item rarity tier (`0..=5`) onto Rosewood semantic color CSS variables. */

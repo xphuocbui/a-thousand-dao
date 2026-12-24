@@ -210,7 +210,7 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
         uAngleRad: { value: 0 },
         uTintColor: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
         uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
-        uOpacity: { value: 0.78 },
+        uOpacity: { value: 0.62 },
         uAbsorbPulse: { value: 0 },
         uCrackAmount: { value: 0 },
         uShatterProgress: { value: 0 },
@@ -227,8 +227,8 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
         uCrackSeed: { value: side === "A" ? 1.5 : 6.7 },
         uModAlpha: { value: 1 },
       },
-      0.85,
-      5,
+      -0.12,
+      4,
     );
   }
 

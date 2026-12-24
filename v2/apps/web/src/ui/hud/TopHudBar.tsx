@@ -102,32 +102,48 @@ export function TopHudBar({
       aria-label="Campaign World Telemetry"
       data-testid="top-hud-bar"
     >
-      <div style={{ flex: "none", paddingRight: 4, minWidth: 118 }}>
-        <div
+      <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 6, paddingRight: 4, minWidth: 138 }}>
+        <img
+          src="/assets/icons/hud/res_sect.png"
+          alt=""
+          width={22}
+          height={22}
           style={{
-            fontFamily: "var(--ttd-font-heading)",
-            fontSize: 15,
-            fontWeight: 600,
-            color: "var(--ttd-brass)",
-            lineHeight: 1.05,
-            whiteSpace: "nowrap",
+            borderRadius: 3,
+            border: "1px solid var(--ttd-gilt)",
+            backgroundColor: "var(--ttd-recess)",
+            objectFit: "cover",
+            flexShrink: 0,
           }}
-        >
-          Ten Thousand Daos
-        </div>
-        <div
-          style={{
-            fontSize: "var(--ttd-text-xs)",
-            color: "var(--ttd-bone-muted)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            maxWidth: 136,
-          }}
-          data-testid="hud-status"
-          title={statusMessage}
-        >
-          {statusMessage}
+        />
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontFamily: "var(--ttd-font-heading)",
+              fontSize: 15,
+              fontWeight: 700,
+              color: "var(--ttd-brass)",
+              letterSpacing: "0.02em",
+              lineHeight: 1.05,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Ten Thousand Daos
+          </div>
+          <div
+            style={{
+              fontSize: "var(--ttd-text-xs)",
+              color: "var(--ttd-bone-muted)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              maxWidth: 126,
+            }}
+            data-testid="hud-status"
+            title={statusMessage}
+          >
+            {statusMessage}
+          </div>
         </div>
       </div>
 

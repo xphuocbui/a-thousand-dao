@@ -213,12 +213,12 @@ const PORTRAIT_CARD_FRAG = /* glsl */ `
   void main() {
     vec2 cell = floor(vUv * vec2(6.0, 8.0));
     float rnd = hash21(cell);
-    vec2 drift = (vec2(rnd - 0.5, hash21(cell + 7.3) - 0.25)) * uShatter * 0.42;
+    vec2 drift = (vec2(rnd - 0.5, hash21(cell + 7.3) - 0.25)) * uShatter * 0.22;
     vec2 uv = vUv - drift;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
     vec4 tex = texture2D(uTexture, uv);
-    float fade = 1.0 - smoothstep(0.15 + rnd * 0.45, 0.85 + rnd * 0.15, uShatter);
-    float desat = uShatter * 0.72;
+    float fade = mix(1.0, 0.62, smoothstep(0.2 + rnd * 0.35, 0.9 + rnd * 0.1, uShatter));
+    float desat = uShatter * 0.52;
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
     vec3 col = mix(tex.rgb, vec3(lum), desat);
     col = mix(col, uAccent, clamp(uTintFlash * 0.35, 0.0, 0.45));
@@ -294,6 +294,7 @@ export class PortraitCardVisual implements FighterVisual {
     });
     const cardMesh = new THREE.Mesh(cardGeom, cardMat);
     cardMesh.position.z = 0;
+    cardMesh.renderOrder = 6;
     this.cardMat = cardMat;
     this.group.add(cardMesh);
 
@@ -316,6 +317,7 @@ export class PortraitCardVisual implements FighterVisual {
     });
     const rimMesh = new THREE.Mesh(rimGeom, rimMat);
     rimMesh.position.z = 0.05;
+    rimMesh.renderOrder = 7;
     this.rimMat = rimMat;
     this.group.add(rimMesh);
 

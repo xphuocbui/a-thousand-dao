@@ -50,10 +50,11 @@ export class MapCameraController {
   private viewportWidth = 1280;
   private viewportHeight = 720;
 
-  /** Computes the zoom level where the full continent fits inside the viewport. */
+  /** Computes the zoom level where the continent landmass fills the viewport boldly. */
   fitZoomPx(): number {
-    const zx = (this.viewportWidth * 0.96) / MAP_GRID_WIDTH;
-    const zy = (this.viewportHeight * 0.88) / MAP_GRID_HEIGHT;
+    // Landmass spans ~490x315 inside the 540x360 grid, leaving clean margin for HUD chrome.
+    const zx = (this.viewportWidth * 1.04) / MAP_GRID_WIDTH;
+    const zy = (this.viewportHeight * 1.04) / MAP_GRID_HEIGHT;
     return Math.max(MIN_ZOOM_PX, Math.min(zx, zy));
   }
 
@@ -68,12 +69,12 @@ export class MapCameraController {
     }
   }
 
-  /** Resets view to center the full continent cleanly below the top bar. */
+  /** Resets view to frame the continent boldly between top launchers and bottom turn dock. */
   reset(): void {
     this.pxPerTile = this.fitZoomPx();
     this.centerTileX = MAP_GRID_WIDTH * 0.5;
-    // Slight upward offset keeps the southern coast above the bottom turn dock and northern coast below HUD.
-    this.centerTileY = MAP_GRID_HEIGHT * 0.47;
+    // Slight upward shift centers landmass below top HUD/launchers and above bottom turn dock.
+    this.centerTileY = MAP_GRID_HEIGHT * 0.455;
     this.clamp();
   }
 

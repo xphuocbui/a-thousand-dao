@@ -1,0 +1,269 @@
+{
+  "timestamp": "2026-12-24T06:02:59Z",
+  "oracle": {
+    "tag": "oracle-ref-v1",
+    "commit": "ec1fde9a9fcd358b0eb50dce418c4b3ee3c01f03",
+    "deviations_count": 0,
+    "oracle_git": {
+      "path": "C:\\Users\\xphuo\\IdeaProjects\\my-game-oracle",
+      "head": "ec1fde9a9",
+      "clean": true,
+      "porcelain": ""
+    }
+  },
+  "data_counts": {
+    "combat_arts": 668,
+    "combat_effects": 6051,
+    "combat_items": 754,
+    "dao_do_edges": 8933,
+    "dao_do_nodes": 8066,
+    "dao_way_edges": 60251,
+    "dao_way_nodes": 44599,
+    "dao_ways": 301,
+    "places": 1494,
+    "provinces": 705,
+    "realms": 5,
+    "regions": 20,
+    "sects": 50,
+    "stories": 342,
+    "story_events": 1112,
+    "vfx_archetypes": 28
+  },
+  "dao_do_stats": {
+    "nodes": 8066,
+    "edges": 8933,
+    "unique_clusters": 921,
+    "areas": 16,
+    "starts": 11,
+    "keystones": 58,
+    "notables": 1759,
+    "mastery_groups": 19
+  },
+  "active_json_count": 88,
+  "w_meta": {
+    "cast_ratings_data_version": "f1ed872cbcf8b3be",
+    "map_version": "c0deaf04bb7f894f",
+    "provinces_version": 2,
+    "world_data_version": 1,
+    "world_history_data_version": "8584e066640e215c"
+  },
+  "fixtures": {
+    "combat_dll_fuzz_200": 200,
+    "combat_vectors_top_keys": [
+      "dao_do_effects",
+      "mechanics",
+      "meta",
+      "not_run_skips",
+      "parity_fixtures",
+      "probe_builds",
+      "schema_version",
+      "trigger_action_pairs"
+    ],
+    "combat_vectors_counts": {
+      "dao_do_effects": 5,
+      "mechanics": 4,
+      "meta": 5,
+      "not_run_skips": 4,
+      "parity_fixtures": 5,
+      "probe_builds": 3,
+      "trigger_action_pairs": 9
+    },
+    "actions_inventory_count": 196,
+    "actions_inventory_breakdown": {
+      "router_actions": 164,
+      "turn_verbs": 7,
+      "god_mode_ops": 25,
+      "god_mode_story_seeds": 10
+    },
+    "action_vectors_count": 234,
+    "step_replay_deltas_keys": {
+      "expected_step_order": 32,
+      "primary_seeds": 2,
+      "inertness_check": 8,
+      "runs": 2,
+      "observer_runs": 2
+    },
+    "esc_router_truth_count": 40960
+  },
+  "coverage_summary_counts": {
+    "total_files": 471,
+    "total_test_funcs": 4109,
+    "mapped_in_code_map": 471,
+    "unmapped_in_code_map": 0,
+    "by_suite_kind": {
+      "integration": 79,
+      "parity": 3,
+      "unit": 389
+    },
+    "v2_mapped_suites": 464,
+    "v2_retired_suites": 7,
+    "v2_pending_suites": 0
+  },
+  "query_map_v2_counts": {
+    "total_methods": 276,
+    "mapped_to_sim_api": 246,
+    "dropped": 30,
+    "pending": 0
+  },
+  "l10n_po": {
+    "en": {
+      "path": "assets\\l10n\\ui\\en.po",
+      "entries": 8574,
+      "empty_msgstr": 0
+    },
+    "vi": {
+      "path": "assets\\l10n\\ui\\vi.po",
+      "entries": 8574,
+      "empty_msgstr": 0
+    },
+    "zh_CN": {
+      "path": "assets\\l10n\\ui\\zh_CN.po",
+      "entries": 5012,
+      "empty_msgstr": 0
+    }
+  },
+  "esc_router_live_test": {
+    "ok": true,
+    "wall_s": 0.078,
+    "mentions_40960": true,
+    "stdout_tail": [
+      "[PASS] EscRouter truth table: 40960 / 40960 exact matches",
+      "[PASS] WindowHost reducer (cap=20, scroll restore, branch drop, isBusy retention, nav gen)",
+      "[PASS] FullScreenHost reducer (7 kinds, Succession back hidden, F1 Wiki suspend/resume, confirm unwind)",
+      "[PASS] All Lane 1C shell unit tests passed."
+    ]
+  },
+  "nextest_workspace": {
+    "nextest_reported_s": 43.476,
+    "tests_run": 238,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 0,
+    "suites": {
+      "sim-core::primitives_oracle": {
+        "passed": 6,
+        "failed": 0
+      },
+      "sim-data::loader_and_assets": {
+        "passed": 6,
+        "failed": 0
+      },
+      "sim-oracle-tests::spike_s4": {
+        "passed": 7,
+        "failed": 0
+      },
+      "sim-oracle-tests::dag_purity": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-combat::combat_vectors_oracle": {
+        "passed": 4,
+        "failed": 0
+      },
+      "sim-combat::combat_dll_fuzz_oracle": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-rules::rules_core_tests": {
+        "passed": 7,
+        "failed": 0
+      },
+      "sim-combat::combat_mechanics_ranking_oracle": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-rules::dao_tests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "sim-session::adversarial_fuzz": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-state::import_and_ledger": {
+        "passed": 5,
+        "failed": 0
+      },
+      "sim-session::lifecycle_saves": {
+        "passed": 4,
+        "failed": 0
+      },
+      "sim-story::story_engine": {
+        "passed": 6,
+        "failed": 0
+      },
+      "sim-session::soak_35_checks": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::action_vectors_oracle": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-world::world_econ_prune": {
+        "passed": 10,
+        "failed": 0
+      },
+      "sim-world::world_sects_ties": {
+        "passed": 6,
+        "failed": 0
+      },
+      "sim-session::wave3_prebarrier_views": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-session::god_mode_rollback": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::perf_ratchet": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-session::step_replay_oracle": {
+        "passed": 1,
+        "failed": 0
+      }
+    }
+  },
+  "nextest_sim_session_parallel": {
+    "nextest_reported_s": 40.779,
+    "tests_run": 20,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "suites": {
+      "sim-session::lifecycle_saves": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::action_vectors_oracle": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::soak_35_checks": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-session::wave3_prebarrier_views": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-session::god_mode_rollback": {
+        "passed": 2,
+        "failed": 0
+      },
+      "sim-session::perf_ratchet": {
+        "passed": 1,
+        "failed": 0
+      },
+      "sim-session::step_replay_oracle": {
+        "passed": 1,
+        "failed": 0
+      }
+    },
+    "command_wall_s": 112.153,
+    "ok": true,
+    "returncode": 0
+  }
+}

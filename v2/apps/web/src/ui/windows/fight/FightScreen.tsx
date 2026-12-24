@@ -29,9 +29,9 @@ import {
 import { PlaybackBar, type PlaybackSpeed } from "./PlaybackBar.js";
 
 const ROOT_STYLE: CSSProperties = {
-  position: "fixed",
+  position: "absolute",
   inset: 0,
-  zIndex: 55,
+  zIndex: 1,
   display: "flex",
   flexDirection: "column",
   backgroundColor: "var(--ttd-rosewood)",
@@ -332,23 +332,10 @@ export function FightScreen(_props: WindowRouteProps) {
     [playback, reducedMotion, tMs],
   );
 
-  const handleCloseScreen = (): void => {
-    stopAudioImmediate(false);
-    const closeBtn = document.querySelector<HTMLButtonElement>('[data-testid="btn-window-close"]');
-    closeBtn?.click();
-  };
-
   return (
     <section style={ROOT_STYLE} data-testid="fight-screen" aria-label="Fight Arena">
       <header style={TOPBAR_STYLE}>
-        <button type="button" className="ttd-btn ttd-btn-compact" onClick={handleCloseScreen} data-testid="btn-fight-back">
-          ← Back
-        </button>
-        <strong style={{ fontFamily: "var(--ttd-font-heading)", color: "var(--ttd-brass)", fontSize: "var(--ttd-text-heading)" }}>
-          Duel Scroll
-        </strong>
-
-        <div style={{ display: "flex", gap: 4, marginLeft: 12 }}>
+        <div style={{ display: "flex", gap: 4 }}>
           <button
             type="button"
             className={`ttd-btn ttd-btn-compact ${tab === "fight" ? "ttd-btn-active" : ""}`}
